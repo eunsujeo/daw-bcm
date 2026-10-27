@@ -17,7 +17,7 @@ sequenceDiagram
 
   C->>A: POST /accounts {ref}
   A->>U: 고객 계정 만들기(ref)
-  U->>U: 형식(ref) — 종류는 늘 CUSTOMER, 용도는 늘 고객 입금용
+  U->>U: ref 형식 확인(틀리면 400 VALIDATION_FAILED) — 종류는 늘 CUSTOMER, 용도는 늘 고객 입금용
   U->>U: 계정 id = acc_ + UUIDv7
   U->>D: 계정 INSERT … ON CONFLICT (종류, ref) DO NOTHING
   alt 새로 들어감
@@ -44,7 +44,7 @@ sequenceDiagram
 
   C->>A: POST {symbol, networks[]}
   A->>U: 고객 계정 발급 요청(accountId, symbol, networks)
-  U->>U: 형식 · 같은 네트워크는 처음 순서로 합침
+  U->>U: 본문 형식 확인(symbol·networks 1~20개, 틀리면 400 VALIDATION_FAILED) · 중복 네트워크는 하나로(처음 나온 순서, 응답 항목도 이 순서)
   U->>D: 계정 읽기 — 없거나 고객 계정이 아니면 404 ACCOUNT_NOT_FOUND
   rect rgba(127, 127, 127, 0.15)
     note over U,D: 한 트랜잭션 — 같은 계정은 advisory lock으로 줄 세움
@@ -76,7 +76,7 @@ sequenceDiagram
 
   C->>A: POST /admin/accounts {ref, purpose, operator}
   A->>U: 은행 계정 만들기(ref, purpose, operator)
-  U->>U: 형식 · purpose가 은행 용도인지(용도 목록의 accountTypes에 BANK) — 아니면 400
+  U->>U: 본문 형식 확인(ref·purpose·operator, 틀리면 400 VALIDATION_FAILED) · purpose가 은행 용도인지(용도 목록의 accountTypes에 BANK) — 아니면 400
   U->>U: 계정 id = acc_ + UUIDv7
   U->>D: 계정 INSERT(operator 기록) … ON CONFLICT DO NOTHING
   alt 새로 들어감
@@ -111,7 +111,7 @@ sequenceDiagram
 
   C->>A: POST {symbol, networks[], operator}
   A->>U: 은행 계정 발급 요청(accountId, symbol, networks, operator)
-  U->>U: 형식 · 같은 네트워크는 처음 순서로 합침
+  U->>U: 본문 형식 확인(symbol·networks 1~20개·operator, 틀리면 400 VALIDATION_FAILED) · 중복 네트워크는 하나로(처음 나온 순서, 응답 항목도 이 순서)
   U->>D: 계정 읽기 — 없거나 은행 계정이 아니면 404 ACCOUNT_NOT_FOUND
   alt 콜드 계정
     A-->>C: 422 UNPROCESSABLE_ENTITY(PURPOSE_MISMATCH — 콜드 주소는 등록만, 9절)
@@ -322,7 +322,7 @@ sequenceDiagram
 
   C->>A: POST (Idempotency-Key) {operator, operation: ADD|DEACTIVATE, network, address, reason}
   A->>U: 콜드 주소 요청
-  U->>U: 형식 · 계정 있음(아니면 404) · 콜드 계정인지(아니면 422) · 주소는 정규형으로
+  U->>U: ① JSON 모양 확인 ② 계정 있음(아니면 404) ③ 콜드 계정인지(아니면 422 UNPROCESSABLE_ENTITY(PURPOSE_MISMATCH)) ④ Idempotency-Key·본문 값(operator·reason·operation·network·address) 확인(틀리면 400 VALIDATION_FAILED) — 이 순서, 주소는 정규형(EVM 소문자)으로
   rect rgba(127, 127, 127, 0.15)
     note over U,D: 한 트랜잭션
     U->>D: 요청 INSERT … ON CONFLICT (키) DO NOTHING
