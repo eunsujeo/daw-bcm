@@ -22,7 +22,7 @@ DAW-CORE가 보는 계약 가운데 CORE와 맞춘 것만 모은다. 규칙 설�
 
 | 항목 | 내용 | 구분 | 출처 | 정본 |
 |---|---|---|---|---|
-| 주소 발급 비동기 | `POST /accounts/{accountId}/addresses`(은행 계정 `/admin/…`)는 202 — 응답 항목 모양은 그대로(`address` null이면 아직·실패), 결과는 주소 발급 이벤트. 다시 요청하지 않아도 BCM이 끝까지 진행(옛 동기 발급과 재요청 규칙을 바꿈) | 알릴 것 | 사용자 2026-10-27 | [openapi](../api/openapi.yaml) |
+| 주소 발급 비동기 | `POST /accounts/{accountId}/addresses`(은행 계정 `/admin/…`)는 202 — 응답 항목에 `issuanceStatus`(`PENDING`·`ISSUED`·`FAILED`)·`failureReason`을 더함, 결과는 주소 발급 이벤트. 다시 요청하지 않아도 BCM이 끝까지 진행, 끝난 발급의 재요청은 결과만 돌려줌(이벤트를 놓쳤을 때 맞추는 길) | 알릴 것 | 사용자 2026-10-27 | [openapi](../api/openapi.yaml) |
 | 전신 API 모양 | 경로 `/blockchain/manage-api`·`/transactions`·`/admin`, 본문 `externalTxId`(영문·숫자와 `-_.:` 1~128자), `from`·`to`·`amount`, 응답 첫 칸 `txId`(BCM 송금 id)·`externalTxId`·`createdAt`·`amount`·`from`·`to`(주소 문자열) + BCM 칸 `toAccountId`·`destinationType`(사용자 2026-10-21), 늘 202, `limit`·`order`, 오류 코드 | 약속(단, 언제든 바꿔도 됨 — 사용자 2026-10-21) | 사용자 2026-10-20 | [ADR-0063 5.1 결정 기록·7 구현 기록](../adr/0063-predecessor-api-alignment.md), [openapi](../api/openapi.yaml) |
 | 조회 상태 | 이벤트 다섯 + `REQUESTED`(접수됨), 보류는 `holdReason`·`heldAt` | 알릴 것 | 사용자 2026-10-20 | [ADR-0064 4.2](../adr/0064-core-agreed-tx-states.md), [openapi](../api/openapi.yaml) |
 | 보류 사유 값 | 보류 목록 `GET /admin/holds`의 `reason`(응답·거르기 값)에서 벤더 이름을 뺀다 — `DFNS_HISTORY_DIFF` → `HISTORY_HELD`, `DFNS_SIGNATURE_GATE` 없앰(배포 전이라 호환 없이, 구현은 입금 완료 준비 D9) | 알릴 것 | 사용자 2026-10-22 | [ADR-0069 3절](../adr/0069-deposit-vendor-neutral.md), [ADR-0062](../adr/0062-stuck-and-held-list-api.md) |
