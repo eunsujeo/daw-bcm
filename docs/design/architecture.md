@@ -6,7 +6,7 @@
 apps/      bcm-api · bcm-webhook · bcm-transfer · bcm-deposit       요청 받기·응답 만들기·조립·스케줄
 features/  common · account · ledger · transfer · deposit           기능마다 유스케이스·규칙·DB 저장
 provider/  provider-account · provider-transfer · provider-deposit  벤더 어댑터(SDK는 이 셋 안에만)
-           provider-webhook                                         웹훅 서명 확인·해석(SDK 없음)
+           provider-webhook                                         웹훅 서명 확인만(SDK 없음)
 ```
 
 - 앱 넷 — 나누는 기준: 누가 부르나 / 무엇을 쥐고 있나. 앱끼리는 DB로만 잇는다.
@@ -31,13 +31,14 @@ deposit ─▶ transfer ─▶ ledger ─▶ account ─▶ common
 
 - 아래로만 의존한다. Gradle이 막으므로 순환은 컴파일되지 않는다.
 - `provider-X`는 기능 `X`의 벤더 포트를 구현한다. 기능 모듈은 provider를 모른다.
+- `provider-webhook`은 `common`의 서명 확인 포트만 구현한다. 웹훅 해석기는 입금의 관찰 타입을 만들므로 `provider-deposit`에 둔다 — `provider-webhook`에 두면 웹훅 앱에 `deposit`부터 아래 기능이 모두 딸려 온다.
 
 | 앱 | 의존 |
 |---|---|
 | bcm-api | account · ledger · transfer · provider-account |
 | bcm-webhook | common · provider-webhook |
 | bcm-transfer | transfer · provider-transfer |
-| bcm-deposit | deposit · provider-deposit · provider-webhook · Kafka |
+| bcm-deposit | deposit · provider-deposit · Kafka |
 
 ### 기능 모듈 안
 
@@ -127,7 +128,7 @@ bcm-api ─▶ transfer.usecase ─ 송금 표 읽기
 ### 웹훅 수신 (bcm-webhook)
 
 ```
-벤더 ─▶ bcm-webhook ─▶ provider-webhook ─ 받은 원문 바이트로 서명 확인
+벤더 ─▶ bcm-webhook ─▶ provider-webhook ─ common.port의 서명 확인 구현, 받은 원문 바이트로
                     └▶ common.usecase ─ 수신함 표에 원문 INSERT → 200
 ```
 
@@ -166,7 +167,7 @@ bcm-transfer(스케줄) ─▶ transfer.usecase
 ```
 bcm-deposit(스케줄) ─▶ deposit.usecase
                          ├─ 수신함(common)에서 안 읽은 원문 선점
-                         ├─▶ provider-webhook ─ 벤더 본문 → 중립 관찰
+                         ├─▶ deposit.port 웹훅 해석기 ◀── provider-deposit ─ 벤더 본문 → 중립 관찰
                          ├─ 관리 대상 자산이 아니면 관찰만 기록하고 끝
                          ├─ 보낸·받는 주소가 모두 BCM → transfer 공개 포트로 내부 이동에 붙임
                          ├─ 송금 관련 알림 → transfer 공개 포트 "송금 깨우기"
