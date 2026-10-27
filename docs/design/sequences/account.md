@@ -474,7 +474,7 @@ sequenceDiagram
           end
         end
       else DEACTIVATE
-        U->>D: 이 계정의 활성 주소면 비활성으로
+        U->>D: 이 계정·네트워크·주소가 맞고 활성이면 비활성으로
         opt 0행(없음·다른 계정·이미 비활성)
           rect rgba(218, 54, 51, 0.18)
           U-->>C: 되돌림(요청 행도 남지 않음) → 422 COLD_ADDRESS_NOT_ACTIVE
