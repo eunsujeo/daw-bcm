@@ -47,7 +47,7 @@
 - 출처: [What You Can Connect — Availability and requirements](https://developers.fireblocks.com/docs/what-you-can-connect) — 제공자별 Testnet 지원·유료 여부·Support 활성화·API key 요건, Travel Rule 제공자별 Testnet 지원·설정 요건은 이 표에 있다(일반 조건은 묻지 않는다).
 - 영향: FQ-25의 직접 시험을 테스트넷에서 할 수 있는지.
 
-### FQ-27 (P1) 정체 거래 drop이 `INVALID_FEE`로 실패함 · 상태: 준비됨, 보내지 않음(2026-10-27)
+### FQ-27 (P1) 정체 거래 drop이 `INVALID_FEE`로 실패함 · 상태: 보냄, 회신 대기(2026-10-27)
 
 > 우리 테스트넷 workspace에서 mempool에 걸린 USDC 거래에 drop을 부르면 대체 거래가 체인에 나가기 전에 `FAILED`/`INVALID_FEE`로 끝납니다. 원인이 무엇이고, ERC-20 같은 토큰 거래에 drop을 쓸 수 있는지, 쓸 수 있다면 어떻게 불러야 하는지 알려 주세요.
 
