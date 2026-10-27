@@ -3,7 +3,9 @@
 계약은 [docs/api/openapi.yaml](../../api/openapi.yaml), 구조는 [architecture.md](../architecture.md), 예외 목록은 [carry-edge-cases.md](../../carry/carry-edge-cases.md) 3절.
 표 이름은 F1 표 설계 때 정한다. 그림의 "계정 표"·"발급 표"는 역할 이름이다.
 
-## 1. 계정 만들기 — 고객 `POST /accounts`, 은행 `POST /admin/accounts`
+## 1. 고객 계정
+
+### 1.1 고객 계정 만들기 — `POST /accounts`
 
 ```mermaid
 sequenceDiagram
@@ -13,40 +15,24 @@ sequenceDiagram
   participant U as account.usecase
   participant D as DB
 
-  alt 고객 계정
-    C->>A: POST /accounts {ref}
-    A->>U: 고객 계정 만들기(ref)
-  else 은행 계정
-    C->>A: POST /admin/accounts {ref, purpose, operator}
-    A->>U: 은행 계정 만들기(ref, purpose, operator)
-    U->>U: purpose가 은행 용도인지 — 아니면 400
-  end
+  C->>A: POST /accounts {ref}
+  A->>U: 고객 계정 만들기(ref)
+  U->>U: 형식(ref) — 종류는 늘 CUSTOMER, 용도는 늘 고객 입금용
   U->>U: 계정 id = acc_ + UUIDv7
-  U->>D: 계정 INSERT … ON CONFLICT DO NOTHING
+  U->>D: 계정 INSERT … ON CONFLICT (종류, ref) DO NOTHING
   alt 새로 들어감
     A-->>C: 201 새 계정
-  else 들어가지 않음
-    U->>D: 같은 (종류, ref) 계정 읽기
-    alt 있고 용도가 같음
-      A-->>C: 200 기존 계정(멱등)
-    else 있고 용도가 다름
-      A-->>C: 409 CONFLICT(PURPOSE_MISMATCH)
-    else 없음 — 배포에 하나뿐인 용도(옴니버스)가 이미 다른 ref로 있음
-      A-->>C: 409 CONFLICT(OMNIBUS_ALREADY_EXISTS)
-    end
+  else 같은 (CUSTOMER, ref)가 이미 있음
+    U->>D: 그 계정 읽기
+    A-->>C: 200 기존 계정(멱등)
   end
 ```
 
 - 벤더를 부르지 않는다. 벤더 자원은 첫 주소 발급 때 만든다.
-- 동시 요청도 UNIQUE `(종류, ref)`가 하나만 남긴다. 배포에 하나뿐인 계정 용도(옴니버스)는 부분 UNIQUE로 막는다.
-- 출금 Pool은 계정 수가 아니라 주소가 네트워크마다 하나다 — 주소 표의 (계정, 용도) FK + 부분 UNIQUE로 막는다(2절 발급에서).
-- 계정은 만든 뒤 바뀌지 않는다. 공개 경로에 은행 계정 id가 오면 404.
+- 동시 요청도 UNIQUE `(종류, ref)`가 하나만 남긴다.
+- 계정은 만든 뒤 바뀌지 않는다. 조회 `GET /accounts/{accountId}`는 고객 계정만 — 은행 계정 id는 404.
 
-## 2. 주소 발급 — 접수 `POST /accounts/{accountId}/addresses`, 진행은 `bcm-executor`
-
-은행 계정은 `POST /admin/accounts/{accountId}/addresses`(본문에 `operator`)로 같은 흐름이다. 콜드 계정은 발급하지 않는다(콜드 주소는 8절 등록).
-
-### 2.1 접수 — bcm-api, 벤더를 부르지 않음
+### 1.2 고객 계정 주소 발급 접수 — `POST /accounts/{accountId}/addresses`
 
 ```mermaid
 sequenceDiagram
@@ -57,8 +43,9 @@ sequenceDiagram
   participant D as DB
 
   C->>A: POST {symbol, networks[]}
-  A->>U: 발급 요청(accountId, symbol, networks)
-  U->>U: 형식 · 계정 있음·종류 맞음(아니면 404) · 같은 네트워크는 처음 순서로 합침
+  A->>U: 고객 계정 발급 요청(accountId, symbol, networks)
+  U->>U: 형식 · 같은 네트워크는 처음 순서로 합침
+  U->>D: 계정 읽기 — 없거나 고객 계정이 아니면 404 ACCOUNT_NOT_FOUND
   rect rgb(240, 240, 240)
     note over U,D: 한 트랜잭션 — 같은 계정은 advisory lock으로 줄 세움
     U->>D: 이 요청의 (계정, 네트워크, 자산) 발급 읽기
@@ -72,10 +59,81 @@ sequenceDiagram
   end
 ```
 
-- 다시 요청하지 않아도 발급은 끝까지 진행된다. 같은 요청을 다시 보내면 지금 상태를 돌려줄 뿐이다 — 끝난(`ISSUED`·`FAILED`) 발급을 다시 진행하거나 이벤트를 새로 만들지 않는다.
-- 이벤트를 놓친 CORE는 같은 요청으로 `issuanceStatus`를 맞춘다.
+- 진행은 `bcm-executor`가 뒤에서 한다(3절). 다시 요청하지 않아도 끝까지 진행된다.
+- 같은 요청을 다시 보내면 지금 상태를 돌려줄 뿐이다 — 끝난(`ISSUED`·`FAILED`) 발급을 다시 진행하거나 이벤트를 새로 만들지 않는다. 이벤트를 놓친 CORE는 같은 요청으로 `issuanceStatus`를 맞춘다.
 
-### 2.2 진행 — bcm-executor, 백그라운드
+## 2. 은행 계정
+
+### 2.1 은행 계정 만들기 — `POST /admin/accounts`
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant C as DAW-CORE
+  participant A as bcm-api
+  participant U as account.usecase
+  participant D as DB
+
+  C->>A: POST /admin/accounts {ref, purpose, operator}
+  A->>U: 은행 계정 만들기(ref, purpose, operator)
+  U->>U: 형식 · purpose가 은행 용도인지(용도 목록의 accountTypes에 BANK) — 아니면 400
+  U->>U: 계정 id = acc_ + UUIDv7
+  U->>D: 계정 INSERT(operator 기록) … ON CONFLICT DO NOTHING
+  alt 새로 들어감
+    A-->>C: 201 새 계정
+  else 들어가지 않음
+    U->>D: 같은 (BANK, ref) 계정 읽기
+    alt 있고 용도가 같음
+      A-->>C: 200 기존 계정(멱등 — 처음 operator 그대로)
+    else 있고 용도가 다름
+      A-->>C: 409 CONFLICT(PURPOSE_MISMATCH)
+    else 없음 — 배포에 하나뿐인 용도(옴니버스)가 이미 다른 ref로 있음
+      A-->>C: 409 CONFLICT(OMNIBUS_ALREADY_EXISTS)
+    end
+  end
+```
+
+- 벤더를 부르지 않는다.
+- 동시 요청도 UNIQUE `(종류, ref)`가 하나만 남긴다. 배포에 하나뿐인 용도(옴니버스)는 부분 UNIQUE로 막는다.
+- 출금 Pool은 계정 수가 아니라 주소가 네트워크마다 하나다 — 주소 표의 (계정, 용도) FK + 부분 UNIQUE로 막는다(3절 진행에서 주소를 공개할 때).
+- 은행 계정에 붙는 정책(두 사람 승인 등)은 BCM 밖(CORE)에서 한다. BCM은 `operator`를 기록만 한다.
+- 목록 `GET /admin/accounts`, 쓸 수 있는 용도 `GET /admin/account-purposes`.
+
+### 2.2 은행 계정 주소 발급 접수 — `POST /admin/accounts/{accountId}/addresses`
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant C as DAW-CORE
+  participant A as bcm-api
+  participant U as account.usecase
+  participant D as DB
+
+  C->>A: POST {symbol, networks[], operator}
+  A->>U: 은행 계정 발급 요청(accountId, symbol, networks, operator)
+  U->>U: 형식 · 같은 네트워크는 처음 순서로 합침
+  U->>D: 계정 읽기 — 없거나 은행 계정이 아니면 404 ACCOUNT_NOT_FOUND
+  alt 콜드 계정
+    A-->>C: 422 UNPROCESSABLE_ENTITY(PURPOSE_MISMATCH — 콜드 주소는 등록만, 9절)
+  else
+    rect rgb(240, 240, 240)
+      note over U,D: 한 트랜잭션 — 같은 계정은 advisory lock으로 줄 세움
+      U->>D: 이 요청의 (계정, 네트워크, 자산) 발급 읽기
+      alt 새로 만들 조합 중 하나라도 발급 가능 목록에 없음
+        A-->>C: 400 ASSET_NOT_SUPPORTED(아무것도 만들지 않음, 여기서 끝)
+      else
+        U->>D: 없는 발급만 INSERT(PENDING, operator 기록)
+        U->>D: 발급마다 상태·주소·실패 사유 읽기
+        A-->>C: 202 items[{network, symbol, issuanceStatus, address, addressStatus, failureReason}]
+      end
+    end
+  end
+```
+
+- 진행·이벤트는 3절, 재요청 규칙은 1.2절과 같다. 재요청의 `operator`가 달라도 처음 기록을 유지한다.
+- 이벤트를 놓쳤으면 이 경로로 같은 요청을 다시 보낸다 — 공개 경로는 은행 계정에 404.
+
+## 3. 주소 발급 진행 — bcm-executor, 백그라운드(고객·은행 공통)
 
 ```mermaid
 sequenceDiagram
@@ -92,7 +150,7 @@ sequenceDiagram
     alt 선점할 것이 없음
       U-->>X: 끝
     else 선점함
-      U->>U: 한 단계(3절 — 벤더 호출은 여기서만) 또는 복구 조회(4절)
+      U->>U: 한 단계(4절 — 벤더 호출은 여기서만) 또는 복구 조회(5절)
       opt 자산 단계가 끝나 발급이 끝 상태가 됨(ISSUED·FAILED)
         note over U,D: 반영과 같은 트랜잭션
         U->>D: 발급 상태 + 주소 공개(ISSUED면)
@@ -112,9 +170,9 @@ sequenceDiagram
 | Dfns | 키 만들기 | 그 키로 네트워크 지갑 만들기 → 주소 | 호출 없음(네트워크 지갑 주소) |
 | fake | 호출 없음 | 호출 없음 | 메모리에서 주소 |
 
-## 3. 한 단계 — 시도 기록 먼저 커밋 → 벤더 호출 → 응답 기록 → 반영
+## 4. 한 단계 — 시도 기록 먼저 커밋 → 벤더 호출 → 응답 기록 → 반영
 
-`bcm-executor` 안에서 돈다(2.2절).
+`bcm-executor` 안에서 돈다(3절).
 
 ```mermaid
 sequenceDiagram
@@ -134,9 +192,9 @@ sequenceDiagram
   alt 완료
     U->>D: 벤더 자원 기록 + 단계 완료(자산 단계면 주소 확정, 공개)
   else 결과 불명(응답 없음·깨진 응답·문서에 없는 4xx)
-    U->>D: 복구 대기 + 백오프(4절)
+    U->>D: 복구 대기 + 백오프(5절)
   else 거절(문서에 있는 거절만)
-    U->>D: 실패(VENDOR_REJECTED) + 하위 단계 실패(6절)
+    U->>D: 실패(VENDOR_REJECTED) + 하위 단계 실패(7절)
   else lease를 잃음(토큰 다름)
     U-->>U: 아무것도 바꾸지 않음 — 응답 기록만 남는다
   end
@@ -146,7 +204,7 @@ sequenceDiagram
 - 벤더 주소가 형식에 안 맞으면 결과 불명으로 보고 복구 조회로 간다.
 - 벤더 지갑 상태 칸은 관찰로만 남기고 판단에 쓰지 않는다.
 
-## 4. 응답 유실 복구 — 조회로
+## 5. 응답 유실 복구 — 조회로
 
 ```mermaid
 sequenceDiagram
@@ -182,7 +240,7 @@ sequenceDiagram
 - Dfns 같은 키·같은 네트워크 지갑을 다시 만들면 오류 코드 없는 400이 온다 — "이미 있음"과 구분할 수 없어 결과 불명으로 보고 다시 조회한다.
 - 시도 한도에 닿으면 실패(EXPIRED).
 
-## 5. 동시 진행 — bcm-executor 인스턴스 둘
+## 6. 동시 진행 — bcm-executor 인스턴스 둘
 
 ```mermaid
 sequenceDiagram
@@ -200,15 +258,15 @@ sequenceDiagram
   X1->>D: 복구 대기 + 백오프(토큰 t1 대조)
   note over X1,X2: 백오프 뒤
   X2->>D: 선점(토큰 t2)
-  X2->>V: 조회(4절)
+  X2->>V: 조회(5절)
   V-->>X2: 찾음
   X2->>D: 완료 + 주소 공개 + 아웃박스 ADDRESS_ISSUED(토큰 t2 대조, 한 트랜잭션)
 ```
 
 - 같은 대상에 벤더 호출이 겹치지 않는다. 인스턴스가 죽으면 lease가 끝난 뒤(기본 5분) 다른 인스턴스가 이어받는다.
-- 늦게 끝난 인스턴스는 토큰이 달라 아무것도 바꾸지 못한다(3·4절) — 이벤트가 두 번 생기지 않는다.
+- 늦게 끝난 인스턴스는 토큰이 달라 아무것도 바꾸지 못한다(4·5절) — 이벤트가 두 번 생기지 않는다.
 
-## 6. 실패와 공개 원인
+## 7. 실패와 공개 원인
 
 ```mermaid
 sequenceDiagram
@@ -225,7 +283,7 @@ sequenceDiagram
 
 - 사유는 넷: `VENDOR_REJECTED` · `OUTCOME_UNCERTAIN` · `EXPIRED` · `ADDRESS_CONFLICT`(그 주소가 이미 다른 계정 것 — UNIQUE `(network, address)`). 이벤트의 `failureReason`과 발급 응답의 `failureReason`으로 나간다(표시·운영용 분류).
 
-## 7. 기동 — 카탈로그·연결 환경·환경별 자산
+## 8. 기동 — 카탈로그·연결 환경·환경별 자산
 
 ```mermaid
 sequenceDiagram
@@ -252,7 +310,7 @@ sequenceDiagram
 - 어긋나면 뜨지 않는다. 카탈로그 검사는 DB에 쓰기 전에 끝난다.
 - 연결 환경 행은 고치지 않는다 — 앱 DB 계정에 UPDATE 권한이 없다.
 
-## 8. 콜드 주소 등록 — `POST /admin/accounts/{accountId}/cold-address-requests`
+## 9. 콜드 주소 등록 — `POST /admin/accounts/{accountId}/cold-address-requests`
 
 ```mermaid
 sequenceDiagram
@@ -294,7 +352,7 @@ sequenceDiagram
 
 - 벤더를 부르지 않는다. 콜드는 다른 워크스페이스라 BCM에서는 등록된 외부 주소다.
 
-## 9. 조회 — 벤더 안 부름
+## 10. 조회 — 벤더 안 부름
 
 | API | 읽는 것 |
 |---|---|
