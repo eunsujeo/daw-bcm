@@ -3,13 +3,14 @@
 ## 1. 모듈
 
 ```
-apps/      bcm-api · bcm-webhook · bcm-transfer · bcm-deposit       요청 받기·응답 만들기·조립·스케줄
+apps/      bcm-api · bcm-webhook · bcm-sender · bcm-watcher         요청 받기·응답 만들기·조립·스케줄
 features/  common · account · ledger · transfer · deposit           기능마다 유스케이스·규칙·DB 저장
 provider/  provider-account · provider-transfer · provider-deposit  벤더 어댑터(SDK는 이 셋 안에만)
            provider-webhook                                         웹훅 서명 확인만(SDK 없음)
 ```
 
 - 앱 넷 — 나누는 기준: 누가 부르나 / 무엇을 쥐고 있나. 앱끼리는 DB로만 잇는다.
+- 앱 이름은 하는 일로, 기능 모듈 이름은 업무 용어로 짓는다 — 앱 `bcm-sender`(송금 제출·추적)와 기능 `transfer`(송금 전체)를 헷갈리지 않게.
 - 기능 모듈은 기능 단계마다 더한다. 지금은 `common`만 있다.
 
 | 단계 | 더하는 모듈 |
@@ -37,8 +38,8 @@ deposit ─▶ transfer ─▶ ledger ─▶ account ─▶ common
 |---|---|
 | bcm-api | account · ledger · transfer · provider-account |
 | bcm-webhook | common · provider-webhook |
-| bcm-transfer | transfer · provider-transfer |
-| bcm-deposit | deposit · provider-deposit · Kafka |
+| bcm-sender | transfer · provider-transfer |
+| bcm-watcher | deposit · provider-deposit · Kafka |
 
 ### 기능 모듈 안
 
@@ -134,12 +135,12 @@ bcm-api ─▶ transfer.usecase ─ 송금 표 읽기
 
 해석은 하지 않는다. 송금 알림까지 입금 앱이 해석한다.
 
-### 송금 처리 (bcm-transfer) — 서명 권한은 이 앱만
+### 송금 처리 (bcm-sender) — 서명 권한은 이 앱만
 
 **제출**
 
 ```
-bcm-transfer(스케줄) ─▶ transfer.usecase
+bcm-sender(스케줄) ─▶ transfer.usecase
                           ├─ 제출할 송금 선점(FOR UPDATE SKIP LOCKED)
                           ├─ "호출 시작" 기록 먼저 커밋(시도 키 <trf_id>-a<n>)
                           ├─▶ transfer.port.TransferPort ◀── provider-transfer ── 벤더 API(트랜잭션 밖)
@@ -149,7 +150,7 @@ bcm-transfer(스케줄) ─▶ transfer.usecase
 **추적·확정** — 다음 확인 시각이 된 시도, 또는 입금 앱이 깨운 시도
 
 ```
-bcm-transfer(스케줄) ─▶ transfer.usecase
+bcm-sender(스케줄) ─▶ transfer.usecase
                           ├─▶ TransferPort 조회 ◀── provider-transfer
                           ├─ 판정: 진행 / 확정 / 실패 / 판단 불가 → 보류(common)
                           └─ 확정·실패면 한 트랜잭션에
@@ -160,12 +161,12 @@ bcm-transfer(스케줄) ─▶ transfer.usecase
 
 결과 불명 복구(다시 보내지 않고 조회로)와 Dfns revert 대기도 이 흐름 안에 있다.
 
-### 입금 처리 (bcm-deposit) — Kafka 발행은 이 앱만
+### 입금 처리 (bcm-watcher) — Kafka 발행은 이 앱만
 
 **웹훅 해석 → 입금 판단**
 
 ```
-bcm-deposit(스케줄) ─▶ deposit.usecase
+bcm-watcher(스케줄) ─▶ deposit.usecase
                          ├─ 수신함(common)에서 안 읽은 원문 선점
                          ├─▶ deposit.port 웹훅 해석기 ◀── provider-deposit ─ 벤더 본문 → 중립 관찰
                          ├─ 관리 대상 자산이 아니면 관찰만 기록하고 끝
@@ -180,7 +181,7 @@ bcm-deposit(스케줄) ─▶ deposit.usecase
 **주기 조회·놓친 웹훅 회수**
 
 ```
-bcm-deposit(스케줄) ─▶ deposit.usecase
+bcm-watcher(스케줄) ─▶ deposit.usecase
                          ├─▶ deposit.port.DepositPort ◀── provider-deposit ── 벤더 API
                          └─ 위 "입금 판단"과 같은 처리로
 ```
@@ -188,7 +189,7 @@ bcm-deposit(스케줄) ─▶ deposit.usecase
 **이벤트 발행**
 
 ```
-bcm-deposit(스케줄, Kafka 코드는 이 앱 안) ─▶ common.usecase ─ 안 보낸 아웃박스 행 선점 → Kafka → 보냄 표시
+bcm-watcher(스케줄, Kafka 코드는 이 앱 안) ─▶ common.usecase ─ 안 보낸 아웃박스 행 선점 → Kafka → 보냄 표시
 ```
 
 아웃박스는 세 앱(api·transfer·deposit)이 쓰고, 보내는 것은 이 앱뿐이다.
@@ -226,7 +227,7 @@ bcm-api ─▶ ledger.usecase ─ 원장 변동 표 + account 주소
 |---|---|---|
 | bcm-api | 지갑·주소 만들기 | 주소 발급이 동기 API |
 | bcm-webhook | 없음(서명 확인 키만) | 받아서 넣기만 |
-| bcm-transfer | 송금 제출·조회 | 서명 권한은 이 앱만 |
-| bcm-deposit | 입금 조회·놓친 웹훅 목록 | 주기 조회 |
+| bcm-sender | 송금 제출·조회 | 서명 권한은 이 앱만 |
+| bcm-watcher | 입금 조회·놓친 웹훅 목록 | 주기 조회 |
 
 API 앱은 "사람이 닫기" 때문에 원장·아웃박스 쓰기 권한도 필요하다.
