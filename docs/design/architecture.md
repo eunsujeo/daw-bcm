@@ -233,7 +233,7 @@ bcm-api ─▶ ledger.usecase ─ 원장 변동 표 + account 주소
 
 | API | 참조 |
 |---|---|
-| 보류 목록 `GET /admin/holds` | `common.usecase` — 사실만, "멈춤" 판단은 CORE |
+| 보류 목록 `GET /admin/holds` | `common.usecase` — 사실만, "멈춤" 판단은 BCM 밖 |
 | 사람이 닫기 `POST /admin/transactions/{txId}/close` | `transfer.usecase` — 벤더 안 부름, 확정이면 `ledger`·`common`(아웃박스·보류 해결)에 같은 트랜잭션으로 씀 |
 | 비상 정지 `GET·POST /admin/transfer-halt` | `transfer.usecase` — 정지 행 조건부 UPDATE |
 | 송금 목록·단건 `GET /admin/transactions(/{txId})` | `transfer.usecase` — 송금·시도 표 읽기 |
