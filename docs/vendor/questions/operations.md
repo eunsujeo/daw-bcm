@@ -1,0 +1,45 @@
+# 문의 — 배포·운영
+
+> 목적: 사내 배포 환경, 처리량 한계, 키 보관, 비용을 확인한다.
+
+## 확인된 사실
+
+- Dfns 배포 모델 간 API는 동일하다([Deployment Models](https://docs.dfns.co/advanced/deployment-models), DFNS-DEPLOY-01). 온프렘·자체 노드 문의는 [onprem.md](onprem.md).
+- Dfns Fee Sponsor는 EVM(ERC-20 포함)과 Solana(SPL 포함)를 지원한다([Fee Sponsor on EVM](https://dfns.co/article/fee-sponsor-on-evm), [Fee Sponsors](https://docs.dfns.co/features/fee-sponsors), DFNS-FEE-01).
+- Dfns rate limit(공개 문서, SaaS 기준): Organization 단위로 모든 서비스 계정 합산, 60초 창의 분당 요청 수, 초과 시 `429`와 `Retry-After`·`X-RateLimit-*` 헤더, quota는 요금제별([Rate Limits](https://docs.dfns.co/api-reference/rate-limits)).
+
+## Dfns
+
+### DQ-11 (P2) Fee Sponsor 활성화 조건 · 상태: 미문의
+
+> Fee Sponsor를 쓰기 위한 계약·라이선스 조건은 무엇입니까? AWS-Native 온프렘에서도 쓸 수 있고, 필요한 설정이 있습니까? Ethereum·Base(테스트넷 포함)에서 지원됩니까?
+
+- 출처: [Fee Sponsors](https://docs.dfns.co/features/fee-sponsors) · [Fee Sponsor on EVM](https://dfns.co/article/fee-sponsor-on-evm)
+- 영향: 가스 대납 설계(후속). 온프렘 사용 가능 여부도 이 질문에서 묻는다(DQ-27은 전송 가속·취소만).
+- 근거(2026-10-16 등록): DFNS-TX-16 — Get Transfer 응답의 `feeSponsorId`("The fee sponsor id used to pay for the transfer fees."). 대납된 송금을 응답에서 구별할 칸이 있다는 사실까지이고, 활성화 조건·온프렘 지원은 이 질문 그대로다.
+
+### DQ-12 (P1) Signer와 rate limit · 상태: 미문의
+
+> 서비스 계정 서명 키를 AWS KMS(또는 HSM)에 두고 Java SDK `Signer`를 구현하는 방식을 지원합니까? 지원하는 키 종류(Ed25519·P-256·secp256k1·RSA 중 KMS가 제공하는 것)와 권장 방식은 무엇입니까?
+> 공개 문서의 rate limit은 Organization 단위 분당 요청 수이고 요금제별 quota이며, 초과하면 `429`(`Retry-After`)입니다. AWS-Native 온프렘에서는 이 한도를 고객이 설정합니까? 기본값은 얼마입니까?
+
+- 출처: [dfns-sdk-java](https://github.com/dfns/dfns-sdk-java) · [Rate Limits](https://docs.dfns.co/api-reference/rate-limits)
+- 영향: 서비스 계정 키 보관 방식(AWS-Native 대상이라 KMS가 1순위 후보)과 배치 처리량.
+
+## Fireblocks
+
+### FQ-05 (P1) 쓰기 API rate limit · 상태: 회신(2026-07 담당자, 조회 한도만 — 쓰기 한도는 미회신)
+
+> 거래 생성 등 쓰기 API의 rate limit은 얼마입니까? 초과하면 어떤 응답이 옵니까?
+
+- 출처: [Rate Limiting](https://developers.fireblocks.com/reference/rate-limiting)
+- 영향: 배치 처리량과 재시도 간격.
+- 회신(2026-07 Fireblocks 담당자, 이전 프로젝트 문서(waas-wiki `blockchain-manager/docs/BC/Fireblocks QnA/01-qna.md`의 '담당자 확답 (2026-07)' 절)에 한국어 요약만 있고 원문은 없다 — Fireblocks 담당자에게 받은 답이 맞다는 것은 사용자 확인(2026-10-11)): ① rate limit은 정해진 60초 단위 요청 카운터뿐이다 — 이상 트래픽 감지·적응형 조절·임시 차단·누적 벌점은 없어 꾸준한 폴링이 "이상"으로 취급되지 않는다. ② 한도는 API user마다가 아니라 workspace 단위로 모든 API user가 공유한다(읽기 전용 user도 따로 없음). ③ 조회 한도는 목록 `GET /v1/transactions` 1,000/분, 단건 `GET /v1/transactions/{txId}` 1,500/분이고 두 카운터는 따로 센다 — 최고 등급 값이며 계약 뒤 계정 설정 때 주는 값이다(지금 기본값이 아님). ④ 모든 응답(성공·거절)에 `X-RateLimit-Limit`·`X-RateLimit-Remaining`·`X-RateLimit-WindowSize`·`Retry-After` 헤더가 온다 — `Remaining`·`Retry-After`로 미리 조절하고 429는 지수 백오프로 받는다. ⑤ 오래 확정되지 않는 거래를 고정 주기로 계속 조회하지 말고 백오프(30초 → 1분 → 5분 → 15분 → 1시간)·분당 단건 총량 상한·일정 나이를 넘으면 저빈도 대사나 운영 알림으로 넘기라고 했다. 근거: FB-ANS-05.
+- 이 회신이 답하지 않은 것: 질문 그대로 쓰기 API(거래 생성 등)의 한도와 초과 응답.
+
+### FQ-11 (P2) Gasless 과금 · 상태: 미문의
+
+> Gasless 사용 시 구독료, USD 환산 가격의 출처, 예상 비용 산정 방법을 알려주십시오.
+
+- 출처: [Gasless Transactions](https://developers.fireblocks.com/docs/gasless-transactions)
+- 영향: 운영 비용.

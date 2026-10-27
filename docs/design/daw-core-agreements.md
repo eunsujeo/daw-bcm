@@ -1,0 +1,41 @@
+# DAW-CORE와의 약속
+
+DAW-CORE가 보는 계약 가운데 CORE와 맞춘 것만 모은다. 규칙 설명은 각 정본(명세·ADR)에 있고 여기는 "무엇을 약속했나 · 출처 · 정본 위치"만 적는다. CORE가 보는 칸·상태·경로를 바꾸자는 제안은 먼저 이 목록과 대조한다.
+
+구분: **약속**(CORE와 맞춤) · **결정**(사용자 결정 — CORE와 맞춘 약속은 아님) · **알릴 것**(BCM이 정해 CORE에 알려야 함)
+
+## 이벤트
+
+| 항목 | 내용 | 구분 | 출처 | 정본 |
+|---|---|---|---|---|
+| 거래 상태 다섯 | 전파됨 `BROADCAST` · 컨펌됨 `CONFIRMED` · 확정됨 `FINALIZED` · 대체됨 `REPLACED`(새 txHash로 발행) · 폐기됨 `DROPPED` | 약속 | 사용자 2026-10-20 | [asyncapi](../api/asyncapi.yaml), [ADR-0064 1.1 대응표](../adr/0064-core-agreed-tx-states.md) |
+| 레그 풀·구분 | `pool` 고객/은행(`CUSTOMER`·`BANK`), 구분 `addressRole`(받는주소·정산주소·보내는주소 … → `DEPOSIT`·`OMNIBUS`·`TREASURY`·`WITHDRAWAL`) | 약속 | 원래 설계(DAWBC), 사용자 2026-10-20 | [asyncapi](../api/asyncapi.yaml), [ADR-0054 결정 4·사용자 결정 기록 15(되살림)](../adr/0054-event-transfer-contract.md) |
+| 입금 두 단계 | 블록 포함 "입금중"(컨펌됨) → 확정 "입금완료"(확정됨) | 약속 | 원래 설계(DAWBC) | [ADR-0036](../adr/0036-event-stages-and-ack.md) |
+| 거래 묶음 id | 송금 요청의 `tid`를 모든 이벤트에 그대로 | 약속 | 원래 설계(DAWBC) — CORE와 합의(사용자 확인 2026-10-26) | [ADR-0054 결정 3](../adr/0054-event-transfer-contract.md) |
+| 금액 형식 | 실제 값의 소수 문자열(`"10.5"`) | 약속 | CORE 요청 2026-10-16 | [ADR-0057](../adr/0057-decimal-amount-at-boundary.md) |
+| 확정 뒤 되돌림 | 이벤트 없음(확정 기준을 메인넷 최종 확정까지 늘리고, 만에 하나면 BCM 보류·경보) | 약속 | 사용자 2026-10-20 | [ADR-0064 3절](../adr/0064-core-agreed-tx-states.md) |
+| 처리 확인(ack) 없음 | CORE는 Kafka 소비 위치로 진행 관리, BCM 재전송 없음 | 약속 | 사용자 2026-10-14·10-19 | [ADR-0054 결정 5](../adr/0054-event-transfer-contract.md), [ADR-0033](../adr/0033-m2-deposit-events.md) |
+| 토픽 하나 | `bcm.bctx-events.v1`, 키 `bctxId`, 파티션 1 | 약속 | 사용자 2026-10-14 | [ADR-0054 결정 2](../adr/0054-event-transfer-contract.md) |
+
+## API
+
+| 항목 | 내용 | 구분 | 출처 | 정본 |
+|---|---|---|---|---|
+| 전신 API 모양 | 경로 `/blockchain/manage-api`·`/transactions`·`/admin`, 본문 `externalTxId`(영문·숫자와 `-_.:` 1~128자), `from`·`to`·`amount`, 응답 첫 칸 `txId`(BCM 송금 id)·`externalTxId`·`createdAt`·`amount`·`from`·`to`(주소 문자열) + BCM 칸 `toAccountId`·`destinationType`(사용자 2026-10-21), 늘 202, `limit`·`order`, 오류 코드 | 약속(단, 언제든 바꿔도 됨 — 사용자 2026-10-21) | 사용자 2026-10-20 | [ADR-0063 5.1 결정 기록·7 구현 기록](../adr/0063-predecessor-api-alignment.md), [openapi](../api/openapi.yaml) |
+| 조회 상태 | 이벤트 다섯 + `REQUESTED`(접수됨), 보류는 `holdReason`·`heldAt` | 알릴 것 | 사용자 2026-10-20 | [ADR-0064 4.2](../adr/0064-core-agreed-tx-states.md), [openapi](../api/openapi.yaml) |
+| 보류 사유 값 | 보류 목록 `GET /admin/holds`의 `reason`(응답·거르기 값)에서 벤더 이름을 뺀다 — `DFNS_HISTORY_DIFF` → `HISTORY_HELD`, `DFNS_SIGNATURE_GATE` 없앰(배포 전이라 호환 없이, 구현은 입금 완료 준비 D9) | 알릴 것 | 사용자 2026-10-22 | [ADR-0069 3절](../adr/0069-deposit-vendor-neutral.md), [ADR-0062](../adr/0062-stuck-and-held-list-api.md) |
+| 입금 동결 보류 | 벤더가 들어온 거래를 동결하면 보류 목록 `GET /admin/holds`에 `reason` `SCREENING_HELD`(입력 단계 보류라 `network`·`txHash`는 null). 그 입력으로는 입금을 만들거나 바꾸지 않고(입금중이었으면 그대로) 원장·이벤트 없음, 뒤 알림 처리는 막지 않음 — 이벤트 계약 그대로. 지금은 Fireblocks만, 스크리닝을 쓸지는 미정 | 알릴 것 | 사용자 2026-10-26 | [m2-events 4.9](m2-events.md), [openapi](../api/openapi.yaml) |
+| 송금 시도 엔티티 종류 | 운영 송금 응답 `attempts[].entityKind` 값을 벤더 이름에서 모양 이름으로 — `FB_TRANSACTION` → `TRANSACTION`, `DFNS_TRANSFER` → `TRANSFER`, `DFNS_TRANSACTION` → `TRANSFER_REPLACEMENT`(배포 전이라 호환 없이, 구현은 송금 완료 준비 T8) | 알릴 것 | 사용자 2026-10-23 | [ADR-0070 1절·7절 Q1](../adr/0070-transfer-vendor-neutral.md), [openapi](../api/openapi.yaml) |
+| 송금 응답 줄이기 | 송금 요청 `POST /transactions` 202는 전신처럼 `data.txId` 하나(같은 `externalTxId` 재요청도 202·같은 `txId`, 나머지 칸은 조회·이벤트로), 송금 조회 `GET /transactions/{txId}`·`GET /transactions/external/{externalTxId}`에는 시도 `attempts`가 없음 — 시도는 운영 조회 `GET /admin/transactions/{txId}`와 운영 동작 응답에만(배포 전이라 호환 없이) | 알릴 것 | 사용자 2026-10-26 | [openapi](../api/openapi.yaml) |
+| 멱등 키 문자 | 영문·숫자와 `- _ . :`만, 1~128자, `.`·`..`만인 키는 거절(키 조회 경로에서 찾을 수 있게) | 알릴 것 | 사용자 2026-10-21 | [ADR-0063 5.1 결정 기록·7 구현 기록](../adr/0063-predecessor-api-alignment.md), [openapi](../api/openapi.yaml) |
+| 송금 형식 규칙 명세 | 명세를 코드 동작에 맞춘다(코드 동작은 그대로): 요청 `tid`는 ASCII 공백(스페이스·탭·줄바꿈 등) 없는 1~64자(유니코드 공백은 받음), 키 조회 경로 `externalTxId`는 요청 본문과 같은 규칙(틀리면 400 `VALIDATION_FAILED`), `from.accountId`는 길이(UTF-16 1~36단위)만 형식으로 보고 형식이 틀린 계정 id는 없는 출발 계정으로 400 `SOURCE_NOT_ALLOWED`, `GET /transactions/{txId}`의 형식이 틀린 id는 404 `NOT_FOUND`(그 경로의 400은 `X-Request-Id` 형식 오류), 송금 요청의 400 `ASSET_NOT_SUPPORTED`는 `details` 없음(주소 발급은 `[{index}]` 그대로) | 알릴 것 | 사용자 2026-10-23·10-26 | [ADR-0070 10절](../adr/0070-transfer-vendor-neutral.md), [openapi](../api/openapi.yaml) |
+| 결과 모름의 보류 시점 | 벤더에 보낸 결과를 모르는데 벤더 조회가 잠시 안 되면(서버 오류·호출 한도·응답 없음) 보낸 때부터 최대 5분(배포 설정 `BCM_TRANSFER_RECOVERRETRYWINDOW`) 다시 확인한 뒤 보류(`holdReason` `UNKNOWN_OUTCOME`) — 그동안 조회는 보류 아님·`status` 그대로(첫 제출이면 `REQUESTED`, 가속이면 마지막으로 보낸 단계), 이벤트 없음. 칸·상태·이벤트는 그대로 | 알릴 것 | 사용자 2026-10-23·24 | [ADR-0070 11절](../adr/0070-transfer-vendor-neutral.md), [openapi](../api/openapi.yaml) |
+| 금액 자릿수 | 자산 자릿수 초과 400, 정수부·소수부 각 18자리 | 알릴 것 | 사용자 2026-10-20 | [ADR-0063 5.1](../adr/0063-predecessor-api-alignment.md), [ADR-0057](../adr/0057-decimal-amount-at-boundary.md) |
+| 계정 종류 | 고객 계정은 계정 만들기, 은행 쪽 계정(CORE와 이야기한 COMPANY — 은행 자산 개념, 기관 고객 아님)은 운영 API. 공개 계정 경로(`/accounts…`)는 고객 계정만 다루고, 은행 계정 주소는 운영 API로 발급·조회 | 약속 | 사용자 2026-10-19, 바로잡음 2026-10-26 | [ADR-0059](../adr/0059-account-purpose-ops.md), [ADR-0071](../adr/0071-account-types-customer-bank.md) |
+| 계정 종류 이름·공개 응답 | 공개 계정 만들기는 고객 계정만 — 요청은 `ref`만(`accountType` 칸 없음, 보내면 400), 응답(`POST /accounts`·`GET /accounts/{accountId}`)은 `accountId`·`ref`(`accountType`·`purpose` 없음 — 운영 응답에는 있음), 공개 계정 경로에 은행 계정 id는 404 `ACCOUNT_NOT_FOUND`(기관 고객 `COMPANY` 없음), 은행 계정은 운영 API의 `BANK`(옛 `SYSTEM`), 용도 이름 `BANK_TREASURY`·`BANK_WITHDRAWAL`·`BANK_COLD`(옛 `COMPANY_*` — 레그 `pool`·`addressRole` 값은 그대로)(배포 전이라 호환 없이) | 알릴 것 | 사용자 2026-10-26 | [ADR-0071](../adr/0071-account-types-customer-bank.md), [openapi](../api/openapi.yaml) |
+| 받는 곳으로 종류 결정 | BCM 주소면 내부 이동, 등록 콜드면 콜드, 그 밖 외부 | 약속 | 사용자 2026-10-20 | [ADR-0061](../adr/0061-bcm-destination-as-internal.md) |
+| 업무 정책은 CORE | 누가 어디로 보낼 수 있나는 CORE·정책 엔진 | 약속 | 사용자 2026-10-20 | [ADR-0061](../adr/0061-bcm-destination-as-internal.md) |
+| 접근 | 인증 없음, IP 허용 목록으로 CORE만, 사람 신원은 본문 `operator` | 약속 | 사용자 2026-10-14 | [ADR-0052](../adr/0052-ip-access-no-auth.md) |
+| 원장 대사 | 주소별 잔고·변동, 일일 마감 API로 CORE가 비교 | 결정 | 사용자 2026-10-21 확인 | [ADR-0053](../adr/0053-bcm-address-ledger.md), [ADR-0057](../adr/0057-decimal-amount-at-boundary.md) |
+
+확인: 사용자 2026-10-21 — 위 구분은 사용자 확인을 거쳤다. 새 약속이 생기면 이 표에 먼저 더한다.

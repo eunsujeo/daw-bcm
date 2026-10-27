@@ -29,3 +29,6 @@ mapOf(
         project(":$module").projectDir = file("$dir/$module")
     }
 }
+
+// 저장소 전체를 보는 빌드 검사(시험만)
+include(":checks")

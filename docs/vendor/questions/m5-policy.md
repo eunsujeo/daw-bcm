@@ -1,0 +1,57 @@
+# 문의 — 후속(M5): 정책·서명·가스
+
+> 목적: MVP 이후 Sweep·Admin·Policy·Co-signer 설계에 필요한 항목. MVP 일정을 막지 않는다.
+
+## Fireblocks
+
+### FQ-08 (P2) RBF와 Gasless · 상태: 미문의(관련 회신 있음)
+
+> RBF(가속)와 Gasless를 함께 쓸 수 있습니까? RBF 시 `travelRuleMessage`를 다시 보내야 합니까?
+
+- 출처: [Gasless Transactions](https://developers.fireblocks.com/docs/gasless-transactions) · [java-sdk openapi.yaml v32.0.0](https://raw.githubusercontent.com/fireblocks/java-sdk/v32.0.0/api/openapi.yaml) — RBF: `TransactionRequest.replaceTxByHash`(EVM 전용, 정체 거래를 더 높은 수수료로 교체하거나 0 수수료로 drop), `TransactionResponse.replacedTxHash`, `POST /transactions/{txId}/drop`
+- 영향: 정체 거래 가속(부스트) 설계. M3 송금 설계(수수료를 올린 재전송·대체된 txHash)에서 쓴다.
+- 근거(자동 가속 판단 입력, 2026-10-16 등록 — ADR-0056): FB-TX-32(수수료 추정 — 30초마다 계산·캐시), FB-TX-33(거래 응답 `feeInfo`·`gasLimit` — `gasPrice`는 설명이 없어 단위를 시험으로 확인), FB-TX-34(요청 수수료 칸 — `maxFee` 설명 문장이 끝나지 않아 동작은 시험으로 확인), FB-TX-35(`blockInfo`·`numOfConfirmations` — 블록 포함은 상태 이름이 아니라 `blockInfo`로 본다). 이 질문(RBF와 Gasless, `travelRuleMessage`)은 이 근거로 풀리지 않는다.
+- 직접 시험 근거(T12, 2026-10-16 등록): FB-TX-36(`feeInfo.gasPrice`는 블록 정보가 보인 뒤에만 나와 정체 중에는 없음), FB-TX-37(가속 거래 gas 한도가 원 거래보다 큼, 정체 중 노드는 대기 거래를 돌려줌). 이 관찰로 막힘 판단은 벤더 단가 대신 체인 읽기로 바뀌었다(ADR-0056 개정). 직접 시험이라 벤더 보장이 아니며, 이 질문(RBF와 Gasless, `travelRuleMessage`)은 그대로다.
+- 직접 시험 근거(T13, 2026-10-17 등록): FB-TX-38(BCM 자동 가속 흐름 — 비상 정지 중 시도 없음, 체인 읽기 막힘 판단 → 가속 → 대체 → 확정), FB-TX-39(상한을 낮춘 실행은 가속 없이 HELD, 정체 거래가 nonce를 잡은 채 남음). 1회 테스트넷 관찰이며 벤더 보장이 아니다. 이 질문(RBF와 Gasless, `travelRuleMessage`)은 그대로다.
+- 문서(2026-10-12 확인, [Boost Transactions](https://developers.fireblocks.com/reference/boost-transactions)): RBF는 Create Transaction에 정체 거래의 hash를 `replaceTxByHash`로 주면 같은 nonce·더 높은 수수료로 새 거래를 만들고 정체 거래는 빠진다. 새 거래는 원 거래가 CONTRACT_CALL이어도 TRANSFER 종류가 된다고 쓴다. Drop은 같은 RBF로 값 0·출발지와 같은 목적지의 거래로 바꿔 전송을 취소한다(Drop ETH (EVM) transaction by ID).
+- 관련 회신(2026-02 Slack, Fireblocks CSM — 이전 프로젝트에서 받은 답, 원문은 이전 프로젝트 waas-wiki `sources/fireblocks/csm2_boost.txt`, 저장소에 옮기지 않음): ① 가속은 원 요청과 같은 파라미터로 거래를 만들고 `replaceTxByHash`를 지정하는 것이 맞다("Yes"). ② 가속 거래의 종류가 TRANSFER로 바뀌는 것은 원 거래가 CONTRACT_CALL일 때뿐이다("only for CONTRACT_CALL" — 문서는 "새 거래는 TRANSFER"라고만 쓴다). ③ 가속 거래의 `externalTxId`는 원본과 같은 값을 써도 된다고 했다("I believe you can use the same ID" — 확답이 아니다). ④ 승인은 직렬화 전에 받기 때문에(승인을 기다리는 동안 수수료가 바뀔 수 있어 승인 뒤에 직렬화한다) `rawTx`는 서명 단계에만 있고, `replaceTxByHash`도 서명 단계에서만 보낼 수 있다고 했다. 질문자가 승인·서명 콜백에 원 거래를 가리키는 값을 넣어 달라고 하자, 승인·서명 흐름도를 주면 제품팀과 해법을 논의하겠다고 했다 — 추가 여부는 확인되지 않았다. ⑤ 수수료가 너무 낮아 걸린 거래는 API로 취소하고 다른 nonce로 다시 보내는 방법을 생각해 봤는지 물었다(대안 제안 — "Have you considered automatically canceling the TX by the API and the resubmitting using a different nonce?").
+- 이전 프로젝트의 관찰(벤더 답 아님, 같은 스레드의 질문자 시험): MINT 거래를 가속해도 종류가 MINT로 남았다. 승인만 하는 co-signer의 콜백에는 가속·취소(drop) 요청이 어느 원 거래에 대한 것인지 알려 주는 값(원 txId·`replacedTxHash`·nonce 등)이 없었다. 가속·취소(drop) 모두 새 거래의 Get Transaction by ID 응답 `replacedTxHash`에 이전 거래를 가리키는 값이 담겼다(질문자 표현은 "the previous transaction's ID" — hash인지 id인지 시험으로 확인). 근거로 쓰기 전에 직접 시험으로 다시 본다.
+- 남은 질문: 위 질문 그대로(RBF와 Gasless를 함께 쓸 수 있는지 — 이전 프로젝트의 헬프센터 사본에는 "Gasless Relay does not support auto-boosting for stuck transactions"만 있다, RBF 때 `travelRuleMessage`를 다시 보내야 하는지). 가속·취소 때 원 거래의 상태·알림, 새 txHash의 알림은 직접 시험으로 본다.
+
+### FQ-09 (P2) TAP 제한 범위 · 상태: 미문의
+
+> TAP로 ERC-20 approve의 allowance 상한을 제한할 수 있습니까? EIP-712 서명을 제한할 수 있습니까?
+
+- 출처: [Set Policies (TAP)](https://developers.fireblocks.com/docs/set-transaction-authorization-policy)
+- 영향: Sweep(approve + transferFrom) 통제.
+
+### FQ-10 (P2) Co-signer Callback Java 참조 구현 · 상태: 미문의
+
+> API Co-signer Callback Handler의 Java 참조 구현이나 권장 라이브러리가 있습니까?
+
+- 출처: [Co-signer callback response object](https://developers.fireblocks.com/reference/response-object)
+- 영향: Callback Handler 구현 방식. 응답 30초 제한, APPROVE·REJECT·RETRY(IGNORE는 승인 요청만)는 확인됨([Response object](https://developers.fireblocks.com/reference/response-object)).
+
+### FQ-25 (P2) AML 스크리닝 실패 시 통과(Skip on failure)를 끈 때의 보장 · 상태: 후보 — 쓸지 미정, 보내지 않음(2026-10-26)
+
+> 들어온 거래의 AML 스크리닝에서 "Skip on failure"(장애·대기 시간 초과 때 통과)를 끄면, 스크리닝 결과가 나오기 전에는 그 거래가 `COMPLETED`가 되지 않는다고 보장합니까?
+
+- 출처: [Sub-statuses](https://developers.fireblocks.com/reference/sub-statuses)(동결 하위 상태 — FB-TX-40) · [Compliance Policies](https://developers.fireblocks.com/docs/compliance-policies)(장애 시 우회 설정·제공자 예외) · [스크리닝 흐름](https://developers.fireblocks.com/docs/why-screen-through-fireblocks)
+- 영향: 입금 AML 동결을 켤 경우 확정 전에 동결을 알 수 있는지. 지금 동결 하위 상태 셋은 입력째 보류(`SCREENING_HELD`), 해제 뒤 `COMPLETED`가 오면 지금 규칙으로 확정된다 — 설계 [m2-events.md](../../design/m2-events.md) '입금 AML 스크리닝·동결' 줄.
+- 직접 시험 후보(묻기 전에): 테스트넷 입금 하나를 API `freeze`·`unfreeze`해 status·subStatus·웹훅·vault 잔고를 본다.
+
+### FQ-26 (P2) 우리 테스트넷 workspace에서 AML 제공자를 켜는 계약 범위 · 상태: 후보 — 쓸지 미정, 보내지 않음(2026-10-26)
+
+> 우리 테스트넷 workspace에서 AML 스크리닝 제공자(예: Chainalysis)를 켜려면 지금 계약 범위 안에서 되는지, 추가 계약·절차가 필요한지 알려 주세요.
+
+- 출처: [What You Can Connect — Availability and requirements](https://developers.fireblocks.com/docs/what-you-can-connect) — 제공자별 Testnet 지원·유료 여부·Support 활성화·API key 요건, Travel Rule 제공자별 Testnet 지원·설정 요건은 이 표에 있다(일반 조건은 묻지 않는다).
+- 영향: FQ-25의 직접 시험을 테스트넷에서 할 수 있는지.
+
+## Dfns
+
+### DQ-42 (P2) Vaults 입금 격리·해제의 온프렘 제공 release · 상태: 후보 — 쓸지 미정, 보내지 않음(2026-10-26)
+
+> 우리가 쓸 온프렘 release에 Vaults 입금 격리와 격리 해제 endpoint(Release Quarantine)·그 권한·정책 기능이 포함됩니까? 포함되지 않는다면 최소 release 번호와 제공 일정은 무엇입니까?
+
+- 출처: [Dfns Vaults](https://dfns.co/article/vaults) · [Release Quarantine](https://docs.dfns.co/api-reference/vaults/release-quarantine) · [Policies](https://docs.dfns.co/api-reference/policies)(`Vaults:ReleaseQuarantine`, 일반 지갑의 스크리닝은 알림만 — `NoAction`) — 격리 해제 API 자체는 공개 문서에 있다.
+- 영향: 입금 AML 동결을 켤 경우 Dfns에서도 같은 보류를 할 수 있는지(설계 [m2-events.md](../../design/m2-events.md) '입금 AML 스크리닝·동결' 줄). 지금 BCM이 쓰는 일반 지갑에는 동결이 없다. API 호출 결과는 환경이 마련되면 직접 시험 후보로 둔다.

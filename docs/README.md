@@ -1,0 +1,11 @@
+# docs
+
+| 폴더 | 내용 |
+|---|---|
+| `api/` | DAW-CORE 계약 — `openapi.yaml`(API)·`asyncapi.yaml`(이벤트). 옛 프로젝트의 최종 모양 그대로 가져왔다(2026-10-27). 나중 목록 기능의 경로도 들어 있다 |
+| `design/` | `architecture.md`(모듈 구조) · `daw-core-agreements.md`(CORE와 약속한 것) · `fb-direct-tests.md`(Fireblocks 직접 시험 기록) |
+| `vendor/` | `evidence.yaml`(벤더 근거 ID) · `questions/`(벤더 문의·회신·직접 시험 기록, `send/`는 보낸 문안) · `source/`(벤더 자료 변환본 — 원본 PDF는 커밋하지 않는다) |
+| `carry/` | 옛 프로젝트에서 넘긴 정리본 — 원칙·지금 유효한 결정 목록·예외 처리 체크리스트·조사 기록 |
+
+가져온 문서 안의 ADR 번호와 `docs/adr/`·`docs/design/m*.md` 같은 경로는 옛 프로젝트(`~/Workspace/daw-bcm-v1`)를 가리킨다.
+근거 ID 규칙은 빌드 검사(`checks` 모듈)가 실패 메시지로 알려 준다.
