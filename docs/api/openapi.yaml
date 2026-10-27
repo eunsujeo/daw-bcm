@@ -145,12 +145,12 @@ x-errorCodes:
       meaning: 경로의 계정이 없음(형식이 틀린 id 포함)
     - code: CONFLICT
       status: 409
-      meaning: '같은 키·같은 자리와 부딪히거나 그 사이 바뀜 — 같은 `ref`에 다른 용도, 두 번째 옴니버스<!-- feature: ops -->, 사람 닫기 사이에 바뀐 송금, 송금 비상 정지의 버전 불일치<!-- /feature -->'
-      details: '`PURPOSE_MISMATCH` · `OMNIBUS_ALREADY_EXISTS`<!-- feature: ops --> · `TRANSFER_CHANGED` · `HALT_VERSION_CHANGED`<!-- /feature -->'
+      meaning: '같은 키·같은 자리와 부딪히거나 그 사이 바뀜 — 같은 `ref`에 다른 용도, 두 번째 옴니버스<!-- feature: transfer -->, 사람 닫기 사이에 바뀐 송금, 송금 비상 정지의 버전 불일치<!-- /feature -->'
+      details: '`PURPOSE_MISMATCH` · `OMNIBUS_ALREADY_EXISTS`<!-- feature: transfer --> · `TRANSFER_CHANGED` · `HALT_VERSION_CHANGED`<!-- /feature -->'
     - code: UNPROCESSABLE_ENTITY
       status: 422
       meaning: 형식은 맞지만 지금 상태·선행 조건 때문에 처리할 수 없음 — 조건이 갖춰지면 같은 요청이 유효합니다
-      feature: ops
+      feature: transfer
       details: '`TRANSFER_NOT_HELD`(사람 닫기는 멈춘 송금만)'
     - code: INTERNAL
       status: 500
@@ -163,8 +163,8 @@ x-errorCodes:
     - code: IDEMPOTENCY_KEY_REUSED
       status: 409
       feature: transfer
-      meaning: '같은 멱등 키(송금 요청은 본문 `externalTxId`<!-- feature: ops -->, 송금 운영 API는 헤더 `Idempotency-Key`<!-- /feature -->)에 다른 내용'
-      details: '송금 요청이면 그 키로 이미 있는 송금, 내부 이동은 `[{index, txId}]`(항목 키가 이미 있음) 또는 `[{field: tid}]`(이미 쓴 `tid`에 다른 구성)<!-- feature: ops -->(송금 운영 API는 없음)<!-- /feature -->'
+      meaning: '같은 멱등 키(송금 요청은 본문 `externalTxId`, 송금 운영 API는 헤더 `Idempotency-Key`)에 다른 내용'
+      details: '송금 요청이면 그 키로 이미 있는 송금, 내부 이동은 `[{index, txId}]`(항목 키가 이미 있음) 또는 `[{field: tid}]`(이미 쓴 `tid`에 다른 구성)(송금 운영 API는 없음)'
     - code: SOURCE_NOT_ALLOWED
       status: 400
       feature: transfer
