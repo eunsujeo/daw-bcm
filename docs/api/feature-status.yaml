@@ -18,7 +18,7 @@ features:
     name: 송금
     status: 작업 중
     since: "2026-10-27"
-    tags: [출금, 내부 이동, 송금 조회]
+    tags: [출금, 내부 이동, 송금 조회, 송금 운영]
     kinds: [TRANSFER, INTERNAL]
   - id: ledger
     name: 원장
@@ -30,5 +30,5 @@ features:
     name: 운영
     status: 작업 중
     since: "2026-10-27"
-    tags: [송금 운영, 보류 조회]
+    tags: [보류 조회]
     kinds: []
