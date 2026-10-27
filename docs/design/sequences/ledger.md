@@ -35,7 +35,7 @@ sequenceDiagram
 - 번호는 카운터 행을 조건부 UPDATE로 늘려 받는다. 커밋까지 그 행을 잡으므로 번호 순서 = 커밋 순서.
 - 이벤트에 원장 줄이 빠지지 않게, 확정 기능의 한 메서드가 상태 변경·원장·아웃박스를 함께 쓴다(시험으로 지킴).
 - 내역 표는 쌓기만 한다 — 앱 DB 계정에 UPDATE·DELETE 권한이 없다.
-- 레그 사유: `DEPOSIT_FINALIZED`(+) · `TRANSFER_FINALIZED`(보낸 주소 −) · `INTERNAL_FINALIZED_OUT`(−) · `INTERNAL_FINALIZED_IN`(+). 콜드 주소 줄은 없다.
+- 레그 사유: `DEPOSIT_FINALIZED`(+) · `TRANSFER_FINALIZED`(보낸 주소 −) · `INTERNAL_FINALIZED_OUT`(−) · `INTERNAL_FINALIZED_IN`(+).
 - 카운터 행 하나가 확정 쓰기를 줄 세운다. 확정 처리량이 이것으로 막히면 그때 다시 본다.
 
 ## 2. 이력 조회 — `GET /ledger/entries`

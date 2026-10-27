@@ -9,10 +9,10 @@ features:
     tags: [계정, 주소 발급, 주소 조회, 자산, 계정 운영, 은행 계정 주소 운영]
     kinds: []
   - id: cold
-    name: 콜드 주소
+    name: 콜드(이번 작업 범위 밖)
     status: 작업 중
     since: "2026-10-27"
-    tags: [콜드 주소 운영]
+    tags: [콜드 주소 운영, 콜드 송금]
     kinds: []
   - id: deposit
     name: 입금
@@ -24,7 +24,7 @@ features:
     name: 송금
     status: 작업 중
     since: "2026-10-27"
-    tags: [출금, 내부 이동, 콜드 송금, 송금 조회]
+    tags: [출금, 내부 이동, 송금 조회]
     kinds: [TRANSFER, INTERNAL]
   - id: ledger
     name: 원장
