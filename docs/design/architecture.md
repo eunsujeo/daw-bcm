@@ -20,7 +20,7 @@ provider/  provider-account · provider-transfer · provider-deposit  벤더 어
 |---|---|---|
 | S0 뼈대 | 앱 넷 · `common` | |
 | F1 계정·주소 | `account` · `provider-account` | 계정·주소 발급(비동기 — `bcm-api` 접수, `bcm-executor` 진행), 자산 카탈로그·기동 대조·`GET /assets`(`common`), 아웃박스(`common`)와 Kafka 릴레이(`bcm-watcher`) — 주소 발급 이벤트. 완료 조건에 동시성 시험(동시 선점, 접수와 작업 마치기 엇갈림) |
-| F2 원장 | `ledger` | 원장 쓰기(확정한 기능이 같은 트랜잭션에 부름)·이력 조회 API |
+| F2 원장 | `ledger` | 원장 쓰기(확정한 기능이 같은 트랜잭션에 부름)·풀 잔고·이력 조회 API |
 | F3 송금 | `transfer` · `provider-transfer` | 접수·제출·추적·닫기·정지, 입금이 부를 포트 둘(송금 재확인 요청·내부 이동 도착 기록) |
 | F4 입금 | `deposit` · `provider-deposit` · `provider-webhook` | 웹훅 수신·해석·입금 판단·주기 조회(이벤트 발행 장치는 F1에서 만든 것을 씀) |
 | F5 운영 | (기능 모듈 안) | 보류 목록 등 첫 배포 운영 API 중 앞 단계에 없는 것 |
@@ -212,6 +212,12 @@ bcm-watcher(스케줄, Kafka 코드는 이 앱 안) ─▶ common.usecase ─ �
 아웃박스는 세 앱(api·executor·watcher)이 쓰고, 보내는 것은 이 앱뿐이다. F1에서 주소 발급 이벤트와 함께 만든다.
 
 ### 원장 (bcm-api)
+
+**풀 잔고** `GET /ledger/pool-balances`
+
+```
+bcm-api ─▶ ledger.usecase ─ 카운터 번호 + 주소별 잔고 표(한 스냅샷)
+```
 
 **이력** `GET /ledger/entries`
 
