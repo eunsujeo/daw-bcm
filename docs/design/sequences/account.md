@@ -122,7 +122,7 @@ sequenceDiagram
 - 벤더를 부르지 않는다.
 - 동시 요청도 UNIQUE `(종류, ref)`가 하나만 남긴다. 배포에 하나뿐인 용도(옴니버스)는 부분 UNIQUE로 막는다.
 - 출금 Pool 주소는 네트워크마다 하나 — 주소 표의 (계정, 용도) FK + 부분 UNIQUE.
-- 은행 계정 정책(두 사람 승인 등)은 CORE가 한다. BCM은 `operator`를 기록만 한다.
+- 은행 계정 정책(두 사람 승인 등)은 BCM 밖에서 한다. BCM은 `operator`를 기록만 한다.
 - 목록 `GET /admin/accounts`, 쓸 수 있는 용도 `GET /admin/account-purposes`.
 
 ### 2.2 은행 계정 주소 발급 접수 — `POST /admin/accounts/{accountId}/addresses`
