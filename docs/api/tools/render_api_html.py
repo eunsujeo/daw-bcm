@@ -1,0 +1,829 @@
+#!/usr/bin/env python3
+# API 읽기용 화면 생성기 — docs/api/openapi.yaml(정본)을 읽어 docs/api/index.html(생성본)을 만든다.
+# 화면은 예전 API 문서(설계 정리본의 API 절) 모양이다: 왼쪽 목차(공통 다음은 엔드포인트마다 메뉴 하나), 엔드포인트마다 한 페이지에 엔드포인트 → 요청 예시 → 설명 → 응답 예시.
+# 글은 명세의 description을 그대로 옮기고, 생성기가 문구를 지어 넣지 않는다.
+# 글꼴·색·표 스타일과 테마·용어 툴팁 스크립트는 docs/api/tools/frame.html의 것을 그대로 가져다 쓴다.
+# 읽기 전용(호출 기능 없음), 외부 스크립트 없이 file://로 열린다. 같은 입력이면 같은 바이트를 낸다.
+# 생성본에는 원본 명세의 SHA-256을 적는다 — 빌드 시험(OpenApiSpecTest)이 지금 명세의 해시와 비교한다.
+# 싣는 기능은 기능 상태 정본 docs/api/feature-status.yaml이 정한다 — 완료 준비됨·완료인 기능의 태그만 싣고, 그 파일의 SHA-256도 적는다(사용자 결정 2026-10-22).
+# 쓰는 법과 검증한 환경: docs/api/tools/README.md
+
+import hashlib
+import html
+import json
+import re
+import sys
+from pathlib import Path
+
+import yaml
+
+ROOT = Path(__file__).resolve().parents[3]
+SPEC = ROOT / "docs/api/openapi.yaml"
+FRAME = ROOT / "docs/api/tools/frame.html"
+OUT = ROOT / "docs/api/index.html"
+STATUS = ROOT / "docs/api/feature-status.yaml"
+
+# 기능 상태 — 문서에 싣는 것은 완료 준비됨·완료(우리 쪽 정리·검수가 끝난 기능, 사용자 리뷰는 문서를 보고 한다)
+SHOWN = ("완료 준비됨", "완료")
+# --all이면 상태와 상관없이 모든 기능을 싣는다 — 구현 전에 계약을 읽을 때
+SHOW_ALL = "--all" in sys.argv[1:]
+STATES = ("작업 중",) + SHOWN
+
+METHODS = {"get", "post", "put", "patch", "delete"}
+
+
+def esc(text):
+    return html.escape(str(text), quote=True)
+
+
+# ─── 아주 작은 마크다운(명세 description이 쓰는 것만) ─────────────────────────
+# 문단, 굵게·코드·링크, 중첩 목록·번호 목록, 표, ``` 코드 블록, 굵게만 있는 줄(소제목 h4)
+
+SAFE_HREF = re.compile(r"^(#|\./|\.\./|https?://|[A-Za-z0-9_][A-Za-z0-9_./-]*(#.*)?$)")
+TERMS = {}  # 용어 → 풀이(명세 info.x-terms) — render가 채운다
+_tips = [0]
+
+
+def link(m):
+    """링크는 문서 안·상대 경로·http(s)만 — 그 밖의 scheme(javascript: 등)은 글자만 남긴다."""
+    text, href = m.group(1), m.group(2)
+    if not SAFE_HREF.match(href) or re.match(r"^[A-Za-z][A-Za-z0-9+.-]*:", href) and not href.startswith(("http://", "https://")):
+        return text
+    return '<a href="' + href + '">' + text + "</a>"
+
+
+def tooltip(term, note):
+    """정리본과 같은 용어 툴팁 — id는 나온 순서로 매겨 출력이 늘 같다."""
+    _tips[0] += 1
+    tid = "ttip-" + re.sub(r"[^a-z0-9]+", "-", term.lower()).strip("-") + "-" + str(_tips[0])
+    return ('<span class="term" tabindex="0" aria-describedby="' + tid + '">' + esc(term) + '<span class="ttip" role="tooltip" id="'
+            + tid + '">' + esc(note) + "</span></span>")
+
+
+def inline(text):
+    # 코드 조각을 먼저 자리표로 빼 두고 용어·굵게·링크를 처리한다 — 굵게 안의 코드도 그대로 둔다
+    codes = []
+
+    def keep(m):
+        codes.append("<code>" + esc(m.group(1)) + "</code>")
+        return "\x00" + str(len(codes) - 1) + "\x00"
+
+    s = esc(re.sub(r"`([^`]*)`", keep, text))
+    for term, note in TERMS.items():
+        s = re.sub(re.escape(esc(term)), lambda m, t=term, n=note: tooltip(t, n), s)
+    s = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", s)
+    s = re.sub(r"\[([^\]]+)\]\(([^)\s]+)\)", link, s)
+    return re.sub("\x00(\\d+)\x00", lambda m: codes[int(m.group(1))], s)
+
+
+LIST_ITEM = re.compile(r"^( *)(-|\d+\.) (.*)$")
+HEADING = re.compile(r"^\*\*([^*]+)\*\*$")
+SUCCESS_ITEM = re.compile(r"^(2\d\d) (.*)$")
+
+
+def blocks(text):
+    """description을 (종류, html) 블록으로 — 종류는 heading·list·table·code·para."""
+    lines = (text or "").rstrip("\n").split("\n")
+    out = []
+    i = 0
+    while i < len(lines):
+        line = lines[i]
+        stripped = line.strip()
+        if not stripped:
+            i += 1
+        elif stripped.startswith("```"):
+            body = []
+            i += 1
+            while i < len(lines) and not lines[i].strip().startswith("```"):
+                body.append(lines[i])
+                i += 1
+            i += 1
+            out.append(("code", '<pre class="code"><code>' + esc("\n".join(body)) + "</code></pre>"))
+        elif HEADING.match(stripped):
+            out.append(("heading", "<h4>" + inline(HEADING.match(stripped).group(1)) + "</h4>"))
+            i += 1
+        elif stripped.startswith("|"):
+            rows = []
+            while i < len(lines) and lines[i].strip().startswith("|"):
+                rows.append([c.strip() for c in lines[i].strip().strip("|").split("|")])
+                i += 1
+            out.append(("table", table(rows)))
+        elif LIST_ITEM.match(line):
+            items = []
+            while i < len(lines) and lines[i].strip() and (LIST_ITEM.match(lines[i]) or lines[i].startswith(" ")):
+                items.append(lines[i])
+                i += 1
+            out.append(("list", listing(items)))
+        else:
+            para = []
+            while (i < len(lines) and lines[i].strip() and not LIST_ITEM.match(lines[i])
+                   and not lines[i].strip().startswith(("|", "```")) and not HEADING.match(lines[i].strip())):
+                para.append(lines[i].strip())
+                i += 1
+            out.append(("para", "<p>" + "<br>".join(inline(p) for p in para) + "</p>"))
+    return out
+
+
+def table(rows):
+    head, body = rows[0], [r for r in rows[1:] if not all(re.fullmatch(r":?-+:?", c) for c in r)]
+    th = "".join("<th>" + inline(c) + "</th>" for c in head)
+    trs = "".join("<tr>" + "".join("<td>" + inline(c) + "</td>" for c in r) + "</tr>" for r in body)
+    return '<div class="tbl"><table><thead><tr>' + th + "</tr></thead><tbody>" + trs + "</tbody></table></div>"
+
+
+def item_html(text):
+    """목록 항목 — '201 새로 만들었습니다.'처럼 성공 상태로 시작하면 상태 표시를 붙인다."""
+    m = SUCCESS_ITEM.match(text)
+    if m:
+        return '<span class="status s-ok">' + m.group(1) + "</span> " + inline(m.group(2))
+    return inline(text)
+
+
+def listing(block):
+    """들여쓰기로 중첩된 목록. 목록 표시가 없는 들여쓴 줄은 앞 항목에 이어 붙인다."""
+    items = []  # (깊이, 번호 목록인가, 글)
+    for line in block:
+        m = LIST_ITEM.match(line)
+        if m:
+            items.append([len(m.group(1)) // 2, m.group(2) != "-", m.group(3)])
+        else:
+            items[-1][2] += " " + line.strip()
+    out = []
+    stack = []  # 열린 목록의 (깊이, 태그)
+    for depth, ordered, text in items:
+        tag = "ol" if ordered else "ul"
+        while stack and stack[-1][0] > depth:
+            out.append("</li></" + stack.pop()[1] + ">")
+        if stack and stack[-1][0] == depth:
+            out.append("</li>")
+        else:
+            out.append('<ol class="steps">' if ordered else "<ul>")
+            stack.append((depth, tag))
+        out.append("<li>" + item_html(text))
+    while stack:
+        out.append("</li></" + stack.pop()[1] + ">")
+    return "".join(out)
+
+
+# ─── 명세 읽기 ──────────────────────────────────────────────────────────────
+
+def resolve(doc, node):
+    """`$ref`를 따라간 노드."""
+    while isinstance(node, dict) and "$ref" in node:
+        ref = node["$ref"]
+        assert ref.startswith("#/"), ref
+        target = doc
+        for part in ref[2:].split("/"):
+            target = target[part.replace("~1", "/").replace("~0", "~")]
+        node = target
+    return node
+
+
+def first_example(content):
+    """응답·요청 본문의 첫 예시 — `example`, 없으면 `examples`의 첫 값."""
+    if not content:
+        return None
+    if "example" in content:
+        return content["example"]
+    for ex in (content.get("examples") or {}).values():
+        return ex.get("value")
+    return None
+
+
+def json_block(value):
+    return '<pre class="code"><code>' + esc(json.dumps(value, ensure_ascii=False, indent=2)) + "</code></pre>"
+
+
+# ─── 기능 상태(docs/api/feature-status.yaml) ─────────────────────────────────
+# render_events_board.py도 같은 함수를 쓴다
+
+def features(raw):
+    """기능 상태 정본 — 기능마다 id·이름·상태·날짜·openapi 태그·asyncapi kind. 모양이 틀리면 멈춘다."""
+    out = []
+    for f in (yaml.safe_load(raw) or {}).get("features") or []:
+        if not (re.fullmatch(r"[a-z][a-z0-9-]*", str(f.get("id") or "")) and str(f.get("name") or "").strip()
+                and f.get("status") in STATES and re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(f.get("since") or ""))):
+            raise SystemExit("feature-status.yaml 기능의 모양이 틀렸다: " + repr(f) + " — id([a-z][a-z0-9-]*)·name·status("
+                             + "/".join(STATES) + ")·since(\"YYYY-MM-DD\")를 둔다")
+        out.append(dict(f, since=str(f["since"]), tags=list(f.get("tags") or []), kinds=list(f.get("kinds") or []),
+                        shown=SHOW_ALL or f["status"] in SHOWN))
+    ids = [f["id"] for f in out]
+    if not out or len(set(ids)) != len(ids):
+        raise SystemExit("feature-status.yaml 기능이 없거나 id가 겹친다: " + str(ids))
+    return out
+
+
+def owners(feats, field, names, what):
+    """이름(openapi 태그·asyncapi kind)마다 그 기능 — 모두 정확히 한 기능에 속해야 한다(빠지거나 겹치거나 없는 이름이면 멈춘다)."""
+    listed = [n for f in feats for n in f[field]]
+    missing = sorted(set(names) - set(listed))
+    wrong = sorted({n for n in listed if n not in names or listed.count(n) > 1})
+    if missing or wrong:
+        raise SystemExit("feature-status.yaml " + field + "가 " + what + "를 정확히 한 기능씩 담지 않는다 — 빠짐 " + str(missing)
+                         + ", 없는 이름·겹침 " + str(wrong))
+    return {n: f for f in feats for n in f[field]}
+
+
+# 명세 글 안의 기능 구간 표시 — 그 기능이 실릴 때만 남기고, 아니면 구간째 뺀다. 표시 없는 글은 공통(늘 싣는다).
+# 줄 단위: 표시만 있는 줄 `<!-- feature: transfer -->` … `<!-- /feature -->`(그 사이 줄들). 줄 안: 같은 줄에서 열고 닫는다
+# (`… <!-- feature: transfer -->· `TRANSFER_CHANGED`<!-- /feature --> …`). 기능 id는 여럿(공백으로 나눔 — 하나라도 실리면 남김)이고,
+# `+`로 이으면 모두 실릴 때만(예: 두 기능 글 사이의 쉼표 `<!-- feature: deposit+transfer -->,<!-- /feature -->`). 겹쳐 쓰지 않는다.
+_IDS = r"([a-z][a-z0-9-]*(?:\+[a-z][a-z0-9-]*)*(?: [a-z][a-z0-9-]*(?:\+[a-z][a-z0-9-]*)*)*)"
+FEATURE_OPEN = re.compile(r"<!-- feature: " + _IDS + r" -->")
+FEATURE_CLOSE = "<!-- /feature -->"
+FEATURE_INLINE = re.compile(r"<!-- feature: " + _IDS + r" -->(.*?)<!-- /feature -->")
+
+
+def _feature_shown(ids, visible, known, text):
+    """표시의 id 목록이 실리는가 — 공백으로 나눈 것 중 하나라도(`a+b`는 a·b 모두) 실리면 참. 없는 id면 멈춘다."""
+    groups = [g.split("+") for g in ids.split()]
+    unknown = [i for g in groups for i in g if i not in known]
+    if unknown:
+        raise SystemExit("명세의 기능 표시에 feature-status.yaml에 없는 id가 있다: " + str(unknown) + " — " + text[:80])
+    return any(all(i in visible for i in g) for g in groups)
+
+
+def strip_features(text, visible, known):
+    """글 하나에서 실리지 않는 기능의 구간을 빼고 표시를 지운다. 표시가 짝이 안 맞거나 겹치면 멈춘다."""
+    if "<!-- feature" not in text and FEATURE_CLOSE not in text:
+        return text
+    out, block = [], None  # block: 지금 줄 단위 구간이 실리는가(None이면 구간 밖)
+    for line in text.split("\n"):
+        bare = line.strip()
+        opened = FEATURE_OPEN.fullmatch(bare)
+        if opened:
+            if block is not None:
+                raise SystemExit("명세의 기능 표시가 겹친다(줄 단위 구간 안에 또 구간): " + bare)
+            block = _feature_shown(opened.group(1), visible, known, text)
+            continue
+        if bare == FEATURE_CLOSE:
+            if block is None:
+                raise SystemExit("명세의 기능 표시가 짝이 맞지 않는다(여는 표시 없이 닫음): " + text[:80])
+            block = None
+            continue
+        if block is False:
+            continue
+        line = FEATURE_INLINE.sub(lambda m: m.group(2) if _feature_shown(m.group(1), visible, known, text) else "", line)
+        if "<!-- feature" in line or FEATURE_CLOSE in line:
+            raise SystemExit("명세의 기능 표시가 짝이 맞지 않는다(줄 안 표시는 같은 줄에서 닫고 겹치지 않는다): " + line.strip()[:80])
+        out.append(line)
+    if block is not None:
+        raise SystemExit("명세의 기능 표시가 닫히지 않았다: " + text[:80])
+    return "\n".join(out)
+
+
+def strip_doc(node, feats):
+    """명세 전체(설명·예시 등 모든 글)에서 실리지 않는 기능의 구간을 뺀 사본 — 키는 그대로."""
+    visible = {f["id"] for f in feats if f["shown"]}
+    known = {f["id"] for f in feats}
+
+    def walk(n):
+        if isinstance(n, dict):
+            return {k: walk(v) for k, v in n.items()}
+        if isinstance(n, list):
+            return [walk(v) for v in n]
+        return strip_features(n, visible, known) if isinstance(n, str) else n
+
+    return walk(node)
+
+
+def badge(f):
+    return '<span class="badge">' + esc(f["status"]) + "</span>"
+
+
+def feature_note(feats, field, where):
+    """공통 절 맨 위 — 실은 기능(상태 배지·날짜)과 아직 공개하지 않은 기능 한 줄. 이 문서에 걸리는 것(field — tags·kinds)이 없는 기능은 뺀다."""
+    own = [f for f in feats if f[field]]
+    shown = [f for f in own if f["shown"]]
+    hidden = [f for f in own if not f["shown"]]
+    lines = []
+    if shown:
+        lines.append("<p>공개한 기능: " + " · ".join(esc(f["name"]) + " " + badge(f) + ' <span class="since">' + esc(f["since"])
+                                                   + "</span>" for f in shown) + "</p>")
+    if hidden:
+        lines.append("<p>아직 공개하지 않은 기능: " + "·".join(esc(f["name"]) for f in hidden) + " — 작업이 끝나면 " + where
+                     + "에 나옵니다.</p>")
+    return '<div class="feature-note">' + "".join(lines) + "</div>\n"
+
+
+def feature_meta(feats, status_raw):
+    """생성본 머리의 기능 상태 — 정본의 SHA-256(빌드 시험이 비교)과 기능 목록(build_core_board.py가 CHANGES를 거른다)."""
+    listed = [{"id": f["id"], "name": f["name"], "status": f["status"], "shown": f["shown"]} for f in feats]
+    return ('<meta name="feature-status-sha256" content="' + hashlib.sha256(status_raw).hexdigest() + '">\n'
+            '<meta name="bcm-features" content="' + esc(json.dumps(listed, ensure_ascii=False, separators=(",", ":"))) + '">\n')
+
+
+# ─── 화면 ──────────────────────────────────────────────────────────────────
+
+def operations(doc, tag):
+    for path, item in doc["paths"].items():
+        for method, op in item.items():  # 명세에 적힌 순서 그대로
+            if method in METHODS and tag in op.get("tags", []):
+                yield path, method, op
+
+
+def endpoint(doc, path, method, op):
+    """엔드포인트 배지 — 쿼리 파라미터가 있으면 경로 뒤에 이름을 붙인다(예: ?network=&symbol=)."""
+    query = [resolve(doc, p)["name"] for p in op.get("parameters", []) if resolve(doc, p)["in"] == "query"]
+    shown = path + ("?" + "&".join(q + "=" for q in query) if query else "")
+    return ('<div class="endpoint"><span class="method' + (" get" if method == "get" else "") + '">' + method.upper()
+            + '</span><span class="path">' + esc(shown) + '</span><span class="note">' + inline(op.get("summary", ""))
+            + "</span></div>")
+
+
+def with_order(op):
+    """목록 API의 정렬·커서 기준(`x-pagination.order`)을 설명 끝에 한 줄로 — 설명이 목록으로 끝나면 그 목록의 항목으로."""
+    text = (op.get("description") or "").rstrip("\n")
+    order = (op.get("x-pagination") or {}).get("order")
+    if not order:
+        return text
+    fields = ", ".join("`" + f + "`" for f in order)
+    line = "정렬: " + fields + " 순. 커서는 이 페이지 마지막 항목의 (" + fields + ") 다음부터 줍니다."
+    last = text.split("\n")[-1] if text else ""
+    return text + ("\n- " + line if LIST_ITEM.match(last) else "\n\n" + line)
+
+
+def nullable(doc, prop):
+    """null을 받는 필드인가 — `type`에 null이 있거나 oneOf에 null 형식이 있다."""
+    target = resolve(doc, prop)
+    types = target.get("type")
+    if types == "null" or (isinstance(types, list) and "null" in types):
+        return True
+    return any(nullable(doc, x) for x in target.get("oneOf") or [])
+
+
+def need(required, may_be_null):
+    """필수 열 — 스키마의 required면 '필수'(null을 받으면 '필수(null 가능)'), 아니면 '선택'."""
+    if not required:
+        return "선택"
+    return "필수(null 가능)" if may_be_null else "필수"
+
+
+def field_rows(doc, schema, prefix=""):
+    """필드 표의 행 — (이름, 필수, 한 줄 설명). 설명은 명세 필드의 description 그대로이고, 없으면 멈춘다.
+    그 안의 객체·객체 배열은 `a.b`·`a[].b`로 펼친다."""
+    rows = []
+    target_schema = resolve(doc, schema)
+    required = set(target_schema.get("required") or [])
+    for name, prop in (target_schema.get("properties") or {}).items():
+        text = prop.get("description") if isinstance(prop, dict) else None
+        if not text:
+            raise SystemExit("필드 설명이 없다: " + prefix + name + " — 명세에 description 한 줄을 넣는다")
+        rows.append((prefix + name, need(name in required, nullable(doc, prop)), text))
+        target = resolve(doc, prop)
+        if target.get("type") == "array" and "properties" in resolve(doc, target.get("items", {})):
+            rows.extend(field_rows(doc, target["items"], prefix + name + "[]."))
+        elif "properties" in target:
+            rows.extend(field_rows(doc, target, prefix + name + "."))
+    return rows
+
+
+def fields_table(head, rows):
+    if not rows:
+        return ""
+    return ('<div class="tbl"><table><thead><tr><th>' + head + "</th><th>필수</th><th>설명</th></tr></thead><tbody>"
+            + "".join('<tr><td class="nw"><code>' + esc(n) + '</code></td><td class="nw">' + esc(r) + "</td><td>" + inline(t)
+                      + "</td></tr>" for n, r, t in rows)
+            + "</tbody></table></div>")
+
+
+def request_fields(doc, op):
+    """요청 필드 — 경로·쿼리 파라미터와 요청 본문의 필드(헤더는 공통에 있다)."""
+    rows = []
+    for raw in op.get("parameters", []):
+        p = resolve(doc, raw)
+        if p["in"] in ("path", "query"):
+            if not p.get("description"):
+                raise SystemExit("파라미터 설명이 없다: " + p["name"])
+            rows.append((p["name"], need(bool(p.get("required")), nullable(doc, p.get("schema", {}))), p["description"]))
+    body = op.get("requestBody")
+    if body:
+        rows.extend(field_rows(doc, resolve(doc, body)["content"]["application/json"]["schema"]))
+    return fields_table("요청 필드", rows)
+
+
+def response_fields(doc, success):
+    """응답 필드 — 성공 응답 본문의 `data`(객체면 그 필드, 배열이면 항목의 필드). `meta`·`pagination`은 공통에 있다."""
+    if not success:
+        return ""
+    data = (resolve(doc, success["content"]["application/json"]["schema"]).get("properties") or {}).get("data")
+    if not data:
+        return ""
+    target = resolve(doc, data)
+    if target.get("type") == "array":
+        target = target.get("items", {})
+    return fields_table("응답 필드", field_rows(doc, target))
+
+
+# ─── 오류(명세 x-errorCodes·엔드포인트 x-errors) ─────────────────────────────
+# 오류 코드 페이지는 x-errorCodes(봉투 설명·코드 표·공통 오류), API마다의 오류 표는 x-errors(code·reason/resource·언제)로 그린다.
+# HTTP는 코드 표에서, details 모양은 오류 본문 스키마에서 뽑는다 — x-errors가 responses와 어긋나면 멈춘다(OpenApiSpecTest도 검사).
+
+# 모든 API에 나는 오류 — responses에 있어도 x-errors 행을 두지 않아도 된다(본문·쿼리가 있는 API의 VALIDATION_FAILED는 행을 둔다)
+COMMON_CODES = ("VALIDATION_FAILED", "INTERNAL")
+ERROR_PAGE = "api-errors"
+
+
+def error_codes(doc):
+    """x-errorCodes.codes — 코드마다 status·뜻(meaning)·details 설명(선택)·기능(선택). 모양이 틀리면 멈춘다."""
+    spec = doc.get("x-errorCodes") or {}
+    out = {}
+    for c in spec.get("codes") or []:
+        if not (re.fullmatch(r"[A-Z][A-Z_]*", str(c.get("code") or "")) and isinstance(c.get("status"), int)
+                and str(c.get("meaning") or "").strip()) or c["code"] in out:
+            raise SystemExit("x-errorCodes 코드의 모양이 틀렸거나 겹친다: " + repr(c) + " — code·status(정수)·meaning을 둔다")
+        out[c["code"]] = c
+    enum = resolve(doc, {"$ref": "#/components/schemas/ErrorCode"}).get("enum") or []
+    if sorted(out) != sorted(enum) or not str(spec.get("common") or "").strip():
+        raise SystemExit("x-errorCodes가 ErrorCode enum과 다르거나 공통 오류 안내(common)가 없다 — 빠짐 "
+                         + str(sorted(set(enum) - set(out))) + ", 없는 코드 " + str(sorted(set(out) - set(enum))))
+    return out
+
+
+def response_codes(doc, op):
+    """엔드포인트 responses의 오류 — {code: (HTTP, 오류 본문 스키마)}. 본문이 oneOf면 그 안의 코드 모두."""
+    out = {}
+    for status, raw in op["responses"].items():
+        if str(status).startswith("2"):
+            continue
+        schema = ((resolve(doc, raw).get("content") or {}).get("application/json") or {}).get("schema")
+        for body in (schema or {}).get("oneOf") or ([schema] if schema else []):
+            body = resolve(doc, body)
+            out[body["properties"]["error"]["properties"]["code"]["const"]] = (int(status), body)
+    return out
+
+
+def details_shape(doc, body):
+    """오류 본문 details의 모양 — `[{field, reason}]`·`{reason}`·없음과 선택인가."""
+    error = body["properties"]["error"]
+    details = error["properties"].get("details")
+    if details is None:
+        return "없음", False
+    details = resolve(doc, details)
+    item = resolve(doc, details["items"]) if details.get("type") == "array" else details
+    shape = "{" + ", ".join(item.get("properties") or {}) + "}"
+    return "`" + ("[" + shape + "]" if details.get("type") == "array" else shape) + "`", "details" not in (error.get("required") or [])
+
+
+def op_errors(doc, op, codes):
+    """엔드포인트 x-errors 행 — (HTTP, code, details, 언제). responses와 같은지, reason·resource 값이 스키마의 enum인지 본다."""
+    where = op["operationId"]
+    have = response_codes(doc, op)
+    rows = []
+    for e in op.get("x-errors") or []:
+        code = e.get("code")
+        if code not in codes or not str(e.get("when") or "").strip():
+            raise SystemExit("x-errors 행의 code가 x-errorCodes에 없거나 언제(when)가 없다: " + where + " " + repr(e))
+        if code not in have or have[code][0] != codes[code]["status"]:
+            raise SystemExit("x-errors의 " + code + "가 responses에 없거나 HTTP가 다르다(" + str(codes[code]["status"]) + "): " + where)
+        body = have[code][1]
+        shape, optional = details_shape(doc, body)
+        keys = [k for k in ("reason", "resource") if k in e]
+        if keys:
+            enum = ((resolve(doc, body["properties"]["error"]["properties"].get("details") or {}).get("properties") or {})
+                    .get(keys[0]) or {}).get("enum") or []
+            if len(keys) > 1 or e[keys[0]] not in enum:
+                raise SystemExit("x-errors " + where + " " + code + "의 " + "·".join(keys) + " 값이 스키마 enum에 없다: " + repr(e))
+            shape = "`" + keys[0] + " = " + e[keys[0]] + "`"
+        elif "details" in e:
+            shape = e["details"]
+        elif optional:
+            raise SystemExit("x-errors " + where + " " + code + ": details가 선택인 코드다 — 이 API에서의 모양을 details에 적는다")
+        rows.append((codes[code]["status"], code, shape, e["when"]))
+    listed = {r[1] for r in rows}
+    missing = sorted(set(have) - listed - set(COMMON_CODES))
+    if missing:
+        raise SystemExit("responses의 오류가 x-errors에 없다: " + where + " " + str(missing))
+    takes_input = op.get("requestBody") or any(resolve(doc, p)["in"] == "query" for p in op.get("parameters", []))
+    if takes_input and "VALIDATION_FAILED" not in listed:
+        raise SystemExit("본문·쿼리를 받는 API는 x-errors에 VALIDATION_FAILED 행을 둔다: " + where)
+    return rows
+
+
+def code_link(code):
+    return '<a href="#err-' + code + '"><code>' + code + "</code></a>"
+
+
+def errors_html(doc, op, codes, visible):
+    """엔드포인트 페이지 끝의 오류 — 표(HTTP | code | details | 언제)와 공통 오류 한 줄. 코드는 오류 코드 페이지의 그 행으로 잇는다."""
+    rows = op_errors(doc, op, codes)
+    hidden = sorted({c for _, c, _, _ in rows if codes[c].get("feature") not in (None, *visible)})
+    if hidden:
+        raise SystemExit("실리는 API " + op["operationId"] + "의 오류 코드가 오류 코드 페이지에 실리지 않는다: " + str(hidden))
+    table_html = ""
+    if rows:
+        table_html = ('<div class="tbl"><table><thead><tr><th>HTTP</th><th>code</th><th>details</th><th>언제</th></tr></thead><tbody>'
+                      + "".join('<tr><td class="nw">' + str(s) + '</td><td class="nw">' + code_link(c) + "</td><td>" + inline(d)
+                                + "</td><td>" + inline(w) + "</td></tr>" for s, c, d, w in rows)
+                      + "</tbody></table></div>")
+    return "<h4>오류</h4>" + table_html + "".join(t for _, t in blocks(doc["x-errorCodes"]["common"]))
+
+
+def errors_page(doc, codes, visible):
+    """오류 코드 페이지 — 설명(봉투·예시), 실리는 코드의 표(code | HTTP | 뜻 | details), 그 뒤 글(notes)."""
+    spec = doc["x-errorCodes"]
+    shown = [c for c in codes.values() if c.get("feature") in (None, *visible)]
+    rows = []
+    for c in shown:
+        bodies = [b for b in (doc["components"]["schemas"]).values()
+                  if ((b.get("properties") or {}).get("error") or {}).get("properties", {}).get("code", {}).get("const") == c["code"]]
+        # 같은 코드라도 API에 따라 details 모양이 다를 수 있다(주소 발급·송금의 ASSET_NOT_SUPPORTED) — 그때는 설명이 둘을 가른다
+        shapes = list(dict.fromkeys(details_shape(doc, b)[0] for b in bodies))
+        if not shapes or (len(shapes) > 1 and not c.get("details")):
+            raise SystemExit("x-errorCodes의 " + c["code"] + " 오류 본문 스키마가 없거나, 모양이 여럿인데 details 설명이 없다: " + str(shapes))
+        shape = " 또는 ".join(shapes) + (" — " + c["details"] if c.get("details") else "")
+        rows.append('<tr id="err-' + c["code"] + '"><td class="nw"><code>' + c["code"] + '</code></td><td class="nw">'
+                    + str(c["status"]) + "</td><td>" + inline(c["meaning"]) + "</td><td>" + inline(shape) + "</td></tr>")
+    return ('<section id="' + ERROR_PAGE + '">\n<h2>오류 코드</h2>\n' + "".join(t for _, t in blocks(spec.get("description", "")))
+            + '<div class="tbl"><table><thead><tr><th>code</th><th>HTTP</th><th>뜻</th><th>details</th></tr></thead><tbody>'
+            + "".join(rows) + "</tbody></table></div>" + "".join(t for _, t in blocks(spec.get("notes", ""))) + "\n</section>")
+
+
+def operation_html(doc, path, method, op):
+    """엔드포인트 → 요청 예시 → 설명 → 응답 예시.
+    응답 예시는 설명의 '응답…' 소제목 바로 뒤(그 뒤에 목록이 오면 목록 뒤)에 넣는다. 그런 소제목이 없으면 요청 예시 자리(배지 바로 뒤)에 넣는다."""
+    parts = [endpoint(doc, path, method, op)]
+    body = op.get("requestBody")
+    if body:
+        request = first_example(resolve(doc, body)["content"]["application/json"])
+        if request is not None:
+            parts.append(json_block(request))
+    parts.append(request_fields(doc, op))
+    success = next((resolve(doc, r) for s, r in op["responses"].items() if str(s).startswith("2")
+                    and first_example((resolve(doc, r).get("content") or {}).get("application/json")) is not None), None)
+    example = (json_block(first_example(success["content"]["application/json"])) if success else "") + response_fields(doc, success)
+    desc = blocks(with_order(op))
+    at = None
+    for n, (kind, text) in enumerate(desc):
+        if kind == "heading" and text.startswith("<h4>응답"):
+            at = n + 1 + (1 if n + 1 < len(desc) and desc[n + 1][0] == "list" else 0)
+            break
+    if at is None:
+        parts.append(example)
+        parts.extend(text for _, text in desc)
+    else:
+        parts.extend(text for _, text in desc[:at])
+        parts.append(example)
+        parts.extend(text for _, text in desc[at:])
+    return "".join(parts)
+
+
+def frame(src):
+    """정리본에서 가져오는 것: 머리의 테마 적용 스크립트, 웹 글꼴 링크, CSS, 테마 전환 스크립트, 용어 툴팁 스크립트. 하나라도 못 찾으면 멈춘다."""
+    found = [
+        re.search(r"<script>\n/\* 저장된 테마.*?</script>", src, re.S),
+        re.search(r'<link rel="preconnect" href="https://fonts\.googleapis\.com">\n.*?display=swap">', src, re.S),
+        re.search(r"<style>.*?</style>", src, re.S),
+        re.search(r"\(function \(\) \{\n  // 화면 테마.*?\n\}\)\(\);", src, re.S),
+        re.search(r"<script>\n/\* 용어 툴팁.*?</script>", src, re.S),
+    ]
+    if not all(found):
+        raise SystemExit("docs/api/tools/frame.html에서 화면 틀(테마·글꼴·CSS·툴팁)을 찾지 못했다 — 생성기의 frame()을 맞춘다")
+    return [m.group(0) for m in found]
+
+
+# 엔드포인트마다 한 페이지(공통은 맨 앞 한 페이지) — 왼쪽 목차에서 고른 페이지만 보인다. 주소는 #페이지id(#op-{operationId})이고,
+# 페이지 안의 id로 열어도 그 페이지를 연다. 예전 태그 단위 주소(#api-N)는 그 태그의 첫 엔드포인트 페이지(data-was)로 연다. 아래에 이전·다음
+# 목차의 화면 테마 버튼 — 이벤트 연동 문서(render_events_board.py)도 같은 것을 쓴다
+TOC_THEME = ('<div class="theme-seg" role="group" aria-label="화면 테마">'
+             '<button type="button" data-theme-pick="auto" aria-pressed="false">자동</button>'
+             '<button type="button" data-theme-pick="light" aria-pressed="true">라이트</button>'
+             '<button type="button" data-theme-pick="dark" aria-pressed="false">다크</button></div>')
+
+PAGES_SCRIPT = """(function () {
+  var pages = Array.prototype.slice.call(document.querySelectorAll('main > section'));
+  var links = Array.prototype.slice.call(document.querySelectorAll('nav.toc a'));
+  var pager = document.querySelector('nav.pager');
+  // 예전 태그 단위 주소(#api-N)를 지금 페이지 id로 — 그 태그의 첫 엔드포인트 페이지가 data-was에 옛 id를 들고 있다
+  function current(id) {
+    if (!id || document.getElementById(id)) return id;
+    for (var i = 0; i < pages.length; i++) if ((' ' + (pages[i].getAttribute('data-was') || '') + ' ').indexOf(' ' + id + ' ') >= 0) return pages[i].id;
+    return id;
+  }
+  function pageOf(id) {
+    var el = id && document.getElementById(id);
+    for (var i = 0; i < pages.length; i++) if (el && (pages[i] === el || pages[i].contains(el))) return pages[i];
+    return pages[0];
+  }
+  function label(p) { return p.querySelector('h2').textContent; }
+  function link(p, cls, hint) {
+    var a = document.createElement('a');
+    a.href = '#' + p.id; a.className = cls;
+    a.innerHTML = '<small></small>'; a.firstChild.textContent = hint;
+    a.appendChild(document.createTextNode(label(p)));
+    return a;
+  }
+  function hashId() {
+    try { return decodeURIComponent(location.hash.slice(1)); } catch (e) { return ''; }
+  }
+  function show(id, moveFocus) {
+    var asked = id;
+    id = current(id);
+    if (id !== asked) { try { history.replaceState(null, '', '#' + encodeURIComponent(id)); } catch (err) { /* srcdoc·file:// — 주소만 못 바꾼다 */ } }
+    var page = pageOf(id), at = pages.indexOf(page);
+    pages.forEach(function (p) { p.hidden = p !== page; });
+    links.forEach(function (a) { a.setAttribute('aria-current', String(a.getAttribute('href') === '#' + page.id)); });
+    // 목차가 스크롤되면 선택된 메뉴가 보이게 목차만 굴린다(창은 움직이지 않는다)
+    var toc = document.querySelector('nav.toc'), cur = toc.querySelector('a[aria-current="true"]');
+    if (cur && (cur.offsetTop < toc.scrollTop || cur.offsetTop + cur.offsetHeight > toc.scrollTop + toc.clientHeight)) {
+      toc.scrollTop = Math.max(0, cur.offsetTop - toc.clientHeight / 3);
+    }
+    pager.innerHTML = '';
+    if (at > 0) pager.appendChild(link(pages[at - 1], 'prev', '← 이전'));
+    if (at < pages.length - 1) pager.appendChild(link(pages[at + 1], 'next', '다음 →'));
+    var target = id && document.getElementById(id);
+    var focus = target && target !== page ? target : page.querySelector('h2');
+    if (target && target !== page) target.scrollIntoView(); else window.scrollTo(0, 0);
+    // 페이지를 바꾸면 키보드 위치를 새 절(또는 그 안의 대상)로 옮긴다 — 누른 이전·다음 링크는 다시 만들어져 사라진다
+    if (moveFocus && focus) {
+      if (!focus.hasAttribute('tabindex')) focus.setAttribute('tabindex', '-1');
+      focus.focus({ preventScroll: true });
+    }
+  }
+  // 목차·이전·다음 링크는 hashchange를 기다리지 않고 바로 연다 — 연동 문서(보드)의 srcdoc iframe 안에서는 주소(#절)를
+  // 바꿀 수 없어 hashchange가 오지 않는다. 주소 갱신은 시도만 하고(뒤로 가기용), 막혀도 화면 전환은 그대로
+  document.addEventListener('click', function (e) {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    var a = e.target.closest && e.target.closest('a[href^="#"]');
+    if (!a) return;
+    var id;
+    try { id = current(decodeURIComponent(a.getAttribute('href').slice(1))); } catch (err) { return; }
+    if (!id || !document.getElementById(id)) return;
+    e.preventDefault();
+    if (hashId() !== id) { try { history.pushState(null, '', '#' + encodeURIComponent(id)); } catch (err) { /* srcdoc·file:// — 주소만 못 바꾼다 */ } }
+    show(id, true);
+  });
+  // 주소에 #페이지id(또는 예전 #api-N)로 바로 들어오거나 뒤로·앞으로 갈 때
+  window.addEventListener('hashchange', function () { show(hashId(), true); });
+  show(hashId(), false);
+})();"""
+
+EXTRA_CSS = """<style>
+.endpoint { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; background: var(--surface); border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: 8px; padding: 10px 14px; margin: 18px 0 8px; }
+.method { font-family: var(--font-mono); font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 4px; color: var(--surface); background: var(--accent); }
+.method.get { background: var(--ok); }
+.path { font-family: var(--font-mono); font-size: 14px; word-break: break-all; }
+.endpoint .note { color: var(--muted); font-size: 13px; }
+.status { font-family: var(--font-mono); font-size: 12.5px; font-weight: 600; }
+.s-ok { color: var(--ok); }
+td.nw { white-space: nowrap; }
+nav.toc .theme-seg { margin: 0 0 14px; }
+/* 왼쪽 목차 — 묶음 제목은 메뉴와 다른 종류로(작고 흐린 글씨·위 구분선), 메뉴는 한 단계 들여 세로 안내선 위에.
+   마우스 올림은 옅은 배경, 선택은 강조 배경 + 왼쪽 강조색 막대, 키보드 포커스는 테두리로. 색은 모두 테마 토큰 */
+nav.toc a { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+nav.toc a:hover { color: var(--ink); background: var(--code-bg); }
+nav.toc a:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+nav.toc a[aria-current="true"] { color: var(--accent); background: var(--accent-soft); font-weight: 600; box-shadow: inset 3px 0 0 var(--accent); border-radius: 0 6px 6px 0; }
+nav.toc .grp { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
+nav.toc .grp-title { display: block; font-size: 11.5px; letter-spacing: .1em; color: var(--muted); font-weight: 600; margin: 0 8px 6px; }
+nav.toc .grp > ol { margin-left: 10px; padding-left: 6px; border-left: 1px solid var(--line); }
+/* 태그 소제목 — 엔드포인트가 둘 이상인 태그만. 묶음 제목보다 진하고 메뉴보다 작게, 들여쓰기는 메뉴와 같은 단계 */
+nav.toc .tag-title { display: block; font-size: 12px; font-weight: 600; color: var(--ink); margin: 8px 8px 2px; }
+nav.toc .tag:first-child .tag-title { margin-top: 0; }
+/* 메뉴 오른쪽 HTTP 메서드 배지 — 글자·테두리 색으로 구분(GET 초록·POST 강조색·PUT/PATCH 주의색·DELETE 위험색) */
+nav.toc .m { flex: none; font-family: var(--font-mono); font-size: 10px; font-weight: 600; line-height: 1; letter-spacing: .02em; min-width: 3.9em; text-align: center; background: var(--surface); border: 1px solid currentColor; border-radius: 4px; padding: 2px 3px; }
+nav.toc .m-get { color: var(--ok); }
+nav.toc .m-post { color: var(--accent); }
+nav.toc .m-put, nav.toc .m-patch { color: var(--warn); }
+nav.toc .m-delete { color: var(--bad); }
+/* 메뉴가 화면보다 길다(엔드포인트마다 하나) — 목차 안에서 스크롤한다. 넓은 화면은 목차 폭을 조금 넓혀 긴 이름의 줄바꿈을 줄인다 */
+nav.toc { max-height: calc(100vh - 48px); overflow-y: auto; overscroll-behavior: contain; padding-right: 4px; }
+@media (min-width: 861px) { .wrap { grid-template-columns: 256px minmax(0, 1fr); } }
+@media (max-width: 860px) { nav.toc { position: relative; top: 0; max-height: 45vh; border-bottom: 1px solid var(--line); padding-bottom: 8px; } }
+/* 엔드포인트 페이지 머리 — 묶음 · 태그 */
+main > section > .crumb { font-size: 12.5px; color: var(--muted); margin: 0 0 4px; }
+main > section > .tag-note { font-size: 13px; color: var(--muted); }
+main > section > h2 { font-size: 24px; color: var(--ink); letter-spacing: 0; margin: 0 0 12px; }
+/* 소제목은 본문보다 분명하게 — 이 화면 전용(정리본 스타일은 그대로) */
+main h4 { font-size: 17px; font-weight: 700; color: var(--ink); margin: 30px 0 8px; padding-top: 14px; border-top: 1px solid var(--line); }
+main h2 + h4, main h2 + p + h4 { border-top: 0; padding-top: 0; margin-top: 16px; }
+/* 기능 상태 — 공통 절 맨 위 한 줄과 페이지 머리의 배지(docs/api/feature-status.yaml) */
+.feature-note { font-size: 13.5px; color: var(--muted); border-bottom: 1px solid var(--line); margin: 0 0 12px; padding-bottom: 4px; }
+.feature-note p { margin: 4px 0; }
+.badge { display: inline-block; font-size: 11.5px; font-weight: 600; line-height: 1.4; color: var(--ok); border: 1px solid currentColor; border-radius: 999px; padding: 0 8px; vertical-align: 1px; }
+.since { font-size: 12px; color: var(--muted); }
+nav.pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--line); }
+</style>"""
+
+
+OPERATION_ID = re.compile(r"^[A-Za-z][A-Za-z0-9_]*$")
+
+
+def label(tag, ops, op):
+    """메뉴·페이지 제목 — 엔드포인트의 summary. 태그에 엔드포인트가 하나뿐이면 태그 소제목을 두지 않는 대신 태그 이름을 쓴다
+    (그런 summary는 '발급 (동기, 멱등)'처럼 태그 이름을 앞에 둔 글이라 혼자서는 뜻이 약하다. summary는 페이지의 엔드포인트 줄에 그대로 나온다)."""
+    return tag["name"] if len(ops) == 1 else op["summary"]
+
+
+def page(doc, group, tag, ops, n, was, feat, codes, visible):
+    """엔드포인트 한 페이지 — 머리(묶음 · 태그), 제목, 태그 설명(그 태그의 첫 페이지에만, 다른 페이지는 첫 페이지 링크), 엔드포인트.
+    `was`는 예전 태그 단위 주소(api-N) — 그 태그의 첫 페이지가 들고, 옛 링크로 들어오면 이 페이지를 연다."""
+    path, method, op = ops[n]
+    first = ops[0][2]
+    head = ('<section id="op-' + op["operationId"] + '"' + (' data-was="' + was + '"' if n == 0 else "") + ">\n"
+            + '<p class="crumb">' + esc(group) + " · " + esc(tag["name"]) + " " + badge(feat) + "</p>\n<h2>" + esc(label(tag, ops, op)) + "</h2>\n")
+    if tag.get("description"):
+        head += ("".join(t for _, t in blocks(tag["description"])) if n == 0
+                 else '<p class="tag-note">' + esc(tag["name"]) + ' 설명은 <a href="#op-' + first["operationId"] + '">'
+                 + esc(first["summary"]) + "</a> 페이지 머리에 있습니다.</p>")
+    return head + operation_html(doc, path, method, op) + errors_html(doc, op, codes, visible) + "\n</section>"
+
+
+def menu(tag, ops, op, method):
+    return ('<li><a href="#op-' + op["operationId"] + '"><span>' + esc(label(tag, ops, op)) + '</span><span class="m m-' + method + '">'
+            + method.upper() + "</span></a></li>")
+
+
+def server_html(doc):
+    """공통 페이지 맨 위의 서버 접두 한 줄 — 명세 servers에서(경로는 모두 이 아래). 서버가 하나가 아니면 멈춘다."""
+    servers = doc.get("servers") or []
+    if len(servers) != 1 or not str(servers[0].get("url") or "").strip():
+        raise SystemExit("openapi.yaml servers는 url 하나여야 한다: " + repr(servers))
+    return '<p class="server">서버: <code>' + esc(servers[0]["url"]) + "</code></p>\n"
+
+
+def render(raw, frame_src, status_raw):
+    feats = features(status_raw)
+    doc = strip_doc(yaml.safe_load(raw), feats)
+    digest = hashlib.sha256(raw).hexdigest()
+    head_script, fonts, style, theme_script, tooltip_script = frame(frame_src)
+    info = doc["info"]
+    TERMS.clear()
+    TERMS.update(info.get("x-terms") or {})
+    _tips[0] = 0
+
+    visible = {f["id"] for f in feats if f["shown"]}
+    codes = error_codes(doc)
+    toc = ['<li><a href="#api-common">공통</a></li>', '<li><a href="#' + ERROR_PAGE + '">오류 코드</a></li>']
+    sections = ['<section id="api-common">\n<h2>공통</h2>\n' + server_html(doc) + feature_note(feats, "tags", "이 화면") + "".join(t for _, t in blocks(info.get("description", "")))
+                + "\n</section>", errors_page(doc, codes, visible)]
+    # 목차는 x-tagGroups의 묶음·순서대로 — 절 id(api-N)는 tags 안의 위치라 묶음을 바꿔도 링크는 그대로다
+    tags = doc.get("tags", [])
+    at = {tag["name"]: n for n, tag in enumerate(tags)}
+    groups = [(g["name"], list(g["tags"])) for g in doc.get("x-tagGroups") or []]
+    grouped = [name for _, names in groups for name in names]
+    if sorted(grouped) != sorted(at) or len(set(grouped)) != len(grouped):
+        raise SystemExit("openapi.yaml x-tagGroups가 태그를 정확히 한 번씩 담지 않는다 — 빠짐 "
+                         + str(sorted(set(at) - set(grouped))) + ", 없는 태그·겹침 "
+                         + str(sorted({g for g in grouped if g not in at or grouped.count(g) > 1})))
+    # 태그마다 기능 하나 — 완료 준비됨·완료인 기능의 태그만 싣는다(x-tagGroups 검사는 위에서 전체 명세로)
+    owner = owners(feats, "tags", list(at), "openapi.yaml 태그")
+    # 엔드포인트마다 operationId(페이지 주소)·summary(메뉴 이름)·태그 하나 — 없으면 멈춘다(OpenApiSpecTest도 검사)
+    seen = set()
+    for path, item in doc["paths"].items():
+        for method, op in item.items():
+            if method not in METHODS:
+                continue
+            where = method.upper() + " " + path
+            if not OPERATION_ID.match(op.get("operationId") or "") or op["operationId"] in seen:
+                raise SystemExit("operationId가 없거나 겹치거나 주소에 못 쓰는 글자다: " + where + " — 명세에 [A-Za-z][A-Za-z0-9_]* 하나를 넣는다")
+            if not (op.get("summary") or "").strip():
+                raise SystemExit("summary가 없다: " + where + " — 메뉴 이름이 되므로 명세에 한 줄을 넣는다")
+            if len(op.get("tags") or []) != 1:
+                raise SystemExit("태그가 하나가 아니다: " + where + " — 메뉴 자리가 하나가 되도록 태그 하나를 둔다")
+            seen.add(op["operationId"])
+            op_errors(doc, op, codes)  # 싣지 않는 API의 오류 표도 명세와 맞는지 본다
+    for title, names in groups:
+        items = []
+        for name in names:
+            n, tag = at[name], tags[at[name]]
+            ops = list(operations(doc, tag["name"]))
+            if not ops or not owner[name]["shown"]:
+                continue
+            # 예전 태그 단위 주소 api-N(tags 안의 위치) — 그 태그의 첫 엔드포인트 페이지가 받는다
+            was = "api-" + str(n + 1)
+            links = "".join(menu(tag, ops, op, method) for _, method, op in ops)
+            # 엔드포인트가 둘 이상인 태그만 소제목 아래에 묶는다 — 하나뿐이면 메뉴 이름이 태그 이름이라 소제목이 겹친다
+            items.append('<li class="tag"><span class="tag-title">' + esc(tag["name"]) + "</span><ol>" + links + "</ol></li>"
+                         if len(ops) > 1 else links)
+            sections.extend(page(doc, title, tag, ops, k, was, owner[name], codes, visible) for k in range(len(ops)))
+        if items:
+            toc.append('<li class="grp"><span class="grp-title">' + esc(title) + "</span><ol>" + "".join(items) + "</ol></li>")
+
+    return (
+        "<!doctype html>\n<html lang=\"ko\">\n<head>\n<meta charset=\"utf-8\">\n"
+        '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n'
+        "<!-- 생성본 — 손으로 고치지 않는다. docs/api/openapi.yaml을 고친 뒤 docs/api/tools/render_api_html.py로 다시 만든다. -->\n"
+        '<meta name="openapi-sha256" content="' + digest + '">\n' + feature_meta(feats, status_raw)
+        + "<title>BCM API</title>\n" + head_script + "\n" + fonts + "\n" + style + "\n" + EXTRA_CSS + "\n</head>\n<body>\n"
+        '<div class="wrap">\n<nav class="toc" aria-label="목차">\n'
+        '<div class="brand">BCM · API 문서</div>\n'
+        + TOC_THEME + "\n"
+        "<ol>" + "".join(toc) + "</ol>\n</nav>\n\n<main>\n"
+        '<p class="src">정본은 <a href="openapi.yaml">openapi.yaml</a>(OpenAPI ' + esc(doc["openapi"]) + ")이고, 이 화면은 그것으로 만든 생성본입니다.</p>\n"
+        + "\n\n".join(sections)
+        + '\n\n<nav class="pager" aria-label="이전·다음 절"></nav>\n'
+        + '<p class="src">원본 openapi.yaml SHA-256 <code>' + digest + "</code></p>\n</main>\n</div>\n"
+        "<script>\n" + PAGES_SCRIPT + "\n" + theme_script + "\n</script>\n" + tooltip_script + "\n</body>\n</html>\n"
+    )
+
+
+def main():
+    raw = SPEC.read_bytes()
+    page = render(raw, FRAME.read_text(encoding="utf-8"), STATUS.read_bytes())
+    OUT.write_text(page, encoding="utf-8")
+    print(OUT.relative_to(ROOT), len(page.encode("utf-8")), "bytes, openapi.yaml sha256", hashlib.sha256(raw).hexdigest()[:16])
+
+
+if __name__ == "__main__":
+    sys.exit(main())

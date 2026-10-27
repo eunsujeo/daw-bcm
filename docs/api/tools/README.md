@@ -1,0 +1,19 @@
+# API 읽기용 화면 생성기
+
+`docs/api/index.html`(API 읽기용 화면)을 `docs/api/openapi.yaml`로 만든다. 옛 프로젝트의 생성기를 그대로 가져왔다(2026-10-27).
+
+| 파일 | 역할 |
+|---|---|
+| `docs/api/openapi.yaml` | 정본 — 여기만 고친다 |
+| `docs/api/index.html` | 생성본 — 손으로 고치지 않는다 |
+| `render_api_html.py` | 생성기 |
+| `frame.html` | 화면 틀(테마·글꼴·CSS·용어 툴팁) |
+| `docs/api/feature-status.yaml` | 기능 상태 — 완료 준비됨·완료인 기능만 싣는다 |
+
+```sh
+python3 docs/api/tools/render_api_html.py --all   # 구현 전: 모든 기능을 싣는다
+python3 docs/api/tools/render_api_html.py         # 완료 준비됨·완료인 기능만
+```
+
+- 명세를 고치면 다시 만들어 함께 커밋한다. 같은 입력이면 같은 바이트가 나온다.
+- 브라우저에서 파일로 바로 열린다(라이트 기본, 목차에서 테마를 바꿀 수 있다).
