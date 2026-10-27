@@ -3,9 +3,11 @@ dependencies {
     "testImplementation"("org.yaml:snakeyaml")
 }
 
-// 시험이 읽는 저장소 파일 — 바뀌면 다시 돈다. 절대 경로는 작업 트리마다 달라 캐시 키에서 뺀다
+// 시험이 읽는 글 파일(EvidenceIdTest.TEXT와 같은 확장자) — 바뀌면 다시 돈다. 절대 경로는 작업 트리마다 달라 캐시 키에서 뺀다
 val repoFiles =
     rootProject.fileTree(rootDir) {
+        listOf("kt", "kts", "md", "yaml", "yml", "toml", "sql", "html", "txt", "sh", "json", "properties")
+            .forEach { include("**/*.$it") }
         exclude("**/build/**", "**/.gradle/**", ".git/**", "**/.kotlin/**", "**/.idea/**")
     }
 
