@@ -37,7 +37,7 @@ DAW-CORE가 보는 계약 가운데 CORE와 맞춘 것만 모은다. 규칙 설�
 | 계정 종류 | 고객 계정은 계정 만들기, 은행 쪽 계정(CORE와 이야기한 COMPANY — 은행 자산 개념, 기관 고객 아님)은 운영 API. 공개 계정 경로(`/accounts…`)는 고객 계정만 다루고, 은행 계정 주소는 운영 API로 발급·조회 | 결정 | 사용자 2026-10-19, 바로잡음 2026-10-26 | [ADR-0059](../adr/0059-account-purpose-ops.md), [ADR-0071](../adr/0071-account-types-customer-bank.md) |
 | 계정 종류 이름·공개 응답 | 공개 계정 만들기는 고객 계정만 — 요청은 `ref`만(`accountType` 칸 없음, 보내면 400), 응답(`POST /accounts`·`GET /accounts/{accountId}`)은 `accountId`·`ref`(`accountType`·`purpose` 없음 — 운영 응답에는 있음), 공개 계정 경로에 은행 계정 id는 404 `ACCOUNT_NOT_FOUND`(기관 고객 `COMPANY` 없음), 은행 계정은 운영 API의 `BANK`(옛 `SYSTEM`), 용도 이름 `BANK_TREASURY`·`BANK_WITHDRAWAL`·`BANK_COLD`(옛 `COMPANY_*` — 레그 `pool`·`addressRole` 값은 그대로)(배포 전이라 호환 없이) | 알릴 것 | 사용자 2026-10-26 | [ADR-0071](../adr/0071-account-types-customer-bank.md), [openapi](../api/openapi.yaml) |
 | 받는 곳으로 종류 결정 | BCM 주소면 내부 이동, 그 밖 외부(콜드는 이번 작업 범위 밖) | 결정 | 사용자 2026-10-20, 바로잡음 2026-10-27(CORE와 약속한 것 아님) | [ADR-0061](../adr/0061-bcm-destination-as-internal.md) |
-| 업무 정책은 CORE | 누가 어디로 보낼 수 있나는 CORE·정책 엔진 | 약속 | 사용자 2026-10-20 | [ADR-0061](../adr/0061-bcm-destination-as-internal.md) |
+| 업무 정책은 BCM 밖 | 누가 어디로 보낼 수 있나 같은 업무 판단은 BCM이 하지 않는다(CORE가 할지 다른 곳이 할지는 BCM이 신경 쓰지 않음) | 결정 | 사용자 2026-10-20 | [ADR-0061](../adr/0061-bcm-destination-as-internal.md) |
 | 접근 | 인증 없음, IP 허용 목록으로 CORE만, 사람 신원은 본문 `operator` | 약속 | 사용자 2026-10-14 | [ADR-0052](../adr/0052-ip-access-no-auth.md) |
 | 원장 대사 | 주소별 잔고·변동 조회로 CORE가 비교(일일 마감 API는 첫 배포에 없음) | 결정 | 사용자 2026-10-21 확인 | [ADR-0053](../adr/0053-bcm-address-ledger.md), [ADR-0057](../adr/0057-decimal-amount-at-boundary.md) |
 
