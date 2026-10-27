@@ -50,10 +50,10 @@ sequenceDiagram
   C->>A: GET /ledger/entries?watermark=&after=&from=&to=&network=&address=&limit=
   A->>L: 이력(조건)
   L->>D: 지금의 N = 카운터 값(커밋된 것)
-  alt watermark가 N보다 큼 · after가 watermark보다 큼
+  L->>L: 조회 경계 W = 요청 watermark, 비었으면 N
+  alt 요청 watermark가 N보다 큼 · after가 W보다 큼
     A-->>C: 400
   else
-    L->>L: 조회 경계 W = 요청 watermark, 비었으면 N
     L->>D: 내역 — after < 번호 ≤ W, 거르기, 번호 오름차순, limit
     L->>D: 주소의 계정·용도 읽기(account)
     A-->>C: 200 data[] + pagination{watermark: W, lastLedgerNo, hasMore}

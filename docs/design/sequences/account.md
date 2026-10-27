@@ -248,8 +248,8 @@ sequenceDiagram
     else 들어감 — 이 요청만 주소를 바꾼다
       alt ADD
         U->>D: 콜드 주소 INSERT(활성)
-        opt 다른 계정의 주소와 겹침(UNIQUE (network, address))
-          U-->>C: 되돌림 → 409
+        opt 이미 어떤 계정에 등록된 주소(같은 계정·비활성 주소 포함, UNIQUE (network, address))
+          U-->>C: 되돌림(요청 행도 남지 않음) → 409 ADDRESS_ALREADY_OWNED
         end
       else DEACTIVATE
         U->>D: 조건부 UPDATE — 이 계정·network·주소이고 활성일 때만 비활성으로
