@@ -39,7 +39,7 @@
 | R6 | (FB 원 정체 거래의 끝) 원 정체 거래는 가속 거래가 `COMPLETED`된 뒤 약 3분 30초(05:27:47Z → 05:31:17Z) 지나 `FAILED`/`DROPPED_BY_BLOCKCHAIN`이 됐다. 그때 체인 노드는 그 hash를 찾지 못했다(`null`). |
 | R7 | (Dfns 응답의 nonce) 전송·거래 생성 응답(`Broadcasted`)부터 `details.nonce`(숫자)가 있었고, 체인에 들어간 T3·T5·T8·T9·T10의 전송·거래 11건 모두 체인 거래의 nonce와 같았다. |
 | R8 | (Dfns 동시 제출) T3의 3건은 생성 응답부터 `Broadcasted`였고 nonce 35·36·37을 빈칸 없이 받았다. 생성 응답이 온 순서(c·a·b)와 nonce 순서(c 35·a 36·b 37)는 달랐다. 셋 다 블록 12002995에 들어갔다. 끝난 뒤 nonce `latest` 38·`pending` 38. |
-| R9 | (Dfns 전파 전 실패) T4는 생성 응답부터 `Failed`·txHash 없음·`reason` "insufficient funds for gas * price + value: have 0 want 78072616229490"이었다. 그런데 응답에 `details.nonce` 0이 있었다. 실패 뒤 그 지갑의 nonce는 `latest` 0·`pending` 0 그대로였다. |
+| R9 | (Dfns 전파 전 실패) T4는 생성 응답부터 `Failed`·txHash 없음·`reason` "insufficient funds for gas * price + value: have 0 want 78072616229490"이었다. 응답의 `details.nonce`는 그때의 다음 nonce(0)였다. 실패 뒤 그 지갑의 nonce는 `latest` 0·`pending` 0 그대로였다. |
 | R10 | (Dfns 실패 뒤 다시 보냄) T5에서 ETH를 받은 뒤 새 `externalId`로 보낸 전송은 nonce 0을 받아 블록 12003007에 들어가 `Confirmed`가 됐다. 끝난 뒤 nonce `latest` 1·`pending` 1. T4의 실패한 전송이 nonce 0을 붙잡아 두지 않았다 — Cancel 없이 다음 전송이 그 nonce를 썼다. |
 | R11 | (FB 전파 전 실패) T6의 첫 거래는 생성 약 1초 뒤 `FAILED`/`INSUFFICIENT_FUNDS_FOR_FEE`·txHash 없음이었고 응답에 `nonce` 칸이 없었다. 그 vault의 nonce는 `latest` 0·`pending` 0 그대로였다. ETH를 받은 뒤 다시 보낸 거래는 nonce 0을 받아 블록 12003110에 들어가 `COMPLETED`가 됐다(끝난 뒤 `latest` 1·`pending` 1). |
 | R12 | (Dfns 낮은 수수료·gas 한도 없음) T7은 생성 응답부터 `Failed`·txHash 없음·`details.nonce` 없음·`reason` "missing revert data"였다. 그 뒤 T9가 nonce 39(T7 전과 같은 `pending` 값)를 썼다 — T7이 nonce를 쓰지 않았다. |
@@ -57,7 +57,7 @@
 ## 읽은 것
 
 - R1·R7: 두 벤더 모두 응답에서 거래의 nonce를 읽을 수 있다. Fireblocks는 txHash가 생긴 뒤부터, Dfns는 생성 응답부터다. 블록에 들어간 거래는 그 값이 체인 nonce와 같았다.
-- R9·R17: Dfns `details.nonce`는 그 전송이 블록에 들어갔을 때만 "이 전송이 쓴 nonce"다. txHash 없는 `Failed`에서는 쓰려던 번호일 뿐 체인에서 쓰이지 않았고(다음 전송이 다시 씀), 밀려난 전송에서는 체인에서 쓰였지만 밀어낸 다른 거래가 썼다. 둘 다 참고값으로만 본다.
+- R9·R17: Dfns `details.nonce`는 그 전송이 블록에 들어갔을 때만 "이 전송이 쓴 nonce"다. txHash 없는 `Failed`에는 그때의 다음 nonce가 적혀 있었고 다음 전송이 같은 값을 받아 썼다. 밀려난 전송의 값은 밀어낸 다른 거래가 썼다. 그래서 같은 `details.nonce`를 가진 전송이 둘 이상일 수 있고, 그 nonce를 쓴 것은 블록에 들어간 쪽이다.
 - R2·R8: 같은 주소의 동시 제출에서 nonce가 비지 않았다. 요청·응답 순서로 nonce 순서를 짐작할 수 없다.
 - R4·R14: 두 벤더 모두 앞 거래가 막혀도 뒤 거래를 바로 서명·전파한다. 결과로 막힌 거래 하나가 그 주소의 뒤 거래를 모두 블록 밖에 붙잡는다. 가속하면 함께 들어간다(R5·R15).
 - R6·R15·R17: 밀려난 원 거래의 실패 상태는 대체 거래 확정보다 몇 분 늦게 온다.

@@ -679,12 +679,12 @@
   note: "1회 실행의 관찰이며 벤더 보장이 아니다. 이 SaaS sandbox·이 시점, Ethereum Sepolia·USDC만, 거의 빈 테스트넷(base fee 14~15 wei)이다 — 혼잡한 네트워크·Base·메인넷·온프렘 release는 보지 않았다. 조율 세션이 저장소 밖 시험 스크립트(~/Workspace/nonce-test)로 실행하고 원 응답과 대조했다. 사용자 승인(2026-10-27 '근거에는 올려야겠어요'). 운영 코드가 인용할 수 없고 자동화 근거가 아니다(kind direct-test). 환경별 자산 근거가 아니다(scope 없음)"
 
 - id: DFNS-TX-21
-  claim: "같은 sandbox에서 ETH 없는 지갑의 USDC 전송은 생성 응답부터 Failed·txHash 없음·reason \"insufficient funds for gas * price + value: ...\"였는데 응답에 details.nonce 0이 있었다. 지갑 nonce는 latest 0·pending 0 그대로였고, ETH를 넣은 뒤 새 externalId로 보낸 전송이 Cancel 없이 nonce 0을 받아 Confirmed가 됐다. 수수료를 base fee보다 낮게 주고 gas 한도를 주지 않은 Sign and Broadcast는 생성 응답부터 Failed·txHash 없음·details.nonce 없음·reason \"missing revert data\"였고 nonce를 쓰지 않았다."
+  claim: "같은 sandbox에서 ETH 없는 지갑의 USDC 전송은 생성 응답부터 Failed·txHash 없음·reason \"insufficient funds for gas * price + value: ...\"였고 응답의 details.nonce는 그때의 다음 nonce(0)였다. 지갑 nonce는 latest 0·pending 0 그대로였고, ETH를 넣은 뒤 새 externalId로 보낸 전송이 Cancel 없이 nonce 0을 받아 Confirmed가 됐다. 수수료를 base fee보다 낮게 주고 gas 한도를 주지 않은 Sign and Broadcast는 생성 응답부터 Failed·txHash 없음·details.nonce 없음·reason \"missing revert data\"였고 nonce를 쓰지 않았다."
   source: docs/vendor/questions/nonce-direct-test-2026-10-27.md R10
   also: [docs/vendor/questions/nonce-direct-test-2026-10-27.md R9, docs/vendor/questions/nonce-direct-test-2026-10-27.md R12]
   kind: direct-test
   checked: 2026-10-27
-  note: "1회 실행의 관찰이며 벤더 보장이 아니다. 이 SaaS sandbox·이 시점, Ethereum Sepolia·USDC만, 거의 빈 테스트넷(base fee 14~15 wei)이다 — 혼잡한 네트워크·Base·메인넷·온프렘 release는 보지 않았다. 조율 세션이 저장소 밖 시험 스크립트(~/Workspace/nonce-test)로 실행하고 원 응답과 대조했다. 사용자 승인(2026-10-27 '근거에는 올려야겠어요'). 운영 코드가 인용할 수 없고 자동화 근거가 아니다(kind direct-test). 환경별 자산 근거가 아니다(scope 없음) DQ-04 회신(DFNS-ANS-29)의 txHash 없는 Failed는 nonce가 풀린다는 설명과 같은 방향이다. Failed 응답의 details.nonce는 체인에서 쓰인 nonce가 아니다."
+  note: "1회 실행의 관찰이며 벤더 보장이 아니다. 이 SaaS sandbox·이 시점, Ethereum Sepolia·USDC만, 거의 빈 테스트넷(base fee 14~15 wei)이다 — 혼잡한 네트워크·Base·메인넷·온프렘 release는 보지 않았다. 조율 세션이 저장소 밖 시험 스크립트(~/Workspace/nonce-test)로 실행하고 원 응답과 대조했다. 사용자 승인(2026-10-27 '근거에는 올려야겠어요'). 운영 코드가 인용할 수 없고 자동화 근거가 아니다(kind direct-test). 환경별 자산 근거가 아니다(scope 없음) DQ-04 회신(DFNS-ANS-29)의 txHash 없는 Failed는 nonce가 풀린다는 설명과 같은 방향이다. 실패한 전송과 다음 전송의 details.nonce가 같은 값이 된다 — 그 nonce를 쓴 것은 블록에 들어간 쪽이다."
 
 - id: DFNS-TX-22
   claim: "같은 sandbox에서 Sign and Broadcast로 maxFeePerGas 7 wei(base fee 15 wei)·gasLimit 100000으로 만든 거래는 Broadcasted·txHash·details.nonce 43이었지만 우리 노드(Alchemy)는 그 hash를 약 12분 동안 찾지 못했다. 그동안 보낸 보통 전송은 기다리지 않고 생성 응답부터 Broadcasted·nonce 44였고 4분 동안 블록에 들어가지 않았다. 정체 거래에 Speed Up을 부르자 SpeedUpTransaction 거래(nonce 43)와 막혀 있던 전송(44)이 같은 블록에 들어가 Confirmed가 됐다."
