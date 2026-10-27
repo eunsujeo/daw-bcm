@@ -1,6 +1,6 @@
 # 기능 상태 — API 화면(docs/api/index.html)에 어느 기능을 싣는지 정한다. 쓰는 법: docs/api/tools/README.md
 # 상태: 작업 중 / 완료 준비됨(우리 쪽 정리·검수가 끝남) / 완료(사용자가 찍음). 완료 준비됨·완료인 기능만 싣는다(--all이면 모두).
-# openapi.yaml의 태그와 asyncapi.yaml의 이벤트 kind는 모두 정확히 한 기능에 속해야 한다 — 생성기가 검사한다.
+# openapi.yaml의 태그는 모두 정확히 한 기능에 속해야 한다(생성기가 검사). kinds는 asyncapi.yaml 이벤트 kind의 소속 기록(검사하지 않음).
 features:
   - id: account
     name: 계정·주소

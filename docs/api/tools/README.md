@@ -10,6 +10,8 @@
 | `frame.html` | 화면 틀(테마·글꼴·CSS·용어 툴팁) |
 | `docs/api/feature-status.yaml` | 기능 상태 — 완료 준비됨·완료인 기능만 싣는다 |
 
+필요: Python 3과 PyYAML(`python3 -m pip install pyyaml`).
+
 ```sh
 python3 docs/api/tools/render_api_html.py --all   # 구현 전: 모든 기능을 싣는다
 python3 docs/api/tools/render_api_html.py         # 완료 준비됨·완료인 기능만
