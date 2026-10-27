@@ -210,7 +210,7 @@ sequenceDiagram
 - 선점하는 것은 단계 행 하나다. 단계: 계정 → 네트워크 → 자산. 계정 단계는 그 계정의 발급이, 네트워크 단계는 그 네트워크의 자산들이 함께 쓴다.
 - 단계 행은 상위 단계가 끝난 뒤에만 만든다(3.1절).
 - 칸: `status`(`PENDING`·`RECOVERING`·`COMPLETED`·`FAILED`), `next_run_at`(이 시각 뒤에 잡을 수 있음 — lease 만료·백오프), `lease_token`(맡은 표시).
-- 선점은 조건부 UPDATE 한 문장: 열린 상태이고 `next_run_at`이 지난 행 하나를 `FOR UPDATE SKIP LOCKED`로 골라 `lease_token` = 새 값, `next_run_at` = 지금 + 5분.
+- 선점은 조건부 UPDATE 한 문장: 열린 상태이고 `next_run_at`이 지난 행 중 가장 이른 하나를 `FOR UPDATE SKIP LOCKED`로 골라 `lease_token` = 새 값, `next_run_at` = 지금 + 5분.
 - 반영도 조건부 UPDATE 한 문장: `WHERE id = ? AND lease_token = 내 토큰`. 결과 불명이면 `next_run_at` = 지금 + 백오프, 끝나면 상태를 바꾸고 `lease_token`을 비운다. 0행이면 아무것도 바꾸지 않는다.
 
 ### 3.1 단계 행 맞추기
@@ -296,7 +296,7 @@ sequenceDiagram
 
 - 시도 커밋 뒤 응답 기록 전에 죽으면 다음 선점이 결과 불명으로 보고 복구한다.
 - 형식에 안 맞는 벤더 주소는 결과 불명.
-- 벤더 지갑 상태 칸은 판단에 쓰지 않는다.
+- 벤더 지갑 상태 칸은 관찰로만 남기고 판단에 쓰지 않는다.
 
 ## 5. 응답 유실 복구 — 3절 "복구 조회"를 자세히
 
