@@ -25,8 +25,9 @@ STATUS = ROOT / "docs/api/feature-status.yaml"
 
 # 기능 상태 — 문서에 싣는 것은 완료 준비됨·완료(우리 쪽 정리·검수가 끝난 기능, 사용자 리뷰는 문서를 보고 한다)
 SHOWN = ("완료 준비됨", "완료")
-# --all이면 상태와 상관없이 모든 기능을 싣는다 — 구현 전에 계약을 읽을 때
+# --all이면 모든 기능, --show=a,b면 그 기능을 상태와 상관없이 싣는다 — 구현 전에 계약을 읽을 때
 SHOW_ALL = "--all" in sys.argv[1:]
+SHOW_IDS = {i for a in sys.argv[1:] if a.startswith("--show=") for i in a[len("--show="):].split(",") if i}
 STATES = ("작업 중",) + SHOWN
 
 METHODS = {"get", "post", "put", "patch", "delete"}
@@ -206,7 +207,7 @@ def features(raw):
             raise SystemExit("feature-status.yaml 기능의 모양이 틀렸다: " + repr(f) + " — id([a-z][a-z0-9-]*)·name·status("
                              + "/".join(STATES) + ")·since(\"YYYY-MM-DD\")를 둔다")
         out.append(dict(f, since=str(f["since"]), tags=list(f.get("tags") or []), kinds=list(f.get("kinds") or []),
-                        shown=SHOW_ALL or f["status"] in SHOWN))
+                        shown=SHOW_ALL or (f["id"] in SHOW_IDS if SHOW_IDS else f["status"] in SHOWN)))
     ids = [f["id"] for f in out]
     if not out or len(set(ids)) != len(ids):
         raise SystemExit("feature-status.yaml 기능이 없거나 id가 겹친다: " + str(ids))
