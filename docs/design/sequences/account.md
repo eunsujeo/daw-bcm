@@ -46,7 +46,7 @@ sequenceDiagram
   A->>U: 고객 계정 발급 요청(accountId, symbol, networks)
   U->>U: 형식 · 같은 네트워크는 처음 순서로 합침
   U->>D: 계정 읽기 — 없거나 고객 계정이 아니면 404 ACCOUNT_NOT_FOUND
-  rect rgb(240, 240, 240)
+  rect rgba(127, 127, 127, 0.15)
     note over U,D: 한 트랜잭션 — 같은 계정은 advisory lock으로 줄 세움
     U->>D: 이 요청의 (계정, 네트워크, 자산) 발급 읽기
     alt 새로 만들 조합 중 하나라도 발급 가능 목록에 없음
@@ -116,7 +116,7 @@ sequenceDiagram
   alt 콜드 계정
     A-->>C: 422 UNPROCESSABLE_ENTITY(PURPOSE_MISMATCH — 콜드 주소는 등록만, 9절)
   else
-    rect rgb(240, 240, 240)
+    rect rgba(127, 127, 127, 0.15)
       note over U,D: 한 트랜잭션 — 같은 계정은 advisory lock으로 줄 세움
       U->>D: 이 요청의 (계정, 네트워크, 자산) 발급 읽기
       alt 새로 만들 조합 중 하나라도 발급 가능 목록에 없음
@@ -323,7 +323,7 @@ sequenceDiagram
   C->>A: POST (Idempotency-Key) {operator, operation: ADD|DEACTIVATE, network, address, reason}
   A->>U: 콜드 주소 요청
   U->>U: 형식 · 계정 있음(아니면 404) · 콜드 계정인지(아니면 422) · 주소는 정규형으로
-  rect rgb(240, 240, 240)
+  rect rgba(127, 127, 127, 0.15)
     note over U,D: 한 트랜잭션
     U->>D: 요청 INSERT … ON CONFLICT (키) DO NOTHING
     alt 들어가지 않음 — 같은 키가 이미 있음(동시 요청 포함)
