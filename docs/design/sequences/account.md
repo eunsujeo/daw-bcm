@@ -140,31 +140,25 @@ sequenceDiagram
   U->>U: 요청 값 확인(틀리면 400)
   U->>U: 중복 네트워크 합침
   U->>D: 계정 읽기(은행 계정 아니면 404 ACCOUNT_NOT_FOUND)
-  alt 콜드 계정
-    rect rgba(218, 54, 51, 0.18)
-    A-->>C: 422 UNPROCESSABLE_ENTITY
-    end
-  else
-    rect rgba(127, 127, 127, 0.15)
-      note over U,D: 한 트랜잭션
-      U->>D: 이 요청의 (계정, 네트워크, 자산) 발급 읽기
-      alt 새로 만들 조합 중 하나라도 발급 가능 목록에 없음
-        rect rgba(218, 54, 51, 0.18)
-        A-->>C: 400 ASSET_NOT_SUPPORTED
-        end
-      else
-        rect rgba(46, 160, 67, 0.18)
-        U->>D: 없는 발급만 저장(PENDING, operator)
-        U->>D: 계정 작업에 할 일 알리기(3.2절)
-        U->>D: 발급 상태 읽기
-        A-->>C: 202 items[{network, symbol, issuanceStatus, address, addressStatus, failureReason}]
-        end
+  rect rgba(127, 127, 127, 0.15)
+    note over U,D: 한 트랜잭션
+    U->>D: 이 요청의 (계정, 네트워크, 자산) 발급 읽기
+    alt 새로 만들 조합 중 하나라도 발급 가능 목록에 없음
+      rect rgba(218, 54, 51, 0.18)
+      A-->>C: 400 ASSET_NOT_SUPPORTED
+      end
+    else
+      rect rgba(46, 160, 67, 0.18)
+      U->>D: 없는 발급만 저장(PENDING, operator)
+      U->>D: 계정 작업에 할 일 알리기(3.2절)
+      U->>D: 발급 상태 읽기
+      A-->>C: 202 items[{network, symbol, issuanceStatus, address, addressStatus, failureReason}]
       end
     end
   end
 ```
 
-- 요청 값 확인: 요청 본문(JSON)의 `symbol`, `networks` 1~20개, `operator`. 콜드 계정은 422 `UNPROCESSABLE_ENTITY`(`PURPOSE_MISMATCH`) — 콜드 주소는 발급하지 않고 등록한다(F3에서 다룸).
+- 요청 값 확인: 요청 본문(JSON)의 `symbol`, `networks` 1~20개, `operator`.
 - 그 뒤 흐름은 1.2절과 같다. 재요청의 `operator`가 달라도 처음 기록을 유지한다.
 - 은행 계정의 상태 확인도 이 경로로 한다(공개 경로는 404).
 

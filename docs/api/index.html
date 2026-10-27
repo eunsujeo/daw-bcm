@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- 생성본 — 손으로 고치지 않는다. docs/api/openapi.yaml을 고친 뒤 docs/api/tools/render_api_html.py로 다시 만든다. -->
 <meta name="openapi-sha256" content="226a04354223a74623bc56881f36b637266716b03c60037cf984858792e9cf64">
-<meta name="feature-status-sha256" content="187cbee2ba6024beb28b5eeb3b91164ec28a7c56c3c80d6d3d524ce7644d56a8">
-<meta name="bcm-features" content="[{&quot;id&quot;:&quot;account&quot;,&quot;name&quot;:&quot;계정·주소&quot;,&quot;status&quot;:&quot;작업 중&quot;,&quot;shown&quot;:true},{&quot;id&quot;:&quot;cold&quot;,&quot;name&quot;:&quot;콜드 주소&quot;,&quot;status&quot;:&quot;작업 중&quot;,&quot;shown&quot;:false},{&quot;id&quot;:&quot;deposit&quot;,&quot;name&quot;:&quot;입금&quot;,&quot;status&quot;:&quot;작업 중&quot;,&quot;shown&quot;:false},{&quot;id&quot;:&quot;transfer&quot;,&quot;name&quot;:&quot;송금&quot;,&quot;status&quot;:&quot;작업 중&quot;,&quot;shown&quot;:false},{&quot;id&quot;:&quot;ledger&quot;,&quot;name&quot;:&quot;원장&quot;,&quot;status&quot;:&quot;작업 중&quot;,&quot;shown&quot;:false},{&quot;id&quot;:&quot;reconcile&quot;,&quot;name&quot;:&quot;대사&quot;,&quot;status&quot;:&quot;작업 중&quot;,&quot;shown&quot;:false},{&quot;id&quot;:&quot;ops&quot;,&quot;name&quot;:&quot;운영&quot;,&quot;status&quot;:&quot;작업 중&quot;,&quot;shown&quot;:false}]">
+<meta name="feature-status-sha256" content="b17f5d4731ec64b7ade03065dbc0f7d0711efc4445140cedcfb4bd83f1e4bae7">
+<meta name="bcm-features" content="[{&quot;id&quot;:&quot;account&quot;,&quot;name&quot;:&quot;계정·주소&quot;,&quot;status&quot;:&quot;작업 중&quot;,&quot;shown&quot;:true},{&quot;id&quot;:&quot;cold&quot;,&quot;name&quot;:&quot;콜드(이번 작업 범위 밖)&quot;,&quot;status&quot;:&quot;작업 중&quot;,&quot;shown&quot;:false},{&quot;id&quot;:&quot;deposit&quot;,&quot;name&quot;:&quot;입금&quot;,&quot;status&quot;:&quot;작업 중&quot;,&quot;shown&quot;:false},{&quot;id&quot;:&quot;transfer&quot;,&quot;name&quot;:&quot;송금&quot;,&quot;status&quot;:&quot;작업 중&quot;,&quot;shown&quot;:false},{&quot;id&quot;:&quot;ledger&quot;,&quot;name&quot;:&quot;원장&quot;,&quot;status&quot;:&quot;작업 중&quot;,&quot;shown&quot;:false},{&quot;id&quot;:&quot;reconcile&quot;,&quot;name&quot;:&quot;대사&quot;,&quot;status&quot;:&quot;작업 중&quot;,&quot;shown&quot;:false},{&quot;id&quot;:&quot;ops&quot;,&quot;name&quot;:&quot;운영&quot;,&quot;status&quot;:&quot;작업 중&quot;,&quot;shown&quot;:false}]">
 <title>BCM API</title>
 <script>
 /* 저장된 테마를 그리기 전에 적용(깜빡임 방지). 기본은 라이트 — '자동'을 고른 경우에만 OS 설정을 따른다. */
@@ -223,7 +223,7 @@ nav.pager { display: flex; justify-content: space-between; gap: 12px; margin-top
 <section id="api-common">
 <h2>공통</h2>
 <p class="server">서버: <code>/blockchain/manage-api</code></p>
-<div class="feature-note"><p>공개한 기능: 계정·주소 <span class="badge">작업 중</span> <span class="since">2026-10-27</span></p><p>아직 공개하지 않은 기능: 콜드 주소·입금·송금·원장·대사·운영 — 작업이 끝나면 이 화면에 나옵니다.</p></div>
+<div class="feature-note"><p>공개한 기능: 계정·주소 <span class="badge">작업 중</span> <span class="since">2026-10-27</span></p><p>아직 공개하지 않은 기능: 콜드(이번 작업 범위 밖)·입금·송금·원장·대사·운영 — 작업이 끝나면 이 화면에 나옵니다.</p></div>
 <h4>요청 형식</h4><ul><li>본문이 있는 요청(<code>POST</code>)은 <code>Content-Type: application/json</code>만 받습니다.<ul><li><code>; charset=UTF-8</code> 같은 파라미터는 붙여도 됩니다.</li><li>없거나 다른 형식이면 415입니다.</li></ul></li><li>본문은 JSON 객체입니다. 필드 이름은 camelCase입니다.</li></ul><h4>요청 번호 <code>X-Request-Id</code>(선택)</h4><ul><li>1~64자 영문·숫자·<code>-</code>·<code>_</code>.</li><li>보내면 그 값이 응답 <code>meta.requestId</code>와 응답 헤더에 그대로 실립니다. 없으면 BCM이 UUID를 만듭니다.</li><li>형식이 틀리면 400 <code>VALIDATION_FAILED</code>(<code>field = X-Request-Id</code>)입니다. 이때 응답의 요청 번호는 BCM이 새로 만든 UUID입니다.</li></ul><p><strong>성공 응답</strong> — <code>data</code>의 <code>{ … }</code>는 생략 표기입니다.</p><pre class="code"><code>{
   &quot;data&quot;: { … },
   &quot;meta&quot;: {

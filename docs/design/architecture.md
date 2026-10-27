@@ -21,7 +21,7 @@ provider/  provider-account · provider-transfer · provider-deposit  벤더 어
 | S0 뼈대 | 앱 넷 · `common` | |
 | F1 계정·주소 | `account` · `provider-account` | 계정·주소 발급(비동기 — `bcm-api` 접수, `bcm-executor` 진행), 자산 카탈로그·기동 대조·`GET /assets`(`common`), 아웃박스(`common`)와 Kafka 릴레이(`bcm-watcher`) — 주소 발급 이벤트. 완료 조건에 동시성 시험(동시 선점, 접수와 작업 마치기 엇갈림) |
 | F2 원장 | `ledger` | 원장 쓰기(확정한 기능이 같은 트랜잭션에 부름)·이력 조회 API. 나가는 중 금액 포트는 정의만 |
-| F3 송금 | `transfer` · `provider-transfer` | 콜드 주소 등록(`account`, 콜드 송금에 필요), 접수·제출·추적·닫기·정지, 나가는 중 금액 구현과 잔고 조회 API, 입금이 부를 포트 둘(송금 재확인 요청·내부 이동 도착 기록) |
+| F3 송금 | `transfer` · `provider-transfer` | 접수·제출·추적·닫기·정지, 나가는 중 금액 구현과 잔고 조회 API, 입금이 부를 포트 둘(송금 재확인 요청·내부 이동 도착 기록) |
 | F4 입금 | `deposit` · `provider-deposit` · `provider-webhook` | 웹훅 수신·해석·입금 판단·주기 조회(이벤트 발행 장치는 F1에서 만든 것을 씀) |
 | F5 운영 | (기능 모듈 안) | 보류 목록 등 첫 배포 운영 API 중 앞 단계에 없는 것 |
 
@@ -73,6 +73,7 @@ transfer/
 | Dfns HD 지갑 | `provider-account` |
 | 입금 AML 동결 | `deposit` |
 | 온체인 대사 | 새 기능 모듈 `reconcile`(맨 위) + 새 앱 |
+| 콜드(콜드 계정·콜드 주소 등록·콜드 송금) — 이번 작업 범위 밖(사용자 2026-10-27) | 그때 정함 |
 | 가스 대납(paymaster), sweep 묶음 송금 | `transfer` 예정 — 송금 판정·원장에 닿을 수 있어 F3 설계 때 다시 확인 |
 
 ## 3. 유스케이스별 참조
@@ -121,12 +122,6 @@ bcm-api ─▶ common.usecase ─ 자산 카탈로그 ∩ 환경별 자산(기�
 bcm-api ─▶ account.usecase ─ 계정 표(멱등 (BANK, ref))
 ```
 
-**콜드 주소 등록·목록·요청 조회** `/admin/.../cold-address...` — F3(콜드 송금과 함께)
-
-```
-bcm-api ─▶ account.usecase ─ 콜드 주소 표(등록된 외부 주소, 벤더 안 부름)
-```
-
 ### 송금 접수 (bcm-api) — 벤더를 부르지 않는다
 
 **출금** `POST /transactions/withdrawals`
@@ -135,13 +130,11 @@ bcm-api ─▶ account.usecase ─ 콜드 주소 표(등록된 외부 주소, �
 bcm-api ─▶ transfer.usecase
               ├─ 멱등 키(externalTxId) 비교 — 규칙 검사보다 먼저
               ├─ 정지 행 확인(정지 중이면 503)
-              ├─▶ account ─ 출금 Pool 찾기, 받는 주소가 BCM·콜드 주소인지
+              ├─▶ account ─ 출금 Pool 찾기, 받는 주소가 BCM 주소인지
               └─ 송금 행 INSERT → 202 + txId
 ```
 
 **내부 이동(배열)** `POST /transactions/internal-transfers` — 같은 흐름, 계정 id끼리(고객 ↔ 은행), 전부 또는 전무
-
-**콜드 송금** `POST /transactions/cold-transfers` — 같은 흐름, 콜드 주소 등록·활성 확인
 
 **송금 조회** `GET /transactions/{txId}` · `GET /transactions/external/{externalTxId}`
 
