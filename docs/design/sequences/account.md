@@ -114,7 +114,7 @@ sequenceDiagram
   U->>U: 형식 · 같은 네트워크는 처음 순서로 합침
   U->>D: 계정 읽기 — 없거나 은행 계정이 아니면 404 ACCOUNT_NOT_FOUND
   alt 콜드 계정
-    A-->>C: 422 PURPOSE_MISMATCH(콜드 주소는 등록만 — 9절)
+    A-->>C: 422 UNPROCESSABLE_ENTITY(PURPOSE_MISMATCH — 콜드 주소는 등록만, 9절)
   else
     rect rgb(240, 240, 240)
       note over U,D: 한 트랜잭션 — 같은 계정은 advisory lock으로 줄 세움
@@ -130,7 +130,7 @@ sequenceDiagram
   end
 ```
 
-- 진행·이벤트·재요청 규칙은 고객 계정과 같다(3절). 재요청의 `operator`가 달라도 처음 기록을 유지한다.
+- 진행·이벤트는 3절, 재요청 규칙은 1.2절과 같다. 재요청의 `operator`가 달라도 처음 기록을 유지한다.
 - 이벤트를 놓쳤으면 이 경로로 같은 요청을 다시 보낸다 — 공개 경로는 은행 계정에 404.
 
 ## 3. 주소 발급 진행 — bcm-executor, 백그라운드(고객·은행 공통)
