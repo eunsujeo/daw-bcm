@@ -63,13 +63,13 @@ sequenceDiagram
     note over U,D: 한 트랜잭션 — 같은 계정은 advisory lock으로 줄 세움
     U->>D: 이 요청의 (계정, 네트워크, 자산) 발급 읽기
     alt 새로 만들 조합 중 하나라도 발급 가능 목록에 없음
-      A-->>C: 400 ASSET_NOT_SUPPORTED(아무것도 만들지 않음 — 기존 발급의 상태도 주지 않음)
+      A-->>C: 400 ASSET_NOT_SUPPORTED(아무것도 만들지 않음 — 기존 발급의 상태도 주지 않음, 여기서 끝)
     else
       U->>D: 없는 발급만 INSERT(PENDING) — 기존 발급은 목록에서 빠졌어도 그대로
+      U->>D: 발급마다 상태·주소·실패 사유 읽기
+      A-->>C: 202 items[{network, symbol, issuanceStatus, address, addressStatus, failureReason}]
     end
   end
-  U->>D: 발급마다 상태·주소·실패 사유 읽기
-  A-->>C: 202 items[{network, symbol, issuanceStatus, address, addressStatus, failureReason}]
 ```
 
 - 다시 요청하지 않아도 발급은 끝까지 진행된다. 같은 요청을 다시 보내면 지금 상태를 돌려줄 뿐이다 — 끝난(`ISSUED`·`FAILED`) 발급을 다시 진행하거나 이벤트를 새로 만들지 않는다.
