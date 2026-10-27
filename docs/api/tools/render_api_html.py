@@ -678,9 +678,6 @@ nav.toc a[aria-current="true"] { color: var(--accent); background: var(--accent-
 nav.toc .grp { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
 nav.toc .grp-title { display: block; font-size: 11.5px; letter-spacing: .1em; color: var(--muted); font-weight: 600; margin: 0 8px 6px; }
 nav.toc .grp > ol { margin-left: 10px; padding-left: 6px; border-left: 1px solid var(--line); }
-/* 태그 소제목 — 엔드포인트가 둘 이상인 태그만. 묶음 제목보다 진하고 메뉴보다 작게, 들여쓰기는 메뉴와 같은 단계 */
-nav.toc .tag-title { display: block; font-size: 12px; font-weight: 600; color: var(--ink); margin: 8px 8px 2px; }
-nav.toc .tag:first-child .tag-title { margin-top: 0; }
 /* 메뉴 오른쪽 HTTP 메서드 배지 — 글자·테두리 색으로 구분(GET 초록·POST 강조색·PUT/PATCH 주의색·DELETE 위험색) */
 nav.toc .m { flex: none; font-family: var(--font-mono); font-size: 10px; font-weight: 600; line-height: 1; letter-spacing: .02em; min-width: 3.9em; text-align: center; background: var(--surface); border: 1px solid currentColor; border-radius: 4px; padding: 2px 3px; }
 nav.toc .m-get { color: var(--ok); }
@@ -711,7 +708,7 @@ OPERATION_ID = re.compile(r"^[A-Za-z][A-Za-z0-9_]*$")
 
 
 def label(tag, ops, op):
-    """메뉴·페이지 제목 — 엔드포인트의 summary. 태그에 엔드포인트가 하나뿐이면 태그 소제목을 두지 않는 대신 태그 이름을 쓴다
+    """메뉴·페이지 제목 — 엔드포인트의 summary. 태그에 엔드포인트가 하나뿐이면 태그 이름을 쓴다
     (그런 summary는 '발급 (동기, 멱등)'처럼 태그 이름을 앞에 둔 글이라 혼자서는 뜻이 약하다. summary는 페이지의 엔드포인트 줄에 그대로 나온다)."""
     return tag["name"] if len(ops) == 1 else op["summary"]
 
@@ -794,9 +791,8 @@ def render(raw, frame_src, status_raw):
             # 예전 태그 단위 주소 api-N(tags 안의 위치) — 그 태그의 첫 엔드포인트 페이지가 받는다
             was = "api-" + str(n + 1)
             links = "".join(menu(tag, ops, op, method) for _, method, op in ops)
-            # 엔드포인트가 둘 이상인 태그만 소제목 아래에 묶는다 — 하나뿐이면 메뉴 이름이 태그 이름이라 소제목이 겹친다
-            items.append('<li class="tag"><span class="tag-title">' + esc(tag["name"]) + "</span><ol>" + links + "</ol></li>"
-                         if len(ops) > 1 else links)
+            # 태그 소제목 없이 한 줄로 — 엔드포인트 수에 따라 소제목이 섞이면 어색하다
+            items.append(links)
             sections.extend(page(doc, title, tag, ops, k, was, owner[name], codes, visible) for k in range(len(ops)))
         if items:
             toc.append('<li class="grp"><span class="grp-title">' + esc(title) + "</span><ol>" + "".join(items) + "</ol></li>")

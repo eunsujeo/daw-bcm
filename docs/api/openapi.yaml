@@ -968,7 +968,7 @@ paths:
     post:
       tags: [송금 운영]
       operationId: closeTransfer
-      summary: 사람이 닫기 (멱등)
+      summary: 보류 송금 사람이 닫기 (멱등)
       description: |
         - 판단 불가로 멈춘(보류 — `holdReason`이 있는) 송금만 닫습니다 — `outcome` `FINALIZED`(확인한 `txHash` 필수 — 없으면 400, 아무것도 쓰지 않음) 또는 `DROPPED`(폐기됨, `txHash` null).
         - 근거(확인한 txHash·블록·사유)와 요청 주체(`operator`)를 남기고 `closedBy` `OPERATOR` 이벤트를 냅니다. 처리 시각이 이벤트의 `occurredAt`입니다.
