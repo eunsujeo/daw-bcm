@@ -105,7 +105,7 @@ sequenceDiagram
 ```
 
 - 항목: `externalTxId`, `network`, `symbol`, `amount`, `from`·`to`(계정 id). 한 요청 안에 같은 `externalTxId`가 둘이면 400.
-- 쌍은 고객 ↔ 은행만(은행 쪽은 옴니버스·운영 자금·출금 Pool). 은행 ↔ 은행·고객 ↔ 고객(같은 계정 포함)은 400 `DESTINATION_NOT_ALLOWED`(reason `PAIR_NOT_ALLOWED`).
+- 쌍은 고객용 옴니버스(`CUSTOMER_OMNIBUS`) ↔ 은행 운영 자금(`BANK_TREASURY`)만. 그 밖(고객 받는 주소·출금 Pool이 낀 쌍, 운영 자금끼리, 같은 계정)은 400 `DESTINATION_NOT_ALLOWED`(reason `PAIR_NOT_ALLOWED`).
 - 출발 계정이 없거나 그 네트워크에 주소가 없으면 400 `SOURCE_NOT_ALLOWED`(reason `SOURCE_NOT_FOUND`), 받는 계정이 그러면 400 `DESTINATION_NOT_ALLOWED`(reason `DESTINATION_NOT_FOUND`).
 - `tid`는 이 경로에서만 묶음 키다(UNIQUE). 동시에 같은 `tid`가 오면 진 쪽은 아무것도 저장하지 않는다.
 - 접수 뒤에는 항목마다 따로 진행한다(송금 한 건·체인 거래 한 건·`INTERNAL` 이벤트).

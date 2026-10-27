@@ -91,7 +91,7 @@ info:
     <!-- /feature -->
 
     **내부 이동(`kind` `INTERNAL`)**
-    - 내부 이동 요청의 항목 하나(REST `POST /transactions/internal-transfers` — 고객 ↔ 은행 계정)가 BCTX 하나입니다. BCTX id는 `trf_`로 시작합니다.
+    - 내부 이동 요청의 항목 하나(REST `POST /transactions/internal-transfers` — 고객용 옴니버스 ↔ 은행 운영 자금)가 BCTX 하나입니다. BCTX id는 `trf_`로 시작합니다.
     - 단계·순서·필드·`tid`·`closedBy`·`failureReason`·`requestKey`는 외부 송금과 같습니다. 확정은 보내는 쪽 거래 기준이고, 가속하면 `REPLACED`가 갑니다.
     - `legs`에는 늘 두 개가 실립니다 — `legs[0]`은 보낸 BCM 계정, `legs[1]`은 받은 BCM 계정입니다. 두 레그의 거래 사실(`from`·`to`·자산·금액)은 같고 `accountId`·`pool`·`addressRole`만 다릅니다. 레그에 `destinationType`은 없습니다.
     - 한 이벤트로 보낸 계정 차감과 받은 계정 증가를 함께 다룹니다(`FINALIZED`에서).<!-- feature: deposit --> 받는 쪽은 따로 입금 이벤트(`DEPOSIT`)로 오지 않습니다.<!-- /feature -->
@@ -487,7 +487,7 @@ components:
                 addressRole: WITHDRAWAL
                 destinationType: EXTERNAL
         - name: internal-finalized
-          summary: 내부 이동 확정 — 회사지갑에서 출금 Pool로 옮긴 USDC 25가 확정됨(레그 둘 — 보낸 계정·받은 계정)
+          summary: 내부 이동 확정 — 고객용 옴니버스에서 은행 운영 자금으로 옮긴 USDC 25가 확정됨(레그 둘 — 보낸 계정·받은 계정)
           headers: {}
           payload:
             eventId: evt_01k7d4d1e2f3g4h5j6k7m8n9p0
@@ -509,23 +509,23 @@ components:
                 asset:
                   kind: TOKEN
                   contract: '0x1c7d4b196cb0c7b01d743fbc6116a902379c7238'
-                from: '0x7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c'
-                to: '0x5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a'
+                from: '0x8b1e3d5f7a9c0e2b4d6f8a0c1e3b5d7f9a1c3e5b'
+                to: '0x3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d'
                 amount: '25'
                 accountId: acc_01k71v4at0fh6sn2sz5regrjtt
-                pool: BANK
-                addressRole: TREASURY
+                pool: CUSTOMER
+                addressRole: OMNIBUS
               - legIndex: null
                 symbol: USDC
                 asset:
                   kind: TOKEN
                   contract: '0x1c7d4b196cb0c7b01d743fbc6116a902379c7238'
-                from: '0x7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c'
-                to: '0x5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a'
+                from: '0x8b1e3d5f7a9c0e2b4d6f8a0c1e3b5d7f9a1c3e5b'
+                to: '0x3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d'
                 amount: '25'
-                accountId: acc_01k71v3zt0fh6sn2sz5regrjtt
+                accountId: acc_01k71v6ct0fh6sn2sz5regrjtt
                 pool: BANK
-                addressRole: WITHDRAWAL
+                addressRole: TREASURY
     AddressEvent:
       name: AddressEvent
       title: 주소 발급 이벤트
