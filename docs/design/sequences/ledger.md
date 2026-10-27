@@ -1,4 +1,4 @@
-# 원장 시퀀스 (F2, 잔고 조회 API는 F3)
+# 원장 시퀀스 (F2)
 
 계약은 [docs/api/openapi.yaml](../../api/openapi.yaml)의 `/ledger/*`, 예외 목록은 [carry-edge-cases.md](../../carry/carry-edge-cases.md) 6절.
 원장은 확정만 담는다. 보내는 중인 금액은 원장이 아니다.
@@ -20,7 +20,7 @@ sequenceDiagram
   F->>L: 원장 쓰기(이벤트 id, 레그들)
   L->>D: 카운터 행에서 번호 받기(커밋까지 행을 잡음)
   loop 레그마다
-    L->>D: 잔고에 금액 더하고 이 줄 번호를 마지막 번호로 → 반영 뒤 잔고
+    L->>D: 잔고에 금액 더하기 → 반영 뒤 잔고
     L->>D: 내역 저장(번호, 이벤트 id, 레그, 금액, 반영 뒤 잔고, 사유, 발생 시각)
   end
   alt 같은 (이벤트 id, 레그)가 이미 있음
@@ -72,37 +72,4 @@ sequenceDiagram
 
 - CORE는 마지막으로 읽은 번호를 `after`로 보내 이어 읽는다. 받은 줄이 있으면 다음 `after`는 `lastLedgerNo`, 빈 페이지면 앞의 `after` 그대로.
 - `hasMore=false`면 지금 커밋된 줄까지 다 읽은 것이다. 거르기 없이 읽으면 번호에 빈칸이 없다.
-
-## 3. 잔고 조회 — `GET /ledger/balances` (API는 F3)
-
-```mermaid
-sequenceDiagram
-  autonumber
-  participant C as DAW-CORE
-  participant A as bcm-api
-  participant L as ledger.usecase
-  participant D as DB
-  participant T as transfer
-
-  C->>A: GET /ledger/balances?network=&address=&asset=&accountId=&pool=&addressRole=&cursor=
-  A->>L: 잔고(조건)
-  alt 요청 값이 틀림(아래)
-    rect rgba(218, 54, 51, 0.18)
-    A-->>C: 400
-    end
-  else
-    rect rgba(46, 160, 67, 0.18)
-    L->>D: 잔고 행 읽기(계정 주소로 거르기, 네트워크·주소·자산 순, 커서)
-    L->>T: 이 페이지 주소·자산의 나가는 중 금액
-    T->>D: 열린 송금 금액 합
-    A-->>C: 200 data[{…, balance, lastLedgerNo, available, locked}] + pagination{nextCursor, hasMore}
-    end
-  end
-```
-
-- 400: address·asset만 있고 network 없음, 깨진 커서, 커서의 거르기가 요청과 다름.
-- `balance`는 지금 잔고, `lastLedgerNo`는 그 잔고에 반영한 마지막 원장 번호. CORE는 그 번호까지 반영한 자기 잔고와 비교한다.
-- 페이지 전체가 같은 시점은 아니다(줄마다 비교). 읽는 도중 새로 생긴 잔고 줄은 다음 조회에서 나온다.
-- 잔고 행은 1절 원장 쓰기가 같은 트랜잭션에서 바꾼다(잔고와 마지막 번호를 함께).
-- `locked`(나가는 중)는 조회 시각의 열린 송금 합(원장 아님). `available` = `balance` − `locked`(음수일 수 있음). 열린 송금: 벤더 호출을 시작했고 `FINALIZED`·`DROPPED`가 아닌 것(보류 포함).
-- 나가는 중 금액은 `ledger`가 포트를 정의하고 `transfer`가 구현한다.
+- 대사: CORE는 줄마다 `eventId`를 자기가 처리한 이벤트와 맞춘다. 맞는 이벤트가 없는 줄은 CORE가 아직 처리하지 않은 확정이다. 풀·자산별 합계는 `delta`를 더해 얻는다.
