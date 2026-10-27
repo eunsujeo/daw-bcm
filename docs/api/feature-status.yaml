@@ -6,7 +6,13 @@ features:
     name: 계정·주소
     status: 작업 중
     since: "2026-10-27"
-    tags: [계정, 주소 발급, 주소 조회, 자산, 계정 운영, 은행 계정 주소 운영, 콜드 주소 운영]
+    tags: [계정, 주소 발급, 주소 조회, 자산, 계정 운영, 은행 계정 주소 운영]
+    kinds: []
+  - id: cold
+    name: 콜드 주소
+    status: 작업 중
+    since: "2026-10-27"
+    tags: [콜드 주소 운영]
     kinds: []
   - id: deposit
     name: 입금

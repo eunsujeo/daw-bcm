@@ -164,7 +164,7 @@ sequenceDiagram
   end
 ```
 
-- 요청 값 확인: 요청 본문(JSON)의 `symbol`, `networks` 1~20개, `operator`. 콜드 계정은 422 `UNPROCESSABLE_ENTITY`(`PURPOSE_MISMATCH`).
+- 요청 값 확인: 요청 본문(JSON)의 `symbol`, `networks` 1~20개, `operator`. 콜드 계정은 422 `UNPROCESSABLE_ENTITY`(`PURPOSE_MISMATCH`) — 콜드 주소는 발급하지 않고 등록한다(F3에서 다룸).
 - 그 뒤 흐름은 1.2절과 같다. 재요청의 `operator`가 달라도 처음 기록을 유지한다.
 - 은행 계정의 상태 확인도 이 경로로 한다(공개 경로는 404).
 
@@ -407,63 +407,7 @@ sequenceDiagram
 - 네트워크 자원이 실패하면 그 네트워크의 열린 발급, 자산 주소가 실패하면 그 발급만 실패한다.
 - 사유: `VENDOR_REJECTED` · `OUTCOME_UNCERTAIN` · `EXPIRED` · `ADDRESS_CONFLICT`(주소가 이미 다른 계정 것). 이벤트와 발급 응답의 `failureReason`.
 
-## 8. 콜드 주소 등록 — `POST /admin/accounts/{accountId}/cold-address-requests`
-
-```mermaid
-sequenceDiagram
-  autonumber
-  participant C as DAW-CORE
-  participant A as bcm-api
-  participant U as account.usecase
-  participant D as DB
-
-  C->>A: POST (Idempotency-Key) {operator, operation: ADD|DEACTIVATE, network, address, reason}
-  A->>U: 콜드 주소 요청
-  U->>U: JSON 모양 확인
-  U->>U: 계정 있음(아니면 404)
-  U->>U: 콜드 계정인지(아니면 422)
-  U->>U: 키·요청 값 확인(틀리면 400)
-  rect rgba(127, 127, 127, 0.15)
-    note over U,D: 한 트랜잭션
-    U->>D: 요청 저장(같은 키가 있으면 건너뜀)
-    alt 들어가지 않음 — 같은 키가 이미 있음(동시 요청 포함)
-      U->>D: 기존 요청 읽기
-      alt 내용이 같음(계정·operation·network·정규형 주소·operator·reason)
-        rect rgba(56, 139, 253, 0.16)
-        A-->>C: 200 기존 요청
-        end
-      else 내용이 다름
-        rect rgba(218, 54, 51, 0.18)
-        A-->>C: 409 CONFLICT(REQUEST_CONTENT_MISMATCH)
-        end
-      end
-    else 들어감 — 이 요청만 주소를 바꾼다
-      rect rgba(46, 160, 67, 0.18)
-      alt ADD
-        U->>D: 콜드 주소 저장(활성)
-        opt 이미 어떤 계정에 등록된 주소(같은 계정·비활성 주소 포함, UNIQUE (network, address))
-          rect rgba(218, 54, 51, 0.18)
-          U-->>C: 되돌림(요청 행도 남지 않음) → 409 ADDRESS_ALREADY_OWNED
-          end
-        end
-      else DEACTIVATE
-        U->>D: 이 계정·네트워크·주소가 맞고 활성이면 비활성으로
-        opt 0행(없음·다른 계정·이미 비활성)
-          rect rgba(218, 54, 51, 0.18)
-          U-->>C: 되돌림(요청 행도 남지 않음) → 422 COLD_ADDRESS_NOT_ACTIVE
-          end
-        end
-      end
-      A-->>C: 201 새 요청
-      end
-    end
-  end
-```
-
-- 콜드 계정이 아니면 422 `UNPROCESSABLE_ENTITY`(`PURPOSE_MISMATCH`). 요청 값(`Idempotency-Key`, `operator`·`reason`·`operation`·`network`·`address`)이 틀리면 400 `VALIDATION_FAILED`. 주소는 정규형(EVM 소문자)으로 저장.
-- 벤더를 부르지 않는다. 콜드 주소는 등록된 외부 주소다.
-
-## 9. 조회 — 벤더 안 부름
+## 8. 조회 — 벤더 안 부름
 
 발급 가능 자산 `GET /assets`는 [common.md](common.md) 2절.
 
@@ -472,4 +416,3 @@ sequenceDiagram
 | `GET /accounts/{id}` · `GET /admin/accounts` | 계정 표(공개 경로는 고객 계정만) |
 | `GET /accounts/{id}/addresses` · `GET /admin/accounts/{id}/addresses` | 발급이 끝난 주소만(발급을 진행하지 않음) |
 | `GET /admin/account-purposes` | 은행 계정 용도 |
-| `GET /admin/accounts/{id}/cold-addresses` · `GET /admin/cold-address-requests/{id}` | 콜드 주소·요청 |
