@@ -113,7 +113,7 @@ info:
     **처리 위치**
     - DAW-CORE는 이벤트를 처리한 뒤 Kafka 소비 위치를 커밋합니다. BCM은 DAW-CORE가 어디까지 처리했는지 모릅니다.
     - 소비 위치를 잃으면 보존 기간(7일 이상) 안의 것은 토픽에서 다시 읽습니다. 토픽 보존은 Kafka 운영 책임입니다.
-    - 그보다 오래된 것은 이벤트를 다시 받지 않습니다.<!-- feature: ledger --> 원장 조회 API(`GET /ledger/balances`·`/ledger/entries`)<!-- /feature --><!-- feature: ledger+transfer -->와<!-- /feature --><!-- feature: transfer --> 송금 조회<!-- /feature --><!-- feature: ledger transfer -->로 상태를 맞춥니다.<!-- /feature --> BCM은 이벤트를 다시 보내지 않습니다.
+    - 그보다 오래된 것은 이벤트를 다시 받지 않습니다.<!-- feature: ledger --> 원장 내역 API(`GET /ledger/entries`)<!-- /feature --><!-- feature: ledger+transfer -->와<!-- /feature --><!-- feature: transfer --> 송금 조회<!-- /feature --><!-- feature: ledger transfer -->로 상태를 맞춥니다.<!-- /feature --> BCM은 이벤트를 다시 보내지 않습니다.
 
     **금액**
     - `amount`는 실제 값의 소수 문자열입니다. 예: USDC 10.5 → `"10.5"`, 100 USDC → `"100"`, 0.5 USDC → `"0.5"`.

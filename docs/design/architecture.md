@@ -20,8 +20,8 @@ provider/  provider-account · provider-transfer · provider-deposit  벤더 어
 |---|---|---|
 | S0 뼈대 | 앱 넷 · `common` | |
 | F1 계정·주소 | `account` · `provider-account` | 계정·주소 발급(비동기 — `bcm-api` 접수, `bcm-executor` 진행), 자산 카탈로그·기동 대조·`GET /assets`(`common`), 아웃박스(`common`)와 Kafka 릴레이(`bcm-watcher`) — 주소 발급 이벤트. 완료 조건에 동시성 시험(동시 선점, 접수와 작업 마치기 엇갈림) |
-| F2 원장 | `ledger` | 원장 쓰기(확정한 기능이 같은 트랜잭션에 부름)·이력 조회 API. 나가는 중 금액 포트는 정의만 |
-| F3 송금 | `transfer` · `provider-transfer` | 접수·제출·추적·닫기·정지, 나가는 중 금액 구현과 잔고 조회 API, 입금이 부를 포트 둘(송금 재확인 요청·내부 이동 도착 기록) |
+| F2 원장 | `ledger` | 원장 쓰기(확정한 기능이 같은 트랜잭션에 부름)·이력 조회 API |
+| F3 송금 | `transfer` · `provider-transfer` | 접수·제출·추적·닫기·정지, 입금이 부를 포트 둘(송금 재확인 요청·내부 이동 도착 기록) |
 | F4 입금 | `deposit` · `provider-deposit` · `provider-webhook` | 웹훅 수신·해석·입금 판단·주기 조회(이벤트 발행 장치는 F1에서 만든 것을 씀) |
 | F5 운영 | (기능 모듈 안) | 보류 목록 등 첫 배포 운영 API 중 앞 단계에 없는 것 |
 
@@ -69,7 +69,7 @@ transfer/
 | 나중 기능 | 들어갈 곳 |
 |---|---|
 | 수동·자동 가속, 미제출 닫기, 감시 끝, 받는 쪽 후보 운영, 출금 Pool 채우기 | `transfer` |
-| 일일 마감 | `ledger`("보내는 중" 값은 잔고와 같은 포트) |
+| 일일 마감 | `ledger` |
 | Dfns HD 지갑 | `provider-account` |
 | 입금 AML 동결 | `deposit` |
 | 온체인 대사 | 새 기능 모듈 `reconcile`(맨 위) + 새 앱 |
@@ -212,16 +212,6 @@ bcm-watcher(스케줄, Kafka 코드는 이 앱 안) ─▶ common.usecase ─ �
 아웃박스는 세 앱(api·executor·watcher)이 쓰고, 보내는 것은 이 앱뿐이다. F1에서 주소 발급 이벤트와 함께 만든다.
 
 ### 원장 (bcm-api)
-
-**잔고** `GET /ledger/balances`
-
-```
-bcm-api ─▶ ledger.usecase
-              ├─ 잔고 표 + account 주소(accountId·pool·addressRole로 거르기)
-              └─▶ ledger.port.OutgoingInFlight ◀── transfer가 구현 — 그 페이지 주소들의 열린 송금 합
-```
-
-`transfer`가 원장을 쓰려고 `ledger`에 의존하므로, `ledger`는 포트만 정의하고 `transfer`가 구현한다.
 
 **이력** `GET /ledger/entries`
 
