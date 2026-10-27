@@ -1,4 +1,4 @@
-package com.whatto.bcm.webhook
+package com.whatto.bcm.app.webhook
 
 import org.springframework.boot.autoconfigure.SpringBootApplication
 import org.springframework.boot.runApplication

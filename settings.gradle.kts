@@ -18,9 +18,14 @@ dependencyResolutionManagement {
 
 rootProject.name = "daw-bcm"
 
-include(":bcm-core", ":bcm-provider")
-
-listOf("bcm-api", "bcm-webhook", "bcm-transfer", "bcm-deposit").forEach { app ->
-    include(":$app")
-    project(":$app").projectDir = file("apps/$app")
+// 폴더 없이 이름으로 부른다(:common:test)
+mapOf(
+    "apps" to listOf("bcm-api", "bcm-webhook", "bcm-transfer", "bcm-deposit"),
+    // 기능 모듈은 기능 단계마다 더한다(docs/design/architecture.md)
+    "features" to listOf("common"),
+).forEach { (dir, modules) ->
+    modules.forEach { module ->
+        include(":$module")
+        project(":$module").projectDir = file("$dir/$module")
+    }
 }

@@ -7,15 +7,14 @@
 ## 언어
 사용자에게 보이는 글, 저장소 문서, 커밋 메시지는 한국어로 쓴다. 코드·식별자·명령·인용 원문만 그대로 둔다.
 
-## 구조
-- 앱 넷(`apps/`) — 나누는 기준: 누가 부르나 / 무엇을 쥐고 있나. 앱끼리는 DB로만 잇는다.
-  - `bcm-api`: DAW-CORE 요청(내부망, IP 허용)
-  - `bcm-webhook`: 벤더 웹훅 수신(받아서 DB에 넣기만)
-  - `bcm-transfer`: 송금 제출·추적(벤더 서명 권한은 이 앱만)
-  - `bcm-deposit`: 입금 판단·주기 조회·이벤트 발행(Kafka 발행은 이 앱만)
-- `bcm-core`: 기능 패키지(account·deposit·transfer·ledger)마다 규칙·처리·DB 저장
-- `bcm-provider`: 벤더 어댑터(dfns·fireblocks·fake). 벤더 SDK 타입은 어댑터 밖으로 내보내지 않는다
-- 패키지 루트 `com.whatto.bcm`, JDK 25 toolchain
+## 구조 — [docs/design/architecture.md](docs/design/architecture.md)
+- 앱 넷(`apps/`): `bcm-api`(DAW-CORE 요청) · `bcm-webhook`(벤더 웹훅 받아 넣기만) · `bcm-transfer`(송금 제출·추적, 서명 권한은 이 앱만) · `bcm-deposit`(입금 판단·주기 조회, Kafka 발행은 이 앱만). 앱끼리는 DB로만 잇는다.
+- 기능 모듈(`features/`): `common` · `account` · `ledger` · `transfer` · `deposit`. 아래 방향으로만 의존(deposit → transfer → ledger → account → common). 기능 단계마다 더한다.
+- 벤더 모듈(`provider/`): 기능별 `provider-<기능>`, SDK는 그 안에만. 웹훅 서명 확인·해석은 `provider-webhook`(SDK 없음).
+- 기능 모듈은 `usecase`·`port` 패키지만 public, 나머지는 `internal`. 앱은 `usecase`만 부른다.
+- 새 코드는 그 데이터의 표를 가진 기능에 둔다. 경계 규칙은 architecture.md 2절.
+- "core"는 DAW-CORE만 가리킨다 — 모듈 이름에 쓰지 않는다.
+- 패키지 `com.whatto.bcm.<기능>`, 앱 `com.whatto.bcm.app.<앱>`, JDK 25 toolchain
 
 ## 원칙
 - 지금 필요한 것만 만든다. 미래 대비는 나중 목록에 적기만 한다.

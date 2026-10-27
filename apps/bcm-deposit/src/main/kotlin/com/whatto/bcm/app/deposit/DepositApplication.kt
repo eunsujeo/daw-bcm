@@ -1,11 +1,11 @@
-package com.whatto.bcm.transfer
+package com.whatto.bcm.app.deposit
 
 import org.springframework.boot.autoconfigure.SpringBootApplication
 import org.springframework.boot.runApplication
 
 @SpringBootApplication
-class TransferApplication
+class DepositApplication
 
 fun main(args: Array<String>) {
-    runApplication<TransferApplication>(*args)
+    runApplication<DepositApplication>(*args)
 }
