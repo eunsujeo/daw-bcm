@@ -21,7 +21,7 @@ sequenceDiagram
   A->>U: 고객 계정 만들기(ref)
   U->>U: ref 확인(틀리면 400)
   U->>U: 계정 id = acc_ + UUIDv7
-  U->>D: 계정 INSERT … ON CONFLICT (종류, ref) DO NOTHING
+  U->>D: 계정 저장(같은 (CUSTOMER, ref)가 있으면 건너뜀)
   alt 새로 들어감
     rect rgba(46, 160, 67, 0.18)
     A-->>C: 201 새 계정
@@ -63,8 +63,8 @@ sequenceDiagram
       end
     else
       rect rgba(46, 160, 67, 0.18)
-      U->>D: 없는 발급만 INSERT(PENDING) ON CONFLICT DO NOTHING
-      U->>D: 계정 작업 깨우기(3.2절)
+      U->>D: 없는 발급만 저장(PENDING)
+      U->>D: 계정 작업에 할 일 알리기(3.2절)
       U->>D: 발급 상태 읽기
       A-->>C: 202 items[{network, symbol, issuanceStatus, address, addressStatus, failureReason}]
       end
@@ -95,7 +95,7 @@ sequenceDiagram
   A->>U: 은행 계정 만들기(ref, purpose, operator)
   U->>U: 요청 값 확인 · 은행 용도인지(틀리면 400)
   U->>U: 계정 id = acc_ + UUIDv7
-  U->>D: 계정 INSERT(operator 기록) … ON CONFLICT DO NOTHING
+  U->>D: 계정 저장(operator 기록, 이미 있으면 건너뜀)
   alt 새로 들어감
     rect rgba(46, 160, 67, 0.18)
     A-->>C: 201 새 계정
@@ -154,8 +154,8 @@ sequenceDiagram
         end
       else
         rect rgba(46, 160, 67, 0.18)
-        U->>D: 없는 발급만 INSERT(PENDING, operator) ON CONFLICT DO NOTHING
-        U->>D: 계정 작업 깨우기(3.2절)
+        U->>D: 없는 발급만 저장(PENDING, operator)
+        U->>D: 계정 작업에 할 일 알리기(3.2절)
         U->>D: 발급 상태 읽기
         A-->>C: 202 items[{network, symbol, issuanceStatus, address, addressStatus, failureReason}]
         end
@@ -200,7 +200,7 @@ sequenceDiagram
         U->>D: 그 발급들 FAILED + 아웃박스 ADDRESS_ISSUE_FAILED(7절)
         end
       end
-      U->>D: 계정 작업 놓기(3.2절)
+      U->>D: 작업 마치기(3.2절)
     end
   end
 ```
@@ -240,7 +240,7 @@ Dfns
 | Dfns | 키 만들기 | 그 키로 네트워크 지갑 만들기 → 주소 | 호출 없음(네트워크 지갑 주소) |
 | fake | 호출 없음 | 호출 없음 | 메모리에서 주소 |
 
-### 3.2 계정 작업 깨우기·놓기
+### 3.2 할 일 알리기와 작업 마치기
 
 ```mermaid
 sequenceDiagram
@@ -250,25 +250,25 @@ sequenceDiagram
   participant D as DB
 
   note over A,D: 접수 트랜잭션
-  A->>D: 계정 작업 행 INSERT … ON CONFLICT DO UPDATE SET next_run_at = 지금 WHERE lease_token IS NULL AND next_run_at IS NULL
-  note over X,D: executor가 끝낼 때 — 한 트랜잭션
-  X->>D: 계정 작업 행 읽기 FOR UPDATE(lease_token = 내 토큰)
+  A->>D: 계정 작업에 할 일 알리기(쉬고 있을 때만)
+  note over X,D: executor가 작업을 마칠 때 — 한 트랜잭션
+  X->>D: 계정 작업 잠그기(내 토큰인지 확인)
   X->>D: 그 계정의 열린 발급 확인
   alt 결과 불명이라 기다림
     rect rgba(210, 153, 34, 0.20)
-    X->>D: lease_token 비움, next_run_at = 5절에서 정한 대기 시각
+    X->>D: 맡음 풀기, 다음 실행 = 5절의 대기 시각
     end
   else 바로 할 수 있는 일이 있음
     rect rgba(46, 160, 67, 0.18)
-    X->>D: lease_token 비움, next_run_at = 지금
+    X->>D: 맡음 풀기, 다음 실행 = 지금
     end
   else 할 일 없음
-    X->>D: lease_token 비움, next_run_at 비움
+    X->>D: 맡음 풀기, 다음 실행 없음(쉼)
   end
 ```
 
-- 접수는 쉬는 계정 작업(맡은 executor 없고 `next_run_at` 빔)만 깨운다. 맡은 중이거나 대기 시각이 있으면 건드리지 않는다.
-- executor는 끝낼 때 계정 작업 행을 먼저 잠그고(`FOR UPDATE`) 그다음 남은 일을 확인한다.
+- 할 일 알리기: 계정 작업이 쉬고 있을 때만(맡은 executor 없고 다음 실행 시각 없음) 다음 실행을 지금으로 한다. 계정 작업 행이 없으면 만든다.
+- 작업 마치기: 계정 작업 행을 먼저 잠그고(`FOR UPDATE`) 그다음 남은 일을 확인한다.
 
 ## 4. 벤더 호출 하나 — 3절을 자세히
 
@@ -280,13 +280,13 @@ sequenceDiagram
   participant P as provider-account
   participant V as 벤더
 
-  U->>D: 시도 기록 INSERT(요청 바이트·멱등 키) — 커밋
+  U->>D: 시도 기록 저장(요청 바이트·멱등 키) — 커밋
   U->>P: 실행(저장한 요청)
   P->>V: 생성 호출(트랜잭션 밖, 호출 시간 한도)
   V-->>P: 응답 / 거절 / 응답 없음
   P-->>U: 완료(자원·주소) / 거절 / 결과 불명
-  U->>D: 응답 기록 INSERT
-  U->>D: 반영 — 계정 작업 행 WHERE lease_token = 내 토큰
+  U->>D: 응답 기록 저장
+  U->>D: 반영 — 내 토큰일 때만
   alt 완료
     rect rgba(46, 160, 67, 0.18)
     U->>D: 벤더 자원 저장(자산이면 주소 공개 + 발급 ISSUED + 아웃박스 ADDRESS_ISSUED)
@@ -323,15 +323,15 @@ sequenceDiagram
   participant V as 벤더
 
   opt 결과 불명 시도에 응답 기록이 없음(장애 구간)
-    U->>D: "응답 없음" 응답 기록 INSERT
+    U->>D: "응답 없음" 응답 기록 저장
   end
-  U->>D: 조회 시도 기록 INSERT — 커밋
+  U->>D: 조회 시도 기록 저장 — 커밋
   U->>P: 찾기(시도 키·이름)
   P->>V: 목록·조회
   V-->>P: 결과
   P-->>U: 찾음 / 없음 / 애매 / 모름
-  U->>D: 응답 기록 INSERT
-  U->>D: 반영 — 계정 작업 행 WHERE lease_token = 내 토큰
+  U->>D: 응답 기록 저장
+  U->>D: 반영 — 내 토큰일 때만
   alt lease를 잃음(토큰 다름)
     rect rgba(210, 153, 34, 0.20)
     U-->>U: 아무것도 바꾸지 않음
@@ -346,7 +346,7 @@ sequenceDiagram
     end
   else 없음 — 반영 지연 전에 시작한 조회
     rect rgba(210, 153, 34, 0.20)
-    U->>D: 계정 작업 next_run_at = 생성 호출의 응답 기록 시각 + 반영 지연
+    U->>D: 다음 실행 = 생성 호출의 응답 기록 시각 + 반영 지연
     end
   else 애매(주소 후보 여럿)·모순
     rect rgba(218, 54, 51, 0.18)
@@ -354,7 +354,7 @@ sequenceDiagram
     end
   else 모름(응답 없음·빈 주소)
     rect rgba(210, 153, 34, 0.20)
-    U->>D: 계정 작업 next_run_at = 지금 + 백오프
+    U->>D: 다음 실행 = 지금 + 백오프
     end
   end
 ```
@@ -374,11 +374,11 @@ sequenceDiagram
   participant D as DB
   participant V as 벤더
 
-  X1->>D: 계정 A 작업 선점(t1, next_run_at = 지금 + 5분)
-  X2->>D: 선점 — 계정 A는 고르지 않음(next_run_at 전), 계정 B를 맡음
+  X1->>D: 계정 A 작업 선점(토큰 t1, 5분 동안 맡음)
+  X2->>D: 선점 — 계정 A는 맡은 중이라 건너뛰고 계정 B를 맡음
   X1->>V: 계정 A의 생성 호출
   V-->>X1: 응답 없음
-  X1->>D: 계정 A 작업 놓기(next_run_at = 지금 + 백오프)
+  X1->>D: 계정 A 작업 마치기(다음 실행 = 지금 + 백오프)
   note over X1,X2: 백오프 뒤
   X2->>D: 계정 A 작업 선점(t2)
   X2->>V: 조회(5절)
@@ -452,7 +452,7 @@ sequenceDiagram
   U->>U: 키·요청 값 확인(틀리면 400)
   rect rgba(127, 127, 127, 0.15)
     note over U,D: 한 트랜잭션
-    U->>D: 요청 INSERT … ON CONFLICT (키) DO NOTHING
+    U->>D: 요청 저장(같은 키가 있으면 건너뜀)
     alt 들어가지 않음 — 같은 키가 이미 있음(동시 요청 포함)
       U->>D: 기존 요청 읽기
       alt 내용이 같음(계정·operation·network·정규형 주소·operator·reason)
@@ -467,14 +467,14 @@ sequenceDiagram
     else 들어감 — 이 요청만 주소를 바꾼다
       rect rgba(46, 160, 67, 0.18)
       alt ADD
-        U->>D: 콜드 주소 INSERT(활성)
+        U->>D: 콜드 주소 저장(활성)
         opt 이미 어떤 계정에 등록된 주소(같은 계정·비활성 주소 포함, UNIQUE (network, address))
           rect rgba(218, 54, 51, 0.18)
           U-->>C: 되돌림(요청 행도 남지 않음) → 409 ADDRESS_ALREADY_OWNED
           end
         end
       else DEACTIVATE
-        U->>D: 조건부 UPDATE — 이 계정·network·주소이고 활성일 때만 비활성으로
+        U->>D: 이 계정의 활성 주소면 비활성으로
         opt 0행(없음·다른 계정·이미 비활성)
           rect rgba(218, 54, 51, 0.18)
           U-->>C: 되돌림(요청 행도 남지 않음) → 422 COLD_ADDRESS_NOT_ACTIVE
