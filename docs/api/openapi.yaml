@@ -92,7 +92,6 @@ tags:
       - 원장 줄은 확정 이벤트(`FINALIZED`)와 함께 기록됩니다 — 줄의 증감은 그 이벤트 레그 금액과 같습니다. 가스비(ETH)·관리하지 않는 자산은 원장 밖입니다.
       - 원장 번호는 기록이 끝난(커밋) 순서입니다. 앞 번호가 나중에 끼어들지 않으므로, 내역은 마지막으로 읽은 번호 다음부터(`after`) 이어 읽으면 빠지거나 겹치지 않습니다.
       - 대사: DAW-CORE는 내역을 `after`로 이어 읽어 줄마다 `eventId`를 자기가 처리한 이벤트와 맞춥니다. 맞는 이벤트가 없는 줄은 DAW-CORE가 아직 처리하지 않은 확정입니다. 풀·자산별 합계는 내역의 `delta`를 더해 얻습니다.
-      - 줄의 `balanceAfter`(반영 뒤 잔고)는 음수일 수 있습니다(BCM이 경보합니다).
 # 읽기 화면(docs/api/index.html) 왼쪽 목차의 묶음과 순서(Redoc 관례). 태그마다 정확히 한 묶음에 넣는다 — OpenApiSpecTest·생성기가 검사한다.
 # 운영 묶음은 DAW-CORE가 운영자 대신 부르는 API다. 공통 절(info.description)은 태그가 아니라 묶음 밖 맨 위에 둔다
 x-tagGroups:
@@ -1527,17 +1526,13 @@ paths:
                         asset:
                           kind: TOKEN
                           contract: '0x1c7d4b196cb0c7b01d743fbc6116a902379c7238'
-                        lineNo: 1
                         accountId: acc_01k71t2ysefh6sn2sz5regrjtt
                         pool: CUSTOMER
                         addressRole: DEPOSIT
                         bctxId: dep_01k79a8tz3q4w5e6r7t8y9v0ab
-                        bctxSeq: 2
                         eventId: evt_01k79a9a1b2c3d4e5f6g7h8j9k
                         leg: 0
-                        legIndex: '31'
                         delta: '10.5'
-                        balanceAfter: '10.5'
                         reason: DEPOSIT_FINALIZED
                         occurredAt: '2026-10-10T01:04:41.007Z'
                         recordedAt: '2026-10-10T01:04:41.950Z'
@@ -1547,17 +1542,13 @@ paths:
                         asset:
                           kind: TOKEN
                           contract: '0x1c7d4b196cb0c7b01d743fbc6116a902379c7238'
-                        lineNo: 2
                         accountId: acc_01k71v3zt0fh6sn2sz5regrjtt
                         pool: BANK
                         addressRole: WITHDRAWAL
                         bctxId: trf_01k7d0a0z1y2x3w4v5t6s7r8q9
-                        bctxSeq: 4
                         eventId: evt_01k7d0c1d2e3f4g5h6j7k8m9n0
                         leg: 0
-                        legIndex: null
                         delta: '-25'
-                        balanceAfter: '975'
                         reason: TRANSFER_FINALIZED
                         occurredAt: '2026-10-12T03:15:02.311Z'
                         recordedAt: '2026-10-12T03:15:03.080Z'
@@ -1567,17 +1558,13 @@ paths:
                         asset:
                           kind: TOKEN
                           contract: '0x1c7d4b196cb0c7b01d743fbc6116a902379c7238'
-                        lineNo: 12
                         accountId: acc_01k71v4at0fh6sn2sz5regrjtt
                         pool: CUSTOMER
                         addressRole: OMNIBUS
                         bctxId: trf_01k7d4d0z1y2x3w4v5t6s7r8q9
-                        bctxSeq: 3
                         eventId: evt_01k7d4d1e2f3g4h5j6k7m8n9p0
                         leg: 0
-                        legIndex: null
                         delta: '-25'
-                        balanceAfter: '475'
                         reason: INTERNAL_FINALIZED_OUT
                         occurredAt: '2026-10-13T02:10:00.000Z'
                         recordedAt: '2026-10-13T02:10:01.120Z'
@@ -1587,17 +1574,13 @@ paths:
                         asset:
                           kind: TOKEN
                           contract: '0x1c7d4b196cb0c7b01d743fbc6116a902379c7238'
-                        lineNo: 5
                         accountId: acc_01k71v6ct0fh6sn2sz5regrjtt
                         pool: BANK
                         addressRole: TREASURY
                         bctxId: trf_01k7d4d0z1y2x3w4v5t6s7r8q9
-                        bctxSeq: 3
                         eventId: evt_01k7d4d1e2f3g4h5j6k7m8n9p0
                         leg: 1
-                        legIndex: null
                         delta: '25'
-                        balanceAfter: '125'
                         reason: INTERNAL_FINALIZED_IN
                         occurredAt: '2026-10-13T02:10:00.000Z'
                         recordedAt: '2026-10-13T02:10:01.120Z'
@@ -3772,7 +3755,7 @@ components:
           type: boolean
     LedgerEntry:
       type: object
-      required: [ledgerNo, network, address, asset, lineNo, accountId, pool, addressRole, bctxId, bctxSeq, eventId, leg, legIndex, delta, balanceAfter, reason, occurredAt, recordedAt]
+      required: [ledgerNo, network, address, asset, accountId, pool, addressRole, bctxId, eventId, leg, delta, reason, occurredAt, recordedAt]
       additionalProperties: false
       properties:
         ledgerNo:
@@ -3788,10 +3771,6 @@ components:
         asset:
           description: 자산
           $ref: '#/components/schemas/LedgerAsset'
-        lineNo:
-          description: 그 주소·토큰 안의 번호
-          type: integer
-          format: int64
         accountId:
           description: 주소의 계정
           $ref: '#/components/schemas/AccountId'
@@ -3804,9 +3783,6 @@ components:
         bctxId:
           description: 이벤트의 `bctxId`
           type: string
-        bctxSeq:
-          description: 이벤트의 `bctxSeq`
-          type: integer
         eventId:
           description: 이벤트의 `eventId`
           type: string
@@ -3814,15 +3790,8 @@ components:
           description: 이벤트 `legs`의 순번(0부터)
           type: integer
           minimum: 0
-        legIndex:
-          description: 그 레그의 `legIndex`(벤더 이동 번호). 없으면 null
-          type: [string, 'null']
         delta:
-          description: 증감 — 실제 값의 소수 문자열(그 주소·토큰 잔고 행의 자릿수로), 이벤트 레그 금액과 같은 값에 부호
-          type: string
-          pattern: '^(0|-?[1-9][0-9]*(\.[0-9]*[1-9])?|-?0\.[0-9]*[1-9])$'
-        balanceAfter:
-          description: 반영 뒤 그 주소·토큰 잔고 — 실제 값의 소수 문자열, 음수일 수 있다
+          description: 증감 — 이벤트 레그 금액에 부호(들어옴 +, 나감 −)를 붙인 값, 실제 값의 소수 문자열
           type: string
           pattern: '^(0|-?[1-9][0-9]*(\.[0-9]*[1-9])?|-?0\.[0-9]*[1-9])$'
         reason:
