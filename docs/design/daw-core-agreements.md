@@ -16,7 +16,7 @@ DAW-CORE가 보는 계약 가운데 CORE와 맞춘 것만 모은다. 규칙 설�
 | 확정 뒤 되돌림 | 이벤트 없음(확정 기준을 메인넷 최종 확정까지 늘리고, 만에 하나면 BCM 보류·경보) | 약속 | 사용자 2026-10-20 | [ADR-0064 3절](../adr/0064-core-agreed-tx-states.md) |
 | 처리 확인(ack) 없음 | CORE는 Kafka 소비 위치로 진행 관리, BCM 재전송 없음 | 약속 | 사용자 2026-10-14·10-19 | [ADR-0054 결정 5](../adr/0054-event-transfer-contract.md), [ADR-0033](../adr/0033-m2-deposit-events.md) |
 | 토픽 하나 | `bcm.bctx-events.v1`, 키 `bctxId`, 파티션 1 — 체인 이동(BCTX) 이벤트의 토픽. 주소 발급 이벤트는 아래 줄의 별도 토픽 | 약속 | 사용자 2026-10-14 | [ADR-0054 결정 2](../adr/0054-event-transfer-contract.md) |
-| 주소 발급 이벤트 | 새 토픽 `bcm.address-events.v1`(키 `accountId`, 토픽 설정·중복·처리 위치는 BCTX 토픽과 같음), 발급마다 끝나면 한 번 — `ADDRESS_ISSUED`(주소) · `ADDRESS_ISSUE_FAILED`(사유 `failureReason`, 표시용 분류) | 알릴 것 | 사용자 2026-10-27 | [asyncapi](../api/asyncapi.yaml) |
+| 주소 발급 이벤트 | 새 토픽 `bcm.address-events.v1`(키 `accountId`, 토픽 설정·중복·처리 위치는 BCTX 토픽과 같음), 발급마다 끝 이벤트 하나(전달은 같은 `eventId`·내용으로 중복될 수 있음) — `ADDRESS_ISSUED`(주소) · `ADDRESS_ISSUE_FAILED`(사유 `failureReason`, 표시용 분류) | 알릴 것 | 사용자 2026-10-27 | [asyncapi](../api/asyncapi.yaml) |
 
 ## API
 
