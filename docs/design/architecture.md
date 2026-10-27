@@ -12,13 +12,14 @@ provider/  provider-account · provider-transfer · provider-deposit  벤더 어
 - 앱 넷 — 나누는 기준: 누가 부르나 / 무엇을 쥐고 있나. 앱끼리는 DB로만 잇는다.
 - 앱 이름은 하는 일로, 기능 모듈 이름은 업무 용어로 짓는다 — 앱 `bcm-executor`(벤더에 만드는 일)와 기능 `transfer`(송금 전체)를 헷갈리지 않게.
 - 벤더에 무언가를 만드는 일(지갑·주소 만들기, 송금 제출)은 `bcm-executor`만 한다. `bcm-api`는 벤더를 부르지 않는다.
+- 백그라운드 앱(`bcm-executor`·`bcm-watcher`)은 일 종류마다 작업자와 스레드 수(설정)를 따로 둔다. 스레드는 한 번에 일 하나만 선점한다.
 - 기능 모듈은 기능 단계마다 더한다. 지금은 `common`만 있다.
 - 기능 순서는 의존 방향(아래부터)을 따른다 — 단계마다 그 기능이 쓰는 모듈이 이미 있어서, 완료한 기능을 뒤 단계에서 다시 열지 않는다.
 
 | 단계 | 더하는 모듈 | 범위 |
 |---|---|---|
 | S0 뼈대 | 앱 넷 · `common` | |
-| F1 계정·주소 | `account` · `provider-account` | 계정·주소 발급(비동기 — `bcm-api` 접수, `bcm-executor` 진행)·콜드 주소 등록, 아웃박스(`common`)와 Kafka 릴레이(`bcm-watcher`) — 주소 발급 이벤트 |
+| F1 계정·주소 | `account` · `provider-account` | 계정·주소 발급(비동기 — `bcm-api` 접수, `bcm-executor` 진행)·콜드 주소 등록, 아웃박스(`common`)와 Kafka 릴레이(`bcm-watcher`) — 주소 발급 이벤트. 완료 조건에 동시성 시험(동시 선점, 접수와 단계 완료 엇갈림) |
 | F2 원장 | `ledger` | 원장 쓰기(확정한 기능이 같은 트랜잭션에 부름)·이력 조회 API. 나가는 중 금액 포트는 정의만 |
 | F3 송금 | `transfer` · `provider-transfer` | 접수·제출·추적·닫기·정지, 나가는 중 금액 구현과 잔고 조회 API, 입금이 부를 포트 둘(송금 재확인 요청·내부 이동 도착 기록) |
 | F4 입금 | `deposit` · `provider-deposit` · `provider-webhook` | 웹훅 수신·해석·입금 판단·주기 조회(이벤트 발행 장치는 F1에서 만든 것을 씀) |
