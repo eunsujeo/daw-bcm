@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- 생성본 — 손으로 고치지 않는다. docs/api/openapi.yaml을 고친 뒤 docs/api/tools/render_api_html.py로 다시 만든다. -->
-<meta name="openapi-sha256" content="97b788ad2117e57737520de2f414a3f097f1c6aa31ae5b46f231b0bde4093f08">
+<meta name="openapi-sha256" content="51dd5b46212d89c0bad8b8ec81a76c813d703dce84839fa0bdd2375a5c1d5a2a">
 <meta name="feature-status-sha256" content="a078d7bb0bf9c9204cc217a92284226870f95f2020fceeda366b396c45b43d8c">
 <meta name="bcm-features" content="[{&quot;id&quot;:&quot;account&quot;,&quot;name&quot;:&quot;계정·주소&quot;,&quot;status&quot;:&quot;작업 중&quot;,&quot;shown&quot;:true},{&quot;id&quot;:&quot;deposit&quot;,&quot;name&quot;:&quot;입금&quot;,&quot;status&quot;:&quot;작업 중&quot;,&quot;shown&quot;:false},{&quot;id&quot;:&quot;transfer&quot;,&quot;name&quot;:&quot;송금&quot;,&quot;status&quot;:&quot;작업 중&quot;,&quot;shown&quot;:true},{&quot;id&quot;:&quot;ledger&quot;,&quot;name&quot;:&quot;원장&quot;,&quot;status&quot;:&quot;작업 중&quot;,&quot;shown&quot;:true},{&quot;id&quot;:&quot;ops&quot;,&quot;name&quot;:&quot;운영&quot;,&quot;status&quot;:&quot;작업 중&quot;,&quot;shown&quot;:false}]">
 <title>BCM API</title>
@@ -473,7 +473,7 @@ X-Request-Id: req-20260930-0002</code></pre><h4>응답 200</h4><pre class="code"
 <section id="op-listLedgerEntries" data-was="api-12">
 <p class="crumb">원장·대사 · 원장 조회 <span class="badge">작업 중</span></p>
 <h2>원장 조회</h2>
-<p>DAW-CORE 대사용 — BCM 주소 원장(확정된 입금·송금·내부 이동만)의 내역을 읽습니다.</p><ul><li>원장 줄은 확정 이벤트(<code>FINALIZED</code>)와 함께 기록됩니다 — 줄의 증감은 그 이벤트 레그 금액과 같습니다. 가스비(ETH)·관리하지 않는 자산은 원장 밖입니다.</li><li>원장 번호는 기록이 끝난(커밋) 순서입니다. 앞 번호가 나중에 끼어들지 않으므로, 내역은 마지막으로 읽은 번호 다음부터(<code>after</code>) 이어 읽으면 빠지거나 겹치지 않습니다.</li><li>대사: DAW-CORE는 내역을 <code>after</code>로 이어 읽어 줄마다 <code>eventId</code>를 자기가 처리한 이벤트와 맞춥니다. 맞는 이벤트가 없는 줄은 DAW-CORE가 아직 처리하지 않은 확정입니다. 풀·자산별 합계는 내역의 <code>delta</code>를 더해 얻습니다.</li></ul><div class="endpoint"><span class="method get">GET</span><span class="path">/ledger/entries?after=&amp;from=&amp;to=&amp;network=&amp;address=&amp;limit=</span><span class="note">원장 내역 (번호 순 이어 읽기)</span></div><div class="tbl"><table><thead><tr><th>요청 필드</th><th>필수</th><th>설명</th></tr></thead><tbody><tr><td class="nw"><code>after</code></td><td class="nw">선택</td><td>이 번호 다음부터(기본 0)</td></tr><tr><td class="nw"><code>from</code></td><td class="nw">선택</td><td>이 발생 시각부터(포함, ISO-8601 UTC)</td></tr><tr><td class="nw"><code>to</code></td><td class="nw">선택</td><td>이 발생 시각 전까지(제외, ISO-8601 UTC). <code>from</code>과 함께면 <code>from</code>보다 뒤</td></tr><tr><td class="nw"><code>network</code></td><td class="nw">선택</td><td>네트워크</td></tr><tr><td class="nw"><code>address</code></td><td class="nw">선택</td><td>주소(<code>network</code>와 함께)</td></tr><tr><td class="nw"><code>limit</code></td><td class="nw">선택</td><td>한 페이지 개수(원장 내역) — 1~1000, 기본 500. 범위 밖이면 400(<code>field = limit</code>)</td></tr></tbody></table></div><pre class="code"><code>{
+<p>DAW-CORE 대사용 — BCM 주소 원장(확정된 입금·송금·내부 이동만)의 내역을 읽습니다.</p><ul><li>원장 줄은 확정 이벤트(<code>FINALIZED</code>)와 함께 기록됩니다 — 줄의 증감은 그 이벤트 레그 금액과 같습니다. 가스비(ETH)·관리하지 않는 자산은 원장 밖입니다.</li><li>원장 번호는 기록이 끝난(커밋) 순서입니다. 앞 번호가 나중에 끼어들지 않으므로, 내역은 마지막으로 읽은 번호 다음부터(<code>after</code>) 이어 읽으면 빠지거나 겹치지 않습니다.</li><li>대사: DAW-CORE는 내역을 <code>after</code>로 이어 읽어 줄마다 <code>eventId</code>를 자기가 처리한 이벤트와 맞춥니다. 맞는 이벤트가 없는 줄은 DAW-CORE가 아직 처리하지 않은 확정입니다. 풀·자산별 합계는 내역의 <code>delta</code>를 더해 얻습니다.</li><li>대사 순서: DAW-CORE가 자기 잔고와 처리한 이벤트를 한 스냅샷으로 먼저 읽고, 그다음 내역을 <code>hasMore=false</code>까지 읽습니다. 마지막으로 읽은 번호가 X입니다.</li><li>대사 식(풀·자산별): DAW-CORE 잔고 == (X까지 <code>delta</code> 합) − (X까지 줄 중 DAW-CORE가 처리하지 않은 <code>eventId</code>의 <code>delta</code> 합).</li></ul><div class="endpoint"><span class="method get">GET</span><span class="path">/ledger/entries?after=&amp;from=&amp;to=&amp;network=&amp;address=&amp;limit=</span><span class="note">원장 내역 (번호 순 이어 읽기)</span></div><div class="tbl"><table><thead><tr><th>요청 필드</th><th>필수</th><th>설명</th></tr></thead><tbody><tr><td class="nw"><code>after</code></td><td class="nw">선택</td><td>이 번호 다음부터(기본 0)</td></tr><tr><td class="nw"><code>from</code></td><td class="nw">선택</td><td>이 발생 시각부터(포함, ISO-8601 UTC)</td></tr><tr><td class="nw"><code>to</code></td><td class="nw">선택</td><td>이 발생 시각 전까지(제외, ISO-8601 UTC). <code>from</code>과 함께면 <code>from</code>보다 뒤</td></tr><tr><td class="nw"><code>network</code></td><td class="nw">선택</td><td>네트워크</td></tr><tr><td class="nw"><code>address</code></td><td class="nw">선택</td><td>주소(<code>network</code>와 함께)</td></tr><tr><td class="nw"><code>limit</code></td><td class="nw">선택</td><td>한 페이지 개수(원장 내역) — 1~1000, 기본 500. 범위 밖이면 400(<code>field = limit</code>)</td></tr></tbody></table></div><pre class="code"><code>{
   &quot;data&quot;: [
     {
       &quot;ledgerNo&quot;: 1054,
@@ -911,7 +911,7 @@ X-Request-Id: req-20260930-0002</code></pre><h4>응답 200</h4><pre class="code"
 </section>
 
 <nav class="pager" aria-label="이전·다음 절"></nav>
-<p class="src">원본 openapi.yaml SHA-256 <code>97b788ad2117e57737520de2f414a3f097f1c6aa31ae5b46f231b0bde4093f08</code></p>
+<p class="src">원본 openapi.yaml SHA-256 <code>51dd5b46212d89c0bad8b8ec81a76c813d703dce84839fa0bdd2375a5c1d5a2a</code></p>
 </main>
 </div>
 <script>

@@ -73,3 +73,5 @@ sequenceDiagram
 - CORE는 마지막으로 읽은 번호를 `after`로 보내 이어 읽는다. 받은 줄이 있으면 다음 `after`는 `lastLedgerNo`, 빈 페이지면 앞의 `after` 그대로.
 - `hasMore=false`면 지금 커밋된 줄까지 다 읽은 것이다. 거르기 없이 읽으면 번호에 빈칸이 없다.
 - 대사: CORE는 줄마다 `eventId`를 자기가 처리한 이벤트와 맞춘다. 맞는 이벤트가 없는 줄은 CORE가 아직 처리하지 않은 확정이다. 풀·자산별 합계는 `delta`를 더해 얻는다.
+- 대사 순서: CORE가 자기 잔고와 처리한 이벤트를 한 스냅샷으로 먼저 읽고, 그다음 내역을 `hasMore=false`까지 읽는다. 마지막으로 읽은 번호가 X.
+- 대사 식(풀·자산별): CORE 잔고 == (X까지 `delta` 합) − (X까지 줄 중 CORE가 처리하지 않은 `eventId`의 `delta` 합).
