@@ -66,6 +66,8 @@
 
 **ECDSA pre-signature 문의(2026-10-06, DQ-36)**: [send/dfns-presignature-2026-10-06.md](send/dfns-presignature-2026-10-06.md) · 영문 [send/dfns-presignature-2026-10-06.en.md](send/dfns-presignature-2026-10-06.en.md) — 보류(M3 설계 때 판단, 2026-10-06 사용자 결정), 보내지 않음. 온프렘 기본 사용 여부·validation gate를 켰을 때 서명 지연·키 재사용(signingKey.id) 키에서 사용 가능 여부 세 가지.
 
+**직접 시험 기록 — nonce 배정(2026-10-27)**: [nonce-direct-test-2026-10-27.md](nonce-direct-test-2026-10-27.md) — Fireblocks 테스트넷·Dfns SaaS sandbox, USDC 0.01. 두 벤더 모두 동시 제출에 nonce를 빈칸 없이 붙이고(순서는 요청 순서와 다름), 앞 거래가 막혀도 뒤 거래를 바로 전파해 함께 막히며, 전파 전 실패는 nonce를 쓰지 않았다. Dfns의 txHash 있는 Failed가 revert가 아니라 같은 nonce 거래에 밀려난 경우가 있었다(DQ-04 회신과 다름). FB-TX-41·FB-TX-42·FB-TX-43·DFNS-TX-20·DFNS-TX-21·DFNS-TX-22·DFNS-TX-23으로 등록(kind direct-test — 운영 코드 인용·환경별 자산 근거 사용 불가).
+
 **Dfns 직접 시험 기록 — 키·지갑 생성 시간 분해(2026-10-09)**: [dfns-direct-test-2026-10-09-create-timing.md](dfns-direct-test-2026-10-09-create-timing.md) — SaaS sandbox 5회. 키 생성 4구간 합 중앙 1.9초·지갑 2.0초, 5회 합계 기준 본 요청 비중 키 약 45%·지갑 약 36%이고 나머지는 대부분 사용자 액션 서명 두 왕복(init·action), 로컬 서명은 수십 ms. DFNS-KEY-04(T1)·DFNS-WALLET-13(T2)으로 등록(kind direct-test — 운영 코드 인용·환경별 자산 근거 사용 불가).
 
 **직접 시험 기록 — 첫 발급 요청 완료(2026-10-09)**: [first-request-direct-test-2026-10-09.md](first-request-direct-test-2026-10-09.md) — Fireblocks 테스트넷·Dfns SaaS sandbox, 요청 한도 30초, 새 계정 네트워크 1·2개 각 5회. 20회 모두 첫 요청에 주소, 최대 약 5.9초, 재전송·조회 없음. FB-VAULT-13(R1, 보조 R2·T1~T3)·DFNS-WALLET-12(R3, 보조 R4·T4~T6)으로 등록(kind direct-test — 운영 코드 인용·환경별 자산 근거 사용 불가).
