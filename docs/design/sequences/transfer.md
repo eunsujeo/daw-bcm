@@ -105,8 +105,8 @@ sequenceDiagram
 ```
 
 - 항목: `externalTxId`, `network`, `symbol`, `amount`, `from`·`to`(계정 id). 한 요청 안에 같은 `externalTxId`가 둘이면 400.
-- 쌍은 고객 ↔ 은행만(은행 쪽은 옴니버스·운영 자금·출금 Pool). 은행 ↔ 은행·고객 ↔ 고객(같은 계정 포함)은 400 `PAIR_NOT_ALLOWED`.
-- 출발·받는 계정이 없거나 그 네트워크에 주소가 없으면 400 `SOURCE_NOT_FOUND`·`DESTINATION_NOT_FOUND`.
+- 쌍은 고객 ↔ 은행만(은행 쪽은 옴니버스·운영 자금·출금 Pool). 은행 ↔ 은행·고객 ↔ 고객(같은 계정 포함)은 400 `DESTINATION_NOT_ALLOWED`(reason `PAIR_NOT_ALLOWED`).
+- 출발 계정이 없거나 그 네트워크에 주소가 없으면 400 `SOURCE_NOT_ALLOWED`(reason `SOURCE_NOT_FOUND`), 받는 계정이 그러면 400 `DESTINATION_NOT_ALLOWED`(reason `DESTINATION_NOT_FOUND`).
 - `tid`는 이 경로에서만 묶음 키다(UNIQUE). 동시에 같은 `tid`가 오면 진 쪽은 아무것도 저장하지 않는다.
 - 접수 뒤에는 항목마다 따로 진행한다(송금 한 건·체인 거래 한 건·`INTERNAL` 이벤트).
 
@@ -126,21 +126,23 @@ sequenceDiagram
       rect rgba(210, 153, 34, 0.20)
       U-->>X: 끝
       end
-    else REQUESTED이고 정지 중이 아님
-      U->>U: 제출(4절)
-    else 결과를 모르는 시도가 있음
+    else 결과를 모르는 시도가 있음(호출 시작 뒤 결과 없음)
       U->>U: 복구 조회(6절)
+    else 호출 시작이 없는 REQUESTED이고 정지 중이 아님
+      U->>U: 제출(4절)
     else 제출됨·체인에 나감
       U->>U: 상태 확인(5절)
+    else 사람이 닫았고 열린 시도가 남음
+      U->>U: 관찰만(5절 — 기록·경보, 상태·이벤트·원장은 그대로)
     end
     U->>D: 맡음 풀기, 다음 실행 시각 정하기
   end
 ```
 
-- 선점은 조건부 UPDATE 한 문장: 열린 송금(종결·보류 아님)이고 `next_run_at`이 지난 것 중 가장 이른 하나를 `FOR UPDATE SKIP LOCKED`로 골라 `lease_token` = 새 값, `next_run_at` = 지금 + 5분.
+- 선점은 조건부 UPDATE 한 문장: `next_run_at`이 지난 것 중 가장 이른 하나를 `FOR UPDATE SKIP LOCKED`로 골라 `lease_token` = 새 값, `next_run_at` = 지금 + 5분. 대상: 열린 송금(보류 아님), 사람이 닫았지만 열린 시도가 남은 송금. 정지 중이면 호출 시작이 없는 `REQUESTED`는 빼고, 결과를 모르는 송금은 넣는다.
 - 한 번 선점에 벤더 호출은 하나만 한다.
-- 다음 실행 시각: 제출 직후·진행 중이면 확인 간격 뒤, 결과 모름이면 백오프 뒤, 종결·보류면 없음.
-- 정지 중에는 `REQUESTED` 송금을 고르지 않는다. 호출 시작이 이미 기록된 송금은 정지와 상관없이 이어 간다.
+- 맡음 풀기와 다음 실행 시각 정하기는 내 토큰일 때만 한다. 다음 실행: 제출 직후·진행 중이면 확인 간격 뒤, 결과 모름이면 백오프 뒤, 종결·보류(열린 시도 없음)면 없음.
+- 호출 시작이 이미 기록된 송금은 정지와 상관없이 이어 간다(복구·확인).
 
 ### 3.1 상태와 이벤트
 
@@ -168,6 +170,11 @@ sequenceDiagram
   participant V as 벤더
 
   U->>D: 시도 기록 저장(시도 키 trf_id-a1, 요청 바이트) + 호출 시작 — 커밋
+  alt 호출 시작을 못 씀(정지 중·토큰 다름·이미 시작·종결)
+    rect rgba(210, 153, 34, 0.20)
+    U-->>U: 보내지 않고 끝
+    end
+  end
   U->>P: 제출(저장한 요청)
   P->>V: 송금 생성(트랜잭션 밖, 호출 시간 한도)
   V-->>P: 응답 / 거절 / 응답 없음
@@ -197,7 +204,9 @@ sequenceDiagram
   end
 ```
 
-- 호출 시작은 `REQUESTED`이고 호출 시작 기록이 없을 때만 쓴다(조건부 UPDATE). 호출 시작 뒤에는 다시 보내지 않는다.
+- 호출 시작은 조건부 UPDATE 한 문장: 내 토큰이고, `REQUESTED`이고, 호출 시작이 없고, 정지 중이 아닐 때만(정지 행을 같은 문장에서 `FOR SHARE`로 읽음). 이 문장이 성공한 executor만 보낸다.
+- 정지 켜기는 정지 행을 바꾸므로, 먼저 시작한 호출 시작과 차례가 정해진다 — 정지가 먼저 커밋되면 호출 시작은 실패한다.
+- 호출 시작 뒤에는 다시 보내지 않는다.
 - 벤더에는 시도 키 `<trf_id>-a<n>`을 넘긴다(Fireblocks `externalTxId`, Dfns `externalId`).
 - 저장한 요청과 지금 만든 요청이 다르면 보내지 않고 보류.
 - 실패 뒤 BCM이 새로 보내지 않는다. CORE가 새 키로 다시 요청한다.
@@ -248,10 +257,13 @@ sequenceDiagram
 ```
 
 - 벤더 상태를 무엇으로 읽을지는 provider가 정한다([vendor-error-handling.md](../../carry/vendor-error-handling.md)). core는 벤더 이름으로 나누지 않는다.
-- 등록된 근거가 있는 실패만 자동으로 `FAILED`. 목록에 없는 상태·뜻이 미등록인 실패·해시 없는 종결·해시가 바뀜·벤더 시각 없음은 보류.
+- 등록된 근거가 있는 실패만 자동으로 `FAILED`. 체인에 나가기 전 실패는 해시 없이 `FAILED`가 된다.
+- 보류: 목록에 없는 상태, 뜻이 미등록인 실패, 확정인데 해시 없음, 해시가 바뀜, 이벤트 시각을 정할 수 없음.
+- 이벤트 시각은 벤더 시각이다. provider가 등록된 대체 시각(BCM이 읽은 시각 등)을 주면 그것을 쓴다.
 - 실패는 시도 사슬 전체로 판정한다(열린 시도가 남아 있으면 실패로 정하지 않음).
 - 확정은 원장 쓰기·아웃박스와 한 트랜잭션이다. 내부 이동은 보낸 주소 −, 받은 주소 + 두 줄.
-- 사람이 닫은 뒤 온 벤더 종결은 기록·경보만 하고 상태는 그대로.
+- 사람이 닫은 송금은 관찰만 한다: 응답 기록, 사람 판단과 다르면 경보. 상태·이벤트·원장은 바꾸지 않는다.
+- 내부 이동 확정 때 저장된 도착 관찰(7절)이 있으면 대조하고, 어긋나면 보류한다.
 
 ## 6. 결과 모름 복구
 
@@ -300,10 +312,19 @@ sequenceDiagram
   participant D as DB
 
   W->>U: 송금 재확인 요청(벤더 id)
-  U->>D: 그 시도의 송금 next_run_at = 지금(열린 송금만)
+  alt 맡은 executor가 없는 열린 송금
+    rect rgba(46, 160, 67, 0.18)
+    U->>D: next_run_at = 지금
+    end
+  else 맡은 중 · 종결
+    rect rgba(210, 153, 34, 0.20)
+    U-->>W: 아무것도 바꾸지 않음
+    end
+  end
 ```
 
 - 웹훅 본문으로 판정하지 않는다. 다음 확인 시각만 당긴다.
+- 맡은 중인 송금은 건드리지 않는다(맡은 executor가 확인 간격대로 다시 본다).
 
 **내부 이동 도착 기록** — 입금 앱이 보낸·받는 주소가 모두 BCM인 이동을 만났을 때
 
@@ -314,13 +335,17 @@ sequenceDiagram
   participant U as transfer.port
   participant D as DB
 
-  W->>U: 내부 이동 도착 기록(network, txHash, 레그, from, to, 자산, 금액)
+  W->>U: 내부 이동 도착 기록(network, txHash, 블록, 레그, from, to, 자산, 금액)
   U->>D: 그 txHash의 내부 이동 찾기
-  alt tx·블록·레그·주소·금액이 모두 맞음
+  alt 보내는 쪽 블록·레그가 확인됐고 모두 맞음
     rect rgba(46, 160, 67, 0.18)
-    U->>D: 도착 기록
+    U->>D: 도착 기록(대조 끝)
     end
-  else 맞는 내부 이동이 없음 · 어긋남
+  else 보내는 쪽 블록·레그를 아직 모름
+    rect rgba(210, 153, 34, 0.20)
+    U->>D: 도착 관찰만 저장 — 보내는 쪽 확인 때 대조(5절)
+    end
+  else 맞는 내부 이동이 없음 · 확인된 사실과 어긋남
     rect rgba(218, 54, 51, 0.18)
     U->>D: 보류
     end
@@ -356,7 +381,7 @@ sequenceDiagram
     U->>D: 송금이 보류일 때만 종결로 바꿈
     alt 송금 없음 · 보류 아님 · 그사이 바뀜
       rect rgba(218, 54, 51, 0.18)
-      A-->>C: 404 · 422 TRANSFER_NOT_HELD · 409 TRANSFER_CHANGED
+      A-->>C: 404 NOT_FOUND · 422 UNPROCESSABLE_ENTITY · 409 CONFLICT
       end
     else FINALIZED
       rect rgba(46, 160, 67, 0.18)
@@ -375,7 +400,7 @@ sequenceDiagram
   end
 ```
 
-- 보류(`holdReason`이 있는) 송금만 닫는다. 벤더를 부르지 않는다.
+- 보류(`holdReason`이 있는) 송금만 닫는다. 보류 아님은 422 `UNPROCESSABLE_ENTITY`(reason `TRANSFER_NOT_HELD`), 그사이 바뀜은 409 `CONFLICT`(reason `TRANSFER_CHANGED`). 벤더를 부르지 않는다.
 - 근거(txHash·블록·사유)와 `operator`를 남긴다. 처리 시각이 이벤트의 `occurredAt`.
 - 닫은 뒤에도 열린 시도는 계속 다시 읽고, 사람 판단과 다르면 경보만 한다.
 
