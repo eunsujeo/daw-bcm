@@ -5,32 +5,44 @@
 
 그림 분기의 색: 초록 정상 진행 · 빨강 오류 응답·되돌림.
 
-## 1. 원장 쓰기 — 확정하는 기능이 같은 트랜잭션에서 부른다
+## 표
 
-송금 확정(F3 `bcm-executor`, 사람이 닫기는 `bcm-api`)과 입금 확정(F4 `bcm-watcher`)이 부른다.
+| 표 | 칼럼 | 키·제약 |
+|---|---|---|
+| 주소별 잔고 | 네트워크, 주소, 자산, 풀, 주소 역할, 잔고 | PK(네트워크, 주소, 자산) |
+| 원장 내역 | 번호, 이벤트 id, 레그, 네트워크, 주소, 자산, 계정 id, 풀, 주소 역할, 증감, 사유, 발생 시각 | PK 번호, UNIQUE(이벤트 id, 레그), 쌓기만 |
+| 원장 번호 카운터 | 마지막 번호 | 행 하나 |
+
+- 잔고 = 그 주소 내역의 증감 합(확정 입금 합 − 확정 송금 합, 내부 이동 포함).
+- 풀은 `CUSTOMER`·`BANK`. 주소 역할은 고객 `DEPOSIT`·`OMNIBUS`, 은행 `TREASURY`·`WITHDRAWAL`.
+
+## 1. 원장 쓰기 — 확정 때 함께 기록
+
+예: 내부 이동(옴니버스 → 운영 자금 25)이 확정될 때.
 
 ```mermaid
 sequenceDiagram
   autonumber
-  participant F as 확정하는 기능(transfer·deposit)
+  participant E as bcm-executor(transfer)
   participant L as ledger.usecase
   participant D as DB
 
-  note over F,D: 한 트랜잭션 — 확정 상태 변경·아웃박스 이벤트와 함께
-  F->>L: 원장 쓰기(이벤트 id, 레그들)
+  E->>E: 벤더 조회 결과 확정
+  note over E,D: 한 트랜잭션
+  E->>D: 송금 상태 FINALIZED
+  E->>L: 원장 쓰기(이벤트 id, 레그 2개)
   L->>D: 카운터 행에서 번호 받기(커밋까지 행을 잡음)
-  loop 레그마다
-    L->>D: 잔고에 금액 더하기 → 반영 뒤 잔고
-    L->>D: 내역 저장(번호, 이벤트 id, 레그, 금액, 사유, 발생 시각)
-  end
-  alt 같은 (이벤트 id, 레그)가 이미 있음
+  L->>D: 1056 옴니버스 −25(leg 0, INTERNAL_FINALIZED_OUT) · 옴니버스 잔고 −25
+  L->>D: 1057 운영 자금 +25(leg 1, INTERNAL_FINALIZED_IN) · 운영 자금 잔고 +25
+  alt 같은 (이벤트 id, leg)가 이미 있음
     rect rgba(218, 54, 51, 0.18)
-    L-->>F: 이미 반영됨 — 트랜잭션 되돌림
+    L-->>E: 이미 반영됨 — 트랜잭션 되돌림
     end
   else
     rect rgba(46, 160, 67, 0.18)
-    L-->>F: 끝
-    F->>D: 커밋
+    L-->>E: 끝
+    E->>D: 아웃박스에 확정 이벤트
+    E->>D: 커밋
     end
   end
   opt 반영 뒤 잔고가 음수
@@ -38,6 +50,7 @@ sequenceDiagram
   end
 ```
 
+- 다른 확정도 같은 방식이다: 출금 확정(`bcm-executor`, 사람이 닫기는 `bcm-api`), 입금 확정(F4 `bcm-watcher`). 입금·출금은 레그가 하나다.
 - 레그: 네트워크, 주소, 자산, 금액(+·−), 사유.
 - 사유: `DEPOSIT_FINALIZED`(+) · `TRANSFER_FINALIZED`(보낸 주소 −) · `INTERNAL_FINALIZED_OUT`(−) · `INTERNAL_FINALIZED_IN`(+).
 - 번호는 카운터 행을 조건부 UPDATE로 늘려 받는다. 번호 순서 = 커밋 순서.
@@ -72,6 +85,30 @@ sequenceDiagram
 
 - CORE는 마지막으로 읽은 번호를 `after`로 보내 이어 읽는다. 받은 줄이 있으면 다음 `after`는 `lastLedgerNo`, 빈 페이지면 앞의 `after` 그대로.
 - `hasMore=false`면 지금 커밋된 줄까지 다 읽은 것이다. 거르기 없이 읽으면 번호에 빈칸이 없다.
-- 대사: CORE는 줄마다 `eventId`를 자기가 처리한 이벤트와 맞춘다. 맞는 이벤트가 없는 줄은 CORE가 아직 처리하지 않은 확정이다. 풀·자산별 합계는 `delta`를 더해 얻는다.
-- 대사 순서: CORE가 자기 잔고와 처리한 이벤트를 한 스냅샷으로 먼저 읽고, 그다음 내역을 `hasMore=false`까지 읽는다. 마지막으로 읽은 번호가 X.
-- 대사 식(풀·자산별): CORE 잔고 == (X까지 `delta` 합) − (X까지 줄 중 CORE가 처리하지 않은 `eventId`의 `delta` 합).
+
+## 3. 풀 잔고 조회 — `GET /ledger/pool-balances`
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant C as DAW-CORE
+  participant A as bcm-api
+  participant L as ledger.usecase
+  participant D as DB
+
+  C->>A: GET /ledger/pool-balances
+  A->>L: 풀 잔고
+  note over L,D: 한 읽기 트랜잭션(REPEATABLE READ)
+  L->>D: 카운터의 마지막 번호 → N
+  L->>D: 주소별 잔고를 풀·네트워크·자산별로 더하기
+  A-->>C: 200 asOfLedgerNo=N, data[]
+```
+
+- 카운터와 주소별 잔고를 같은 스냅샷에서 읽는다. 잔고는 N까지 반영한 값이다.
+
+## 4. 대사 — CORE가 한다
+
+1. CORE가 자기 풀 잔고와 처리한 이벤트를 한 스냅샷으로 읽는다.
+2. 풀 잔고를 조회한다. `asOfLedgerNo` = N.
+3. 내역을 `after`로 N까지 이어 읽어, 1의 스냅샷에서 처리하지 않은 `eventId`의 줄을 찾는다(미처리 확정).
+4. 풀·네트워크·자산별로: CORE 풀 잔고 == BCM 풀 잔고 − 미처리 확정의 `delta` 합.

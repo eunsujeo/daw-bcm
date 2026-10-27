@@ -87,12 +87,12 @@ tags:
       - 쓰기 API는 없습니다.
   - name: 원장 조회
     description: |
-      DAW-CORE 대사용 — BCM 주소 원장(확정된 입금·송금·내부 이동만)의 내역을 읽습니다.
+      DAW-CORE 대사용 — BCM 주소 원장(확정된 입금·송금·내부 이동만)의 풀 잔고와 내역을 읽습니다.
       - 원장 줄은 확정 이벤트(`FINALIZED`)와 함께 기록됩니다 — 줄의 증감은 그 이벤트 레그 금액과 같습니다. 가스비(ETH)·관리하지 않는 자산은 원장 밖입니다.
       - 원장 번호는 기록이 끝난(커밋) 순서입니다. 앞 번호가 나중에 끼어들지 않으므로, 내역은 마지막으로 읽은 번호 다음부터(`after`) 이어 읽으면 빠지거나 겹치지 않습니다.
-      - 대사: DAW-CORE는 내역을 `after`로 이어 읽어 줄마다 `eventId`를 자기가 처리한 이벤트와 맞춥니다. 맞는 이벤트가 없는 줄은 DAW-CORE가 아직 처리하지 않은 확정입니다. 풀·자산별 합계는 내역의 `delta`를 더해 얻습니다.
-      - 대사 순서: DAW-CORE가 자기 잔고와 처리한 이벤트를 한 스냅샷으로 먼저 읽고, 그다음 내역을 `hasMore=false`까지 읽습니다. 마지막으로 읽은 번호가 X입니다.
-      - 대사 식(풀·자산별): DAW-CORE 잔고 == (X까지 `delta` 합) − (X까지 줄 중 DAW-CORE가 처리하지 않은 `eventId`의 `delta` 합).
+      - 대사 순서: DAW-CORE가 자기 풀 잔고와 처리한 이벤트를 한 스냅샷으로 먼저 읽고, 그다음 풀 잔고를 조회합니다. 응답의 `asOfLedgerNo`가 N입니다.
+      - 미처리 확정: N 이하 원장 줄 중 그 스냅샷에서 DAW-CORE가 처리하지 않은 `eventId`의 줄입니다. 내역을 `after`로 N까지 이어 읽어 줄마다 `eventId`를 맞춰 찾습니다.
+      - 대사 식(풀·네트워크·자산별): DAW-CORE 풀 잔고 == BCM 풀 잔고 − 미처리 확정의 `delta` 합.
 # 읽기 화면(docs/api/index.html) 왼쪽 목차의 묶음과 순서(Redoc 관례). 태그마다 정확히 한 묶음에 넣는다 — OpenApiSpecTest·생성기가 검사한다.
 # 운영 묶음은 DAW-CORE가 운영자 대신 부르는 API다. 공통 절(info.description)은 태그가 아니라 묶음 밖 맨 위에 둔다
 x-tagGroups:
@@ -1413,6 +1413,56 @@ paths:
                       requestId: req-20261020-0002
         '400':
           $ref: '#/components/responses/ValidationFailed'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /ledger/pool-balances:
+    get:
+      tags: [원장 조회]
+      operationId: listLedgerPoolBalances
+      summary: 풀 잔고
+      description: |
+        - 풀(`CUSTOMER`·`BANK`)·네트워크·자산별 잔고입니다. 잔고는 그 풀 주소들의 원장 `delta` 합입니다.
+        - `asOfLedgerNo`(N)까지 반영한 값입니다. N 이하 줄은 모두 들어 있고 N보다 큰 줄은 없습니다.
+        - 원장 줄이 없는 풀·네트워크·자산은 나오지 않습니다. 정렬은 (`pool`, `network`, 자산 `contract`) 오름차순입니다.
+        - 페이지가 없습니다. 한 번에 모두 줍니다.
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+      responses:
+        '200':
+          description: 풀 잔고 목록.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LedgerPoolBalanceList'
+              examples:
+                twoNetworks:
+                  summary: 두 네트워크·자산 — N = 1058
+                  value:
+                    asOfLedgerNo: 1058
+                    data:
+                      - pool: BANK
+                        network: ETHEREUM_SEPOLIA
+                        asset:
+                          kind: TOKEN
+                          contract: '0x1c7d4b196cb0c7b01d743fbc6116a902379c7238'
+                        balance: '500'
+                      - pool: CUSTOMER
+                        network: BASE_SEPOLIA
+                        asset:
+                          kind: TOKEN
+                          contract: '0x94107877d2553f519c553ae04fe85b040bdc7869'
+                        balance: '1000'
+                      - pool: CUSTOMER
+                        network: ETHEREUM_SEPOLIA
+                        asset:
+                          kind: TOKEN
+                          contract: '0x1c7d4b196cb0c7b01d743fbc6116a902379c7238'
+                        balance: '1210.5'
+                    meta:
+                      requestId: req-20261014-0003
         '500':
           $ref: '#/components/responses/InternalError'
   /ledger/entries:
@@ -3530,6 +3580,40 @@ components:
           description: 이벤트의 `occurredAt`
           type: string
           format: date-time
+    LedgerPoolBalance:
+      type: object
+      required: [pool, network, asset, balance]
+      additionalProperties: false
+      properties:
+        pool:
+          description: 풀
+          $ref: '#/components/schemas/LegPool'
+        network:
+          description: 네트워크
+          $ref: '#/components/schemas/NetworkId'
+        asset:
+          description: 자산
+          $ref: '#/components/schemas/LedgerAsset'
+        balance:
+          description: 잔고 — 그 풀 주소들의 원장 `delta` 합, 실제 값의 소수 문자열
+          type: string
+          pattern: '^(0|-?[1-9][0-9]*(\.[0-9]*[1-9])?|-?0\.[0-9]*[1-9])$'
+    LedgerPoolBalanceList:
+      type: object
+      required: [asOfLedgerNo, data, meta]
+      additionalProperties: false
+      properties:
+        asOfLedgerNo:
+          description: 이 잔고에 반영한 마지막 원장 번호 N
+          type: integer
+          format: int64
+          minimum: 0
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/LedgerPoolBalance'
+        meta:
+          $ref: '#/components/schemas/Meta'
     LedgerEntryPage:
       type: object
       required: [data, pagination, meta]
