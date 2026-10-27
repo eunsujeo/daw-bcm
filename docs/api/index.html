@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- 생성본 — 손으로 고치지 않는다. docs/api/openapi.yaml을 고친 뒤 docs/api/tools/render_api_html.py로 다시 만든다. -->
-<meta name="openapi-sha256" content="bb57005cce23013a7d4f74bfcd9e69141e40a0daf608dd170bb1eb52af898b9b">
+<meta name="openapi-sha256" content="a0e326afa89f25f39b56d5f559986bc46f812e06cae4fe6b681bc59d71ec3842">
 <meta name="feature-status-sha256" content="a078d7bb0bf9c9204cc217a92284226870f95f2020fceeda366b396c45b43d8c">
 <meta name="bcm-features" content="[{&quot;id&quot;:&quot;account&quot;,&quot;name&quot;:&quot;계정·주소&quot;,&quot;status&quot;:&quot;작업 중&quot;,&quot;shown&quot;:true},{&quot;id&quot;:&quot;deposit&quot;,&quot;name&quot;:&quot;입금&quot;,&quot;status&quot;:&quot;작업 중&quot;,&quot;shown&quot;:false},{&quot;id&quot;:&quot;transfer&quot;,&quot;name&quot;:&quot;송금&quot;,&quot;status&quot;:&quot;작업 중&quot;,&quot;shown&quot;:true},{&quot;id&quot;:&quot;ledger&quot;,&quot;name&quot;:&quot;원장&quot;,&quot;status&quot;:&quot;작업 중&quot;,&quot;shown&quot;:true},{&quot;id&quot;:&quot;ops&quot;,&quot;name&quot;:&quot;운영&quot;,&quot;status&quot;:&quot;작업 중&quot;,&quot;shown&quot;:false}]">
 <title>BCM API</title>
@@ -473,8 +473,8 @@ X-Request-Id: req-20260930-0002</code></pre><h4>응답 200</h4><pre class="code"
 <section id="op-listLedgerPoolBalances" data-was="api-12">
 <p class="crumb">원장·대사 · 원장 조회 <span class="badge">작업 중</span></p>
 <h2>풀 잔고</h2>
-<p>DAW-CORE 대사용 — BCM 주소 원장(확정된 입금·송금·내부 이동만)의 풀 잔고와 내역을 읽습니다.</p><ul><li>원장 줄은 확정 이벤트(<code>FINALIZED</code>)와 함께 기록됩니다 — 줄의 증감은 그 이벤트 레그 금액과 같습니다. 가스비(ETH)·관리하지 않는 자산은 원장 밖입니다.</li><li>원장 번호는 기록이 끝난(커밋) 순서입니다. 앞 번호가 나중에 끼어들지 않으므로, 내역은 마지막으로 읽은 번호 다음부터(<code>after</code>) 이어 읽으면 빠지거나 겹치지 않습니다.</li><li>대사 순서: DAW-CORE가 자기 풀 잔고와 처리한 이벤트를 한 스냅샷으로 먼저 읽고, 그다음 풀 잔고를 조회합니다. 응답의 <code>asOfLedgerNo</code>가 N입니다.</li><li>미처리 확정: N 이하 원장 줄 중 그 스냅샷에서 DAW-CORE가 처리하지 않은 <code>eventId</code>의 줄입니다. 내역을 <code>after</code>로 N까지 이어 읽어 줄마다 <code>eventId</code>를 맞춰 찾습니다.</li><li>대사 식(풀·네트워크·자산별): DAW-CORE 풀 잔고 == BCM 풀 잔고 − 미처리 확정의 <code>delta</code> 합.</li></ul><div class="endpoint"><span class="method get">GET</span><span class="path">/ledger/pool-balances</span><span class="note">풀 잔고</span></div><pre class="code"><code>{
-  &quot;asOfLedgerNo&quot;: 1058,
+<p>DAW-CORE 대사용 — BCM 주소 원장(확정된 입금·송금·내부 이동만)의 풀 잔고와 내역을 읽습니다.</p><ul><li>원장 줄은 확정 이벤트(<code>FINALIZED</code>)와 함께 기록됩니다 — 줄의 증감은 그 이벤트 레그 금액과 같습니다. 가스비(ETH)·관리하지 않는 자산은 원장 밖입니다.</li><li>원장 번호는 기록이 끝난(커밋) 순서입니다. 앞 번호가 나중에 끼어들지 않으므로, 내역은 마지막으로 읽은 번호 다음부터(<code>after</code>) 이어 읽으면 빠지거나 겹치지 않습니다.</li><li>대사 순서: DAW-CORE가 자기 풀 잔고와 처리한 이벤트를 한 스냅샷으로 먼저 읽고, 그다음 풀 잔고를 조회합니다. 응답의 <code>lastLedgerNo</code>가 N입니다.</li><li>미처리 확정: N 이하 원장 줄 중 그 스냅샷에서 DAW-CORE가 처리하지 않은 <code>eventId</code>의 줄입니다. 내역을 <code>after</code>로 N까지 이어 읽어 줄마다 <code>eventId</code>를 맞춰 찾습니다.</li><li>대사 식(풀·네트워크·자산별): DAW-CORE 풀 잔고 == BCM 풀 잔고 − 미처리 확정의 <code>delta</code> 합.</li></ul><div class="endpoint"><span class="method get">GET</span><span class="path">/ledger/pool-balances</span><span class="note">풀 잔고</span></div><pre class="code"><code>{
+  &quot;lastLedgerNo&quot;: 1058,
   &quot;data&quot;: [
     {
       &quot;pool&quot;: &quot;BANK&quot;,
@@ -507,7 +507,7 @@ X-Request-Id: req-20260930-0002</code></pre><h4>응답 200</h4><pre class="code"
   &quot;meta&quot;: {
     &quot;requestId&quot;: &quot;req-20261014-0003&quot;
   }
-}</code></pre><div class="tbl"><table><thead><tr><th>응답 필드</th><th>필수</th><th>설명</th></tr></thead><tbody><tr><td class="nw"><code>pool</code></td><td class="nw">필수</td><td>풀</td></tr><tr><td class="nw"><code>network</code></td><td class="nw">필수</td><td>네트워크</td></tr><tr><td class="nw"><code>asset</code></td><td class="nw">필수</td><td>자산</td></tr><tr><td class="nw"><code>asset.kind</code></td><td class="nw">필수</td><td><code>NATIVE</code>(체인 기본 자산) 또는 <code>TOKEN</code></td></tr><tr><td class="nw"><code>asset.contract</code></td><td class="nw">필수(null 가능)</td><td>토큰 컨트랙트 주소(소문자). <code>NATIVE</code>면 null</td></tr><tr><td class="nw"><code>balance</code></td><td class="nw">필수</td><td>잔고 — 그 풀 주소들의 원장 <code>delta</code> 합, 실제 값의 소수 문자열</td></tr></tbody></table></div><ul><li>풀(<code>CUSTOMER</code>·<code>BANK</code>)·네트워크·자산별 잔고입니다. 잔고는 그 풀 주소들의 원장 <code>delta</code> 합입니다.</li><li><code>asOfLedgerNo</code>(N)까지 반영한 값입니다. N 이하 줄은 모두 들어 있고 N보다 큰 줄은 없습니다.</li><li>원장 줄이 없는 풀·네트워크·자산은 나오지 않습니다. 정렬은 (<code>pool</code>, <code>network</code>, 자산 <code>contract</code>) 오름차순입니다.</li><li>페이지가 없습니다. 한 번에 모두 줍니다.</li></ul><h4>오류</h4><p>공통 오류(<code>X-Request-Id</code> 형식 400·415·500 등)는 <a href="#api-errors">오류 코드</a> 페이지에 있습니다.</p>
+}</code></pre><div class="tbl"><table><thead><tr><th>응답 필드</th><th>필수</th><th>설명</th></tr></thead><tbody><tr><td class="nw"><code>pool</code></td><td class="nw">필수</td><td>풀</td></tr><tr><td class="nw"><code>network</code></td><td class="nw">필수</td><td>네트워크</td></tr><tr><td class="nw"><code>asset</code></td><td class="nw">필수</td><td>자산</td></tr><tr><td class="nw"><code>asset.kind</code></td><td class="nw">필수</td><td><code>NATIVE</code>(체인 기본 자산) 또는 <code>TOKEN</code></td></tr><tr><td class="nw"><code>asset.contract</code></td><td class="nw">필수(null 가능)</td><td>토큰 컨트랙트 주소(소문자). <code>NATIVE</code>면 null</td></tr><tr><td class="nw"><code>balance</code></td><td class="nw">필수</td><td>잔고 — 그 풀 주소들의 원장 <code>delta</code> 합, 실제 값의 소수 문자열</td></tr></tbody></table></div><ul><li>풀(<code>CUSTOMER</code>·<code>BANK</code>)·네트워크·자산별 잔고입니다. 잔고는 그 풀 주소들의 원장 <code>delta</code> 합입니다.</li><li><code>lastLedgerNo</code>(N)까지 반영한 값입니다. N 이하 줄은 모두 들어 있고 N보다 큰 줄은 없습니다.</li><li>원장 줄이 없는 풀·네트워크·자산은 나오지 않습니다. 정렬은 (<code>pool</code>, <code>network</code>, 자산 <code>contract</code>) 오름차순입니다.</li><li>페이지가 없습니다. 한 번에 모두 줍니다.</li></ul><h4>오류</h4><p>공통 오류(<code>X-Request-Id</code> 형식 400·415·500 등)는 <a href="#api-errors">오류 코드</a> 페이지에 있습니다.</p>
 </section>
 
 <section id="op-listLedgerEntries">
@@ -951,7 +951,7 @@ X-Request-Id: req-20260930-0002</code></pre><h4>응답 200</h4><pre class="code"
 </section>
 
 <nav class="pager" aria-label="이전·다음 절"></nav>
-<p class="src">원본 openapi.yaml SHA-256 <code>bb57005cce23013a7d4f74bfcd9e69141e40a0daf608dd170bb1eb52af898b9b</code></p>
+<p class="src">원본 openapi.yaml SHA-256 <code>a0e326afa89f25f39b56d5f559986bc46f812e06cae4fe6b681bc59d71ec3842</code></p>
 </main>
 </div>
 <script>

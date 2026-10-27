@@ -101,7 +101,7 @@ sequenceDiagram
   note over L,D: 한 읽기 트랜잭션(REPEATABLE READ)
   L->>D: 카운터의 마지막 번호 → N
   L->>D: 주소별 잔고를 풀·네트워크·자산별로 더하기
-  A-->>C: 200 asOfLedgerNo=N, data[]
+  A-->>C: 200 lastLedgerNo=N, data[]
 ```
 
 - 카운터와 주소별 잔고를 같은 스냅샷에서 읽는다. 잔고는 N까지 반영한 값이다.
@@ -109,6 +109,8 @@ sequenceDiagram
 ## 4. 대사 — CORE가 한다
 
 1. CORE가 자기 풀 잔고와 처리한 이벤트를 한 스냅샷으로 읽는다.
-2. 풀 잔고를 조회한다. `asOfLedgerNo` = N.
+2. 풀 잔고를 조회한다. `lastLedgerNo` = N.
 3. 내역을 `after`로 N까지 이어 읽어, 1의 스냅샷에서 처리하지 않은 `eventId`의 줄을 찾는다(미처리 확정).
 4. 풀·네트워크·자산별로: CORE 풀 잔고 == BCM 풀 잔고 − 미처리 확정의 `delta` 합.
+
+- N은 처음 설계의 "네트워크별 반영 블록(워터마크 A)" 자리다. 블록 대신 원장 번호로 경계를 정한다.
