@@ -94,7 +94,7 @@
 | ☐ | 종결 상태는 바뀌지 않음, 전이는 쌓기만 | 옛 `bcm_fn_trf_m_guard`·`bcm_fn_trf_trns_l_guard` | **조건부 UPDATE** + **권한**(전이 표 UPDATE·DELETE 없음) |
 | ☐ | 송금 행과 전이 기록이 어긋나지 않음 | 옛 `bcm_fn_trf_state_verify` | 앱(같은 트랜잭션) + 시험 |
 | ☐ | 출금 받는 주소가 BCM·콜드 주소 → 400, 출금 Pool 없음 → `SOURCE_NOT_FOUND` | (0072) · `WithdrawalsApiTest` | 앱+시험 |
-| ☐ | 내부 이동 쌍은 고객 ↔ 은행만 | 옛 `bcm_fn_trf_m_guard`(0024) | 앱+시험(쌍 판정 한 곳) |
+| ☐ | 내부 이동 쌍은 고객용 옴니버스(`CUSTOMER_OMNIBUS`) ↔ 은행 운영 자금(`BANK_TREASURY`)만(2026-10-27) | 옛 `bcm_fn_trf_m_guard`(0024) | 앱+시험(쌍 판정 한 곳) |
 
 ## 6. 원장
 

@@ -134,7 +134,7 @@ bcm-api ─▶ transfer.usecase
               └─ 송금 행 INSERT → 202 + txId
 ```
 
-**내부 이동(배열)** `POST /transactions/internal-transfers` — 같은 흐름, 계정 id끼리(고객 ↔ 은행), 전부 또는 전무
+**내부 이동(배열)** `POST /transactions/internal-transfers` — 같은 흐름, 계정 id끼리(고객용 옴니버스 ↔ 은행 운영 자금), 전부 또는 전무
 
 **송금 조회** `GET /transactions/{txId}` · `GET /transactions/external/{externalTxId}`
 

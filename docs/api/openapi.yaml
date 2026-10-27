@@ -60,7 +60,7 @@ tags:
       송금 비상 정지 중에는 새 요청을 503 `TRANSFERS_HALTED`로 거절하고 아무것도 남기지 않습니다.
   - name: 내부 이동
     description: |
-      고객 ↔ 은행 계정끼리 옮기는 요청입니다(DAW-CORE의 네팅 뒤 정산). 한 요청에 항목 여럿을 싣고, 항목마다 송금 한 건·체인 거래 한 건입니다.
+      고객용 옴니버스 ↔ 은행 운영 자금 계정끼리 옮기는 요청입니다(DAW-CORE의 네팅 뒤 정산). 한 요청에 항목 여럿을 싣고, 항목마다 송금 한 건·체인 거래 한 건입니다.
       접수는 전부 또는 전무입니다 — 항목 하나라도 틀리면 아무것도 남기지 않고 400입니다. 접수 뒤에는 항목마다 따로 진행해 일부만 실패할 수 있고, 항목 사이 순서는 보장하지 않습니다.
       진행은 항목마다 이벤트(`INTERNAL`)와 송금 조회로 봅니다.
   - name: 계정 운영
@@ -174,7 +174,7 @@ x-errorCodes:
       status: 400
       feature: transfer
       meaning: 받는 곳을 받지 않음 — 사유는 `details.reason`
-      details: '`PAIR_NOT_ALLOWED`(내부 이동이 고객 ↔ 은행이 아님 — 같은 계정 포함) · `DESTINATION_NOT_FOUND`(내부 이동의 받는 계정이 없거나(형식이 틀린 id 포함) 그 네트워크에 주소가 없음) · `INTERNAL_DESTINATION`(출금의 받는 주소가 BCM 주소) — 내부 이동은 틀린 항목마다 `[{index, reason}]`'
+      details: '`PAIR_NOT_ALLOWED`(내부 이동이 옴니버스 ↔ 운영 자금이 아님 — 같은 계정 포함) · `DESTINATION_NOT_FOUND`(내부 이동의 받는 계정이 없거나(형식이 틀린 id 포함) 그 네트워크에 주소가 없음) · `INTERNAL_DESTINATION`(출금의 받는 주소가 BCM 주소) — 내부 이동은 틀린 항목마다 `[{index, reason}]`'
     - code: NOT_FOUND
       status: 404
       meaning: 경로의 자원이 없음(형식이 틀린 id 포함) — 계정은 `ACCOUNT_NOT_FOUND`
@@ -305,7 +305,7 @@ paths:
       summary: 내부 이동 요청 (배열, 멱등)
       description: |
         - 본문은 `tid`와 항목 `items`(1~100개)입니다. 항목은 `externalTxId`·`network`·`symbol`·`amount`·`from`·`to`이고, `from`·`to`는 `type` `ACCOUNT`와 계정 id입니다. 모르는 칸은 400 `VALIDATION_FAILED`입니다.
-        - 고객 → 은행·은행 → 고객만 받습니다. 은행 쪽은 은행 계정 모두(옴니버스·운영 자금·출금 Pool)이고, 고객 쪽은 고객 받는 주소입니다. 은행 → 은행·고객 → 고객(같은 계정 포함)은 400 `DESTINATION_NOT_ALLOWED`(`reason` `PAIR_NOT_ALLOWED`).
+        - 고객용 옴니버스(`CUSTOMER_OMNIBUS`) → 은행 운영 자금(`BANK_TREASURY`)·운영 자금 → 옴니버스만 받습니다. 그 밖의 쌍(고객 받는 주소·출금 Pool이 낀 쌍, 운영 자금끼리, 같은 계정)은 400 `DESTINATION_NOT_ALLOWED`(`reason` `PAIR_NOT_ALLOWED`).
           출발 계정이 없거나(형식이 틀린 id 포함) 그 네트워크에 주소가 없으면 400 `SOURCE_NOT_ALLOWED`(`SOURCE_NOT_FOUND`), 받는 계정이 그러면 400 `DESTINATION_NOT_ALLOWED`(`DESTINATION_NOT_FOUND`). 계정 id는 길이(UTF-16 1~36단위)만 형식으로 봅니다.
         - **접수는 전부 또는 전무**: 항목 하나라도 틀리면 아무것도 남기지 않습니다. 항목 순서대로 보고, 오류 코드는 처음 틀린 항목의 코드, `details`는 그 코드로 틀린 모든 항목입니다 — 형식 오류(`VALIDATION_FAILED`)는 `field`에 항목 위치(`items[2].amount`), 그 밖은 항목 순번 `index`(0부터)와 `reason`·`field`·`decimals`.
         - **멱등은 항목 `externalTxId`**와 `tid`입니다. `tid` 하나에 묶음 하나 — 이미 쓴 `tid`에 같은 구성(항목 키와 내용의 집합 — 순서 무관)이면 같은 `txId`들(202, 이번 요청의 항목 순서대로), 다른 구성이면 409 `IDEMPOTENCY_KEY_REUSED`(`details` `[{field: tid}]`).
@@ -326,7 +326,7 @@ paths:
               $ref: '#/components/schemas/CreateInternalTransfersRequest'
             examples:
               netting:
-                summary: 네팅 뒤 정산 — 고객 → 운영 자금, 출금 Pool → 고객
+                summary: 네팅 뒤 정산 — 옴니버스 → 운영 자금, 운영 자금 → 옴니버스(네트워크가 다름)
                 value:
                   tid: settle-20261026-0001
                   items:
@@ -336,20 +336,20 @@ paths:
                       amount: '1.5'
                       from:
                         type: ACCOUNT
-                        accountId: acc_01k71t2ysefh6sn2sz5regrjtt
+                        accountId: acc_01k71v4at0fh6sn2sz5regrjtt
                       to:
                         type: ACCOUNT
-                        accountId: acc_01k71v4at0fh6sn2sz5regrjtt
+                        accountId: acc_01k71v6ct0fh6sn2sz5regrjtt
                     - externalTxId: itx-20261026-0002
-                      network: ETHEREUM_SEPOLIA
+                      network: BASE_SEPOLIA
                       symbol: USDC
                       amount: '20'
                       from:
                         type: ACCOUNT
-                        accountId: acc_01k71v5bq1fh6sn2sz5regrjtt
+                        accountId: acc_01k71v6ct0fh6sn2sz5regrjtt
                       to:
                         type: ACCOUNT
-                        accountId: acc_01k71t3bcdfh6sn2sz5regrjtt
+                        accountId: acc_01k71v4at0fh6sn2sz5regrjtt
       x-errors:
         - code: VALIDATION_FAILED
           when: '본문 형식, `tid`, 항목 수(1~100), 항목의 키·금액 형식·`from.type`·`to.type`·계정 id 길이, 한 요청 안의 같은 `externalTxId` — `field`에 항목 위치'
@@ -367,7 +367,7 @@ paths:
           when: '받는 계정이 없음(형식이 틀린 id 포함)·그 네트워크에 주소가 없음'
         - code: DESTINATION_NOT_ALLOWED
           details: '`[{index, reason}]` — `reason` `PAIR_NOT_ALLOWED`'
-          when: '고객 → 은행·은행 → 고객이 아님(은행 → 은행, 고객 → 고객, 같은 계정)'
+          when: '옴니버스 → 운영 자금·운영 자금 → 옴니버스가 아님(고객 받는 주소·출금 Pool이 낀 쌍, 운영 자금끼리, 같은 계정)'
         - code: UNSUPPORTED_OPERATION
           details: '`[{index}]`'
           when: '이 벤더가 그 송금을 하지 않음'
@@ -1086,7 +1086,7 @@ paths:
                 $ref: '#/components/schemas/AccountBody'
               example:
                 data:
-                  accountId: acc_01k71t2ysefh6sn2sz5regrjtt
+                  accountId: acc_01k71v6ct0fh6sn2sz5regrjtt
                   accountType: BANK
                   ref: bank-treasury-1
                   purpose: BANK_TREASURY
@@ -1155,14 +1155,14 @@ paths:
                 $ref: '#/components/schemas/AccountListEnvelope'
               example:
                 data:
-                  - accountId: acc_01k71t2ysefh6sn2sz5regrjtt
-                    accountType: BANK
-                    ref: bank-treasury-1
-                    purpose: BANK_TREASURY
                   - accountId: acc_01k71v4at0fh6sn2sz5regrjtt
                     accountType: BANK
                     ref: customer-omnibus-1
                     purpose: CUSTOMER_OMNIBUS
+                  - accountId: acc_01k71v6ct0fh6sn2sz5regrjtt
+                    accountType: BANK
+                    ref: bank-treasury-1
+                    purpose: BANK_TREASURY
                 meta:
                   requestId: req-20261019-0002
         '400':
@@ -1517,50 +1517,90 @@ paths:
               schema:
                 $ref: '#/components/schemas/LedgerEntryPage'
               examples:
-                internalMove:
-                  summary: 내부 이동 확정 — 두 줄
+                finalized:
+                  summary: 입금·외부 송금·내부 이동 확정 — 거르기 없이 `after=1053`(내부 이동은 같은 `eventId`의 두 줄)
                   value:
                     data:
+                      - ledgerNo: 1054
+                        network: ETHEREUM_SEPOLIA
+                        address: '0x4f2a9c1e7b3d5a6f8e0c2b4d6a8f0e1c3b5d7a9f'
+                        asset:
+                          kind: TOKEN
+                          contract: '0x1c7d4b196cb0c7b01d743fbc6116a902379c7238'
+                        lineNo: 1
+                        accountId: acc_01k71t2ysefh6sn2sz5regrjtt
+                        pool: CUSTOMER
+                        addressRole: DEPOSIT
+                        bctxId: dep_01k79a8tz3q4w5e6r7t8y9v0ab
+                        bctxSeq: 2
+                        eventId: evt_01k79a9a1b2c3d4e5f6g7h8j9k
+                        leg: 0
+                        legIndex: '31'
+                        delta: '10.5'
+                        balanceAfter: '10.5'
+                        reason: DEPOSIT_FINALIZED
+                        occurredAt: '2026-10-10T01:04:41.007Z'
+                        recordedAt: '2026-10-10T01:04:41.950Z'
+                      - ledgerNo: 1055
+                        network: ETHEREUM_SEPOLIA
+                        address: '0x5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a'
+                        asset:
+                          kind: TOKEN
+                          contract: '0x1c7d4b196cb0c7b01d743fbc6116a902379c7238'
+                        lineNo: 2
+                        accountId: acc_01k71v3zt0fh6sn2sz5regrjtt
+                        pool: BANK
+                        addressRole: WITHDRAWAL
+                        bctxId: trf_01k7d0a0z1y2x3w4v5t6s7r8q9
+                        bctxSeq: 4
+                        eventId: evt_01k7d0c1d2e3f4g5h6j7k8m9n0
+                        leg: 0
+                        legIndex: null
+                        delta: '-25'
+                        balanceAfter: '975'
+                        reason: TRANSFER_FINALIZED
+                        occurredAt: '2026-10-12T03:15:02.311Z'
+                        recordedAt: '2026-10-12T03:15:03.080Z'
                       - ledgerNo: 1056
                         network: ETHEREUM_SEPOLIA
-                        address: '0x7b3d5a6f8e0c2b4d6a8f0e1c3b5d7a9f4f2a9c1e'
+                        address: '0x8b1e3d5f7a9c0e2b4d6f8a0c1e3b5d7f9a1c3e5b'
                         asset:
                           kind: TOKEN
                           contract: '0x1c7d4b196cb0c7b01d743fbc6116a902379c7238'
                         lineNo: 12
-                        accountId: acc_01k71t2ysefh6sn2sz5regrjtv
-                        pool: BANK
-                        addressRole: TREASURY
-                        bctxId: trf_01k7d0a0z1y2x3w4v5t6s7r8q9
+                        accountId: acc_01k71v4at0fh6sn2sz5regrjtt
+                        pool: CUSTOMER
+                        addressRole: OMNIBUS
+                        bctxId: trf_01k7d4d0z1y2x3w4v5t6s7r8q9
                         bctxSeq: 3
-                        eventId: evt_01k7d0b1c2d3e4f5g6h7j8k9m0
+                        eventId: evt_01k7d4d1e2f3g4h5j6k7m8n9p0
                         leg: 0
                         legIndex: null
                         delta: '-25'
                         balanceAfter: '475'
                         reason: INTERNAL_FINALIZED_OUT
-                        occurredAt: '2026-10-14T03:00:03.000Z'
-                        recordedAt: '2026-10-14T03:00:04.120Z'
+                        occurredAt: '2026-10-13T02:10:00.000Z'
+                        recordedAt: '2026-10-13T02:10:01.120Z'
                       - ledgerNo: 1057
                         network: ETHEREUM_SEPOLIA
-                        address: '0x2b4d6a8f0e1c3b5d7a9f4f2a9c1e7b3d5a6f8e0c'
+                        address: '0x3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d'
                         asset:
                           kind: TOKEN
                           contract: '0x1c7d4b196cb0c7b01d743fbc6116a902379c7238'
                         lineNo: 5
-                        accountId: acc_01k71t2ysefh6sn2sz5regrjtw
+                        accountId: acc_01k71v6ct0fh6sn2sz5regrjtt
                         pool: BANK
-                        addressRole: WITHDRAWAL
-                        bctxId: trf_01k7d0a0z1y2x3w4v5t6s7r8q9
+                        addressRole: TREASURY
+                        bctxId: trf_01k7d4d0z1y2x3w4v5t6s7r8q9
                         bctxSeq: 3
-                        eventId: evt_01k7d0b1c2d3e4f5g6h7j8k9m0
+                        eventId: evt_01k7d4d1e2f3g4h5j6k7m8n9p0
                         leg: 1
                         legIndex: null
                         delta: '25'
                         balanceAfter: '125'
                         reason: INTERNAL_FINALIZED_IN
-                        occurredAt: '2026-10-14T03:00:03.000Z'
-                        recordedAt: '2026-10-14T03:00:04.120Z'
+                        occurredAt: '2026-10-13T02:10:00.000Z'
+                        recordedAt: '2026-10-13T02:10:01.120Z'
                     pagination:
                       lastLedgerNo: 1057
                       hasMore: false
