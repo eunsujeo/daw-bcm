@@ -156,7 +156,7 @@ bcm-executor(스케줄) ─▶ transfer.usecase
                           ├─ 제출할 송금 선점(FOR UPDATE SKIP LOCKED)
                           ├─ "호출 시작" 기록 먼저 커밋(시도 키 <trf_id>-a<n>)
                           ├─▶ transfer.port.TransferPort ◀── provider-transfer ── 벤더 API(트랜잭션 밖)
-                          └─ 결과 저장(성공·실패·결과 불명)
+                          └─ 결과 저장(성공·실패·결과 모름)
 ```
 
 **추적·확정** — 다음 확인 시각이 된 시도, 또는 입금 앱이 깨운 시도
@@ -171,7 +171,7 @@ bcm-executor(스케줄) ─▶ transfer.usecase
                                 └─▶ common ─ 아웃박스 행 INSERT
 ```
 
-결과 불명 복구(다시 보내지 않고 조회로)와 Dfns revert 대기도 이 흐름 안에 있다.
+결과 모름 복구(다시 보내지 않고 조회로)와 Dfns revert 대기도 이 흐름 안에 있다.
 
 ### 입금 처리 (bcm-watcher) — Kafka 발행은 이 앱만
 
