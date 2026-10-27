@@ -20,7 +20,7 @@ sequenceDiagram
   F->>L: 원장 쓰기(이벤트 id, 레그들)
   L->>D: 카운터 행에서 번호 받기(커밋까지 행을 잡음)
   loop 레그마다
-    L->>D: 잔고에 금액 더하기 → 반영 뒤 잔고
+    L->>D: 잔고에 금액 더하고 이 줄 번호를 마지막 번호로 → 반영 뒤 잔고
     L->>D: 내역 저장(번호, 이벤트 id, 레그, 금액, 반영 뒤 잔고, 사유, 발생 시각)
   end
   alt 같은 (이벤트 id, 레그)가 이미 있음
@@ -55,25 +55,23 @@ sequenceDiagram
   participant L as ledger.usecase
   participant D as DB
 
-  C->>A: GET /ledger/entries?watermark=&after=&from=&to=&network=&address=&limit=
+  C->>A: GET /ledger/entries?after=&from=&to=&network=&address=&limit=
   A->>L: 이력(조건)
-  L->>D: 지금의 N(커밋된 카운터 값)
-  L->>L: 조회 경계 W = 요청 watermark, 없으면 N
-  alt 요청 watermark가 N보다 큼 · after가 W보다 큼
+  alt 요청 값이 틀림
     rect rgba(218, 54, 51, 0.18)
     A-->>C: 400
     end
   else
     rect rgba(46, 160, 67, 0.18)
-    L->>D: 번호가 after보다 크고 W 이하인 내역(거르기, 번호 오름차순, limit)
+    L->>D: 번호가 after보다 큰 내역(거르기, 번호 오름차순, limit)
     L->>D: 주소의 계정·용도 읽기
-    A-->>C: 200 data[] + pagination{watermark: W, lastLedgerNo, hasMore}
+    A-->>C: 200 data[] + pagination{lastLedgerNo, hasMore}
     end
   end
 ```
 
-- N 이하에는 커밋된 줄이 빈칸 없이 이어진다. 응답 번호가 띄엄띄엄인 것은 거르기 때문이다.
-- CORE는 `watermark`를 고정하고 `after`로 페이지를 넘긴다. 끝은 `hasMore=false`.
+- CORE는 마지막으로 읽은 번호를 `after`로 보내 이어 읽는다. 다음 페이지의 `after`는 `lastLedgerNo`.
+- `hasMore=false`면 지금 커밋된 줄까지 다 읽은 것이다. 거르기 없이 읽으면 번호에 빈칸이 없다.
 
 ## 3. 잔고 조회 — `GET /ledger/balances` (API는 F3)
 
@@ -86,26 +84,24 @@ sequenceDiagram
   participant D as DB
   participant T as transfer
 
-  C->>A: GET /ledger/balances?watermark=&network=&address=&asset=&accountId=&pool=&addressRole=&cursor=
+  C->>A: GET /ledger/balances?network=&address=&asset=&accountId=&pool=&addressRole=&cursor=
   A->>L: 잔고(조건)
-  L->>D: 지금의 N(커밋된 카운터 값)
   alt 요청 값이 틀림(아래)
     rect rgba(218, 54, 51, 0.18)
     A-->>C: 400
     end
   else
     rect rgba(46, 160, 67, 0.18)
-    L->>L: 조회 경계 W = 요청 watermark, 없으면 N
-    L->>D: 주소·자산별 W 기준 잔고(계정 주소로 거르기, 네트워크·주소·자산 순, 커서)
+    L->>D: 잔고 행 읽기(계정 주소로 거르기, 네트워크·주소·자산 순, 커서)
     L->>T: 이 페이지 주소·자산의 나가는 중 금액
     T->>D: 열린 송금 금액 합
-    A-->>C: 200 data[{…, balance, inFlightOut}] + pagination{watermark: W, nextCursor}
+    A-->>C: 200 data[{…, balance, lastLedgerNo, inFlightOut}] + pagination{nextCursor, hasMore}
     end
   end
 ```
 
-- 400: watermark가 N보다 큼, address·asset만 있고 network 없음, 커서가 있는데 watermark 없음, 커서의 경계·거르기가 요청과 다름.
-- `balance`는 W 기준, `inFlightOut`은 조회 시각의 값(원장 아님).
-- 열린 송금: 벤더 호출을 시작했고 `FINALIZED`·`DROPPED`가 아닌 것(보류 포함).
+- 400: address·asset만 있고 network 없음, 깨진 커서, 커서의 거르기가 요청과 다름.
+- `balance`는 지금 잔고, `lastLedgerNo`는 그 잔고에 반영한 마지막 원장 번호. CORE는 그 번호까지 반영한 자기 잔고와 비교한다.
+- 잔고 행은 1절 원장 쓰기가 같은 트랜잭션에서 바꾼다(잔고와 마지막 번호를 함께).
+- `inFlightOut`은 조회 시각의 열린 송금 합(원장 아님). 열린 송금: 벤더 호출을 시작했고 `FINALIZED`·`DROPPED`가 아닌 것(보류 포함).
 - 나가는 중 금액은 `ledger`가 포트를 정의하고 `transfer`가 구현한다.
-- W 기준 잔고는 주소·자산마다 W 이하 마지막 줄의 "반영 뒤 잔고"로 읽는다(F2 표 설계 때 정함). 잔고 행(지금 잔고)은 쓰지 않는다.
