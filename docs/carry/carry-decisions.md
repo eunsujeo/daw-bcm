@@ -136,7 +136,7 @@ daw-bcm ADR 0001~0072를 지금 상태(바뀐 것은 최종 모양)로 줄였다
 | 결정 | 표시 |
 |---|---|
 | PostgreSQL, DDL은 `sql/ddl`에 최종 모양 하나(배포 전 제자리 수정), 마이그레이션 도구 없음, DBA 적용 (0009·0067) | 가져감 |
-| JPA + Spring Data JPA, 상태 전이·잠금은 `@Modifying` UPDATE의 영향 행 수로 판단, 동적 쿼리는 네이티브 + 조건 도우미, `ddl-auto: validate` (0011) | 가져감 |
+| JPA + Spring Data JPA, 상태 전이·잠금은 `@Modifying` UPDATE의 영향 행 수로 판단, 동적 쿼리는 네이티브 + 조건 도우미, `ddl-auto: validate` (0011) | 가져감 — Kotlin JDSL은 다시 검토하고도 쓰지 않음(사용자 2026-10-27, DBA SQL 검토는 필요 없음) |
 | dedup 세 층: 전달 `(origin, deliveryId)`, 관찰 식별자, 전이 `(txId, 목표 상태, 근거 식별자)` — 모두 UNIQUE (0006) | 가져감 |
 | DB 이름은 전신식 약어 그대로 (사용자 결정) | 가져감 |
 | 쌓기만 하는 표(호출·응답·웹훅 원문·전이·원장 내역·아웃박스)를 트리거로 막음 (0011 등) | 버림 — 트리거 0. 그 표의 UPDATE·DELETE 권한을 주지 않음 |
