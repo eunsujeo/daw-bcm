@@ -89,7 +89,7 @@ bcm-api ─▶ account.usecase ─ 계정 표(멱등 (CUSTOMER, ref))
 **주소 발급 요청(비동기)** `POST /accounts/{id}/addresses` — 은행 계정 `POST /admin/accounts/{id}/addresses`도 같은 흐름
 
 ```
-bcm-api ─▶ account.usecase ─ 발급 행 만들기(없으면, advisory lock) → 202 + 항목마다 issuanceStatus(벤더 안 부름)
+bcm-api ─▶ account.usecase ─ 없는 발급만 INSERT … ON CONFLICT DO NOTHING → 202 + 항목마다 issuanceStatus(벤더 안 부름)
 ```
 
 **주소 발급 진행** — `bcm-executor`가 뒤에서
