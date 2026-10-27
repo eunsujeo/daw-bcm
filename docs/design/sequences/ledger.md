@@ -16,10 +16,10 @@ sequenceDiagram
 
   note over F,D: 한 트랜잭션 — 확정 상태 변경·아웃박스 이벤트와 함께
   F->>L: 원장 쓰기(이벤트 id, 레그들 [(network, address, asset, delta, reason)])
-  L->>D: 카운터 행 조건부 UPDATE(번호 += 레그 수) RETURNING — 커밋까지 이 행을 잡아 번호 순서 = 커밋 순서
+  L->>D: 카운터 행에서 번호 받기(커밋까지 행을 잡음)
   loop 레그마다
-    L->>D: 잔고 행 UPSERT(balance += delta) RETURNING 반영 뒤 잔고
-    L->>D: 내역 INSERT(번호, 이벤트 id, 레그, delta, 반영 뒤 잔고, reason, 발생 시각)
+    L->>D: 잔고에 delta 더하기 → 반영 뒤 잔고
+    L->>D: 내역 저장(번호, 이벤트 id, 레그, delta, 반영 뒤 잔고, reason, 발생 시각)
   end
   alt (이벤트 id, 레그)가 이미 있음 — UNIQUE 위반
     L-->>F: 이미 반영됨 — 같은 확정을 두 번 처리한 것, 트랜잭션을 되돌림
@@ -32,6 +32,7 @@ sequenceDiagram
   end
 ```
 
+- 번호는 카운터 행을 조건부 UPDATE로 늘려 받는다. 커밋까지 그 행을 잡으므로 번호 순서 = 커밋 순서.
 - 이벤트에 원장 줄이 빠지지 않게, 확정 기능의 한 메서드가 상태 변경·원장·아웃박스를 함께 쓴다(시험으로 지킴).
 - 내역 표는 쌓기만 한다 — 앱 DB 계정에 UPDATE·DELETE 권한이 없다.
 - 레그 사유: `DEPOSIT_FINALIZED`(+) · `TRANSFER_FINALIZED`(보낸 주소 −) · `INTERNAL_FINALIZED_OUT`(−) · `INTERNAL_FINALIZED_IN`(+). 콜드 주소 줄은 없다.
