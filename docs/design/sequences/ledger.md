@@ -5,7 +5,7 @@
 
 ## 1. 원장 쓰기 — 확정하는 기능이 같은 트랜잭션에서 부른다
 
-송금 확정(F3 `bcm-sender`, 사람이 닫기는 `bcm-api`)과 입금 확정(F4 `bcm-watcher`)이 부른다.
+송금 확정(F3 `bcm-executor`, 사람이 닫기는 `bcm-api`)과 입금 확정(F4 `bcm-watcher`)이 부른다.
 
 ```mermaid
 sequenceDiagram

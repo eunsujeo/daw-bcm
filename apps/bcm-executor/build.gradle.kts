@@ -3,7 +3,7 @@ plugins {
     id("org.springframework.boot")
 }
 
-// 송금을 제출·추적한다(벤더 서명 권한이 있는 유일한 앱)
+// 벤더에 무언가를 만드는 유일한 앱 — 주소 발급(지갑·주소 만들기)과 송금 제출·추적(서명 권한)
 dependencies {
     "implementation"(project(":common"))
     "implementation"("org.springframework.boot:spring-boot-starter")
