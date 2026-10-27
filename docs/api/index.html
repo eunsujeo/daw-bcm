@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- 생성본 — 손으로 고치지 않는다. docs/api/openapi.yaml을 고친 뒤 docs/api/tools/render_api_html.py로 다시 만든다. -->
-<meta name="openapi-sha256" content="46a6883f1a5a4b636665525bdf8333aed15aa603fe1a2fb814f9d4c2571a2f38">
+<meta name="openapi-sha256" content="bcc2654eee03f553f3bf7bea0e6e18129e05d6efe759427db5ae0004f465c76e">
 <meta name="feature-status-sha256" content="e6e349bfe8535f9fa5fe9196fe736ca669dccc96a6cdd754456f1e33736625d8">
 <meta name="bcm-features" content="[{&quot;id&quot;:&quot;account&quot;,&quot;name&quot;:&quot;계정·주소&quot;,&quot;status&quot;:&quot;작업 중&quot;,&quot;shown&quot;:true},{&quot;id&quot;:&quot;deposit&quot;,&quot;name&quot;:&quot;입금&quot;,&quot;status&quot;:&quot;작업 중&quot;,&quot;shown&quot;:false},{&quot;id&quot;:&quot;transfer&quot;,&quot;name&quot;:&quot;송금&quot;,&quot;status&quot;:&quot;작업 중&quot;,&quot;shown&quot;:false},{&quot;id&quot;:&quot;ledger&quot;,&quot;name&quot;:&quot;원장&quot;,&quot;status&quot;:&quot;작업 중&quot;,&quot;shown&quot;:true},{&quot;id&quot;:&quot;ops&quot;,&quot;name&quot;:&quot;운영&quot;,&quot;status&quot;:&quot;작업 중&quot;,&quot;shown&quot;:false}]">
 <title>BCM API</title>
@@ -408,7 +408,8 @@ X-Request-Id: req-20260930-0002</code></pre><h4>응답 200</h4><pre class="code"
       &quot;pool&quot;: &quot;CUSTOMER&quot;,
       &quot;addressRole&quot;: &quot;DEPOSIT&quot;,
       &quot;balance&quot;: &quot;25&quot;,
-      &quot;inFlightOut&quot;: &quot;0&quot;,
+      &quot;available&quot;: &quot;25&quot;,
+      &quot;locked&quot;: &quot;0&quot;,
       &quot;lastLedgerNo&quot;: 1042,
       &quot;lastLineNo&quot;: 3,
       &quot;lastBctxId&quot;: &quot;dep_01k7d0a0z1y2x3w4v5t6s7r8q9&quot;
@@ -425,7 +426,8 @@ X-Request-Id: req-20260930-0002</code></pre><h4>응답 200</h4><pre class="code"
       &quot;pool&quot;: &quot;BANK&quot;,
       &quot;addressRole&quot;: &quot;WITHDRAWAL&quot;,
       &quot;balance&quot;: &quot;975&quot;,
-      &quot;inFlightOut&quot;: &quot;25&quot;,
+      &quot;available&quot;: &quot;950&quot;,
+      &quot;locked&quot;: &quot;25&quot;,
       &quot;lastLedgerNo&quot;: 1050,
       &quot;lastLineNo&quot;: 2,
       &quot;lastBctxId&quot;: &quot;trf_01k7d4d0z1y2x3w4v5t6s7r8q9&quot;
@@ -439,7 +441,7 @@ X-Request-Id: req-20260930-0002</code></pre><h4>응답 200</h4><pre class="code"
   &quot;meta&quot;: {
     &quot;requestId&quot;: &quot;req-20261014-0001&quot;
   }
-}</code></pre><div class="tbl"><table><thead><tr><th>응답 필드</th><th>필수</th><th>설명</th></tr></thead><tbody><tr><td class="nw"><code>network</code></td><td class="nw">필수</td><td>네트워크</td></tr><tr><td class="nw"><code>address</code></td><td class="nw">필수</td><td>주소(EVM은 소문자)</td></tr><tr><td class="nw"><code>asset</code></td><td class="nw">필수</td><td>자산</td></tr><tr><td class="nw"><code>asset.kind</code></td><td class="nw">필수</td><td><code>NATIVE</code>(체인 기본 자산) 또는 <code>TOKEN</code></td></tr><tr><td class="nw"><code>asset.contract</code></td><td class="nw">필수(null 가능)</td><td>토큰 컨트랙트 주소(소문자). <code>NATIVE</code>면 null</td></tr><tr><td class="nw"><code>symbol</code></td><td class="nw">필수(null 가능)</td><td>자산 기호(이벤트에 실린 값)</td></tr><tr><td class="nw"><code>accountId</code></td><td class="nw">필수</td><td>주소의 계정</td></tr><tr><td class="nw"><code>pool</code></td><td class="nw">필수</td><td>풀</td></tr><tr><td class="nw"><code>addressRole</code></td><td class="nw">필수</td><td>주소 역할</td></tr><tr><td class="nw"><code>balance</code></td><td class="nw">필수</td><td>지금 잔고 — 실제 값의 소수 문자열, 음수일 수 있다(경보 대상, 예 <code>&quot;-25.5&quot;</code>)</td></tr><tr><td class="nw"><code>inFlightOut</code></td><td class="nw">필수</td><td>조회 시각에 열린 송금이 이 주소·토큰에서 보내는 금액의 합(원장 아님) — 실제 값의 소수 문자열</td></tr><tr><td class="nw"><code>lastLedgerNo</code></td><td class="nw">필수</td><td>이 잔고에 반영한 마지막 원장 번호 — 대사는 이 번호까지 반영한 자기 잔고와 비교한다</td></tr><tr><td class="nw"><code>lastLineNo</code></td><td class="nw">필수</td><td>그 줄의 주소 안 번호</td></tr><tr><td class="nw"><code>lastBctxId</code></td><td class="nw">필수</td><td>그 줄의 BCTX ID</td></tr></tbody></table></div><ul><li>잔고는 지금 잔고입니다. 줄마다 <code>lastLedgerNo</code>(이 잔고에 반영한 마지막 원장 번호)가 있습니다 — 대사는 그 번호까지 반영한 자기 잔고와 비교합니다.</li><li>원장 줄이 없는 주소는 나오지 않습니다. 정렬은 (<code>network</code>, <code>address</code>, <code>asset</code>) 오름차순입니다.</li><li>비교는 줄마다 <code>lastLedgerNo</code> 기준입니다. 여러 페이지를 읽는 동안에도 잔고는 바뀔 수 있어, 페이지 전체가 같은 시점이거나 합계가 맞는다고 보장하지 않습니다. 읽는 도중에 새로 생긴 잔고 줄은 다음 조회에서 나옵니다.</li><li><code>inFlightOut</code>은 원장이 아닙니다 — 조회 시각에 열린 송금(벤더 호출을 시작했고 아직 <code>FINALIZED</code>·<code>DROPPED</code>가 아닌 것 — 보류 포함)이 이 주소·토큰에서 보내는 금액의 합입니다.</li><li>다음 페이지는 앞 응답의 <code>nextCursor</code>를 보냅니다(커서는 같은 거르기에만 맞습니다).</li><li><code>address</code>·<code>asset</code>(컨트랙트 주소)은 <code>network</code>와 함께만 받습니다.</li><li>정렬: <code>network</code>, <code>address</code>, <code>asset</code> 순. 커서는 이 페이지 마지막 항목의 (<code>network</code>, <code>address</code>, <code>asset</code>) 다음부터 줍니다.</li></ul><h4>오류</h4><div class="tbl"><table><thead><tr><th>HTTP</th><th>code</th><th>details</th><th>언제</th></tr></thead><tbody><tr><td class="nw">400</td><td class="nw"><a href="#err-VALIDATION_FAILED"><code>VALIDATION_FAILED</code></a></td><td><code>[{field, reason}]</code></td><td>쿼리 형식 — 거르기 조건, <code>limit</code>, <code>cursor</code>(깨짐·조건이 다름)</td></tr></tbody></table></div><p>공통 오류(<code>X-Request-Id</code> 형식 400·415·500 등)는 <a href="#api-errors">오류 코드</a> 페이지에 있습니다.</p>
+}</code></pre><div class="tbl"><table><thead><tr><th>응답 필드</th><th>필수</th><th>설명</th></tr></thead><tbody><tr><td class="nw"><code>network</code></td><td class="nw">필수</td><td>네트워크</td></tr><tr><td class="nw"><code>address</code></td><td class="nw">필수</td><td>주소(EVM은 소문자)</td></tr><tr><td class="nw"><code>asset</code></td><td class="nw">필수</td><td>자산</td></tr><tr><td class="nw"><code>asset.kind</code></td><td class="nw">필수</td><td><code>NATIVE</code>(체인 기본 자산) 또는 <code>TOKEN</code></td></tr><tr><td class="nw"><code>asset.contract</code></td><td class="nw">필수(null 가능)</td><td>토큰 컨트랙트 주소(소문자). <code>NATIVE</code>면 null</td></tr><tr><td class="nw"><code>symbol</code></td><td class="nw">필수(null 가능)</td><td>자산 기호(이벤트에 실린 값)</td></tr><tr><td class="nw"><code>accountId</code></td><td class="nw">필수</td><td>주소의 계정</td></tr><tr><td class="nw"><code>pool</code></td><td class="nw">필수</td><td>풀</td></tr><tr><td class="nw"><code>addressRole</code></td><td class="nw">필수</td><td>주소 역할</td></tr><tr><td class="nw"><code>balance</code></td><td class="nw">필수</td><td>지금 잔고 — 실제 값의 소수 문자열, 음수일 수 있다(경보 대상, 예 <code>&quot;-25.5&quot;</code>)</td></tr><tr><td class="nw"><code>available</code></td><td class="nw">필수</td><td>가용 — <code>balance</code> − <code>locked</code>, 실제 값의 소수 문자열, 음수일 수 있다</td></tr><tr><td class="nw"><code>locked</code></td><td class="nw">필수</td><td>나가는 중 — 조회 시각에 열린 송금이 이 주소·토큰에서 보내는 금액의 합(원장 아님), 실제 값의 소수 문자열</td></tr><tr><td class="nw"><code>lastLedgerNo</code></td><td class="nw">필수</td><td>이 잔고에 반영한 마지막 원장 번호 — 대사는 이 번호까지 반영한 자기 잔고와 비교한다</td></tr><tr><td class="nw"><code>lastLineNo</code></td><td class="nw">필수</td><td>그 줄의 주소 안 번호</td></tr><tr><td class="nw"><code>lastBctxId</code></td><td class="nw">필수</td><td>그 줄의 BCTX ID</td></tr></tbody></table></div><ul><li>잔고는 지금 잔고입니다. 줄마다 <code>lastLedgerNo</code>(이 잔고에 반영한 마지막 원장 번호)가 있습니다 — 대사는 그 번호까지 반영한 자기 잔고와 비교합니다.</li><li>원장 줄이 없는 주소는 나오지 않습니다. 정렬은 (<code>network</code>, <code>address</code>, <code>asset</code>) 오름차순입니다.</li><li>비교는 줄마다 <code>lastLedgerNo</code> 기준입니다. 여러 페이지를 읽는 동안에도 잔고는 바뀔 수 있어, 페이지 전체가 같은 시점이거나 합계가 맞는다고 보장하지 않습니다. 읽는 도중에 새로 생긴 잔고 줄은 다음 조회에서 나옵니다.</li><li><code>locked</code>(나가는 중)는 원장이 아닙니다 — 조회 시각에 열린 송금(벤더 호출을 시작했고 아직 <code>FINALIZED</code>·<code>DROPPED</code>가 아닌 것 — 보류 포함)이 이 주소·토큰에서 보내는 금액의 합입니다.</li><li><code>available</code>(가용) = <code>balance</code> − <code>locked</code>입니다. 음수일 수 있습니다.</li><li><code>balance</code>·<code>lastLedgerNo</code>만 원장 번호와 짝지어 비교할 수 있습니다. <code>locked</code>·<code>available</code>은 조회한 시각의 값입니다.</li><li>다음 페이지는 앞 응답의 <code>nextCursor</code>를 보냅니다(커서는 같은 거르기에만 맞습니다).</li><li><code>address</code>·<code>asset</code>(컨트랙트 주소)은 <code>network</code>와 함께만 받습니다.</li><li>정렬: <code>network</code>, <code>address</code>, <code>asset</code> 순. 커서는 이 페이지 마지막 항목의 (<code>network</code>, <code>address</code>, <code>asset</code>) 다음부터 줍니다.</li></ul><h4>오류</h4><div class="tbl"><table><thead><tr><th>HTTP</th><th>code</th><th>details</th><th>언제</th></tr></thead><tbody><tr><td class="nw">400</td><td class="nw"><a href="#err-VALIDATION_FAILED"><code>VALIDATION_FAILED</code></a></td><td><code>[{field, reason}]</code></td><td>쿼리 형식 — 거르기 조건, <code>limit</code>, <code>cursor</code>(깨짐·조건이 다름)</td></tr></tbody></table></div><p>공통 오류(<code>X-Request-Id</code> 형식 400·415·500 등)는 <a href="#api-errors">오류 코드</a> 페이지에 있습니다.</p>
 </section>
 
 <section id="op-listLedgerEntries">
@@ -664,7 +666,7 @@ X-Request-Id: req-20260930-0002</code></pre><h4>응답 200</h4><pre class="code"
 </section>
 
 <nav class="pager" aria-label="이전·다음 절"></nav>
-<p class="src">원본 openapi.yaml SHA-256 <code>46a6883f1a5a4b636665525bdf8333aed15aa603fe1a2fb814f9d4c2571a2f38</code></p>
+<p class="src">원본 openapi.yaml SHA-256 <code>bcc2654eee03f553f3bf7bea0e6e18129e05d6efe759427db5ae0004f465c76e</code></p>
 </main>
 </div>
 <script>

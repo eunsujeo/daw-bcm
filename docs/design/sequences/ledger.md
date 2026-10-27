@@ -95,7 +95,7 @@ sequenceDiagram
     L->>D: 잔고 행 읽기(계정 주소로 거르기, 네트워크·주소·자산 순, 커서)
     L->>T: 이 페이지 주소·자산의 나가는 중 금액
     T->>D: 열린 송금 금액 합
-    A-->>C: 200 data[{…, balance, lastLedgerNo, inFlightOut}] + pagination{nextCursor, hasMore}
+    A-->>C: 200 data[{…, balance, lastLedgerNo, available, locked}] + pagination{nextCursor, hasMore}
     end
   end
 ```
@@ -104,5 +104,5 @@ sequenceDiagram
 - `balance`는 지금 잔고, `lastLedgerNo`는 그 잔고에 반영한 마지막 원장 번호. CORE는 그 번호까지 반영한 자기 잔고와 비교한다.
 - 페이지 전체가 같은 시점은 아니다(줄마다 비교). 읽는 도중 새로 생긴 잔고 줄은 다음 조회에서 나온다.
 - 잔고 행은 1절 원장 쓰기가 같은 트랜잭션에서 바꾼다(잔고와 마지막 번호를 함께).
-- `inFlightOut`은 조회 시각의 열린 송금 합(원장 아님). 열린 송금: 벤더 호출을 시작했고 `FINALIZED`·`DROPPED`가 아닌 것(보류 포함).
+- `locked`(나가는 중)는 조회 시각의 열린 송금 합(원장 아님). `available` = `balance` − `locked`(음수일 수 있음). 열린 송금: 벤더 호출을 시작했고 `FINALIZED`·`DROPPED`가 아닌 것(보류 포함).
 - 나가는 중 금액은 `ledger`가 포트를 정의하고 `transfer`가 구현한다.

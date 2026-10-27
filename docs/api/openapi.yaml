@@ -1464,7 +1464,9 @@ paths:
         - 잔고는 지금 잔고입니다. 줄마다 `lastLedgerNo`(이 잔고에 반영한 마지막 원장 번호)가 있습니다 — 대사는 그 번호까지 반영한 자기 잔고와 비교합니다.
         - 원장 줄이 없는 주소는 나오지 않습니다. 정렬은 (`network`, `address`, `asset`) 오름차순입니다.
         - 비교는 줄마다 `lastLedgerNo` 기준입니다. 여러 페이지를 읽는 동안에도 잔고는 바뀔 수 있어, 페이지 전체가 같은 시점이거나 합계가 맞는다고 보장하지 않습니다. 읽는 도중에 새로 생긴 잔고 줄은 다음 조회에서 나옵니다.
-        - `inFlightOut`은 원장이 아닙니다 — 조회 시각에 열린 송금(벤더 호출을 시작했고 아직 `FINALIZED`·`DROPPED`가 아닌 것 — 보류 포함)이 이 주소·토큰에서 보내는 금액의 합입니다.
+        - `locked`(나가는 중)는 원장이 아닙니다 — 조회 시각에 열린 송금(벤더 호출을 시작했고 아직 `FINALIZED`·`DROPPED`가 아닌 것 — 보류 포함)이 이 주소·토큰에서 보내는 금액의 합입니다.
+        - `available`(가용) = `balance` − `locked`입니다. 음수일 수 있습니다.
+        - `balance`·`lastLedgerNo`만 원장 번호와 짝지어 비교할 수 있습니다. `locked`·`available`은 조회한 시각의 값입니다.
         - 다음 페이지는 앞 응답의 `nextCursor`를 보냅니다(커서는 같은 거르기에만 맞습니다).
         - `address`·`asset`(컨트랙트 주소)은 `network`와 함께만 받습니다.
       parameters:
@@ -1535,7 +1537,8 @@ paths:
                         pool: CUSTOMER
                         addressRole: DEPOSIT
                         balance: '25'
-                        inFlightOut: '0'
+                        available: '25'
+                        locked: '0'
                         lastLedgerNo: 1042
                         lastLineNo: 3
                         lastBctxId: dep_01k7d0a0z1y2x3w4v5t6s7r8q9
@@ -1549,7 +1552,8 @@ paths:
                         pool: BANK
                         addressRole: WITHDRAWAL
                         balance: '975'
-                        inFlightOut: '25'
+                        available: '950'
+                        locked: '25'
                         lastLedgerNo: 1050
                         lastLineNo: 2
                         lastBctxId: trf_01k7d4d0z1y2x3w4v5t6s7r8q9
@@ -3846,7 +3850,7 @@ components:
           type: boolean
     LedgerBalance:
       type: object
-      required: [network, address, asset, symbol, accountId, pool, addressRole, balance, inFlightOut, lastLedgerNo, lastLineNo, lastBctxId]
+      required: [network, address, asset, symbol, accountId, pool, addressRole, balance, available, locked, lastLedgerNo, lastLineNo, lastBctxId]
       additionalProperties: false
       properties:
         network:
@@ -3874,8 +3878,12 @@ components:
           description: 지금 잔고 — 실제 값의 소수 문자열, 음수일 수 있다(경보 대상, 예 `"-25.5"`)
           type: string
           pattern: '^(0|-?[1-9][0-9]*(\.[0-9]*[1-9])?|-?0\.[0-9]*[1-9])$'
-        inFlightOut:
-          description: 조회 시각에 열린 송금이 이 주소·토큰에서 보내는 금액의 합(원장 아님) — 실제 값의 소수 문자열
+        available:
+          description: 가용 — `balance` − `locked`, 실제 값의 소수 문자열, 음수일 수 있다
+          type: string
+          pattern: '^(0|-?[1-9][0-9]*(\.[0-9]*[1-9])?|-?0\.[0-9]*[1-9])$'
+        locked:
+          description: 나가는 중 — 조회 시각에 열린 송금이 이 주소·토큰에서 보내는 금액의 합(원장 아님), 실제 값의 소수 문자열
           type: string
           pattern: '^(0|[1-9][0-9]*)(\.[0-9]*[1-9])?$'
         lastLedgerNo:
