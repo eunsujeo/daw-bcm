@@ -70,7 +70,7 @@ sequenceDiagram
   end
 ```
 
-- CORE는 마지막으로 읽은 번호를 `after`로 보내 이어 읽는다. 다음 페이지의 `after`는 `lastLedgerNo`.
+- CORE는 마지막으로 읽은 번호를 `after`로 보내 이어 읽는다. 받은 줄이 있으면 다음 `after`는 `lastLedgerNo`, 빈 페이지면 앞의 `after` 그대로.
 - `hasMore=false`면 지금 커밋된 줄까지 다 읽은 것이다. 거르기 없이 읽으면 번호에 빈칸이 없다.
 
 ## 3. 잔고 조회 — `GET /ledger/balances` (API는 F3)
@@ -102,6 +102,7 @@ sequenceDiagram
 
 - 400: address·asset만 있고 network 없음, 깨진 커서, 커서의 거르기가 요청과 다름.
 - `balance`는 지금 잔고, `lastLedgerNo`는 그 잔고에 반영한 마지막 원장 번호. CORE는 그 번호까지 반영한 자기 잔고와 비교한다.
+- 페이지 전체가 같은 시점은 아니다(줄마다 비교). 읽는 도중 새로 생긴 잔고 줄은 다음 조회에서 나온다.
 - 잔고 행은 1절 원장 쓰기가 같은 트랜잭션에서 바꾼다(잔고와 마지막 번호를 함께).
 - `inFlightOut`은 조회 시각의 열린 송금 합(원장 아님). 열린 송금: 벤더 호출을 시작했고 `FINALIZED`·`DROPPED`가 아닌 것(보류 포함).
 - 나가는 중 금액은 `ledger`가 포트를 정의하고 `transfer`가 구현한다.

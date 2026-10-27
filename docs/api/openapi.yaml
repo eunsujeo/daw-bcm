@@ -1463,6 +1463,7 @@ paths:
       description: |
         - 잔고는 지금 잔고입니다. 줄마다 `lastLedgerNo`(이 잔고에 반영한 마지막 원장 번호)가 있습니다 — 대사는 그 번호까지 반영한 자기 잔고와 비교합니다.
         - 원장 줄이 없는 주소는 나오지 않습니다. 정렬은 (`network`, `address`, `asset`) 오름차순입니다.
+        - 비교는 줄마다 `lastLedgerNo` 기준입니다. 여러 페이지를 읽는 동안에도 잔고는 바뀔 수 있어, 페이지 전체가 같은 시점이거나 합계가 맞는다고 보장하지 않습니다. 읽는 도중에 새로 생긴 잔고 줄은 다음 조회에서 나옵니다.
         - `inFlightOut`은 원장이 아닙니다 — 조회 시각에 열린 송금(벤더 호출을 시작했고 아직 `FINALIZED`·`DROPPED`가 아닌 것 — 보류 포함)이 이 주소·토큰에서 보내는 금액의 합입니다.
         - 다음 페이지는 앞 응답의 `nextCursor`를 보냅니다(커서는 같은 거르기에만 맞습니다).
         - `address`·`asset`(컨트랙트 주소)은 `network`와 함께만 받습니다.
@@ -1571,7 +1572,7 @@ paths:
       summary: 원장 내역 (번호 순 이어 읽기)
       description: |
         - `after`(마지막으로 읽은 번호, 처음이면 0) 다음 번호부터 번호 순으로 줍니다. 다음 페이지의 `after`는 앞 응답의 `pagination.lastLedgerNo`입니다.
-        - `hasMore=false`면 지금 커밋된 줄까지 다 읽은 것입니다. 그 뒤에 생긴 줄은 다음 조회에서 같은 `after`로 이어 나옵니다.
+        - 받은 줄이 있으면 응답의 `lastLedgerNo`가 다음 `after`입니다. 빈 페이지(`lastLedgerNo` null)면 앞의 `after`를 그대로 씁니다. `hasMore=false`면 지금 커밋된 줄까지 다 읽은 것이고, 그 뒤에 생긴 줄은 그 위치에서 다시 조회하면 나옵니다.
         - 번호 = 기록이 끝난(커밋) 순서입니다. 앞 번호가 나중에 끼어들지 않습니다. 거르기 없이 읽으면 번호에 빈칸이 없습니다.
         - `from`·`to`(발생 시각 — 이벤트의 `occurredAt`)·`network`·`address`는 거르기만 합니다. 거르면 번호가 띄엄띄엄 나옵니다.
         - 사유(`reason`): `DEPOSIT_FINALIZED`(+) · `DEPOSIT_REVERSED`(−, 지금은 생기지 않음 — 확정 뒤 되돌림은 이벤트·원장 줄 없이 보류 기록) · `TRANSFER_FINALIZED`(보낸 주소 −) · `INTERNAL_FINALIZED_OUT`(보낸 주소 −) · `INTERNAL_FINALIZED_IN`(받은 주소 +).
