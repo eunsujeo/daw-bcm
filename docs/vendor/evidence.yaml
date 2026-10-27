@@ -1258,7 +1258,7 @@
   source: https://docs.dfns.co/guides/developers/create-wallets
   also: [https://docs.dfns.co/api-reference/keys/create-key]
   checked: 2026-10-18
-  note: "\"Deriving wallets from a master key (HD)\" 절의 Note — \"The recommended pattern is independent keys (the default in Creating a wallet) or shared-key reuse (see Adding a network to an existing wallet). HD derivation is intended for cases where you need BIP-32 path semantics, ... Each key share is generated independently by the MPC network, with stronger isolation than HD: compromising one key share reveals nothing about another.\" 와 \"Path format\" 절, create-key의 Keys:ChildKeys:Create(\"Required if deriveFrom is specified\" — POST /keys의 권한, 근거 리뷰 141차로 범위 한정)와 지갑 가이드 \"Create the master key\" 절(\"Creating a master key requires the `Keys:Create` permission. Deriving from it additionally requires `Keys:ChildKeys:Create`\" — 2026-10-06 등록 때는 claim이 지갑 생성의 권한을 근거가 말하지 않는다고 적었으나 리뷰 712에서 지금 가이드와 어긋남을 확인, 사용자 승인 2026-10-18로 정정). SaaS 공개 문서 기준(온프렘 release 동일성 미확인). DFNS-WALLET-04(signingKey 필드)·DFNS-ANS-02와 함께 읽는다. vendor-qa 등록안을 사용자 승인(2026-10-06)으로 구현 세션이 공개 문서와 대조해 등록. 설계 근거로만 쓰고 자동화 근거가 아니다(scope 없음)."
+  note: "\"Deriving wallets from a master key (HD)\" 절의 Note — \"The recommended pattern is independent keys (the default in Creating a wallet) or shared-key reuse (see Adding a network to an existing wallet). HD derivation is intended for cases where you need BIP-32 path semantics, ... Each key share is generated independently by the MPC network, with stronger isolation than HD: compromising one key share reveals nothing about another.\" 와 \"Path format\" 절, create-key의 Keys:ChildKeys:Create(\"Required if deriveFrom is specified\" — POST /keys의 권한, 근거 리뷰 141차로 범위 한정)와 지갑 가이드 \"Create the master key\" 절(\"Creating a master key requires the `Keys:Create` permission. Deriving from it additionally requires `Keys:ChildKeys:Create`\" — 2026-10-06 등록 때는 claim이 지갑 생성의 권한을 근거가 말하지 않는다고 적었으나 리뷰 712에서 지금 가이드와 어긋남을 확인, 사용자 승인 2026-10-18로 정정). SaaS 공개 문서 기준(온프렘 release 동일성 미확인). DFNS-WALLET-04(signingKey 필드)·DFNS-ANS-02와 함께 읽는다. sandbox 직접 시험은 DFNS-WALLET-14·DFNS-WALLET-15·DFNS-WALLET-16(2026-10-28). vendor-qa 등록안을 사용자 승인(2026-10-06)으로 구현 세션이 공개 문서와 대조해 등록. 설계 근거로만 쓰고 자동화 근거가 아니다(scope 없음)."
 
 - id: DFNS-WALLET-06
   claim: "Dfns 일괄 지갑 생성 POST /wallets/bulk-create {network, count(1~1,000,000), name(이름 접두어, 최대 94자 — 지갑 N의 이름은 ${name}${N}), tags?(최대 10개), keystoreId?}는 비동기 job이다. 배치마다 master key 하나를 새로 만들고 모든 지갑을 그 키에서 HD 파생하며, 요청은 job id와 status Pending을 바로 돌려준다. GET /wallets/bulk-create/{jobId}로 status(Pending·InProgress·Completed·PartiallyCompleted·Failed)·completedCount·totalCount·masterKeyId를 보고, 끝나면 GET /wallets/bulk-create/{jobId}/wallets로 만든 지갑을 넘겨 본다. EVM(Ethereum·BSC·Base·Arbitrum·Optimism과 테스트넷)·Tron·Solana만 되고 지갑은 custodial(위임 불가)이다. 권한은 Wallets:Create·Keys:Create(tags를 주면 Wallets:Tags:Add)."
@@ -1343,6 +1343,30 @@
   kind: direct-test
   checked: 2026-10-09
   note: "직접 시험 기록(DfnsCreateTimingObservationTest, 사용자 직접 실행 — SDK와 같은 순서의 직접 HTTP 요청) — SaaS sandbox 5회 관찰이며 벤더 보장이 아니다. 온프렘 release 동일성은 확인하지 않았다(2026-10-06 사용자 결정으로 지금 확인 안 함). 네 구간 합은 구간 밖 시간(본문 준비·응답 해석)을 뺀 값이고, 구간별 중앙값은 서로 다른 회차일 수 있어 더해도 합의 중앙값이 아니다. init·action은 회마다 약 300ms 또는 약 800ms의 두 갈래였다(원인은 알 수 없다). 사용자 액션 서명 흐름은 DFNS-AUTH-01. 운영 코드가 인용할 수 없고 자동화 근거가 아니다(kind direct-test). 환경별 자산 근거가 아니다(scope 없음). 사용자 승인(2026-10-09 — vendor-qa 등록안)으로 구현 세션이 기록 파일과 원 기록(bcm-provider/build/contract/dfns-create-timing-20261009T035120Z.txt)을 대조해 등록. DFNS-KEY-01·DFNS-KEY-03과 함께 읽는다."
+
+- id: DFNS-WALLET-14
+  claim: "Dfns SaaS sandbox에서(2026-10-28) masterKey true로 만든 키에서 지갑 생성 요청의 signingKey.deriveFrom(keyId·path)으로 파생 지갑이 만들어졌고 경로(m/0·m/1·m/7/3)마다 키·주소가 달랐다. 지갑 응답의 signingKey에는 경로가 없고, 그 키를 GET /keys/{id}로 읽으면 masterKey false·store.derivationPath에 경로가 있었다. POST /keys의 deriveFrom으로 자식 키를 먼저 만들고 그 키로 지갑을 만드는 길도 됐다. 경로를 생략하면 Dfns가 m/1147563635/1/N 모양으로 정했다. 마스터 키로 바로 지갑을 만들면 400 \"invalid operation for master extended key\", 일반 키에서 파생하면 400 \"not a master key\", hardened 경로(m/2')는 400 요청 형식 오류였다."
+  source: docs/vendor/questions/dfns-hd-direct-test-2026-10-28.md R1
+  also: [docs/vendor/questions/dfns-hd-direct-test-2026-10-28.md R2, docs/vendor/questions/dfns-hd-direct-test-2026-10-28.md R3]
+  kind: direct-test
+  checked: 2026-10-28
+  note: "1회 실행의 관찰이며 벤더 보장이 아니다. 이 SaaS sandbox·이 시점, EthereumSepolia(BaseSepolia는 지갑 생성만)다 — 온프렘 release·HSM 키 저장소는 보지 않았다. 조율 세션이 저장소 밖 시험 스크립트(~/Workspace/nonce-test/hd.py)로 실행하고 원 응답과 대조했다. 사용자 승인(2026-10-28 '응' — HD 시험 근거 등록). 운영 코드가 인용할 수 없고 자동화 근거가 아니다(kind direct-test). 환경별 자산 근거가 아니다(scope 없음). BCM은 HD 파생을 쓰지 않는다(지갑마다 독립 키, carry-decisions 'Dfns HD 지갑' 나중). 공개 문서 DFNS-WALLET-05(경로 문법·hardened 불가·권한)와 같은 방향이다. 마스터 키 GET의 wallets는 파생 지갑을 만든 뒤에도 빈 배열이었다."
+
+- id: DFNS-WALLET-15
+  claim: "Dfns SaaS sandbox에서(2026-10-28) 한 마스터 키에서 이미 쓴 경로로 다시 파생하면 400 \"duplicate derivation path\"(details에 마스터 키 id·derivationPath)였다 — 같은 네트워크·다른 네트워크(BaseSepolia)·POST /keys로 만든 경로를 지갑 생성으로 다시 요청할 때 모두 같았고, 같은 경로 두 요청을 동시에 보내면 하나만 200이었다. 거절 응답에 이미 만든 지갑·키 id는 없었다. 경로 생략 세 요청을 동시에 보내면 모두 200이고 경로가 겹치지 않았다. 파생 키 id를 signingKey.id로 주면 다른 네트워크(BaseSepolia) 지갑이 같은 주소로 만들어졌다."
+  source: docs/vendor/questions/dfns-hd-direct-test-2026-10-28.md R4
+  also: [docs/vendor/questions/dfns-hd-direct-test-2026-10-28.md R5, docs/vendor/questions/dfns-hd-direct-test-2026-10-28.md R6]
+  kind: direct-test
+  checked: 2026-10-28
+  note: "1회 실행의 관찰이며 벤더 보장이 아니다. 이 SaaS sandbox·이 시점, EthereumSepolia(BaseSepolia는 지갑 생성만)다 — 온프렘 release·HSM 키 저장소는 보지 않았다. 조율 세션이 저장소 밖 시험 스크립트(~/Workspace/nonce-test/hd.py)로 실행하고 원 응답과 대조했다. 사용자 승인(2026-10-28 '응' — HD 시험 근거 등록). 운영 코드가 인용할 수 없고 자동화 근거가 아니다(kind direct-test). 환경별 자산 근거가 아니다(scope 없음). BCM은 HD 파생을 쓰지 않는다(지갑마다 독립 키, carry-decisions 'Dfns HD 지갑' 나중). 같은 경로를 다시 파생할 수 없어 같은 경로가 늘 같은 주소를 주는지는 보지 못했다. 400을 '이미 있음'으로 자동 판정하지 않는다 — 다른 400과의 구분·결과 모름 뒤 재요청 처리는 설계 때 정한다. 파생 키 재사용은 DFNS-WALLET-04·DFNS-WALLET-11과 같은 모양이다."
+
+- id: DFNS-WALLET-16
+  claim: "Dfns SaaS sandbox에서(2026-10-28) 파생 지갑(m/0)의 USDC 송금이 생성 응답부터 Broadcasted·details.nonce 0이었고 Confirmed가 됐으며 체인 거래의 보낸 주소는 파생 지갑 주소였다. 송금 생성 POST 시간은 독립 키 지갑 865·888·778ms, 파생 지갑 885·762·801ms(ETH 소액 전송 세 번씩)였다."
+  source: docs/vendor/questions/dfns-hd-direct-test-2026-10-28.md R7
+  also: [docs/vendor/questions/dfns-hd-direct-test-2026-10-28.md R8]
+  kind: direct-test
+  checked: 2026-10-28
+  note: "1회 실행의 관찰이며 벤더 보장이 아니다. 이 SaaS sandbox·이 시점, EthereumSepolia(BaseSepolia는 지갑 생성만)다 — 온프렘 release·HSM 키 저장소는 보지 않았다. 조율 세션이 저장소 밖 시험 스크립트(~/Workspace/nonce-test/hd.py)로 실행하고 원 응답과 대조했다. 사용자 승인(2026-10-28 '응' — HD 시험 근거 등록). 운영 코드가 인용할 수 없고 자동화 근거가 아니다(kind direct-test). 환경별 자산 근거가 아니다(scope 없음). BCM은 HD 파생을 쓰지 않는다(지갑마다 독립 키, carry-decisions 'Dfns HD 지갑' 나중). 세 번씩만 잰 값이라 HD 파생에서 pre-signature를 못 쓰는 제한(DFNS-SIGNER-01)이 지연에 주는 영향은 이것으로 알 수 없다. 파생 지갑의 Speed Up·Cancel은 보지 않았다."
 
 - id: DFNS-VAULT-01
   claim: "Dfns Vault는 여러 네트워크의 관리형(managed) 지갑을 하나의 balance sheet로 묶는 리소스다. 자산마다 잔액을 available·incoming·quarantined·locked로 나누고 모든 변경을 immutable·append-only ledger에 남긴다. 들어온 자금은 quarantined로 들어가 Release Quarantine(수동 또는 quarantine-release 정책)으로 available이 된다. Vault 아래 지갑·키는 사용자에게 읽기 전용이며 자금은 Vault 전송 API로만 움직인다(아래 지갑에 직접 서명하지 않음). lock은 EVM에서만 된다. Vault는 조직 사용자와 서비스 계정이 관리하고 end user 위임은 안 된다. Vault 활동은 vault.* 웹훅과 함께 아래 지갑의 wallet.* 웹훅도 낸다(둘 다 구독하면 지갑·전송 id로 중복 집계를 피하라고 안내). 문서는 직접 제어가 필요하면 Wallet, 잔액 구분·입금 보류·감사 기록이 필요하면 Vault를 쓰라고 한다."
