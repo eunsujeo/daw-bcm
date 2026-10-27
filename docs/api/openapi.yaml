@@ -218,7 +218,7 @@ paths:
         - `tid`(필수, 공백 없는 1~64자): 거래 묶음 id. 이벤트에 그대로 싣습니다. 멱등 키가 아닙니다.
         - `amount`: 실제 값의 소수 문자열(0보다 큼 — 예: USDC 1.5 → `"1.5"`, JSON 숫자는 받지 않음). 숫자와 소수점 하나만 씁니다 — 앞뒤 공백·부호·지수(`1e6`)·쉼표·밑줄·`.5`·`5.`·`01.5`는 형식 오류입니다. 끝자리 0은 받습니다(`"1.50"` = `"1.5"`).
           정수부·소수부는 각 18자리 이하입니다(끝자리 0도 자릿수에 셉니다 — 전신 형식). 소수는 자산 자릿수(`GET /assets`의 `decimals`)까지 — 끝자리 0을 뗀 뒤 더 길면 400 `AMOUNT_PRECISION_EXCEEDED`(반올림하지 않고 아무것도 남기지 않습니다, `details`에 자릿수). 최소 단위로 바꾼 값은 10^78 미만.
-          검사 순서는 형식 → 자산 → 자릿수 → 출발 → 받는 곳입니다. 조회·이벤트의 금액은 늘 끝자리 0이 없는 한 모양입니다(`"1.50"` 요청 → `"1.5"`). 금액은 값으로 비교하세요. 이 금액 규칙은 내부 이동·콜드 송금 요청도 같습니다.
+          검사 순서는 형식 → 자산 → 자릿수 → 출발 → 받는 곳입니다. 조회·이벤트의 금액은 늘 끝자리 0이 없는 한 모양입니다(`"1.50"` 요청 → `"1.5"`). 금액은 값으로 비교하세요. 이 금액 규칙은 내부 이동 요청도 같습니다.
         - 응답은 출금 id `txId` 하나입니다.
 
         **응답 202** — 받았습니다. 같은 키·같은 내용의 재요청도 202이고 같은 `txId`입니다.
@@ -1575,7 +1575,7 @@ paths:
         - 페이지는 `watermark=N`(고정 상한)과 `after=앞 페이지의 마지막 번호`(`pagination.lastLedgerNo`)로 받습니다. 첫 페이지의 `after`는 지난번에 읽은 N(처음이면 0)입니다. `after`가 N보다 크면 400입니다.
         - 끝은 `hasMore=false`로 판단합니다. 번호 = 기록이 끝난(커밋) 순서이고 N 이하에는 끝난 줄만 있습니다 — 이번 N까지 읽는 도중에 새로 끝난 줄(N보다 큰 번호)은 다음에 새 N으로 읽을 때 나옵니다. 번호 빈칸은 빠진 것이 아닙니다.
         - `from`·`to`(발생 시각 — 이벤트의 `occurredAt`)·`network`·`address`는 거르기만 합니다. 거르면 번호가 띄엄띄엄 나옵니다.
-        - 사유(`reason`): `DEPOSIT_FINALIZED`(+) · `DEPOSIT_REVERSED`(−, 지금은 생기지 않음 — 확정 뒤 되돌림은 이벤트·원장 줄 없이 보류 기록) · `TRANSFER_FINALIZED`(보낸 주소 −) · `INTERNAL_FINALIZED_OUT`(보낸 주소 −) · `INTERNAL_FINALIZED_IN`(받은 주소 +). 콜드 주소 줄은 없습니다.
+        - 사유(`reason`): `DEPOSIT_FINALIZED`(+) · `DEPOSIT_REVERSED`(−, 지금은 생기지 않음 — 확정 뒤 되돌림은 이벤트·원장 줄 없이 보류 기록) · `TRANSFER_FINALIZED`(보낸 주소 −) · `INTERNAL_FINALIZED_OUT`(보낸 주소 −) · `INTERNAL_FINALIZED_IN`(받은 주소 +).
       parameters:
         - $ref: '#/components/parameters/LedgerWatermark'
         - name: after
@@ -2308,10 +2308,10 @@ components:
       enum: [CUSTOMER, BANK]
     Purpose:
       description: |
-        계정 용도 코드. 목록은 `GET /admin/account-purposes`가 내려줍니다(BCM 코드가 정본). 목록은 늘 수 있습니다 — 고정 값으로 두지 말고, 모르는 값은 그대로 표시하세요.
+        계정 용도 코드. 은행 계정 용도 목록은 `GET /admin/account-purposes`가 내려줍니다(BCM 코드가 정본). 고객 계정은 늘 `CUSTOMER_DEPOSIT`입니다. 목록은 늘 수 있습니다 — 고정 값으로 두지 말고, 모르는 값은 그대로 표시하세요.
         판단은 늘지 않는 `pool`과 `accountId`로 합니다.
       type: string
-      examples: [CUSTOMER_DEPOSIT, BANK_TREASURY]
+      examples: [CUSTOMER_OMNIBUS, BANK_TREASURY]
     AddressStatus:
       type: string
       examples: [ACTIVE]
@@ -2879,7 +2879,7 @@ components:
               properties:
                 reason:
                   type: string
-                  enum: [PURPOSE_MISMATCH, OMNIBUS_ALREADY_EXISTS, TRANSFER_CHANGED, REQUEST_CONTENT_MISMATCH, ADDRESS_ALREADY_OWNED, HALT_VERSION_CHANGED]
+                  enum: [PURPOSE_MISMATCH, OMNIBUS_ALREADY_EXISTS, TRANSFER_CHANGED, HALT_VERSION_CHANGED]
         meta:
           $ref: '#/components/schemas/Meta'
     InternalErrorBody:
