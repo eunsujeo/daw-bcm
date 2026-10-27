@@ -7,6 +7,12 @@
 ## 언어
 사용자에게 보이는 글, 저장소 문서, 커밋 메시지는 한국어로 쓴다. 코드·식별자·명령·인용 원문만 그대로 둔다.
 
+## 먼저 읽을 것
+- 원칙: [docs/carry/new-project-principles.md](docs/carry/new-project-principles.md) · 지금 유효한 결정: [docs/carry/carry-decisions.md](docs/carry/carry-decisions.md) · 예외 처리 체크리스트: [docs/carry/carry-edge-cases.md](docs/carry/carry-edge-cases.md) · 벤더 공통 계약 시험: [docs/carry/provider-contract-scenarios.md](docs/carry/provider-contract-scenarios.md)
+- DAW-CORE 계약: [docs/api/](docs/api/) · [docs/design/daw-core-agreements.md](docs/design/daw-core-agreements.md) — CORE가 보는 칸·상태를 바꾸기 전에 먼저 묻는다
+- 벤더 근거: [docs/vendor/evidence.yaml](docs/vendor/evidence.yaml) — 벤더 응답을 해석해 판단하는 코드는 근거 ID를 단다. `unverified`·`conflict` 근거로 자금 이동을 자동화하지 않는다
+- 문서 안내: [docs/README.md](docs/README.md)
+
 ## 구조 — [docs/design/architecture.md](docs/design/architecture.md)
 - 앱 넷(`apps/`): `bcm-api`(DAW-CORE 요청) · `bcm-webhook`(벤더 웹훅 받아 넣기만) · `bcm-sender`(송금 제출·추적, 서명 권한은 이 앱만) · `bcm-watcher`(입금 판단·주기 조회, Kafka 발행은 이 앱만). 앱끼리는 DB로만 잇는다.
 - 기능 모듈(`features/`): `common` · `account` · `ledger` · `transfer` · `deposit`. 아래 방향으로만 의존(deposit → transfer → ledger → account → common). 기능 단계마다 더한다.
@@ -29,7 +35,7 @@
 최신이 아닌 버전은 그 줄에 `# pin: <이유>`. 새 의존성은 사용자 승인 뒤 따로 커밋한다. 비밀 값은 커밋하지 않는다.
 
 ## 빌드
-- 전체: `./gradlew build`(시험·ktlint) · 형식 맞추기: `./gradlew ktlintFormat`
+- 전체: `./gradlew build`(시험·ktlint·`checks` 빌드 검사) · 형식 맞추기: `./gradlew ktlintFormat`
 - 형식: ktlint `intellij_idea`, 120자. 주석은 '왜'만 짧게
 - 로컬 DB·Kafka: `docker compose up -d`
 - 벤더 sandbox 실호출은 사용자 지시가 있을 때만
