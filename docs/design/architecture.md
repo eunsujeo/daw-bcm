@@ -69,7 +69,7 @@ transfer/
 | 나중 기능 | 들어갈 곳 |
 |---|---|
 | 수동·자동 가속, 미제출 닫기, 감시 끝, 받는 쪽 후보 운영, 출금 Pool 채우기 | `transfer` |
-| 일일 마감 | `ledger`("보내는 중" 값은 잔고와 같은 포트) |
+| 일일 마감 | `ledger` |
 | Dfns HD 지갑 | `provider-account` |
 | 입금 AML 동결 | `deposit` |
 | 온체인 대사 | 새 기능 모듈 `reconcile`(맨 위) + 새 앱 |
