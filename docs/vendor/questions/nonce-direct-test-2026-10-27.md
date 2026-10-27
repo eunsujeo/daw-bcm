@@ -66,7 +66,7 @@
 - R15·R17: Dfns의 txHash 있는 `Failed`가 블록에 들어가지 않고 같은 nonce의 다른 거래에 밀려난 경우였다. DQ-04 회신(DFNS-ANS-29)의 "txHash가 있으면 채굴된 뒤 revert"와 다르다.
 - R19: 취소는 가속과 같은 원리(같은 nonce·더 높은 수수료)다. Dfns Cancel이 이기자 막혀 있던 뒤 전송도 함께 들어갔고, 원 송금의 USDC는 나가지 않았다. 원 거래의 끝 모양은 가속에 밀려날 때와 같았다(txHash 있는 `Failed`, "nonce too low").
 - R20·R21·R22: Fireblocks drop은 이 workspace에서 API·콘솔, 수수료 지정 방법과 관계없이 체인에 나가기 전에 `INVALID_FEE`로 실패했다. 원인은 응답에 없다(FQ-27로 문의). 이 workspace에서 막힌 거래를 푼 방법은 가속뿐이었다.
-- R16·R17: Dfns 전송의 nonce 배정은 같은 지갑에서 직접 정해 보낸 거래를 건너뛰지만, 이미 배정한 nonce를 다른 경로가 다시 쓰는 것은 막지 않았다.
+- R16·R17: Dfns 전송의 nonce 배정은 같은 지갑에서 직접 정해 보낸 거래를 건너뛰지만, 이미 배정한 nonce를 다른 경로가 다시 쓰는 것은 막지 않았다. 다른 경로는 nonce를 직접 정한 Sign and Broadcast였다. BCM은 이 경로를 쓰지 않으므로 BCM 안에서는 생기지 않고, 같은 지갑으로 대시보드·다른 API에서 직접 보낼 때만 생긴다. 가속·취소로 원 송금이 밀려나는 것(R15·R19)은 Sign and Broadcast 없이도 생긴다.
 
 ## 보지 않은 것
 
