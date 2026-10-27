@@ -207,7 +207,7 @@ def features(raw):
             raise SystemExit("feature-status.yaml 기능의 모양이 틀렸다: " + repr(f) + " — id([a-z][a-z0-9-]*)·name·status("
                              + "/".join(STATES) + ")·since(\"YYYY-MM-DD\")를 둔다")
         out.append(dict(f, since=str(f["since"]), tags=list(f.get("tags") or []), kinds=list(f.get("kinds") or []),
-                        shown=SHOW_ALL or f["id"] in SHOW_IDS or f["status"] in SHOWN))
+                        shown=SHOW_ALL or (f["id"] in SHOW_IDS if SHOW_IDS else f["status"] in SHOWN)))
     ids = [f["id"] for f in out]
     if not out or len(set(ids)) != len(ids):
         raise SystemExit("feature-status.yaml 기능이 없거나 id가 겹친다: " + str(ids))
