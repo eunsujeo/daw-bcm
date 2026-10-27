@@ -48,6 +48,7 @@ tags:
   - name: 주소 발급
     description: |
       주소는 **계정 × 네트워크 × 자산** 단위로 발급합니다(이하 "발급"). 호출자는 고객 대상 자산 하나를 골라 네트워크들에 요청하고, 다른 자산은 따로 요청합니다. 카탈로그에 나중에 더한 고객 대상 자산도 새로 요청할 수 있습니다. 같은 계정·네트워크의 여러 자산이 같은 주소일 수 있습니다.
+      발급은 비동기입니다. 요청은 202로 받고 BCM이 뒤에서 진행하며, 발급마다 끝나면 주소 발급 이벤트(토픽 `bcm.address-events.v1` — 이벤트 명세)를 한 번 보냅니다.
   - name: 주소 조회
   - name: 자산
   - name: 송금 조회
@@ -77,7 +78,7 @@ tags:
   - name: 은행 계정 주소 운영
     description: |
       BCM 운영자용 — 은행 계정(`BANK`)의 주소를 발급하고 조회합니다. 고객 계정의 주소는 공개 경로(`/accounts/{accountId}/addresses`)로 합니다.
-      - 발급 규칙·멱등·재요청 규칙과 응답 모양은 공개 발급·주소 조회와 같습니다. 발급 본문에 `operator`를 더해 기록합니다.
+      - 발급 규칙·멱등·결과 이벤트와 응답 모양은 공개 발급·주소 조회와 같습니다. 발급 본문에 `operator`를 더해 기록합니다.
       - 고객 계정의 id는 404 `ACCOUNT_NOT_FOUND`, 콜드 계정은 422 `UNPROCESSABLE_ENTITY`(`PURPOSE_MISMATCH` — 콜드 주소는 등록만)입니다.
       - 경로는 `/admin/`입니다.
   - name: 송금 운영
@@ -1572,9 +1573,9 @@ paths:
     post:
       tags: [은행 계정 주소 운영]
       operationId: issueBankAddresses
-      summary: 은행 계정 주소 발급 (동기, 멱등)
+      summary: 은행 계정 주소 발급 요청 (비동기, 멱등)
       description: |
-        - 은행 계정의 주소를 발급합니다. 규칙(합치기·전부 또는 전무 검증·`(accountId, network, symbol)` 멱등·재요청)과 응답은 공개 발급(`POST /accounts/{accountId}/addresses`)과 같습니다.
+        - 은행 계정의 주소를 발급합니다. 규칙(합치기·전부 또는 전무 검증·`(accountId, network, symbol)` 멱등·202와 결과 이벤트)과 응답은 공개 발급(`POST /accounts/{accountId}/addresses`)과 같습니다.
         - 본문 `operator`를 새로 만든 발급에 기록합니다. 재요청의 `operator`가 달라도 처음 기록을 유지합니다.
       parameters:
         - $ref: '#/components/parameters/AccountId'
@@ -1600,8 +1601,8 @@ paths:
         - code: ASSET_NOT_SUPPORTED
           when: '공개 발급과 같음'
       responses:
-        '200':
-          description: 네트워크별 결과.
+        '202':
+          description: 받았습니다 — 네트워크별 지금 상태.
           headers:
             X-Request-Id:
               $ref: '#/components/headers/RequestId'
@@ -2979,23 +2980,22 @@ paths:
     post:
       tags: [주소 발급]
       operationId: issueAddresses
-      summary: 발급 (동기, 멱등)
+      summary: 발급 요청 (비동기, 멱등)
       description: |
         - 같은 네트워크가 두 번 오면 처음 나온 순서로 합칩니다. 응답 항목도 그 순서입니다.
         - 검증에서 하나라도 틀리면 아무것도 만들지 않습니다.
-        - `(accountId, network, symbol)`로 멱등입니다. 네트워크마다 할 수 있는 데까지 발급하고 결과를 200으로 줍니다.
+        - `(accountId, network, symbol)`로 멱등입니다. 없는 발급만 새로 만들고, BCM이 뒤에서 벤더에 주소를 만듭니다.
 
-        **응답 200**
+        **응답 202** — 받았습니다. 벤더를 부르지 않고 바로 답합니다.
 
-        **`address`가 null이 아니면 발급 완료, null이면 아직입니다.** 항목은 늘 `network`·`symbol`·`address`·`addressStatus` 네 필드이고, 아직이면 `addressStatus`도 null입니다.
+        **`address`가 null이 아니면 발급 완료, null이면 아직(또는 실패)입니다.** 항목은 늘 `network`·`symbol`·`address`·`addressStatus` 네 필드이고, 아직이면 `addressStatus`도 null입니다. 이미 끝난 발급은 주소를 바로 돌려줍니다.
 
-        HTTP 상태는 항목과 상관없이 200입니다. 오류는 요청 자체를 처리할 수 없을 때만입니다.
+        HTTP 상태는 항목과 상관없이 202입니다. 오류는 요청 자체를 처리할 수 없을 때만입니다.
 
-        **재요청 규칙 — 호출자가 할 일**
-        - 주소가 없으면 같은 요청을 다시 보내야 발급이 이어집니다(권장 간격 1분). 응답을 받지 못했을 때도 같은 요청을 다시 보냅니다.
-        - 여러 번 보내도 주소는 하나만 만들어지고, 이미 발급된 주소는 바로 돌려줍니다.
-        - 응답 시간의 상한은 보장하지 않습니다.
-        - 주소가 오래 나오지 않을 수 있습니다. 같은 요청을 다시 보내고, 오래 주소가 없으면 BCM 운영에 문의합니다.
+        **결과 받기 — 호출자가 할 일**
+        - 결과는 발급마다 주소 발급 이벤트로 한 번 옵니다 — 끝나면 `ADDRESS_ISSUED`(주소), 실패하면 `ADDRESS_ISSUE_FAILED`(사유). 이벤트 명세(토픽 `bcm.address-events.v1`)를 보세요.
+        - 다시 요청하지 않아도 발급은 끝까지 진행됩니다. 같은 요청을 다시 보내도 안전합니다(주소는 하나만 만들어지고, 이벤트도 발급마다 하나입니다). 응답을 받지 못했을 때는 같은 요청을 다시 보내면 됩니다.
+        - 이벤트를 놓쳤으면 주소 조회(`GET /accounts/{accountId}/addresses`)로 맞춥니다.
 
         재발급 경로는 아직 없습니다.
       parameters:
@@ -3018,8 +3018,8 @@ paths:
         - code: ASSET_NOT_SUPPORTED
           when: '(네트워크, `symbol`)이 발급 가능 목록(`GET /assets`)에 없음 — 그런 항목 번호를 모두 담고 아무것도 만들지 않습니다. 이미 발급이 있던 조합이라도 목록에서 빠졌으면 이 오류입니다'
       responses:
-        '200':
-          description: 네트워크별 결과.
+        '202':
+          description: 받았습니다 — 네트워크별 지금 상태.
           headers:
             X-Request-Id:
               $ref: '#/components/headers/RequestId'
