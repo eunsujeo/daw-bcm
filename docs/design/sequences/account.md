@@ -64,7 +64,7 @@ sequenceDiagram
     else
       rect rgba(46, 160, 67, 0.18)
       U->>D: 없는 발급만 INSERT(PENDING) ON CONFLICT DO NOTHING
-      U->>D: 새 발급의 다음 단계 행 맞추기(3.1절)
+      U->>D: 다음 단계 만들기(3.1절)
       U->>D: 발급 상태 읽기
       A-->>C: 202 items[{network, symbol, issuanceStatus, address, addressStatus, failureReason}]
       end
@@ -155,7 +155,7 @@ sequenceDiagram
       else
         rect rgba(46, 160, 67, 0.18)
         U->>D: 없는 발급만 INSERT(PENDING, operator) ON CONFLICT DO NOTHING
-        U->>D: 새 발급의 다음 단계 행 맞추기(3.1절)
+        U->>D: 다음 단계 만들기(3.1절)
         U->>D: 발급 상태 읽기
         A-->>C: 202 items[{network, symbol, issuanceStatus, address, addressStatus, failureReason}]
         end
@@ -209,21 +209,21 @@ sequenceDiagram
 
 - 선점하는 것은 단계 행 하나다. 단계: 계정 → 네트워크 → 자산. 계정 단계는 그 계정의 발급이, 네트워크 단계는 그 네트워크의 자산들이 함께 쓴다.
 - 단계 행은 상위 단계가 끝난 뒤에만 만든다(3.1절).
+- 이벤트는 발급이 끝 상태가 되는 트랜잭션에서 아웃박스에 쓴다(발급마다 하나, 같은 주소를 쓰는 자산도 따로). Kafka 발행은 `bcm-watcher`.
 - 칸: `status`(`PENDING`·`RECOVERING`·`COMPLETED`·`FAILED`), `next_run_at`(이 시각 뒤에 잡을 수 있음 — lease 만료·백오프), `lease_token`(맡은 표시).
 - 선점은 조건부 UPDATE 한 문장: 열린 상태이고 `next_run_at`이 지난 행 중 가장 이른 하나를 `FOR UPDATE SKIP LOCKED`로 골라 `lease_token` = 새 값, `next_run_at` = 지금 + 5분.
 - 반영도 조건부 UPDATE 한 문장: `WHERE id = ? AND lease_token = 내 토큰`. 결과 불명이면 `next_run_at` = 지금 + 백오프, 끝나면 상태를 바꾸고 `lease_token`을 비운다. 0행이면 아무것도 바꾸지 않는다.
 
-### 3.1 단계 행 맞추기
+### 3.1 다음 단계 만들기
+
+접수(새 발급)할 때와 단계가 끝날 때(완료·실패) 그 트랜잭션 안에서 한다.
 
 ```mermaid
 sequenceDiagram
   autonumber
-  participant W as 부르는 곳(접수 1.2·2.2 / 단계 완료 4·5절)
   participant U as account.usecase
   participant D as DB
 
-  note over W,D: 부르는 곳의 트랜잭션 안
-  W->>U: 다음 단계 행 맞추기(발급들)
   loop 발급마다
     U->>D: 상위 단계 행 읽기(FOR SHARE)
     alt 상위 단계가 실패함
@@ -244,10 +244,8 @@ sequenceDiagram
 ```
 
 - 다음 단계: 계정 단계가 없으면 계정 단계, 계정 단계가 끝났으면 네트워크 단계, 네트워크 단계가 끝났으면 자산 단계.
-- 부르는 곳: 접수(새 발급), 단계 완료·실패(그 단계를 기다리던 열린 발급들). 접수는 상위 단계 행을 `FOR SHARE`로 읽는다.
+- 단계가 끝날 때는 그 단계를 기다리던 열린 발급들에 대해 한다.
 - INSERT가 충돌하면 다른 문장으로 그 행을 `FOR SHARE`로 다시 읽는다.
-- 이벤트는 발급이 끝 상태가 되는 트랜잭션에서 아웃박스에 쓴다(발급마다 하나). Kafka 발행은 `bcm-watcher`.
-- 같은 주소를 쓰는 여러 자산도 이벤트는 자산마다 따로.
 
 | provider | 계정 단계 | 네트워크 단계 | 자산 단계 |
 |---|---|---|---|
@@ -277,7 +275,7 @@ sequenceDiagram
   alt 완료
     rect rgba(46, 160, 67, 0.18)
     U->>D: 벤더 자원 기록 + 단계 COMPLETED(자산 단계면 주소 공개)
-    U->>U: 다음 단계 행 맞추기(3.1절)
+    U->>U: 다음 단계 만들기(3.1절)
     end
   else 결과 불명
     rect rgba(210, 153, 34, 0.20)
@@ -325,7 +323,7 @@ sequenceDiagram
     end
   else 찾음(계정 단계 자원이 여럿이면 규칙대로 하나 채택, 나머지 경보)
     rect rgba(46, 160, 67, 0.18)
-    U->>D: 채택 → 단계 COMPLETED + 다음 단계 행 맞추기
+    U->>D: 채택 → 단계 COMPLETED + 다음 단계 만들기(3.1절)
     end
   else 없음 — 반영 지연 뒤 시작한 조회
     rect rgba(210, 153, 34, 0.20)
@@ -386,9 +384,9 @@ sequenceDiagram
   participant D as DB
 
   U->>D: 계정 단계 FAILED(예: 시도 한도 → EXPIRED)
-  U->>D: 다음 단계 행 맞추기(3.1절) — 그 단계를 기다리던 열린 발급마다 FAILED + 사유 + 아웃박스 ADDRESS_ISSUE_FAILED(이미 끝난 발급은 그대로)
+  U->>D: 다음 단계 만들기(3.1절) — 기다리던 열린 발급마다 FAILED + 아웃박스 ADDRESS_ISSUE_FAILED
   note over U,D: 실패 뒤 같은 계정의 새 네트워크 요청이 접수됨(bcm-api)
-  U->>D: 접수의 다음 단계 행 맞추기 — 상위가 실패라 벤더 호출 없이 그 자리에서 FAILED + 아웃박스 ADDRESS_ISSUE_FAILED
+  U->>D: 접수의 다음 단계 만들기 — 상위가 실패라 그 자리에서 FAILED + 아웃박스 ADDRESS_ISSUE_FAILED
 ```
 
 - 상위가 실패하면 하위 단계 행은 만들지 않고 발급에만 실패를 기록한다.
