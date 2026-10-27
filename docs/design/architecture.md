@@ -129,8 +129,9 @@ bcm-api ─▶ transfer.usecase ─ 송금 표 읽기
 ### 웹훅 수신 (bcm-webhook)
 
 ```
-벤더 ─▶ bcm-webhook ─▶ provider-webhook ─ common.port의 서명 확인 구현, 받은 원문 바이트로
-                    └▶ common.usecase ─ 수신함 표에 원문 INSERT → 200
+벤더 ─▶ bcm-webhook ─▶ common.usecase
+                         ├─▶ common.port 서명 확인 ◀── provider-webhook ─ 받은 원문 바이트로
+                         └─ 수신함 표에 원문 INSERT → 200
 ```
 
 해석은 하지 않는다. 송금 알림까지 입금 앱이 해석한다.

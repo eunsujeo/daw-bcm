@@ -1,8 +1,9 @@
 plugins {
+    base
     alias(libs.plugins.kotlin.jvm) apply false
     alias(libs.plugins.kotlin.spring) apply false
     alias(libs.plugins.spring.boot) apply false
-    alias(libs.plugins.ktlint) apply false
+    alias(libs.plugins.ktlint)
 }
 
 allprojects {
@@ -11,6 +12,11 @@ allprojects {
 
 val springBootBom = libs.spring.boot.bom
 val ktlintVersion: String = libs.versions.ktlint.engine.get()
+
+// 루트의 build.gradle.kts·settings.gradle.kts도 형식 검사에 넣는다
+ktlint {
+    version.set(ktlintVersion)
+}
 
 subprojects {
     apply(plugin = "org.jetbrains.kotlin.jvm")

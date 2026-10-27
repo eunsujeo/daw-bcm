@@ -1,7 +1,7 @@
 # 로컬 개발용 PostgreSQL·Kafka. 운영 DDL은 DBA가 sql/ddl을 적용한다.
 #   docker compose up -d       # 첫 기동 때 sql/ddl/*.sql을 파일 이름 순서로 적용한다
 #   docker compose down -v     # 데이터까지 지운다(DDL을 바꾼 뒤 다시 적용할 때)
-# 이미지 태그는 gradle/libs.versions.toml의 postgres-image·kafka-image와 같게 둔다.
+# 이미지 태그는 이 파일에만 둔다(최신 안정판 확인은 카탈로그와 같은 규칙).
 services:
   postgres:
     image: postgres:18.6

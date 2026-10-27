@@ -25,7 +25,7 @@
 - DDL은 `sql/ddl`에 최종 모양 하나(배포 전까지 제자리 수정), 마이그레이션 도구 없음(DBA 적용).
 
 ## 버전
-버전은 `gradle/libs.versions.toml`에만 둔다. 기억이나 다른 프로젝트에서 가져오지 않고 공식 저장소에서 최신 안정판을 확인한다.
+버전은 `gradle/libs.versions.toml`에 둔다(예외: Gradle은 wrapper, foojay 플러그인은 settings.gradle.kts, 이미지 태그는 compose.yaml). 기억이나 다른 프로젝트에서 가져오지 않고 공식 저장소에서 최신 안정판을 확인한다.
 최신이 아닌 버전은 그 줄에 `# pin: <이유>`. 새 의존성은 사용자 승인 뒤 따로 커밋한다. 비밀 값은 커밋하지 않는다.
 
 ## 빌드
