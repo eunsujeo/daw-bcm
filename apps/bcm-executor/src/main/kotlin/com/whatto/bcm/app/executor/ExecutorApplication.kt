@@ -1,11 +1,11 @@
-package com.whatto.bcm.app.sender
+package com.whatto.bcm.app.executor
 
 import org.springframework.boot.autoconfigure.SpringBootApplication
 import org.springframework.boot.runApplication
 
 @SpringBootApplication
-class SenderApplication
+class ExecutorApplication
 
 fun main(args: Array<String>) {
-    runApplication<SenderApplication>(*args)
+    runApplication<ExecutorApplication>(*args)
 }

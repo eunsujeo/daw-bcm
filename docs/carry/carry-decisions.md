@@ -34,8 +34,8 @@ daw-bcm ADR 0001~0072를 지금 상태(바뀐 것은 최종 모양)로 줄였다
 | 출금 Pool(`BANK_WITHDRAWAL`)만 네트워크마다 하나 — (계정, 용도) FK + 부분 UNIQUE (0059·0072 9.1절) | 가져감 |
 | 계정 id `acc_` + UUIDv7(Crockford Base32, 30자). 벤더 이름에는 본문 26자만 (0017) | 가져감 |
 | 주소는 정규형 문자열(EVM 소문자), 형식 검사는 경계에서만 (0018) | 가져감 |
-| 주소 발급은 동기 API. 단위는 (계정, 네트워크, 자산), 지원 밖 조합이 하나라도 있으면 전체 400 (0015·0019) | 가져감 |
-| 발급 응답은 `{network, symbol, address, addressStatus}`, 아직이면 address null → CORE가 같은 요청을 다시 보냄(멱등). 내부 상태·실패 이유는 BCM 안에만 (0030) | 가져감 |
+| 주소 발급은 동기 API. 단위는 (계정, 네트워크, 자산), 지원 밖 조합이 하나라도 있으면 전체 400 (0015·0019) | **바뀜(사용자 2026-10-27)** — 비동기: `bcm-api`가 202로 접수, `bcm-executor`가 뒤에서 끝까지 진행, 끝나면 주소 발급 이벤트(`bcm.address-events.v1`). 단위·전부 또는 전무 검증은 그대로, 지원 확인은 새 조합에만 |
+| 발급 응답은 `{network, symbol, address, addressStatus}`, 아직이면 address null → CORE가 같은 요청을 다시 보냄(멱등). 내부 상태·실패 이유는 BCM 안에만 (0030) | **바뀜(사용자 2026-10-27)** — 응답 항목에 `issuanceStatus`(`PENDING`·`ISSUED`·`FAILED`)·`failureReason`을 더함(놓친 이벤트를 같은 요청으로 맞춤), 끝난 발급의 재요청은 결과만 |
 | `addressStatus`는 지금 `ACTIVE`만. 모르는 값이면 입금 안내를 하지 않는다 (0025) | 가져감 |
 | 발급 단계 실패 이름은 `FAILED` 하나, 이유 `VENDOR_REJECTED`·`OUTCOME_UNCERTAIN`·`EXPIRED`·`ADDRESS_CONFLICT` (0024·0029·0031) | 가져감 |
 | 응답을 잃은 뒤 조회해서 "없음"이면 새 시도로 다시 만든다. 후보가 여럿이면 규칙(`pickFirst`)으로 하나 고르고 나머지는 경보 (0027, 0016 일부 대체) | 가져감 |

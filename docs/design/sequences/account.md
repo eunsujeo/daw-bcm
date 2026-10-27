@@ -42,9 +42,11 @@ sequenceDiagram
 - 출금 Pool은 계정 수가 아니라 주소가 네트워크마다 하나다 — 주소 표의 (계정, 용도) FK + 부분 UNIQUE로 막는다(2절 발급에서).
 - 계정은 만든 뒤 바뀌지 않는다. 공개 경로에 은행 계정 id가 오면 404.
 
-## 2. 주소 발급 — `POST /accounts/{accountId}/addresses`
+## 2. 주소 발급 — 접수 `POST /accounts/{accountId}/addresses`, 진행은 `bcm-executor`
 
 은행 계정은 `POST /admin/accounts/{accountId}/addresses`(본문에 `operator`)로 같은 흐름이다. 콜드 계정은 발급하지 않는다(콜드 주소는 8절 등록).
+
+### 2.1 접수 — bcm-api, 벤더를 부르지 않음
 
 ```mermaid
 sequenceDiagram
@@ -53,27 +55,56 @@ sequenceDiagram
   participant A as bcm-api
   participant U as account.usecase
   participant D as DB
+
+  C->>A: POST {symbol, networks[]}
+  A->>U: 발급 요청(accountId, symbol, networks)
+  U->>U: 형식 · 계정 있음·종류 맞음(아니면 404) · 같은 네트워크는 처음 순서로 합침
+  rect rgb(240, 240, 240)
+    note over U,D: 한 트랜잭션 — 같은 계정은 advisory lock으로 줄 세움
+    U->>D: 이 요청의 (계정, 네트워크, 자산) 발급 읽기
+    alt 새로 만들 조합 중 하나라도 발급 가능 목록에 없음
+      A-->>C: 400 ASSET_NOT_SUPPORTED(아무것도 만들지 않음 — 기존 발급의 상태도 주지 않음)
+    else
+      U->>D: 없는 발급만 INSERT(PENDING) — 기존 발급은 목록에서 빠졌어도 그대로
+    end
+  end
+  U->>D: 발급마다 상태·주소·실패 사유 읽기
+  A-->>C: 202 items[{network, symbol, issuanceStatus, address, addressStatus, failureReason}]
+```
+
+- 다시 요청하지 않아도 발급은 끝까지 진행된다. 같은 요청을 다시 보내면 지금 상태를 돌려줄 뿐이다 — 끝난(`ISSUED`·`FAILED`) 발급을 다시 진행하거나 이벤트를 새로 만들지 않는다.
+- 이벤트를 놓친 CORE는 같은 요청으로 `issuanceStatus`를 맞춘다.
+
+### 2.2 진행 — bcm-executor, 백그라운드
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant X as bcm-executor(스케줄)
+  participant U as account.usecase
+  participant D as DB
   participant P as provider-account
   participant V as 벤더
 
-  C->>A: POST {symbol, networks[]}
-  A->>U: 발급(accountId, symbol, networks)
-  U->>U: 형식 · 계정 있음·종류 맞음(아니면 404) · (network, symbol)이 발급 가능 목록에 있음(하나라도 아니면 전체 400)
-  U->>D: 발급 행 만들기(없으면) — (계정, 네트워크, 자산)마다, 같은 계정은 advisory lock으로 줄 세움
-  loop 네트워크마다, 시간 한도(기본 30초) 안에서
-    U->>D: 다음 단계 선점 — 조건부 UPDATE(lease 비었거나 만료일 때만, 토큰 새로)
-    alt 선점 못 함(다른 요청이 진행 중)
-      U-->>U: 이 네트워크는 주소 없이 넘어감
+  loop 주기마다
+    X->>U: 발급 진행
+    U->>D: 진행할 단계 선점 — 조건부 UPDATE(PENDING·복구 대기이고 lease 비었거나 만료, 백오프 지남, 오래된 순, 토큰 새로)
+    alt 선점할 것이 없음
+      U-->>X: 끝
     else 선점함
-      U->>U: 한 단계(3절) — 벤더 호출은 여기서만
+      U->>U: 한 단계(3절 — 벤더 호출은 여기서만) 또는 복구 조회(4절)
+      opt 자산 단계가 끝나 발급이 끝 상태가 됨(ISSUED·FAILED)
+        note over U,D: 반영과 같은 트랜잭션
+        U->>D: 발급 상태 + 주소 공개(ISSUED면)
+        U->>D: common 아웃박스 INSERT — ADDRESS_ISSUED 또는 ADDRESS_ISSUE_FAILED(발급마다 하나)
+      end
     end
   end
-  U->>D: 발급마다 상태·주소 읽기
-  A-->>C: 200 items[{network, symbol, address(아직이면 null), addressStatus}]
 ```
 
-- address가 null이면 CORE가 같은 요청을 다시 보낸다(멱등, 권장 간격 1분). 응답에 재시도 시각은 없다.
 - 단계는 계정 → 네트워크 → 자산 순서다. 하위 단계는 상위가 끝나야 진행한다. 단계마다 벤더를 부를지는 provider가 정한다(core는 벤더 이름으로 나누지 않는다).
+- 이벤트는 발급이 끝 상태가 되는 그 트랜잭션에서만 아웃박스에 쓴다 — 발급마다 하나. Kafka로 보내는 것은 `bcm-watcher`의 릴레이다.
+- 같은 계정·네트워크의 여러 자산(Dfns는 네트워크 지갑 하나)이 같은 주소면 자산마다 이벤트가 따로 나간다.
 
 | provider | 계정 단계 | 네트워크 단계 | 자산 단계 |
 |---|---|---|---|
@@ -82,6 +113,8 @@ sequenceDiagram
 | fake | 호출 없음 | 호출 없음 | 메모리에서 주소 |
 
 ## 3. 한 단계 — 시도 기록 먼저 커밋 → 벤더 호출 → 응답 기록 → 반영
+
+`bcm-executor` 안에서 돈다(2.2절).
 
 ```mermaid
 sequenceDiagram
@@ -149,36 +182,31 @@ sequenceDiagram
 - Dfns 같은 키·같은 네트워크 지갑을 다시 만들면 오류 코드 없는 400이 온다 — "이미 있음"과 구분할 수 없어 결과 불명으로 보고 다시 조회한다.
 - 시도 한도에 닿으면 실패(EXPIRED).
 
-## 5. 동시 요청
+## 5. 동시 진행 — bcm-executor 인스턴스 둘
 
 ```mermaid
 sequenceDiagram
   autonumber
-  participant C1 as DAW-CORE 요청 1
-  participant C2 as DAW-CORE 요청 2
-  participant B as bcm-api(account.usecase)
+  participant X1 as bcm-executor 1
+  participant X2 as bcm-executor 2
   participant D as DB
   participant V as 벤더
 
-  C1->>B: POST {symbol: S, networks: [N]}
-  B->>D: 선점(토큰 t1)
-  B->>V: 생성 호출
-  C2->>B: POST {symbol: S, networks: [N]}
-  B->>D: 선점 — 조건부 UPDATE 0행(t1의 lease)
-  B-->>C2: 200 주소 없음(벤더 호출 없음)
-  V-->>B: 응답 없음
-  B->>D: 복구 대기 + 백오프
-  B-->>C1: 200 주소 없음
-  note over C1,B: 1분 뒤
-  C1->>B: POST(같은 요청)
-  B->>D: 선점(백오프 지남)
-  B->>V: 조회(4절)
-  V-->>B: 찾음
-  B->>D: 완료 + 주소 공개
-  B-->>C1: 200 주소
+  X1->>D: 단계 선점(토큰 t1)
+  X1->>V: 생성 호출
+  X2->>D: 같은 단계 선점 — 조건부 UPDATE 0행(t1의 lease)
+  X2-->>X2: 다른 단계로
+  V-->>X1: 응답 없음
+  X1->>D: 복구 대기 + 백오프(토큰 t1 대조)
+  note over X1,X2: 백오프 뒤
+  X2->>D: 선점(토큰 t2)
+  X2->>V: 조회(4절)
+  V-->>X2: 찾음
+  X2->>D: 완료 + 주소 공개 + 아웃박스 ADDRESS_ISSUED(토큰 t2 대조, 한 트랜잭션)
 ```
 
-- 같은 대상에 벤더 호출이 겹치지 않는다. 요청이 끊겨도 진행 중인 단계는 끝내고 저장한다. 인스턴스가 죽으면 lease가 끝난 뒤(기본 5분) 다음 요청이 이어받는다.
+- 같은 대상에 벤더 호출이 겹치지 않는다. 인스턴스가 죽으면 lease가 끝난 뒤(기본 5분) 다른 인스턴스가 이어받는다.
+- 늦게 끝난 인스턴스는 토큰이 달라 아무것도 바꾸지 못한다(3·4절) — 이벤트가 두 번 생기지 않는다.
 
 ## 6. 실패와 공개 원인
 
@@ -190,19 +218,19 @@ sequenceDiagram
 
   U->>D: 계정 단계 실패(예: 시도 한도 → EXPIRED)
   U->>D: 열린 하위 단계 실패(상위 실패)
-  U->>D: 영향받은 발급마다 FAILED + 이유 — 한 번만(이미 끝난 발급은 그대로)
-  note over U,D: 실패 뒤 같은 계정의 새 네트워크 요청
-  U->>D: 하위 단계 선점 — 상위가 실패면 벤더 호출 없이 실패
+  U->>D: 영향받은 발급마다 FAILED + 이유 + 아웃박스 ADDRESS_ISSUE_FAILED — 한 번만(이미 끝난 발급은 그대로)
+  note over U,D: 실패 뒤 같은 계정의 새 네트워크 요청이 접수됨
+  U->>D: 하위 단계 선점 — 상위가 실패면 벤더 호출 없이 실패 + 아웃박스 ADDRESS_ISSUE_FAILED
 ```
 
-- 이유는 넷: `VENDOR_REJECTED` · `OUTCOME_UNCERTAIN` · `EXPIRED` · `ADDRESS_CONFLICT`(그 주소가 이미 다른 계정 것 — UNIQUE `(network, address)`). 이유는 BCM 안에만 두고 응답에는 주소 없음만 나간다.
+- 사유는 넷: `VENDOR_REJECTED` · `OUTCOME_UNCERTAIN` · `EXPIRED` · `ADDRESS_CONFLICT`(그 주소가 이미 다른 계정 것 — UNIQUE `(network, address)`). 이벤트의 `failureReason`과 발급 응답의 `failureReason`으로 나간다(표시·운영용 분류).
 
 ## 7. 기동 — 카탈로그·연결 환경·환경별 자산
 
 ```mermaid
 sequenceDiagram
   autonumber
-  participant App as 앱(bcm-api)
+  participant App as 앱(bcm-api·bcm-executor)
   participant F as 저장소 파일(카탈로그·환경별 자산)
   participant D as DB
   participant P as provider-account
@@ -212,11 +240,13 @@ sequenceDiagram
   App->>F: 카탈로그 읽기·검사
   App->>D: 연결 환경 읽기(없으면 처음 기록)
   App->>App: 설정의 연결 환경 다섯 값과 대조 — 다르면 기동 거절
-  App->>P: 카탈로그 자산이 벤더에 있는지
-  P->>V: 자산 조회(벤더에 따라 호출 없음)
-  P-->>App: 확인 / 모르는 자산 / 모름
   App->>F: 환경별 자산 읽기(벤더 서면 회신 근거)
   App->>App: 발급 가능 = 고객 대상 카탈로그 ∩ 환경별 자산 — 실제 벤더인데 0개면 기동 거절(fake는 카탈로그 그대로)
+  opt bcm-executor만(벤더 자격 증명이 있는 앱)
+    App->>P: 카탈로그 자산이 벤더에 있는지
+    P->>V: 자산 조회(벤더에 따라 호출 없음)
+    P-->>App: 확인 / 모르는 자산 / 모름 — 확인이 아니면 기동 거절
+  end
 ```
 
 - 어긋나면 뜨지 않는다. 카탈로그 검사는 DB에 쓰기 전에 끝난다.
