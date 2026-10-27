@@ -1,0 +1,6 @@
+# daw-bcm
+
+수탁 지갑의 온체인 자산 이동 단일 창구(BCM). 작업 안내는 [CLAUDE.md](CLAUDE.md).
+
+    ./gradlew build          # 시험·형식 검사
+    docker compose up -d     # 로컬 PostgreSQL·Kafka

@@ -1,0 +1,43 @@
+# 로컬 개발용 PostgreSQL·Kafka. 운영 DDL은 DBA가 sql/ddl을 적용한다.
+#   docker compose up -d       # 첫 기동 때 sql/ddl/*.sql을 파일 이름 순서로 적용한다
+#   docker compose down -v     # 데이터까지 지운다(DDL을 바꾼 뒤 다시 적용할 때)
+# 이미지 태그는 gradle/libs.versions.toml의 postgres-image·kafka-image와 같게 둔다.
+services:
+  postgres:
+    image: postgres:18.6
+    environment:
+      POSTGRES_DB: bcm
+      POSTGRES_USER: bcm
+      POSTGRES_PASSWORD: bcm-local-only
+    ports:
+      - "${BCM_DB_PORT:-15432}:5432"
+    volumes:
+      - ./sql/ddl:/docker-entrypoint-initdb.d:ro
+      - bcm-postgres:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bcm -d bcm"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  # 단일 노드 Kafka(KRaft). 토픽 자동 생성은 끈다 — BCM은 토픽을 만들지 않는다.
+  kafka:
+    image: apache/kafka:4.4.0
+    ports:
+      - "${BCM_KAFKA_PORT:-19092}:29092"
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,HOST://:29092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://localhost:9092,HOST://localhost:${BCM_KAFKA_PORT:-19092}
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,HOST:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+
+volumes:
+  bcm-postgres:

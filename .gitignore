@@ -1,0 +1,11 @@
+.DS_Store
+.idea/
+.gradle/
+build/
+.kotlin/
+.env
+*.pem
+*.key
+env/*.env
+# 벤더 원본 파일은 커밋하지 않는다 — 변환본만 둔다
+docs/vendor/source/**/*.pdf
