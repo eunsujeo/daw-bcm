@@ -1,0 +1,275 @@
+# 계정·주소 시퀀스 (F1)
+
+계약은 [docs/api/openapi.yaml](../../api/openapi.yaml), 구조는 [architecture.md](../architecture.md), 예외 목록은 [carry-edge-cases.md](../../carry/carry-edge-cases.md) 3절.
+표 이름은 F1 표 설계 때 정한다. 그림의 "계정 표"·"발급 표"는 역할 이름이다.
+
+## 1. 계정 만들기 — 고객 `POST /accounts`, 은행 `POST /admin/accounts`
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant C as DAW-CORE
+  participant A as bcm-api
+  participant U as account.usecase
+  participant D as DB
+
+  alt 고객 계정
+    C->>A: POST /accounts {ref}
+    A->>U: 고객 계정 만들기(ref)
+  else 은행 계정
+    C->>A: POST /admin/accounts {ref, purpose, operator}
+    A->>U: 은행 계정 만들기(ref, purpose, operator)
+    U->>U: purpose가 은행 용도인지 — 아니면 400
+  end
+  U->>U: 계정 id = acc_ + UUIDv7
+  U->>D: 계정 INSERT … ON CONFLICT DO NOTHING
+  alt 새로 들어감
+    A-->>C: 201 새 계정
+  else 들어가지 않음
+    U->>D: 같은 (종류, ref) 계정 읽기
+    alt 있고 용도가 같음
+      A-->>C: 200 기존 계정(멱등)
+    else 있고 용도가 다름
+      A-->>C: 409 CONFLICT(PURPOSE_MISMATCH)
+    else 없음 — 배포에 하나뿐인 용도(옴니버스)가 이미 다른 ref로 있음
+      A-->>C: 409 CONFLICT(OMNIBUS_ALREADY_EXISTS)
+    end
+  end
+```
+
+- 벤더를 부르지 않는다. 벤더 자원은 첫 주소 발급 때 만든다.
+- 동시 요청도 UNIQUE `(종류, ref)`가 하나만 남긴다. 배포에 하나뿐인 계정 용도(옴니버스)는 부분 UNIQUE로 막는다.
+- 출금 Pool은 계정 수가 아니라 주소가 네트워크마다 하나다 — 주소 표의 (계정, 용도) FK + 부분 UNIQUE로 막는다(2절 발급에서).
+- 계정은 만든 뒤 바뀌지 않는다. 공개 경로에 은행 계정 id가 오면 404.
+
+## 2. 주소 발급 — `POST /accounts/{accountId}/addresses`
+
+은행 계정은 `POST /admin/accounts/{accountId}/addresses`(본문에 `operator`)로 같은 흐름이다. 콜드 계정은 발급하지 않는다(콜드 주소는 8절 등록).
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant C as DAW-CORE
+  participant A as bcm-api
+  participant U as account.usecase
+  participant D as DB
+  participant P as provider-account
+  participant V as 벤더
+
+  C->>A: POST {symbol, networks[]}
+  A->>U: 발급(accountId, symbol, networks)
+  U->>U: 형식 · 계정 있음·종류 맞음(아니면 404) · (network, symbol)이 발급 가능 목록에 있음(하나라도 아니면 전체 400)
+  U->>D: 발급 행 만들기(없으면) — (계정, 네트워크, 자산)마다, 같은 계정은 advisory lock으로 줄 세움
+  loop 네트워크마다, 시간 한도(기본 30초) 안에서
+    U->>D: 다음 단계 선점 — 조건부 UPDATE(lease 비었거나 만료일 때만, 토큰 새로)
+    alt 선점 못 함(다른 요청이 진행 중)
+      U-->>U: 이 네트워크는 주소 없이 넘어감
+    else 선점함
+      U->>U: 한 단계(3절) — 벤더 호출은 여기서만
+    end
+  end
+  U->>D: 발급마다 상태·주소 읽기
+  A-->>C: 200 items[{network, symbol, address(아직이면 null), addressStatus}]
+```
+
+- address가 null이면 CORE가 같은 요청을 다시 보낸다(멱등, 권장 간격 1분). 응답에 재시도 시각은 없다.
+- 단계는 계정 → 네트워크 → 자산 순서다. 하위 단계는 상위가 끝나야 진행한다. 단계마다 벤더를 부를지는 provider가 정한다(core는 벤더 이름으로 나누지 않는다).
+
+| provider | 계정 단계 | 네트워크 단계 | 자산 단계 |
+|---|---|---|---|
+| Fireblocks | vault 만들기 | 호출 없음 | 자산 wallet 만들기 → 주소 |
+| Dfns | 키 만들기 | 그 키로 네트워크 지갑 만들기 → 주소 | 호출 없음(네트워크 지갑 주소) |
+| fake | 호출 없음 | 호출 없음 | 메모리에서 주소 |
+
+## 3. 한 단계 — 시도 기록 먼저 커밋 → 벤더 호출 → 응답 기록 → 반영
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant U as account.usecase
+  participant D as DB
+  participant P as provider-account
+  participant V as 벤더
+
+  U->>D: 시도 기록 INSERT(요청 바이트·멱등 키) — 커밋
+  U->>P: 실행(저장한 요청)
+  P->>V: 생성 호출(트랜잭션 밖, 호출 시간 한도)
+  V-->>P: 응답 / 거절 / 응답 없음
+  P-->>U: 완료(자원·주소) / 거절 / 결과 불명
+  U->>D: 응답 기록 INSERT(lease와 상관없이 남김)
+  U->>D: 반영 — 조건부 UPDATE(lease 토큰이 내 것일 때만)
+  alt 완료
+    U->>D: 벤더 자원 기록 + 단계 완료(자산 단계면 주소 확정, 공개)
+  else 결과 불명(응답 없음·깨진 응답·문서에 없는 4xx)
+    U->>D: 복구 대기 + 백오프(4절)
+  else 거절(문서에 있는 거절만)
+    U->>D: 실패(VENDOR_REJECTED) + 하위 단계 실패(6절)
+  else lease를 잃음(토큰 다름)
+    U-->>U: 아무것도 바꾸지 않음 — 응답 기록만 남는다
+  end
+```
+
+- 장애 구간: 시도 커밋 뒤 보내기 전에 죽으면 다음 선점이 그 시도를 결과 불명으로 보고 복구한다. 벤더 처리 뒤 기록 전에 죽어도 같다.
+- 벤더 주소가 형식에 안 맞으면 결과 불명으로 보고 복구 조회로 간다.
+- 벤더 지갑 상태 칸은 관찰로만 남기고 판단에 쓰지 않는다.
+
+## 4. 응답 유실 복구 — 조회로
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant U as account.usecase
+  participant D as DB
+  participant P as provider-account
+  participant V as 벤더
+
+  U->>D: 복구 대기 단계 선점(백오프 지남)
+  U->>D: 조회 시도 기록 INSERT — 커밋
+  U->>P: 찾기(대상 — 시도 키·이름)
+  P->>V: 목록·조회
+  V-->>P: 결과
+  P-->>U: 찾음 / 없음 / 애매 / 모름
+  U->>D: 응답 기록 INSERT
+  U->>D: 반영 — 조건부 UPDATE(lease 토큰이 내 것일 때만). 아래는 모두 이 트랜잭션 안
+  alt lease를 잃음(토큰 다름)
+    U-->>U: 아무것도 바꾸지 않음 — 채택·실패·새 시도 모두 하지 않는다
+  else 찾음(하나 — 계정 단계 자원이 여럿이면 규칙대로 하나 고르고 나머지는 경보)
+    U->>D: 채택 → 단계 완료
+  else 없음
+    U->>D: 목록 반영 지연(약 3초)을 넘긴 뒤 새 시도(새 멱등 키)
+  else 애매(주소 단계 후보 여럿)·모순
+    U->>D: 실패(OUTCOME_UNCERTAIN)
+  else 모름(응답 없음·빈 주소)
+    U->>D: 복구 대기 유지 + 백오프
+  end
+```
+
+- "없음"은 안 만들어졌다는 증거가 아니다 — 만든 직후 목록에 늦게 보일 수 있어 바로 다시 만들지 않는다.
+- 생성에 멱등이 없는 벤더(Dfns, 다른 키의 Fireblocks)는 다시 만들기 전에 반드시 조회한다. Fireblocks 자산 wallet은 다시 만들면 1026으로 거절되므로 조회로 이어받는다.
+- Dfns 같은 키·같은 네트워크 지갑을 다시 만들면 오류 코드 없는 400이 온다 — "이미 있음"과 구분할 수 없어 결과 불명으로 보고 다시 조회한다.
+- 시도 한도에 닿으면 실패(EXPIRED).
+
+## 5. 동시 요청
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant C1 as DAW-CORE 요청 1
+  participant C2 as DAW-CORE 요청 2
+  participant B as bcm-api(account.usecase)
+  participant D as DB
+  participant V as 벤더
+
+  C1->>B: POST {symbol: S, networks: [N]}
+  B->>D: 선점(토큰 t1)
+  B->>V: 생성 호출
+  C2->>B: POST {symbol: S, networks: [N]}
+  B->>D: 선점 — 조건부 UPDATE 0행(t1의 lease)
+  B-->>C2: 200 주소 없음(벤더 호출 없음)
+  V-->>B: 응답 없음
+  B->>D: 복구 대기 + 백오프
+  B-->>C1: 200 주소 없음
+  note over C1,B: 1분 뒤
+  C1->>B: POST(같은 요청)
+  B->>D: 선점(백오프 지남)
+  B->>V: 조회(4절)
+  V-->>B: 찾음
+  B->>D: 완료 + 주소 공개
+  B-->>C1: 200 주소
+```
+
+- 같은 대상에 벤더 호출이 겹치지 않는다. 요청이 끊겨도 진행 중인 단계는 끝내고 저장한다. 인스턴스가 죽으면 lease가 끝난 뒤(기본 5분) 다음 요청이 이어받는다.
+
+## 6. 실패와 공개 원인
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant U as account.usecase
+  participant D as DB
+
+  U->>D: 계정 단계 실패(예: 시도 한도 → EXPIRED)
+  U->>D: 열린 하위 단계 실패(상위 실패)
+  U->>D: 영향받은 발급마다 FAILED + 이유 — 한 번만(이미 끝난 발급은 그대로)
+  note over U,D: 실패 뒤 같은 계정의 새 네트워크 요청
+  U->>D: 하위 단계 선점 — 상위가 실패면 벤더 호출 없이 실패
+```
+
+- 이유는 넷: `VENDOR_REJECTED` · `OUTCOME_UNCERTAIN` · `EXPIRED` · `ADDRESS_CONFLICT`(그 주소가 이미 다른 계정 것 — UNIQUE `(network, address)`). 이유는 BCM 안에만 두고 응답에는 주소 없음만 나간다.
+
+## 7. 기동 — 카탈로그·연결 환경·환경별 자산
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant App as 앱(bcm-api)
+  participant F as 저장소 파일(카탈로그·환경별 자산)
+  participant D as DB
+  participant P as provider-account
+  participant V as 벤더
+
+  App->>App: 설정으로 provider 하나 고름(BCM_PROVIDER)
+  App->>F: 카탈로그 읽기·검사
+  App->>D: 연결 환경 읽기(없으면 처음 기록)
+  App->>App: 설정의 연결 환경 다섯 값과 대조 — 다르면 기동 거절
+  App->>P: 카탈로그 자산이 벤더에 있는지
+  P->>V: 자산 조회(벤더에 따라 호출 없음)
+  P-->>App: 확인 / 모르는 자산 / 모름
+  App->>F: 환경별 자산 읽기(벤더 서면 회신 근거)
+  App->>App: 발급 가능 = 고객 대상 카탈로그 ∩ 환경별 자산 — 실제 벤더인데 0개면 기동 거절(fake는 카탈로그 그대로)
+```
+
+- 어긋나면 뜨지 않는다. 카탈로그 검사는 DB에 쓰기 전에 끝난다.
+- 연결 환경 행은 고치지 않는다 — 앱 DB 계정에 UPDATE 권한이 없다.
+
+## 8. 콜드 주소 등록 — `POST /admin/accounts/{accountId}/cold-address-requests`
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant C as DAW-CORE
+  participant A as bcm-api
+  participant U as account.usecase
+  participant D as DB
+
+  C->>A: POST (Idempotency-Key) {operator, operation: ADD|DEACTIVATE, network, address, reason}
+  A->>U: 콜드 주소 요청
+  U->>U: 형식 · 계정 있음(아니면 404) · 콜드 계정인지(아니면 422) · 주소는 정규형으로
+  rect rgb(240, 240, 240)
+    note over U,D: 한 트랜잭션
+    U->>D: 요청 INSERT … ON CONFLICT (키) DO NOTHING
+    alt 들어가지 않음 — 같은 키가 이미 있음(동시 요청 포함)
+      U->>D: 기존 요청 읽기
+      alt 내용이 같음(계정·operation·network·정규형 주소·operator·reason)
+        A-->>C: 200 기존 요청
+      else 내용이 다름
+        A-->>C: 409 CONFLICT(REQUEST_CONTENT_MISMATCH)
+      end
+    else 들어감 — 이 요청만 주소를 바꾼다
+      alt ADD
+        U->>D: 콜드 주소 INSERT(활성)
+        opt 이미 어떤 계정에 등록된 주소(같은 계정·비활성 주소 포함, UNIQUE (network, address))
+          U-->>C: 되돌림(요청 행도 남지 않음) → 409 ADDRESS_ALREADY_OWNED
+        end
+      else DEACTIVATE
+        U->>D: 조건부 UPDATE — 이 계정·network·주소이고 활성일 때만 비활성으로
+        opt 0행(없음·다른 계정·이미 비활성)
+          U-->>C: 되돌림(요청 행도 남지 않음) → 422 COLD_ADDRESS_NOT_ACTIVE
+        end
+      end
+      A-->>C: 201 새 요청
+    end
+  end
+```
+
+- 벤더를 부르지 않는다. 콜드는 다른 워크스페이스라 BCM에서는 등록된 외부 주소다.
+
+## 9. 조회 — 벤더 안 부름
+
+| API | 읽는 것 |
+|---|---|
+| `GET /accounts/{id}` · `GET /admin/accounts` | 계정 표(공개 경로는 고객 계정만) |
+| `GET /accounts/{id}/addresses` · `GET /admin/accounts/{id}/addresses` | 발급이 끝난 주소만(발급을 진행하지 않음) |
+| `GET /assets` | 발급 가능 목록 |
+| `GET /admin/account-purposes` | 은행 계정 용도 |
+| `GET /admin/accounts/{id}/cold-addresses` · `GET /admin/cold-address-requests/{id}` | 콜드 주소·요청 |

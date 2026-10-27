@@ -3,7 +3,7 @@
 | 폴더 | 내용 |
 |---|---|
 | `api/` | DAW-CORE 계약 — `openapi.yaml`(API)·`asyncapi.yaml`(이벤트). 옛 프로젝트의 최종 모양 그대로 가져왔다(2026-10-27). 나중 목록 기능의 경로도 들어 있다 |
-| `design/` | `architecture.md`(모듈 구조) · `daw-core-agreements.md`(CORE와 약속한 것) · `fb-direct-tests.md`(Fireblocks 직접 시험 기록) |
+| `design/` | `architecture.md`(모듈 구조) · `sequences/`(기능별 시퀀스 다이어그램, F 단계 전에 먼저 씀) · `daw-core-agreements.md`(CORE와 약속한 것) · `fb-direct-tests.md`(Fireblocks 직접 시험 기록) |
 | `vendor/` | `evidence.yaml`(벤더 근거 ID) · `questions/`(벤더 문의·회신·직접 시험 기록, `send/`는 보낸 문안) · `source/`(벤더 자료 변환본 — 원본 PDF는 커밋하지 않는다) |
 | `carry/` | 옛 프로젝트에서 넘긴 정리본 — 원칙·지금 유효한 결정 목록·예외 처리 체크리스트·벤더 공통 계약 시험 시나리오·조사 기록 |
 
