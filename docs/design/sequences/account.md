@@ -322,7 +322,7 @@ sequenceDiagram
 
   C->>A: POST (Idempotency-Key) {operator, operation: ADD|DEACTIVATE, network, address, reason}
   A->>U: 콜드 주소 요청
-  U->>U: 본문 형식 확인(틀리면 400) · 계정 있음(아니면 404) · 콜드 계정인지(아니면 422) · 주소를 정규형(EVM 소문자)으로
+  U->>U: ① JSON 모양 확인 ② 계정 있음(아니면 404) ③ 콜드 계정인지(아니면 422 UNPROCESSABLE_ENTITY(PURPOSE_MISMATCH)) ④ Idempotency-Key·본문 값(operator·reason·operation·network·address) 확인(틀리면 400 VALIDATION_FAILED) — 이 순서, 주소는 정규형(EVM 소문자)으로
   rect rgba(127, 127, 127, 0.15)
     note over U,D: 한 트랜잭션
     U->>D: 요청 INSERT … ON CONFLICT (키) DO NOTHING
