@@ -16,7 +16,7 @@
 | SDK | [sdk.md](sdk.md) | DQ-01, DQ-02 | FQ-01, FQ-03 | 0 |
 | Dfns 온프렘(AWS-Native)·자체 노드 | [onprem.md](onprem.md) | DQ-10, DQ-21, DQ-22, DQ-23, DQ-24, DQ-25, DQ-26, DQ-27, DQ-28, DQ-30, DQ-31, DQ-32, DQ-34, DQ-35, DQ-36, DQ-37, DQ-40 | — | 5 |
 | 배포·운영 | [operations.md](operations.md) | DQ-11, DQ-12 | FQ-05, FQ-11 | 0 |
-| 후속(M5): 정책·서명·가스 | [m5-policy.md](m5-policy.md) | DQ-42 | FQ-08, FQ-09, FQ-10, FQ-25, FQ-26 | 0 |
+| 후속(M5): 정책·서명·가스 | [m5-policy.md](m5-policy.md) | DQ-42 | FQ-08, FQ-09, FQ-10, FQ-25, FQ-26, FQ-27 | 0 |
 
 합계 Dfns 40건, Fireblocks 26건, P0 25건. 1차 운영 대상이 Dfns 온프렘이므로(ADR-0007) Dfns P0와 온프렘 문의를 먼저 보낸다.
 
@@ -66,7 +66,7 @@
 
 **ECDSA pre-signature 문의(2026-10-06, DQ-36)**: [send/dfns-presignature-2026-10-06.md](send/dfns-presignature-2026-10-06.md) · 영문 [send/dfns-presignature-2026-10-06.en.md](send/dfns-presignature-2026-10-06.en.md) — 보류(M3 설계 때 판단, 2026-10-06 사용자 결정), 보내지 않음. 온프렘 기본 사용 여부·validation gate를 켰을 때 서명 지연·키 재사용(signingKey.id) 키에서 사용 가능 여부 세 가지.
 
-**직접 시험 기록 — nonce 배정(2026-10-27)**: [nonce-direct-test-2026-10-27.md](nonce-direct-test-2026-10-27.md) — Fireblocks 테스트넷·Dfns SaaS sandbox, USDC 0.01. 두 벤더 모두 동시 제출에 nonce를 빈칸 없이 붙이고(순서는 요청 순서와 다름), 앞 거래가 막혀도 뒤 거래를 바로 전파해 함께 막히며, 전파 전 실패는 nonce를 쓰지 않았다. Dfns의 txHash 있는 Failed가 revert가 아니라 같은 nonce 거래에 밀려난 경우가 있었다(DQ-04 회신과 다름). FB-TX-41·FB-TX-42·FB-TX-43·DFNS-TX-20·DFNS-TX-21·DFNS-TX-22·DFNS-TX-23으로 등록(kind direct-test — 운영 코드 인용·환경별 자산 근거 사용 불가).
+**직접 시험 기록 — nonce 배정(2026-10-27)**: [nonce-direct-test-2026-10-27.md](nonce-direct-test-2026-10-27.md) — Fireblocks 테스트넷·Dfns SaaS sandbox, USDC 0.01. 두 벤더 모두 동시 제출에 nonce를 빈칸 없이 붙이고(순서는 요청 순서와 다름), 앞 거래가 막혀도 뒤 거래를 바로 전파해 함께 막히며, 전파 전 실패는 nonce를 쓰지 않았다. Dfns의 txHash 있는 Failed가 revert가 아니라 같은 nonce 거래에 밀려난 경우가 있었다(DQ-04 회신과 다름). 취소: Dfns Cancel은 동작해 뒤 전송도 함께 풀렸고, Fireblocks drop은 API·콘솔 모두 INVALID_FEE로 실패(FQ-27 문의 준비). FB-TX-41·FB-TX-42·FB-TX-43·FB-TX-44·DFNS-TX-20·DFNS-TX-21·DFNS-TX-22·DFNS-TX-23·DFNS-TX-24로 등록(kind direct-test — 운영 코드 인용·환경별 자산 근거 사용 불가).
 
 **Dfns 직접 시험 기록 — 키·지갑 생성 시간 분해(2026-10-09)**: [dfns-direct-test-2026-10-09-create-timing.md](dfns-direct-test-2026-10-09-create-timing.md) — SaaS sandbox 5회. 키 생성 4구간 합 중앙 1.9초·지갑 2.0초, 5회 합계 기준 본 요청 비중 키 약 45%·지갑 약 36%이고 나머지는 대부분 사용자 액션 서명 두 왕복(init·action), 로컬 서명은 수십 ms. DFNS-KEY-04(T1)·DFNS-WALLET-13(T2)으로 등록(kind direct-test — 운영 코드 인용·환경별 자산 근거 사용 불가).
 
