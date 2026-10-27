@@ -17,7 +17,7 @@ sequenceDiagram
 
   C->>A: POST /accounts {ref}
   A->>U: 고객 계정 만들기(ref)
-  U->>U: ref 형식 확인(틀리면 400 VALIDATION_FAILED) — 종류는 늘 CUSTOMER, 용도는 늘 고객 입금용
+  U->>U: ref 확인(틀리면 400)
   U->>U: 계정 id = acc_ + UUIDv7
   U->>D: 계정 INSERT … ON CONFLICT (종류, ref) DO NOTHING
   alt 새로 들어감
@@ -28,6 +28,7 @@ sequenceDiagram
   end
 ```
 
+- ref 확인이 틀리면 400 `VALIDATION_FAILED`. 종류는 늘 CUSTOMER, 용도는 늘 고객 입금용이다.
 - 벤더를 부르지 않는다. 벤더 자원은 첫 주소 발급 때 만든다.
 - 동시 요청도 UNIQUE `(종류, ref)`가 하나만 남긴다.
 - 계정은 만든 뒤 바뀌지 않는다. 조회 `GET /accounts/{accountId}`는 고객 계정만 — 은행 계정 id는 404.
@@ -44,21 +45,25 @@ sequenceDiagram
 
   C->>A: POST {symbol, networks[]}
   A->>U: 고객 계정 발급 요청(accountId, symbol, networks)
-  U->>U: 본문 형식 확인(symbol·networks 1~20개, 틀리면 400 VALIDATION_FAILED) · 중복 네트워크는 하나로(처음 나온 순서, 응답 항목도 이 순서)
+  U->>U: 본문 확인(틀리면 400)
+  U->>U: 중복 네트워크 합침
   U->>D: 계정 읽기 — 없거나 고객 계정이 아니면 404 ACCOUNT_NOT_FOUND
   rect rgba(127, 127, 127, 0.15)
-    note over U,D: 한 트랜잭션 — 같은 계정은 advisory lock으로 줄 세움
+    note over U,D: 한 트랜잭션
     U->>D: 이 요청의 (계정, 네트워크, 자산) 발급 읽기
     alt 새로 만들 조합 중 하나라도 발급 가능 목록에 없음
       A-->>C: 400 ASSET_NOT_SUPPORTED(아무것도 만들지 않음 — 기존 발급의 상태도 주지 않음, 여기서 끝)
     else
-      U->>D: 없는 발급만 INSERT(PENDING) — 기존 발급은 목록에서 빠졌어도 그대로
+      U->>D: 없는 발급만 INSERT(PENDING) ON CONFLICT DO NOTHING
       U->>D: 발급마다 상태·주소·실패 사유 읽기
       A-->>C: 202 items[{network, symbol, issuanceStatus, address, addressStatus, failureReason}]
     end
   end
 ```
 
+- 본문 확인: `symbol`, `networks` 1~20개. 틀리면 400 `VALIDATION_FAILED`(계정 확인보다 먼저).
+- 중복 네트워크는 하나로 합친다 — 처음 나온 순서, 응답 항목도 이 순서.
+- 동시에 같은 발급이 와도 `ON CONFLICT DO NOTHING`이 하나만 남긴다. 여러 네트워크는 네트워크 이름 순으로 넣어 교착을 막는다. 기존 발급은 발급 가능 목록에서 빠졌어도 그대로 둔다.
 - 진행은 `bcm-executor`가 뒤에서 한다(3절). 다시 요청하지 않아도 끝까지 진행된다.
 - 같은 요청을 다시 보내면 지금 상태를 돌려줄 뿐이다 — 끝난(`ISSUED`·`FAILED`) 발급을 다시 진행하거나 이벤트를 새로 만들지 않는다. 이벤트를 놓친 CORE는 같은 요청으로 `issuanceStatus`를 맞춘다.
 
@@ -76,7 +81,7 @@ sequenceDiagram
 
   C->>A: POST /admin/accounts {ref, purpose, operator}
   A->>U: 은행 계정 만들기(ref, purpose, operator)
-  U->>U: 본문 형식 확인(ref·purpose·operator, 틀리면 400 VALIDATION_FAILED) · purpose가 은행 용도인지(용도 목록의 accountTypes에 BANK) — 아니면 400
+  U->>U: 본문 확인 · 은행 용도인지(틀리면 400)
   U->>U: 계정 id = acc_ + UUIDv7
   U->>D: 계정 INSERT(operator 기록) … ON CONFLICT DO NOTHING
   alt 새로 들어감
@@ -93,6 +98,7 @@ sequenceDiagram
   end
 ```
 
+- 본문 확인: `ref`·`purpose`·`operator`(틀리면 400 `VALIDATION_FAILED`). 은행 용도는 용도 목록에서 `accountTypes`에 `BANK`가 있는 코드다.
 - 벤더를 부르지 않는다.
 - 동시 요청도 UNIQUE `(종류, ref)`가 하나만 남긴다. 배포에 하나뿐인 용도(옴니버스)는 부분 UNIQUE로 막는다.
 - 출금 Pool은 계정 수가 아니라 주소가 네트워크마다 하나다 — 주소 표의 (계정, 용도) FK + 부분 UNIQUE로 막는다(3절 진행에서 주소를 공개할 때).
@@ -111,18 +117,19 @@ sequenceDiagram
 
   C->>A: POST {symbol, networks[], operator}
   A->>U: 은행 계정 발급 요청(accountId, symbol, networks, operator)
-  U->>U: 본문 형식 확인(symbol·networks 1~20개·operator, 틀리면 400 VALIDATION_FAILED) · 중복 네트워크는 하나로(처음 나온 순서, 응답 항목도 이 순서)
+  U->>U: 본문 확인(틀리면 400)
+  U->>U: 중복 네트워크 합침
   U->>D: 계정 읽기 — 없거나 은행 계정이 아니면 404 ACCOUNT_NOT_FOUND
   alt 콜드 계정
     A-->>C: 422 UNPROCESSABLE_ENTITY(PURPOSE_MISMATCH — 콜드 주소는 등록만, 9절)
   else
     rect rgba(127, 127, 127, 0.15)
-      note over U,D: 한 트랜잭션 — 같은 계정은 advisory lock으로 줄 세움
+      note over U,D: 한 트랜잭션
       U->>D: 이 요청의 (계정, 네트워크, 자산) 발급 읽기
       alt 새로 만들 조합 중 하나라도 발급 가능 목록에 없음
         A-->>C: 400 ASSET_NOT_SUPPORTED(아무것도 만들지 않음, 여기서 끝)
       else
-        U->>D: 없는 발급만 INSERT(PENDING, operator 기록)
+        U->>D: 없는 발급만 INSERT(PENDING, operator) ON CONFLICT DO NOTHING
         U->>D: 발급마다 상태·주소·실패 사유 읽기
         A-->>C: 202 items[{network, symbol, issuanceStatus, address, addressStatus, failureReason}]
       end
@@ -130,7 +137,8 @@ sequenceDiagram
   end
 ```
 
-- 진행·이벤트는 3절, 재요청 규칙은 1.2절과 같다. 재요청의 `operator`가 달라도 처음 기록을 유지한다.
+- 본문 확인: `symbol`, `networks` 1~20개, `operator`. 콜드 계정은 422 `UNPROCESSABLE_ENTITY`(`PURPOSE_MISMATCH`).
+- 진행·이벤트는 3절, 본문 확인 뒤 흐름·재요청 규칙은 1.2절과 같다. 재요청의 `operator`가 달라도 처음 기록을 유지한다.
 - 이벤트를 놓쳤으면 이 경로로 같은 요청을 다시 보낸다 — 공개 경로는 은행 계정에 404.
 
 ## 3. 주소 발급 진행 — bcm-executor, 백그라운드(고객·은행 공통)
@@ -322,7 +330,10 @@ sequenceDiagram
 
   C->>A: POST (Idempotency-Key) {operator, operation: ADD|DEACTIVATE, network, address, reason}
   A->>U: 콜드 주소 요청
-  U->>U: ① JSON 모양 확인 ② 계정 있음(아니면 404) ③ 콜드 계정인지(아니면 422 UNPROCESSABLE_ENTITY(PURPOSE_MISMATCH)) ④ Idempotency-Key·본문 값(operator·reason·operation·network·address) 확인(틀리면 400 VALIDATION_FAILED) — 이 순서, 주소는 정규형(EVM 소문자)으로
+  U->>U: JSON 모양 확인
+  U->>U: 계정 있음(아니면 404)
+  U->>U: 콜드 계정인지(아니면 422)
+  U->>U: 키·본문 값 확인(틀리면 400)
   rect rgba(127, 127, 127, 0.15)
     note over U,D: 한 트랜잭션
     U->>D: 요청 INSERT … ON CONFLICT (키) DO NOTHING
@@ -350,6 +361,7 @@ sequenceDiagram
   end
 ```
 
+- 확인 순서는 계약대로 JSON 모양 → 계정(404) → 콜드 용도(422 `UNPROCESSABLE_ENTITY`·`PURPOSE_MISMATCH`) → `Idempotency-Key`·본문 값(`operator`·`reason`·`operation`·`network`·`address`, 400 `VALIDATION_FAILED`). 주소는 정규형(EVM 소문자)으로 저장한다.
 - 벤더를 부르지 않는다. 콜드는 다른 워크스페이스라 BCM에서는 등록된 외부 주소다.
 
 ## 10. 조회 — 벤더 안 부름
