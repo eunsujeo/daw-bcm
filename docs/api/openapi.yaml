@@ -750,7 +750,7 @@ paths:
                         status: BROADCAST
                         holdReason: MISSING_EVIDENCE
                         heldAt: '2026-10-13T02:47:09.318Z'
-                        internalState: HELD
+                        internalState: BROADCAST
                         failureReason: null
                         createdAt: '2026-10-13T02:41:55.027Z'
                         statusChangedAt: '2026-10-13T02:42:31.664Z'
@@ -769,7 +769,7 @@ paths:
                         status: REQUESTED
                         holdReason: CREATE_REFUSED
                         heldAt: '2026-10-14T08:05:12.903Z'
-                        internalState: HELD
+                        internalState: REQUESTED
                         failureReason: null
                         createdAt: '2026-10-14T08:05:12.440Z'
                         statusChangedAt: '2026-10-14T08:05:12.440Z'
@@ -923,7 +923,7 @@ paths:
           이미 나간 송금의 추적·입금 처리·원장·사람 닫기는 계속합니다.
         - 정지를 켜기 전에 BCM이 호출 시작을 기록한 송금은, 아직 실제로 보내지 않았더라도 정지 뒤에 나갈 수 있습니다. 정지는 이런 호출을 취소하지 않습니다.
         - 정지 전에 접수됐지만 아직 제출하지 않은 송금(`REQUESTED`)은 정지가 풀리면 이어서 제출됩니다.
-        - 사람 닫기(`…/close`)는 멈춘 송금(`HELD`)만 대상입니다.
+        - 사람 닫기(`…/close`)는 보류된 송금(`holdReason`이 있는 송금)만 대상입니다.
         - `version`(필수): GET으로 받은 지금 버전 — 다르면 409 `CONFLICT`(`HALT_VERSION_CHANGED`)이고 바꾸지 않습니다.
         - 이미 그 값이면 상태·이력을 그대로 두고 지금 상태를 돌려줍니다(200).
         - `operator`(필수)와 `reason`(필수, 1~500자)을 이력에 남깁니다.
@@ -2242,7 +2242,7 @@ components:
           example:
             error:
               code: UNPROCESSABLE_ENTITY
-              message: only a HELD transfer is closed by a person
+              message: only a held transfer is closed by a person
               details:
                 reason: TRANSFER_NOT_HELD
             meta:
@@ -3619,8 +3619,8 @@ components:
           type: string
           format: date-time
         externalTxId:
-          description: 송금 요청 본문의 `externalTxId`(멱등 키) 그대로. 출금 단계 송금은 null — 키는 출금이 가진다
-          type: [string, 'null']
+          description: 송금 요청의 `externalTxId`(멱등 키, 내부 이동은 항목의 키) 그대로
+          type: string
         tid:
           description: 송금 요청의 거래 묶음 id 그대로
           type: string
@@ -3706,8 +3706,8 @@ components:
           type: string
           format: date-time
         externalTxId:
-          description: 송금 요청 본문의 `externalTxId`(멱등 키) 그대로. 출금 단계 송금은 null — 키는 출금이 가진다
-          type: [string, 'null']
+          description: 송금 요청의 `externalTxId`(멱등 키, 내부 이동은 항목의 키) 그대로
+          type: string
         tid:
           description: 송금 요청의 거래 묶음 id 그대로
           type: string
