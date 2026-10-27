@@ -68,47 +68,46 @@ sequenceDiagram
   participant U as transfer.usecase
   participant D as DB
 
-  C->>A: POST {tid, items[1~100]}
+  C->>A: POST {externalTxId, network, symbol, amount, from, to, tid}
   A->>U: 내부 이동 접수
   U->>U: 요청 값 확인(틀리면 400)
-  rect rgba(127, 127, 127, 0.15)
-    note over U,D: 한 트랜잭션 — 전부 또는 전무
-    U->>D: 같은 tid 묶음 읽기
-    alt 같은 tid·같은 구성
-      rect rgba(56, 139, 253, 0.16)
-      A-->>C: 202 기존 txId들(요청 순서)
-      end
-    else 같은 tid·다른 구성 · 항목 키가 이미 있음
+  U->>D: 같은 externalTxId 송금 읽기
+  alt 같은 키·같은 내용
+    rect rgba(56, 139, 253, 0.16)
+    A-->>C: 202 기존 txId
+    end
+  else 같은 키·다른 내용(다른 흐름 포함)
+    rect rgba(218, 54, 51, 0.18)
+    A-->>C: 409 IDEMPOTENCY_KEY_REUSED
+    end
+  else 새 키
+    U->>U: 자산·금액 자릿수 확인(틀리면 400)
+    U->>D: 두 계정의 용도와 그 네트워크 주소 읽기(account)
+    alt 계정·주소 없음 · 옴니버스 ↔ 운영 자금이 아님
       rect rgba(218, 54, 51, 0.18)
-      A-->>C: 409 IDEMPOTENCY_KEY_REUSED
+      A-->>C: 400 SOURCE_NOT_ALLOWED · DESTINATION_NOT_ALLOWED
       end
-    else 새 tid
-      U->>U: 항목마다 자산·자릿수·출발·받는 계정·쌍 확인
-      alt 틀린 항목이 있음
+    else
+      U->>D: 송금 저장(REQUESTED) — 정지 중이 아닐 때만
+      alt 정지 중
         rect rgba(218, 54, 51, 0.18)
-        A-->>C: 400(처음 틀린 항목의 코드, 그 코드로 틀린 모든 항목)
+        A-->>C: 503 TRANSFERS_HALTED(아무것도 남기지 않음)
         end
       else
-        U->>D: 묶음 저장(tid) + 항목마다 송금 저장(REQUESTED) — 정지 중이 아닐 때만
-        alt 정지 중
-          rect rgba(218, 54, 51, 0.18)
-          A-->>C: 503 TRANSFERS_HALTED
-          end
-        else
-          rect rgba(46, 160, 67, 0.18)
-          A-->>C: 202 items[{externalTxId, txId}]
-          end
+        rect rgba(46, 160, 67, 0.18)
+        A-->>C: 202 txId
         end
       end
     end
   end
 ```
 
-- 항목: `externalTxId`, `network`, `symbol`, `amount`, `from`·`to`(계정 id). 한 요청 안에 같은 `externalTxId`가 둘이면 400.
+- 요청 값: `externalTxId`, `network`, `symbol`, `amount`, `from`·`to`(계정 id), `tid`. 형식은 출금과 같다.
+- 내용은 네트워크·자산·두 계정 id(문자 그대로)·금액(값으로)·`tid`. 키 비교, 확인 순서, 정지 확인은 출금과 같다.
 - 쌍은 고객용 옴니버스(`CUSTOMER_OMNIBUS`) ↔ 은행 운영 자금(`BANK_TREASURY`)만. 그 밖(고객 받는 주소·출금 Pool이 낀 쌍, 운영 자금끼리, 같은 계정)은 400 `DESTINATION_NOT_ALLOWED`(reason `PAIR_NOT_ALLOWED`).
 - 출발 계정이 없거나 그 네트워크에 주소가 없으면 400 `SOURCE_NOT_ALLOWED`(reason `SOURCE_NOT_FOUND`), 받는 계정이 그러면 400 `DESTINATION_NOT_ALLOWED`(reason `DESTINATION_NOT_FOUND`).
-- `tid`는 이 경로에서만 묶음 키다(UNIQUE). 동시에 같은 `tid`가 오면 진 쪽은 아무것도 저장하지 않는다.
-- 접수 뒤에는 항목마다 따로 진행한다(송금 한 건·체인 거래 한 건·`INTERNAL` 이벤트).
+- `tid`는 멱등 키가 아니다(출금과 같다).
+- 송금 한 건·체인 거래 한 건·`INTERNAL` 이벤트.
 
 ## 3. 송금 진행 — bcm-executor
 
