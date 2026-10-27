@@ -53,13 +53,14 @@ sequenceDiagram
   alt watermark가 N보다 큼 · after가 watermark보다 큼
     A-->>C: 400
   else
-    L->>D: 내역 — after < 번호 ≤ watermark(비었으면 N), 거르기, 번호 오름차순, limit
+    L->>L: 조회 경계 W = 요청 watermark, 비었으면 N
+    L->>D: 내역 — after < 번호 ≤ W, 거르기, 번호 오름차순, limit
     L->>D: 주소의 계정·용도 읽기(account)
-    A-->>C: 200 data[] + pagination{watermark, lastLedgerNo, hasMore}
+    A-->>C: 200 data[] + pagination{watermark: W, lastLedgerNo, hasMore}
   end
 ```
 
-- N 이하에는 커밋된 줄만 있다(카운터 행이 커밋 순서로 번호를 줌). 번호 빈칸은 되돌린 트랜잭션이라 빠진 것이 아니다.
+- 카운터는 원장과 같은 트랜잭션에서 늘어서, 되돌린 트랜잭션의 번호는 쓰이지 않는다. N 이하에는 커밋된 줄이 빈칸 없이 이어진다. 응답 번호가 띄엄띄엄인 것은 거르기 때문이다.
 - CORE는 `watermark=N`을 고정하고 `after`로 페이지를 넘긴다. 끝은 `hasMore=false`.
 
 ## 3. 잔고 조회 — `GET /ledger/balances` (API는 F3)
@@ -75,16 +76,17 @@ sequenceDiagram
 
   C->>A: GET /ledger/balances?watermark=&network=&address=&asset=&accountId=&pool=&addressRole=&cursor=
   A->>L: 잔고(조건)
-  L->>D: 지금의 N
-  alt watermark가 N보다 큼 · address·asset만 있고 network 없음
+  L->>D: 지금의 N(커밋된 카운터 값)
+  alt watermark가 N보다 큼 · address·asset만 있고 network 없음 · 커서가 있는데 watermark 없음 · 커서의 경계·거르기가 요청과 다름
     A-->>C: 400
   else
-    L->>D: 주소·자산별 N까지 내역의 합 + account 주소로 거르기, (network, address, asset) 오름차순, 커서
+    L->>L: 조회 경계 W = 요청 watermark, 비었으면 N
+    L->>D: 주소·자산별 W까지 내역의 잔고 + account 주소로 거르기, (network, address, asset) 오름차순, 커서(W·거르기를 담음)
     L->>T: 나가는 중 금액(이 페이지의 주소·자산들) — ledger.port, transfer가 구현
     T->>D: 열린 송금 금액 합(벤더 호출을 시작했고 FINALIZED·DROPPED가 아닌 것, 보류 포함)
-    A-->>C: 200 data[{…, balance, inFlightOut}] + pagination
+    A-->>C: 200 data[{…, balance(W 기준), inFlightOut}] + pagination{watermark: W, nextCursor}
   end
 ```
 
-- `balance`는 N 기준, `inFlightOut`은 조회 시각의 값이다(원장 아님).
-- 잔고 행(1절 UPSERT)은 지금 잔고다. N을 지정한 조회는 N까지 내역에서 구한다 — 마지막 줄의 "반영 뒤 잔고"로 읽으면 합을 다시 구하지 않아도 된다(F2 표 설계 때 정함).
+- `balance`는 조회 경계 W 기준, `inFlightOut`은 조회 시각의 값이다(원장 아님).
+- 잔고 행(1절 UPSERT)은 지금 잔고라 W 기준 조회에는 쓰지 않는다. W까지 내역에서 주소·자산마다 W 이하 마지막 줄의 "반영 뒤 잔고"를 읽으면 합을 다시 구하지 않아도 된다(F2 표 설계 때 정함).

@@ -22,21 +22,24 @@ sequenceDiagram
     U->>U: purpose가 은행 용도인지 — 아니면 400
   end
   U->>U: 계정 id = acc_ + UUIDv7
-  U->>D: 계정 INSERT … ON CONFLICT (종류, ref) DO NOTHING
+  U->>D: 계정 INSERT … ON CONFLICT DO NOTHING
   alt 새로 들어감
     A-->>C: 201 새 계정
-  else 이미 있음
+  else 들어가지 않음
     U->>D: 같은 (종류, ref) 계정 읽기
-    alt 용도가 같음
+    alt 있고 용도가 같음
       A-->>C: 200 기존 계정(멱등)
-    else 용도가 다름
-      A-->>C: 409 CONFLICT
+    else 있고 용도가 다름
+      A-->>C: 409 CONFLICT(PURPOSE_MISMATCH)
+    else 없음 — 배포에 하나뿐인 용도(옴니버스)가 이미 다른 ref로 있음
+      A-->>C: 409 CONFLICT(OMNIBUS_ALREADY_EXISTS)
     end
   end
 ```
 
 - 벤더를 부르지 않는다. 벤더 자원은 첫 주소 발급 때 만든다.
-- 동시 요청도 UNIQUE `(종류, ref)`가 하나만 남긴다. 출금 Pool처럼 네트워크마다·배포마다 하나인 용도는 부분 UNIQUE로 막는다.
+- 동시 요청도 UNIQUE `(종류, ref)`가 하나만 남긴다. 배포에 하나뿐인 계정 용도(옴니버스)는 부분 UNIQUE로 막는다.
+- 출금 Pool은 계정 수가 아니라 주소가 네트워크마다 하나다 — 주소 표의 (계정, 용도) FK + 부분 UNIQUE로 막는다(2절 발급에서).
 - 계정은 만든 뒤 바뀌지 않는다. 공개 경로에 은행 계정 id가 오면 404.
 
 ## 2. 주소 발급 — `POST /accounts/{accountId}/addresses`
@@ -126,7 +129,11 @@ sequenceDiagram
   P->>V: 목록·조회
   V-->>P: 결과
   P-->>U: 찾음 / 없음 / 애매 / 모름
-  alt 찾음(하나 — 계정 단계 자원이 여럿이면 규칙대로 하나 고르고 나머지는 경보)
+  U->>D: 응답 기록 INSERT
+  U->>D: 반영 — 조건부 UPDATE(lease 토큰이 내 것일 때만). 아래는 모두 이 트랜잭션 안
+  alt lease를 잃음(토큰 다름)
+    U-->>U: 아무것도 바꾸지 않음 — 채택·실패·새 시도 모두 하지 않는다
+  else 찾음(하나 — 계정 단계 자원이 여럿이면 규칙대로 하나 고르고 나머지는 경보)
     U->>D: 채택 → 단계 완료
   else 없음
     U->>D: 목록 반영 지연(약 3초)을 넘긴 뒤 새 시도(새 멱등 키)
@@ -225,22 +232,33 @@ sequenceDiagram
   participant U as account.usecase
   participant D as DB
 
-  C->>A: POST (Idempotency-Key) {action: ADD|DEACTIVATE, network, address, operator}
+  C->>A: POST (Idempotency-Key) {operator, operation: ADD|DEACTIVATE, network, address, reason}
   A->>U: 콜드 주소 요청
-  U->>U: 콜드 계정인지(아니면 422) · 주소 형식(경계에서 정규형)
-  U->>D: 같은 키의 요청 읽기
-  alt 같은 키·같은 내용
-    A-->>C: 200 기존 요청
-  else 같은 키·다른 내용
-    A-->>C: 409 CONFLICT
-  else 새 키 — 한 트랜잭션
-    U->>D: 요청 INSERT
-    alt ADD
-      U->>D: 콜드 주소 INSERT(활성) — 다른 계정 주소와 겹치면 409
-    else DEACTIVATE
-      U->>D: 활성 주소를 비활성으로 — 조건부 UPDATE
+  U->>U: 형식 · 계정 있음(아니면 404) · 콜드 계정인지(아니면 422) · 주소는 정규형으로
+  rect rgb(240, 240, 240)
+    note over U,D: 한 트랜잭션
+    U->>D: 요청 INSERT … ON CONFLICT (키) DO NOTHING
+    alt 들어가지 않음 — 같은 키가 이미 있음(동시 요청 포함)
+      U->>D: 기존 요청 읽기
+      alt 내용이 같음(계정·operation·network·정규형 주소·operator·reason)
+        A-->>C: 200 기존 요청
+      else 내용이 다름
+        A-->>C: 409 CONFLICT(REQUEST_CONTENT_MISMATCH)
+      end
+    else 들어감 — 이 요청만 주소를 바꾼다
+      alt ADD
+        U->>D: 콜드 주소 INSERT(활성)
+        opt 다른 계정의 주소와 겹침(UNIQUE (network, address))
+          U-->>C: 되돌림 → 409
+        end
+      else DEACTIVATE
+        U->>D: 조건부 UPDATE — 이 계정·network·주소이고 활성일 때만 비활성으로
+        opt 0행(없음·다른 계정·이미 비활성)
+          U-->>C: 되돌림(요청 행도 남지 않음) → 422 COLD_ADDRESS_NOT_ACTIVE
+        end
+      end
+      A-->>C: 201 새 요청
     end
-    A-->>C: 201 새 요청
   end
 ```
 
