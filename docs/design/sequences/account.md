@@ -250,24 +250,24 @@ sequenceDiagram
   participant D as DB
 
   note over A,D: 접수 트랜잭션
-  A->>D: 계정 작업 행 INSERT … ON CONFLICT DO UPDATE SET next_run_at = 지금 WHERE lease_token IS NULL
+  A->>D: 계정 작업 행 INSERT … ON CONFLICT DO UPDATE SET next_run_at = 지금 WHERE lease_token IS NULL AND next_run_at IS NULL
   note over X,D: executor가 끝낼 때 — 한 트랜잭션
   X->>D: 계정 작업 행 읽기 FOR UPDATE(lease_token = 내 토큰)
   X->>D: 그 계정의 열린 발급 확인
-  alt 남은 일이 있음
+  alt 결과 불명이라 기다림
+    rect rgba(210, 153, 34, 0.20)
+    X->>D: lease_token 비움, next_run_at = 5절에서 정한 대기 시각
+    end
+  else 바로 할 수 있는 일이 있음
     rect rgba(46, 160, 67, 0.18)
     X->>D: lease_token 비움, next_run_at = 지금
-    end
-  else 결과 불명이라 기다림
-    rect rgba(210, 153, 34, 0.20)
-    X->>D: lease_token 비움, next_run_at = 백오프 시각(5절)
     end
   else 할 일 없음
     X->>D: lease_token 비움, next_run_at 비움
   end
 ```
 
-- 접수는 계정 작업 행을 깨운다. 맡은 executor가 있으면 건드리지 않는다.
+- 접수는 쉬는 계정 작업(맡은 executor 없고 `next_run_at` 빔)만 깨운다. 맡은 중이거나 대기 시각이 있으면 건드리지 않는다.
 - executor는 끝낼 때 계정 작업 행을 먼저 잠그고(`FOR UPDATE`) 그다음 남은 일을 확인한다.
 
 ## 4. 벤더 호출 하나 — 3절을 자세히
