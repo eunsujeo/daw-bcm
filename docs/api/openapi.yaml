@@ -1517,7 +1517,7 @@ paths:
                 $ref: '#/components/schemas/LedgerEntryPage'
               examples:
                 finalized:
-                  summary: 입금·외부 송금·내부 이동 확정 — 거르기 없이 `after=1053`(내부 이동은 같은 `eventId`의 두 줄)
+                  summary: 입금·외부 송금·내부 이동 확정 — 거르기 없이 `after=1053`(내부 이동은 같은 `eventId`의 두 줄, 마지막 줄은 다른 네트워크·자산)
                   value:
                     data:
                       - ledgerNo: 1054
@@ -1576,8 +1576,22 @@ paths:
                         delta: '25'
                         reason: INTERNAL_FINALIZED_IN
                         occurredAt: '2026-10-13T02:10:00.000Z'
+                      - ledgerNo: 1058
+                        network: BASE_SEPOLIA
+                        address: '0x4f2a9c1e7b3d5a6f8e0c2b4d6a8f0e1c3b5d7a9f'
+                        asset:
+                          kind: TOKEN
+                          contract: '0x94107877d2553f519c553ae04fe85b040bdc7869'
+                        accountId: acc_01k71t2ysefh6sn2sz5regrjtt
+                        pool: CUSTOMER
+                        addressRole: DEPOSIT
+                        eventId: evt_01k7f2b3c4d5e6f7g8h9j0k1m2
+                        leg: 0
+                        delta: '1000'
+                        reason: DEPOSIT_FINALIZED
+                        occurredAt: '2026-10-14T05:21:37.512Z'
                     pagination:
-                      lastLedgerNo: 1057
+                      lastLedgerNo: 1058
                       hasMore: false
                     meta:
                       requestId: req-20261014-0002
