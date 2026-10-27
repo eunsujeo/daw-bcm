@@ -64,7 +64,7 @@ sequenceDiagram
     else
       rect rgba(46, 160, 67, 0.18)
       U->>D: 없는 발급만 INSERT(PENDING) ON CONFLICT DO NOTHING
-      U->>D: 다음 단계 만들기(3.1절)
+      U->>D: 계정 작업 깨우기(3.2절)
       U->>D: 발급 상태 읽기
       A-->>C: 202 items[{network, symbol, issuanceStatus, address, addressStatus, failureReason}]
       end
@@ -75,7 +75,7 @@ sequenceDiagram
 - 요청 값 확인: 요청 본문(JSON)의 `symbol`, `networks` 1~20개. 틀리면 400 `VALIDATION_FAILED`(계정 확인보다 먼저).
 - 중복 네트워크는 하나로 합친다 — 처음 나온 순서, 응답 항목도 이 순서.
 - 여러 네트워크는 네트워크 이름 순으로 INSERT한다. 기존 발급은 발급 가능 목록에서 빠졌어도 그대로 둔다.
-- 새 발급은 `PENDING`(상위 단계가 이미 실패했으면 `FAILED`), 기존 발급은 지금 상태를 돌려준다.
+- 새 발급은 `PENDING`, 기존 발급은 지금 상태를 돌려준다.
 - 진행은 `bcm-executor`가 한다(3절).
 - 끝난(`ISSUED`·`FAILED`) 발급을 다시 요청해도 다시 진행하거나 이벤트를 새로 만들지 않는다.
 
@@ -155,7 +155,7 @@ sequenceDiagram
       else
         rect rgba(46, 160, 67, 0.18)
         U->>D: 없는 발급만 INSERT(PENDING, operator) ON CONFLICT DO NOTHING
-        U->>D: 다음 단계 만들기(3.1절)
+        U->>D: 계정 작업 깨우기(3.2절)
         U->>D: 발급 상태 읽기
         A-->>C: 202 items[{network, symbol, issuanceStatus, address, addressStatus, failureReason}]
         end
@@ -168,7 +168,7 @@ sequenceDiagram
 - 그 뒤 흐름은 1.2절과 같다. 재요청의 `operator`가 달라도 처음 기록을 유지한다.
 - 은행 계정의 상태 확인도 이 경로로 한다(공개 경로는 404).
 
-## 3. 주소 발급 진행 — bcm-executor, 백그라운드(고객·은행 공통)
+## 3. 주소 발급 진행 — bcm-executor, 계정 단위(고객·은행 공통)
 
 ```mermaid
 sequenceDiagram
@@ -176,86 +176,101 @@ sequenceDiagram
   participant X as bcm-executor(스케줄)
   participant U as account.usecase
   participant D as DB
-  participant P as provider-account
-  participant V as 벤더
 
   loop 주기마다
     X->>U: 발급 진행
-    U->>D: 진행할 단계 하나 선점(lease 잡기)
-    alt 선점할 것이 없음
+    U->>D: 계정 작업 하나 선점(토큰 적기)
+    alt 맡을 계정이 없음
       rect rgba(210, 153, 34, 0.20)
       U-->>X: 끝
       end
     else 선점함
-      U->>U: 한 단계(4절) 또는 복구 조회(5절)
-      alt 자산 단계가 끝나 발급이 ISSUED가 됨
+      U->>D: 그 계정의 열린 발급·벤더 자원·마지막 시도 읽기
+      U->>U: 다음 할 일 하나 정하기
+      alt 결과 불명인 시도가 있음
+        U->>U: 복구 조회(5절)
+      else 벤더 호출이 필요한 일
+        U->>U: 벤더 호출 하나(4절)
+      else 벤더 호출이 없는 일(Fireblocks 네트워크, Dfns 자산, fake)
         rect rgba(46, 160, 67, 0.18)
-        note over U,D: 반영과 같은 트랜잭션
-        U->>D: 발급 ISSUED + 주소 공개
-        U->>D: 아웃박스 ADDRESS_ISSUED
+        U->>D: 바로 반영하고 다음 할 일로
         end
-      else 발급이 FAILED가 됨(4·5·7절)
+      else 실패한 자원에 묶인 발급이 있음
         rect rgba(218, 54, 51, 0.18)
-        note over U,D: 반영과 같은 트랜잭션
-        U->>D: 발급 FAILED + 사유
-        U->>D: 아웃박스 ADDRESS_ISSUE_FAILED
+        U->>D: 그 발급들 FAILED + 아웃박스 ADDRESS_ISSUE_FAILED(7절)
         end
-      else 아직 끝나지 않음
-        U-->>X: 다음 주기에 다음 단계
       end
+      U->>D: 계정 작업 놓기(3.2절)
     end
   end
 ```
 
-- 선점하는 것은 단계 행 하나다. 단계: 계정 → 네트워크 → 자산. 계정 단계는 그 계정의 발급이, 네트워크 단계는 그 네트워크의 자산들이 함께 쓴다.
-- 단계 행은 상위 단계가 끝난 뒤에만 만든다(3.1절).
-- 이벤트는 발급이 끝 상태가 되는 트랜잭션에서 아웃박스에 쓴다(발급마다 하나, 같은 주소를 쓰는 자산도 따로). Kafka 발행은 `bcm-watcher`.
-- 칸: `status`(`PENDING`·`RECOVERING`·`COMPLETED`·`FAILED`), `next_run_at`(이 시각 뒤에 잡을 수 있음 — lease 만료·백오프), `lease_token`(맡은 표시).
-- 선점은 조건부 UPDATE 한 문장: 열린 상태이고 `next_run_at`이 지난 행 중 가장 이른 하나를 `FOR UPDATE SKIP LOCKED`로 골라 `lease_token` = 새 값, `next_run_at` = 지금 + 5분.
-- 반영도 조건부 UPDATE 한 문장: `WHERE id = ? AND lease_token = 내 토큰`. 결과 불명이면 `next_run_at` = 지금 + 백오프, 끝나면 상태를 바꾸고 `lease_token`을 비운다. 0행이면 아무것도 바꾸지 않는다.
+- 선점하는 것은 계정 작업 행 하나다(계정마다 하나). 한 계정은 한 executor만 맡는다.
+- 계정 작업 행의 칸: `lease_token`(맡은 표시), `next_run_at`(이 시각 뒤에 잡을 수 있음, 비면 할 일 없음).
+- 선점은 조건부 UPDATE 한 문장: `next_run_at`이 지난 행 중 가장 이른 하나를 `FOR UPDATE SKIP LOCKED`로 골라 `lease_token` = 새 값, `next_run_at` = 지금 + 5분.
+- 한 번 선점에 벤더 호출은 하나만 한다. 벤더 호출이 없는 일은 이어서 한다.
+- 다음 할 일 순서: 결과 불명 시도의 복구 → 계정 자원(vault·키) → 열린 발급을 오래된 순으로 네트워크 자원 → 자산 주소.
+- 발급이 `ISSUED`·`FAILED`가 되는 트랜잭션에서 아웃박스에 이벤트를 쓴다(발급마다 하나, 같은 주소를 쓰는 자산도 따로). Kafka 발행은 `bcm-watcher`.
 
-### 3.1 다음 단계 만들기
+### 3.1 예시 — 고객 계정 A가 USDC를 ETHEREUM·BASE에 요청
 
-접수(새 발급)할 때와 단계가 끝날 때(완료·실패) 그 트랜잭션 안에서 한다.
+Fireblocks
 
-```mermaid
-sequenceDiagram
-  autonumber
-  participant U as account.usecase
-  participant D as DB
+| 선점 | 할 일 | 벤더 호출 | 결과 |
+|---|---|---|---|
+| 1 | 계정 자원 | vault 만들기 | vault id 저장 |
+| 2 | ETHEREUM 네트워크 → USDC 주소 | 네트워크는 호출 없음, 자산 wallet 만들기 | 주소 → 발급 ISSUED, 이벤트 |
+| 3 | BASE 네트워크 → USDC 주소 | 네트워크는 호출 없음, 자산 wallet 만들기 | 주소 → 발급 ISSUED, 이벤트 |
+| 4 | 열린 발급 없음 | — | 계정 작업 쉼 |
 
-  loop 발급마다
-    U->>D: 상위 단계 행 읽기(FOR SHARE)
-    alt 상위 단계가 실패함
-      rect rgba(218, 54, 51, 0.18)
-      U->>D: 발급 FAILED + 아웃박스 ADDRESS_ISSUE_FAILED
-      end
-    else 상위 단계가 아직 진행 중
-      U-->>U: 아무것도 안 함
-    else 다음 단계 행이 없고 만들 수 있음
-      rect rgba(46, 160, 67, 0.18)
-      U->>D: 다음 단계 행 INSERT(PENDING, next_run_at = 지금) ON CONFLICT DO NOTHING
-      opt 충돌
-        U->>D: 그 행을 FOR SHARE로 다시 읽고 처음부터
-      end
-      end
-    end
-  end
-```
+Dfns
 
-- 다음 단계: 계정 단계가 없으면 계정 단계, 계정 단계가 끝났으면 네트워크 단계, 네트워크 단계가 끝났으면 자산 단계.
-- 단계가 끝날 때는 그 단계를 기다리던 열린 발급들에 대해 한다.
-- INSERT가 충돌하면 다른 문장으로 그 행을 `FOR SHARE`로 다시 읽는다.
+| 선점 | 할 일 | 벤더 호출 | 결과 |
+|---|---|---|---|
+| 1 | 계정 자원 | 키 만들기 | 키 id 저장 |
+| 2 | ETHEREUM 네트워크 → USDC 주소 | 그 키로 지갑 만들기, 자산은 호출 없음 | 지갑 주소 → 발급 ISSUED, 이벤트 |
+| 3 | BASE 네트워크 → USDC 주소 | 그 키로 지갑 만들기, 자산은 호출 없음 | 지갑 주소 → 발급 ISSUED, 이벤트 |
+| 4 | 열린 발급 없음 | — | 계정 작업 쉼 |
 
-| provider | 계정 단계 | 네트워크 단계 | 자산 단계 |
+- 나중에 A가 KRWK를 ETHEREUM에 요청하면 계정·ETHEREUM 자원은 이미 있어 자산 주소만 한다(Fireblocks는 KRWK 자산 wallet 만들기, Dfns는 같은 지갑 주소).
+
+| provider | 계정 자원 | 네트워크 자원 | 자산 주소 |
 |---|---|---|---|
 | Fireblocks | vault 만들기 | 호출 없음 | 자산 wallet 만들기 → 주소 |
 | Dfns | 키 만들기 | 그 키로 네트워크 지갑 만들기 → 주소 | 호출 없음(네트워크 지갑 주소) |
 | fake | 호출 없음 | 호출 없음 | 메모리에서 주소 |
 
-## 4. 단계 하나 진행 — 3절 "한 단계"를 자세히
+### 3.2 계정 작업 깨우기·놓기
 
-선점한 단계 하나를 시도 기록 커밋 → 벤더 호출 → 응답 기록 → 반영 순서로 진행한다.
+```mermaid
+sequenceDiagram
+  autonumber
+  participant A as bcm-api(접수)
+  participant X as bcm-executor
+  participant D as DB
+
+  note over A,D: 접수 트랜잭션
+  A->>D: 계정 작업 행 INSERT … ON CONFLICT DO UPDATE SET next_run_at = 지금 WHERE lease_token IS NULL AND next_run_at IS NULL
+  note over X,D: executor가 끝낼 때 — 한 트랜잭션
+  X->>D: 계정 작업 행 읽기 FOR UPDATE(lease_token = 내 토큰)
+  X->>D: 그 계정의 열린 발급 확인
+  alt 결과 불명이라 기다림
+    rect rgba(210, 153, 34, 0.20)
+    X->>D: lease_token 비움, next_run_at = 5절에서 정한 대기 시각
+    end
+  else 바로 할 수 있는 일이 있음
+    rect rgba(46, 160, 67, 0.18)
+    X->>D: lease_token 비움, next_run_at = 지금
+    end
+  else 할 일 없음
+    X->>D: lease_token 비움, next_run_at 비움
+  end
+```
+
+- 접수는 쉬는 계정 작업(맡은 executor 없고 `next_run_at` 빔)만 깨운다. 맡은 중이거나 대기 시각이 있으면 건드리지 않는다.
+- executor는 끝낼 때 계정 작업 행을 먼저 잠그고(`FOR UPDATE`) 그다음 남은 일을 확인한다.
+
+## 4. 벤더 호출 하나 — 3절을 자세히
 
 ```mermaid
 sequenceDiagram
@@ -270,20 +285,19 @@ sequenceDiagram
   P->>V: 생성 호출(트랜잭션 밖, 호출 시간 한도)
   V-->>P: 응답 / 거절 / 응답 없음
   P-->>U: 완료(자원·주소) / 거절 / 결과 불명
-  U->>D: 응답 기록 INSERT(lease와 상관없이 남김)
-  U->>D: 반영 — WHERE lease_token = 내 토큰
+  U->>D: 응답 기록 INSERT
+  U->>D: 반영 — 계정 작업 행 WHERE lease_token = 내 토큰
   alt 완료
     rect rgba(46, 160, 67, 0.18)
-    U->>D: 벤더 자원 기록 + 단계 COMPLETED(자산 단계면 주소 공개)
-    U->>U: 다음 단계 만들기(3.1절)
+    U->>D: 벤더 자원 저장(자산이면 주소 공개 + 발급 ISSUED + 아웃박스 ADDRESS_ISSUED)
     end
   else 결과 불명
     rect rgba(210, 153, 34, 0.20)
-    U->>D: RECOVERING, next_run_at = 지금 + 백오프(5절)
+    U->>D: 그대로 — 다음 선점에서 복구 조회(5절)
     end
   else 거절(문서에 있는 거절만)
     rect rgba(218, 54, 51, 0.18)
-    U->>D: 단계 FAILED(VENDOR_REJECTED)
+    U->>D: 자원 실패(VENDOR_REJECTED) → 묶인 발급 실패(7절)
     end
   else lease를 잃음(토큰 다름)
     rect rgba(210, 153, 34, 0.20)
@@ -292,11 +306,13 @@ sequenceDiagram
   end
 ```
 
+- 반영은 계정 작업 행의 `lease_token`이 내 것일 때만 한다(조건부 UPDATE 한 문장으로 확인).
+- 응답 기록은 lease와 상관없이 남긴다.
 - 시도 커밋 뒤 응답 기록 전에 죽으면 다음 선점이 결과 불명으로 보고 복구한다.
 - 형식에 안 맞는 벤더 주소는 결과 불명.
 - 벤더 지갑 상태 칸은 관찰로만 남기고 판단에 쓰지 않는다.
 
-## 5. 응답 유실 복구 — 3절 "복구 조회"를 자세히
+## 5. 응답 유실 복구 — 3절을 자세히
 
 ```mermaid
 sequenceDiagram
@@ -306,48 +322,47 @@ sequenceDiagram
   participant P as provider-account
   participant V as 벤더
 
-  U->>D: RECOVERING 단계 선점(next_run_at 지남)
-  opt 직전 생성 시도에 응답 기록이 없음(장애 구간)
+  opt 결과 불명 시도에 응답 기록이 없음(장애 구간)
     U->>D: "응답 없음" 응답 기록 INSERT
   end
   U->>D: 조회 시도 기록 INSERT — 커밋
-  U->>P: 찾기(대상 — 시도 키·이름)
+  U->>P: 찾기(시도 키·이름)
   P->>V: 목록·조회
   V-->>P: 결과
   P-->>U: 찾음 / 없음 / 애매 / 모름
   U->>D: 응답 기록 INSERT
-  U->>D: 반영 — WHERE lease_token = 내 토큰
+  U->>D: 반영 — 계정 작업 행 WHERE lease_token = 내 토큰
   alt lease를 잃음(토큰 다름)
     rect rgba(210, 153, 34, 0.20)
     U-->>U: 아무것도 바꾸지 않음
     end
-  else 찾음(계정 단계 자원이 여럿이면 규칙대로 하나 채택, 나머지 경보)
+  else 찾음(계정 자원이 여럿이면 규칙대로 하나 채택, 나머지 경보)
     rect rgba(46, 160, 67, 0.18)
-    U->>D: 채택 → 단계 COMPLETED + 다음 단계 만들기(3.1절)
+    U->>D: 채택 → 자원 저장(4절 완료와 같음)
     end
   else 없음 — 반영 지연 뒤 시작한 조회
     rect rgba(210, 153, 34, 0.20)
-    U->>D: PENDING, next_run_at = 지금 — 다음 선점에서 새 시도(새 멱등 키)
+    U->>D: 그 시도는 끝남 — 다음 선점에서 새 시도(새 멱등 키)
     end
   else 없음 — 반영 지연 전에 시작한 조회
     rect rgba(210, 153, 34, 0.20)
-    U->>D: RECOVERING, next_run_at = 생성 호출의 응답 기록 시각 + 반영 지연
+    U->>D: 계정 작업 next_run_at = 생성 호출의 응답 기록 시각 + 반영 지연
     end
-  else 애매(주소 단계 후보 여럿)·모순
+  else 애매(주소 후보 여럿)·모순
     rect rgba(218, 54, 51, 0.18)
-    U->>D: 단계 FAILED(OUTCOME_UNCERTAIN)
+    U->>D: 자원 실패(OUTCOME_UNCERTAIN) → 묶인 발급 실패(7절)
     end
   else 모름(응답 없음·빈 주소)
     rect rgba(210, 153, 34, 0.20)
-    U->>D: RECOVERING 그대로, next_run_at = 지금 + 백오프
+    U->>D: 계정 작업 next_run_at = 지금 + 백오프
     end
   end
 ```
 
-- 새 시도는 "생성 호출의 응답 기록 시각 + 반영 지연(약 3초)" 뒤에 시작한 조회가 "없음"일 때만 한다. 생성 호출의 응답 기록이 없으면 복구 선점이 그 시도에 "응답 없음" 기록을 먼저 남기고, 이후 선점도 그 기록 시각을 기준으로 쓴다.
+- 새 시도는 "생성 호출의 응답 기록 시각 + 반영 지연(약 3초)" 뒤에 시작한 조회가 "없음"일 때만 한다. 생성 호출의 응답 기록이 없으면 먼저 "응답 없음" 기록을 남기고 그 시각을 기준으로 쓴다.
 - 다시 만들기 전에 늘 조회한다. Fireblocks 자산 wallet 재생성의 1026은 조회로 이어받는다.
 - Dfns 지갑 재생성의 오류 코드 없는 400은 결과 불명.
-- 시도 한도에 닿으면 실패(EXPIRED).
+- 시도 한도에 닿으면 자원 실패(EXPIRED).
 
 ## 6. 동시 진행 — bcm-executor 인스턴스 둘
 
@@ -359,19 +374,19 @@ sequenceDiagram
   participant D as DB
   participant V as 벤더
 
-  X1->>D: 단계 선점(lease_token = t1, next_run_at = 지금 + 5분)
-  X1->>V: 생성 호출
-  X2->>D: 같은 단계는 고르지 않음(next_run_at 전)
-  X2-->>X2: 다른 단계로
+  X1->>D: 계정 A 작업 선점(t1, next_run_at = 지금 + 5분)
+  X2->>D: 선점 — 계정 A는 고르지 않음(next_run_at 전), 계정 B를 맡음
+  X1->>V: 계정 A의 생성 호출
   V-->>X1: 응답 없음
-  X1->>D: RECOVERING, next_run_at = 지금 + 백오프(t1 대조)
+  X1->>D: 계정 A 작업 놓기(next_run_at = 지금 + 백오프)
   note over X1,X2: 백오프 뒤
-  X2->>D: 선점(lease_token = t2)
+  X2->>D: 계정 A 작업 선점(t2)
   X2->>V: 조회(5절)
   V-->>X2: 찾음
-  X2->>D: 완료 + 주소 공개 + 아웃박스 ADDRESS_ISSUED(토큰 t2 대조, 한 트랜잭션)
+  X2->>D: 자원 저장 + 발급 ISSUED + 아웃박스 ADDRESS_ISSUED(t2 대조, 한 트랜잭션)
 ```
 
+- 다른 계정은 서로 다른 executor가 동시에 진행한다.
 - 인스턴스가 죽으면 `next_run_at`(5분)이 지난 뒤 다른 인스턴스가 이어받는다.
 - 늦게 끝난 인스턴스는 토큰이 달라 반영하지 못한다.
 
@@ -383,13 +398,13 @@ sequenceDiagram
   participant U as account.usecase
   participant D as DB
 
-  U->>D: 계정 단계 FAILED(예: 시도 한도 → EXPIRED)
-  U->>D: 다음 단계 만들기(3.1절) — 기다리던 열린 발급마다 FAILED + 아웃박스 ADDRESS_ISSUE_FAILED
-  note over U,D: 실패 뒤 같은 계정의 새 네트워크 요청이 접수됨(bcm-api)
-  U->>D: 접수의 다음 단계 만들기 — 상위가 실패라 그 자리에서 FAILED + 아웃박스 ADDRESS_ISSUE_FAILED
+  U->>D: 계정 자원 실패(예: 시도 한도 → EXPIRED)
+  U->>D: 그 계정의 열린 발급마다 FAILED + 아웃박스 ADDRESS_ISSUE_FAILED
+  note over U,D: 실패 뒤 같은 계정의 새 발급이 접수됨
+  U->>D: 다음 선점에서 계정 자원이 실패라 그 발급 FAILED + 아웃박스 ADDRESS_ISSUE_FAILED
 ```
 
-- 상위가 실패하면 하위 단계 행은 만들지 않고 발급에만 실패를 기록한다.
+- 네트워크 자원이 실패하면 그 네트워크의 열린 발급, 자산 주소가 실패하면 그 발급만 실패한다.
 - 사유: `VENDOR_REJECTED` · `OUTCOME_UNCERTAIN` · `EXPIRED` · `ADDRESS_CONFLICT`(주소가 이미 다른 계정 것). 이벤트와 발급 응답의 `failureReason`.
 
 ## 8. 기동 — 카탈로그·연결 환경·환경별 자산
