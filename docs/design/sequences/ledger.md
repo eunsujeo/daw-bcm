@@ -5,32 +5,33 @@
 
 그림 분기의 색: 초록 정상 진행 · 빨강 오류 응답·되돌림.
 
-## 1. 원장 쓰기 — 확정하는 기능이 같은 트랜잭션에서 부른다
+## 1. 원장 쓰기 — 확정 때 함께 기록
 
-송금 확정(F3 `bcm-executor`, 사람이 닫기는 `bcm-api`)과 입금 확정(F4 `bcm-watcher`)이 부른다.
+예: 내부 이동(옴니버스 → 운영 자금 25)이 확정될 때.
 
 ```mermaid
 sequenceDiagram
   autonumber
-  participant F as 확정하는 기능(transfer·deposit)
+  participant E as bcm-executor(transfer)
   participant L as ledger.usecase
   participant D as DB
 
-  note over F,D: 한 트랜잭션 — 확정 상태 변경·아웃박스 이벤트와 함께
-  F->>L: 원장 쓰기(이벤트 id, 레그들)
+  E->>E: 벤더 조회 결과 확정
+  note over E,D: 한 트랜잭션
+  E->>D: 송금 상태 FINALIZED
+  E->>L: 원장 쓰기(이벤트 id, 레그 2개)
   L->>D: 카운터 행에서 번호 받기(커밋까지 행을 잡음)
-  loop 레그마다
-    L->>D: 잔고에 금액 더하기 → 반영 뒤 잔고
-    L->>D: 내역 저장(번호, 이벤트 id, 레그, 금액, 사유, 발생 시각)
-  end
-  alt 같은 (이벤트 id, 레그)가 이미 있음
+  L->>D: 1056 옴니버스 −25(leg 0, INTERNAL_FINALIZED_OUT) · 옴니버스 잔고 −25
+  L->>D: 1057 운영 자금 +25(leg 1, INTERNAL_FINALIZED_IN) · 운영 자금 잔고 +25
+  alt 같은 (이벤트 id, leg)가 이미 있음
     rect rgba(218, 54, 51, 0.18)
-    L-->>F: 이미 반영됨 — 트랜잭션 되돌림
+    L-->>E: 이미 반영됨 — 트랜잭션 되돌림
     end
   else
     rect rgba(46, 160, 67, 0.18)
-    L-->>F: 끝
-    F->>D: 커밋
+    L-->>E: 끝
+    E->>D: 아웃박스에 확정 이벤트
+    E->>D: 커밋
     end
   end
   opt 반영 뒤 잔고가 음수
@@ -38,6 +39,7 @@ sequenceDiagram
   end
 ```
 
+- 다른 확정도 같은 방식이다: 출금 확정(`bcm-executor`, 사람이 닫기는 `bcm-api`), 입금 확정(F4 `bcm-watcher`). 입금·출금은 레그가 하나다.
 - 레그: 네트워크, 주소, 자산, 금액(+·−), 사유.
 - 사유: `DEPOSIT_FINALIZED`(+) · `TRANSFER_FINALIZED`(보낸 주소 −) · `INTERNAL_FINALIZED_OUT`(−) · `INTERNAL_FINALIZED_IN`(+).
 - 번호는 카운터 행을 조건부 UPDATE로 늘려 받는다. 번호 순서 = 커밋 순서.
