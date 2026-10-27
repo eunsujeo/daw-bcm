@@ -12,14 +12,16 @@ provider/  provider-account · provider-transfer · provider-deposit  벤더 어
 - 앱 넷 — 나누는 기준: 누가 부르나 / 무엇을 쥐고 있나. 앱끼리는 DB로만 잇는다.
 - 앱 이름은 하는 일로, 기능 모듈 이름은 업무 용어로 짓는다 — 앱 `bcm-sender`(송금 제출·추적)와 기능 `transfer`(송금 전체)를 헷갈리지 않게.
 - 기능 모듈은 기능 단계마다 더한다. 지금은 `common`만 있다.
+- 기능 순서는 의존 방향(아래부터)을 따른다 — 단계마다 그 기능이 쓰는 모듈이 이미 있어서, 완료한 기능을 뒤 단계에서 다시 열지 않는다.
 
-| 단계 | 더하는 모듈 |
-|---|---|
-| S0 뼈대 | 앱 넷 · `common` |
-| F1 계정·주소 | `account` · `provider-account` |
-| F2 입금(웹훅 포함) | `deposit` · `provider-deposit` · `provider-webhook` |
-| F3 송금 | `transfer` · `provider-transfer` |
-| F4 원장 | `ledger` |
+| 단계 | 더하는 모듈 | 범위 |
+|---|---|---|
+| S0 뼈대 | 앱 넷 · `common` | |
+| F1 계정·주소 | `account` · `provider-account` | 계정·주소 발급·콜드 주소 등록 |
+| F2 원장 | `ledger` | 원장 쓰기(확정한 기능이 같은 트랜잭션에 부름)·잔고·이력 조회. 나가는 중 금액 포트도 이때 정의 |
+| F3 송금 | `transfer` · `provider-transfer` | 접수·제출·추적·닫기·정지, 나가는 중 금액 구현, 입금이 부를 포트 둘(송금 재확인 요청·내부 이동 도착 기록) |
+| F4 입금 | `deposit` · `provider-deposit` · `provider-webhook` | 웹훅 수신·해석·입금 판단·주기 조회·이벤트 발행 |
+| F5 운영 | (기능 모듈 안) | 보류 목록 등 첫 배포 운영 API 중 앞 단계에 없는 것 |
 
 벤더 공통 코드(SDK 클라이언트·설정)는 처음엔 `provider-account`에 두고, 다른 provider 모듈과 실제로 겹칠 때 뗄지 정한다.
 
