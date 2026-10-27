@@ -407,34 +407,7 @@ sequenceDiagram
 - 네트워크 자원이 실패하면 그 네트워크의 열린 발급, 자산 주소가 실패하면 그 발급만 실패한다.
 - 사유: `VENDOR_REJECTED` · `OUTCOME_UNCERTAIN` · `EXPIRED` · `ADDRESS_CONFLICT`(주소가 이미 다른 계정 것). 이벤트와 발급 응답의 `failureReason`.
 
-## 8. 기동 — 카탈로그·연결 환경·환경별 자산
-
-```mermaid
-sequenceDiagram
-  autonumber
-  participant App as 앱(bcm-api·bcm-executor)
-  participant F as 저장소 파일(카탈로그·환경별 자산)
-  participant D as DB
-  participant P as provider-account
-  participant V as 벤더
-
-  App->>App: 설정으로 provider 하나 고름(BCM_PROVIDER)
-  App->>F: 카탈로그 읽기·검사
-  App->>D: 연결 환경 읽기(없으면 처음 기록)
-  App->>App: 설정의 연결 환경 다섯 값과 대조 — 다르면 기동 거절
-  App->>F: 환경별 자산 읽기(벤더 서면 회신 근거)
-  App->>App: 발급 가능 = 고객 대상 카탈로그 ∩ 환경별 자산 — 실제 벤더인데 0개면 기동 거절(fake는 카탈로그 그대로)
-  opt bcm-executor만(벤더 자격 증명이 있는 앱)
-    App->>P: 카탈로그 자산이 벤더에 있는지
-    P->>V: 자산 조회(벤더에 따라 호출 없음)
-    P-->>App: 확인 / 모르는 자산 / 모름 — 확인이 아니면 기동 거절
-  end
-```
-
-- 어긋나면 뜨지 않는다.
-- 연결 환경 행은 고치지 않는다(UPDATE 권한 없음).
-
-## 9. 콜드 주소 등록 — `POST /admin/accounts/{accountId}/cold-address-requests`
+## 8. 콜드 주소 등록 — `POST /admin/accounts/{accountId}/cold-address-requests`
 
 ```mermaid
 sequenceDiagram
@@ -490,29 +463,9 @@ sequenceDiagram
 - 콜드 계정이 아니면 422 `UNPROCESSABLE_ENTITY`(`PURPOSE_MISMATCH`). 요청 값(`Idempotency-Key`, `operator`·`reason`·`operation`·`network`·`address`)이 틀리면 400 `VALIDATION_FAILED`. 주소는 정규형(EVM 소문자)으로 저장.
 - 벤더를 부르지 않는다. 콜드 주소는 등록된 외부 주소다.
 
-## 10. 조회 — 벤더 안 부름
+## 9. 조회 — 벤더 안 부름
 
-### 10.1 발급 가능 자산 — `GET /assets`
-
-```mermaid
-sequenceDiagram
-  autonumber
-  participant C as DAW-CORE
-  participant A as bcm-api
-  participant U as account.usecase
-
-  C->>A: GET /assets?limit=&order=&cursor=
-  A->>U: 발급 가능 목록(페이지)
-  U->>U: 쿼리 값 확인(틀리면 400)
-  U->>U: 기동 때 만든 목록에서 (network, symbol) 순·방향대로, 커서 다음부터 limit개
-  A-->>C: 200 data[{network, symbol, decimals, kind, contract}] + pagination{nextCursor, hasMore} + meta{requestId}
-```
-
-- 목록 = 고객 대상 카탈로그 ∩ 환경별 자산(8절). DB·벤더 안 부름.
-- 쿼리: `limit` 1~500(기본 200), `order` `asc`·`desc`(기본 `asc`), `cursor`는 앞 응답의 `nextCursor`. 형식 오류·깨진 커서·다른 방향 커서는 400 `VALIDATION_FAILED`.
-- 발급 접수의 400 판단과 같은 목록이다.
-
-### 10.2 그 밖의 조회
+발급 가능 자산 `GET /assets`는 [common.md](common.md) 2절.
 
 | API | 읽는 것 |
 |---|---|
