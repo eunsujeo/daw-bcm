@@ -1,7 +1,7 @@
 # Fireblocks 문의 — 정체 거래 drop이 INVALID_FEE로 실패함 (Slack, 한글 검토본)
 
 > 내부 메모 — 영문 발송본: [fireblocks-drop-2026-10-27.en.md](fireblocks-drop-2026-10-27.en.md). 원장: [m5-policy.md FQ-27](../m5-policy.md).
-> 상태: 준비됨(2026-10-27 사용자 '문안 만들어줘'), 보내지 않음.
+> 상태: 보냄(2026-10-27 사용자), 회신 대기.
 > 배경(직접 시험, 테스트넷 workspace·Sepolia — 근거 FB-TX-44, 기록 [nonce-direct-test-2026-10-27.md](../nonce-direct-test-2026-10-27.md) R20·R21·R22): API drop 세 번(feeLevel HIGH, gasPrice 2, gasPrice 100)과 콘솔 drop 한 번이 모두 INVALID_FEE. 같은 정체 거래는 replaceTxByHash 가속으로 풀렸다.
 > 보낼 때 거래 ID 하나를 붙인다(콘솔 drop 거래 또는 API drop 거래) — 문안에는 넣지 않았다.
 
