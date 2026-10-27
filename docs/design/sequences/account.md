@@ -53,7 +53,7 @@ sequenceDiagram
   A->>U: 고객 계정 발급 요청(accountId, symbol, networks)
   U->>U: 요청 값 확인(틀리면 400)
   U->>U: 중복 네트워크 합침
-  U->>D: 계정 읽기(고객 계정 아니면 404)
+  U->>D: 계정 읽기(고객 계정 아니면 404 ACCOUNT_NOT_FOUND)
   rect rgba(127, 127, 127, 0.15)
     note over U,D: 한 트랜잭션
     U->>D: 이 요청의 (계정, 네트워크, 자산) 발급 읽기
@@ -139,7 +139,7 @@ sequenceDiagram
   A->>U: 은행 계정 발급 요청(accountId, symbol, networks, operator)
   U->>U: 요청 값 확인(틀리면 400)
   U->>U: 중복 네트워크 합침
-  U->>D: 계정 읽기(은행 계정 아니면 404)
+  U->>D: 계정 읽기(은행 계정 아니면 404 ACCOUNT_NOT_FOUND)
   alt 콜드 계정
     rect rgba(218, 54, 51, 0.18)
     A-->>C: 422 UNPROCESSABLE_ENTITY
@@ -210,8 +210,8 @@ sequenceDiagram
 - 선점하는 것은 단계 행 하나다. 단계: 계정 → 네트워크 → 자산. 계정 단계는 그 계정의 발급이, 네트워크 단계는 그 네트워크의 자산들이 함께 쓴다.
 - 단계 행은 상위 단계가 끝난 뒤에만 만든다(3.1절).
 - 칸: `status`(`PENDING`·`RECOVERING`·`COMPLETED`·`FAILED`), `next_run_at`(이 시각 뒤에 잡을 수 있음 — lease 만료·백오프), `lease_token`(맡은 표시).
-- 선점: 열린 상태이고 `next_run_at`이 지난 행 하나를 `FOR UPDATE SKIP LOCKED`로 골라 `lease_token` = 새 값, `next_run_at` = 지금 + 5분.
-- 반영: `WHERE id = ? AND lease_token = 내 토큰`. 결과 불명이면 `next_run_at` = 지금 + 백오프. 0행이면 아무것도 바꾸지 않는다.
+- 선점은 조건부 UPDATE 한 문장: 열린 상태이고 `next_run_at`이 지난 행 하나를 `FOR UPDATE SKIP LOCKED`로 골라 `lease_token` = 새 값, `next_run_at` = 지금 + 5분.
+- 반영도 조건부 UPDATE 한 문장: `WHERE id = ? AND lease_token = 내 토큰`. 결과 불명이면 `next_run_at` = 지금 + 백오프, 끝나면 상태를 바꾸고 `lease_token`을 비운다. 0행이면 아무것도 바꾸지 않는다.
 
 ### 3.1 단계 행 맞추기
 
@@ -234,7 +234,7 @@ sequenceDiagram
       U-->>U: 아무것도 안 함
     else 다음 단계 행이 없고 만들 수 있음
       rect rgba(46, 160, 67, 0.18)
-      U->>D: 다음 단계 행 INSERT ON CONFLICT DO NOTHING
+      U->>D: 다음 단계 행 INSERT(PENDING, next_run_at = 지금) ON CONFLICT DO NOTHING
       opt 충돌
         U->>D: 그 행을 FOR SHARE로 다시 읽고 처음부터
       end
@@ -323,17 +323,17 @@ sequenceDiagram
     rect rgba(210, 153, 34, 0.20)
     U-->>U: 아무것도 바꾸지 않음
     end
-  else 찾음(계정 단계 자원이 여럿이면 규칙대로 하나)
+  else 찾음(계정 단계 자원이 여럿이면 규칙대로 하나 채택, 나머지 경보)
     rect rgba(46, 160, 67, 0.18)
     U->>D: 채택 → 단계 COMPLETED + 다음 단계 행 맞추기
     end
   else 없음 — 반영 지연 뒤 시작한 조회
     rect rgba(210, 153, 34, 0.20)
-    U->>D: PENDING — 다음 선점에서 새 시도
+    U->>D: PENDING, next_run_at = 지금 — 다음 선점에서 새 시도(새 멱등 키)
     end
   else 없음 — 반영 지연 전에 시작한 조회
     rect rgba(210, 153, 34, 0.20)
-    U->>D: RECOVERING, next_run_at = 응답 기록 시각 + 반영 지연
+    U->>D: RECOVERING, next_run_at = 생성 호출의 응답 기록 시각 + 반영 지연
     end
   else 애매(주소 단계 후보 여럿)·모순
     rect rgba(218, 54, 51, 0.18)
@@ -346,7 +346,7 @@ sequenceDiagram
   end
 ```
 
-- 새 시도는 "응답 기록 시각 + 반영 지연(약 3초)" 뒤에 시작한 조회가 "없음"일 때만 한다. 응답 기록이 없으면 복구 선점이 "응답 없음" 기록을 먼저 남긴다.
+- 새 시도는 "생성 호출의 응답 기록 시각 + 반영 지연(약 3초)" 뒤에 시작한 조회가 "없음"일 때만 한다. 생성 호출의 응답 기록이 없으면 복구 선점이 그 시도에 "응답 없음" 기록을 먼저 남기고, 이후 선점도 그 기록 시각을 기준으로 쓴다.
 - 다시 만들기 전에 늘 조회한다. Fireblocks 자산 wallet 재생성의 1026은 조회로 이어받는다.
 - Dfns 지갑 재생성의 오류 코드 없는 400은 결과 불명.
 - 시도 한도에 닿으면 실패(EXPIRED).
@@ -474,7 +474,7 @@ sequenceDiagram
   end
 ```
 
-- 요청 값: `Idempotency-Key`, `operator`·`reason`·`operation`·`network`·`address`. 주소는 정규형(EVM 소문자)으로 저장.
+- 콜드 계정이 아니면 422 `UNPROCESSABLE_ENTITY`(`PURPOSE_MISMATCH`). 요청 값(`Idempotency-Key`, `operator`·`reason`·`operation`·`network`·`address`)이 틀리면 400 `VALIDATION_FAILED`. 주소는 정규형(EVM 소문자)으로 저장.
 - 벤더를 부르지 않는다. 콜드 주소는 등록된 외부 주소다.
 
 ## 10. 조회 — 벤더 안 부름
@@ -496,7 +496,7 @@ sequenceDiagram
 ```
 
 - 목록 = 고객 대상 카탈로그 ∩ 환경별 자산(8절). DB·벤더 안 부름.
-- 쿼리: `limit` 1~500(기본 200), `order` `asc`·`desc`, `cursor`. 틀리면 400.
+- 쿼리: `limit` 1~500(기본 200), `order` `asc`·`desc`(기본 `asc`), `cursor`는 앞 응답의 `nextCursor`. 형식 오류·깨진 커서·다른 방향 커서는 400 `VALIDATION_FAILED`.
 - 발급 접수의 400 판단과 같은 목록이다.
 
 ### 10.2 그 밖의 조회
