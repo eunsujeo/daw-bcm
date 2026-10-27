@@ -1,0 +1,40 @@
+# 기능 상태 — API 화면(docs/api/index.html)에 어느 기능을 싣는지 정한다. 쓰는 법: docs/api/tools/README.md
+# 상태: 작업 중 / 완료 준비됨(우리 쪽 정리·검수가 끝남) / 완료(사용자가 찍음). 완료 준비됨·완료인 기능만 싣는다(--all이면 모두).
+# openapi.yaml의 태그는 모두 정확히 한 기능에 속해야 한다(생성기가 검사). kinds는 asyncapi.yaml 이벤트 kind의 소속 기록(검사하지 않음).
+features:
+  - id: account
+    name: 계정·주소
+    status: 작업 중
+    since: "2026-10-27"
+    tags: [계정, 주소 발급, 주소 조회, 자산, 계정 운영, 콜드 주소 운영]
+    kinds: []
+  - id: deposit
+    name: 입금
+    status: 작업 중
+    since: "2026-10-27"
+    tags: [관리하지 않는 자산 조회]
+    kinds: [DEPOSIT]
+  - id: transfer
+    name: 송금
+    status: 작업 중
+    since: "2026-10-27"
+    tags: [출금, 내부 이동, 콜드 송금, 송금 조회]
+    kinds: [TRANSFER, INTERNAL]
+  - id: ledger
+    name: 원장
+    status: 작업 중
+    since: "2026-10-27"
+    tags: [원장 조회]
+    kinds: []
+  - id: reconcile
+    name: 대사
+    status: 작업 중
+    since: "2026-10-27"
+    tags: [일일 마감]
+    kinds: []
+  - id: ops
+    name: 운영
+    status: 작업 중
+    since: "2026-10-27"
+    tags: [은행 계정 주소 운영, 송금 운영, 받는 쪽 후보 운영, 보류 조회]
+    kinds: []
