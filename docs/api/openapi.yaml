@@ -1086,7 +1086,7 @@ paths:
                 $ref: '#/components/schemas/AccountBody'
               example:
                 data:
-                  accountId: acc_01k71t2ysefh6sn2sz5regrjtt
+                  accountId: acc_01k71v6ct0fh6sn2sz5regrjtt
                   accountType: BANK
                   ref: bank-treasury-1
                   purpose: BANK_TREASURY
@@ -1155,14 +1155,14 @@ paths:
                 $ref: '#/components/schemas/AccountListEnvelope'
               example:
                 data:
-                  - accountId: acc_01k71v6ct0fh6sn2sz5regrjtt
-                    accountType: BANK
-                    ref: bank-treasury-1
-                    purpose: BANK_TREASURY
                   - accountId: acc_01k71v4at0fh6sn2sz5regrjtt
                     accountType: BANK
                     ref: customer-omnibus-1
                     purpose: CUSTOMER_OMNIBUS
+                  - accountId: acc_01k71v6ct0fh6sn2sz5regrjtt
+                    accountType: BANK
+                    ref: bank-treasury-1
+                    purpose: BANK_TREASURY
                 meta:
                   requestId: req-20261019-0002
         '400':
