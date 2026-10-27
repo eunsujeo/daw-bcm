@@ -1,12 +1,12 @@
 # 기록 — 직접 시험: 벤더의 nonce 배정 (Fireblocks·Dfns, 2026-10-27)
 
-> 두 벤더가 nonce를 어떻게 붙이는지 문서·회신에 없는 부분(동시 제출 순서, 앞 거래가 막혔을 때 뒤 거래, 전파 전 실패 뒤 nonce, 다른 경로가 같은 nonce를 쓸 때)을 보려고 사용자 지시(2026-10-27)로 돌렸다. BCM 코드가 아니라 저장소 밖의 시험 스크립트(`~/Workspace/nonce-test`, Python — 벤더 REST를 직접 부름)로 실행했다. 실제 테스트넷 송금(USDC 0.01씩)이 나갔다.
-> 실행: 2026-10-27 05:21:35Z~06:01:33Z. 실행자는 조율 세션이다. 두 벤더는 출발 주소가 달라 함께 돌렸고, 한 벤더 안에서는 앞 차례가 끝난 뒤 다음 차례를 보냈다. 끝난 뒤 쓴 주소 모두 nonce `latest`·`pending`이 같다(남은 정체 거래 없음).
+> 두 벤더가 nonce를 어떻게 붙이는지 문서·회신에 없는 부분(동시 제출 순서, 앞 거래가 막혔을 때 뒤 거래, 전파 전 실패 뒤 nonce, 다른 경로가 같은 nonce를 쓸 때, 막힌 거래를 가속 대신 취소할 때)을 보려고 사용자 지시(2026-10-27)로 돌렸다. BCM 코드가 아니라 저장소 밖의 시험 스크립트(`~/Workspace/nonce-test`, Python — 벤더 REST를 직접 부름)로 실행했다. 실제 테스트넷 송금(USDC 0.01씩)이 나갔다.
+> 실행: 2026-10-27 05:21:35Z~07:05:12Z(취소 시험 T11~T13은 06:33:49Z부터). 실행자는 조율 세션이다. 두 벤더는 출발 주소가 달라 함께 돌렸고, 한 벤더 안에서는 앞 차례가 끝난 뒤 다음 차례를 보냈다. 끝난 뒤 쓴 주소 모두 nonce `latest`·`pending`이 같다(남은 정체 거래 없음).
 > 환경: Ethereum Sepolia, USDC. Fireblocks 테스트넷 workspace(API 환경 US)의 시험 출발 vault와 받는 시험 vault(목적지 ONE_TIME_ADDRESS). Dfns **SaaS sandbox**의 보내는 지갑 → 같은 org의 다른 지갑. 실행하는 동안 base fee는 14~15 wei였다(거의 빈 테스트넷). 체인 값은 Alchemy Sepolia 노드에서 `eth_getTransactionByHash`·`eth_getTransactionCount`(`latest`·`pending`)로 읽었다.
 > 관찰은 이 workspace·sandbox·이 시점의 1회 실행이며 벤더 보장이 아니다(questions/README "직접 시험 먼저"). 온프렘 release·Base·메인넷 혼잡은 보지 않았다.
 > Dfns Sign and Broadcast(`POST /wallets/{walletId}/transactions`, `kind` `Transaction` — [문서](https://docs.dfns.co/api-reference/wallets/sign-and-broadcast-transaction))는 수수료·nonce를 직접 정한 거래를 만들려고 시험에서만 썼다. BCM이 쓰는 경로가 아니다.
-> 원 기록: `~/Workspace/nonce-test/runs/`(실행마다 폴더, 원 요청·응답 번호 파일)·`fb.out`·`fb2.out`·`dfns.out`·`dfns2.out`·`dfns3.out`·`dfns4.out`. 저장소 밖이라 커밋하지 않는다. 비밀 값은 기록하지 않았다. 이 문서에는 지갑·vault id·주소·txHash를 옮기지 않았다.
-> 근거: FB-TX-41(R1, 보조 R2)·FB-TX-42(R4, 보조 R3·R5·R6)·FB-TX-43(R11)·DFNS-TX-20(R8, 보조 R7·R16)·DFNS-TX-21(R10, 보조 R9·R12)·DFNS-TX-22(R14, 보조 R13·R15)·DFNS-TX-23(R17, 보조 R15)로 등록(kind direct-test — 운영 코드 인용·환경별 자산 근거 사용 불가, 자동화 근거 아님).
+> 원 기록: `~/Workspace/nonce-test/runs/`(실행마다 폴더, 원 요청·응답 번호 파일)·`fb.out`·`fb2.out`·`dfns.out`·`dfns2.out`·`dfns3.out`·`dfns4.out`·`dfns5.out`·`fb3.out`~`fb6.out`. 저장소 밖이라 커밋하지 않는다. 비밀 값은 기록하지 않았다. 이 문서에는 지갑·vault id·주소·txHash를 옮기지 않았다.
+> 근거: FB-TX-41(R1, 보조 R2)·FB-TX-42(R4, 보조 R3·R5·R6)·FB-TX-43(R11)·DFNS-TX-20(R8, 보조 R7·R16)·DFNS-TX-21(R10, 보조 R9·R12)·DFNS-TX-22(R14, 보조 R13·R15)·DFNS-TX-23(R17, 보조 R15)·DFNS-TX-24(R19)·FB-TX-44(R20, 보조 R21·R22)로 등록(kind direct-test — 운영 코드 인용·환경별 자산 근거 사용 불가, 자동화 근거 아님).
 > (역사 메모) 처음 기록: "근거 ID는 아직 없다. 등록 전에는 이 기록을 설계의 확정 근거로 쓰지 않는다."
 
 ## 실행 차례
@@ -23,6 +23,9 @@
 | T8 | (Dfns) T7을 gas 한도 100000을 넣어 다시. 3분 지켜본 뒤 같은 지갑에서 보통 USDC 전송 하나. 4분 지켜본 뒤 정체 거래에 Speed Up(`POST /wallets/{walletId}/transactions/{transactionId}/speed-up`) | 정체 → 뒤 전송도 블록에 못 들어감 → Speed Up 뒤 함께 들어감(R13~R15) |
 | T9 | (Dfns) Sign and Broadcast로 `nonce`를 그때 `pending` 값(39)으로 직접 정한 USDC 0.01, 바로 뒤 보통 USDC 전송 | 둘 다 `Confirmed`(R16) |
 | T10 | (Dfns) 보통 USDC 전송(nonce 41)을 보내고 바로 Sign and Broadcast로 같은 nonce 41·수수료 2배의 USDC 0.01. 끝난 뒤 보통 전송 하나 더 | 직접 지정 거래 `Confirmed`, 보통 전송 `Failed`, 다음 전송 `Confirmed`(R17·R18) |
+| T11 | (Dfns) T8과 같은 방법으로 정체 거래(nonce 45)를 만들고 바로 보통 USDC 전송. 1분 뒤 정체 거래에 Cancel(`POST /wallets/{walletId}/transactions/{transactionId}/cancel`) | 취소 거래·뒤 전송 `Confirmed`, 원 거래 `Failed`(R19) |
+| T12 | (FB) T2와 같은 방법으로 정체 거래(nonce 45)와 뒤 거래(46)를 만듦. 1분 뒤 정체 거래에 drop(`POST /v1/transactions/{txId}/drop`, `feeLevel` HIGH). 실패 뒤 `gasPrice` "2"(gwei)로 drop 한 번 더, 또 실패해 `replaceTxByHash` 가속으로 정리 | drop 두 번 모두 `FAILED`(R20·R21) |
+| T13 | (FB) 같은 방법으로 정체 거래(nonce 47)와 뒤 거래(48). drop을 `gasPrice` "100"(gwei — 콘솔 Fast 표시 100.099 GWEI와 비슷한 값)으로. 실패 뒤 사용자가 콘솔(Replace stuck transaction → Drop, Fast)에서 drop. 또 실패해 가속으로 정리 | API·콘솔 drop 모두 `FAILED`(R22) |
 
 ## 결과
 
@@ -46,6 +49,10 @@
 | R16 | (Dfns 직접 지정 먼저) T9의 직접 지정 거래는 nonce 39, 바로 뒤 보통 전송은 nonce 40을 받았다. 둘 다 `Confirmed`(블록 12003105·12003106). Dfns 전송이 자기 지갑에서 직접 정해 보낸 nonce를 건너뛰었다. |
 | R17 | (Dfns 같은 nonce를 다른 경로가 씀) T10의 보통 전송은 nonce 41·`maxFeePerGas` 1000000015로 `Broadcasted`, 약 1.5초 뒤 만든 직접 지정 거래는 같은 nonce 41·`maxFeePerGas` 2000000030으로 받아들여져 `Broadcasted`가 됐다. 직접 지정 거래가 블록 12003112에 들어가 `Confirmed`(벤더 `dateConfirmed` 05:45:12Z)가 됐고, 보통 전송은 약 2분 30초 뒤(05:47:37Z에 처음 봄) `Failed`·**txHash 있음**·`reason` "nonce too low: next nonce 42, tx nonce 41"이 됐다. 우리 노드는 그 전송의 hash를 찾지 못했다 — 블록에 들어가 revert된 거래가 아니다. |
 | R18 | (Dfns 다음 전송) T10 뒤 보통 전송은 nonce 42를 받아 블록 12003125에 들어갔다. |
+| R19 | (Dfns Cancel) Cancel은 별도 거래(`requestBody.kind` `CancelTransaction`)로 `Broadcasted`가 됐고 `details`는 nonce 45·받는 곳 = 보낸 지갑 자신·`value` 0·`data` "0x"·`maxFeePerGas` 950000016이었다. 취소 거래(45)와 막혀 있던 뒤 전송(46)이 같은 블록 12003360에 들어가 둘 다 `Confirmed`(벤더 `dateConfirmed` 06:35:00Z)가 됐다. 원 정체 거래는 약 1분 뒤(06:36:02Z에 처음 봄) `Failed`·txHash 있음·`reason` "nonce too low: next nonce 47, tx nonce 45"가 됐고 우리 노드는 그 hash를 찾지 못했다. 원 거래의 USDC는 나가지 않았고 취소 거래의 `fee`는 11400000012000 wei였다. 끝난 뒤 nonce `latest` 47·`pending` 47. |
+| R20 | (FB drop — feeLevel HIGH) drop 응답은 `txStatus` SUBMITTED·새 `txId`·`replacedTxHash`(정체 거래 hash)였다. 새 거래는 `operation` TRANSFER·자산 ETH_TEST5·`amount` 0·출발과 목적지가 같은 출발 vault였고 `note`에 "This transaction will cancel a previous transaction: To: (원 받는 주소), asset: USDC_ETH_TEST5_0GER amount: 0.01."이 자동으로 들어갔다. 이 거래는 `QUEUED` 뒤 약 7초 만에 `FAILED`/`INVALID_FEE`가 됐고 txHash가 없었으며 `networkFee`·`fee`가 -1이었다. 원 정체 거래는 `CONFIRMING`(확인 0) 그대로였다. 그때 출발 vault의 ETH는 0.0455(체인 잔액과 Fireblocks `available`이 같음)였다. |
+| R21 | (FB drop — gasPrice 2 gwei) 같은 정체 거래에 `gasPrice` "2"로 다시 부른 drop도 같은 모양의 새 거래가 약 10초 만에 `FAILED`/`INVALID_FEE`·txHash 없음이었다. 가속으로 정리하자 가속 거래(45)와 뒤 거래(46)가 같은 블록 12003440에 들어가 `COMPLETED`, 원 정체 거래는 가속 거래 `COMPLETED` 약 2분 30초 뒤 `FAILED`/`DROPPED_BY_BLOCKCHAIN`이 됐다. |
+| R22 | (FB drop — gasPrice 100 gwei·콘솔) T13의 API drop(`gasPrice` "100")은 약 10초 만에, 콘솔 drop(Fast)으로 생긴 거래(06:59:43Z 생성, 시험과 다른 사용자가 만듦)는 약 5초 만에 둘 다 같은 모양으로 `FAILED`/`INVALID_FEE`·txHash 없음·`networkFee` -1이었다. 가속으로 정리하자 가속 거래(47)와 뒤 거래(48)가 같은 블록 12003491에 들어갔고, 원 정체 거래는 약 3분 20초 뒤 `DROPPED_BY_BLOCKCHAIN`이 됐다. 끝난 뒤 nonce `latest` 49·`pending` 49. |
 
 ## 읽은 것
 
@@ -57,6 +64,8 @@
 - R9·R10·R11·R12: 두 벤더 모두 전파 전 실패는 nonce를 쓰지 않았다.
 - R13: Dfns `Broadcasted`·txHash는 우리 노드가 그 거래를 안다는 뜻이 아니었다(base fee보다 낮은 수수료일 때).
 - R15·R17: Dfns의 txHash 있는 `Failed`가 블록에 들어가지 않고 같은 nonce의 다른 거래에 밀려난 경우였다. DQ-04 회신(DFNS-ANS-29)의 "txHash가 있으면 채굴된 뒤 revert"와 다르다.
+- R19: 취소는 가속과 같은 원리(같은 nonce·더 높은 수수료)다. Dfns Cancel이 이기자 막혀 있던 뒤 전송도 함께 들어갔고, 원 송금의 USDC는 나가지 않았다. 원 거래의 끝 모양은 가속에 밀려날 때와 같았다(txHash 있는 `Failed`, "nonce too low").
+- R20·R21·R22: Fireblocks drop은 이 workspace에서 API·콘솔, 수수료 지정 방법과 관계없이 체인에 나가기 전에 `INVALID_FEE`로 실패했다. 원인은 응답에 없다(FQ-27로 문의). 이 workspace에서 막힌 거래를 푼 방법은 가속뿐이었다.
 - R16·R17: Dfns 전송의 nonce 배정은 같은 지갑에서 직접 정해 보낸 거래를 건너뛰지만, 이미 배정한 nonce를 다른 경로가 다시 쓰는 것은 막지 않았다.
 
 ## 보지 않은 것
