@@ -15,12 +15,14 @@ DAW-CORE가 보는 계약 가운데 CORE와 맞춘 것만 모은다. 규칙 설�
 | 금액 형식 | 실제 값의 소수 문자열(`"10.5"`) | 약속 | CORE 요청 2026-10-16 | [ADR-0057](../adr/0057-decimal-amount-at-boundary.md) |
 | 확정 뒤 되돌림 | 이벤트 없음(확정 기준을 메인넷 최종 확정까지 늘리고, 만에 하나면 BCM 보류·경보) | 약속 | 사용자 2026-10-20 | [ADR-0064 3절](../adr/0064-core-agreed-tx-states.md) |
 | 처리 확인(ack) 없음 | CORE는 Kafka 소비 위치로 진행 관리, BCM 재전송 없음 | 약속 | 사용자 2026-10-14·10-19 | [ADR-0054 결정 5](../adr/0054-event-transfer-contract.md), [ADR-0033](../adr/0033-m2-deposit-events.md) |
-| 토픽 하나 | `bcm.bctx-events.v1`, 키 `bctxId`, 파티션 1 | 약속 | 사용자 2026-10-14 | [ADR-0054 결정 2](../adr/0054-event-transfer-contract.md) |
+| 토픽 하나 | `bcm.bctx-events.v1`, 키 `bctxId`, 파티션 1 — 체인 이동(BCTX) 이벤트의 토픽. 주소 발급 이벤트는 아래 줄의 별도 토픽 | 약속 | 사용자 2026-10-14 | [ADR-0054 결정 2](../adr/0054-event-transfer-contract.md) |
+| 주소 발급 이벤트 | 새 토픽 `bcm.address-events.v1`(키 `accountId`, 토픽 설정·중복·처리 위치는 BCTX 토픽과 같음), 발급마다 끝 이벤트 하나(전달은 같은 `eventId`·내용으로 중복될 수 있음) — `ADDRESS_ISSUED`(주소) · `ADDRESS_ISSUE_FAILED`(사유 `failureReason`, 표시용 분류) | 알릴 것 | 사용자 2026-10-27 | [asyncapi](../api/asyncapi.yaml) |
 
 ## API
 
 | 항목 | 내용 | 구분 | 출처 | 정본 |
 |---|---|---|---|---|
+| 주소 발급 비동기 | `POST /accounts/{accountId}/addresses`(은행 계정 `/admin/…`)는 202 — 응답 항목에 `issuanceStatus`(`PENDING`·`ISSUED`·`FAILED`)·`failureReason`을 더함, 결과는 주소 발급 이벤트. 다시 요청하지 않아도 BCM이 끝까지 진행, 끝난 발급의 재요청은 결과만 돌려줌(이벤트를 놓쳤을 때 맞추는 길) | 알릴 것 | 사용자 2026-10-27 | [openapi](../api/openapi.yaml) |
 | 전신 API 모양 | 경로 `/blockchain/manage-api`·`/transactions`·`/admin`, 본문 `externalTxId`(영문·숫자와 `-_.:` 1~128자), `from`·`to`·`amount`, 응답 첫 칸 `txId`(BCM 송금 id)·`externalTxId`·`createdAt`·`amount`·`from`·`to`(주소 문자열) + BCM 칸 `toAccountId`·`destinationType`(사용자 2026-10-21), 늘 202, `limit`·`order`, 오류 코드 | 약속(단, 언제든 바꿔도 됨 — 사용자 2026-10-21) | 사용자 2026-10-20 | [ADR-0063 5.1 결정 기록·7 구현 기록](../adr/0063-predecessor-api-alignment.md), [openapi](../api/openapi.yaml) |
 | 조회 상태 | 이벤트 다섯 + `REQUESTED`(접수됨), 보류는 `holdReason`·`heldAt` | 알릴 것 | 사용자 2026-10-20 | [ADR-0064 4.2](../adr/0064-core-agreed-tx-states.md), [openapi](../api/openapi.yaml) |
 | 보류 사유 값 | 보류 목록 `GET /admin/holds`의 `reason`(응답·거르기 값)에서 벤더 이름을 뺀다 — `DFNS_HISTORY_DIFF` → `HISTORY_HELD`, `DFNS_SIGNATURE_GATE` 없앰(배포 전이라 호환 없이, 구현은 입금 완료 준비 D9) | 알릴 것 | 사용자 2026-10-22 | [ADR-0069 3절](../adr/0069-deposit-vendor-neutral.md), [ADR-0062](../adr/0062-stuck-and-held-list-api.md) |
