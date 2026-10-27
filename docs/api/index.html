@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- 생성본 — 손으로 고치지 않는다. docs/api/openapi.yaml을 고친 뒤 docs/api/tools/render_api_html.py로 다시 만든다. -->
-<meta name="openapi-sha256" content="39d1117121a9b2adc2e8a0618e3d60952bd353be72cb43fa122f35fe2640f87e">
+<meta name="openapi-sha256" content="7ddf1edef9c7f653d0c70767409fe6ab598b48ae59ce77ba17fef9a6e6ca5fbf">
 <meta name="feature-status-sha256" content="a078d7bb0bf9c9204cc217a92284226870f95f2020fceeda366b396c45b43d8c">
 <meta name="bcm-features" content="[{&quot;id&quot;:&quot;account&quot;,&quot;name&quot;:&quot;계정·주소&quot;,&quot;status&quot;:&quot;작업 중&quot;,&quot;shown&quot;:true},{&quot;id&quot;:&quot;deposit&quot;,&quot;name&quot;:&quot;입금&quot;,&quot;status&quot;:&quot;작업 중&quot;,&quot;shown&quot;:false},{&quot;id&quot;:&quot;transfer&quot;,&quot;name&quot;:&quot;송금&quot;,&quot;status&quot;:&quot;작업 중&quot;,&quot;shown&quot;:true},{&quot;id&quot;:&quot;ledger&quot;,&quot;name&quot;:&quot;원장&quot;,&quot;status&quot;:&quot;작업 중&quot;,&quot;shown&quot;:true},{&quot;id&quot;:&quot;ops&quot;,&quot;name&quot;:&quot;운영&quot;,&quot;status&quot;:&quot;작업 중&quot;,&quot;shown&quot;:false}]">
 <title>BCM API</title>
@@ -182,7 +182,6 @@ nav.toc a[aria-current="true"] { color: var(--accent); background: var(--accent-
 nav.toc .grp { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
 nav.toc .grp-title { display: block; font-size: 11.5px; letter-spacing: .1em; color: var(--muted); font-weight: 600; margin: 0 8px 6px; }
 nav.toc .grp > ol { margin-left: 10px; padding-left: 6px; border-left: 1px solid var(--line); }
-/* 태그 소제목 — 엔드포인트가 둘 이상인 태그만. 묶음 제목보다 진하고 메뉴보다 작게, 들여쓰기는 메뉴와 같은 단계 */
 /* 메뉴 오른쪽 HTTP 메서드 배지 — 글자·테두리 색으로 구분(GET 초록·POST 강조색·PUT/PATCH 주의색·DELETE 위험색) */
 nav.toc .m { flex: none; font-family: var(--font-mono); font-size: 10px; font-weight: 600; line-height: 1; letter-spacing: .02em; min-width: 3.9em; text-align: center; background: var(--surface); border: 1px solid currentColor; border-radius: 4px; padding: 2px 3px; }
 nav.toc .m-get { color: var(--ok); }
@@ -213,7 +212,7 @@ nav.pager { display: flex; justify-content: space-between; gap: 12px; margin-top
 <nav class="toc" aria-label="목차">
 <div class="brand">BCM · API 문서</div>
 <div class="theme-seg" role="group" aria-label="화면 테마"><button type="button" data-theme-pick="auto" aria-pressed="false">자동</button><button type="button" data-theme-pick="light" aria-pressed="true">라이트</button><button type="button" data-theme-pick="dark" aria-pressed="false">다크</button></div>
-<ol><li><a href="#api-common">공통</a></li><li><a href="#api-errors">오류 코드</a></li><li class="grp"><span class="grp-title">계정·주소</span><ol><li><a href="#op-createAccount"><span>고객 계정 만들기 (멱등)</span><span class="m m-post">POST</span></a></li><li><a href="#op-getAccount"><span>고객 계정 조회</span><span class="m m-get">GET</span></a></li><li><a href="#op-issueAddresses"><span>주소 발급</span><span class="m m-post">POST</span></a></li><li><a href="#op-listAddresses"><span>주소 조회</span><span class="m m-get">GET</span></a></li><li><a href="#op-listAssets"><span>자산</span><span class="m m-get">GET</span></a></li></ol></li><li class="grp"><span class="grp-title">송금</span><ol><li><a href="#op-createWithdrawal"><span>출금</span><span class="m m-post">POST</span></a></li><li><a href="#op-createInternalTransfers"><span>내부 이동</span><span class="m m-post">POST</span></a></li><li><a href="#op-findTransferByKey"><span>호출자 키로 송금 찾기</span><span class="m m-get">GET</span></a></li><li><a href="#op-getTransfer"><span>송금 조회</span><span class="m m-get">GET</span></a></li></ol></li><li class="grp"><span class="grp-title">원장·대사</span><ol><li><a href="#op-listLedgerBalances"><span>주소별 잔고</span><span class="m m-get">GET</span></a></li><li><a href="#op-listLedgerEntries"><span>원장 내역 (번호 순 이어 읽기)</span><span class="m m-get">GET</span></a></li></ol></li><li class="grp"><span class="grp-title">운영</span><ol><li><a href="#op-createBankAccount"><span>은행 계정 만들기 (멱등)</span><span class="m m-post">POST</span></a></li><li><a href="#op-listBankAccounts"><span>은행 계정 목록</span><span class="m m-get">GET</span></a></li><li><a href="#op-listAccountPurposes"><span>계정 용도 목록</span><span class="m m-get">GET</span></a></li><li><a href="#op-issueBankAddresses"><span>은행 계정 주소 발급 요청 (비동기, 멱등)</span><span class="m m-post">POST</span></a></li><li><a href="#op-listBankAddresses"><span>은행 계정 주소 목록 (발급이 끝난 주소만)</span><span class="m m-get">GET</span></a></li><li><a href="#op-listOpsTransfers"><span>송금 목록 — 상태·보류 사유·상태가 된 시각으로 거르기</span><span class="m m-get">GET</span></a></li><li><a href="#op-getOpsTransfer"><span>운영 송금 조회 — 시도 포함</span><span class="m m-get">GET</span></a></li><li><a href="#op-getTransferHalt"><span>송금 비상 정지 상태</span><span class="m m-get">GET</span></a></li><li><a href="#op-changeTransferHalt"><span>송금 비상 정지 켜기·끄기</span><span class="m m-post">POST</span></a></li><li><a href="#op-closeTransfer"><span>사람이 닫기 (멱등)</span><span class="m m-post">POST</span></a></li></ol></li></ol>
+<ol><li><a href="#api-common">공통</a></li><li><a href="#api-errors">오류 코드</a></li><li class="grp"><span class="grp-title">계정·주소</span><ol><li><a href="#op-createAccount"><span>고객 계정 만들기 (멱등)</span><span class="m m-post">POST</span></a></li><li><a href="#op-getAccount"><span>고객 계정 조회</span><span class="m m-get">GET</span></a></li><li><a href="#op-issueAddresses"><span>주소 발급</span><span class="m m-post">POST</span></a></li><li><a href="#op-listAddresses"><span>주소 조회</span><span class="m m-get">GET</span></a></li><li><a href="#op-listAssets"><span>자산</span><span class="m m-get">GET</span></a></li></ol></li><li class="grp"><span class="grp-title">송금</span><ol><li><a href="#op-createWithdrawal"><span>출금</span><span class="m m-post">POST</span></a></li><li><a href="#op-createInternalTransfers"><span>내부 이동</span><span class="m m-post">POST</span></a></li><li><a href="#op-findTransferByKey"><span>호출자 키로 송금 찾기</span><span class="m m-get">GET</span></a></li><li><a href="#op-getTransfer"><span>송금 조회</span><span class="m m-get">GET</span></a></li></ol></li><li class="grp"><span class="grp-title">원장·대사</span><ol><li><a href="#op-listLedgerBalances"><span>주소별 잔고</span><span class="m m-get">GET</span></a></li><li><a href="#op-listLedgerEntries"><span>원장 내역 (번호 순 이어 읽기)</span><span class="m m-get">GET</span></a></li></ol></li><li class="grp"><span class="grp-title">운영</span><ol><li><a href="#op-createBankAccount"><span>은행 계정 만들기 (멱등)</span><span class="m m-post">POST</span></a></li><li><a href="#op-listBankAccounts"><span>은행 계정 목록</span><span class="m m-get">GET</span></a></li><li><a href="#op-listAccountPurposes"><span>계정 용도 목록</span><span class="m m-get">GET</span></a></li><li><a href="#op-issueBankAddresses"><span>은행 계정 주소 발급 요청 (비동기, 멱등)</span><span class="m m-post">POST</span></a></li><li><a href="#op-listBankAddresses"><span>은행 계정 주소 목록 (발급이 끝난 주소만)</span><span class="m m-get">GET</span></a></li><li><a href="#op-listOpsTransfers"><span>송금 목록 — 상태·보류 사유·상태가 된 시각으로 거르기</span><span class="m m-get">GET</span></a></li><li><a href="#op-getOpsTransfer"><span>운영 송금 조회 — 시도 포함</span><span class="m m-get">GET</span></a></li><li><a href="#op-getTransferHalt"><span>송금 비상 정지 상태</span><span class="m m-get">GET</span></a></li><li><a href="#op-changeTransferHalt"><span>송금 비상 정지 켜기·끄기</span><span class="m m-post">POST</span></a></li><li><a href="#op-closeTransfer"><span>보류 송금 사람이 닫기 (멱등)</span><span class="m m-post">POST</span></a></li></ol></li></ol>
 </nav>
 
 <main>
@@ -949,8 +948,8 @@ X-Request-Id: req-20260930-0002</code></pre><h4>응답 200</h4><pre class="code"
 
 <section id="op-closeTransfer">
 <p class="crumb">운영 · 송금 운영 <span class="badge">작업 중</span></p>
-<h2>사람이 닫기 (멱등)</h2>
-<p class="tag-note">송금 운영 설명은 <a href="#op-listOpsTransfers">송금 목록 — 상태·보류 사유·상태가 된 시각으로 거르기</a> 페이지 머리에 있습니다.</p><div class="endpoint"><span class="method">POST</span><span class="path">/admin/transactions/{txId}/close</span><span class="note">사람이 닫기 (멱등)</span></div><pre class="code"><code>{
+<h2>보류 송금 사람이 닫기 (멱등)</h2>
+<p class="tag-note">송금 운영 설명은 <a href="#op-listOpsTransfers">송금 목록 — 상태·보류 사유·상태가 된 시각으로 거르기</a> 페이지 머리에 있습니다.</p><div class="endpoint"><span class="method">POST</span><span class="path">/admin/transactions/{txId}/close</span><span class="note">보류 송금 사람이 닫기 (멱등)</span></div><pre class="code"><code>{
   &quot;operator&quot;: &quot;ops-kim&quot;,
   &quot;outcome&quot;: &quot;FINALIZED&quot;,
   &quot;txHash&quot;: &quot;0x9a5d4c1b2f3e4d5c6b7a8f9e0d1c2b3a4f5e6d7c8b9a0f1e2d3c4b5a6f7e8d9c&quot;,
@@ -960,7 +959,7 @@ X-Request-Id: req-20260930-0002</code></pre><h4>응답 200</h4><pre class="code"
 </section>
 
 <nav class="pager" aria-label="이전·다음 절"></nav>
-<p class="src">원본 openapi.yaml SHA-256 <code>39d1117121a9b2adc2e8a0618e3d60952bd353be72cb43fa122f35fe2640f87e</code></p>
+<p class="src">원본 openapi.yaml SHA-256 <code>7ddf1edef9c7f653d0c70767409fe6ab598b48ae59ce77ba17fef9a6e6ca5fbf</code></p>
 </main>
 </div>
 <script>

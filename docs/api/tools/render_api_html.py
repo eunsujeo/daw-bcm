@@ -678,7 +678,6 @@ nav.toc a[aria-current="true"] { color: var(--accent); background: var(--accent-
 nav.toc .grp { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
 nav.toc .grp-title { display: block; font-size: 11.5px; letter-spacing: .1em; color: var(--muted); font-weight: 600; margin: 0 8px 6px; }
 nav.toc .grp > ol { margin-left: 10px; padding-left: 6px; border-left: 1px solid var(--line); }
-/* 태그 소제목 — 엔드포인트가 둘 이상인 태그만. 묶음 제목보다 진하고 메뉴보다 작게, 들여쓰기는 메뉴와 같은 단계 */
 /* 메뉴 오른쪽 HTTP 메서드 배지 — 글자·테두리 색으로 구분(GET 초록·POST 강조색·PUT/PATCH 주의색·DELETE 위험색) */
 nav.toc .m { flex: none; font-family: var(--font-mono); font-size: 10px; font-weight: 600; line-height: 1; letter-spacing: .02em; min-width: 3.9em; text-align: center; background: var(--surface); border: 1px solid currentColor; border-radius: 4px; padding: 2px 3px; }
 nav.toc .m-get { color: var(--ok); }
