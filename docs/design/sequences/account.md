@@ -379,11 +379,12 @@ sequenceDiagram
   C->>A: GET /assets?limit=&order=&cursor=
   A->>U: 발급 가능 목록(페이지)
   U->>U: 쿼리 값 확인(틀리면 400)
-  U->>U: 기동 때 만든 목록에서 (network, symbol) 순으로 자르기
-  A-->>C: 200 data[{network, symbol, decimals, kind, contract}] + pagination
+  U->>U: 기동 때 만든 목록에서 (network, symbol) 순·방향대로, 커서 다음부터 limit개
+  A-->>C: 200 data[{network, symbol, decimals, kind, contract}] + pagination{nextCursor, hasMore} + meta{requestId}
 ```
 
 - 목록 = 고객 대상 카탈로그 ∩ 환경별 자산(8절 기동). DB도 벤더도 부르지 않는다.
+- 쿼리: `limit` 1~500(기본 200), `order` `asc`·`desc`(기본 `asc`), `cursor`는 앞 응답의 `nextCursor`. 형식·범위 오류, 깨진 커서, 다른 방향의 커서는 400 `VALIDATION_FAILED`.
 - 주소 발급 접수의 400 판단(새 조합이 목록에 있는가)과 같은 목록이다. CORE는 어떤 (네트워크, 자산)으로 발급을 요청할 수 있는지, 금액 자릿수(`decimals`)를 여기서 본다.
 
 ### 10.2 그 밖의 조회
