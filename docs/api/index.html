@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- 생성본 — 손으로 고치지 않는다. docs/api/openapi.yaml을 고친 뒤 docs/api/tools/render_api_html.py로 다시 만든다. -->
-<meta name="openapi-sha256" content="226a04354223a74623bc56881f36b637266716b03c60037cf984858792e9cf64">
-<meta name="feature-status-sha256" content="b17f5d4731ec64b7ade03065dbc0f7d0711efc4445140cedcfb4bd83f1e4bae7">
-<meta name="bcm-features" content="[{&quot;id&quot;:&quot;account&quot;,&quot;name&quot;:&quot;계정·주소&quot;,&quot;status&quot;:&quot;작업 중&quot;,&quot;shown&quot;:true},{&quot;id&quot;:&quot;cold&quot;,&quot;name&quot;:&quot;콜드(이번 작업 범위 밖)&quot;,&quot;status&quot;:&quot;작업 중&quot;,&quot;shown&quot;:false},{&quot;id&quot;:&quot;deposit&quot;,&quot;name&quot;:&quot;입금&quot;,&quot;status&quot;:&quot;작업 중&quot;,&quot;shown&quot;:false},{&quot;id&quot;:&quot;transfer&quot;,&quot;name&quot;:&quot;송금&quot;,&quot;status&quot;:&quot;작업 중&quot;,&quot;shown&quot;:false},{&quot;id&quot;:&quot;ledger&quot;,&quot;name&quot;:&quot;원장&quot;,&quot;status&quot;:&quot;작업 중&quot;,&quot;shown&quot;:false},{&quot;id&quot;:&quot;reconcile&quot;,&quot;name&quot;:&quot;대사&quot;,&quot;status&quot;:&quot;작업 중&quot;,&quot;shown&quot;:false},{&quot;id&quot;:&quot;ops&quot;,&quot;name&quot;:&quot;운영&quot;,&quot;status&quot;:&quot;작업 중&quot;,&quot;shown&quot;:false}]">
+<meta name="openapi-sha256" content="5c431d7b1969c18bd47666365939de8b7784750757b05d6d41fec683fc8abce3">
+<meta name="feature-status-sha256" content="e6e349bfe8535f9fa5fe9196fe736ca669dccc96a6cdd754456f1e33736625d8">
+<meta name="bcm-features" content="[{&quot;id&quot;:&quot;account&quot;,&quot;name&quot;:&quot;계정·주소&quot;,&quot;status&quot;:&quot;작업 중&quot;,&quot;shown&quot;:true},{&quot;id&quot;:&quot;deposit&quot;,&quot;name&quot;:&quot;입금&quot;,&quot;status&quot;:&quot;작업 중&quot;,&quot;shown&quot;:false},{&quot;id&quot;:&quot;transfer&quot;,&quot;name&quot;:&quot;송금&quot;,&quot;status&quot;:&quot;작업 중&quot;,&quot;shown&quot;:false},{&quot;id&quot;:&quot;ledger&quot;,&quot;name&quot;:&quot;원장&quot;,&quot;status&quot;:&quot;작업 중&quot;,&quot;shown&quot;:false},{&quot;id&quot;:&quot;ops&quot;,&quot;name&quot;:&quot;운영&quot;,&quot;status&quot;:&quot;작업 중&quot;,&quot;shown&quot;:false}]">
 <title>BCM API</title>
 <script>
 /* 저장된 테마를 그리기 전에 적용(깜빡임 방지). 기본은 라이트 — '자동'을 고른 경우에만 OS 설정을 따른다. */
@@ -223,7 +223,7 @@ nav.pager { display: flex; justify-content: space-between; gap: 12px; margin-top
 <section id="api-common">
 <h2>공통</h2>
 <p class="server">서버: <code>/blockchain/manage-api</code></p>
-<div class="feature-note"><p>공개한 기능: 계정·주소 <span class="badge">작업 중</span> <span class="since">2026-10-27</span></p><p>아직 공개하지 않은 기능: 콜드(이번 작업 범위 밖)·입금·송금·원장·대사·운영 — 작업이 끝나면 이 화면에 나옵니다.</p></div>
+<div class="feature-note"><p>공개한 기능: 계정·주소 <span class="badge">작업 중</span> <span class="since">2026-10-27</span></p><p>아직 공개하지 않은 기능: 송금·원장·운영 — 작업이 끝나면 이 화면에 나옵니다.</p></div>
 <h4>요청 형식</h4><ul><li>본문이 있는 요청(<code>POST</code>)은 <code>Content-Type: application/json</code>만 받습니다.<ul><li><code>; charset=UTF-8</code> 같은 파라미터는 붙여도 됩니다.</li><li>없거나 다른 형식이면 415입니다.</li></ul></li><li>본문은 JSON 객체입니다. 필드 이름은 camelCase입니다.</li></ul><h4>요청 번호 <code>X-Request-Id</code>(선택)</h4><ul><li>1~64자 영문·숫자·<code>-</code>·<code>_</code>.</li><li>보내면 그 값이 응답 <code>meta.requestId</code>와 응답 헤더에 그대로 실립니다. 없으면 BCM이 UUID를 만듭니다.</li><li>형식이 틀리면 400 <code>VALIDATION_FAILED</code>(<code>field = X-Request-Id</code>)입니다. 이때 응답의 요청 번호는 BCM이 새로 만든 UUID입니다.</li></ul><p><strong>성공 응답</strong> — <code>data</code>의 <code>{ … }</code>는 생략 표기입니다.</p><pre class="code"><code>{
   &quot;data&quot;: { … },
   &quot;meta&quot;: {
@@ -248,7 +248,7 @@ nav.pager { display: flex; justify-content: space-between; gap: 12px; margin-top
   &quot;meta&quot;: {
     &quot;requestId&quot;: &quot;req-20260930-0001&quot;
   }
-}</code></pre><ul><li><code>message</code>는 사람이 읽는 설명입니다. 분기는 <code>code</code>와 <code>details</code>로만 합니다.</li><li>API마다 날 수 있는 코드는 그 API 페이지 끝의 오류 표에 있습니다.</li></ul><div class="tbl"><table><thead><tr><th>code</th><th>HTTP</th><th>뜻</th><th>details</th></tr></thead><tbody><tr id="err-VALIDATION_FAILED"><td class="nw"><code>VALIDATION_FAILED</code></td><td class="nw">400</td><td>형식·길이·용도 규칙·JSON 오류</td><td><code>[{field, reason}]</code> — JSON 모양 문제는 첫 하나, 값 규칙 문제는 모아 한 번에</td></tr><tr id="err-ASSET_NOT_SUPPORTED"><td class="nw"><code>ASSET_NOT_SUPPORTED</code></td><td class="nw">400</td><td>이 배포가 지원하지 않는 (네트워크, 자산) — <code>GET /assets</code>에 없는 조합</td><td><code>[{index}]</code> 또는 없음 — 주소 발급은 지원하지 않는 항목이 <code>networks</code> 배열의 몇 번째인지(0부터, 보낸 순서 그대로 — 중복을 합치기 전), 송금 요청은 없음, 내부 이동은 틀린 항목의 <code>[{index}]</code></td></tr><tr id="err-ACCOUNT_NOT_FOUND"><td class="nw"><code>ACCOUNT_NOT_FOUND</code></td><td class="nw">404</td><td>경로의 계정이 없음(형식이 틀린 id 포함)</td><td>없음</td></tr><tr id="err-CONFLICT"><td class="nw"><code>CONFLICT</code></td><td class="nw">409</td><td>같은 키·같은 자리와 부딪히거나 그 사이 바뀜 — 같은 <code>ref</code>에 다른 용도, 두 번째 옴니버스, 같은 요청 키에 다른 내용(콜드 등록), 이미 다른 계정의 주소</td><td><code>{reason}</code> — <code>PURPOSE_MISMATCH</code> · <code>OMNIBUS_ALREADY_EXISTS</code> · <code>REQUEST_CONTENT_MISMATCH</code> · <code>ADDRESS_ALREADY_OWNED</code></td></tr><tr id="err-UNPROCESSABLE_ENTITY"><td class="nw"><code>UNPROCESSABLE_ENTITY</code></td><td class="nw">422</td><td>형식은 맞지만 지금 상태·선행 조건 때문에 처리할 수 없음 — 조건이 갖춰지면 같은 요청이 유효합니다</td><td><code>{reason}</code> — <code>PURPOSE_MISMATCH</code>(콜드 계정에 발급·콜드가 아닌 계정에 등록) · <code>COLD_ADDRESS_NOT_ACTIVE</code></td></tr><tr id="err-INTERNAL"><td class="nw"><code>INTERNAL</code></td><td class="nw">500</td><td>예상하지 못한 오류</td><td>없음</td></tr><tr id="err-NOT_FOUND"><td class="nw"><code>NOT_FOUND</code></td><td class="nw">404</td><td>경로의 자원이 없음(형식이 틀린 id 포함) — 계정은 <code>ACCOUNT_NOT_FOUND</code></td><td><code>{resource}</code> — <code>COLD_REQUEST</code></td></tr></tbody></table></div><ul><li><code>index</code> 예: 요청 <code>{&quot;symbol&quot;:&quot;USDC&quot;,&quot;networks&quot;:[&quot;ETHEREUM_SEPOLIA&quot;,&quot;SOLANA_DEVNET&quot;,&quot;BASE_SEPOLIA&quot;,&quot;SOLANA_DEVNET&quot;]}</code>에서, 이 배포가 Ethereum Sepolia·Base Sepolia의 USDC는 발급할 수 있고 <code>SOLANA_DEVNET</code>은 발급할 수 없다면 <code>&quot;details&quot;:[{&quot;index&quot;:1},{&quot;index&quot;:3}]</code>입니다.</li></ul><h4>400 <code>VALIDATION_FAILED</code>가 되는 경우</h4><ul><li>JSON 모양이 틀린 경우 — 처음 찾은 문제 하나만 알립니다.<ul><li>깨진 JSON, 중복 키, 객체 뒤에 붙은 값</li><li>모르는 필드, 빠진 필드</li><li>타입이 다른 값(문자열 자리에 숫자 등), <code>null</code></li></ul></li><li>값 규칙이 틀린 경우(형식·길이·용도) — 모두 모아 한 번에 알립니다.</li><li>모양을 먼저 보고, 모양이 맞을 때만 값을 봅니다.</li></ul><p><strong>공통 오류</strong> — 모든 API에 날 수 있어 API마다의 오류 표에는 싣지 않습니다.</p><ul><li>400 <code>VALIDATION_FAILED</code> — <code>X-Request-Id</code> 형식(<code>field = X-Request-Id</code>)</li><li>500 <code>INTERNAL</code> — 예상하지 못한 오류</li><li>415 — 본문이 있는 요청(<code>POST</code>)의 <code>Content-Type</code>이 <code>application/json</code>이 아님</li><li>404·405 — 없는 경로, 허용하지 않는 메서드</li><li>404·405·415는 이 형식이 아니라 프레임워크 기본 응답입니다. 이때도 <code>X-Request-Id</code> 헤더는 실립니다.</li></ul>
+}</code></pre><ul><li><code>message</code>는 사람이 읽는 설명입니다. 분기는 <code>code</code>와 <code>details</code>로만 합니다.</li><li>API마다 날 수 있는 코드는 그 API 페이지 끝의 오류 표에 있습니다.</li></ul><div class="tbl"><table><thead><tr><th>code</th><th>HTTP</th><th>뜻</th><th>details</th></tr></thead><tbody><tr id="err-VALIDATION_FAILED"><td class="nw"><code>VALIDATION_FAILED</code></td><td class="nw">400</td><td>형식·길이·용도 규칙·JSON 오류</td><td><code>[{field, reason}]</code> — JSON 모양 문제는 첫 하나, 값 규칙 문제는 모아 한 번에</td></tr><tr id="err-ASSET_NOT_SUPPORTED"><td class="nw"><code>ASSET_NOT_SUPPORTED</code></td><td class="nw">400</td><td>이 배포가 지원하지 않는 (네트워크, 자산) — <code>GET /assets</code>에 없는 조합</td><td><code>[{index}]</code> 또는 없음 — 주소 발급은 지원하지 않는 항목이 <code>networks</code> 배열의 몇 번째인지(0부터, 보낸 순서 그대로 — 중복을 합치기 전), 송금 요청은 없음, 내부 이동은 틀린 항목의 <code>[{index}]</code></td></tr><tr id="err-ACCOUNT_NOT_FOUND"><td class="nw"><code>ACCOUNT_NOT_FOUND</code></td><td class="nw">404</td><td>경로의 계정이 없음(형식이 틀린 id 포함)</td><td>없음</td></tr><tr id="err-CONFLICT"><td class="nw"><code>CONFLICT</code></td><td class="nw">409</td><td>같은 키·같은 자리와 부딪히거나 그 사이 바뀜 — 같은 <code>ref</code>에 다른 용도, 두 번째 옴니버스</td><td><code>{reason}</code> — <code>PURPOSE_MISMATCH</code> · <code>OMNIBUS_ALREADY_EXISTS</code></td></tr><tr id="err-INTERNAL"><td class="nw"><code>INTERNAL</code></td><td class="nw">500</td><td>예상하지 못한 오류</td><td>없음</td></tr></tbody></table></div><ul><li><code>index</code> 예: 요청 <code>{&quot;symbol&quot;:&quot;USDC&quot;,&quot;networks&quot;:[&quot;ETHEREUM_SEPOLIA&quot;,&quot;SOLANA_DEVNET&quot;,&quot;BASE_SEPOLIA&quot;,&quot;SOLANA_DEVNET&quot;]}</code>에서, 이 배포가 Ethereum Sepolia·Base Sepolia의 USDC는 발급할 수 있고 <code>SOLANA_DEVNET</code>은 발급할 수 없다면 <code>&quot;details&quot;:[{&quot;index&quot;:1},{&quot;index&quot;:3}]</code>입니다.</li></ul><h4>400 <code>VALIDATION_FAILED</code>가 되는 경우</h4><ul><li>JSON 모양이 틀린 경우 — 처음 찾은 문제 하나만 알립니다.<ul><li>깨진 JSON, 중복 키, 객체 뒤에 붙은 값</li><li>모르는 필드, 빠진 필드</li><li>타입이 다른 값(문자열 자리에 숫자 등), <code>null</code></li></ul></li><li>값 규칙이 틀린 경우(형식·길이·용도) — 모두 모아 한 번에 알립니다.</li><li>모양을 먼저 보고, 모양이 맞을 때만 값을 봅니다.</li></ul><p><strong>공통 오류</strong> — 모든 API에 날 수 있어 API마다의 오류 표에는 싣지 않습니다.</p><ul><li>400 <code>VALIDATION_FAILED</code> — <code>X-Request-Id</code> 형식(<code>field = X-Request-Id</code>)</li><li>500 <code>INTERNAL</code> — 예상하지 못한 오류</li><li>415 — 본문이 있는 요청(<code>POST</code>)의 <code>Content-Type</code>이 <code>application/json</code>이 아님</li><li>404·405 — 없는 경로, 허용하지 않는 메서드</li><li>404·405·415는 이 형식이 아니라 프레임워크 기본 응답입니다. 이때도 <code>X-Request-Id</code> 헤더는 실립니다.</li></ul>
 </section>
 
 <section id="op-createAccount" data-was="api-1">
@@ -391,14 +391,14 @@ X-Request-Id: req-20260930-0002</code></pre><h4>응답 200</h4><pre class="code"
 }</code></pre><div class="tbl"><table><thead><tr><th>응답 필드</th><th>필수</th><th>설명</th></tr></thead><tbody><tr><td class="nw"><code>network</code></td><td class="nw">필수</td><td>네트워크</td></tr><tr><td class="nw"><code>symbol</code></td><td class="nw">필수</td><td>자산 기호</td></tr><tr><td class="nw"><code>decimals</code></td><td class="nw">필수</td><td>소수 자릿수</td></tr><tr><td class="nw"><code>kind</code></td><td class="nw">필수</td><td>자산 종류</td></tr><tr><td class="nw"><code>contract</code></td><td class="nw">선택</td><td>토큰 컨트랙트 주소. ERC20일 때만</td></tr></tbody></table></div><p>이 배포가 발급할 수 있는 (네트워크, 자산) 목록입니다.</p><p>정렬: <code>network</code>, <code>symbol</code> 순. 커서는 이 페이지 마지막 항목의 (<code>network</code>, <code>symbol</code>) 다음부터 줍니다.</p><h4>오류</h4><div class="tbl"><table><thead><tr><th>HTTP</th><th>code</th><th>details</th><th>언제</th></tr></thead><tbody><tr><td class="nw">400</td><td class="nw"><a href="#err-VALIDATION_FAILED"><code>VALIDATION_FAILED</code></a></td><td><code>[{field, reason}]</code></td><td>쿼리 형식(<code>limit</code>·<code>order</code>·<code>cursor</code>)</td></tr></tbody></table></div><p>공통 오류(<code>X-Request-Id</code> 형식 400·415·500 등)는 <a href="#api-errors">오류 코드</a> 페이지에 있습니다.</p>
 </section>
 
-<section id="op-createBankAccount" data-was="api-9">
+<section id="op-createBankAccount" data-was="api-8">
 <p class="crumb">운영 · 계정 운영 <span class="badge">작업 중</span></p>
 <h2>은행 계정 만들기 (멱등)</h2>
-<p>BCM 운영자용 — 은행 계정(계정 종류 <code>BANK</code> — 옴니버스·은행 운영 자금·출금 Pool·콜드)을 만들고 조회합니다. 고객 계정은 계정 만들기(<code>POST /accounts</code>)로 만듭니다.</p><ul><li>은행 계정은 은행이 운영하는 계정입니다. 옴니버스·고객 자산 콜드처럼 고객 자산을 담아도 <code>BANK</code>이고, 자산 귀속은 <code>pool</code>이 따로 말합니다.</li><li>용도 목록은 <code>GET /admin/account-purposes</code>가 내려줍니다. 용도는 늘 수 있습니다 — 명세에 고정 값으로 두지 않고, 모르는 용도는 그대로 표시합니다.</li><li>DAW-CORE의 판단은 늘지 않는 <code>pool</code>(<code>CUSTOMER</code>·<code>BANK</code>)과 <code>accountId</code>로 합니다(용도·<code>addressRole</code>은 표시용).</li><li>은행 계정은 공개 경로(<code>/accounts/{accountId}</code>·<code>/accounts/{accountId}/addresses</code>)에서 보이지 않습니다(404).</li><li>경로는 <code>/admin/</code>입니다.</li></ul><div class="endpoint"><span class="method">POST</span><span class="path">/admin/accounts</span><span class="note">은행 계정 만들기 (멱등)</span></div><pre class="code"><code>{
+<p>BCM 운영자용 — 은행 계정(계정 종류 <code>BANK</code> — 옴니버스·은행 운영 자금·출금 Pool)을 만들고 조회합니다. 고객 계정은 계정 만들기(<code>POST /accounts</code>)로 만듭니다.</p><ul><li>은행 계정은 은행이 운영하는 계정입니다. 옴니버스처럼 고객 자산을 담아도 <code>BANK</code>이고, 자산 귀속은 <code>pool</code>이 따로 말합니다.</li><li>용도 목록은 <code>GET /admin/account-purposes</code>가 내려줍니다. 용도는 늘 수 있습니다 — 명세에 고정 값으로 두지 않고, 모르는 용도는 그대로 표시합니다.</li><li>DAW-CORE의 판단은 늘지 않는 <code>pool</code>(<code>CUSTOMER</code>·<code>BANK</code>)과 <code>accountId</code>로 합니다(용도·<code>addressRole</code>은 표시용).</li><li>은행 계정은 공개 경로(<code>/accounts/{accountId}</code>·<code>/accounts/{accountId}/addresses</code>)에서 보이지 않습니다(404).</li><li>경로는 <code>/admin/</code>입니다.</li></ul><div class="endpoint"><span class="method">POST</span><span class="path">/admin/accounts</span><span class="note">은행 계정 만들기 (멱등)</span></div><pre class="code"><code>{
   &quot;ref&quot;: &quot;bank-treasury-1&quot;,
   &quot;purpose&quot;: &quot;BANK_TREASURY&quot;,
   &quot;operator&quot;: &quot;ops-kim&quot;
-}</code></pre><div class="tbl"><table><thead><tr><th>요청 필드</th><th>필수</th><th>설명</th></tr></thead><tbody><tr><td class="nw"><code>ref</code></td><td class="nw">필수</td><td>호출자 참조 키 — <code>(BANK, ref)</code>가 멱등 키</td></tr><tr><td class="nw"><code>purpose</code></td><td class="nw">필수</td><td>용도 — <code>GET /admin/account-purposes</code>의 <code>accountTypes</code>에 <code>BANK</code>가 있는 코드. 목록 밖·고객 용도는 400</td></tr><tr><td class="nw"><code>operator</code></td><td class="nw">필수</td><td>요청한 운영자 — 필수, 공백 없는 1~64자. 기록만 하고 BCM은 확인하지 않는다. 재요청의 값이 달라도 처음 기록을 유지한다</td></tr></tbody></table></div><ul><li>은행 계정(옴니버스·은행 운영 자금·출금 Pool·콜드)을 만듭니다. 요청 한 번에 만들고, 본문 <code>operator</code>를 기록합니다(두 사람 승인은 BCM 밖).</li><li><code>purpose</code>는 용도 목록(<code>GET /admin/account-purposes</code>)의 <code>accountTypes</code>에 <code>BANK</code>가 있는 코드입니다. 목록 밖이거나 고객 용도(<code>CUSTOMER_DEPOSIT</code>)면 400.</li><li><code>(BANK, ref)</code>가 멱등 키입니다. 재요청의 <code>operator</code>가 달라도 처음 기록을 유지합니다.</li></ul><h4>응답</h4><ul><li><span class="status s-ok">201</span> 새로 만들었습니다.</li><li><span class="status s-ok">200</span> 같은 <code>ref</code>·같은 <code>purpose</code>로 다시 왔습니다. 기존 계정을 그대로 줍니다.</li></ul><pre class="code"><code>{
+}</code></pre><div class="tbl"><table><thead><tr><th>요청 필드</th><th>필수</th><th>설명</th></tr></thead><tbody><tr><td class="nw"><code>ref</code></td><td class="nw">필수</td><td>호출자 참조 키 — <code>(BANK, ref)</code>가 멱등 키</td></tr><tr><td class="nw"><code>purpose</code></td><td class="nw">필수</td><td>용도 — <code>GET /admin/account-purposes</code>의 <code>accountTypes</code>에 <code>BANK</code>가 있는 코드. 목록 밖·고객 용도는 400</td></tr><tr><td class="nw"><code>operator</code></td><td class="nw">필수</td><td>요청한 운영자 — 필수, 공백 없는 1~64자. 기록만 하고 BCM은 확인하지 않는다. 재요청의 값이 달라도 처음 기록을 유지한다</td></tr></tbody></table></div><ul><li>은행 계정(옴니버스·은행 운영 자금·출금 Pool)을 만듭니다. 요청 한 번에 만들고, 본문 <code>operator</code>를 기록합니다(두 사람 승인은 BCM 밖).</li><li><code>purpose</code>는 용도 목록(<code>GET /admin/account-purposes</code>)의 <code>accountTypes</code>에 <code>BANK</code>가 있는 코드입니다. 목록 밖이거나 고객 용도(<code>CUSTOMER_DEPOSIT</code>)면 400.</li><li><code>(BANK, ref)</code>가 멱등 키입니다. 재요청의 <code>operator</code>가 달라도 처음 기록을 유지합니다.</li></ul><h4>응답</h4><ul><li><span class="status s-ok">201</span> 새로 만들었습니다.</li><li><span class="status s-ok">200</span> 같은 <code>ref</code>·같은 <code>purpose</code>로 다시 왔습니다. 기존 계정을 그대로 줍니다.</li></ul><pre class="code"><code>{
   &quot;data&quot;: {
     &quot;accountId&quot;: &quot;acc_01k71t2ysefh6sn2sz5regrjtt&quot;,
     &quot;accountType&quot;: &quot;BANK&quot;,
@@ -441,19 +441,6 @@ X-Request-Id: req-20260930-0002</code></pre><h4>응답 200</h4><pre class="code"
 <p class="tag-note">계정 운영 설명은 <a href="#op-createBankAccount">은행 계정 만들기 (멱등)</a> 페이지 머리에 있습니다.</p><div class="endpoint"><span class="method get">GET</span><span class="path">/admin/account-purposes</span><span class="note">계정 용도 목록</span></div><pre class="code"><code>{
   &quot;data&quot;: [
     {
-      &quot;code&quot;: &quot;CUSTOMER_DEPOSIT&quot;,
-      &quot;displayName&quot;: &quot;고객 받는 주소&quot;,
-      &quot;description&quot;: &quot;고객마다 개별 발급하는 받는 주소(네트워크당 1개). 계정 만들기(POST /accounts)가 늘 이 용도로 만든다.&quot;,
-      &quot;accountTypes&quot;: [
-        &quot;CUSTOMER&quot;
-      ],
-      &quot;pool&quot;: &quot;CUSTOMER&quot;,
-      &quot;addressRole&quot;: &quot;DEPOSIT&quot;,
-      &quot;singleAccount&quot;: false,
-      &quot;issuesAddresses&quot;: true,
-      &quot;registersColdAddresses&quot;: false
-    },
-    {
       &quot;code&quot;: &quot;CUSTOMER_OMNIBUS&quot;,
       &quot;displayName&quot;: &quot;고객용 옴니버스&quot;,
       &quot;description&quot;: &quot;고객 받는 주소의 집금처. 계정은 하나만 둔다.&quot;,
@@ -463,21 +450,7 @@ X-Request-Id: req-20260930-0002</code></pre><h4>응답 200</h4><pre class="code"
       &quot;pool&quot;: &quot;CUSTOMER&quot;,
       &quot;addressRole&quot;: &quot;OMNIBUS&quot;,
       &quot;singleAccount&quot;: true,
-      &quot;issuesAddresses&quot;: true,
-      &quot;registersColdAddresses&quot;: false
-    },
-    {
-      &quot;code&quot;: &quot;CUSTOMER_COLD&quot;,
-      &quot;displayName&quot;: &quot;고객 자산 콜드&quot;,
-      &quot;description&quot;: &quot;고객 자산 콜드. 주소를 발급하지 않고 등록된 외부 주소로만 다룬다.&quot;,
-      &quot;accountTypes&quot;: [
-        &quot;BANK&quot;
-      ],
-      &quot;pool&quot;: &quot;CUSTOMER&quot;,
-      &quot;addressRole&quot;: &quot;COLD&quot;,
-      &quot;singleAccount&quot;: false,
-      &quot;issuesAddresses&quot;: false,
-      &quot;registersColdAddresses&quot;: true
+      &quot;issuesAddresses&quot;: true
     },
     {
       &quot;code&quot;: &quot;BANK_TREASURY&quot;,
@@ -489,8 +462,7 @@ X-Request-Id: req-20260930-0002</code></pre><h4>응답 200</h4><pre class="code"
       &quot;pool&quot;: &quot;BANK&quot;,
       &quot;addressRole&quot;: &quot;TREASURY&quot;,
       &quot;singleAccount&quot;: false,
-      &quot;issuesAddresses&quot;: true,
-      &quot;registersColdAddresses&quot;: false
+      &quot;issuesAddresses&quot;: true
     },
     {
       &quot;code&quot;: &quot;BANK_WITHDRAWAL&quot;,
@@ -502,33 +474,19 @@ X-Request-Id: req-20260930-0002</code></pre><h4>응답 200</h4><pre class="code"
       &quot;pool&quot;: &quot;BANK&quot;,
       &quot;addressRole&quot;: &quot;WITHDRAWAL&quot;,
       &quot;singleAccount&quot;: false,
-      &quot;issuesAddresses&quot;: true,
-      &quot;registersColdAddresses&quot;: false
-    },
-    {
-      &quot;code&quot;: &quot;BANK_COLD&quot;,
-      &quot;displayName&quot;: &quot;은행 콜드&quot;,
-      &quot;description&quot;: &quot;은행 자산 콜드. 주소를 발급하지 않고 등록된 외부 주소로만 다룬다.&quot;,
-      &quot;accountTypes&quot;: [
-        &quot;BANK&quot;
-      ],
-      &quot;pool&quot;: &quot;BANK&quot;,
-      &quot;addressRole&quot;: &quot;COLD&quot;,
-      &quot;singleAccount&quot;: false,
-      &quot;issuesAddresses&quot;: false,
-      &quot;registersColdAddresses&quot;: true
+      &quot;issuesAddresses&quot;: true
     }
   ],
   &quot;meta&quot;: {
     &quot;requestId&quot;: &quot;req-20261019-0003&quot;
   }
-}</code></pre><div class="tbl"><table><thead><tr><th>응답 필드</th><th>필수</th><th>설명</th></tr></thead><tbody><tr><td class="nw"><code>code</code></td><td class="nw">필수</td><td>용도 코드(계정의 <code>purpose</code>)</td></tr><tr><td class="nw"><code>displayName</code></td><td class="nw">필수</td><td>표시 이름</td></tr><tr><td class="nw"><code>description</code></td><td class="nw">필수</td><td>설명</td></tr><tr><td class="nw"><code>accountTypes</code></td><td class="nw">필수</td><td>이 용도를 쓰는 계정 종류 — <code>CUSTOMER</code>는 계정 만들기, <code>BANK</code>는 운영 API로 만든다. 지금은 용도마다 하나</td></tr><tr><td class="nw"><code>pool</code></td><td class="nw">필수</td><td>이 용도 주소의 풀(<code>pool</code>)</td></tr><tr><td class="nw"><code>addressRole</code></td><td class="nw">필수</td><td>이 용도 주소의 역할(<code>addressRole</code>)</td></tr><tr><td class="nw"><code>singleAccount</code></td><td class="nw">필수</td><td>계정을 하나만 둘 수 있다(두 번째는 409 <code>OMNIBUS_ALREADY_EXISTS</code>)</td></tr><tr><td class="nw"><code>issuesAddresses</code></td><td class="nw">필수</td><td>주소 발급을 받는다 — <code>false</code>면 발급하지 않는다(422 <code>UNPROCESSABLE_ENTITY</code> — <code>PURPOSE_MISMATCH</code>)</td></tr><tr><td class="nw"><code>registersColdAddresses</code></td><td class="nw">필수</td><td>콜드 주소 등록(콜드 주소 운영 API)을 받는다</td></tr></tbody></table></div><ul><li>BCM의 용도 정의를 그대로 줍니다(BCM 코드가 정본, 정의 순서). 용도는 늘 수 있습니다 — 화면·선택지는 이 목록으로 만드세요.</li><li>항목마다 계정 종류 목록(<code>accountTypes</code>), <code>pool</code>·<code>addressRole</code>, 규칙 표시(<code>singleAccount</code> 하나만 허용, <code>issuesAddresses</code> 주소 발급, <code>registersColdAddresses</code> 콜드 주소 등록)가 있습니다.</li></ul><h4>오류</h4><p>공통 오류(<code>X-Request-Id</code> 형식 400·415·500 등)는 <a href="#api-errors">오류 코드</a> 페이지에 있습니다.</p>
+}</code></pre><div class="tbl"><table><thead><tr><th>응답 필드</th><th>필수</th><th>설명</th></tr></thead><tbody><tr><td class="nw"><code>code</code></td><td class="nw">필수</td><td>용도 코드(계정의 <code>purpose</code>)</td></tr><tr><td class="nw"><code>displayName</code></td><td class="nw">필수</td><td>표시 이름</td></tr><tr><td class="nw"><code>description</code></td><td class="nw">필수</td><td>설명</td></tr><tr><td class="nw"><code>accountTypes</code></td><td class="nw">필수</td><td>이 용도를 쓰는 계정 종류 — <code>CUSTOMER</code>는 계정 만들기, <code>BANK</code>는 운영 API로 만든다. 지금은 용도마다 하나</td></tr><tr><td class="nw"><code>pool</code></td><td class="nw">필수</td><td>이 용도 주소의 풀(<code>pool</code>)</td></tr><tr><td class="nw"><code>addressRole</code></td><td class="nw">필수</td><td>이 용도 주소의 역할(<code>addressRole</code>)</td></tr><tr><td class="nw"><code>singleAccount</code></td><td class="nw">필수</td><td>계정을 하나만 둘 수 있다(두 번째는 409 <code>OMNIBUS_ALREADY_EXISTS</code>)</td></tr><tr><td class="nw"><code>issuesAddresses</code></td><td class="nw">필수</td><td>주소 발급을 받는다</td></tr></tbody></table></div><ul><li>은행 계정 만들기(<code>POST /admin/accounts</code>)에 쓸 수 있는 용도를 줍니다(BCM 코드가 정본, 정의 순서). 고객 계정 용도는 없습니다 — 고객 계정은 <code>POST /accounts</code>가 늘 고객 받는 주소 용도로 만듭니다. 용도는 늘 수 있습니다 — 화면·선택지는 이 목록으로 만드세요.</li><li>항목마다 계정 종류 목록(<code>accountTypes</code>), <code>pool</code>·<code>addressRole</code>, 규칙 표시(<code>singleAccount</code> 하나만 허용, <code>issuesAddresses</code> 주소 발급)가 있습니다.</li></ul><h4>오류</h4><p>공통 오류(<code>X-Request-Id</code> 형식 400·415·500 등)는 <a href="#api-errors">오류 코드</a> 페이지에 있습니다.</p>
 </section>
 
-<section id="op-issueBankAddresses" data-was="api-10">
+<section id="op-issueBankAddresses" data-was="api-9">
 <p class="crumb">운영 · 은행 계정 주소 운영 <span class="badge">작업 중</span></p>
 <h2>은행 계정 주소 발급 요청 (비동기, 멱등)</h2>
-<p>BCM 운영자용 — 은행 계정(<code>BANK</code>)의 주소를 발급하고 조회합니다. 고객 계정의 주소는 공개 경로(<code>/accounts/{accountId}/addresses</code>)로 합니다.</p><ul><li>발급 규칙·멱등·결과 이벤트와 응답 모양은 공개 발급·주소 조회와 같습니다. 발급 본문에 <code>operator</code>를 더해 기록합니다.</li><li>고객 계정의 id는 404 <code>ACCOUNT_NOT_FOUND</code>, 콜드 계정은 422 <code>UNPROCESSABLE_ENTITY</code>(<code>PURPOSE_MISMATCH</code> — 콜드 주소는 등록만)입니다.</li><li>경로는 <code>/admin/</code>입니다.</li></ul><div class="endpoint"><span class="method">POST</span><span class="path">/admin/accounts/{accountId}/addresses</span><span class="note">은행 계정 주소 발급 요청 (비동기, 멱등)</span></div><pre class="code"><code>{
+<p>BCM 운영자용 — 은행 계정(<code>BANK</code>)의 주소를 발급하고 조회합니다. 고객 계정의 주소는 공개 경로(<code>/accounts/{accountId}/addresses</code>)로 합니다.</p><ul><li>발급 규칙·멱등·결과 이벤트와 응답 모양은 공개 발급·주소 조회와 같습니다. 발급 본문에 <code>operator</code>를 더해 기록합니다.</li><li>고객 계정의 id는 404 <code>ACCOUNT_NOT_FOUND</code>입니다.</li><li>경로는 <code>/admin/</code>입니다.</li></ul><div class="endpoint"><span class="method">POST</span><span class="path">/admin/accounts/{accountId}/addresses</span><span class="note">은행 계정 주소 발급 요청 (비동기, 멱등)</span></div><pre class="code"><code>{
   &quot;symbol&quot;: &quot;USDC&quot;,
   &quot;networks&quot;: [
     &quot;ETHEREUM_SEPOLIA&quot;,
@@ -560,7 +518,7 @@ X-Request-Id: req-20260930-0002</code></pre><h4>응답 200</h4><pre class="code"
   &quot;meta&quot;: {
     &quot;requestId&quot;: &quot;req-20261026-0001&quot;
   }
-}</code></pre><div class="tbl"><table><thead><tr><th>응답 필드</th><th>필수</th><th>설명</th></tr></thead><tbody><tr><td class="nw"><code>accountId</code></td><td class="nw">필수</td><td>계정 id</td></tr><tr><td class="nw"><code>items</code></td><td class="nw">필수</td><td>네트워크별 결과(요청한 네트워크 순서)</td></tr><tr><td class="nw"><code>items[].network</code></td><td class="nw">필수</td><td>네트워크</td></tr><tr><td class="nw"><code>items[].symbol</code></td><td class="nw">필수</td><td>자산 기호</td></tr><tr><td class="nw"><code>items[].issuanceStatus</code></td><td class="nw">필수</td><td>발급 상태 — <code>PENDING</code>(진행 중) · <code>ISSUED</code>(주소 나옴) · <code>FAILED</code>(발급하지 못함, 끝). <code>ISSUED</code>·<code>FAILED</code>는 끝 상태이고 주소 발급 이벤트와 같은 결과입니다. 값은 늘 수 있으니 모르는 값은 진행 중처럼 기다리지 말고 BCM 운영에 확인합니다</td></tr><tr><td class="nw"><code>items[].address</code></td><td class="nw">필수(null 가능)</td><td>주소. <code>ISSUED</code>가 아니면 null</td></tr><tr><td class="nw"><code>items[].addressStatus</code></td><td class="nw">필수(null 가능)</td><td>주소 상태. 지금은 <code>ACTIVE</code>(사용 중). <code>ISSUED</code>가 아니면 null</td></tr><tr><td class="nw"><code>items[].failureReason</code></td><td class="nw">필수(null 가능)</td><td><code>FAILED</code>의 사유 분류(주소 발급 이벤트의 <code>failureReason</code>과 같은 값 — <code>VENDOR_REJECTED</code>·<code>OUTCOME_UNCERTAIN</code>·<code>EXPIRED</code>·<code>ADDRESS_CONFLICT</code>, 늘 수 있음). <code>FAILED</code>가 아니면 null</td></tr></tbody></table></div><ul><li>은행 계정의 주소를 발급합니다. 규칙(합치기·전부 또는 전무 검증·<code>(accountId, network, symbol)</code> 멱등·202와 결과 이벤트)과 응답은 공개 발급(<code>POST /accounts/{accountId}/addresses</code>)과 같습니다.</li><li>본문 <code>operator</code>를 새로 만든 발급에 기록합니다. 재요청의 <code>operator</code>가 달라도 처음 기록을 유지합니다.</li><li>이벤트를 놓쳤으면 이 경로로 같은 요청을 다시 보내 <code>issuanceStatus</code>로 맞춥니다(성공한 주소는 <code>GET /admin/accounts/{accountId}/addresses</code>로도 볼 수 있습니다 — 공개 경로는 은행 계정에 404).</li></ul><h4>오류</h4><div class="tbl"><table><thead><tr><th>HTTP</th><th>code</th><th>details</th><th>언제</th></tr></thead><tbody><tr><td class="nw">400</td><td class="nw"><a href="#err-VALIDATION_FAILED"><code>VALIDATION_FAILED</code></a></td><td><code>[{field, reason}]</code></td><td>본문 형식(<code>symbol</code>·<code>networks</code>·<code>operator</code>) — 계정 확인보다 먼저</td></tr><tr><td class="nw">404</td><td class="nw"><a href="#err-ACCOUNT_NOT_FOUND"><code>ACCOUNT_NOT_FOUND</code></a></td><td>없음</td><td>경로의 은행 계정이 없음(형식이 틀린 id, 고객 계정의 id 포함)</td></tr><tr><td class="nw">422</td><td class="nw"><a href="#err-UNPROCESSABLE_ENTITY"><code>UNPROCESSABLE_ENTITY</code></a></td><td><code>reason = PURPOSE_MISMATCH</code></td><td>경로의 계정이 콜드 계정(콜드 주소는 등록만) — 지원 조합 확인보다 먼저</td></tr><tr><td class="nw">400</td><td class="nw"><a href="#err-ASSET_NOT_SUPPORTED"><code>ASSET_NOT_SUPPORTED</code></a></td><td><code>[{index}]</code></td><td>공개 발급과 같음</td></tr></tbody></table></div><p>공통 오류(<code>X-Request-Id</code> 형식 400·415·500 등)는 <a href="#api-errors">오류 코드</a> 페이지에 있습니다.</p>
+}</code></pre><div class="tbl"><table><thead><tr><th>응답 필드</th><th>필수</th><th>설명</th></tr></thead><tbody><tr><td class="nw"><code>accountId</code></td><td class="nw">필수</td><td>계정 id</td></tr><tr><td class="nw"><code>items</code></td><td class="nw">필수</td><td>네트워크별 결과(요청한 네트워크 순서)</td></tr><tr><td class="nw"><code>items[].network</code></td><td class="nw">필수</td><td>네트워크</td></tr><tr><td class="nw"><code>items[].symbol</code></td><td class="nw">필수</td><td>자산 기호</td></tr><tr><td class="nw"><code>items[].issuanceStatus</code></td><td class="nw">필수</td><td>발급 상태 — <code>PENDING</code>(진행 중) · <code>ISSUED</code>(주소 나옴) · <code>FAILED</code>(발급하지 못함, 끝). <code>ISSUED</code>·<code>FAILED</code>는 끝 상태이고 주소 발급 이벤트와 같은 결과입니다. 값은 늘 수 있으니 모르는 값은 진행 중처럼 기다리지 말고 BCM 운영에 확인합니다</td></tr><tr><td class="nw"><code>items[].address</code></td><td class="nw">필수(null 가능)</td><td>주소. <code>ISSUED</code>가 아니면 null</td></tr><tr><td class="nw"><code>items[].addressStatus</code></td><td class="nw">필수(null 가능)</td><td>주소 상태. 지금은 <code>ACTIVE</code>(사용 중). <code>ISSUED</code>가 아니면 null</td></tr><tr><td class="nw"><code>items[].failureReason</code></td><td class="nw">필수(null 가능)</td><td><code>FAILED</code>의 사유 분류(주소 발급 이벤트의 <code>failureReason</code>과 같은 값 — <code>VENDOR_REJECTED</code>·<code>OUTCOME_UNCERTAIN</code>·<code>EXPIRED</code>·<code>ADDRESS_CONFLICT</code>, 늘 수 있음). <code>FAILED</code>가 아니면 null</td></tr></tbody></table></div><ul><li>은행 계정의 주소를 발급합니다. 규칙(합치기·전부 또는 전무 검증·<code>(accountId, network, symbol)</code> 멱등·202와 결과 이벤트)과 응답은 공개 발급(<code>POST /accounts/{accountId}/addresses</code>)과 같습니다.</li><li>본문 <code>operator</code>를 새로 만든 발급에 기록합니다. 재요청의 <code>operator</code>가 달라도 처음 기록을 유지합니다.</li><li>이벤트를 놓쳤으면 이 경로로 같은 요청을 다시 보내 <code>issuanceStatus</code>로 맞춥니다(성공한 주소는 <code>GET /admin/accounts/{accountId}/addresses</code>로도 볼 수 있습니다 — 공개 경로는 은행 계정에 404).</li></ul><h4>오류</h4><div class="tbl"><table><thead><tr><th>HTTP</th><th>code</th><th>details</th><th>언제</th></tr></thead><tbody><tr><td class="nw">400</td><td class="nw"><a href="#err-VALIDATION_FAILED"><code>VALIDATION_FAILED</code></a></td><td><code>[{field, reason}]</code></td><td>본문 형식(<code>symbol</code>·<code>networks</code>·<code>operator</code>) — 계정 확인보다 먼저</td></tr><tr><td class="nw">404</td><td class="nw"><a href="#err-ACCOUNT_NOT_FOUND"><code>ACCOUNT_NOT_FOUND</code></a></td><td>없음</td><td>경로의 은행 계정이 없음(형식이 틀린 id, 고객 계정의 id 포함)</td></tr><tr><td class="nw">400</td><td class="nw"><a href="#err-ASSET_NOT_SUPPORTED"><code>ASSET_NOT_SUPPORTED</code></a></td><td><code>[{index}]</code></td><td>공개 발급과 같음</td></tr></tbody></table></div><p>공통 오류(<code>X-Request-Id</code> 형식 400·415·500 등)는 <a href="#api-errors">오류 코드</a> 페이지에 있습니다.</p>
 </section>
 
 <section id="op-listBankAddresses">
@@ -592,7 +550,7 @@ X-Request-Id: req-20260930-0002</code></pre><h4>응답 200</h4><pre class="code"
 </section>
 
 <nav class="pager" aria-label="이전·다음 절"></nav>
-<p class="src">원본 openapi.yaml SHA-256 <code>226a04354223a74623bc56881f36b637266716b03c60037cf984858792e9cf64</code></p>
+<p class="src">원본 openapi.yaml SHA-256 <code>5c431d7b1969c18bd47666365939de8b7784750757b05d6d41fec683fc8abce3</code></p>
 </main>
 </div>
 <script>

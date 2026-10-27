@@ -40,18 +40,16 @@ info:
     - `DROPPED`의 블록·금액·주소는 그 BCTX의 마지막 값입니다. `occurredAt`은 그 일을 벤더가 알린 시각입니다.
     <!-- /feature -->
     <!-- feature: deposit+ops -->
-    - BCM 주소 사이 이동으로 보여 입금으로 알리지 않고 멈춘 받는 쪽 관찰을 BCM 운영자가 입금으로 판단하면, 그때 같은 모양의 입금(`CONFIRMED`, 관찰이 확정이면 이어서 `FINALIZED`)을 보냅니다. 이 이벤트의 `occurredAt`은 운영자가 처리한 시각이 아니라 그 관찰을 벤더가 알린 시각입니다.
     <!-- /feature -->
 
     **입금의 잔액 반영**
     - 입금은 `FINALIZED`에서 잔액에 반영합니다. `CONFIRMED`는 잔액이 아니라 진행 표시입니다.
-    - 관리하지 않는 자산(체인 기본 자산 ETH, 카탈로그에 없거나 고객 대상이 아닌 토큰)이 BCM 주소로 들어오면 **이벤트를 보내지 않습니다.** BCM이 기록만 하고 운영자가 조회합니다. 그래서 입금 이벤트는 모두 잔액에 반영할 입금입니다.
+    - 관리하지 않는 자산(체인 기본 자산 ETH, 카탈로그에 없거나 고객 대상이 아닌 토큰)이 BCM 주소로 들어오면 **이벤트를 보내지 않습니다.** BCM이 기록만 합니다. 그래서 입금 이벤트는 모두 잔액에 반영할 입금입니다.
 
     **레그의 풀·주소 역할**
     - 레그마다 BCM 쪽 계정의 `pool`(풀)과 `addressRole`(주소 역할)이 실립니다. <!-- feature: deposit -->입금은 받은 계정<!-- /feature --><!-- feature: deposit+transfer -->,<!-- /feature --><!-- feature: transfer --> 송금은 보낸 계정, 내부 이동은 보낸·받은 두 계정<!-- /feature -->입니다. 계정이 생긴 뒤 바뀌지 않습니다.
     - 풀은 `CUSTOMER`(고객)·`BANK`(은행) 둘이고 늘지 않습니다. 주소 역할은 지금 `DEPOSIT`(고객 입금 주소)·`OMNIBUS`(고객 돈을 모아 두는 주소)·`TREASURY`(은행 운영 자금 지갑)·`WITHDRAWAL`(출금 Pool)입니다.
     - 지금 조합은 `CUSTOMER`{`DEPOSIT`, `OMNIBUS`}, `BANK`{`TREASURY`, `WITHDRAWAL`}입니다.
-    - 콜드 계정은 레그에 실리지 않습니다 — <!-- feature: transfer -->BCM은 콜드에서 보내지 않고(콜드로 보내는 송금의 레그는 보낸 옴니버스·운영 자금 지갑이고, 받는 곳은 `destinationType` `COLD`)<!-- /feature --><!-- feature: deposit+transfer -->, <!-- /feature --><!-- feature: deposit -->콜드에 도착한 것은 감지하지 못해 입금 이벤트가 없습니다<!-- /feature -->.
     - 주소 역할은 계정 용도가 늘면 늘 수 있습니다<!-- feature: transfer -->(`failureReason`과 같습니다)<!-- /feature --> — 모르는 값은 그대로 표시하고 멈추지 않습니다. DAW-CORE의 판단(원장 처리 등)은 늘지 않는 `pool`과 `accountId`로 합니다.
 
     **BCTX 하나**
@@ -61,14 +59,13 @@ info:
     <!-- feature: transfer -->
       - DAW-CORE가 요청한 내부 이동의 받는 쪽: 입금으로 알리지 않고 내부 이동 이벤트(`INTERNAL`) 하나로 알립니다.
     <!-- /feature -->
-      - 요청 없이 다른 BCM 주소·등록 콜드 주소에서 왔거나 보낸 주소를 모르는 것: 입금으로 알리지 않고 보류합니다.<!-- feature: ops --> 운영자가 입금으로 판단하면 그때 입금을 보냅니다(위 **종류와 단계** 절).<!-- /feature -->
+      - 요청 없이 다른 BCM 주소에서 왔거나 보낸 주소를 모르는 것: 입금으로 알리지 않고 보류합니다.
       - 바깥 주소에서 온 것: 입금입니다.
     - 진행 표시·잔액 반영·처리 상태는 `bctxId`마다 관리합니다. `DROPPED`는 그 이벤트의 `bctxId`만 닫습니다.
 
     **외부 송금(`kind` `TRANSFER`)**
     - 받는 곳이 BCM 주소가 아닌 송금 요청 하나가 BCTX 하나입니다(받는 곳이 BCM 주소면 내부 이동 — 아래 절). BCTX id는 `trf_`로 시작하고 `legs`에는 늘 한 개(보낸 BCM 계정 → 받는 주소)가 실립니다. 송금 요청 하나는 체인 거래 하나입니다. 받는 곳이 여럿인 요청은 아직 받지 않습니다.
-    - 레그의 `destinationType`은 받는 곳의 종류입니다. `EXTERNAL`(외부 주소) 또는 `COLD`(등록된 콜드 주소)입니다. `accountId`·`pool`·`addressRole`은 받는 곳이 아니라 보낸 계정입니다.
-    - 콜드로 보내는 송금은 외부 송금입니다(`destinationType` `COLD`).<!-- feature: deposit --> 콜드에 도착한 것은 BCM이 입금으로 알리지 않습니다.<!-- /feature -->
+    - 레그의 `destinationType`은 받는 곳의 종류입니다. 지금은 `EXTERNAL`(외부 주소)뿐입니다. `accountId`·`pool`·`addressRole`은 받는 곳이 아니라 보낸 계정입니다.
     - 송금의 단계는 다섯입니다.
 
     | stage | 뜻 |
@@ -89,14 +86,13 @@ info:
     - `requestKey`는 DAW-CORE가 송금을 요청할 때 보낸 멱등 키(요청 본문의 `externalTxId` — 영문·숫자와 `-`·`_`·`.`·`:` 1~128자) 그대로입니다. 송금 이벤트를 요청과 잇는 데 씁니다.
     - 금액·자산은 늘 요청한 값입니다(`FINALIZED`도 같습니다).
     - `DROPPED`에는 실패 사유 분류 `failureReason`이 있습니다(정하지 못하면 null). 표시·운영용이라 원장 동작(`DROPPED`에서 해제)은 바꾸지 않습니다. 값 목록은 늘 수 있으니 모르는 값·null·키 없음은 "사유 미분류 실패"로 다루고 멈추지 않습니다. 상세(벤더 실패 문구·정책 결정)는 송금 조회 API로 봅니다.
-    - 받는 콜드 주소가 BCM이 벤더에 보내기 전에 비활성되면 BCM이 보내지 않고 닫습니다 — `BROADCAST` 없이 `DROPPED` 하나(순번 1), `closedBy` `BCM`, `failureReason` `DESTINATION_DEACTIVATED`, `txHash`·`blockNumber` null, `occurredAt`은 BCM이 닫은 시각입니다. 자금은 나가지 않았습니다. 이 값은 `destinationType` `COLD`인 외부 송금에만 옵니다.
     <!-- feature: deposit -->
     - 입금 이벤트에는 `requestKey`·`replacedTxHashes`·`closedBy`·`failureReason`이 없습니다(키 자체가 없습니다). `failureReason`은 송금 `DROPPED`에만 있습니다.
     <!-- /feature -->
 
     **내부 이동(`kind` `INTERNAL`)**
-    - 내부 이동 요청의 항목 하나(REST `POST /transactions/internal-transfers` — 고객 ↔ 은행 계정)가 BCTX 하나입니다. BCTX id는 `trf_`로 시작합니다. 콜드로 보내기는 내부 이동이 아니라 외부 송금(콜드 송금 요청)입니다.
-    - 단계·순서·필드·`tid`·`closedBy`·`failureReason`·`requestKey`는 외부 송금과 같습니다. `closedBy` `BCM`은 오지 않습니다. 확정은 보내는 쪽 거래 기준이고, 가속하면 `REPLACED`가 갑니다.
+    - 내부 이동 요청의 항목 하나(REST `POST /transactions/internal-transfers` — 고객 ↔ 은행 계정)가 BCTX 하나입니다. BCTX id는 `trf_`로 시작합니다.
+    - 단계·순서·필드·`tid`·`closedBy`·`failureReason`·`requestKey`는 외부 송금과 같습니다. 확정은 보내는 쪽 거래 기준이고, 가속하면 `REPLACED`가 갑니다.
     - `legs`에는 늘 두 개가 실립니다 — `legs[0]`은 보낸 BCM 계정, `legs[1]`은 받은 BCM 계정입니다. 두 레그의 거래 사실(`from`·`to`·자산·금액)은 같고 `accountId`·`pool`·`addressRole`만 다릅니다. 레그에 `destinationType`은 없습니다.
     - 한 이벤트로 보낸 계정 차감과 받은 계정 증가를 함께 다룹니다(`FINALIZED`에서).<!-- feature: deposit --> 받는 쪽은 따로 입금 이벤트(`DEPOSIT`)로 오지 않습니다.<!-- /feature -->
 
@@ -490,37 +486,6 @@ components:
                 pool: BANK
                 addressRole: WITHDRAWAL
                 destinationType: EXTERNAL
-        - name: transfer-failed-destination-deactivated
-          summary: 콜드 송금 실패(BCM이 닫음) — 받는 콜드 주소가 보내기 전에 비활성돼 BCM이 보내지 않고 닫음(`destinationType` `COLD`, `BROADCAST` 없이 순번 1, `txHash` null)
-          headers: {}
-          payload:
-            eventId: evt_01k7d5e1f2g3h4j5k6m7n8p9q0
-            kind: TRANSFER
-            tid: settle-20261013-0001
-            stage: DROPPED
-            bctxId: trf_01k7d5e0z1y2x3w4v5t6s7r8q9
-            bctxSeq: 1
-            occurredAt: '2026-10-13T03:00:00.000Z'
-            network: ETHEREUM_SEPOLIA
-            txHash: null
-            blockNumber: null
-            requestKey: cold-20261013-000009
-            replacedTxHashes: []
-            closedBy: BCM
-            failureReason: DESTINATION_DEACTIVATED
-            legs:
-              - legIndex: null
-                symbol: USDC
-                asset:
-                  kind: TOKEN
-                  contract: '0x1c7d4b196cb0c7b01d743fbc6116a902379c7238'
-                from: '0x7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c'
-                to: '0x0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c'
-                amount: '25'
-                accountId: acc_01k71v4at0fh6sn2sz5regrjtt
-                pool: BANK
-                addressRole: TREASURY
-                destinationType: COLD
         - name: internal-finalized
           summary: 내부 이동 확정 — 회사지갑에서 출금 Pool로 옮긴 USDC 25가 확정됨(레그 둘 — 보낸 계정·받은 계정)
           headers: {}
@@ -720,12 +685,12 @@ components:
           description: '송금만 — 가속으로 대체된 거래 해시. 규칙상 하나 이하(가속은 한 번)이고 가속하지 않았으면 빈 배열입니다.<!-- feature: deposit --> 입금 이벤트에는 이 키가 없습니다.<!-- /feature -->'
         closedBy:
           type: [string, 'null']
-          enum: [VENDOR, OPERATOR, BCM, null]
-          description: '송금만 — 끝 단계를 누가 정했는지. `VENDOR`(벤더 알림·조회), `OPERATOR`(사람이 닫음) 또는 `BCM`(BCM이 보내기 전에 닫음 — 콜드로 보내는 외부 송금 `DROPPED`의 `DESTINATION_DEACTIVATED`만). `BROADCAST`·`REPLACED`·`CONFIRMED`는 null(사람이 확정하며 함께 보낸 `BROADCAST`·`CONFIRMED`만 `OPERATOR`).<!-- feature: deposit --> 입금 이벤트에는 이 키가 없습니다.<!-- /feature -->'
+          enum: [VENDOR, OPERATOR, null]
+          description: '송금만 — 끝 단계를 누가 정했는지. `VENDOR`(벤더 알림·조회), `OPERATOR`(사람이 닫음). `BROADCAST`·`REPLACED`·`CONFIRMED`는 null(사람이 확정하며 함께 보낸 `BROADCAST`·`CONFIRMED`만 `OPERATOR`).<!-- feature: deposit --> 입금 이벤트에는 이 키가 없습니다.<!-- /feature -->'
         failureReason:
           type: [string, 'null']
-          enum: [POLICY_REJECTED, POLICY_BLOCKED, DROPPED_BY_CHAIN, VENDOR_FAILED, OPERATOR_CLOSED, INSUFFICIENT_FUNDS, ONCHAIN_REVERTED, DESTINATION_DEACTIVATED, null]
-          description: '송금 `DROPPED`만 — 실패 사유 분류(정하지 못하면 null). `POLICY_REJECTED` 승인 정책에서 거절됨 · `POLICY_BLOCKED` 정책으로 차단됨 · `DROPPED_BY_CHAIN` 체인에 기록 없이 빠짐(수수료를 올린 같은 nonce 거래로 교체 — 가속, 대기열 제거 — 낮은 가스·혼잡·시간 초과, 블록 전 노드 거절, 블록에 들어갔다가 재편성으로 빠지고 다시 들어가지 못함 — `ONCHAIN_REVERTED`와 다름) · `VENDOR_FAILED` 벤더가 브로드캐스트 전에 실패로 끝냄 · `OPERATOR_CLOSED` 사람이 확인하고 실패로 닫음(송금 비상 정지 중 벤더 호출 전에 닫은 미제출 송금 포함 — 그때 `txHash`·`blockNumber`는 null이고 자금은 움직이지 않음) · `INSUFFICIENT_FUNDS` 잔액(수수료 포함) 부족 · `ONCHAIN_REVERTED` 체인에서 실행됐다가 되돌려짐 · `DESTINATION_DEACTIVATED` 콜드로 보내는 외부 송금의 받는 콜드 주소가 보내기 전에 비활성돼 BCM이 닫음(`closedBy` `BCM`과 함께만). 표시·운영용이고 원장 동작은 바꾸지 않습니다. 모르는 값·null·키 없음은 사유 미분류 실패입니다. 다른 단계<!-- feature: deposit -->와 입금 이벤트<!-- /feature -->에는 이 키가 없습니다.'
+          enum: [POLICY_REJECTED, POLICY_BLOCKED, DROPPED_BY_CHAIN, VENDOR_FAILED, OPERATOR_CLOSED, INSUFFICIENT_FUNDS, ONCHAIN_REVERTED, null]
+          description: '송금 `DROPPED`만 — 실패 사유 분류(정하지 못하면 null). `POLICY_REJECTED` 승인 정책에서 거절됨 · `POLICY_BLOCKED` 정책으로 차단됨 · `DROPPED_BY_CHAIN` 체인에 기록 없이 빠짐(수수료를 올린 같은 nonce 거래로 교체 — 가속, 대기열 제거 — 낮은 가스·혼잡·시간 초과, 블록 전 노드 거절, 블록에 들어갔다가 재편성으로 빠지고 다시 들어가지 못함 — `ONCHAIN_REVERTED`와 다름) · `VENDOR_FAILED` 벤더가 브로드캐스트 전에 실패로 끝냄 · `OPERATOR_CLOSED` 사람이 확인하고 실패로 닫음 · `INSUFFICIENT_FUNDS` 잔액(수수료 포함) 부족 · `ONCHAIN_REVERTED` 체인에서 실행됐다가 되돌려짐. 표시·운영용이고 원장 동작은 바꾸지 않습니다. 모르는 값·null·키 없음은 사유 미분류 실패입니다. 다른 단계<!-- feature: deposit -->와 입금 이벤트<!-- /feature -->에는 이 키가 없습니다.'
       allOf:
         # 입금 — 송금 전용 키 없음, 해시·레그 번호·자산 기호·금액 늘 있음
         - if:
@@ -889,41 +854,7 @@ components:
           then:
             properties:
               closedBy:
-                enum: [VENDOR, OPERATOR, BCM]
-        # BCM이 닫은 DROPPED — 콜드로 보내는 외부 송금만, 사유 DESTINATION_DEACTIVATED와 함께만, hash·블록 없음
-        - if:
-            properties:
-              closedBy:
-                const: BCM
-            required: [closedBy]
-          then:
-            required: [failureReason]
-            properties:
-              kind:
-                const: TRANSFER
-              legs:
-                items:
-                  properties:
-                    destinationType:
-                      const: COLD
-              stage:
-                const: DROPPED
-              failureReason:
-                const: DESTINATION_DEACTIVATED
-              txHash:
-                type: 'null'
-              blockNumber:
-                type: 'null'
-        - if:
-            properties:
-              failureReason:
-                const: DESTINATION_DEACTIVATED
-            required: [failureReason]
-          then:
-            required: [closedBy]
-            properties:
-              closedBy:
-                const: BCM
+                enum: [VENDOR, OPERATOR]
     Leg:
       type: object
       additionalProperties: false
@@ -982,12 +913,12 @@ components:
         addressRole:
           type: string
           enum: [DEPOSIT, OMNIBUS, TREASURY, WITHDRAWAL]
-          description: 'BCM 쪽 계정의 주소 역할. 지금 값은 `DEPOSIT`(고객 입금 주소)·`OMNIBUS`(고객 돈을 모아 두는 주소)·`TREASURY`(은행 운영 자금 지갑)·`WITHDRAWAL`(출금 Pool)이고, 풀과의 조합은 `CUSTOMER`{`DEPOSIT`, `OMNIBUS`}, `BANK`{`TREASURY`, `WITHDRAWAL`}입니다. 계정 용도가 늘면 늘 수 있는 값입니다 — 모르는 값은 그대로 표시합니다. DAW-CORE의 판단은 늘지 않는 `pool`과 `accountId`로 합니다. 콜드 계정은 레그에 실리지 않습니다 — <!-- feature: transfer -->BCM은 콜드에서 보내지 않고<!-- /feature --><!-- feature: deposit+transfer -->, <!-- /feature --><!-- feature: deposit -->콜드에 들어온 것은 감지하지 못합니다(다른 벤더이거나 다른 워크스페이스)<!-- /feature -->.'
-          x-depositDescription: 받은 계정의 주소 역할. 지금 값은 `DEPOSIT`(고객 입금 주소)·`OMNIBUS`(옴니버스)·`TREASURY`(은행 운영 지갑)·`WITHDRAWAL`(출금 Pool)이고, 계정 용도가 늘면 늘 수 있는 값입니다 — 모르는 값은 그대로 표시합니다. DAW-CORE의 판단은 늘지 않는 `pool`과 `accountId`로 합니다. 콜드 계정은 레그에 실리지 않습니다 — 콜드에 들어온 것은 BCM이 감지하지 못합니다(다른 벤더이거나 다른 워크스페이스).
+          description: 'BCM 쪽 계정의 주소 역할. 지금 값은 `DEPOSIT`(고객 입금 주소)·`OMNIBUS`(고객 돈을 모아 두는 주소)·`TREASURY`(은행 운영 자금 지갑)·`WITHDRAWAL`(출금 Pool)이고, 풀과의 조합은 `CUSTOMER`{`DEPOSIT`, `OMNIBUS`}, `BANK`{`TREASURY`, `WITHDRAWAL`}입니다. 계정 용도가 늘면 늘 수 있는 값입니다 — 모르는 값은 그대로 표시합니다. DAW-CORE의 판단은 늘지 않는 `pool`과 `accountId`로 합니다.'
+          x-depositDescription: 받은 계정의 주소 역할. 지금 값은 `DEPOSIT`(고객 입금 주소)·`OMNIBUS`(옴니버스)·`TREASURY`(은행 운영 지갑)·`WITHDRAWAL`(출금 Pool)이고, 계정 용도가 늘면 늘 수 있는 값입니다 — 모르는 값은 그대로 표시합니다. DAW-CORE의 판단은 늘지 않는 `pool`과 `accountId`로 합니다.
         destinationType:
           type: string
-          enum: [EXTERNAL, COLD]
-          description: '외부 송금 레그만 — 받는 곳의 종류. `EXTERNAL`(외부 주소) 또는 `COLD`(등록된 콜드 주소). <!-- feature: deposit -->입금<!-- /feature --><!-- feature: deposit+transfer -->·<!-- /feature --><!-- feature: transfer -->내부 이동<!-- /feature --> 레그에는 이 키가 없습니다.'
+          enum: [EXTERNAL]
+          description: '외부 송금 레그만 — 받는 곳의 종류. 지금은 `EXTERNAL`(외부 주소)뿐. <!-- feature: deposit -->입금<!-- /feature --><!-- feature: deposit+transfer -->·<!-- /feature --><!-- feature: transfer -->내부 이동<!-- /feature --> 레그에는 이 키가 없습니다.'
       allOf:
         - if:
             properties:

@@ -53,7 +53,7 @@ tags:
   - name: 자산
   - name: 송금 조회
     description: |
-      출금·내부 이동·콜드 송금이 함께 쓰는 조회입니다. 송금 id(`txId`)나 요청의 멱등 키(`externalTxId` — 키 공간은 모든 송금 요청이 함께 씀)로 찾습니다.
+      출금·내부 이동이 함께 쓰는 조회입니다. 송금 id(`txId`)나 요청의 멱등 키(`externalTxId` — 키 공간은 모든 송금 요청이 함께 씀)로 찾습니다.
   - name: 출금
     description: |
       고객 출금입니다. 받는 주소만 보내면 BCM이 그 네트워크의 출금 Pool에서 받는 주소로 보냅니다(체인 거래 하나). 진행은 이벤트(`TRANSFER`)와 송금 조회로 봅니다.
@@ -63,14 +63,10 @@ tags:
       고객 ↔ 은행 계정끼리 옮기는 요청입니다(DAW-CORE의 네팅 뒤 정산). 한 요청에 항목 여럿을 싣고, 항목마다 송금 한 건·체인 거래 한 건입니다.
       접수는 전부 또는 전무입니다 — 항목 하나라도 틀리면 아무것도 남기지 않고 400입니다. 접수 뒤에는 항목마다 따로 진행해 일부만 실패할 수 있고, 항목 사이 순서는 보장하지 않습니다.
       진행은 항목마다 이벤트(`INTERNAL`)와 송금 조회로 봅니다.
-  - name: 콜드 송금
-    description: |
-      BCM 계정에서 등록 활성 콜드 주소로 보내는 요청입니다. 한 요청에 송금 한 건·체인 거래 한 건이고, 진행은 이벤트(`TRANSFER` — 받는 곳 `COLD`)와 송금 조회로 봅니다.
-      송금 비상 정지 중에는 새 요청을 503 `TRANSFERS_HALTED`로 거절하고 아무것도 남기지 않습니다.
   - name: 계정 운영
     description: |
-      BCM 운영자용 — 은행 계정(계정 종류 `BANK` — 옴니버스·은행 운영 자금·출금 Pool·콜드)을 만들고 조회합니다. 고객 계정은 계정 만들기(`POST /accounts`)로 만듭니다.
-      - 은행 계정은 은행이 운영하는 계정입니다. 옴니버스·고객 자산 콜드처럼 고객 자산을 담아도 `BANK`이고, 자산 귀속은 `pool`이 따로 말합니다.
+      BCM 운영자용 — 은행 계정(계정 종류 `BANK` — 옴니버스·은행 운영 자금·출금 Pool)을 만들고 조회합니다. 고객 계정은 계정 만들기(`POST /accounts`)로 만듭니다.
+      - 은행 계정은 은행이 운영하는 계정입니다. 옴니버스처럼 고객 자산을 담아도 `BANK`이고, 자산 귀속은 `pool`이 따로 말합니다.
       - 용도 목록은 `GET /admin/account-purposes`가 내려줍니다. 용도는 늘 수 있습니다 — 명세에 고정 값으로 두지 않고, 모르는 용도는 그대로 표시합니다.
       - DAW-CORE의 판단은 늘지 않는 `pool`(`CUSTOMER`·`BANK`)과 `accountId`로 합니다(용도·`addressRole`은 표시용).
       - 은행 계정은 공개 경로(`/accounts/{accountId}`·`/accounts/{accountId}/addresses`)에서 보이지 않습니다(404).
@@ -79,31 +75,12 @@ tags:
     description: |
       BCM 운영자용 — 은행 계정(`BANK`)의 주소를 발급하고 조회합니다. 고객 계정의 주소는 공개 경로(`/accounts/{accountId}/addresses`)로 합니다.
       - 발급 규칙·멱등·결과 이벤트와 응답 모양은 공개 발급·주소 조회와 같습니다. 발급 본문에 `operator`를 더해 기록합니다.
-      - 고객 계정의 id는 404 `ACCOUNT_NOT_FOUND`, 콜드 계정은 422 `UNPROCESSABLE_ENTITY`(`PURPOSE_MISMATCH` — 콜드 주소는 등록만)입니다.
+      - 고객 계정의 id는 404 `ACCOUNT_NOT_FOUND`입니다.
       - 경로는 `/admin/`입니다.
   - name: 송금 운영
     description: |
-      BCM 운영자용입니다 — 체인에 나간 송금의 가속, 판단 불가로 멈춘(보류) 송금을 사람이 닫는 것, 송금 비상 정지.
+      BCM 운영자용입니다 — 판단 불가로 멈춘(보류) 송금을 사람이 닫는 것, 송금 비상 정지.
       - 경로는 `/admin/`입니다.
-  - name: 콜드 주소 운영
-    description: |
-      BCM 운영자용 — 콜드 계정(용도 `CUSTOMER_COLD`·`BANK_COLD`)에 네트워크별 주소를 **등록**합니다(발급이 아닙니다).
-      - 작업은 추가(`ADD`)·비활성(`DEACTIVATE`)만입니다(덮어쓰기·삭제 없음, 이력 보존). **요청 한 번**에 반영합니다 — 반영할 수 없으면 요청도 남지 않습니다.
-      - 등록 콜드 주소는 이 API에서만 조회합니다.
-      - 등록한 주소는 다른 계정의 주소가 될 수 없습니다(주소 단일 귀속). <!-- feature: transfer -->콜드로 보내기는 외부 송금(`EXTERNAL`)입니다 — 활성 등록 콜드 주소로만, 고객 콜드는 옴니버스에서, 은행 콜드는 은행 운영 자금 지갑에서 보냅니다. <!-- /feature --><!-- feature: deposit -->콜드에 도착한 것은 입금으로 알리지 않습니다. <!-- /feature -->콜드 계정에는 주소를 발급하지 않습니다.
-  - name: 받는 쪽 후보 운영
-    description: |
-      BCM 운영자용 — 내부 이동의 받는 쪽 관찰(BCM 주소 사이 이동)을 자동 대조가 내부 이동에 붙이지 못하고 남긴 **후보**를 사람이 닫습니다.
-      - 후보는 받는 쪽 자동 대조가 만듭니다(후보가 없으면 404 `NOT_FOUND` — `RECEIPT_CANDIDATE`).
-      - **처리 요청 한 번**입니다.
-      - 작업은 내부 이동에 붙이기(`LINK`)와 일반 입금으로 처리하기(`DEPOSIT`)입니다. `LINK`는 요청과 실행이 함께 일어납니다(실행할 수 없으면 요청도 남지 않습니다).
-      - `DEPOSIT`은 드문 예외 처리용입니다. 요청은 기록만 하고(`execution: PENDING`) 뒤에서 실행합니다 — 후보의 대표 관찰(`representativeObservationId`)로 입금을 만들고 입금 이벤트(`CONFIRMED`, 관찰이 확정이면 이어서 `FINALIZED` — `occurredAt`은 그 관찰의 벤더 시각)를 냅니다. 결과는 요청 조회의 `execution`(`EXECUTED` · `REFUSED`와 `executionReason`)으로 봅니다.
-      - 경로는 `/admin/`입니다.
-  - name: 관리하지 않는 자산 조회
-    description: |
-      BCM 운영자용 — 관리하지 않는 자산(체인 기본 자산 ETH, 카탈로그에 없거나 고객 대상이 아닌 토큰)이 BCM 주소로 들어온 기록을 봅니다.
-      - 이런 입금은 DAW-CORE에 알리지 않고 경보도 내지 않습니다. BCM은 기록만 하고 이 API로만 보여 줍니다.
-      - 쓰기 API는 없습니다.
   - name: 보류 조회
     description: |
       BCM이 판단할 수 없어 멈춰 둔 보류(입금 쪽·받는 쪽) 가운데 풀리지 않은 것을 봅니다.
@@ -115,21 +92,17 @@ tags:
       - 원장 줄은 확정 이벤트(`FINALIZED`)와 함께 기록됩니다 — 줄의 증감은 그 이벤트 레그 금액과 같습니다. 가스비(ETH)·관리하지 않는 자산은 원장 밖입니다.
       - 대사는 **완료 경계 `watermark` N**까지만 읽습니다. N 이하 줄은 모두 기록이 끝났고 나중에 끼어들지 않습니다. 잔고 API도 같은 N을 받아 N까지 줄의 합을 줍니다 — "N까지 내역 합 = N 기준 잔고".
       - 잔고는 음수일 수 있습니다(BCM이 경보합니다).
-  - name: 일일 마감
-    description: |
-      기준 시각 T의 체인 잔고와 BCM 원장 잔고를 비교하는 마감 건을 만들고 조회합니다. 접수·조회와 원장 경계 N 기록은 늘 되고, 비교 실행은 BCM 대사 설정이 켜진 환경에서만 합니다 — 꺼져 있으면 마감 건은 `WAITING`으로 남습니다.
-      - 차이가 있어도 경보만 합니다 — 입금·차감·상태를 바꾸지 않습니다.
 # 읽기 화면(docs/api/index.html) 왼쪽 목차의 묶음과 순서(Redoc 관례). 태그마다 정확히 한 묶음에 넣는다 — OpenApiSpecTest·생성기가 검사한다.
 # 운영 묶음은 DAW-CORE가 운영자 대신 부르는 API다. 공통 절(info.description)은 태그가 아니라 묶음 밖 맨 위에 둔다
 x-tagGroups:
   - name: 계정·주소
     tags: [계정, 주소 발급, 주소 조회, 자산]
   - name: 송금
-    tags: [출금, 내부 이동, 콜드 송금, 송금 조회]
+    tags: [출금, 내부 이동, 송금 조회]
   - name: 원장·대사
-    tags: [원장 조회, 일일 마감]
+    tags: [원장 조회]
   - name: 운영
-    tags: [계정 운영, 은행 계정 주소 운영, 송금 운영, 콜드 주소 운영, 받는 쪽 후보 운영, 보류 조회, 관리하지 않는 자산 조회]
+    tags: [계정 운영, 은행 계정 주소 운영, 송금 운영, 보류 조회]
 # 오류 코드 페이지(읽기 화면의 공통 다음 페이지)와 API마다의 오류 표 — 생성기가 그린다(docs/api/tools/README.md).
 # codes는 ErrorCode enum과 같은 모음이고 status는 그 코드의 HTTP다. details 모양은 오류 본문 스키마에서 뽑고, details는 그 뒤에 붙는 설명이다.
 # feature가 있는 코드는 그 기능이 실릴 때만 싣는다. common은 API마다의 오류 표 아래 한 줄이다
@@ -171,20 +144,21 @@ x-errorCodes:
       meaning: 경로의 계정이 없음(형식이 틀린 id 포함)
     - code: CONFLICT
       status: 409
-      meaning: '같은 키·같은 자리와 부딪히거나 그 사이 바뀜 — 같은 `ref`에 다른 용도, 두 번째 옴니버스<!-- feature: ops -->, 사람 닫기·가속 사이에 바뀐 송금<!-- /feature -->, 같은 요청 키에 다른 내용(콜드 등록<!-- feature: ops -->·받는 쪽 처리<!-- /feature -->), 이미 다른 계정의 주소<!-- feature: ops -->, 송금 비상 정지의 버전 불일치<!-- /feature -->'
-      details: '`PURPOSE_MISMATCH` · `OMNIBUS_ALREADY_EXISTS`<!-- feature: ops --> · `TRANSFER_CHANGED`<!-- /feature --> · `REQUEST_CONTENT_MISMATCH` · `ADDRESS_ALREADY_OWNED`<!-- feature: ops --> · `HALT_VERSION_CHANGED`<!-- /feature -->'
+      meaning: '같은 키·같은 자리와 부딪히거나 그 사이 바뀜 — 같은 `ref`에 다른 용도, 두 번째 옴니버스<!-- feature: ops -->, 사람 닫기 사이에 바뀐 송금, 송금 비상 정지의 버전 불일치<!-- /feature -->'
+      details: '`PURPOSE_MISMATCH` · `OMNIBUS_ALREADY_EXISTS`<!-- feature: ops --> · `TRANSFER_CHANGED` · `HALT_VERSION_CHANGED`<!-- /feature -->'
     - code: UNPROCESSABLE_ENTITY
       status: 422
       meaning: 형식은 맞지만 지금 상태·선행 조건 때문에 처리할 수 없음 — 조건이 갖춰지면 같은 요청이 유효합니다
-      details: '`PURPOSE_MISMATCH`(콜드 계정에 발급·콜드가 아닌 계정에 등록) <!-- feature: ops -->· `TRANSFER_NOT_HELD` · `WATCH_NOT_OPEN` <!-- /feature -->· `COLD_ADDRESS_NOT_ACTIVE`<!-- feature: ops --> · `CANDIDATE_NOT_OPEN` · `TRANSFER_NOT_LINKABLE`<!-- /feature --><!-- feature: ops --> · `TRANSFERS_NOT_HALTED` · `TRANSFER_NOT_UNSENT`<!-- /feature -->'
+      feature: ops
+      details: '`TRANSFER_NOT_HELD`(사람 닫기는 멈춘 송금만)'
     - code: INTERNAL
       status: 500
       meaning: 예상하지 못한 오류
     - code: UNSUPPORTED_OPERATION
       status: 400
       feature: transfer
-      meaning: '이 벤더가 하지 않는 송금<!-- feature: ops -->·가속<!-- /feature -->'
-      details: '송금 요청은 없음, 내부 이동은 틀린 항목의 `[{index}]`<!-- feature: ops -->(가속은 없음)<!-- /feature -->'
+      meaning: 이 벤더가 하지 않는 송금
+      details: '송금 요청은 없음, 내부 이동은 틀린 항목의 `[{index}]`'
     - code: IDEMPOTENCY_KEY_REUSED
       status: 409
       feature: transfer
@@ -194,28 +168,21 @@ x-errorCodes:
       status: 400
       feature: transfer
       meaning: 출발을 받지 않음 — 사유는 `details.reason`
-      details: '`SOURCE_NOT_FOUND`(출발 계정이 없거나(형식이 틀린 id 포함) 콜드 계정이거나 그 네트워크의 주소·벤더 지갑이 없음, 출금은 그 네트워크의 출금 Pool이 없음) — 내부 이동은 틀린 항목마다 `[{index, reason}]`'
+      details: '`SOURCE_NOT_FOUND`(출발 계정이 없거나(형식이 틀린 id 포함) 그 네트워크의 주소·벤더 지갑이 없음, 출금은 그 네트워크의 출금 Pool이 없음) — 내부 이동은 틀린 항목마다 `[{index, reason}]`'
     - code: DESTINATION_NOT_ALLOWED
       status: 400
       feature: transfer
       meaning: 받는 곳을 받지 않음 — 사유는 `details.reason`
-      details: '`PAIR_NOT_ALLOWED`(내부 이동이 고객 ↔ 은행이 아님 — 같은 계정 포함) · `DESTINATION_NOT_FOUND`(내부 이동의 받는 계정이 없거나(형식이 틀린 id 포함) 콜드 계정이거나 그 네트워크에 주소가 없음) · `DESTINATION_INACTIVE`(받는 콜드 주소가 비활성) · `NOT_COLD`(콜드 송금의 받는 주소가 등록 콜드 주소가 아님) · `INTERNAL_DESTINATION`(출금의 받는 주소가 BCM 주소) · `COLD_DESTINATION`(출금의 받는 주소가 등록 콜드 주소) — 내부 이동은 틀린 항목마다 `[{index, reason}]`'
+      details: '`PAIR_NOT_ALLOWED`(내부 이동이 고객 ↔ 은행이 아님 — 같은 계정 포함) · `DESTINATION_NOT_FOUND`(내부 이동의 받는 계정이 없거나(형식이 틀린 id 포함) 그 네트워크에 주소가 없음) · `INTERNAL_DESTINATION`(출금의 받는 주소가 BCM 주소) — 내부 이동은 틀린 항목마다 `[{index, reason}]`'
     - code: NOT_FOUND
       status: 404
       meaning: 경로의 자원이 없음(형식이 틀린 id 포함) — 계정은 `ACCOUNT_NOT_FOUND`
-      details: '<!-- feature: transfer -->`TRANSFER` · <!-- /feature -->`COLD_REQUEST`<!-- feature: ops --> · `RECEIPT_CANDIDATE` · `RECEIPT_REQUEST`<!-- /feature --><!-- feature: reconcile --> · `DAILY_CLOSE`<!-- /feature -->'
-    - code: NOT_REPLACEABLE
-      status: 422
-      feature: ops
-      meaning: 가속할 수 없는 상태(체인에 나간 송금만 — `BROADCAST`)
-    - code: ALREADY_SPED_UP
-      status: 409
-      feature: ops
-      meaning: 이미 가속한 송금(한 번만)
+      feature: transfer
+      details: '`TRANSFER`'
     - code: TRANSFERS_HALTED
       status: 503
       feature: transfer
-      meaning: '송금 비상 정지 중 — 새 송금<!-- feature: ops -->·가속<!-- /feature --> 요청을 받지 않고 아무것도 남기지 않습니다. 같은 키로 나중에 다시 보냅니다(`Retry-After` 없음)'
+      meaning: '송금 비상 정지 중 — 새 송금 요청을 받지 않고 아무것도 남기지 않습니다. 같은 키로 나중에 다시 보냅니다(`Retry-After` 없음)'
   notes: |
     - `index` 예: 요청 `{"symbol":"USDC","networks":["ETHEREUM_SEPOLIA","SOLANA_DEVNET","BASE_SEPOLIA","SOLANA_DEVNET"]}`에서, 이 배포가 Ethereum Sepolia·Base Sepolia의 USDC는 발급할 수 있고 `SOLANA_DEVNET`은 발급할 수 없다면 `"details":[{"index":1},{"index":3}]`입니다.
 
@@ -244,14 +211,14 @@ paths:
       description: |
         - 받는 주소(`to`)만 받습니다. 출발은 BCM이 정합니다 — 그 네트워크의 출금 Pool에서 받는 주소로 보냅니다(외부 송금, 체인 거래 하나). BCM은 출금 Pool 잔고를 미리 보지 않습니다 — 모자라면 벤더 판정대로 실패합니다.
         - 본문은 `externalTxId`·`network`·`symbol`·`amount`·`to`·`tid`입니다. `from`을 보내면 모르는 칸으로 400 `VALIDATION_FAILED`입니다.
-        - `externalTxId`(필수, 영문·숫자와 `-`·`_`·`.`·`:`만 1~128자, `.`·`..`만인 키는 안 됨): 멱등 키. 키 공간은 모든 송금 요청(출금·내부 이동·콜드 송금)이 함께 씁니다 — 다른 요청에 이미 쓴 키면 409 `IDEMPOTENCY_KEY_REUSED`.
+        - `externalTxId`(필수, 영문·숫자와 `-`·`_`·`.`·`:`만 1~128자, `.`·`..`만인 키는 안 됨): 멱등 키. 키 공간은 모든 송금 요청(출금·내부 이동)이 함께 씁니다 — 다른 요청에 이미 쓴 키면 409 `IDEMPOTENCY_KEY_REUSED`.
           같은 키·같은 내용이면 그 출금(202), 다른 내용이면 409입니다. 내용은 네트워크·자산·받는 주소(대소문자만 다른 같은 주소는 같다)·금액(값으로)·`tid`입니다.
-        - `to`(필수): 받는 곳 — `type`은 `ADDRESS`만. 그 네트워크의 BCM 주소(고객 받는 주소·옴니버스·운영 자금·출금 Pool)면 400 `DESTINATION_NOT_ALLOWED`(`reason` `INTERNAL_DESTINATION`), 등록 콜드 주소면(활성·비활성 모두) `reason` `COLD_DESTINATION`입니다 — 콜드는 콜드 송금으로 보냅니다.
+        - `to`(필수): 받는 곳 — `type`은 `ADDRESS`만. 그 네트워크의 BCM 주소(고객 받는 주소·옴니버스·운영 자금·출금 Pool)면 400 `DESTINATION_NOT_ALLOWED`(`reason` `INTERNAL_DESTINATION`)입니다.
         - 그 네트워크에 출금 Pool 주소가 없으면 400 `SOURCE_NOT_ALLOWED`(`reason` `SOURCE_NOT_FOUND`)입니다. 출금 Pool은 네트워크마다 하나입니다.
         - `tid`(필수, 공백 없는 1~64자): 거래 묶음 id. 이벤트에 그대로 싣습니다. 멱등 키가 아닙니다.
         - `amount`: 실제 값의 소수 문자열(0보다 큼 — 예: USDC 1.5 → `"1.5"`, JSON 숫자는 받지 않음). 숫자와 소수점 하나만 씁니다 — 앞뒤 공백·부호·지수(`1e6`)·쉼표·밑줄·`.5`·`5.`·`01.5`는 형식 오류입니다. 끝자리 0은 받습니다(`"1.50"` = `"1.5"`).
           정수부·소수부는 각 18자리 이하입니다(끝자리 0도 자릿수에 셉니다 — 전신 형식). 소수는 자산 자릿수(`GET /assets`의 `decimals`)까지 — 끝자리 0을 뗀 뒤 더 길면 400 `AMOUNT_PRECISION_EXCEEDED`(반올림하지 않고 아무것도 남기지 않습니다, `details`에 자릿수). 최소 단위로 바꾼 값은 10^78 미만.
-          검사 순서는 형식 → 자산 → 자릿수 → 출발 → 받는 곳입니다. 조회·이벤트의 금액은 늘 끝자리 0이 없는 한 모양입니다(`"1.50"` 요청 → `"1.5"`). 금액은 값으로 비교하세요. 이 금액 규칙은 내부 이동·콜드 송금 요청도 같습니다.
+          검사 순서는 형식 → 자산 → 자릿수 → 출발 → 받는 곳입니다. 조회·이벤트의 금액은 늘 끝자리 0이 없는 한 모양입니다(`"1.50"` 요청 → `"1.5"`). 금액은 값으로 비교하세요. 이 금액 규칙은 내부 이동 요청도 같습니다.
         - 응답은 출금 id `txId` 하나입니다.
 
         **응답 202** — 받았습니다. 같은 키·같은 내용의 재요청도 202이고 같은 `txId`입니다.
@@ -285,9 +252,6 @@ paths:
         - code: DESTINATION_NOT_ALLOWED
           reason: 'INTERNAL_DESTINATION'
           when: '받는 주소가 그 네트워크의 BCM 주소'
-        - code: DESTINATION_NOT_ALLOWED
-          reason: 'COLD_DESTINATION'
-          when: '받는 주소가 등록 콜드 주소(활성·비활성 모두)'
         - code: UNSUPPORTED_OPERATION
           when: '이 벤더가 그 송금을 하지 않음'
         - code: IDEMPOTENCY_KEY_REUSED
@@ -340,8 +304,8 @@ paths:
       summary: 내부 이동 요청 (배열, 멱등)
       description: |
         - 본문은 `tid`와 항목 `items`(1~100개)입니다. 항목은 `externalTxId`·`network`·`symbol`·`amount`·`from`·`to`이고, `from`·`to`는 `type` `ACCOUNT`와 계정 id입니다. 모르는 칸은 400 `VALIDATION_FAILED`입니다.
-        - 고객 → 은행·은행 → 고객만 받습니다. 은행 쪽은 콜드 아닌 은행 계정 모두(옴니버스·운영 자금·출금 Pool)이고, 고객 쪽은 고객 받는 주소입니다. 은행 → 은행·고객 → 고객(같은 계정 포함)은 400 `DESTINATION_NOT_ALLOWED`(`reason` `PAIR_NOT_ALLOWED`).
-          출발 계정이 없거나(형식이 틀린 id 포함) 콜드 계정이거나 그 네트워크에 주소가 없으면 400 `SOURCE_NOT_ALLOWED`(`SOURCE_NOT_FOUND`), 받는 계정이 그러면 400 `DESTINATION_NOT_ALLOWED`(`DESTINATION_NOT_FOUND`). 계정 id는 길이(UTF-16 1~36단위)만 형식으로 봅니다.
+        - 고객 → 은행·은행 → 고객만 받습니다. 은행 쪽은 은행 계정 모두(옴니버스·운영 자금·출금 Pool)이고, 고객 쪽은 고객 받는 주소입니다. 은행 → 은행·고객 → 고객(같은 계정 포함)은 400 `DESTINATION_NOT_ALLOWED`(`reason` `PAIR_NOT_ALLOWED`).
+          출발 계정이 없거나(형식이 틀린 id 포함) 그 네트워크에 주소가 없으면 400 `SOURCE_NOT_ALLOWED`(`SOURCE_NOT_FOUND`), 받는 계정이 그러면 400 `DESTINATION_NOT_ALLOWED`(`DESTINATION_NOT_FOUND`). 계정 id는 길이(UTF-16 1~36단위)만 형식으로 봅니다.
         - **접수는 전부 또는 전무**: 항목 하나라도 틀리면 아무것도 남기지 않습니다. 항목 순서대로 보고, 오류 코드는 처음 틀린 항목의 코드, `details`는 그 코드로 틀린 모든 항목입니다 — 형식 오류(`VALIDATION_FAILED`)는 `field`에 항목 위치(`items[2].amount`), 그 밖은 항목 순번 `index`(0부터)와 `reason`·`field`·`decimals`.
         - **멱등은 항목 `externalTxId`**와 `tid`입니다. `tid` 하나에 묶음 하나 — 이미 쓴 `tid`에 같은 구성(항목 키와 내용의 집합 — 순서 무관)이면 같은 `txId`들(202, 이번 요청의 항목 순서대로), 다른 구성이면 409 `IDEMPOTENCY_KEY_REUSED`(`details` `[{field: tid}]`).
           `tid`가 처음인데 항목 키가 이미 있으면(다른 묶음·다른 요청) 409 `IDEMPOTENCY_KEY_REUSED`(`details`에 그 항목의 `index`와 기존 `txId`). 한 요청 안에 같은 `externalTxId`가 둘이면 400(`items[n].externalTxId`).
@@ -396,10 +360,10 @@ paths:
           when: '항목의 (네트워크, 자산)이 이 배포의 고객 대상 자산이 아님'
         - code: SOURCE_NOT_ALLOWED
           details: '`[{index, reason}]` — `reason` `SOURCE_NOT_FOUND`'
-          when: '출발 계정이 없음(형식이 틀린 id 포함)·콜드 계정·그 네트워크의 주소나 벤더 지갑이 없음'
+          when: '출발 계정이 없음(형식이 틀린 id 포함)·그 네트워크의 주소나 벤더 지갑이 없음'
         - code: DESTINATION_NOT_ALLOWED
           details: '`[{index, reason}]` — `reason` `DESTINATION_NOT_FOUND`'
-          when: '받는 계정이 없음(형식이 틀린 id 포함)·콜드 계정·그 네트워크에 주소가 없음'
+          when: '받는 계정이 없음(형식이 틀린 id 포함)·그 네트워크에 주소가 없음'
         - code: DESTINATION_NOT_ALLOWED
           details: '`[{index, reason}]` — `reason` `PAIR_NOT_ALLOWED`'
           when: '고객 → 은행·은행 → 고객이 아님(은행 → 은행, 고객 → 고객, 같은 계정)'
@@ -476,104 +440,6 @@ paths:
                       txId: trf_01k7c3m9y4b6c8d0e2f4g6h8j0
                 meta:
                   requestId: req-20261026-0003
-        '415':
-          $ref: '#/components/responses/UnsupportedMediaType'
-        '500':
-          $ref: '#/components/responses/InternalError'
-        '503':
-          $ref: '#/components/responses/TransfersHalted'
-  /transactions/cold-transfers:
-    post:
-      tags: [콜드 송금]
-      operationId: createColdTransfer
-      summary: 콜드 송금 요청 (멱등)
-      description: |
-        - 출발 계정에서 등록 활성 콜드 주소로 보내는 송금입니다(조회의 `type` `EXTERNAL`, `destinationType` `COLD`). 요청 하나는 체인 거래 하나입니다.
-        - 본문은 `externalTxId`·`network`·`symbol`·`amount`·`from`·`to`·`tid`입니다. 모르는 칸은 400 `VALIDATION_FAILED`입니다.
-        - `externalTxId`(필수, 영문·숫자와 `-`·`_`·`.`·`:`만 1~128자, `.`·`..`만인 키는 안 됨): 멱등 키. 키 공간은 모든 송금 요청(출금·내부 이동·콜드 송금)이 함께 씁니다 — 다른 요청에 이미 쓴 키면 409 `IDEMPOTENCY_KEY_REUSED`.
-          같은 키·같은 내용이면 그 송금(202), 다른 내용이면 409입니다. 내용은 네트워크·자산·출발 계정·받는 주소(대소문자만 다른 같은 주소는 같다)·금액(값으로 — `"1.5"`와 `"1.50"`은 같다)·`tid`입니다. 키로 찾기는 `GET /transactions/external/{externalTxId}`.
-        - `from`(필수): 출발 — `type`은 `ACCOUNT`만, `accountId`는 출발 계정. 출발 계정의 용도는 보지 않습니다. 콜드 계정은 출발이 될 수 없습니다(400 `SOURCE_NOT_ALLOWED`, `reason` `SOURCE_NOT_FOUND`). `from.accountId`는 길이(UTF-16 1~36단위)만 형식으로 보고, 형식이 틀린 계정 id도 없는 출발 계정과 같은 400입니다.
-        - `to`(필수): 받는 곳 — `type`은 `ADDRESS`만, `address`는 그 네트워크의 등록 콜드 주소. 등록 콜드 주소가 아니면 400 `DESTINATION_NOT_ALLOWED`(`reason` `NOT_COLD`), 비활성이면 `reason` `DESTINATION_INACTIVE`입니다.
-        - `tid`(필수, 공백 없는 1~64자): 거래 묶음 id. BCM은 해석하지 않고 이 송금의 모든 이벤트와 조회에 그대로 싣습니다. 멱등 키가 아닙니다.
-        - `amount`: 실제 값의 소수 문자열 — 형식·자릿수 규칙은 출금 요청과 같습니다. 검사 순서는 형식 → 자산 → 자릿수 → 출발 → 받는 곳입니다.
-        - 응답은 송금 id `txId` 하나입니다. 상태와 나머지 칸은 송금 조회와 이벤트(`TRANSFER`)로 봅니다.
-
-        **응답 202** — 받았습니다(조회의 `status`는 `REQUESTED`부터). 같은 키·같은 내용의 재요청도 202이고 같은 `txId`입니다.
-      parameters:
-        - $ref: '#/components/parameters/RequestId'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/CreateColdTransferRequest'
-            example:
-              externalTxId: cold-20261012-0001
-              network: ETHEREUM_SEPOLIA
-              symbol: USDC
-              amount: '1.5'
-              from:
-                type: ACCOUNT
-                accountId: acc_01k71t3bcdfh6sn2sz5regrjtt
-              to:
-                type: ADDRESS
-                address: '0x0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c'
-              tid: settle-20261012-0002
-      x-errors:
-        - code: VALIDATION_FAILED
-          when: '본문 형식, 키·금액·주소 형식, `from.type`·`to.type`, 금액 범위'
-        - code: AMOUNT_PRECISION_EXCEEDED
-          when: '금액의 소수가 자산 자릿수보다 김(끝자리 0을 뗀 뒤)'
-        - code: ASSET_NOT_SUPPORTED
-          when: '이 배포에 없는 네트워크이거나 고객 대상 자산이 아님'
-        - code: SOURCE_NOT_ALLOWED
-          reason: 'SOURCE_NOT_FOUND'
-          when: '출발 계정이 없음(형식이 틀린 id 포함)·콜드 계정·그 네트워크의 주소나 벤더 지갑이 없음'
-        - code: DESTINATION_NOT_ALLOWED
-          reason: 'NOT_COLD'
-          when: '받는 주소가 그 네트워크의 등록 콜드 주소가 아님'
-        - code: DESTINATION_NOT_ALLOWED
-          reason: 'DESTINATION_INACTIVE'
-          when: '받는 콜드 주소가 비활성'
-        - code: UNSUPPORTED_OPERATION
-          when: '이 벤더가 그 송금을 하지 않음'
-        - code: IDEMPOTENCY_KEY_REUSED
-          details: '`{txId}` — 그 키로 이미 있는 송금'
-          when: '같은 `externalTxId`에 다른 내용(다른 송금 요청에 쓴 키 포함)'
-        - code: TRANSFERS_HALTED
-          when: '송금 비상 정지 중의 새 요청(같은 키의 송금이 없는 요청) — 아무것도 남기지 않습니다. 같은 키로 나중에 다시 보냅니다'
-      responses:
-        '202':
-          description: 받아 저장했다.
-          headers:
-            X-Request-Id:
-              $ref: '#/components/headers/RequestId'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/TransferAcceptedBody'
-              example:
-                data:
-                  txId: trf_01k7c3m9x2a4b6c8d0e2f4g6h8
-                meta:
-                  requestId: req-20261012-0001
-        '400':
-          description: '`VALIDATION_FAILED` · `AMOUNT_PRECISION_EXCEEDED` · `UNSUPPORTED_OPERATION` · `ASSET_NOT_SUPPORTED` · `SOURCE_NOT_ALLOWED` · `DESTINATION_NOT_ALLOWED`'
-          headers:
-            X-Request-Id:
-              $ref: '#/components/headers/RequestId'
-          content:
-            application/json:
-              schema:
-                oneOf:
-                  - $ref: '#/components/schemas/ValidationFailedBody'
-                  - $ref: '#/components/schemas/AmountPrecisionExceededBody'
-                  - $ref: '#/components/schemas/UnsupportedOperationBody'
-                  - $ref: '#/components/schemas/TransferAssetNotSupportedBody'
-                  - $ref: '#/components/schemas/SourceNotAllowedBody'
-                  - $ref: '#/components/schemas/DestinationNotAllowedBody'
-        '409':
-          $ref: '#/components/responses/IdempotencyKeyReused'
         '415':
           $ref: '#/components/responses/UnsupportedMediaType'
         '500':
@@ -931,8 +797,7 @@ paths:
       operationId: getOpsTransfer
       summary: 운영 송금 조회 — 시도 포함
       description: |
-        - 송금 조회(`GET /transactions/{txId}`)와 같은 칸 뒤에 벤더에 보낸 시도 `attempts`를 더합니다. 운영 동작(가속·사람 닫기·정지 중 미제출 닫기·감시 끝)의 응답도 이 모양입니다.
-        - 감시 끝(`…/attempts/{attemptNo}/end-watch`)의 `attemptNo`는 여기 `attempts[].attemptNo`입니다.
+        - 송금 조회(`GET /transactions/{txId}`)와 같은 칸 뒤에 벤더에 보낸 시도 `attempts`를 더합니다. 사람 닫기의 응답도 이 모양입니다.
         - 시도의 `failureReason`·`vendorReason`·`policyDecision`은 실패 사유 상세입니다(표시용). `vendorReason`은 벤더 실패 문구를 정제한 표시용 문구(원문이 아님)이고,
           `policyDecision`은 승인 정책에서 거절된 시도의 승인 id·결정 값·결정 시각입니다(결정한 사람은 싣지 않습니다). 없으면 null입니다.
       parameters:
@@ -998,143 +863,6 @@ paths:
           $ref: '#/components/responses/TransferNotFound'
         '500':
           $ref: '#/components/responses/InternalError'
-  /admin/transactions/{txId}/speed-up:
-    post:
-      tags: [송금 운영]
-      operationId: speedUpTransfer
-      summary: 운영자 가속 (멱등)
-      description: |
-        - 체인에 나간(`BROADCAST`) 송금만, 한 번만, 그 벤더가 가속할 수 있을 때만 받습니다. 받으면 202입니다.
-        - 한 번은 BCM 자동 가속(기본 꺼짐)과 나눠 씁니다. 자동 가속이 저장만 하고 아직 보내지 않았으면 새로 만들지 않고 그 가속을 넘겨받아 보냅니다(202). 이미 보낸 가속이 있으면 409 `ALREADY_SPED_UP`입니다.
-        - 헤더 `Idempotency-Key`(필수) — 같은 키는 같은 결과(새로 쓰지 않음), 다른 내용이면 409 `IDEMPOTENCY_KEY_REUSED`.
-        - 결과는 이벤트(`REPLACED`)·조회로 봅니다.
-      parameters:
-        - $ref: '#/components/parameters/TxId'
-        - $ref: '#/components/parameters/IdempotencyKey'
-        - $ref: '#/components/parameters/RequestId'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/SpeedUpRequest'
-            example:
-              operator: ops-kim
-      x-errors:
-        - code: VALIDATION_FAILED
-          when: '헤더 `Idempotency-Key`·본문 `operator` 형식'
-        - code: NOT_FOUND
-          resource: 'TRANSFER'
-          when: '송금이 없음(형식이 틀린 `txId` 포함)'
-        - code: UNSUPPORTED_OPERATION
-          when: '이 벤더는 가속하지 않음'
-        - code: SOURCE_NOT_ALLOWED
-          reason: 'SOURCE_NOT_FOUND'
-          when: '출발 벤더 지갑을 다시 찾지 못함'
-        - code: ALREADY_SPED_UP
-          when: '이미 보낸 가속이 있음(한 번만)'
-        - code: CONFLICT
-          reason: 'TRANSFER_CHANGED'
-          when: '처리하는 사이 송금이 바뀜'
-        - code: IDEMPOTENCY_KEY_REUSED
-          details: '없음'
-          when: '같은 `Idempotency-Key`에 다른 내용'
-        - code: NOT_REPLACEABLE
-          when: '체인에 나간 송금(`BROADCAST`)이 아님'
-        - code: TRANSFERS_HALTED
-          when: '송금 비상 정지 중의 새 가속 요청 — 아무것도 남기지 않습니다(같은 키의 기존 요청은 그대로 돌려줍니다)'
-      responses:
-        '202':
-          description: 가속 요청을 저장했다(같은 키의 재호출 포함).
-          headers:
-            X-Request-Id:
-              $ref: '#/components/headers/RequestId'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/AdminTransferBody'
-              example:
-                data:
-                  txId: trf_01k7f2c4e6g8j0k2m4n6q8s0t2
-                  type: EXTERNAL
-                  status: BROADCAST
-                  holdReason: null
-                  heldAt: null
-                  failureReason: null
-                  createdAt: '2026-10-16T16:20:03.418Z'
-                  statusChangedAt: '2026-10-16T16:20:41.927Z'
-                  externalTxId: wd-20261016-0031
-                  tid: settle-20261016-0031
-                  network: ETHEREUM_SEPOLIA
-                  symbol: USDC
-                  amount: '0.01'
-                  sourceAccountId: acc_01k71t2ysefh6sn2sz5regrjtt
-                  from: '0x4f2a9c1e7b3d5a6f8e0c2b4d6a8f0e1c3b5d7a9f'
-                  to: '0x8ba1f109551bd432803012645ac136ddd64dba72'
-                  toAccountId: null
-                  destinationType: EXTERNAL
-                  txHash: '0x1b3d5f7a9c1e3b5d7f9a1c3e5b7d9f1a3c5e7b9d1f3a5c7e9b1d3f5a7c9e1b3d'
-                  replacedTxHashes: []
-                  attempts:
-                    - attemptNo: 1
-                      kind: SUBMIT
-                      entityKind: TRANSACTION
-                      vendorStatus: CONFIRMING
-                      txHash: '0x1b3d5f7a9c1e3b5d7f9a1c3e5b7d9f1a3c5e7b9d1f3a5c7e9b1d3f5a7c9e1b3d'
-                      failureReason: null
-                      vendorReason: null
-                      policyDecision: null
-                    - attemptNo: 2
-                      kind: SPEED_UP
-                      entityKind: TRANSACTION
-                      vendorStatus: null
-                      txHash: null
-                      failureReason: null
-                      vendorReason: null
-                      policyDecision: null
-                meta:
-                  requestId: req-20261016-0198
-        '400':
-          description: '`VALIDATION_FAILED` · `UNSUPPORTED_OPERATION` · `SOURCE_NOT_ALLOWED`'
-          headers:
-            X-Request-Id:
-              $ref: '#/components/headers/RequestId'
-          content:
-            application/json:
-              schema:
-                oneOf:
-                  - $ref: '#/components/schemas/ValidationFailedBody'
-                  - $ref: '#/components/schemas/UnsupportedOperationBody'
-                  - $ref: '#/components/schemas/SourceNotAllowedBody'
-        '404':
-          $ref: '#/components/responses/TransferNotFound'
-        '409':
-          description: '`ALREADY_SPED_UP` · `CONFLICT` · `IDEMPOTENCY_KEY_REUSED`'
-          headers:
-            X-Request-Id:
-              $ref: '#/components/headers/RequestId'
-          content:
-            application/json:
-              schema:
-                oneOf:
-                  - $ref: '#/components/schemas/AlreadySpedUpBody'
-                  - $ref: '#/components/schemas/ConflictBody'
-                  - $ref: '#/components/schemas/IdempotencyKeyReusedBody'
-        '422':
-          description: '`NOT_REPLACEABLE`'
-          headers:
-            X-Request-Id:
-              $ref: '#/components/headers/RequestId'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/NotReplaceableBody'
-        '415':
-          $ref: '#/components/responses/UnsupportedMediaType'
-        '500':
-          $ref: '#/components/responses/InternalError'
-        '503':
-          $ref: '#/components/responses/TransfersHalted'
   /admin/transfer-halt:
     get:
       tags: [송금 운영]
@@ -1190,11 +918,11 @@ paths:
       operationId: changeTransferHalt
       summary: 송금 비상 정지 켜기·끄기
       description: |
-        - 켜면(`halted` true): 새 송금·가속 요청은 503 `TRANSFERS_HALTED`(아무것도 남기지 않음), BCM은 새 벤더 송금 호출을 시작하지 않습니다(외부 송금·내부 이동·가속 모두).
-          이미 나간 송금의 추적·입금 처리·원장·사람 닫기는 계속합니다. 받는 콜드 주소가 비활성이 된 미제출 송금은 정지 중에도 `DROPPED`로 닫힙니다.
+        - 켜면(`halted` true): 새 송금 요청은 503 `TRANSFERS_HALTED`(아무것도 남기지 않음), BCM은 새 벤더 송금 호출을 시작하지 않습니다(외부 송금·내부 이동 모두).
+          이미 나간 송금의 추적·입금 처리·원장·사람 닫기는 계속합니다.
         - 정지를 켜기 전에 BCM이 호출 시작을 기록한 송금은, 아직 실제로 보내지 않았더라도 정지 뒤에 나갈 수 있습니다. 정지는 이런 호출을 취소하지 않습니다.
         - 정지 전에 접수됐지만 아직 제출하지 않은 송금(`REQUESTED`)은 정지가 풀리면 이어서 제출됩니다.
-        - 정지 중에는 미제출 송금을 하나씩 닫을 수 있습니다 — `POST /admin/transactions/{txId}/close-unsent`(벤더 호출을 시작하지 않은 송금만, `DROPPED`로). 보내면 안 되는 건은 정지를 풀기 전에 이것으로 닫습니다. 사람 닫기(`…/close`)는 멈춘 송금(`HELD`)만 대상입니다.
+        - 사람 닫기(`…/close`)는 멈춘 송금(`HELD`)만 대상입니다.
         - `version`(필수): GET으로 받은 지금 버전 — 다르면 409 `CONFLICT`(`HALT_VERSION_CHANGED`)이고 바꾸지 않습니다.
         - 이미 그 값이면 상태·이력을 그대로 두고 지금 상태를 돌려줍니다(200).
         - `operator`(필수)와 `reason`(필수, 1~500자)을 이력에 남깁니다.
@@ -1246,7 +974,7 @@ paths:
         - `FINALIZED`로 닫으면 앞서 보내지 않은 단계를 같은 hash·시각으로 이어서 냅니다 — `BROADCAST`를 낸 적 없으면 `BROADCAST`, `CONFIRMED`를 낸 적 없으면 `CONFIRMED`(둘 다 `closedBy` `OPERATOR`), 그리고 `FINALIZED`.
         - 헤더 `Idempotency-Key`(필수) — 같은 키는 같은 결과. 두 사람 승인은 없습니다.
         - 닫은 뒤 벤더 관찰은 상태·이벤트를 바꾸지 않고 기록만 합니다. 사람 판단과 다르면(예: `DROPPED`로 닫았는데 확정) BCM이 경보합니다.
-        - 결과가 나지 않는 시도는 계속 다시 읽습니다 — 사람이 벤더 화면을 확인한 뒤 감시 끝(`…/attempts/{attemptNo}/end-watch`)으로 뺍니다.
+        - 결과가 나지 않는 시도는 계속 다시 읽습니다.
       parameters:
         - $ref: '#/components/parameters/TxId'
         - $ref: '#/components/parameters/IdempotencyKey'
@@ -1309,142 +1037,13 @@ paths:
           $ref: '#/components/responses/UnsupportedMediaType'
         '500':
           $ref: '#/components/responses/InternalError'
-  /admin/transactions/{txId}/close-unsent:
-    post:
-      tags: [송금 운영]
-      operationId: closeUnsentTransfer
-      summary: 정지 중 미제출 송금 닫기 (멱등)
-      description: |
-        - 송금 비상 정지 중에만 받습니다. 벤더 호출을 시작하지 않은 송금(조회 `status` `REQUESTED`, 운영 목록 `internalState` `REQUESTED`)을 `DROPPED`(폐기됨)로 닫습니다.
-        - `closedBy` `OPERATOR`, `failureReason` `OPERATOR_CLOSED`의 `DROPPED` 이벤트를 냅니다(`txHash`·`blockNumber` null). 처리 시각이 이벤트의 `occurredAt`입니다. 원장 줄은 없습니다.
-        - 요청 주체(`operator`)와 사유(`reason`)를 남깁니다. 헤더 `Idempotency-Key`(필수) — 같은 키는 같은 결과. 두 사람 승인은 없습니다.
-        - 벤더 호출을 이미 시작한 송금은 닫지 않습니다.
-      parameters:
-        - $ref: '#/components/parameters/TxId'
-        - $ref: '#/components/parameters/IdempotencyKey'
-        - $ref: '#/components/parameters/RequestId'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/CloseUnsentRequest'
-            example:
-              operator: ops-kim
-              reason: do not send — duplicate settlement found while halted
-      x-errors:
-        - code: VALIDATION_FAILED
-          when: '헤더 `Idempotency-Key`, 본문 `operator`·`reason` 형식'
-        - code: NOT_FOUND
-          resource: 'TRANSFER'
-          when: '송금이 없음(형식이 틀린 `txId` 포함)'
-        - code: UNPROCESSABLE_ENTITY
-          reason: 'TRANSFERS_NOT_HALTED'
-          when: '송금 비상 정지 중이 아님'
-        - code: UNPROCESSABLE_ENTITY
-          reason: 'TRANSFER_NOT_UNSENT'
-          when: '안쪽 상태가 `REQUESTED`가 아니거나 벤더 호출을 이미 시작함'
-        - code: CONFLICT
-          reason: 'TRANSFER_CHANGED'
-          when: '처리하는 사이 송금이 바뀜'
-        - code: IDEMPOTENCY_KEY_REUSED
-          details: '없음'
-          when: '같은 `Idempotency-Key`에 다른 내용'
-      responses:
-        '200':
-          description: 닫았다(같은 키의 재호출 포함).
-          headers:
-            X-Request-Id:
-              $ref: '#/components/headers/RequestId'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/AdminTransferBody'
-        '400':
-          $ref: '#/components/responses/ValidationFailed'
-        '404':
-          $ref: '#/components/responses/TransferNotFound'
-        '409':
-          description: '`CONFLICT` · `IDEMPOTENCY_KEY_REUSED`'
-          headers:
-            X-Request-Id:
-              $ref: '#/components/headers/RequestId'
-          content:
-            application/json:
-              schema:
-                oneOf:
-                  - $ref: '#/components/schemas/ConflictBody'
-                  - $ref: '#/components/schemas/IdempotencyKeyReusedBody'
-        '422':
-          $ref: '#/components/responses/UnprocessableEntity'
-        '415':
-          $ref: '#/components/responses/UnsupportedMediaType'
-        '500':
-          $ref: '#/components/responses/InternalError'
-  /admin/transactions/{txId}/attempts/{attemptNo}/end-watch:
-    post:
-      tags: [송금 운영]
-      operationId: endTransferWatch
-      summary: 감시 끝 (멱등)
-      description: |
-        - 사람이 닫은 송금에서 결과(확정·실패)가 나지 않는 시도(예: Dfns 가속 거래)를 다시 읽기에서 뺍니다.
-        - 사람이 벤더 화면을 확인한 뒤 부릅니다. BCM은 아무것도 판단하지 않습니다 — 송금 상태·이벤트와 이미 쌓인 관찰 기록은 그대로입니다.
-        - 시도마다 한 번. 헤더 `Idempotency-Key`(필수) — 같은 키는 같은 결과, 다른 내용이면 409 `IDEMPOTENCY_KEY_REUSED`.
-      parameters:
-        - $ref: '#/components/parameters/TxId'
-        - $ref: '#/components/parameters/AttemptNo'
-        - $ref: '#/components/parameters/IdempotencyKey'
-        - $ref: '#/components/parameters/RequestId'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/EndWatchRequest'
-            example:
-              operator: ops-kim
-              reason: checked the vendor console — the speed-up transaction was dropped
-      x-errors:
-        - code: VALIDATION_FAILED
-          when: '경로 `attemptNo`(1 이상 정수), 헤더 `Idempotency-Key`, 본문 `operator`·`reason` 형식'
-        - code: NOT_FOUND
-          resource: 'TRANSFER'
-          when: '송금이 없음(형식이 틀린 `txId` 포함)'
-        - code: UNPROCESSABLE_ENTITY
-          reason: 'WATCH_NOT_OPEN'
-          when: '사람이 닫은 송금이 아니거나, 벤더 id가 없거나, 결과가 이미 남았거나, 이미 끝낸 시도·없는 시도'
-        - code: IDEMPOTENCY_KEY_REUSED
-          details: '없음'
-          when: '같은 `Idempotency-Key`에 다른 내용'
-      responses:
-        '200':
-          description: 감시를 끝냈다(같은 키의 재호출 포함).
-          headers:
-            X-Request-Id:
-              $ref: '#/components/headers/RequestId'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/AdminTransferBody'
-        '400':
-          $ref: '#/components/responses/ValidationFailed'
-        '404':
-          $ref: '#/components/responses/TransferNotFound'
-        '409':
-          $ref: '#/components/responses/IdempotencyKeyReused'
-        '422':
-          $ref: '#/components/responses/UnprocessableEntity'
-        '415':
-          $ref: '#/components/responses/UnsupportedMediaType'
-        '500':
-          $ref: '#/components/responses/InternalError'
   /admin/accounts:
     post:
       tags: [계정 운영]
       operationId: createBankAccount
       summary: 은행 계정 만들기 (멱등)
       description: |
-        - 은행 계정(옴니버스·은행 운영 자금·출금 Pool·콜드)을 만듭니다. 요청 한 번에 만들고, 본문 `operator`를 기록합니다(두 사람 승인은 BCM 밖).
+        - 은행 계정(옴니버스·은행 운영 자금·출금 Pool)을 만듭니다. 요청 한 번에 만들고, 본문 `operator`를 기록합니다(두 사람 승인은 BCM 밖).
         - `purpose`는 용도 목록(`GET /admin/account-purposes`)의 `accountTypes`에 `BANK`가 있는 코드입니다. 목록 밖이거나 고객 용도(`CUSTOMER_DEPOSIT`)면 400.
         - `(BANK, ref)`가 멱등 키입니다. 재요청의 `operator`가 달라도 처음 기록을 유지합니다.
 
@@ -1596,9 +1195,6 @@ paths:
           when: '본문 형식(`symbol`·`networks`·`operator`) — 계정 확인보다 먼저'
         - code: ACCOUNT_NOT_FOUND
           when: '경로의 은행 계정이 없음(형식이 틀린 id, 고객 계정의 id 포함)'
-        - code: UNPROCESSABLE_ENTITY
-          reason: 'PURPOSE_MISMATCH'
-          when: '경로의 계정이 콜드 계정(콜드 주소는 등록만) — 지원 조합 확인보다 먼저'
         - code: ASSET_NOT_SUPPORTED
           when: '공개 발급과 같음'
       responses:
@@ -1653,8 +1249,6 @@ paths:
                   requestId: req-20261026-0001
         '404':
           $ref: '#/components/responses/AccountNotFound'
-        '422':
-          $ref: '#/components/responses/UnprocessableEntity'
         '415':
           $ref: '#/components/responses/UnsupportedMediaType'
         '500':
@@ -1727,8 +1321,8 @@ paths:
       operationId: listAccountPurposes
       summary: 계정 용도 목록
       description: |
-        - BCM의 용도 정의를 그대로 줍니다(BCM 코드가 정본, 정의 순서). 용도는 늘 수 있습니다 — 화면·선택지는 이 목록으로 만드세요.
-        - 항목마다 계정 종류 목록(`accountTypes`), <!-- feature: deposit transfer -->이벤트 레그<!-- /feature --><!-- feature: deposit+ledger transfer+ledger -->·<!-- /feature --><!-- feature: ledger -->원장<!-- /feature --><!-- feature: deposit transfer ledger -->의 <!-- /feature -->`pool`·`addressRole`, 규칙 표시(`singleAccount` 하나만 허용, `issuesAddresses` 주소 발급, `registersColdAddresses` 콜드 주소 등록)가 있습니다.<!-- feature: deposit transfer --> 콜드 용도(`addressRole` `COLD`)의 계정은 이벤트 레그에 실리지 않습니다(BCM은 콜드에서 보내지 않고 콜드 도착을 감지하지 못합니다).<!-- /feature -->
+        - 은행 계정 만들기(`POST /admin/accounts`)에 쓸 수 있는 용도를 줍니다(BCM 코드가 정본, 정의 순서). 고객 계정 용도는 없습니다 — 고객 계정은 `POST /accounts`가 늘 고객 받는 주소 용도로 만듭니다. 용도는 늘 수 있습니다 — 화면·선택지는 이 목록으로 만드세요.
+        - 항목마다 계정 종류 목록(`accountTypes`), <!-- feature: deposit transfer -->이벤트 레그<!-- /feature --><!-- feature: deposit+ledger transfer+ledger -->·<!-- /feature --><!-- feature: ledger -->원장<!-- /feature --><!-- feature: deposit transfer ledger -->의 <!-- /feature -->`pool`·`addressRole`, 규칙 표시(`singleAccount` 하나만 허용, `issuesAddresses` 주소 발급)가 있습니다.
       parameters:
         - $ref: '#/components/parameters/RequestId'
       responses:
@@ -1743,16 +1337,6 @@ paths:
                 $ref: '#/components/schemas/AccountPurposeListEnvelope'
               example:
                 data:
-                  - code: CUSTOMER_DEPOSIT
-                    displayName: 고객 받는 주소
-                    description: 고객마다 개별 발급하는 받는 주소(네트워크당 1개). 계정 만들기(POST /accounts)가 늘 이 용도로 만든다.
-                    accountTypes:
-                      - CUSTOMER
-                    pool: CUSTOMER
-                    addressRole: DEPOSIT
-                    singleAccount: false
-                    issuesAddresses: true
-                    registersColdAddresses: false
                   - code: CUSTOMER_OMNIBUS
                     displayName: 고객용 옴니버스
                     description: 고객 받는 주소의 집금처. 계정은 하나만 둔다.
@@ -1762,17 +1346,6 @@ paths:
                     addressRole: OMNIBUS
                     singleAccount: true
                     issuesAddresses: true
-                    registersColdAddresses: false
-                  - code: CUSTOMER_COLD
-                    displayName: 고객 자산 콜드
-                    description: 고객 자산 콜드. 주소를 발급하지 않고 등록된 외부 주소로만 다룬다.
-                    accountTypes:
-                      - BANK
-                    pool: CUSTOMER
-                    addressRole: COLD
-                    singleAccount: false
-                    issuesAddresses: false
-                    registersColdAddresses: true
                   - code: BANK_TREASURY
                     displayName: 은행 운영 자금
                     description: 은행 운영 자금 지갑.
@@ -1782,7 +1355,6 @@ paths:
                     addressRole: TREASURY
                     singleAccount: false
                     issuesAddresses: true
-                    registersColdAddresses: false
                   - code: BANK_WITHDRAWAL
                     displayName: 출금 Pool
                     description: 출금 Pool. 외부 송금이 나가는 곳.
@@ -1792,366 +1364,10 @@ paths:
                     addressRole: WITHDRAWAL
                     singleAccount: false
                     issuesAddresses: true
-                    registersColdAddresses: false
-                  - code: BANK_COLD
-                    displayName: 은행 콜드
-                    description: 은행 자산 콜드. 주소를 발급하지 않고 등록된 외부 주소로만 다룬다.
-                    accountTypes:
-                      - BANK
-                    pool: BANK
-                    addressRole: COLD
-                    singleAccount: false
-                    issuesAddresses: false
-                    registersColdAddresses: true
                 meta:
                   requestId: req-20261019-0003
         '400':
           $ref: '#/components/responses/ValidationFailed'
-        '500':
-          $ref: '#/components/responses/InternalError'
-  /admin/accounts/{accountId}/cold-address-requests:
-    post:
-      tags: [콜드 주소 운영]
-      operationId: requestColdAddress
-      summary: 콜드 주소 등록 요청 (멱등)
-      description: |
-        - 콜드 계정에 주소 추가(`ADD`) 또는 활성 주소의 비활성(`DEACTIVATE`)을 요청합니다. 요청과 반영(추가면 주소 등록, 비활성이면 그 주소의 비활성)은 함께 일어납니다.
-        - 헤더 `Idempotency-Key`(필수) — 같은 키·같은 내용(`operator` 포함)은 같은 요청(200), 다른 내용이면 409 `CONFLICT`(`REQUEST_CONTENT_MISMATCH`).
-      parameters:
-        - $ref: '#/components/parameters/AccountId'
-        - $ref: '#/components/parameters/IdempotencyKey'
-        - $ref: '#/components/parameters/RequestId'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/ColdAddressRequestBody'
-            example:
-              operator: ops-kim
-              operation: ADD
-              network: ETHEREUM_SEPOLIA
-              address: '0x5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a'
-              reason: regulated cold storage for customer assets
-      x-errors:
-        - code: ACCOUNT_NOT_FOUND
-          when: '경로의 계정이 없음 — JSON 모양 확인 뒤, 본문 값 확인보다 먼저'
-        - code: UNPROCESSABLE_ENTITY
-          reason: 'PURPOSE_MISMATCH'
-          when: '콜드 계정이 아님 — JSON 모양 확인 뒤, 본문 값 확인보다 먼저'
-        - code: VALIDATION_FAILED
-          when: '헤더 `Idempotency-Key`, 본문 형식(`operator`·`reason`·`operation`·`network`·`address`)'
-        - code: UNPROCESSABLE_ENTITY
-          reason: 'COLD_ADDRESS_NOT_ACTIVE'
-          when: '비활성하려는 주소가 이 계정의 활성 콜드 주소가 아님'
-        - code: CONFLICT
-          reason: 'ADDRESS_ALREADY_OWNED'
-          when: '추가하려는 주소가 이미 어떤 계정의 주소'
-        - code: CONFLICT
-          reason: 'REQUEST_CONTENT_MISMATCH'
-          when: '같은 `Idempotency-Key`에 다른 내용'
-      responses:
-        '201':
-          description: 새 요청을 저장하고 반영했다.
-          headers:
-            X-Request-Id:
-              $ref: '#/components/headers/RequestId'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ColdAddressRequestEnvelope'
-        '200':
-          description: 같은 키·같은 내용의 재요청 — 기존 요청.
-          headers:
-            X-Request-Id:
-              $ref: '#/components/headers/RequestId'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ColdAddressRequestEnvelope'
-        '400':
-          $ref: '#/components/responses/ValidationFailed'
-        '404':
-          $ref: '#/components/responses/AccountNotFound'
-        '409':
-          $ref: '#/components/responses/Conflict'
-        '422':
-          $ref: '#/components/responses/UnprocessableEntity'
-        '415':
-          $ref: '#/components/responses/UnsupportedMediaType'
-        '500':
-          $ref: '#/components/responses/InternalError'
-  /admin/accounts/{accountId}/cold-addresses:
-    get:
-      tags: [콜드 주소 운영]
-      operationId: listColdAddresses
-      summary: 콜드 주소 목록
-      description: 계정의 등록 콜드 주소 — 활성·비활성 모두(이력 보존), 등록 순.
-      parameters:
-        - $ref: '#/components/parameters/AccountId'
-        - $ref: '#/components/parameters/RequestId'
-      x-errors:
-        - code: ACCOUNT_NOT_FOUND
-          when: '경로의 계정이 없음'
-        - code: UNPROCESSABLE_ENTITY
-          reason: 'PURPOSE_MISMATCH'
-          when: '콜드 계정이 아님'
-      responses:
-        '200':
-          description: 콜드 주소들.
-          headers:
-            X-Request-Id:
-              $ref: '#/components/headers/RequestId'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ColdAddressListEnvelope'
-        '400':
-          $ref: '#/components/responses/ValidationFailed'
-        '404':
-          $ref: '#/components/responses/AccountNotFound'
-        '422':
-          $ref: '#/components/responses/UnprocessableEntity'
-        '500':
-          $ref: '#/components/responses/InternalError'
-  /admin/cold-address-requests/{requestId}:
-    get:
-      tags: [콜드 주소 운영]
-      operationId: getColdAddressRequest
-      summary: 콜드 주소 등록 요청 조회
-      parameters:
-        - $ref: '#/components/parameters/ColdRequestId'
-        - $ref: '#/components/parameters/RequestId'
-      x-errors:
-        - code: NOT_FOUND
-          resource: 'COLD_REQUEST'
-          when: '등록 요청이 없음'
-      responses:
-        '200':
-          description: 요청.
-          headers:
-            X-Request-Id:
-              $ref: '#/components/headers/RequestId'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ColdAddressRequestEnvelope'
-        '400':
-          $ref: '#/components/responses/ValidationFailed'
-        '404':
-          $ref: '#/components/responses/ColdRequestNotFound'
-        '500':
-          $ref: '#/components/responses/InternalError'
-  /admin/receipt-candidates:
-    get:
-      tags: [받는 쪽 후보 운영]
-      operationId: listReceiptCandidates
-      x-pagination:
-        order: [candidateId]
-      summary: 받는 쪽 후보 목록 — 상태·상태가 된 시각으로 거르기
-      description: |
-        - 보류된 받는 쪽(`HELD`)이나 오래 대조를 기다리는 후보(`WAITING`)를 찾는 데 씁니다. BCM은 사실(상태·풀리지 않은 보류 사유·시각)만 줍니다 — 얼마나 오래면 멈춘 것인지는 DAW-CORE가 정합니다.
-        - 한 줄은 후보 조회(`GET /admin/receipt-candidates/{candidateId}`)와 같습니다.
-        - `status`는 쉼표로 여럿을 고릅니다(예: `HELD`, `WAITING,HELD`). 빼면 모든 상태입니다.
-        - 기간: 풀리지 않은 상태(`WAITING`·`HELD`)만 고르면 기간 없이 부를 수 있습니다. `LINKED`(정상 연결 뒤 쌓임)·`DEPOSIT`이 들어가면(상태를 빼면 모든 상태) `from`·`to`가 필요합니다(최대 31일). 기간은 지금 상태가 된 시각(`statusChangedAt`) 기준입니다.
-        - `statusChangedBefore`: 이 시각보다 먼저 지금 상태가 된 후보만.
-        - 조회 사이에 풀린 후보는 다음 조회의 풀리지 않은 상태 목록에 나오지 않습니다 — 보류였던 이력은 남지 않습니다.
-        - 정렬은 후보 id(`candidateId`) — 기본 오름차순, `order=desc`면 내림차순이고 커서도 후보 id입니다. 커서는 훑어보기용입니다 — 마지막 페이지에도 `nextCursor`를 주지만 id는 커밋 순서와 다를 수 있어 그 커서로 이어 받는 증분 폴링은 늦게 커밋된 줄을 빠뜨릴 수 있습니다(보장하지 않음). 빠짐없이 보려면 같은 조건으로 처음부터 다시 조회합니다.
-      parameters:
-        - name: network
-          in: query
-          required: true
-          description: 네트워크(필수)
-          schema:
-            $ref: '#/components/schemas/NetworkId'
-        - name: status
-          in: query
-          required: false
-          description: 상태 — 쉼표로 여럿(`WAITING`·`LINKED`·`HELD`·`DEPOSIT`). 빼면 모든 상태
-          schema:
-            type: string
-        - name: from
-          in: query
-          required: false
-          description: 지금 상태가 된 시각이 이 시각부터(포함, ISO-8601 UTC). `to`와 함께
-          schema:
-            type: string
-            format: date-time
-        - name: to
-          in: query
-          required: false
-          description: 지금 상태가 된 시각이 이 시각 전까지(제외, ISO-8601 UTC). `from`보다 뒤, 최대 31일
-          schema:
-            type: string
-            format: date-time
-        - name: statusChangedBefore
-          in: query
-          required: false
-          description: 이 시각보다 먼저 지금 상태가 된 후보만(제외, ISO-8601 UTC)
-          schema:
-            type: string
-            format: date-time
-        - $ref: '#/components/parameters/PageLimit'
-        - $ref: '#/components/parameters/PageCursor'
-        - $ref: '#/components/parameters/ListOrder'
-        - $ref: '#/components/parameters/RequestId'
-      x-errors:
-        - code: VALIDATION_FAILED
-          when: '쿼리 형식 — `network` 빠짐·카탈로그 밖, 상태, 기간, `limit`·`order`·`cursor`'
-      responses:
-        '200':
-          description: 후보 목록.
-          headers:
-            X-Request-Id:
-              $ref: '#/components/headers/RequestId'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ReceiptCandidatePage'
-        '400':
-          $ref: '#/components/responses/ValidationFailed'
-        '500':
-          $ref: '#/components/responses/InternalError'
-  /admin/receipt-candidates/{candidateId}:
-    get:
-      tags: [받는 쪽 후보 운영]
-      operationId: getReceiptCandidate
-      summary: 받는 쪽 후보 조회
-      description: 후보의 위치(거래·블록·레그 번호)·사실(보낸·받는 주소·자산·금액)·상태·붙은 내부 이동, 연결된 관찰 id들, 해결되지 않은 후보 보류 사유들.
-      parameters:
-        - $ref: '#/components/parameters/ReceiptCandidateId'
-        - $ref: '#/components/parameters/RequestId'
-      x-errors:
-        - code: NOT_FOUND
-          resource: 'RECEIPT_CANDIDATE'
-          when: '후보가 없음(형식이 틀린 id 포함)'
-      responses:
-        '200':
-          description: 후보.
-          headers:
-            X-Request-Id:
-              $ref: '#/components/headers/RequestId'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ReceiptCandidateEnvelope'
-        '400':
-          $ref: '#/components/responses/ValidationFailed'
-        '404':
-          $ref: '#/components/responses/ReceiptNotFound'
-        '500':
-          $ref: '#/components/responses/InternalError'
-  /admin/receipt-candidates/{candidateId}/requests:
-    post:
-      tags: [받는 쪽 후보 운영]
-      operationId: requestReceiptHandling
-      summary: 받는 쪽 후보 사람 처리 요청 (멱등)
-      description: |
-        - 대기(`WAITING`)·보류(`HELD`) 후보를 내부 이동 하나에 붙이거나(`LINK` — `txId` 필수) 일반 입금으로 처리합니다(`DEPOSIT` — `txId`는 null, `observationId`는 대표 관찰).
-        - `LINK`는 이 요청에서 실행합니다 — 후보를 내부 이동에 붙이고 후보의 해결되지 않은 보류를 `operator` 이름으로 해결합니다(`execution: EXECUTED`).
-        - `DEPOSIT`은 요청을 기록만 합니다(`execution: PENDING`). 뒤에서 실행합니다 — 대표 관찰로 입금을 만들어 후보를 그 입금에 고정하고 보류를 해결하거나(`EXECUTED`), 실행할 수 없으면 아무것도 쓰지 않고 `REFUSED`와 까닭(`executionReason`: `CANDIDATE_NOT_OPEN` — 그 사이 후보가 닫힘 · `DEPOSIT_NOT_CREATABLE` — 같은 레그 입금·거래 보류·블록 교체 필요)을 남깁니다. 결과는 요청 조회로 봅니다.
-        - `observationId`는 그 후보에 연결된 관찰이어야 합니다.
-        - 헤더 `Idempotency-Key`(필수) — 같은 키·같은 내용(`operator` 포함)은 같은 요청(200), 다른 내용이면 409 `CONFLICT`(`REQUEST_CONTENT_MISMATCH`).
-      parameters:
-        - $ref: '#/components/parameters/ReceiptCandidateId'
-        - $ref: '#/components/parameters/IdempotencyKey'
-        - $ref: '#/components/parameters/RequestId'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/ReceiptHandlingRequestBody'
-            examples:
-              link:
-                summary: 내부 이동에 붙이기
-                value:
-                  operator: ops-kim
-                  work: LINK
-                  observationId: 1021
-                  txId: trf_01k71v3zt0fh6sn2sz5regrjtt
-                  reason: settlement move confirmed on the sending side
-              deposit:
-                summary: 일반 입금으로
-                value:
-                  operator: ops-kim
-                  work: DEPOSIT
-                  observationId: 1021
-                  txId: null
-                  reason: a real deposit from outside, not an internal move
-      x-errors:
-        - code: NOT_FOUND
-          resource: 'RECEIPT_CANDIDATE'
-          when: '후보가 없음 — JSON 모양 확인 뒤, 본문 값 확인보다 먼저'
-        - code: VALIDATION_FAILED
-          when: '헤더 `Idempotency-Key`, 본문 형식(`operator`·`work`·`txId`·`observationId`·`reason`)'
-        - code: UNPROCESSABLE_ENTITY
-          reason: 'CANDIDATE_NOT_OPEN'
-          when: '후보가 대기·보류가 아님'
-        - code: UNPROCESSABLE_ENTITY
-          reason: 'TRANSFER_NOT_LINKABLE'
-          when: '그 네트워크의 내부 이동이 없거나 다른 후보에 이미 붙음'
-        - code: CONFLICT
-          reason: 'REQUEST_CONTENT_MISMATCH'
-          when: '같은 `Idempotency-Key`에 다른 내용'
-      responses:
-        '201':
-          description: 새 요청을 저장했다 — `LINK`는 실행까지, `DEPOSIT`은 실행 대기.
-          headers:
-            X-Request-Id:
-              $ref: '#/components/headers/RequestId'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ReceiptRequestEnvelope'
-        '200':
-          description: 같은 키·같은 내용의 재요청 — 기존 요청.
-          headers:
-            X-Request-Id:
-              $ref: '#/components/headers/RequestId'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ReceiptRequestEnvelope'
-        '400':
-          $ref: '#/components/responses/ValidationFailed'
-        '404':
-          $ref: '#/components/responses/ReceiptNotFound'
-        '409':
-          $ref: '#/components/responses/Conflict'
-        '422':
-          $ref: '#/components/responses/UnprocessableEntity'
-        '415':
-          $ref: '#/components/responses/UnsupportedMediaType'
-        '500':
-          $ref: '#/components/responses/InternalError'
-  /admin/receipt-requests/{requestId}:
-    get:
-      tags: [받는 쪽 후보 운영]
-      operationId: getReceiptRequest
-      summary: 받는 쪽 후보 사람 처리 요청 조회
-      description: 요청의 내용·`operator`·실행 상태(`execution`). `DEPOSIT`은 요청 뒤에 실행하므로 이 조회로 결과(`EXECUTED` · `REFUSED`와 까닭)를 봅니다.
-      parameters:
-        - $ref: '#/components/parameters/ReceiptRequestId'
-        - $ref: '#/components/parameters/RequestId'
-      x-errors:
-        - code: NOT_FOUND
-          resource: 'RECEIPT_REQUEST'
-          when: '처리 요청이 없음'
-      responses:
-        '200':
-          description: 요청.
-          headers:
-            X-Request-Id:
-              $ref: '#/components/headers/RequestId'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ReceiptRequestEnvelope'
-        '400':
-          $ref: '#/components/responses/ValidationFailed'
-        '404':
-          $ref: '#/components/responses/ReceiptNotFound'
         '500':
           $ref: '#/components/responses/InternalError'
   /admin/holds:
@@ -2163,8 +1379,7 @@ paths:
       summary: 풀리지 않은 보류 목록
       description: |
         - 풀리지 않은 보류만 나옵니다(기간 없음). 풀리면 목록에서 빠집니다 — 보류였던 이력은 이 목록에 남지 않습니다.
-        - 입금 쪽 보류: 입금이 만들어지기 전의 보류(받는 쪽 분류 보류 `INTERNAL_RECEIPT`·`COLD_ORIGIN_UNDECIDED`·`RECEIPT_NO_SENDER` 등)는 입금 이벤트가 없습니다. 이미 이벤트가 나간 입금이 보류되면 그 입금(`depositId`)의 다음 단계가 멈춥니다. 확정(`FINALIZED`)을 알린 입금을 벤더가 되돌렸다고 알리면 이벤트 없이 `REVERSED_AFTER_FINAL`로 보류됩니다 — 입금은 확정 그대로이고 원장도 바뀌지 않습니다(사람 확인). 벤더 이력에서 찾았지만 이 배포가 이력을 자동 판단에 쓰지 않으면 그 입력째 `HISTORY_HELD`로 보류됩니다(사람 대사). 벤더가 들어온 거래를 동결했다고 알리면 그 입력째 `SCREENING_HELD`로 보류됩니다 — 그 입력으로는 입금을 만들거나 바꾸지 않고(입금중 `CONFIRMED`였으면 그대로) 원장·이벤트도 없으며, BCM이 동결을 풀거나 확정하지 않습니다(사람 확인). 이 보류는 같은 거래의 뒤 알림 처리를 막지 않습니다.
-        - 받는 쪽 후보의 보류(`RCPT_…`)도 나옵니다(`candidateId`). 후보 자체는 후보 목록(`GET /admin/receipt-candidates`)으로 봅니다.
+        - 입금 쪽 보류: 입금이 만들어지기 전의 보류(받는 쪽 분류 보류 `INTERNAL_RECEIPT`·`RECEIPT_NO_SENDER` 등)는 입금 이벤트가 없습니다. 이미 이벤트가 나간 입금이 보류되면 그 입금(`depositId`)의 다음 단계가 멈춥니다. 확정(`FINALIZED`)을 알린 입금을 벤더가 되돌렸다고 알리면 이벤트 없이 `REVERSED_AFTER_FINAL`로 보류됩니다 — 입금은 확정 그대로이고 원장도 바뀌지 않습니다(사람 확인). 벤더 이력에서 찾았지만 이 배포가 이력을 자동 판단에 쓰지 않으면 그 입력째 `HISTORY_HELD`로 보류됩니다(사람 대사). 벤더가 들어온 거래를 동결했다고 알리면 그 입력째 `SCREENING_HELD`로 보류됩니다 — 그 입력으로는 입금을 만들거나 바꾸지 않고(입금중 `CONFIRMED`였으면 그대로) 원장·이벤트도 없으며, BCM이 동결을 풀거나 확정하지 않습니다(사람 확인). 이 보류는 같은 거래의 뒤 알림 처리를 막지 않습니다.
         - `network`·`txHash`·`address`는 보류가 가리키는 거래·관찰·입금·후보에서 읽습니다. 입력 처리 단계의 보류처럼 그것을 모르면 null입니다 — `network`로 고르면 그런 보류는 나오지 않습니다.
         - `reason`은 쉼표로 여럿을 고릅니다(보류 사유 코드). `heldBefore`는 이 시각보다 먼저 보류된 것만입니다. 얼마나 오래면 문제인지는 DAW-CORE가 정합니다.
         - 정렬은 보류 id(`holdId`) — 기본 오름차순, `order=desc`면 내림차순이고 커서도 보류 id입니다. 커서는 훑어보기용입니다 — 마지막 페이지에도 `nextCursor`를 주지만 id는 커밋 순서와 다를 수 있어 그 커서로 이어 받는 증분 폴링은 늦게 커밋된 줄을 빠뜨릴 수 있습니다(보장하지 않음). 빠짐없이 보려면 같은 조건으로 처음부터 다시 조회합니다.
@@ -2233,121 +1448,6 @@ paths:
                       hasMore: false
                     meta:
                       requestId: req-20261020-0002
-        '400':
-          $ref: '#/components/responses/ValidationFailed'
-        '500':
-          $ref: '#/components/responses/InternalError'
-  /admin/unmanaged-observations:
-    get:
-      tags: [관리하지 않는 자산 조회]
-      operationId: listUnmanagedObservations
-      x-pagination:
-        order: [observationId]
-      summary: 관리하지 않는 자산이 BCM 주소로 들어온 관찰
-      description: |
-        - 한 줄은 **관찰 하나**입니다. 같은 이동으로 묶지 않습니다 — 레그 번호가 없거나(`top`), 블록이 바뀌어 레그 번호가 바뀌거나, 같은 `top`에 내용이 다른 관찰이 오면 각각 따로 나옵니다.
-        - BCM은 이 이동의 확정 여부를 판단하지 않습니다. `vendorStatus`는 벤더가 준 상태 그대로입니다. "최신"을 계산하지 않습니다.
-        - 고객 주소뿐 아니라 은행 계정(옴니버스 등) 주소도 나옵니다 — `addressPurpose`로 구분합니다. 고객 대상 자산(USDC 등)의 관찰은 나오지 않습니다(입금 이벤트로 봅니다).
-        - 범위: `network`가 필요하고, `address`·`accountId` 가운데 하나 이상이 필요합니다(없으면 400). 기간 `from`·`to`는 BCM 기록 시각이고 최대 31일입니다.
-        - 정렬은 관찰 id(`observationId`) — 기본 오름차순, `order=desc`면 내림차순이고 커서도 관찰 id입니다. 커서는 훑어보기용입니다 — 마지막 페이지에도 `nextCursor`를 주지만 id는 커밋 순서와 다를 수 있어 그 커서로 이어 받는 증분 폴링은 늦게 커밋된 줄을 빠뜨릴 수 있습니다(보장하지 않음). 빠짐없이 보려면 같은 조건으로 처음부터 다시 조회합니다.
-      parameters:
-        - name: network
-          in: query
-          required: true
-          description: 네트워크(필수)
-          schema:
-            $ref: '#/components/schemas/NetworkId'
-        - name: address
-          in: query
-          required: false
-          description: 받는 주소(BCM 주소). `address`·`accountId` 가운데 하나 이상
-          schema:
-            type: string
-        - name: accountId
-          in: query
-          required: false
-          description: 받는 주소의 계정. `address`·`accountId` 가운데 하나 이상
-          schema:
-            $ref: '#/components/schemas/AccountId'
-        - name: from
-          in: query
-          required: false
-          description: 이 BCM 기록 시각부터(포함, ISO-8601 UTC)
-          schema:
-            type: string
-            format: date-time
-        - name: to
-          in: query
-          required: false
-          description: 이 BCM 기록 시각 전까지(제외, ISO-8601 UTC). `from`과 함께면 `from`보다 뒤, 최대 31일
-          schema:
-            type: string
-            format: date-time
-        - $ref: '#/components/parameters/PageLimit'
-        - $ref: '#/components/parameters/PageCursor'
-        - $ref: '#/components/parameters/ListOrder'
-        - $ref: '#/components/parameters/RequestId'
-      x-errors:
-        - code: VALIDATION_FAILED
-          when: '쿼리 형식 — `network` 빠짐·카탈로그 밖, `address`·`accountId` 둘 다 없음·형식, 기간(최대 31일), `limit`·`order`·`cursor`'
-      responses:
-        '200':
-          description: 관찰 목록.
-          headers:
-            X-Request-Id:
-              $ref: '#/components/headers/RequestId'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/UnmanagedObservationPage'
-              examples:
-                lastPage:
-                  summary: 고객 주소로 들어온 ETH 직접 송금 둘(번호 없음 — top) — `network`·`accountId`로 조회
-                  value:
-                    data:
-                      - observationId: 4812
-                        network: ETHEREUM_SEPOLIA
-                        txHash: '0x9a0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b'
-                        legIndex: top
-                        blockNumber: 9876601
-                        blockHash: '0x5d1e3a7c9b0f2e4d6a8c1b3e5f7a9d0c2e4b6f8a1c3e5d7b9f0a2c4e6b8d1f3a'
-                        toAddress: '0x4f2a9c1e7b3d5a6f8e0c2b4d6a8f0e1c3b5d7a9f'
-                        accountId: acc_01k71t2ysefh6sn2sz5regrjtt
-                        addressPurpose: CUSTOMER_DEPOSIT
-                        fromAddress: '0x1111111111111111111111111111111111111111'
-                        asset:
-                          kind: NATIVE
-                          contract: null
-                        vendorAmount: '0.01'
-                        amount: '0.01'
-                        decimals: 18
-                        vendorStatus: COMPLETED
-                        vendorTime: '2026-10-10T02:11:09.540Z'
-                        recordedAt: '2026-10-10T02:11:10.012Z'
-                      - observationId: 4815
-                        network: ETHEREUM_SEPOLIA
-                        txHash: '0x6e8a0c2d4f6b8d0e2a4c6e8f0b2d4a6c8e0f2b4d6a8c0e2f4b6d8a0c2e4f6b8d'
-                        legIndex: top
-                        blockNumber: 9877420
-                        blockHash: '0x8b0d2f4a6c8e0b2d4f6a8c0e2b4d6f8a0c2e4b6d8f0a2c4e6b8d0f2a4c6e8b0d'
-                        toAddress: '0x4f2a9c1e7b3d5a6f8e0c2b4d6a8f0e1c3b5d7a9f'
-                        accountId: acc_01k71t2ysefh6sn2sz5regrjtt
-                        addressPurpose: CUSTOMER_DEPOSIT
-                        fromAddress: '0x2222222222222222222222222222222222222222'
-                        asset:
-                          kind: NATIVE
-                          contract: null
-                        vendorAmount: '0.005'
-                        amount: '0.005'
-                        decimals: 18
-                        vendorStatus: COMPLETED
-                        vendorTime: '2026-10-10T05:47:31.902Z'
-                        recordedAt: '2026-10-10T05:47:32.340Z'
-                    pagination:
-                      nextCursor: 'MQp1bm1hbmFnZWQtb2JzZXJ2YXRpb25zfGFzY3xFVEhFUkVVTV9TRVBPTElBfHxhY2NfMDFrNzF0MnlzZWZoNnNuMnN6NXJlZ3JqdHR8fAo0ODE1'
-                      hasMore: false
-                    meta:
-                      requestId: req-20261013-0001
         '400':
           $ref: '#/components/responses/ValidationFailed'
         '500':
@@ -2475,7 +1575,7 @@ paths:
         - 페이지는 `watermark=N`(고정 상한)과 `after=앞 페이지의 마지막 번호`(`pagination.lastLedgerNo`)로 받습니다. 첫 페이지의 `after`는 지난번에 읽은 N(처음이면 0)입니다. `after`가 N보다 크면 400입니다.
         - 끝은 `hasMore=false`로 판단합니다. 번호 = 기록이 끝난(커밋) 순서이고 N 이하에는 끝난 줄만 있습니다 — 이번 N까지 읽는 도중에 새로 끝난 줄(N보다 큰 번호)은 다음에 새 N으로 읽을 때 나옵니다. 번호 빈칸은 빠진 것이 아닙니다.
         - `from`·`to`(발생 시각 — 이벤트의 `occurredAt`)·`network`·`address`는 거르기만 합니다. 거르면 번호가 띄엄띄엄 나옵니다.
-        - 사유(`reason`): `DEPOSIT_FINALIZED`(+) · `DEPOSIT_REVERSED`(−, 지금은 생기지 않음 — 확정 뒤 되돌림은 이벤트·원장 줄 없이 보류 기록) · `TRANSFER_FINALIZED`(보낸 주소 −) · `INTERNAL_FINALIZED_OUT`(보낸 주소 −) · `INTERNAL_FINALIZED_IN`(받은 주소 +). 콜드 주소 줄은 없습니다.
+        - 사유(`reason`): `DEPOSIT_FINALIZED`(+) · `DEPOSIT_REVERSED`(−, 지금은 생기지 않음 — 확정 뒤 되돌림은 이벤트·원장 줄 없이 보류 기록) · `TRANSFER_FINALIZED`(보낸 주소 −) · `INTERNAL_FINALIZED_OUT`(보낸 주소 −) · `INTERNAL_FINALIZED_IN`(받은 주소 +).
       parameters:
         - $ref: '#/components/parameters/LedgerWatermark'
         - name: after
@@ -2581,305 +1681,6 @@ paths:
                       requestId: req-20261014-0002
         '400':
           $ref: '#/components/responses/ValidationFailed'
-        '500':
-          $ref: '#/components/responses/InternalError'
-  /reconciliation/daily-closes:
-    post:
-      tags: [일일 마감]
-      operationId: openDailyClose
-      summary: 마감 건 만들기 (멱등)
-      description: |
-        - 기준 시각 `cutoff`의 일일 마감 건을 만듭니다. 마감 건의 식별은 (`network`, `cutoff`)뿐입니다 — 같은 값으로 다시 요청하면 `operator`가 달라도 기존 마감 건(200)이고 처음 요청한 `operator`가 남습니다.
-        - 만들 때의 원장 완료 경계 N을 `watermark`에 기록합니다. DAW-CORE는 같은 N으로 자기 원장을 맞춥니다(`GET /ledger/balances?watermark=N`).
-        - 실행(기준 블록 B의 체인 잔고와 N 기준 원장 비교)은 BCM이 뒤에서 합니다(대사 설정이 켜진 환경만). 결과는 비교 회차 목록(`…/generations`)·주소별 결과(`…/results`)·고정 뒤 추가된 대상(`…/added-targets`)으로 봅니다.
-      parameters:
-        - $ref: '#/components/parameters/RequestId'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/DailyCloseRequestBody'
-            example:
-              network: ETHEREUM_SEPOLIA
-              cutoff: '2026-10-14T15:00:00.000Z'
-              operator: daw-core-batch
-      x-errors:
-        - code: VALIDATION_FAILED
-          when: '`operator` 형식(공백 없는 1~64자), 카탈로그에 없는 `network`, `cutoff`가 ISO-8601 UTC 시각이 아니거나 밀리초보다 세밀함'
-      responses:
-        '201':
-          description: 새 마감 건.
-          headers:
-            X-Request-Id:
-              $ref: '#/components/headers/RequestId'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/DailyCloseEnvelope'
-        '200':
-          description: 같은 (`network`, `cutoff`)의 기존 마감 건.
-          headers:
-            X-Request-Id:
-              $ref: '#/components/headers/RequestId'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/DailyCloseEnvelope'
-        '400':
-          $ref: '#/components/responses/ValidationFailed'
-        '415':
-          $ref: '#/components/responses/UnsupportedMediaType'
-        '500':
-          $ref: '#/components/responses/InternalError'
-  /reconciliation/daily-closes/{closeId}:
-    get:
-      tags: [일일 마감]
-      operationId: getDailyClose
-      summary: 마감 건 조회
-      parameters:
-        - $ref: '#/components/parameters/DailyCloseId'
-        - $ref: '#/components/parameters/RequestId'
-      x-errors:
-        - code: NOT_FOUND
-          resource: 'DAILY_CLOSE'
-          when: '마감 건이 없음'
-      responses:
-        '200':
-          description: 마감 건.
-          headers:
-            X-Request-Id:
-              $ref: '#/components/headers/RequestId'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/DailyCloseEnvelope'
-              example:
-                data:
-                  closeId: rcn_01k7f3a0z1y2x3w4v5t6s7r8q9
-                  network: ETHEREUM_SEPOLIA
-                  cutoff: '2026-10-14T15:00:00.000Z'
-                  watermark: 1057
-                  status: WAITING
-                  operator: daw-core-batch
-                  requestedAt: '2026-10-14T15:00:02.315Z'
-                  baseBlockNumber: null
-                  baseBlockHash: null
-                  startedAt: null
-                  endedAt: null
-                  comparedCount: null
-                  mismatchCount: null
-                  deferredCount: null
-                meta:
-                  requestId: req-20261014-0003
-        '400':
-          $ref: '#/components/responses/ValidationFailed'
-        '404':
-          $ref: '#/components/responses/DailyCloseNotFound'
-        '500':
-          $ref: '#/components/responses/InternalError'
-  /reconciliation/daily-closes/{closeId}/generations:
-    get:
-      tags: [일일 마감]
-      operationId: listDailyCloseGenerations
-      summary: 마감 건의 비교 회차(세대) 목록
-      description: |
-        - 대사 세대가 바뀌면 같은 마감 건을 새 비교 회차에서 처음부터 다시 비교합니다. 비교 회차는 세대마다 하나이고 넣기만 합니다(옛 비교 회차는 이력으로 남음).
-        - `current`가 true인 비교 회차가 유효 비교 회차(지금 네트워크 세대의 비교 회차)입니다. 마감 건의 `status`·요약은 마지막 비교 회차와 같습니다.
-        - `waitingNewGeneration`: 비교 회차가 있는데 지금 세대의 비교 회차를 아직 열지 않음 — 지금 보이는 결과는 과거 세대 결과입니다.
-      parameters:
-        - $ref: '#/components/parameters/DailyCloseId'
-        - $ref: '#/components/parameters/RequestId'
-      x-errors:
-        - code: NOT_FOUND
-          resource: 'DAILY_CLOSE'
-          when: '마감 건이 없음'
-      responses:
-        '200':
-          description: 비교 회차 목록.
-          headers:
-            X-Request-Id:
-              $ref: '#/components/headers/RequestId'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/DailyCloseGenerationListEnvelope'
-              example:
-                data:
-                  closeId: rcn_01k7f3a0z1y2x3w4v5t6s7r8q9
-                  waitingNewGeneration: false
-                  generations:
-                    - generation: 1
-                      current: false
-                      status: DONE
-                      baseBlockNumber: 9876500
-                      baseBlockHash: '0x5d1e3a7c9b0f2e4d6a8c1b3e5f7a9d0c2e4b6f8a1c3e5d7b9f0a2c4e6b8d1f3a'
-                      targetCount: 120
-                      comparedCount: 120
-                      mismatchCount: 1
-                      deferredCount: 0
-                      startedAt: '2026-10-14T15:20:00.000Z'
-                      endedAt: '2026-10-14T15:20:04.000Z'
-                    - generation: 2
-                      current: true
-                      status: DEFERRED
-                      baseBlockNumber: 9876500
-                      baseBlockHash: '0x5d1e3a7c9b0f2e4d6a8c1b3e5f7a9d0c2e4b6f8a1c3e5d7b9f0a2c4e6b8d1f3a'
-                      targetCount: 120
-                      comparedCount: 118
-                      mismatchCount: 1
-                      deferredCount: 2
-                      startedAt: '2026-10-15T01:00:00.000Z'
-                      endedAt: null
-                meta:
-                  requestId: req-20261015-0001
-        '404':
-          $ref: '#/components/responses/DailyCloseNotFound'
-        '500':
-          $ref: '#/components/responses/InternalError'
-  /reconciliation/daily-closes/{closeId}/results:
-    get:
-      tags: [일일 마감]
-      operationId: listDailyCloseResults
-      x-pagination:
-        order: [address, asset]
-      summary: 비교 회차의 주소 × 자산별 마지막 판정
-      description: |
-        - `generation`을 비우면 유효 비교 회차(지금 네트워크 세대의 비교 회차), 없으면 마지막 비교 회차입니다 — 응답 `pagination.current`가 false면 "과거 세대 결과"입니다. 비교 회차가 하나도 없으면 빈 목록(`generation` null).
-        - 주소 × 자산마다 그 비교 회차의 **마지막 실행**의 판정 하나입니다. `judgment`·`address` 거르기는 마지막 판정을 고른 뒤에 합니다(옛 실행의 판정이 거르기에 걸려 나오지 않음).
-        - `judgment`: `MATCH`(같음) · `MISMATCH`(다름 — 경보) · `DEFERRED`(비교 보류 — `deferReason`) · `IN_FLIGHT`(보내는 중 송금 때문에 보류). `final`이 true면 같은 비교 회차에서 더 바뀌지 않습니다(`MATCH`·`MISMATCH`·`AFTER_WATERMARK` 보류).
-        - 금액 4칸은 실제 값의 소수 문자열이고 비교한 판정(`MATCH`·`MISMATCH`)에만 있습니다(그 밖은 null). `chainBalance`(기준 블록 B의 체인 잔고)만 0 이상이고, `bcmBalance`(N 기준 원장 잔고 — `GET /ledger/balances?watermark=N`과 같은 값)·`expectedChainBalance`(N까지 원장 합 − B 뒤에 확정된 원장 줄의 합)·`difference`(`chainBalance` − `expectedChainBalance`)는 음수일 수 있습니다. 금액은 값으로 비교하세요. 자산 자릿수는 결과에 싣지 않습니다 — `GET /assets`의 `decimals`를 보세요.
-        - 페이지는 (주소, 자산) 순이고 커서는 이 마감 건·비교 회차 세대·거르기 조건에만 맞습니다(다르면 400).
-        - 자산 자릿수를 정할 수 없으면(카탈로그에 없는 자산, 원장 잔고 행의 자릿수와 카탈로그가 다름) 500 `INTERNAL`이고 BCM이 경보합니다.
-      parameters:
-        - $ref: '#/components/parameters/DailyCloseId'
-        - name: generation
-          in: query
-          required: false
-          description: 비교 회차 세대 — 비우면 유효 비교 회차(없으면 마지막 비교 회차)
-          schema:
-            type: integer
-            minimum: 1
-        - name: judgment
-          in: query
-          required: false
-          description: 판정 거르기
-          schema:
-            $ref: '#/components/schemas/DailyCloseJudgment'
-        - name: address
-          in: query
-          required: false
-          description: 주소 거르기(그 네트워크 형식)
-          schema:
-            type: string
-        - $ref: '#/components/parameters/PageCursor'
-        - $ref: '#/components/parameters/ListOrder'
-        - $ref: '#/components/parameters/PageLimit'
-        - $ref: '#/components/parameters/RequestId'
-      x-errors:
-        - code: VALIDATION_FAILED
-          when: '쿼리 형식(`order`·`generation`·`judgment`·`address`·`limit`·`cursor`)'
-        - code: NOT_FOUND
-          resource: 'DAILY_CLOSE'
-          when: '마감 건이 없거나 요청한 `generation`이 없음'
-      responses:
-        '200':
-          description: 결과 한 페이지.
-          headers:
-            X-Request-Id:
-              $ref: '#/components/headers/RequestId'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/DailyCloseResultPage'
-              example:
-                data:
-                  - address: '0x4f2a9c1e7b3d5a6f8e0c2b4d6a8f0e1c3b5d7a9f'
-                    asset:
-                      kind: TOKEN
-                      contract: '0x1c7d4b196cb0c7b01d743fbc6116a902379c7238'
-                    symbol: USDC
-                    judgment: MISMATCH
-                    deferReason: null
-                    final: true
-                    chainBalance: '0'
-                    expectedChainBalance: '-1'
-                    bcmBalance: '-1'
-                    difference: '1'
-                    runNo: 1
-                    recordedAt: '2026-10-15T01:00:03.000Z'
-                  - address: '0x5f2a9c1e7b3d5a6f8e0c2b4d6a8f0e1c3b5d7a9f'
-                    asset:
-                      kind: TOKEN
-                      contract: '0x1c7d4b196cb0c7b01d743fbc6116a902379c7238'
-                    symbol: USDC
-                    judgment: DEFERRED
-                    deferReason: POSITION_PENDING
-                    final: false
-                    chainBalance: null
-                    expectedChainBalance: null
-                    bcmBalance: null
-                    difference: null
-                    runNo: 2
-                    recordedAt: '2026-10-15T01:10:03.000Z'
-                pagination:
-                  generation: 2
-                  current: true
-                  nextCursor: 'MQpkYWlseS1jbG9zZS1yZXN1bHRzfGFzY3xyY25fMDFrN2YzYTB6MXkyeDN3NHY1dDZzN3I4cTl8Mnx8CjB4NWYyYTljMWU3YjNkNWE2ZjhlMGMyYjRkNmE4ZjBlMWMzYjVkN2E5ZnwweDFjN2Q0YjE5NmNiMGM3YjAxZDc0M2ZiYzYxMTZhOTAyMzc5YzcyMzg'
-                  hasMore: false
-                meta:
-                  requestId: req-20261015-0002
-        '400':
-          $ref: '#/components/responses/ValidationFailed'
-        '404':
-          $ref: '#/components/responses/DailyCloseNotFound'
-        '500':
-          $ref: '#/components/responses/InternalError'
-  /reconciliation/daily-closes/{closeId}/added-targets:
-    get:
-      tags: [일일 마감]
-      operationId: listDailyCloseAddedTargets
-      summary: 비교 회차 고정 뒤 추가된 대상
-      description: |
-        - 비교 회차(유효 비교 회차, 없으면 마지막 비교 회차)의 대상 목록을 고정한 뒤 추가된 대상(지금 대상 − 고정 목록)입니다. 이 마감 건에서는 판정하지 않습니다 — 다음 기준 시각의 마감 건이 봅니다. 판정·금액이 없습니다.
-        - 대상에 들어온 시각은 싣지 않습니다.
-        - 비교 회차가 하나도 없으면 빈 목록(`generation` null).
-      parameters:
-        - $ref: '#/components/parameters/DailyCloseId'
-        - $ref: '#/components/parameters/RequestId'
-      x-errors:
-        - code: NOT_FOUND
-          resource: 'DAILY_CLOSE'
-          when: '마감 건이 없음'
-      responses:
-        '200':
-          description: 추가된 대상.
-          headers:
-            X-Request-Id:
-              $ref: '#/components/headers/RequestId'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/DailyCloseAddedTargetListEnvelope'
-              example:
-                data:
-                  generation: 2
-                  current: true
-                  targets:
-                    - address: '0x3f2a9c1e7b3d5a6f8e0c2b4d6a8f0e1c3b5d7a9f'
-                      asset:
-                        kind: TOKEN
-                        contract: '0x1c7d4b196cb0c7b01d743fbc6116a902379c7238'
-                      symbol: USDC
-                    - address: '0x6a8c0e2b4d6f8a0c2e4b6d8f0a2c4e6b8d0f2a4c'
-                      asset:
-                        kind: TOKEN
-                        contract: '0x1c7d4b196cb0c7b01d743fbc6116a902379c7238'
-                      symbol: USDC
-                meta:
-                  requestId: req-20261015-0003
-        '404':
-          $ref: '#/components/responses/DailyCloseNotFound'
         '500':
           $ref: '#/components/responses/InternalError'
   /accounts:
@@ -3286,14 +2087,6 @@ components:
       description: 송금 id — `trf_` + 26자(송금 응답의 `txId`)
       schema:
         $ref: '#/components/schemas/TxId'
-    AttemptNo:
-      name: attemptNo
-      in: path
-      required: true
-      description: 시도 번호(운영 송금 조회 `GET /admin/transactions/{txId}`의 `attempts[].attemptNo`)
-      schema:
-        type: integer
-        minimum: 1
     IdempotencyKey:
       name: Idempotency-Key
       in: header
@@ -3309,30 +2102,6 @@ components:
       description: 계정 id — `acc_` + 26자(예 `acc_01k71t2ysefh6sn2sz5regrjtt`)
       schema:
         $ref: '#/components/schemas/AccountId'
-    ReceiptCandidateId:
-      name: candidateId
-      in: path
-      required: true
-      description: 받는 쪽 후보 id
-      schema:
-        type: string
-        pattern: '^[0-9]{1,18}$'
-    ReceiptRequestId:
-      name: requestId
-      in: path
-      required: true
-      description: 받는 쪽 후보 사람 처리 요청 id(요청 응답의 `requestId`)
-      schema:
-        type: string
-        pattern: '^[0-9]{1,18}$'
-    ColdRequestId:
-      name: requestId
-      in: path
-      required: true
-      description: 콜드 주소 등록 요청 id(요청 응답의 `requestId`)
-      schema:
-        type: string
-        pattern: '^\S{1,40}$'
     LedgerWatermark:
       name: watermark
       in: query
@@ -3352,13 +2121,6 @@ components:
         minimum: 1
         maximum: 1000
         default: 500
-    DailyCloseId:
-      name: closeId
-      in: path
-      required: true
-      description: 마감 건 id
-      schema:
-        type: string
     PageLimit:
       name: limit
       in: query
@@ -3451,57 +2213,6 @@ components:
                   reason: must be an integer 1..500
             meta:
               requestId: req-20261021-0011
-    ReceiptNotFound:
-      description: '`NOT_FOUND` — `details.resource` `RECEIPT_CANDIDATE` · `RECEIPT_REQUEST`(처리 요청 조회)'
-      headers:
-        X-Request-Id:
-          $ref: '#/components/headers/RequestId'
-      content:
-        application/json:
-          schema:
-            $ref: '#/components/schemas/NotFoundBody'
-          example:
-            error:
-              code: NOT_FOUND
-              message: receive candidate not found
-              details:
-                resource: RECEIPT_CANDIDATE
-            meta:
-              requestId: req-20260930-0001
-    ColdRequestNotFound:
-      description: '`NOT_FOUND` — `details.resource` `COLD_REQUEST`'
-      headers:
-        X-Request-Id:
-          $ref: '#/components/headers/RequestId'
-      content:
-        application/json:
-          schema:
-            $ref: '#/components/schemas/NotFoundBody'
-          example:
-            error:
-              code: NOT_FOUND
-              message: cold address request not found
-              details:
-                resource: COLD_REQUEST
-            meta:
-              requestId: req-20261013-0002
-    DailyCloseNotFound:
-      description: '`NOT_FOUND` — `details.resource` `DAILY_CLOSE`'
-      headers:
-        X-Request-Id:
-          $ref: '#/components/headers/RequestId'
-      content:
-        application/json:
-          schema:
-            $ref: '#/components/schemas/NotFoundBody'
-          example:
-            error:
-              code: NOT_FOUND
-              message: daily close not found
-              details:
-                resource: DAILY_CLOSE
-            meta:
-              requestId: req-20261014-0004
     TransfersHalted:
       description: '`TRANSFERS_HALTED` — `Retry-After` 없음'
       headers:
@@ -3597,10 +2308,10 @@ components:
       enum: [CUSTOMER, BANK]
     Purpose:
       description: |
-        계정 용도 코드. 목록은 `GET /admin/account-purposes`가 내려줍니다(BCM 코드가 정본). 목록은 늘 수 있습니다 — 고정 값으로 두지 말고, 모르는 값은 그대로 표시하세요.
+        계정 용도 코드. 은행 계정 용도 목록은 `GET /admin/account-purposes`가 내려줍니다(BCM 코드가 정본). 고객 계정은 늘 `CUSTOMER_DEPOSIT`입니다. 목록은 늘 수 있습니다 — 고정 값으로 두지 말고, 모르는 값은 그대로 표시하세요.
         판단은 늘지 않는 `pool`과 `accountId`로 합니다.
       type: string
-      examples: [CUSTOMER_DEPOSIT, BANK_TREASURY]
+      examples: [CUSTOMER_OMNIBUS, BANK_TREASURY]
     AddressStatus:
       type: string
       examples: [ACTIVE]
@@ -3661,7 +2372,7 @@ components:
           $ref: '#/components/schemas/Meta'
     AccountPurpose:
       type: object
-      required: [code, displayName, description, accountTypes, pool, addressRole, singleAccount, issuesAddresses, registersColdAddresses]
+      required: [code, displayName, description, accountTypes, pool, addressRole, singleAccount, issuesAddresses]
       additionalProperties: false
       properties:
         code:
@@ -3689,10 +2400,7 @@ components:
           description: 계정을 하나만 둘 수 있다(두 번째는 409 `OMNIBUS_ALREADY_EXISTS`)
           type: boolean
         issuesAddresses:
-          description: 주소 발급을 받는다 — `false`면 발급하지 않는다(422 `UNPROCESSABLE_ENTITY` — `PURPOSE_MISMATCH`)
-          type: boolean
-        registersColdAddresses:
-          description: 콜드 주소 등록(콜드 주소 운영 API)을 받는다
+          description: 주소 발급을 받는다
           type: boolean
     AccountPurposeListEnvelope:
       type: object
@@ -3865,95 +2573,6 @@ components:
           $ref: '#/components/schemas/Pagination'
         meta:
           $ref: '#/components/schemas/Meta'
-    UnmanagedAsset:
-      type: object
-      required: [kind, contract]
-      additionalProperties: false
-      properties:
-        kind:
-          description: '`NATIVE`(체인 기본 자산) 또는 `TOKEN`'
-          type: string
-          enum: [NATIVE, TOKEN]
-        contract:
-          description: 토큰 컨트랙트 주소. `NATIVE`면 null
-          type: [string, 'null']
-    UnmanagedObservation:
-      type: object
-      required:
-        - observationId
-        - network
-        - txHash
-        - legIndex
-        - blockNumber
-        - blockHash
-        - toAddress
-        - accountId
-        - addressPurpose
-        - fromAddress
-        - asset
-        - vendorAmount
-        - amount
-        - decimals
-        - vendorStatus
-        - vendorTime
-        - recordedAt
-      additionalProperties: false
-      properties:
-        observationId:
-          description: 관찰 id — 정렬·커서 기준
-          type: integer
-          minimum: 1
-        network:
-          description: 네트워크
-          $ref: '#/components/schemas/NetworkId'
-        txHash:
-          description: 거래 해시
-          type: string
-        legIndex:
-          description: 벤더가 준 이동 번호. 번호 없는 체인 기본 자산 송금은 `top`, 없으면 null
-          type: [string, 'null']
-        blockNumber:
-          description: 그 관찰의 블록 번호. 없으면 null
-          type: [integer, 'null']
-        blockHash:
-          description: 그 관찰의 블록 해시. 없으면 null
-          type: [string, 'null']
-        toAddress:
-          description: 받는 주소(BCM 주소)
-          type: string
-        accountId:
-          description: 받는 주소의 계정
-          $ref: '#/components/schemas/AccountId'
-        addressPurpose:
-          description: 받는 주소의 용도
-          $ref: '#/components/schemas/Purpose'
-        fromAddress:
-          description: 보낸 주소(벤더가 주면). 없으면 null
-          type: [string, 'null']
-        asset:
-          description: 자산 — 종류와 컨트랙트
-          $ref: '#/components/schemas/UnmanagedAsset'
-        vendorAmount:
-          description: 벤더 원문 금액 문자열 그대로 — 실제 값의 소수 금액이 아닐 수 있다(벤더마다 단위가 다르다). 없으면 null
-          type: [string, 'null']
-        amount:
-          description: 실제 값의 소수 문자열(끝자리 0·지수 없음) — 벤더가 금액과 자릿수를 함께 줄 때만. 자릿수가 없으면 null이고 `vendorAmount`를 본다
-          type: [string, 'null']
-          pattern: '^(0|[1-9][0-9]*)(\.[0-9]*[1-9])?$'
-        decimals:
-          description: 그 자산의 자릿수(벤더가 주면) — 보기용, BCM은 판단에 쓰지 않는다. 없으면 null
-          type: [integer, 'null']
-        vendorStatus:
-          description: 벤더 상태 그대로 — BCM은 확정 여부를 판단하지 않습니다
-          type: string
-        vendorTime:
-          description: 그 관찰의 벤더 시각. 없으면 null
-          type: [string, 'null']
-          format: date-time
-        recordedAt:
-          description: BCM 기록 시각
-          type: string
-          format: date-time
     OpenHold:
       description: 풀리지 않은 보류 하나
       type: object
@@ -3998,19 +2617,6 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/OpenHold'
-        pagination:
-          $ref: '#/components/schemas/Pagination'
-        meta:
-          $ref: '#/components/schemas/Meta'
-    UnmanagedObservationPage:
-      type: object
-      required: [data, pagination, meta]
-      additionalProperties: false
-      properties:
-        data:
-          type: array
-          items:
-            $ref: '#/components/schemas/UnmanagedObservation'
         pagination:
           $ref: '#/components/schemas/Pagination'
         meta:
@@ -4065,8 +2671,6 @@ components:
         - SOURCE_NOT_ALLOWED
         - DESTINATION_NOT_ALLOWED
         - NOT_FOUND
-        - NOT_REPLACEABLE
-        - ALREADY_SPED_UP
         - TRANSFERS_HALTED
     ValidationFailedBody:
       type: object
@@ -4215,9 +2819,9 @@ components:
               additionalProperties: false
               properties:
                 resource:
-                  description: 없는 것 — 경로의 송금·콜드 등록 요청·받는 쪽 후보·그 처리 요청·마감 건. 계정은 `ACCOUNT_NOT_FOUND`
+                  description: 없는 것 — 경로의 송금. 계정은 `ACCOUNT_NOT_FOUND`
                   type: string
-                  enum: [TRANSFER, COLD_REQUEST, RECEIPT_CANDIDATE, RECEIPT_REQUEST, DAILY_CLOSE]
+                  enum: [TRANSFER]
             retryAfterSeconds:
               $ref: '#/components/schemas/RetryAfterSeconds'
         meta:
@@ -4243,7 +2847,7 @@ components:
               properties:
                 reason:
                   type: string
-                  enum: [PURPOSE_MISMATCH, TRANSFER_NOT_HELD, WATCH_NOT_OPEN, COLD_ADDRESS_NOT_ACTIVE, CANDIDATE_NOT_OPEN, TRANSFER_NOT_LINKABLE, TRANSFERS_NOT_HALTED, TRANSFER_NOT_UNSENT]
+                  enum: [TRANSFER_NOT_HELD]
             retryAfterSeconds:
               $ref: '#/components/schemas/RetryAfterSeconds'
         meta:
@@ -4275,7 +2879,7 @@ components:
               properties:
                 reason:
                   type: string
-                  enum: [PURPOSE_MISMATCH, OMNIBUS_ALREADY_EXISTS, TRANSFER_CHANGED, REQUEST_CONTENT_MISMATCH, ADDRESS_ALREADY_OWNED, HALT_VERSION_CHANGED]
+                  enum: [PURPOSE_MISMATCH, OMNIBUS_ALREADY_EXISTS, TRANSFER_CHANGED, HALT_VERSION_CHANGED]
         meta:
           $ref: '#/components/schemas/Meta'
     InternalErrorBody:
@@ -4381,43 +2985,7 @@ components:
               properties:
                 reason:
                   type: string
-                  enum: [PAIR_NOT_ALLOWED, DESTINATION_INACTIVE, NOT_COLD, INTERNAL_DESTINATION, COLD_DESTINATION]
-        meta:
-          $ref: '#/components/schemas/Meta'
-    NotReplaceableBody:
-      type: object
-      required: [error, meta]
-      additionalProperties: false
-      properties:
-        error:
-          type: object
-          required: [code, message]
-          additionalProperties: false
-          properties:
-            code:
-              const: NOT_REPLACEABLE
-            message:
-              $ref: '#/components/schemas/ErrorMessage'
-            retryAfterSeconds:
-              $ref: '#/components/schemas/RetryAfterSeconds'
-        meta:
-          $ref: '#/components/schemas/Meta'
-    AlreadySpedUpBody:
-      type: object
-      required: [error, meta]
-      additionalProperties: false
-      properties:
-        error:
-          type: object
-          required: [code, message]
-          additionalProperties: false
-          properties:
-            code:
-              const: ALREADY_SPED_UP
-            message:
-              $ref: '#/components/schemas/ErrorMessage'
-            retryAfterSeconds:
-              $ref: '#/components/schemas/RetryAfterSeconds'
+                  enum: [PAIR_NOT_ALLOWED, INTERNAL_DESTINATION]
         meta:
           $ref: '#/components/schemas/Meta'
     IdempotencyKeyReusedBody:
@@ -4659,48 +3227,11 @@ components:
           type: string
           pattern: '^(0|[1-9][0-9]{0,17})(\.[0-9]{1,18})?$'
         to:
-          description: 받는 곳 — `type` `ADDRESS`와 바깥 받는 주소(BCM 주소·등록 콜드 주소는 400)
+          description: 받는 곳 — `type` `ADDRESS`와 바깥 받는 주소(BCM 주소는 400)
           $ref: '#/components/schemas/TransferTo'
         tid:
           description: 거래 묶음 id — ASCII 공백(스페이스·탭·줄바꿈 등) 없는 1~64자. BCM은 해석하지 않고 이벤트에 그대로 싣습니다.
           type: string
-          minLength: 1
-          maxLength: 64
-          not:
-            pattern: '[ \t\n\x0B\f\r]'
-    CreateColdTransferRequest:
-      type: object
-      required: [externalTxId, network, symbol, amount, from, to, tid]
-      additionalProperties: false
-      # 콜드 송금(ADR-0072 1절) — 출발 계정과 등록 콜드 주소. 전신 TransactionRequest의 칸 이름(ADR-0063 2절)
-      properties:
-        externalTxId:
-          description: 멱등 키 — 영문·숫자와 `-`·`_`·`.`·`:`만 1~128자(`.`·`..`만인 키는 안 됨). 같은 키·같은 내용이면 같은 송금
-          type: string
-          pattern: '^[A-Za-z0-9_.:-]{1,128}$'
-          not:
-            enum: ['.', '..']
-        network:
-          description: 네트워크
-          $ref: '#/components/schemas/NetworkId'
-        symbol:
-          description: 자산 기호
-          $ref: '#/components/schemas/AssetSymbol'
-        amount:
-          description: 실제 값의 양수 소수 문자열(예 USDC 1.5 → `"1.5"`) — 정수부·소수부 각 18자리 이하(끝자리 0도 셈), 소수는 자산 자릿수까지(넘으면 `AMOUNT_PRECISION_EXCEEDED`), 끝자리 0은 받는다
-          type: string
-          pattern: '^(0|[1-9][0-9]{0,17})(\.[0-9]{1,18})?$'
-        from:
-          description: 출발 — `type` `ACCOUNT`와 출발 계정
-          $ref: '#/components/schemas/TransferFrom'
-        to:
-          description: 받는 곳 하나 — `type` `ADDRESS`와 받는 주소
-          $ref: '#/components/schemas/TransferTo'
-        tid:
-          description: 거래 묶음 id — ASCII 공백(스페이스·탭·줄바꿈 등) 없는 1~64자. BCM은 해석하지 않고 이벤트·조회에 그대로 싣습니다.
-          type: string
-          # 코드(JVM `\S`)와 같게 ASCII 공백 여섯만 뺀다. 길이는 minLength·maxLength(코드 포인트), 공백은 앵커·반복 없는 not pattern —
-          # `\S`·`{1,64}`·`$`는 정규식 엔진(JVM·ECMA-262, `u` 유무)마다 뜻이 달라진다(리뷰 878)
           minLength: 1
           maxLength: 64
           not:
@@ -4752,7 +3283,7 @@ components:
           description: 받는 계정
           $ref: '#/components/schemas/InternalTransferEnd'
     InternalTransferEnd:
-      description: 계정 — 콜드 아닌 BCM 계정. 비었거나 UTF-16 36단위를 넘으면 400 `VALIDATION_FAILED`, 그 밖에 형식이 틀린 id는 없는 계정으로 거절
+      description: 계정 — BCM 계정. 비었거나 UTF-16 36단위를 넘으면 400 `VALIDATION_FAILED`, 그 밖에 형식이 틀린 id는 없는 계정으로 거절
       type: object
       required: [type, accountId]
       additionalProperties: false
@@ -4764,22 +3295,6 @@ components:
         accountId:
           description: 계정 id
           type: string
-          minLength: 1
-          examples: [acc_01k71t2ysefh6sn2sz5regrjtt]
-    TransferFrom:
-      description: 출발 — 계정만
-      type: object
-      required: [type, accountId]
-      additionalProperties: false
-      properties:
-        type:
-          description: '`ACCOUNT`만'
-          type: string
-          enum: [ACCOUNT]
-        accountId:
-          description: 출발 계정(콜드가 아닌 BCM 계정) — 비었거나 UTF-16 36단위(보충 평면 문자는 둘로 셈)를 넘으면 400 `VALIDATION_FAILED`, 그 밖에 형식이 틀린 계정 id는 없는 출발 계정으로 400 `SOURCE_NOT_ALLOWED`
-          type: string
-          # 길이 상한은 스키마로 적지 않는다 — maxLength는 코드 포인트로 세고 서버는 UTF-16 단위로 센다(리뷰 878-3)
           minLength: 1
           examples: [acc_01k71t2ysefh6sn2sz5regrjtt]
     TransferTo:
@@ -4868,25 +3383,6 @@ components:
           $ref: '#/components/schemas/TransferHalt'
         meta:
           $ref: '#/components/schemas/Meta'
-    CloseUnsentRequest:
-      type: object
-      required: [operator, reason]
-      additionalProperties: false
-      properties:
-        operator:
-          description: 닫은 운영자
-          type: string
-        reason:
-          description: 사유(1~500자)
-          type: string
-    SpeedUpRequest:
-      type: object
-      required: [operator]
-      additionalProperties: false
-      properties:
-        operator:
-          description: 요청한 운영자
-          type: string
     CloseTransferRequest:
       type: object
       required: [operator, outcome, txHash, blockNumber, reason]
@@ -4908,17 +3404,6 @@ components:
           minimum: 0
         reason:
           description: 근거(1~500자)
-          type: string
-    EndWatchRequest:
-      type: object
-      required: [operator, reason]
-      additionalProperties: false
-      properties:
-        operator:
-          description: 감시를 끝낸 운영자
-          type: string
-        reason:
-          description: 근거(1~500자 — 벤더 화면에서 확인한 것)
           type: string
     TransferAttempt:
       type: object
@@ -4967,9 +3452,8 @@ components:
         - `OPERATOR_CLOSED`: 사람이 확인하고 실패로 닫았다.
         - `INSUFFICIENT_FUNDS`: 잔액(수수료 포함)이 모자라 실패했다.
         - `ONCHAIN_REVERTED`: 체인에서 실행됐다가 되돌려졌다(자금은 나가지 않음 — 보낸 지갑 이력으로 대조).
-        - `DESTINATION_DEACTIVATED`: 받는 콜드 주소가 벤더에 보내기 전에 비활성돼 BCM이 보내지 않고 닫았다(자금은 나가지 않음).
       type: string
-      enum: [POLICY_REJECTED, POLICY_BLOCKED, DROPPED_BY_CHAIN, VENDOR_FAILED, OPERATOR_CLOSED, INSUFFICIENT_FUNDS, ONCHAIN_REVERTED, DESTINATION_DEACTIVATED]
+      enum: [POLICY_REJECTED, POLICY_BLOCKED, DROPPED_BY_CHAIN, VENDOR_FAILED, OPERATOR_CLOSED, INSUFFICIENT_FUNDS, ONCHAIN_REVERTED]
     PolicyDecision:
       type: object
       required: [approvalId, decision, decidedAt]
@@ -5072,9 +3556,9 @@ components:
             - $ref: '#/components/schemas/AccountId'
             - type: 'null'
         destinationType:
-          description: 외부 송금의 받는 곳 종류 — `EXTERNAL`(외부 주소)·`COLD`(등록 콜드 주소). 내부 이동은 null
+          description: 외부 송금의 받는 곳 종류 — 지금은 `EXTERNAL`(외부 주소)뿐. 내부 이동은 null
           type: [string, 'null']
-          enum: [EXTERNAL, COLD, null]
+          enum: [EXTERNAL, null]
         txHash:
           description: 지금의 거래 hash(아직 없으면 null)
           type: [string, 'null']
@@ -5172,9 +3656,9 @@ components:
             - $ref: '#/components/schemas/AccountId'
             - type: 'null'
         destinationType:
-          description: 외부 송금의 받는 곳 종류 — `EXTERNAL`(외부 주소)·`COLD`(등록 콜드 주소). 내부 이동은 null
+          description: 외부 송금의 받는 곳 종류 — 지금은 `EXTERNAL`(외부 주소)뿐. 내부 이동은 null
           type: [string, 'null']
-          enum: [EXTERNAL, COLD, null]
+          enum: [EXTERNAL, null]
         txHash:
           description: 지금의 거래 hash(아직 없으면 null)
           type: [string, 'null']
@@ -5188,279 +3672,6 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/TransferAttempt'
-    ReceiptHandlingRequestBody:
-      type: object
-      required: [operator, work, observationId, txId, reason]
-      additionalProperties: false
-      properties:
-        operator:
-          description: '요청한 운영자 — 필수, 공백 없는 1~64자<!-- feature: ops -->(송금 운영 API와 같은 형식)<!-- /feature -->. 기록만 하고 BCM은 확인하지 않는다'
-          type: string
-          pattern: '^\S{1,64}$'
-        work:
-          description: '`LINK`(내부 이동에 붙이기) · `DEPOSIT`(일반 입금으로 — 대표 관찰로 입금을 만든다)'
-          type: string
-          enum: [LINK, DEPOSIT]
-        observationId:
-          description: 근거로 고른 관찰 — 그 후보에 연결된 관찰
-          type: integer
-          format: int64
-        txId:
-          description: 붙일 내부 이동(`LINK`) — `DEPOSIT`은 null
-          type: [string, 'null']
-        reason:
-          description: 근거(1~500자)
-          type: string
-    ReceiptRequest:
-      type: object
-      required: [requestId, candidateId, work, observationId, txId, reason, operator, requestedAt, execution, executionReason, executedAt]
-      additionalProperties: false
-      properties:
-        requestId:
-          description: 요청 id
-          type: string
-        candidateId:
-          description: 후보 id
-          type: string
-        work:
-          description: '`LINK`(내부 이동에 붙이기) · `DEPOSIT`(일반 입금으로)'
-          type: string
-          enum: [LINK, DEPOSIT]
-        observationId:
-          description: 근거 관찰
-          type: integer
-          format: int64
-        txId:
-          description: 붙일 내부 이동(`LINK`) — `DEPOSIT`은 null
-          type: [string, 'null']
-        reason:
-          description: 요청 근거
-          type: string
-        operator:
-          description: 요청 본문의 운영자 값(기록만 — BCM은 확인하지 않는다)
-          type: string
-        requestedAt:
-          description: 요청 시각(요청을 기록한 때) — `DEPOSIT`을 나중에 실행해도 바뀌지 않는다(실행 시각은 `executedAt`)
-          type: string
-          format: date-time
-        execution:
-          description: '실행 상태 — `LINK`는 요청과 함께 `EXECUTED`. `DEPOSIT`은 `PENDING`(실행 대기) → `EXECUTED`(입금을 만들어 후보 고정) 또는 `REFUSED`(아무것도 쓰지 않음 — 까닭은 `executionReason`)'
-          type: string
-          enum: [PENDING, EXECUTED, REFUSED]
-        executionReason:
-          description: '`REFUSED`의 까닭 — `CANDIDATE_NOT_OPEN`(실행 전 후보가 다른 경로로 닫힘) · `DEPOSIT_NOT_CREATABLE`(대표 관찰로 새 입금을 만들 수 없음 — 같은 레그 입금·거래 보류·블록 교체 필요). 그 밖에는 null'
-          type: [string, 'null']
-        executedAt:
-          description: 실행 결과 시각(`EXECUTED` · `REFUSED`) — 실행 대기면 null. `LINK`는 요청과 같은 때
-          type: [string, 'null']
-          format: date-time
-    ReceiptCandidate:
-      type: object
-      required: [candidateId, status, network, txHash, block, legIndex, fromAddress, toAddress, asset, amount, txId, deadline, createdAt, statusChangedAt, representativeObservationId, observationIds, openHolds]
-      additionalProperties: false
-      properties:
-        candidateId:
-          description: 후보 id
-          type: string
-        status:
-          description: '`WAITING`(대조 대기) · `LINKED`(내부 이동에 붙음) · `HELD`(보류 — 사람 처리) · `DEPOSIT`(입금으로 고정)'
-          type: string
-          enum: [WAITING, LINKED, HELD, DEPOSIT]
-        network:
-          description: 네트워크
-          type: string
-        txHash:
-          description: 거래 hash
-          type: string
-        block:
-          description: 지금 블록(블록 해시, 해시가 없는 벤더는 `blockNumber:<번호>`)
-          type: string
-        legIndex:
-          description: 그 블록에서의 레그 번호
-          type: string
-        fromAddress:
-          description: 보낸 주소
-          type: string
-        toAddress:
-          description: 받은 주소
-          type: string
-        asset:
-          description: 토큰 계약 주소(체인 기본 자산이면 `NATIVE`)
-          type: string
-        amount:
-          description: 금액 — 실제 값의 소수 문자열(카탈로그 자산의 자릿수로). 카탈로그에서 빠진 자산이면 null
-          type: [string, 'null']
-          pattern: '^(0|[1-9][0-9]*)(\.[0-9]*[1-9])?$'
-        txId:
-          description: 붙은 내부 이동 — 없으면 null(보류 뒤에도 붙은 것은 남는다)
-          type: [string, 'null']
-        deadline:
-          description: 자동 대조 기한 — 지나면 보류(입금으로 바꾸지 않는다)
-          type: [string, 'null']
-          format: date-time
-        createdAt:
-          description: 후보를 만든 시각 — BCM 기록 시각
-          type: string
-          format: date-time
-        statusChangedAt:
-          description: 지금 상태(`status`)가 된 시각 — BCM 기록 시각. 얼마나 오래면 멈춘 것인지는 DAW-CORE가 정한다
-          type: string
-          format: date-time
-        representativeObservationId:
-          description: 대표 관찰 — 후보의 위치·사실과 같은 관찰(`DEPOSIT`은 이 관찰로 입금을 만든다)
-          type: integer
-          format: int64
-        observationIds:
-          description: 연결된 관찰 id들(오름차순)
-          type: array
-          items:
-            type: integer
-            format: int64
-        openHolds:
-          description: 해결되지 않은 후보 보류 사유들(`RCPT_…`)
-          type: array
-          items:
-            type: string
-    ReceiptRequestEnvelope:
-      type: object
-      required: [data, meta]
-      additionalProperties: false
-      properties:
-        data:
-          $ref: '#/components/schemas/ReceiptRequest'
-        meta:
-          $ref: '#/components/schemas/Meta'
-    ReceiptCandidatePage:
-      type: object
-      required: [data, pagination, meta]
-      additionalProperties: false
-      properties:
-        data:
-          type: array
-          items:
-            $ref: '#/components/schemas/ReceiptCandidate'
-        pagination:
-          $ref: '#/components/schemas/Pagination'
-        meta:
-          $ref: '#/components/schemas/Meta'
-    ReceiptCandidateEnvelope:
-      type: object
-      required: [data, meta]
-      additionalProperties: false
-      properties:
-        data:
-          $ref: '#/components/schemas/ReceiptCandidate'
-        meta:
-          $ref: '#/components/schemas/Meta'
-    ColdAddressRequestBody:
-      type: object
-      required: [operator, operation, network, address, reason]
-      additionalProperties: false
-      properties:
-        operator:
-          description: '요청한 운영자 — 필수, 공백 없는 1~64자<!-- feature: ops -->(송금 운영 API와 같은 형식)<!-- /feature -->. 기록만 하고 BCM은 확인하지 않는다'
-          type: string
-          pattern: '^\S{1,64}$'
-        operation:
-          description: '`ADD`(주소 추가) · `DEACTIVATE`(활성 주소 비활성)'
-          type: string
-          enum: [ADD, DEACTIVATE]
-        network:
-          description: 카탈로그 네트워크
-          type: string
-        address:
-          description: 그 네트워크 형식의 주소(EVM은 소문자로 정규화해 저장)
-          type: string
-        reason:
-          description: 근거(1~500자)
-          type: string
-    ColdAddressRequest:
-      type: object
-      required: [requestId, operation, accountId, purpose, network, address, reason, operator, requestedAt]
-      additionalProperties: false
-      properties:
-        requestId:
-          description: '요청 id'
-          type: string
-        operation:
-          description: '`ADD`(추가) · `DEACTIVATE`(비활성)'
-          type: string
-          enum: [ADD, DEACTIVATE]
-        accountId:
-          description: '콜드 계정'
-          $ref: '#/components/schemas/AccountId'
-        purpose:
-          description: '계정의 콜드 용도'
-          type: string
-          enum: [CUSTOMER_COLD, BANK_COLD]
-        network:
-          description: '카탈로그 네트워크'
-          type: string
-        address:
-          description: 정규형 주소
-          type: string
-        reason:
-          description: '요청 근거'
-          type: string
-        operator:
-          description: 요청 본문의 운영자 값(기록만 — BCM은 확인하지 않는다)
-          type: string
-        requestedAt:
-          description: '요청 시각(= 반영 시각 — 요청과 반영은 한 트랜잭션)'
-          type: string
-          format: date-time
-    ColdAddress:
-      type: object
-      required: [network, address, accountId, status, addRequestId, addedAt, deactivateRequestId, deactivatedAt]
-      additionalProperties: false
-      properties:
-        network:
-          description: '카탈로그 네트워크'
-          type: string
-        address:
-          description: '정규형 주소'
-          type: string
-        accountId:
-          description: '콜드 계정'
-          $ref: '#/components/schemas/AccountId'
-        status:
-          description: '`ACTIVE`(활성) · `INACTIVE`(비활성 — 되살리지 않음)'
-          type: string
-          enum: [ACTIVE, INACTIVE]
-        addRequestId:
-          description: 추가한 요청
-          type: string
-        addedAt:
-          description: '등록 시각'
-          type: string
-          format: date-time
-        deactivateRequestId:
-          description: 비활성한 요청 — 활성이면 null
-          type: [string, 'null']
-        deactivatedAt:
-          description: '비활성 시각 — 활성이면 null'
-          type: [string, 'null']
-          format: date-time
-    ColdAddressRequestEnvelope:
-      type: object
-      required: [data, meta]
-      additionalProperties: false
-      properties:
-        data:
-          $ref: '#/components/schemas/ColdAddressRequest'
-        meta:
-          $ref: '#/components/schemas/Meta'
-    ColdAddressListEnvelope:
-      type: object
-      required: [data, meta]
-      additionalProperties: false
-      properties:
-        data:
-          type: array
-          items:
-            $ref: '#/components/schemas/ColdAddress'
-        meta:
-          $ref: '#/components/schemas/Meta'
     TransferSummary:
       description: 송금 목록의 한 줄 — 송금 조회(`Transfer`)에서 해시·시도를 뺀 모양
       type: object
@@ -5532,9 +3743,9 @@ components:
             - $ref: '#/components/schemas/AccountId'
             - type: 'null'
         destinationType:
-          description: 외부 송금의 받는 곳 종류 — `EXTERNAL`(외부 주소)·`COLD`(등록 콜드 주소). 내부 이동은 null
+          description: 외부 송금의 받는 곳 종류 — 지금은 `EXTERNAL`(외부 주소)뿐. 내부 이동은 null
           type: [string, 'null']
-          enum: [EXTERNAL, COLD, null]
+          enum: [EXTERNAL, null]
     TransferSummaryPage:
       type: object
       required: [data, pagination, meta]
@@ -5613,7 +3824,7 @@ components:
       type: string
       enum: [CUSTOMER, BANK]
     AddressRole:
-      description: 주소 역할 — 주소를 발급한 계정의 용도에서 정해진다(뜻·대응은 이벤트 레그의 `addressRole`과 같다). 지금 값은 `DEPOSIT`·`OMNIBUS`·`TREASURY`·`WITHDRAWAL`·`COLD`이고(`COLD`는 콜드 계정의 역할이라 이벤트 레그에는 실리지 않는다), 용도가 늘면 목록도 늘 수 있다 — 고정 값으로 두지 말고 모르는 값은 그대로 표시한다. 판단은 늘지 않는 `pool`과 `accountId`로 한다
+      description: 주소 역할 — 주소를 발급한 계정의 용도에서 정해진다(뜻·대응은 이벤트 레그의 `addressRole`과 같다). 지금 값은 `DEPOSIT`·`OMNIBUS`·`TREASURY`·`WITHDRAWAL`이고, 용도가 늘면 목록도 늘 수 있다 — 고정 값으로 두지 말고 모르는 값은 그대로 표시한다. 판단은 늘지 않는 `pool`과 `accountId`로 한다
       type: string
       examples: [DEPOSIT, OMNIBUS]
     LedgerAsset:
@@ -5785,282 +3996,6 @@ components:
             $ref: '#/components/schemas/LedgerEntry'
         pagination:
           $ref: '#/components/schemas/LedgerPagination'
-        meta:
-          $ref: '#/components/schemas/Meta'
-    DailyCloseRequestBody:
-      type: object
-      required: [network, cutoff, operator]
-      additionalProperties: false
-      properties:
-        network:
-          description: 카탈로그 네트워크
-          type: string
-        cutoff:
-          description: 기준 시각 T(ISO-8601 UTC, 밀리초까지)
-          type: string
-          format: date-time
-        operator:
-          description: 요청자 — 필수, 공백 없는 1~64자(운영 API와 같은 형식). 기록만 하고 BCM은 확인하지 않는다
-          type: string
-          pattern: '^\S{1,64}$'
-    DailyClose:
-      type: object
-      required: [closeId, network, cutoff, watermark, status, operator, requestedAt, baseBlockNumber, baseBlockHash, startedAt, endedAt, comparedCount, mismatchCount, deferredCount]
-      additionalProperties: false
-      properties:
-        closeId:
-          description: 마감 건 id
-          type: string
-        network:
-          description: 네트워크
-          $ref: '#/components/schemas/NetworkId'
-        cutoff:
-          description: 기준 시각 T
-          type: string
-          format: date-time
-        watermark:
-          description: 만들 때의 원장 완료 경계 N
-          type: integer
-          format: int64
-          minimum: 0
-        status:
-          description: '`WAITING`(기준 블록 확정·실행 대기) · `RUNNING` · `DONE` · `DEFERRED` · `FAILED` — 마지막 비교 회차의 상태와 같다'
-          type: string
-          enum: [WAITING, RUNNING, DONE, DEFERRED, FAILED]
-        operator:
-          description: 처음 요청한 `operator`
-          type: string
-        requestedAt:
-          description: 요청 시각
-          type: string
-          format: date-time
-        baseBlockNumber:
-          description: 기준 블록 번호(T 직전 확정 블록) — 정해지기 전에는 null
-          type: [integer, 'null']
-          format: int64
-        baseBlockHash:
-          description: 기준 블록 해시 — 정해지기 전에는 null
-          type: [string, 'null']
-        startedAt:
-          description: 실행 시작 시각 — 실행 전에는 null
-          type: [string, 'null']
-          format: date-time
-        endedAt:
-          description: 실행 끝 시각 — 끝나기 전에는 null
-          type: [string, 'null']
-          format: date-time
-        comparedCount:
-          description: 비교한 주소 수
-          type: [integer, 'null']
-        mismatchCount:
-          description: 불일치 수
-          type: [integer, 'null']
-        deferredCount:
-          description: 미룬 주소 수
-          type: [integer, 'null']
-    DailyCloseJudgment:
-      type: string
-      enum: [MATCH, MISMATCH, DEFERRED, IN_FLIGHT]
-    DailyCloseDeferReason:
-      type: string
-      enum: [POSITION_PENDING, RECHECK_PENDING, CURSOR_BEHIND, BALANCE_MISSING, IN_FLIGHT, AFTER_WATERMARK]
-    DailyCloseGeneration:
-      type: object
-      required: [generation, current, status, baseBlockNumber, baseBlockHash, targetCount, comparedCount, mismatchCount, deferredCount, startedAt, endedAt]
-      additionalProperties: false
-      properties:
-        generation:
-          description: 비교 회차 세대(그 비교 회차를 연 실행의 대사 세대)
-          type: integer
-          format: int64
-          minimum: 1
-        current:
-          description: 유효 비교 회차(지금 네트워크 세대의 비교 회차)이면 true
-          type: boolean
-        status:
-          description: 비교 회차 상태 — 마감 건 `status`와 같은 값
-          type: string
-          enum: [WAITING, RUNNING, DONE, DEFERRED, FAILED]
-        baseBlockNumber:
-          description: 기준 블록 B 번호
-          type: integer
-          format: int64
-          minimum: 0
-        baseBlockHash:
-          description: 기준 블록 B 해시
-          type: string
-        targetCount:
-          description: 고정한 대상(주소 × 자산) 수
-          type: integer
-          minimum: 0
-        comparedCount:
-          description: 비교한 대상 수 — 판정 전 null
-          type: [integer, 'null']
-        mismatchCount:
-          description: 불일치 수 — 판정 전 null
-          type: [integer, 'null']
-        deferredCount:
-          description: 보류 수 — 판정 전 null
-          type: [integer, 'null']
-        startedAt:
-          description: 비교 회차를 연 시각
-          type: string
-          format: date-time
-        endedAt:
-          description: 비교 회차가 끝난 시각(`DONE`·`FAILED`) — 아니면 null
-          type: [string, 'null']
-          format: date-time
-    DailyCloseGenerationList:
-      type: object
-      required: [closeId, waitingNewGeneration, generations]
-      additionalProperties: false
-      properties:
-        closeId:
-          description: 마감 건 id
-          type: string
-        waitingNewGeneration:
-          description: 비교 회차가 있는데 지금 세대의 비교 회차를 아직 열지 않음("새 세대 비교 회차 대기")
-          type: boolean
-        generations:
-          description: 비교 회차 목록 — 비교 회차 세대 오름차순
-          type: array
-          items:
-            $ref: '#/components/schemas/DailyCloseGeneration'
-    DailyCloseGenerationListEnvelope:
-      type: object
-      required: [data, meta]
-      additionalProperties: false
-      properties:
-        data:
-          $ref: '#/components/schemas/DailyCloseGenerationList'
-        meta:
-          $ref: '#/components/schemas/Meta'
-    DailyCloseResult:
-      type: object
-      required: [address, asset, symbol, judgment, deferReason, final, chainBalance, expectedChainBalance, bcmBalance, difference, runNo, recordedAt]
-      additionalProperties: false
-      properties:
-        address:
-          description: 주소(EVM은 소문자)
-          type: string
-        asset:
-          description: 자산
-          $ref: '#/components/schemas/LedgerAsset'
-        symbol:
-          description: 자산 기호(카탈로그)
-          type: string
-        judgment:
-          description: 마지막 판정
-          $ref: '#/components/schemas/DailyCloseJudgment'
-        deferReason:
-          description: 보류 사유 — 보류(`DEFERRED`·`IN_FLIGHT`)가 아니면 null
-          oneOf:
-            - $ref: '#/components/schemas/DailyCloseDeferReason'
-            - type: 'null'
-        final:
-          description: 같은 비교 회차에서 더 바뀌지 않음(`MATCH`·`MISMATCH`·`AFTER_WATERMARK` 보류)
-          type: boolean
-        chainBalance:
-          description: 기준 블록 B의 체인 잔고 — 실제 값의 소수 문자열(0 이상), 비교하지 않았으면 null
-          type: [string, 'null']
-          pattern: '^(0|[1-9][0-9]*)(\.[0-9]*[1-9])?$'
-        expectedChainBalance:
-          description: 예상 체인 잔고(N까지 원장 합 − B 뒤에 확정된 원장 줄의 합) — 소수 문자열, 음수일 수 있다, 비교하지 않았으면 null
-          type: [string, 'null']
-          pattern: '^(0|-?[1-9][0-9]*(\.[0-9]*[1-9])?|-?0\.[0-9]*[1-9])$'
-        bcmBalance:
-          description: N 기준 원장 잔고 — 소수 문자열, 음수일 수 있다, 비교하지 않았으면 null
-          type: [string, 'null']
-          pattern: '^(0|-?[1-9][0-9]*(\.[0-9]*[1-9])?|-?0\.[0-9]*[1-9])$'
-        difference:
-          description: '`chainBalance` − `expectedChainBalance` — 소수 문자열, 음수일 수 있다, 비교하지 않았으면 null'
-          type: [string, 'null']
-          pattern: '^(0|-?[1-9][0-9]*(\.[0-9]*[1-9])?|-?0\.[0-9]*[1-9])$'
-        runNo:
-          description: 그 판정을 낸 실행 번호
-          type: integer
-          minimum: 1
-        recordedAt:
-          description: 판정을 기록한 시각
-          type: string
-          format: date-time
-    DailyClosePagination:
-      type: object
-      required: [generation, current, nextCursor, hasMore]
-      additionalProperties: false
-      properties:
-        generation:
-          description: 고른 비교 회차 세대 — 비교 회차가 없으면 null
-          type: [integer, 'null']
-          format: int64
-        current:
-          description: 고른 비교 회차가 유효 비교 회차이면 true — false면 과거 세대 결과
-          type: boolean
-        nextCursor:
-          description: 다음 페이지 커서, 없으면 null
-          type: [string, 'null']
-        hasMore:
-          type: boolean
-    DailyCloseResultPage:
-      type: object
-      required: [data, pagination, meta]
-      additionalProperties: false
-      properties:
-        data:
-          type: array
-          items:
-            $ref: '#/components/schemas/DailyCloseResult'
-        pagination:
-          $ref: '#/components/schemas/DailyClosePagination'
-        meta:
-          $ref: '#/components/schemas/Meta'
-    DailyCloseAddedTarget:
-      type: object
-      required: [address, asset, symbol]
-      additionalProperties: false
-      properties:
-        address:
-          description: 주소(EVM은 소문자)
-          type: string
-        asset:
-          description: 자산
-          $ref: '#/components/schemas/LedgerAsset'
-        symbol:
-          description: 자산 기호(카탈로그)
-          type: string
-    DailyCloseAddedTargetList:
-      type: object
-      required: [generation, current, targets]
-      additionalProperties: false
-      properties:
-        generation:
-          description: 비교한 회차의 세대 — 비교 회차가 없으면 null
-          type: [integer, 'null']
-          format: int64
-        current:
-          description: 그 비교 회차가 유효 비교 회차이면 true
-          type: boolean
-        targets:
-          description: 추가된 대상 — (주소, 자산) 오름차순
-          type: array
-          items:
-            $ref: '#/components/schemas/DailyCloseAddedTarget'
-    DailyCloseAddedTargetListEnvelope:
-      type: object
-      required: [data, meta]
-      additionalProperties: false
-      properties:
-        data:
-          $ref: '#/components/schemas/DailyCloseAddedTargetList'
-        meta:
-          $ref: '#/components/schemas/Meta'
-    DailyCloseEnvelope:
-      type: object
-      required: [data, meta]
-      additionalProperties: false
-      properties:
-        data:
-          $ref: '#/components/schemas/DailyClose'
         meta:
           $ref: '#/components/schemas/Meta'
     ErrorMessage:
