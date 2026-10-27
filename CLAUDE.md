@@ -29,6 +29,7 @@
 - DB 함수·트리거는 쓰지 않는다. 제약 조건·권한·조건부 UPDATE로 지킨다.
 - 기능마다 표 설계(표·칼럼·키·제약·인덱스)를 코드보다 먼저 사용자에게 보여 주고 확정한다.
 - DDL은 `sql/ddl`에 최종 모양 하나(배포 전까지 제자리 수정), 마이그레이션 도구 없음(DBA 적용).
+- 쿼리는 네이티브 SQL + 조건 도우미, 결과는 열 별칭으로 읽는다. id로 읽기·저장은 Spring Data JPA. Kotlin JDSL은 쓰지 않는다.
 
 ## 버전
 버전은 `gradle/libs.versions.toml`에 둔다(예외: Gradle은 wrapper, foojay 플러그인은 settings.gradle.kts, 이미지 태그는 compose.yaml). 기억이나 다른 프로젝트에서 가져오지 않고 공식 저장소에서 최신 안정판을 확인한다.
