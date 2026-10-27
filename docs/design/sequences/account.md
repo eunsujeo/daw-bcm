@@ -185,13 +185,21 @@ sequenceDiagram
       U-->>X: 끝
       end
     else 선점함
-      rect rgba(46, 160, 67, 0.18)
       U->>U: 한 단계(4절 — 벤더 호출은 여기서만) 또는 복구 조회(5절)
-      opt 자산 단계가 끝나 발급이 끝 상태가 됨(ISSUED·FAILED)
+      alt 자산 단계가 끝나 발급이 ISSUED가 됨
+        rect rgba(46, 160, 67, 0.18)
         note over U,D: 반영과 같은 트랜잭션
-        U->>D: 발급 상태 + 주소 공개(ISSUED면)
-        U->>D: common 아웃박스 INSERT — ADDRESS_ISSUED 또는 ADDRESS_ISSUE_FAILED(발급마다 하나)
-      end
+        U->>D: 발급 ISSUED + 주소 공개
+        U->>D: common 아웃박스 INSERT — ADDRESS_ISSUED(발급마다 하나)
+        end
+      else 발급이 FAILED가 됨(4·5·7절)
+        rect rgba(218, 54, 51, 0.18)
+        note over U,D: 반영과 같은 트랜잭션
+        U->>D: 발급 FAILED + 사유
+        U->>D: common 아웃박스 INSERT — ADDRESS_ISSUE_FAILED(발급마다 하나)
+        end
+      else 아직 끝나지 않음
+        U-->>X: 다음 주기에 다음 단계
       end
     end
   end
@@ -400,6 +408,7 @@ sequenceDiagram
         end
       end
     else 들어감 — 이 요청만 주소를 바꾼다
+      rect rgba(46, 160, 67, 0.18)
       alt ADD
         U->>D: 콜드 주소 INSERT(활성)
         opt 이미 어떤 계정에 등록된 주소(같은 계정·비활성 주소 포함, UNIQUE (network, address))
@@ -416,6 +425,7 @@ sequenceDiagram
         end
       end
       A-->>C: 201 새 요청
+      end
     end
   end
 ```
