@@ -8,17 +8,11 @@ features:
     since: "2026-10-27"
     tags: [계정, 주소 발급, 주소 조회, 자산, 계정 운영, 은행 계정 주소 운영]
     kinds: []
-  - id: cold
-    name: 콜드(이번 작업 범위 밖)
-    status: 작업 중
-    since: "2026-10-27"
-    tags: [콜드 주소 운영, 콜드 송금]
-    kinds: []
   - id: deposit
     name: 입금
     status: 작업 중
     since: "2026-10-27"
-    tags: [관리하지 않는 자산 조회]
+    tags: []
     kinds: [DEPOSIT]
   - id: transfer
     name: 송금
@@ -32,15 +26,9 @@ features:
     since: "2026-10-27"
     tags: [원장 조회]
     kinds: []
-  - id: reconcile
-    name: 대사
-    status: 작업 중
-    since: "2026-10-27"
-    tags: [일일 마감]
-    kinds: []
   - id: ops
     name: 운영
     status: 작업 중
     since: "2026-10-27"
-    tags: [송금 운영, 받는 쪽 후보 운영, 보류 조회]
+    tags: [송금 운영, 보류 조회]
     kinds: []

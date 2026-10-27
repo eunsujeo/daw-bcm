@@ -22,6 +22,7 @@ DAW-CORE가 보는 계약 가운데 CORE와 맞춘 것만 모은다. 규칙 설�
 
 | 항목 | 내용 | 구분 | 출처 | 정본 |
 |---|---|---|---|---|
+| 첫 배포에서 뺀 API·값 | 콜드 전부(콜드 송금 `POST /transactions/cold-transfers`, 콜드 주소 등록·조회 API 셋, 콜드 계정 용도, 출금의 `COLD_DESTINATION`, `destinationType` `COLD`, `closedBy` `BCM`·`DESTINATION_DEACTIVATED`), 운영자 가속, 정지 중 미제출 닫기, 감시 끝, 받는 쪽 후보 운영(넷), 관리 밖 자산 관찰 조회, 일일 마감(다섯). 계정 용도 목록은 은행 계정 용도만. 위 '받는 곳으로 종류 결정'의 콜드와 '원장 대사'의 일일 마감은 첫 배포에 없음. `REPLACED`·`replacedTxHashes`·시도의 `SPEED_UP` 칸은 그대로 둠 | 알릴 것 | 사용자 2026-10-27 | [openapi](../api/openapi.yaml), [asyncapi](../api/asyncapi.yaml) |
 | 주소 발급 비동기 | `POST /accounts/{accountId}/addresses`(은행 계정 `/admin/…`)는 202 — 응답 항목에 `issuanceStatus`(`PENDING`·`ISSUED`·`FAILED`)·`failureReason`을 더함, 결과는 주소 발급 이벤트. 다시 요청하지 않아도 BCM이 끝까지 진행, 끝난 발급의 재요청은 결과만 돌려줌(이벤트를 놓쳤을 때 맞추는 길) | 알릴 것 | 사용자 2026-10-27 | [openapi](../api/openapi.yaml) |
 | 전신 API 모양 | 경로 `/blockchain/manage-api`·`/transactions`·`/admin`, 본문 `externalTxId`(영문·숫자와 `-_.:` 1~128자), `from`·`to`·`amount`, 응답 첫 칸 `txId`(BCM 송금 id)·`externalTxId`·`createdAt`·`amount`·`from`·`to`(주소 문자열) + BCM 칸 `toAccountId`·`destinationType`(사용자 2026-10-21), 늘 202, `limit`·`order`, 오류 코드 | 약속(단, 언제든 바꿔도 됨 — 사용자 2026-10-21) | 사용자 2026-10-20 | [ADR-0063 5.1 결정 기록·7 구현 기록](../adr/0063-predecessor-api-alignment.md), [openapi](../api/openapi.yaml) |
 | 조회 상태 | 이벤트 다섯 + `REQUESTED`(접수됨), 보류는 `holdReason`·`heldAt` | 알릴 것 | 사용자 2026-10-20 | [ADR-0064 4.2](../adr/0064-core-agreed-tx-states.md), [openapi](../api/openapi.yaml) |
