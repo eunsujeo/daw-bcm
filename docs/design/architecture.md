@@ -216,7 +216,7 @@ bcm-watcher(스케줄, Kafka 코드는 이 앱 안) ─▶ common.usecase ─ �
 **풀 잔고** `GET /ledger/pool-balances`
 
 ```
-bcm-api ─▶ ledger.usecase ─ 카운터 번호 + 주소별 잔고 표(한 스냅샷)
+bcm-api ─▶ ledger.usecase ─ 원장 번호 발급 행 + 주소별 잔고 표(한 스냅샷)
 ```
 
 **이력** `GET /ledger/entries`
