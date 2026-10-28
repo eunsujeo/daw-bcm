@@ -460,13 +460,19 @@ sequenceDiagram
     U->>D: PENDING 재고 행 넣기 + 시도 기록(요청 바이트·멱등 키·첫 전송 시각, Dfns는 마스터 키 id를 행에 고정) — 커밋
   end
   alt Fireblocks
-    U->>V: bulk vault 작업 시작(저장한 요청, names = 재고 번호, 같은 Idempotency-Key)
-    V-->>U: 작업 id
-    U->>D: 작업 id 저장
-    U->>V: 작업 상태 조회(다음 주기마다)
+    alt 작업 id 없음, 첫 전송 뒤 24시간 안
+      U->>V: bulk vault 작업 시작(저장한 요청, names = 재고 번호, 같은 Idempotency-Key)
+      V-->>U: 작업 id
+      U->>D: 작업 id 저장(내 토큰일 때만)
+    else 작업 id 없음, 24시간 지남
+      rect rgba(210, 153, 34, 0.20)
+      U->>V: 이름(재고 번호)으로 vault 조회 → 맞춘 행만 READY, 나머지는 PENDING·경보
+      end
+    end
+    U->>V: 작업 상태 조회(작업 id가 있으면, 다음 주기마다)
     alt Success
       rect rgba(46, 160, 67, 0.18)
-      U->>D: 이름으로 재고 행을 맞춰 vault id·주소 저장, READY
+      U->>D: 이름으로 재고 행을 맞춰 vault id·주소 저장, READY(내 토큰·상태 PENDING일 때만)
       end
     else Error · Canceled · Pending Approval
       rect rgba(218, 54, 51, 0.18)
@@ -478,7 +484,7 @@ sequenceDiagram
       U->>V: POST /keys deriveFrom(행의 마스터 키 id, path m/재고 번호)
       alt 200
         rect rgba(46, 160, 67, 0.18)
-        U->>D: 파생 키 id 저장, READY
+        U->>D: 파생 키 id 저장, READY(내 토큰·상태 PENDING일 때만)
         end
       else 400 duplicate derivation path · 결과 모름
         rect rgba(210, 153, 34, 0.20)
@@ -492,6 +498,7 @@ sequenceDiagram
 ```
 
 - 채우기는 벤더·키 종류마다 한 번에 하나만 진행한다. 진행 중 묶음이 있으면 새로 만들지 않고 그 묶음을 이어 간다.
+- 반영(작업 id 저장, PENDING → READY)은 채우기 작업 행의 토큰 확인과 같은 트랜잭션에서, 상태 PENDING인 행만 바꾼다. READY·ASSIGNED·DISCARDED 행은 덮어쓰지 않는다. 응답 기록은 토큰과 상관없이 남긴다.
 - 벤더 호출 전에 재고 행과 시도 기록(요청 바이트·멱등 키·첫 전송 시각)을 커밋한다. 다시 보낼 때는 저장한 요청만 쓴다.
 - Fireblocks: 같은 Idempotency-Key 재전송은 첫 전송 뒤 24시간 안에서만 한다(FB-IDEMP-01). 그 뒤에는 이름(재고 번호)으로 vault를 조회해 맞추고(FB-VAULT-04), 맞출 수 없으면 PENDING 그대로·경보.
 - Fireblocks 작업이 Error·Canceled·Pending Approval이면 실패로 닫지 않는다. 뒤늦게 만들어진 vault도 이름으로 맞춘다.
@@ -503,6 +510,7 @@ sequenceDiagram
 - 이벤트를 내지 않고 BCM에 기록한다. 운영자가 어드민에서 조회해 수동으로 처리하고, 그 재고는 폐기한다(DISCARDED, 다시 연결하지 않음).
 - 연결 전 입금: 입금 거래의 블록 시각이 재고의 연결 시각보다 앞서거나 같은 것. 이미 ASSIGNED인 재고에서 뒤늦게 관찰돼도 고객 입금 이벤트를 내지 않고 수동 처리 대상으로 기록한다.
 - READY 재고를 폐기하는 갱신과 연결하는 갱신은 둘 다 조건부 UPDATE(상태 READY일 때만)라 하나만 성공한다.
+- 폐기가 0행이고 재고가 이미 ASSIGNED면 상태·계정 연결은 그대로 두고(다른 계정에 다시 연결하지 않음), 그 입금만 수동 처리 대상으로 기록한다.
 
 ### 9.2 표 초안 — 주소 재고
 
