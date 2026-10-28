@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- 생성본 — 손으로 고치지 않는다. docs/api/openapi.yaml을 고친 뒤 docs/api/tools/render_api_html.py로 다시 만든다. -->
-<meta name="openapi-sha256" content="b44a8e8e94a3694b0c0ef907c2eff6ab6b465441220e4bed6f0281989b45be1e">
+<meta name="openapi-sha256" content="fdad48b30e23e26c58d3e0b4b0ceeec2e7bb84640e727798b93d859d7e3e69bc">
 <meta name="feature-status-sha256" content="a078d7bb0bf9c9204cc217a92284226870f95f2020fceeda366b396c45b43d8c">
 <meta name="bcm-features" content="[{&quot;id&quot;:&quot;account&quot;,&quot;name&quot;:&quot;계정·주소&quot;,&quot;status&quot;:&quot;작업 중&quot;,&quot;shown&quot;:true},{&quot;id&quot;:&quot;deposit&quot;,&quot;name&quot;:&quot;입금&quot;,&quot;status&quot;:&quot;작업 중&quot;,&quot;shown&quot;:false},{&quot;id&quot;:&quot;transfer&quot;,&quot;name&quot;:&quot;송금&quot;,&quot;status&quot;:&quot;작업 중&quot;,&quot;shown&quot;:true},{&quot;id&quot;:&quot;ledger&quot;,&quot;name&quot;:&quot;원장&quot;,&quot;status&quot;:&quot;작업 중&quot;,&quot;shown&quot;:true},{&quot;id&quot;:&quot;ops&quot;,&quot;name&quot;:&quot;운영&quot;,&quot;status&quot;:&quot;작업 중&quot;,&quot;shown&quot;:false}]">
 <title>BCM API</title>
@@ -702,7 +702,7 @@ X-Request-Id: req-20260930-0002</code></pre><h4>응답 200</h4><pre class="code"
 <section id="op-issueBankAddresses" data-was="api-9">
 <p class="crumb">운영 · 은행 계정 주소 운영 <span class="badge">작업 중</span></p>
 <h2>은행 계정 주소 발급 (동기, 멱등)</h2>
-<p>BCM 운영자용 — 은행 계정(<code>BANK</code>)의 주소를 발급하고 조회합니다. 고객 계정의 주소는 공개 경로(<code>/accounts/{accountId}/addresses</code>)로 합니다.</p><ul><li>발급 규칙·멱등·결과 이벤트와 응답 모양은 공개 발급·주소 조회와 같습니다. 발급 본문에 <code>operator</code>를 더해 기록합니다.</li><li>고객 계정의 id는 404 <code>ACCOUNT_NOT_FOUND</code>입니다.</li><li>경로는 <code>/admin/</code>입니다.</li></ul><div class="endpoint"><span class="method">POST</span><span class="path">/admin/accounts/{accountId}/addresses</span><span class="note">은행 계정 주소 발급 (동기, 멱등)</span></div><pre class="code"><code>{
+<p>BCM 운영자용 — 은행 계정(<code>BANK</code>)의 주소를 발급하고 조회합니다. 고객 계정의 주소는 공개 경로(<code>/accounts/{accountId}/addresses</code>)로 합니다.</p><ul><li>발급 규칙·멱등과 응답 모양은 공개 발급·주소 조회와 같습니다. 발급 본문에 <code>operator</code>를 더해 기록합니다.</li><li>고객 계정의 id는 404 <code>ACCOUNT_NOT_FOUND</code>입니다.</li><li>경로는 <code>/admin/</code>입니다.</li></ul><div class="endpoint"><span class="method">POST</span><span class="path">/admin/accounts/{accountId}/addresses</span><span class="note">은행 계정 주소 발급 (동기, 멱등)</span></div><pre class="code"><code>{
   &quot;symbol&quot;: &quot;USDC&quot;,
   &quot;networks&quot;: [
     &quot;ETHEREUM_SEPOLIA&quot;,
@@ -943,7 +943,7 @@ X-Request-Id: req-20260930-0002</code></pre><h4>응답 200</h4><pre class="code"
 </section>
 
 <nav class="pager" aria-label="이전·다음 절"></nav>
-<p class="src">원본 openapi.yaml SHA-256 <code>b44a8e8e94a3694b0c0ef907c2eff6ab6b465441220e4bed6f0281989b45be1e</code></p>
+<p class="src">원본 openapi.yaml SHA-256 <code>fdad48b30e23e26c58d3e0b4b0ceeec2e7bb84640e727798b93d859d7e3e69bc</code></p>
 </main>
 </div>
 <script>

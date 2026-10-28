@@ -7,7 +7,7 @@
 ```mermaid
 sequenceDiagram
   autonumber
-  participant App as 앱(bcm-api·bcm-executor)
+  participant App as 앱(bcm-api·bcm-scheduler)
   participant F as 저장소 파일(카탈로그·환경별 자산)
   participant D as DB
   participant P as provider-account
@@ -18,8 +18,8 @@ sequenceDiagram
   App->>D: 연결 환경 읽기(없으면 처음 기록)
   App->>App: 설정의 연결 환경 다섯 값과 대조 — 다르면 기동 거절
   App->>F: 환경별 자산 읽기(벤더 서면 회신 근거)
-  App->>App: 발급 가능 = 고객 대상 카탈로그 ∩ 환경별 자산 — 실제 벤더인데 0개면 기동 거절(fake는 카탈로그 그대로)
-  opt bcm-executor만(벤더 자격 증명이 있는 앱)
+  App->>App: 재고 구성(설정)이 고객 대상 카탈로그 ∩ 환경별 자산 안에 있는지 — 밖이거나 실제 벤더인데 0개면 기동 거절(fake는 카탈로그 그대로). 발급 가능 = 재고 구성
+  opt bcm-scheduler만(계정 쪽 벤더 자격 증명이 있는 앱)
     App->>P: 카탈로그 자산이 벤더에 있는지
     P->>V: 자산 조회(벤더에 따라 호출 없음)
     P-->>App: 확인 / 모르는 자산 / 모름 — 확인이 아니면 기동 거절
@@ -45,6 +45,6 @@ sequenceDiagram
   A-->>C: 200 data[{network, symbol, decimals, kind, contract}] + pagination{nextCursor, hasMore} + meta{requestId}
 ```
 
-- 목록 = 고객 대상 카탈로그 ∩ 환경별 자산(1절). DB·벤더 안 부름.
+- 목록 = 재고 구성(1절, 고객 대상 카탈로그 ∩ 환경별 자산 안). DB·벤더 안 부름.
 - 쿼리: `limit` 1~500(기본 200), `order` `asc`·`desc`(기본 `asc`), `cursor`는 앞 응답의 `nextCursor`. 형식 오류·깨진 커서·다른 방향 커서는 400 `VALIDATION_FAILED`.
 - 발급 접수의 400 판단과 같은 목록이다.

@@ -63,14 +63,14 @@ sequenceDiagram
       rect rgba(218, 54, 51, 0.18)
       A-->>C: 400 ASSET_NOT_SUPPORTED
       end
-    else 계정에 재고가 없고 READY 재고도 없음 · 새 조합의 주소가 계정 자원에 아직 없음(3.5절)
+    else 계정에 재고가 없고 요청 조합이 다 있는 READY 재고도 없음 · 연결된 재고에 새 조합의 주소가 아직 없음(3.5절)
       rect rgba(210, 153, 34, 0.20)
       U-->>U: 되돌림, 경보
       A-->>C: 503 ADDRESS_STOCK_UNAVAILABLE(Retry-After)
       end
     else
       rect rgba(46, 160, 67, 0.18)
-      U->>D: 계정에 재고가 없으면 READY 재고 하나 연결(3.4절)
+      U->>D: 계정에 재고가 없으면 요청 조합이 다 있는 READY 재고 하나 연결(3.4절)
       U->>D: 새 조합 발급 저장(주소)
       A-->>C: 200 items[{network, symbol, address, addressStatus}]
       end
@@ -154,14 +154,14 @@ sequenceDiagram
       rect rgba(218, 54, 51, 0.18)
       A-->>C: 400 ASSET_NOT_SUPPORTED
       end
-    else 계정에 재고가 없고 READY 재고도 없음 · 새 조합의 주소가 계정 자원에 아직 없음(3.5절)
+    else 계정에 재고가 없고 요청 조합이 다 있는 READY 재고도 없음 · 연결된 재고에 새 조합의 주소가 아직 없음(3.5절)
       rect rgba(210, 153, 34, 0.20)
       U-->>U: 되돌림, 경보
       A-->>C: 503 ADDRESS_STOCK_UNAVAILABLE(Retry-After)
       end
     else
       rect rgba(46, 160, 67, 0.18)
-      U->>D: 계정에 재고가 없으면 READY 재고 하나 연결(3.4절)
+      U->>D: 계정에 재고가 없으면 요청 조합이 다 있는 READY 재고 하나 연결(3.4절)
       U->>D: 새 조합 발급 저장(주소, operator)
       A-->>C: 200 items[{network, symbol, address, addressStatus}]
       end
@@ -181,7 +181,7 @@ sequenceDiagram
 | Fireblocks | vault 하나(기본 자산 Ethereum·Base·Solana·Tron) + 토큰 wallet(USDC 3·USDT 2) | bulk vault(기본 자산 전부) | vault마다 토큰 wallet 만들기 |
 | Dfns | EVM 키와 Ethereum·Base·Tron 지갑, Solana 키와 Solana 지갑 | Ethereum bulk·Solana bulk(같은 묶음 안 번호끼리 짝) | EVM 키로 Base·Tron 지갑 만들기 |
 
-- 재고의 자원은 계정 자원과 같은 모양(계정 자원·네트워크 자원·자산 주소)으로 둔다. 소유가 재고이고, 연결하면 그 계정 것이 된다(3.4절).
+- 재고의 자원은 계정 자원과 같은 모양(계정 자원·네트워크 자원·자산 주소)으로 두고 늘 재고에 딸린다. 계정은 재고 하나에 연결되고(3.4절), 계정의 주소는 연결된 재고의 자원이다. 연결 때 자원을 옮기지 않는다.
 - 2단계 호출은 3.2·3.3절(시도 기록, 벤더 호출 하나, 결과 모름은 조회로 복구).
 - 재고 행을 넣을 때 그때의 재고 구성(네트워크·자산 목록)을 행에 고정한다. 1·2단계 대상과 READY 판정은 행의 구성만 쓴다(설정이 바뀌어도 진행 중 묶음은 그대로).
 - READY는 행에 고정한 구성이 다 찬 재고다. 재고 구성에 조합을 더할 때는 3.5절.
@@ -204,7 +204,7 @@ sequenceDiagram
   else 진행 중 채우기가 있음(PENDING 재고 묶음)
     U->>U: 그 묶음을 이어 간다(아래 1·2단계)
   else READY가 기준보다 많음
-    U->>D: 맡음 풀기 — 끝
+    U->>U: 새 묶음 없음(아래 보강만)
   else 기준 이하
     U->>D: PENDING 재고 행 넣기(목표 수 − READY 수, 묶음 안 번호 0부터, 지금 재고 구성을 행에 고정) — 커밋
   end
@@ -265,6 +265,7 @@ sequenceDiagram
     U->>D: 자원 저장(내 토큰일 때만)
   end
   U->>D: 재고 구성이 다 찬 재고만 READY(내 토큰·상태 PENDING일 때만)
+  U->>U: 보강(3.5절) — READY 수와 상관없이 같은 선점에서
   U->>D: 맡음 풀기(내 토큰일 때만)
 ```
 
@@ -272,7 +273,7 @@ sequenceDiagram
 - 채우기는 벤더마다 한 번에 하나만 진행한다.
 - 채우기 작업 행은 벤더마다 하나(UNIQUE)이고, 없으면 `ON CONFLICT DO NOTHING`으로 만든다. 선점: lease가 비었거나 만료된 행만 조건부 UPDATE로 새 토큰·만료 시각(지금 + 5분)을 쓴다. 선점하지 못하면 끝낸다.
 - 만료 뒤에는 다른 scheduler가 새 토큰으로 같은 묶음을 이어받는다. 이전 토큰으로는 묶음·시도 생성, 결과 반영, 맡음 풀기를 하지 못한다. 2단계를 도는 중 토큰이 바뀌었으면 다음 호출을 하지 않는다.
-- 반영은 채우기 작업 행의 토큰 확인과 같은 트랜잭션에서, 상태 PENDING인 재고만 바꾼다. READY·ASSIGNED·DISCARDED 재고는 덮어쓰지 않는다. 응답 기록은 토큰과 상관없이 남긴다.
+- 채우기 반영은 채우기 작업 행의 토큰 확인과 같은 트랜잭션에서, 상태 PENDING인 재고만 바꾼다. READY·ASSIGNED·DISCARDED 재고는 덮어쓰지 않는다(보강 반영은 3.5절). 응답 기록은 토큰과 상관없이 남긴다.
 - 재고 행을 먼저 커밋하고, bulk 시도 기록(요청 바이트·멱등 키·첫 전송 시각)은 보내기 직전에 따로 커밋한다. 시도가 있으면 보냈을 수 있다고 본다. 다시 보낼 때는 저장한 요청만 쓴다.
 - Dfns는 Ethereum bulk와 Solana bulk가 각각의 시도다. 재고 행은 (EVM 시도, 묶음 안 번호)와 (Solana 시도, 묶음 안 번호)로 두 지갑에 짝지어지고, 두 쪽 1단계 자원이 다 있는 재고만 2단계로 간다.
 - Fireblocks: 같은 Idempotency-Key 재전송은 첫 전송 뒤 24시간 안에서만 한다(FB-IDEMP-01). 그 뒤에는 이름(재고 번호)으로 vault를 조회해 맞추고(FB-VAULT-04), 맞출 수 없으면 PENDING 그대로·경보.
@@ -379,6 +380,7 @@ sequenceDiagram
 - 다시 만들기 전에 늘 조회한다. Fireblocks 자산 wallet 재생성의 1026은 조회로 이어받는다.
 - Dfns 지갑 재생성의 오류 코드 없는 400은 결과 모름.
 - 시도 한도에 닿으면 자원 실패(EXPIRED) — 운영 처리, 경보.
+- 받은 주소가 이미 다른 재고의 주소면(UNIQUE `(network, address)` 위반) 자원 실패(ADDRESS_CONFLICT) — 저장하지 않고 운영 처리, 경보.
 - 이 절은 bulk 시작에는 쓰지 않는다(bulk 복구는 3.1절).
 
 ### 3.4 재고 연결 — bcm-api(1.2절 트랜잭션 안)
@@ -390,10 +392,10 @@ sequenceDiagram
   participant D as DB
 
   note over U,D: 1.2절 트랜잭션 — 계정 행은 이미 잠금
-  U->>D: 이 벤더의 READY 재고 하나 고르기(FOR UPDATE SKIP LOCKED)
+  U->>D: 이 벤더의 READY 재고 중 요청 조합의 자산 주소가 다 있는 것 하나 고르기(FOR UPDATE SKIP LOCKED)
   alt 있음
     rect rgba(46, 160, 67, 0.18)
-    U->>D: 재고 ASSIGNED + 계정 연결 + 연결 시각(조건부 UPDATE — 상태 READY일 때만), 재고 자원의 소유를 계정으로
+    U->>D: 재고 ASSIGNED + 계정 연결 + 연결 시각(조건부 UPDATE — 상태 READY일 때만)
     end
   else 없음
     rect rgba(210, 153, 34, 0.20)
@@ -403,13 +405,14 @@ sequenceDiagram
 ```
 
 - 재고가 없으면 503이다. 벤더를 불러 바로 만들지 않는다.
-- 계정 행 잠금, 재고 연결, 자원 소유 변경, 발급 저장은 한 트랜잭션이다. 연결 UPDATE가 0행이면 전체를 되돌린다. 연결한 재고는 다른 계정에 다시 연결하지 않는다.
+- 계정 행 잠금, 재고 연결, 발급 저장은 한 트랜잭션이다. 잠금 순서는 계정 행 → 재고 행이다. 연결 UPDATE가 0행이면 전체를 되돌린다. 연결한 재고는 다른 계정에 다시 연결하지 않는다.
 - 계정 하나에 재고 하나다. 이미 연결된 계정은 고르지 않는다.
 
 ### 3.5 재고 구성에 조합을 더할 때
 
-- 재고 구성(= 발급 가능 목록)에 조합을 더하면 `bcm-scheduler`가 READY 재고와 이미 연결된 계정 모두에 빠진 자원을 2단계로 만든다. 만드는 것은 `bcm-scheduler`뿐이다.
-- 빠진 자원은 채우기 작업 lease 아래에서 3.2·3.3절로 만든다. 이미 연결된 계정의 자원은 소유를 그 계정으로 저장한다.
+- 재고 구성(= 발급 가능 목록)에 조합을 더하면 `bcm-scheduler`가 READY·ASSIGNED 재고 모두에 빠진 자원을 2단계로 만든다. 만드는 것은 `bcm-scheduler`뿐이다.
+- 보강은 채우기 작업 선점마다 READY 수와 상관없이 한다(3.1절). 지금 재고 구성에 있는데 READY·ASSIGNED 재고에 없는 조합을 찾아 채우기 작업 lease 아래에서 3.2·3.3절로 만든다. 구성을 바꿀 때 PENDING이던 재고는 READY가 된 뒤 같은 규칙으로 보강된다.
+- 보강 반영: 그 재고 행을 `FOR UPDATE`로 잠그고 상태가 READY·ASSIGNED일 때만 자원을 더한다(재고에 딸림 — 연결과 상관없음). 기존 자원은 덮어쓰지 않는다. DISCARDED면 응답 기록만 남기고 자원으로 붙이지 않으며 경보한다.
 - 계정에 그 조합의 자원이 아직 없으면 그 조합의 발급은 503이다(1.2절).
 - 재고 구성에서 조합을 빼는 것은 나중에 정한다.
 
@@ -422,7 +425,7 @@ sequenceDiagram
 
 ### 3.7 표 초안 — 주소 재고
 
-재고 머리 표와 재고 구성 표. 재고의 자원(vault·키, 네트워크 지갑, 자산 주소)은 계정 자원 표들에 두고 소유 칸을 재고 번호로 채운다(계정 자원 표는 F1 표 설계 때 정한다).
+재고 머리 표와 재고 구성 표. 재고의 자원(vault·키, 네트워크 지갑, 자산 주소)은 계정 자원 표들에 두고 재고 번호에 딸리게 한다. 계정의 주소는 재고 머리 표의 계정 id로 찾는다(계정 자원 표는 F1 표 설계 때 정한다).
 
 | 칼럼 | 타입 | 뜻 |
 |---|---|---|

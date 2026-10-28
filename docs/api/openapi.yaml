@@ -73,7 +73,7 @@ tags:
   - name: 은행 계정 주소 운영
     description: |
       BCM 운영자용 — 은행 계정(`BANK`)의 주소를 발급하고 조회합니다. 고객 계정의 주소는 공개 경로(`/accounts/{accountId}/addresses`)로 합니다.
-      - 발급 규칙·멱등·결과 이벤트와 응답 모양은 공개 발급·주소 조회와 같습니다. 발급 본문에 `operator`를 더해 기록합니다.
+      - 발급 규칙·멱등과 응답 모양은 공개 발급·주소 조회와 같습니다. 발급 본문에 `operator`를 더해 기록합니다.
       - 고객 계정의 id는 404 `ACCOUNT_NOT_FOUND`입니다.
       - 경로는 `/admin/`입니다.
   - name: 송금 운영
