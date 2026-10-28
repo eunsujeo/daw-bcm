@@ -240,7 +240,7 @@ bcm-api ─▶ ledger.usecase ─ 원장 변동 표 + account 주소
 |---|---|---|
 | bcm-api | 없음 | 요청 받기만 — 주소 발급도 접수만 하고 진행은 `bcm-executor` |
 | bcm-webhook | 없음(서명 확인 키만) | 받아서 넣기만 |
-| bcm-executor | 지갑·주소 만들기, 송금 제출·조회 | 벤더에 만드는 일은 이 앱만(송금 서명 권한 포함) |
+| bcm-executor | 지갑·주소 만들기, 송금 제출·조회 | 주소 발급 진행·송금 제출(송금 서명 권한은 이 앱만), 고객 재고 채우기는 `bcm-scheduler` |
 | bcm-watcher | 입금 조회·놓친 웹훅 목록 | 주기 조회 |
 | bcm-scheduler | 고객 주소 재고 채우기(Fireblocks bulk vault·Dfns 키 파생)와 그 조회 | 재고 채우기만(송금 서명 권한 없음) |
 

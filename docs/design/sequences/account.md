@@ -451,11 +451,13 @@ sequenceDiagram
   participant V as 벤더
 
   X->>U: 재고 채우기(벤더·키 종류마다)
-  U->>D: 채우기 작업 행 선점(lease 토큰, 조건부 UPDATE)
-  alt 진행 중 채우기가 있음(PENDING 재고 묶음)
+  U->>D: 채우기 작업 행 선점(없으면 만들기, 비었거나 만료된 lease만 — 조건부 UPDATE)
+  alt 선점 못 함
+    U-->>X: 끝
+  else 진행 중 채우기가 있음(PENDING 재고 묶음)
     U->>U: 그 묶음을 이어 간다(아래 Fireblocks·Dfns)
   else READY가 기준보다 많음
-    U-->>X: 끝(쉼)
+    U->>D: 맡음 풀기 — 끝
   else 기준 이하
     U->>D: PENDING 재고 행 넣기(목표 수 − READY 수) + 시도 기록(요청 바이트·멱등 키·첫 전송 시각, Dfns는 마스터 키 id를 행에 고정) — 커밋
   end
@@ -498,6 +500,8 @@ sequenceDiagram
 ```
 
 - 채우기는 벤더·키 종류마다 한 번에 하나만 진행한다. 진행 중 묶음이 있으면 새로 만들지 않고 그 묶음을 이어 간다.
+- 채우기 작업 행은 (벤더, 키 종류)마다 하나(UNIQUE)이고, 없으면 `ON CONFLICT DO NOTHING`으로 만든다. 선점은 3절 계정 작업과 같다: lease가 비었거나 만료된 행만 조건부 UPDATE로 새 토큰·만료 시각(지금 + 5분)을 쓴다. 선점하지 못하면 끝낸다.
+- 만료 뒤에는 다른 scheduler가 새 토큰으로 같은 묶음을 이어받는다. 이전 토큰으로는 묶음·시도 생성, 결과 반영, 맡음 풀기를 하지 못한다. Dfns 묶음을 순회하는 중 토큰이 바뀌었으면 다음 호출을 하지 않는다.
 - 반영(작업 id 저장, PENDING → READY)은 채우기 작업 행의 토큰 확인과 같은 트랜잭션에서, 상태 PENDING인 행만 바꾼다. READY·ASSIGNED·DISCARDED 행은 덮어쓰지 않는다. 응답 기록은 토큰과 상관없이 남긴다.
 - 벤더 호출 전에 재고 행과 시도 기록(요청 바이트·멱등 키·첫 전송 시각)을 커밋한다. 다시 보낼 때는 저장한 요청만 쓴다.
 - Fireblocks: 같은 Idempotency-Key 재전송은 첫 전송 뒤 24시간 안에서만 한다(FB-IDEMP-01). 그 뒤에는 이름(재고 번호)으로 vault를 조회해 맞추고(FB-VAULT-04), 맞출 수 없으면 PENDING 그대로·경보.
