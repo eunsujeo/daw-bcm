@@ -3,7 +3,7 @@
 계약은 [docs/api/openapi.yaml](../../api/openapi.yaml), 구조는 [architecture.md](../architecture.md), 예외 목록은 [carry-edge-cases.md](../../carry/carry-edge-cases.md) 3절.
 표 이름은 F1 표 설계 때 정한다. 그림의 "계정 표"·"발급 표"·"재고"는 역할 이름이다.
 
-고객 계정의 주소는 `bcm-scheduler`가 미리 만들어 둔 주소 재고(재고 구성의 네트워크·자산 전부)에서 연결한다(3절). 은행 계정은 발급 때 벤더 호출로 만든다.
+계정(고객·은행)의 주소는 `bcm-scheduler`가 미리 만들어 둔 주소 재고(재고 구성의 네트워크·자산 전부)에서 연결한다(3절). 발급 때 벤더를 부르는 것은 재고 구성에 없는 조합뿐이다.
 
 그림 분기의 색: 초록 정상 진행 · 파랑 이미 있음(멱등, 정상) · 노랑 대기·결과 모름·아무것도 바꾸지 않음 · 빨강 오류 응답·거절·실패. 회색은 한 트랜잭션.
 
@@ -166,7 +166,7 @@ sequenceDiagram
 
 ## 3. 주소 재고 — bcm-scheduler
 
-고객 한 명이 쓸 주소를 재고 구성(네트워크·자산 목록, 지금 USDC Ethereum·Base·Solana, USDT Ethereum·Tron)대로 모두 미리 만들어 둔다. 재고 하나 = 고객 한 명분.
+계정 하나(고객·은행)가 쓸 주소를 재고 구성(네트워크·자산 목록, 지금 USDC Ethereum·Base·Solana, USDT Ethereum·Tron)대로 모두 미리 만들어 둔다. 재고 하나 = 계정 하나분. 재고에는 풀·주소 역할이 없고 연결할 때 계정에서 정해진다.
 
 | 벤더 | 재고 하나에 들어가는 것 | 1단계 — bulk | 2단계 — 하나씩 |
 |---|---|---|---|
@@ -332,7 +332,7 @@ sequenceDiagram
         U->>U: 복구 조회(6절)
       else 벤더 호출이 필요한 일
         U->>U: 벤더 호출 하나(5절)
-      else 벤더 호출이 없는 일(고객 계정 자원 = 재고 연결 4.3절, Fireblocks 네트워크, Dfns 자산, fake)
+      else 벤더 호출이 없는 일(계정 자원 = 재고 연결 4.3절, Fireblocks 네트워크, Dfns 자산, fake)
         rect rgba(46, 160, 67, 0.18)
         U->>D: 바로 반영하고 다음 할 일로
         end
@@ -351,7 +351,7 @@ sequenceDiagram
 - 선점은 조건부 UPDATE 한 문장: `next_run_at`이 지난 행 중 가장 이른 하나를 `FOR UPDATE SKIP LOCKED`로 골라 `lease_token` = 새 값, `next_run_at` = 지금 + 5분.
 - 한 번 선점에 벤더 호출은 하나만 한다. 벤더 호출이 없는 일은 이어서 한다.
 - 다음 할 일 순서: 결과를 모르는 시도의 복구 → 계정 자원 → 열린 발급을 오래된 순으로 네트워크 자원 → 자산 주소.
-- 고객 계정은 벤더를 부르지 않고 주소 재고 하나를 연결한다(4.3절). 재고에 있는 조합의 발급은 그 자리에서 ISSUED다. 재고 구성에 없는 조합만 아래 순서로 벤더를 부른다. 은행 계정은 늘 벤더 호출로 만든다.
+- 계정(고객·은행)은 벤더를 부르지 않고 주소 재고 하나를 연결한다(4.3절). 재고에 있는 조합의 발급은 그 자리에서 ISSUED다. 재고 구성에 없는 조합만 아래 순서로 벤더를 부른다.
 - 발급이 `ISSUED`·`FAILED`가 되는 트랜잭션에서 아웃박스에 이벤트를 쓴다(발급마다 하나, 같은 주소를 쓰는 자산도 따로). Kafka 발행은 `bcm-watcher`.
 
 ### 4.1 예시 — 고객 계정 A가 USDC를 ETHEREUM·BASE에 요청
@@ -364,11 +364,11 @@ sequenceDiagram
 - Fireblocks·Dfns가 같다. 나중에 A가 재고 구성에 있는 다른 조합(예 USDT TRON)을 요청해도 호출 없이 ISSUED다.
 - 재고 구성에 없는 조합(예 나중에 더한 자산)은 그 계정의 자원으로 벤더 호출을 한다.
 
-| provider | 계정 자원(고객) | 계정 자원(은행) | 네트워크 자원 | 자산 주소 |
-|---|---|---|---|---|
-| Fireblocks | 재고 연결 | vault 만들기 | 호출 없음 | 고객: 재고에 있음, 없으면 자산 wallet 만들기. 은행: 자산 wallet 만들기 |
-| Dfns | 재고 연결(EVM 키·Solana 키) | 키 만들기 | 고객: 재고에 있음, 없으면 그 네트워크 키 종류의 키로 지갑 만들기. 은행: 그 키로 지갑 만들기 | 호출 없음(네트워크 지갑 주소) |
-| fake | 재고 연결 | 호출 없음 | 호출 없음 | 메모리에서 주소 |
+| provider | 계정 자원 | 네트워크 자원 | 자산 주소 |
+|---|---|---|---|
+| Fireblocks | 재고 연결 | 호출 없음 | 재고에 있음, 없으면 자산 wallet 만들기 |
+| Dfns | 재고 연결(EVM 키·Solana 키) | 재고에 있음, 없으면 그 네트워크 키 종류의 키로 지갑 만들기 | 호출 없음(네트워크 지갑 주소) |
+| fake | 재고 연결 | 호출 없음 | 메모리에서 주소 |
 
 ### 4.2 할 일 알리기와 작업 마치기
 
@@ -413,7 +413,7 @@ sequenceDiagram
   participant D as DB
 
   U->>D: 계정 작업 행 잠그기(FOR UPDATE) — 내 토큰인지 확인, 아니면 아무것도 바꾸지 않음
-  U->>D: 고객 계정 — 이 벤더의 READY 재고 하나 고르기(FOR UPDATE SKIP LOCKED)
+  U->>D: 계정 — 이 벤더의 READY 재고 하나 고르기(FOR UPDATE SKIP LOCKED)
   alt 있음
     rect rgba(46, 160, 67, 0.18)
     U->>D: 재고 ASSIGNED + 계정 연결 + 연결 시각(조건부 UPDATE — 상태 READY일 때만), 재고 자원의 소유를 계정으로, 재고에 있는 조합의 열린 발급 ISSUED + 아웃박스 ADDRESS_ISSUED
@@ -558,13 +558,13 @@ sequenceDiagram
   participant U as account.usecase
   participant D as DB
 
-  U->>D: 계정 자원 실패(은행 계정 — 예: 시도 한도 → EXPIRED)
-  U->>D: 그 계정의 열린 발급마다 FAILED + 아웃박스 ADDRESS_ISSUE_FAILED
-  note over U,D: 실패 뒤 같은 계정의 새 발급이 접수됨
-  U->>D: 다음 선점에서 계정 자원이 실패라 그 발급 FAILED + 아웃박스 ADDRESS_ISSUE_FAILED
+  U->>D: 네트워크 자원 실패(재고 밖 조합 — 예: 시도 한도 → EXPIRED)
+  U->>D: 그 계정·네트워크의 열린 발급마다 FAILED + 아웃박스 ADDRESS_ISSUE_FAILED
+  note over U,D: 실패 뒤 같은 계정·네트워크의 새 발급이 접수됨
+  U->>D: 다음 선점에서 네트워크 자원이 실패라 그 발급 FAILED + 아웃박스 ADDRESS_ISSUE_FAILED
 ```
 
-- 네트워크 자원이 실패하면 그 네트워크의 열린 발급, 자산 주소가 실패하면 그 발급만 실패한다.
+- 계정 자원은 재고에서 오므로 발급 중 실패하지 않는다. 네트워크 자원이 실패하면 그 네트워크의 열린 발급, 자산 주소가 실패하면 그 발급만 실패한다.
 - 사유: `VENDOR_REJECTED` · `OUTCOME_UNCERTAIN` · `EXPIRED` · `ADDRESS_CONFLICT`(주소가 이미 다른 계정 것). 이벤트와 발급 응답의 `failureReason`.
 
 ## 9. 조회 — 벤더 안 부름

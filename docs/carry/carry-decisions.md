@@ -39,12 +39,12 @@ daw-bcm ADR 0001~0072를 지금 상태(바뀐 것은 최종 모양)로 줄였다
 | `addressStatus`는 지금 `ACTIVE`만. 모르는 값이면 입금 안내를 하지 않는다 (0025) | 가져감 |
 | 발급 단계 실패 이름은 `FAILED` 하나, 이유 `VENDOR_REJECTED`·`OUTCOME_UNCERTAIN`·`EXPIRED`·`ADDRESS_CONFLICT` (0024·0029·0031) | 가져감 |
 | 응답을 잃은 뒤 조회해서 "없음"이면 새 시도로 다시 만든다. 후보가 여럿이면 규칙(`pickFirst`)으로 하나 고르고 나머지는 경보 (0027, 0016 일부 대체) | 가져감 |
-| Dfns는 계정마다 키 하나, EVM 지갑은 그 키로. BCM은 지갑을 지우지 않는다 (0016) | 가져감 — 고객 계정은 키 종류마다 하나(EVM·Tron은 secp256k1 키, Solana는 ed25519 키, 2026-10-28) |
-| Dfns HD 지갑(master key 하나에서 파생) | 바뀜(2026-10-28) — 고객 주소 재고를 Dfns bulk(묶음마다 마스터 키에서 HD 파생)로 F1에서 채움, 은행 계정은 지금처럼 독립 키 |
+| Dfns는 계정마다 키 하나, EVM 지갑은 그 키로. BCM은 지갑을 지우지 않는다 (0016) | 가져감 — 계정은 키 종류마다 하나(EVM·Tron은 secp256k1 키, Solana는 ed25519 키, 2026-10-28) |
+| Dfns HD 지갑(master key 하나에서 파생) | 바뀜(2026-10-28) — 주소 재고(고객·은행 공통)를 Dfns bulk(묶음마다 마스터 키에서 HD 파생)로 F1에서 채움 |
 | Dfns Vault를 쓰지 않는다. BCM이 만든 지갑의 사건만 처리한다 (0014) | 가져감 |
 | 발급 최대 처리 기간 72시간은 실패가 아닌 경보 (0028) | 나중 — 경보 장치, 실제로 필요해지면 |
 | 주소 발급 동시성: advisory lock + DDL 행 검사 (0019) | **바뀜(사용자 2026-10-27)** — 접수가 '없는 발급만 INSERT'뿐이라 잠금 없이 `ON CONFLICT DO NOTHING` + 네트워크 이름 순 INSERT |
-| 고객 주소는 그때 만들기 (새 원칙) | **바뀜(사용자 2026-10-28)** — 고객 계정 자원은 미리 만든 주소 재고에서 연결— 재고 구성(지금 USDC Ethereum·Base·Solana, USDT Ethereum·Tron)의 주소를 모두 미리 만듦(Fireblocks bulk vault + 토큰 wallet, Dfns Ethereum·Solana bulk + EVM 키로 Base·Tron 지갑), 재고에 있는 조합은 발급 때 호출 없이 ISSUED, 네트워크·자산 단계와 비동기 발급은 그대로, 재고가 없으면 기다림, 연결 전 재고 주소 입금은 이벤트 없이 기록·수동 처리·폐기. 은행 계정은 벤더 호출로 만듦. 채우기는 새 앱 `bcm-scheduler`가 간격마다 확인해 남은 재고가 목표 수 × 10~30% 이하일 때만 |
+| 고객 주소는 그때 만들기 (새 원칙) | **바뀜(사용자 2026-10-28)** — 계정(고객·은행) 자원은 미리 만든 주소 재고에서 연결 — 재고 구성(지금 USDC Ethereum·Base·Solana, USDT Ethereum·Tron)의 주소를 모두 미리 만듦(Fireblocks bulk vault + 토큰 wallet, Dfns Ethereum·Solana bulk + EVM 키로 Base·Tron 지갑), 재고에 있는 조합은 발급 때 호출 없이 ISSUED, 네트워크·자산 단계와 비동기 발급은 그대로, 재고가 없으면 기다림, 연결 전 재고 주소 입금은 이벤트 없이 기록·수동 처리·폐기. 은행 계정도 재고에서 연결(사용자 2026-10-28). 채우기는 새 앱 `bcm-scheduler`가 간격마다 확인해 남은 재고가 목표 수 × 10~30% 이하일 때만 |
 
 ## 3. 입금
 
