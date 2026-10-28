@@ -14,7 +14,7 @@
 - 문서 안내: [docs/README.md](docs/README.md)
 
 ## 구조 — [docs/design/architecture.md](docs/design/architecture.md)
-- 앱 다섯(`apps/`): `bcm-api`(DAW-CORE 요청) · `bcm-webhook`(벤더 웹훅 받아 넣기만) · `bcm-executor`(벤더에 만드는 일 — 주소 발급 진행·송금 제출·추적, 서명 권한은 이 앱만) · `bcm-watcher`(입금 판단·주기 조회, Kafka 발행은 이 앱만) · `bcm-scheduler`(고객 주소 재고 채우기, F1에서 더함). 앱끼리는 DB로만 잇는다.
+- 앱 다섯(`apps/`): `bcm-api`(DAW-CORE 요청) · `bcm-webhook`(벤더 웹훅 받아 넣기만) · `bcm-executor`(송금 제출·추적, 서명 권한은 이 앱만) · `bcm-watcher`(입금 판단·주기 조회, Kafka 발행은 이 앱만) · `bcm-scheduler`(주소 재고 채우기, F1에서 더함). 앱끼리는 DB로만 잇는다.
 - 기능 모듈(`features/`): `common` · `account` · `ledger` · `transfer` · `deposit`. 아래 방향으로만 의존(deposit → transfer → ledger → account → common). 기능 단계마다 더한다.
 - 벤더 모듈(`provider/`): 기능별 `provider-<기능>`, SDK는 그 안에만. 웹훅 서명 확인은 `provider-webhook`(SDK 없음, `common`만 의존), 웹훅 해석은 `provider-deposit`.
 - 기능 모듈은 `usecase`·`port` 패키지만 public, 나머지는 `internal`. 앱은 `usecase`만 부른다.

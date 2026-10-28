@@ -43,13 +43,15 @@
 | ☐ | Dfns 같은 키·같은 네트워크 지갑 재생성 → 400인데 오류 코드 없음("이미 있음" 구분 불가) → 판단 불가 | DFNS-WALLET-11 · dfns-direct-test-2026-10-06 T4 | 앱+시험 |
 | ☐ | Dfns 지갑 하나를 지우면 키와 그 키의 모든 지갑이 지워짐 → BCM은 지우지 않음 | DFNS-WALLET-07 | 앱 규칙(삭제 호출 없음) |
 | ☐ | 만든 직후 목록 조회에 늦게 보임(약 3초) → 조회 "없음"을 바로 믿지 않음 | FB-VAULT-10 | 앱+시험 |
-| ☐ | 주소 조회가 애매(중복 주소) → 고르지 말고 그 단계 실패 | `ProvisioningWorkerIntegrationTest` | 앱+시험 |
-| ☐ | 장애 구간: 시도 커밋 뒤 보내기 전 / 벤더 처리 뒤 기록 전 / lease 잃은 뒤 응답 → 각각 복구 | `ProvisioningWorkerIntegrationTest`(crash window) | **조건부 UPDATE**(lease 토큰 대조) + 시험 |
+| ☐ | 주소 조회가 애매(중복 주소) → 고르지 말고 그 자원 실패(재고 운영 처리) | `ProvisioningWorkerIntegrationTest` | 앱+시험 |
+| ☐ | 재고 채우기 장애 구간: 시도 커밋 뒤 보내기 전 / 벤더 처리 뒤 기록 전 / lease 잃은 뒤 응답 → 각각 복구 | `ProvisioningWorkerIntegrationTest`(crash window) | **조건부 UPDATE**(채우기 작업 lease 토큰 대조) + 시험 |
 | ☐ | 형식에 안 맞는 벤더 주소 → 판단 불가, 복구 조회로 | FB-VAULT-01 (0018) · `ChainAddressTest` | 앱+시험 |
 | ☐ | 벤더 지갑 상태 칸은 관찰로만, 판단에 쓰지 않음 | (0022) · `WalletProvisioningPortContract` | 앱+시험 |
 | ☐ | 한 네트워크 주소는 한 계정에만, 콜드 계정엔 발급 주소 없음 | (0010) · 옛 `bcm_fn_rsrc_owner_match`·`bcm_fn_addr_m_no_cold` | **제약** UNIQUE `(network, address)` + 앱+시험(콜드) |
 | ☐ | 출금 Pool은 네트워크마다 하나 | (0072 9.1절) | **제약** (계정, 용도) FK + 부분 UNIQUE |
-| ☐ | 주소 재고가 없음 → 발급은 PENDING으로 기다리고 경보, 벤더로 바로 만들지 않음 | 사용자 결정 2026-10-28 | 앱+시험 |
+| ☐ | 주소 재고가 없음 · 구성에 더한 조합을 그 계정에 아직 못 만듦 → 발급 503 `ADDRESS_STOCK_UNAVAILABLE`(아무것도 바꾸지 않음)·경보, 벤더로 바로 만들지 않음 | 사용자 결정 2026-10-28 | 앱+시험 |
+| ☐ | 같은 계정 발급이 동시에 → 계정 행 잠금으로 차례, 재고는 하나만 연결 | 사용자 결정 2026-10-28 | 행 잠금 + **조건부 UPDATE**(READY만) + 시험 |
+| ☐ | 재고 구성에 조합을 더함 → scheduler가 READY 재고와 연결된 계정 모두 보강, 그 전 그 조합 발급은 503 | 사용자 결정 2026-10-28 | 앱+시험 |
 | ☐ | 재고 구성이 다 차지 않은 재고(2단계 자원 실패 포함) → READY로 두지 않음, 운영자 처리 | 사용자 결정 2026-10-28 | 앱+시험 |
 | ☐ | 재고 하나를 두 계정에 연결 → 막음 | 사용자 결정 2026-10-28 | **제약** 부분 UNIQUE(계정) + 조건부 UPDATE(READY만) + 시험 |
 | ☐ | 재고 채우기 응답 유실 → Fireblocks는 24시간 안 같은 Idempotency-Key 재전송, 그 뒤엔 이름으로 vault 맞추기, Dfns bulk는 멱등 키가 없어 다시 보내지 않고 PENDING·경보, 작업 id가 있으면 조회·이름 번호로 맞추기 — 못 맞추면 PENDING·경보 | FB-IDEMP-01 · FB-VAULT-04 · DFNS-WALLET-22 | 앱+시험 |
