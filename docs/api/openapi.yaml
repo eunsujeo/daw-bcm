@@ -93,6 +93,7 @@ tags:
       - 대사 순서: DAW-CORE가 자기 풀 잔고와 처리한 이벤트를 한 스냅샷으로 먼저 읽고, 그다음 풀 잔고를 조회합니다. 응답의 `lastLedgerNo`가 N입니다.
       - 미처리 확정: N 이하 원장 줄 중 그 스냅샷에서 DAW-CORE가 처리하지 않은 `eventId`의 줄입니다. 내역을 `after`로 N까지 이어 읽어 줄마다 `eventId`를 맞춰 찾습니다.
       - 대사 식(풀·네트워크·자산별): DAW-CORE 풀 잔고 == BCM 풀 잔고 − 미처리 확정의 `delta` 합.
+      - 미처리 확정 중 `occurredAt`에서 정한 시간이 지난 줄은 처리 지연이 아니라 불일치입니다(시간은 DAW-CORE와 협의).
 # 읽기 화면(docs/api/index.html) 왼쪽 목차의 묶음과 순서(Redoc 관례). 태그마다 정확히 한 묶음에 넣는다 — OpenApiSpecTest·생성기가 검사한다.
 # 운영 묶음은 DAW-CORE가 운영자 대신 부르는 API다. 공통 절(info.description)은 태그가 아니라 묶음 밖 맨 위에 둔다
 x-tagGroups:
