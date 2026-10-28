@@ -438,26 +438,28 @@ sequenceDiagram
 | `GET /accounts/{id}/addresses` · `GET /admin/accounts/{id}/addresses` | 발급이 끝난 주소만(발급을 진행하지 않음) |
 | `GET /admin/account-purposes` | 은행 계정 용도 |
 
-## 9. 주소 재고 채우기 — bcm-executor
+## 9. 주소 재고 채우기 — bcm-scheduler
 
 고객 계정의 계정 자원을 미리 만들어 둔다. 재고 하나 = Fireblocks vault 하나(EVM 네트워크 기본 자산 포함) 또는 Dfns 파생 키 하나.
 
 ```mermaid
 sequenceDiagram
   autonumber
-  participant X as bcm-executor(스케줄)
+  participant X as bcm-scheduler(간격마다)
   participant U as account.usecase
   participant D as DB
   participant V as 벤더
 
   X->>U: 재고 채우기(벤더·키 종류마다)
-  U->>D: 채우기 작업 행 선점(lease 토큰, 조건부 UPDATE)
-  alt 진행 중 채우기가 있음(PENDING 재고 묶음)
-    U->>U: 그 묶음을 이어 간다(아래 Fireblocks·Dfns)
-  else READY가 최소 수 이상
+  U->>D: 채우기 작업 행 선점(없으면 만들기, 비었거나 만료된 lease만 — 조건부 UPDATE)
+  alt 선점 못 함
     U-->>X: 끝
-  else 모자람
-    U->>D: PENDING 재고 행 넣기 + 시도 기록(요청 바이트·멱등 키·첫 전송 시각, Dfns는 마스터 키 id를 행에 고정) — 커밋
+  else 진행 중 채우기가 있음(PENDING 재고 묶음)
+    U->>U: 그 묶음을 이어 간다(아래 Fireblocks·Dfns)
+  else READY가 기준보다 많음
+    U->>D: 맡음 풀기 — 끝
+  else 기준 이하
+    U->>D: PENDING 재고 행 넣기(목표 수 − READY 수) + 시도 기록(요청 바이트·멱등 키·첫 전송 시각, Dfns는 마스터 키 id를 행에 고정) — 커밋
   end
   alt Fireblocks
     alt 작업 id 없음, 첫 전송 뒤 24시간 안
@@ -498,12 +500,15 @@ sequenceDiagram
 ```
 
 - 채우기는 벤더·키 종류마다 한 번에 하나만 진행한다. 진행 중 묶음이 있으면 새로 만들지 않고 그 묶음을 이어 간다.
+- 채우기 작업 행은 (벤더, 키 종류)마다 하나(UNIQUE)이고, 없으면 `ON CONFLICT DO NOTHING`으로 만든다. 선점은 3절 계정 작업과 같다: lease가 비었거나 만료된 행만 조건부 UPDATE로 새 토큰·만료 시각(지금 + 5분)을 쓴다. 선점하지 못하면 끝낸다.
+- 만료 뒤에는 다른 scheduler가 새 토큰으로 같은 묶음을 이어받는다. 이전 토큰으로는 묶음·시도 생성, 결과 반영, 맡음 풀기를 하지 못한다. Dfns 묶음을 순회하는 중 토큰이 바뀌었으면 다음 호출을 하지 않는다.
 - 반영(작업 id 저장, PENDING → READY)은 채우기 작업 행의 토큰 확인과 같은 트랜잭션에서, 상태 PENDING인 행만 바꾼다. READY·ASSIGNED·DISCARDED 행은 덮어쓰지 않는다. 응답 기록은 토큰과 상관없이 남긴다.
 - 벤더 호출 전에 재고 행과 시도 기록(요청 바이트·멱등 키·첫 전송 시각)을 커밋한다. 다시 보낼 때는 저장한 요청만 쓴다.
 - Fireblocks: 같은 Idempotency-Key 재전송은 첫 전송 뒤 24시간 안에서만 한다(FB-IDEMP-01). 그 뒤에는 이름(재고 번호)으로 vault를 조회해 맞추고(FB-VAULT-04), 맞출 수 없으면 PENDING 그대로·경보.
 - Fireblocks 작업이 Error·Canceled·Pending Approval이면 실패로 닫지 않는다. 뒤늦게 만들어진 vault도 이름으로 맞춘다.
 - Dfns: 마스터 키 id는 재고 행에 고정하고 설정이 바뀌어도 그 행은 그 값을 쓴다. duplicate 응답에는 기존 키 id가 없다(DFNS-WALLET-15). 키 목록에서 경로로 찾는 것은 아직 시험하지 않았다.
-- 설정: 최소 재고 수, 한 번에 채울 수, 처음 채울 목표 수, Dfns 마스터 키 id(키 종류마다).
+- `bcm-scheduler`가 간격마다 확인한다. 진행 중 묶음이 있으면 이어 가고, 없으면 READY가 기준(목표 수 × 채우기 시작 비율) 이하일 때만 목표 수까지 채운다. 처음(재고 0)도 같은 규칙이다.
+- 설정: 확인 간격, 목표 수(바꿀 수 있음), 채우기 시작 비율(10~30%), Dfns 마스터 키 id(키 종류마다).
 
 ### 9.1 연결 전 재고 주소로 들어온 입금
 
