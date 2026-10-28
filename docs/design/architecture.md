@@ -10,8 +10,8 @@ provider/  provider-account · provider-transfer · provider-deposit  벤더 어
 ```
 
 - 앱 다섯 — 나누는 기준: 누가 부르나 / 무엇을 쥐고 있나. 앱끼리는 DB로만 잇는다.
-- 앱 이름은 하는 일로, 기능 모듈 이름은 업무 용어로 짓는다 — 앱 `bcm-executor`(벤더에 만드는 일)와 기능 `transfer`(송금 전체)를 헷갈리지 않게.
-- 벤더에 무언가를 만드는 일(지갑·주소 만들기, 송금 제출)은 `bcm-executor`가 한다. 예외로 주소 재고 채우기(vault·키·네트워크 지갑·토큰 wallet 미리 만들기)는 `bcm-scheduler`가 한다. `bcm-api`는 벤더를 부르지 않는다.
+- 앱 이름은 하는 일로, 기능 모듈 이름은 업무 용어로 짓는다 — 앱 `bcm-executor`(송금 제출)와 기능 `transfer`(송금 전체)를 헷갈리지 않게.
+- 벤더에 무언가를 만드는 일은 둘로 나뉜다: 송금 제출은 `bcm-executor`, 주소 재고 채우기(vault·키·네트워크 지갑·토큰 wallet 미리 만들기)는 `bcm-scheduler`. `bcm-api`는 벤더를 부르지 않는다.
 - 백그라운드 앱(`bcm-executor`·`bcm-watcher`·`bcm-scheduler`)은 일 종류마다 작업자와 스레드 수(설정)를 따로 둔다. 스레드는 한 번에 일 하나만 선점한다.
 - 기능 모듈은 기능 단계마다 더한다. 지금은 `common`만 있다.
 - 기능 순서는 의존 방향(아래부터)을 따른다 — 단계마다 그 기능이 쓰는 모듈이 이미 있어서, 완료한 기능을 뒤 단계에서 다시 열지 않는다.
@@ -19,9 +19,9 @@ provider/  provider-account · provider-transfer · provider-deposit  벤더 어
 | 단계 | 더하는 모듈 | 범위 |
 |---|---|---|
 | S0 뼈대 | 앱 넷 · `common` | (`bcm-scheduler`는 F1에서 더함) |
-| F1 계정·주소 | `account` · `provider-account` | 계정·주소 발급(비동기 — `bcm-api` 접수, `bcm-executor` 진행, 계정 자원은 주소 재고에서 연결·재고 채우기는 새 앱 `bcm-scheduler`), 자산 카탈로그·기동 대조·`GET /assets`(`common`), 아웃박스(`common`)와 Kafka 릴레이(`bcm-watcher`) — 주소 발급 이벤트. 완료 조건에 동시성 시험(동시 선점, 접수와 작업 마치기 엇갈림) |
+| F1 계정·주소 | `account` · `provider-account` | 계정, 주소 발급(동기 — `bcm-api`가 주소 재고를 연결), 재고 채우기(새 앱 `bcm-scheduler`), 자산 카탈로그·기동 대조·`GET /assets`(`common`). 완료 조건에 동시성 시험(같은 재고를 두 계정이 동시에, 채우기 lease 인계) |
 | F2 원장 | `ledger` | 원장 쓰기(확정한 기능이 같은 트랜잭션에 부름)·풀 잔고·이력 조회 API |
-| F3 송금 | `transfer` · `provider-transfer` | 접수·제출·추적·닫기·정지, 입금이 부를 포트 둘(송금 재확인 요청·내부 이동 도착 기록) |
+| F3 송금 | `transfer` · `provider-transfer` | 접수·제출·추적·닫기·정지, 입금이 부를 포트 둘(송금 재확인 요청·내부 이동 도착 기록), 아웃박스(`common`)와 Kafka 릴레이(`bcm-watcher`) — BCTX 이벤트 |
 | F4 입금 | `deposit` · `provider-deposit` · `provider-webhook` | 웹훅 수신·해석·입금 판단·주기 조회(이벤트 발행 장치는 F1에서 만든 것을 씀) |
 | F5 운영 | (기능 모듈 안) | 보류 목록 등 첫 배포 운영 API 중 앞 단계에 없는 것 |
 
@@ -42,7 +42,7 @@ deposit ─▶ transfer ─▶ ledger ─▶ account ─▶ common
 |---|---|
 | bcm-api | account · ledger · transfer(벤더 모듈 없음) |
 | bcm-webhook | common · provider-webhook |
-| bcm-executor | account · transfer · provider-account · provider-transfer |
+| bcm-executor | transfer · provider-transfer |
 | bcm-watcher | deposit · provider-deposit · Kafka |
 | bcm-scheduler | account · provider-account |
 
@@ -80,7 +80,7 @@ transfer/
 
 첫 배포 범위만. 화살표의 기능 이름은 그 기능의 `usecase`(앱에서) 또는 public 포트(기능끼리)를 부른다는 뜻이다.
 
-### 계정·주소 (bcm-api)
+### 계정·주소 (bcm-api·bcm-scheduler)
 
 **고객 계정 만들기·조회** `POST /accounts` · `GET /accounts/{id}`
 
@@ -88,20 +88,20 @@ transfer/
 bcm-api ─▶ account.usecase ─ 계정 표(멱등 (CUSTOMER, ref))
 ```
 
-**주소 발급 요청(비동기)** `POST /accounts/{id}/addresses` — 은행 계정 `POST /admin/accounts/{id}/addresses`도 같은 흐름
+**주소 발급(동기)** `POST /accounts/{id}/addresses` — 은행 계정 `POST /admin/accounts/{id}/addresses`도 같은 흐름
 
 ```
-bcm-api ─▶ account.usecase ─ 없는 발급만 INSERT … ON CONFLICT DO NOTHING → 202 + 항목마다 issuanceStatus(벤더 안 부름)
+bcm-api ─▶ account.usecase ─ 한 트랜잭션: 계정 행 잠금 → 재고가 없으면 READY 재고 연결 → 발급 저장 → 200 주소(벤더 안 부름, 준비 안 됐으면 503)
 ```
 
-**주소 발급 진행** — `bcm-executor`가 뒤에서
+**주소 재고 채우기** — `bcm-scheduler`가 간격마다
 
 ```
-bcm-executor(스케줄) ─▶ account.usecase
-                          ├─ 계정 작업 하나 선점(토큰, 조건부 UPDATE) — 한 번에 벤더 호출 하나
-                          ├─ 시도 기록 먼저 커밋
-                          ├─▶ account.port.WalletPort ◀── provider-account ── 벤더 API(트랜잭션 밖)
-                          └─ 반영(lease 토큰 대조) — 끝나면 한 트랜잭션에 발급 상태 + 주소 공개 + common 아웃박스(ADDRESS_ISSUED·ADDRESS_ISSUE_FAILED)
+bcm-scheduler(스케줄) ─▶ account.usecase
+                           ├─ 채우기 작업 선점(벤더마다 하나, 토큰, 조건부 UPDATE)
+                           ├─ 시도 기록 먼저 커밋
+                           ├─▶ account.port.WalletPort ◀── provider-account ── 벤더 API(트랜잭션 밖, bulk·하나씩)
+                           └─ 반영(lease 토큰 대조) — 구성이 다 찬 재고만 READY
 ```
 
 **주소·계정 용도 목록** `GET .../addresses` · `GET /admin/account-purposes`
@@ -206,10 +206,10 @@ bcm-watcher(스케줄) ─▶ deposit.usecase
 **이벤트 발행**
 
 ```
-bcm-watcher(스케줄, Kafka 코드는 이 앱 안) ─▶ common.usecase ─ 안 보낸 아웃박스 행 선점 → Kafka(토픽은 행의 종류대로: BCTX·주소 발급) → 보냄 표시
+bcm-watcher(스케줄, Kafka 코드는 이 앱 안) ─▶ common.usecase ─ 안 보낸 아웃박스 행 선점 → Kafka(BCTX 토픽) → 보냄 표시
 ```
 
-아웃박스는 세 앱(api·executor·watcher)이 쓰고, 보내는 것은 이 앱뿐이다. F1에서 주소 발급 이벤트와 함께 만든다.
+아웃박스는 세 앱(api·executor·watcher)이 쓰고, 보내는 것은 이 앱뿐이다. F3에서 송금 이벤트와 함께 만든다.
 
 ### 원장 (bcm-api)
 
@@ -238,9 +238,9 @@ bcm-api ─▶ ledger.usecase ─ 원장 변동 표 + account 주소
 
 | 앱 | 벤더 호출 | 이유 |
 |---|---|---|
-| bcm-api | 없음 | 요청 받기만 — 주소 발급도 접수만 하고 진행은 `bcm-executor` |
+| bcm-api | 없음 | 요청 받기만 — 주소 발급은 미리 만든 재고 연결(DB만) |
 | bcm-webhook | 없음(서명 확인 키만) | 받아서 넣기만 |
-| bcm-executor | 지갑·주소 만들기, 송금 제출·조회 | 주소 발급 진행·송금 제출(송금 서명 권한은 이 앱만), 재고 채우기는 `bcm-scheduler` |
+| bcm-executor | 송금 제출·조회 | 송금 제출(송금 서명 권한은 이 앱만) |
 | bcm-watcher | 입금 조회·놓친 웹훅 목록 | 주기 조회 |
 | bcm-scheduler | 주소 재고 채우기(Fireblocks bulk vault·토큰 wallet, Dfns bulk 지갑·키 재사용 지갑)와 그 조회 | 재고 채우기만(송금 서명 권한 없음) |
 

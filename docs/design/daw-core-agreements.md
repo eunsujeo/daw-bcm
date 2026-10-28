@@ -15,15 +15,14 @@ DAW-CORE가 보는 계약 가운데 CORE와 맞춘 것만 모은다. 규칙 설�
 | 금액 형식 | 실제 값의 소수 문자열(`"10.5"`) | 약속 | CORE 요청 2026-10-16 | [ADR-0057](../adr/0057-decimal-amount-at-boundary.md) |
 | 확정 뒤 되돌림 | 이벤트 없음(확정 기준을 메인넷 최종 확정까지 늘리고, 만에 하나면 BCM 보류·경보) | 약속 | 사용자 2026-10-20 | [ADR-0064 3절](../adr/0064-core-agreed-tx-states.md) |
 | 처리 확인(ack) | 만든다 — 방식은 설계 전(지금 asyncapi는 '확인 없음, Kafka 소비 위치로 관리'로 적혀 있어 바꿔야 함) | 결정 | 사용자 2026-10-14·10-19 | [ADR-0054 결정 5](../adr/0054-event-transfer-contract.md), [ADR-0033](../adr/0033-m2-deposit-events.md) |
-| 토픽 하나 | `bcm.bctx-events.v1`, 키 `bctxId`, 파티션 1 — 체인 이동(BCTX) 이벤트의 토픽. 주소 발급 이벤트는 아래 줄의 별도 토픽 | 결정 | 사용자 2026-10-14 | [ADR-0054 결정 2](../adr/0054-event-transfer-contract.md) |
-| 주소 발급 이벤트 | 새 토픽 `bcm.address-events.v1`(키 `accountId`, 토픽 설정·중복·처리 위치는 BCTX 토픽과 같음), 발급마다 끝 이벤트 하나(전달은 같은 `eventId`·내용으로 중복될 수 있음) — `ADDRESS_ISSUED`(주소) · `ADDRESS_ISSUE_FAILED`(사유 `failureReason`, 표시용 분류) | 알릴 것 | 사용자 2026-10-27 | [asyncapi](../api/asyncapi.yaml) |
+| 토픽 하나 | `bcm.bctx-events.v1`, 키 `bctxId`, 파티션 1 — 체인 이동(BCTX) 이벤트의 토픽. | 결정 | 사용자 2026-10-14 | [ADR-0054 결정 2](../adr/0054-event-transfer-contract.md) |
 
 ## API
 
 | 항목 | 내용 | 구분 | 출처 | 정본 |
 |---|---|---|---|---|
 | 첫 배포에서 뺀 API·값 | 콜드 전부(콜드 송금 `POST /transactions/cold-transfers`, 콜드 주소 등록·조회 API 셋, 콜드 계정 용도, 출금의 `COLD_DESTINATION`, `destinationType` `COLD`, `closedBy` `BCM`·`DESTINATION_DEACTIVATED`), 운영자 가속, 정지 중 미제출 닫기, 감시 끝, 받는 쪽 후보 운영(넷), 관리 밖 자산 관찰 조회, 일일 마감(다섯). 계정 용도 목록은 은행 계정 용도만. `REPLACED`·`replacedTxHashes`·시도의 `SPEED_UP` 칸은 그대로 둠 | 결정 | 사용자 2026-10-27 | [openapi](../api/openapi.yaml), [asyncapi](../api/asyncapi.yaml) |
-| 주소 발급 비동기 | `POST /accounts/{accountId}/addresses`(은행 계정 `/admin/…`)는 202 — 응답 항목에 `issuanceStatus`(`PENDING`·`ISSUED`·`FAILED`)·`failureReason`을 더함, 결과는 주소 발급 이벤트. 다시 요청하지 않아도 BCM이 끝까지 진행, 끝난 발급의 재요청은 결과만 돌려줌(이벤트를 놓쳤을 때 맞추는 길) | 알릴 것 | 사용자 2026-10-27 | [openapi](../api/openapi.yaml) |
+| 주소 발급 동기 | `POST /accounts/{accountId}/addresses`(은행 계정 `/admin/…`)는 동기 — 200에 항목 `{network, symbol, address, addressStatus}`(늘 주소 있음), 준비 안 됐으면 503 `ADDRESS_STOCK_UNAVAILABLE`(`Retry-After` 뒤 같은 요청), 주소 발급 이벤트(`bcm.address-events.v1`)와 `issuanceStatus`·`failureReason`은 없앰(2026-10-27의 비동기 안을 바꿈) | 알릴 것 | 사용자 2026-10-28 | [openapi](../api/openapi.yaml) |
 | 전신 API 모양 | 경로 `/blockchain/manage-api`·`/transactions`·`/admin`, 본문 `externalTxId`(영문·숫자와 `-_.:` 1~128자), `from`·`to`·`amount`, 응답 첫 칸 `txId`(BCM 송금 id)·`externalTxId`·`createdAt`·`amount`·`from`·`to`(주소 문자열) + BCM 칸 `toAccountId`·`destinationType`(사용자 2026-10-21), 늘 202, `limit`·`order`, 오류 코드 | 약속(단, 언제든 바꿔도 됨 — 사용자 2026-10-21) | 사용자 2026-10-20 | [ADR-0063 5.1 결정 기록·7 구현 기록](../adr/0063-predecessor-api-alignment.md), [openapi](../api/openapi.yaml) |
 | 조회 상태 | 이벤트 다섯 + `REQUESTED`(접수됨), 보류는 `holdReason`·`heldAt` | 알릴 것 | 사용자 2026-10-20 | [ADR-0064 4.2](../adr/0064-core-agreed-tx-states.md), [openapi](../api/openapi.yaml) |
 | 보류 사유 값 | 보류 목록 `GET /admin/holds`의 `reason`(응답·거르기 값)에서 벤더 이름을 뺀다 — `DFNS_HISTORY_DIFF` → `HISTORY_HELD`, `DFNS_SIGNATURE_GATE` 없앰(배포 전이라 호환 없이, 구현은 입금 완료 준비 D9) | 알릴 것 | 사용자 2026-10-22 | [ADR-0069 3절](../adr/0069-deposit-vendor-neutral.md), [ADR-0062](../adr/0062-stuck-and-held-list-api.md) |
