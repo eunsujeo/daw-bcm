@@ -1,6 +1,6 @@
 # 기록 — 직접 시험: 네트워크별 주소 100개 준비 시간(Fireblocks·Dfns, 2026-10-28)
 
-> 주소 재고를 채우는 시간을 네트워크·자산별로 보려고 사용자 지시(2026-10-28 'Fireblocks, DFNS 시간 체크 — 각 네트워크 100개 주소 발급, 대상 USDC ETHEREUM·BASE·SOLANA, USDT ETHEREUM·SOLANA·TRON')로 돌렸다. USDT Solana는 devnet 공식 USDT가 없어 뺐다(사용자 2026-10-28). Sepolia USDT 컨트랙트는 사용자가 정했다. 송금은 하지 않았다.
+> 주소 재고를 채우는 시간을 네트워크·자산별로 보려고 사용자 지시(2026-10-28 'Fireblocks, DFNS 시간 체크 — 각 네트워크 100개 주소 발급, 대상 USDC ETHEREUM·BASE·SOLANA, USDT ETHEREUM·SOLANA·TRON')로 돌렸다. USDT Solana는 devnet 공식 USDT 출처를 확인하지 못해 사용자 지시로 뺐다(2026-10-28). Sepolia USDT 컨트랙트는 사용자가 정했다. 송금은 하지 않았다.
 > 실행: 저장소 밖 스크립트(벤더 REST를 직접 부름). 실행자는 조율 세션이다.
 > 환경: Fireblocks **테스트넷 workspace**(API 환경 US) · Dfns **SaaS sandbox**.
 > 관찰은 이 workspace·org·시점의 1회 실행이며 벤더 보장이 아니다(questions/README "직접 시험 먼저"). Dfns 온프렘 release·HSM 키 저장소는 보지 않았다.
@@ -13,7 +13,7 @@
 |---|---|---|
 | P0 | Fireblocks `GET /v1/supported_assets` | 200(R1) |
 | P1 | `POST /v1/vault/accounts/bulk` {count 100, baseAssetIds [`ETH_TEST5`, `BASECHAIN_ETH_TEST5`, `SOL_TEST`, `TRX_TEST`], names 100개}, Idempotency-Key — 한 번만 → 상태 조회 약 5초 간격 | 201 → `Success`(R2) |
-| P2 | 토큰 wallet `POST /v1/vault/accounts/{id}/{assetId}` — USDC Ethereum·Base·Solana 각 100(동시성 5) | 모두 200(R3) |
+| P2 | 토큰 wallet `POST /v1/vault/accounts/{id}/{assetId}` — USDC Ethereum·Base·Solana 각 100(동시성 5) | 모두 성공(2xx, 표본 200)(R3) |
 | U1 | 테스트넷 USDT 컨트랙트 출처 찾기 | Tron Nile·Shasta faucet 페이지만 찾음(R4, 출처 URL은 아래) |
 | U2 | `POST /v1/assets` {blockchainId `TRX_TEST`, Nile USDT} · {blockchainId `TRX_TEST`, Shasta USDT} | 400 · 200(R4) |
 | E1 | `POST /v1/assets` {blockchainId `ETH_TEST5`, 사용자 제공 Sepolia USDT `0x80af3aed1ea1a23393e9a4c781f7e992e052821f`} | 200(R4) |
