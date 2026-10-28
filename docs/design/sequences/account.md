@@ -286,14 +286,13 @@ sequenceDiagram
 
 ### 3.3 표 초안 — 주소 재고
 
-재고 머리 표 하나. 재고의 자원(vault·키, 네트워크 지갑, 자산 주소)은 계정 자원 표들에 두고 소유 칸을 재고 번호로 채운다(계정 자원 표는 F1 표 설계 때 정한다).
+재고 머리 표와 재고 구성 표. 재고의 자원(vault·키, 네트워크 지갑, 자산 주소)은 계정 자원 표들에 두고 소유 칸을 재고 번호로 채운다(계정 자원 표는 F1 표 설계 때 정한다).
 
 | 칼럼 | 타입 | 뜻 |
 |---|---|---|
 | 재고 번호 | `BIGINT` identity, PK | Fireblocks vault 이름 |
 | 묶음 안 번호 | `INTEGER` | Dfns 지갑 이름 번호(0부터) |
 | 벤더 | `VARCHAR(64)` | |
-| 구성 | `JSONB` NOT NULL | 넣을 때 고정한 재고 구성(네트워크·자산 목록) |
 | 상태 | `VARCHAR(64)` | `PENDING` · `READY` · `ASSIGNED` · `DISCARDED` |
 | 작업 id | `VARCHAR(128)` NULL | Fireblocks bulk 작업 id |
 | EVM 작업 id · Solana 작업 id | `VARCHAR(128)` NULL | Dfns bulk 작업 id |
@@ -303,7 +302,8 @@ sequenceDiagram
 | 만든·바뀐 시각 | `TIMESTAMPTZ` NOT NULL | |
 | 준비된·연결된 시각 | `TIMESTAMPTZ` NULL | 연결 시각은 3.2절 판정에 쓴다 |
 
-- 재고 번호·묶음 안 번호·벤더·구성·상태·만든·바뀐 시각은 NOT NULL.
+- 재고 번호·묶음 안 번호·벤더·상태·만든·바뀐 시각은 NOT NULL.
+- 넣을 때 고정한 구성은 재고 구성 표에 행으로 둔다: (재고 번호, 네트워크, 자산), PK 셋 다. 재고 행과 같은 트랜잭션에 넣는다.
 - 부분 UNIQUE: (계정 id) WHERE 계정 id IS NOT NULL.
 - 계정 자원 표들의 벤더 자원 id UNIQUE가 한 자원이 두 재고·계정에 쓰이지 않게 막는다.
 - 부분 인덱스: READY 고르기 (벤더, 재고 번호) WHERE 상태 = READY, 채우는 중 (벤더) WHERE 상태 = PENDING.
