@@ -290,6 +290,7 @@ sequenceDiagram
 
 - 재고가 없으면 기다린다. 벤더를 불러 바로 만들지 않는다. 작업 마치기는 3.2절의 "재고가 없어 기다림"이다.
 - 재고 연결과 계정 자원 저장은 한 트랜잭션이다. 연결한 재고는 다른 계정에 다시 연결하지 않는다.
+- 같은 트랜잭션에서 남은 READY 수가 채우기 기준(목표 수 × 채우기 시작 비율) 이하이거나 재고가 없으면 채우기 작업에 할 일을 알린다(쉬고 있을 때만, 9절).
 
 ## 4. 벤더 호출 하나 — 3절을 자세히
 
@@ -445,19 +446,20 @@ sequenceDiagram
 ```mermaid
 sequenceDiagram
   autonumber
-  participant X as bcm-executor(스케줄)
+  participant X as bcm-executor
   participant U as account.usecase
   participant D as DB
   participant V as 벤더
 
-  X->>U: 재고 채우기(벤더·키 종류마다)
+  note over X,D: 발급(3.3절)이 남은 READY가 기준 이하일 때 채우기 작업에 할 일을 알림
+  X->>U: 재고 채우기 — 할 일이 알려진 채우기 작업만(벤더·키 종류마다)
   U->>D: 채우기 작업 행 선점(lease 토큰, 조건부 UPDATE)
   alt 진행 중 채우기가 있음(PENDING 재고 묶음)
     U->>U: 그 묶음을 이어 간다(아래 Fireblocks·Dfns)
-  else READY가 최소 수 이상
-    U-->>X: 끝
-  else 모자람
-    U->>D: PENDING 재고 행 넣기 + 시도 기록(요청 바이트·멱등 키·첫 전송 시각, Dfns는 마스터 키 id를 행에 고정) — 커밋
+  else READY가 기준보다 많음
+    U-->>X: 끝(쉼)
+  else 기준 이하
+    U->>D: PENDING 재고 행 넣기(목표 수 − READY 수) + 시도 기록(요청 바이트·멱등 키·첫 전송 시각, Dfns는 마스터 키 id를 행에 고정) — 커밋
   end
   alt Fireblocks
     alt 작업 id 없음, 첫 전송 뒤 24시간 안
@@ -494,7 +496,7 @@ sequenceDiagram
       end
     end
   end
-  U->>D: 맡음 풀기(내 토큰일 때만)
+  U->>D: 맡음 풀기(내 토큰일 때만) — 진행 중이면 다음 실행 = 상태 조회 간격 뒤, 끝났으면 쉼
 ```
 
 - 채우기는 벤더·키 종류마다 한 번에 하나만 진행한다. 진행 중 묶음이 있으면 새로 만들지 않고 그 묶음을 이어 간다.
@@ -503,7 +505,9 @@ sequenceDiagram
 - Fireblocks: 같은 Idempotency-Key 재전송은 첫 전송 뒤 24시간 안에서만 한다(FB-IDEMP-01). 그 뒤에는 이름(재고 번호)으로 vault를 조회해 맞추고(FB-VAULT-04), 맞출 수 없으면 PENDING 그대로·경보.
 - Fireblocks 작업이 Error·Canceled·Pending Approval이면 실패로 닫지 않는다. 뒤늦게 만들어진 vault도 이름으로 맞춘다.
 - Dfns: 마스터 키 id는 재고 행에 고정하고 설정이 바뀌어도 그 행은 그 값을 쓴다. duplicate 응답에는 기존 키 id가 없다(DFNS-WALLET-15). 키 목록에서 경로로 찾는 것은 아직 시험하지 않았다.
-- 설정: 최소 재고 수, 한 번에 채울 수, 처음 채울 목표 수, Dfns 마스터 키 id(키 종류마다).
+- 채우기는 주기마다 돌지 않는다. 발급이 할 일을 알렸을 때 시작하고, 진행 중인 동안만 상태 조회 간격으로 다시 실행한다.
+- 처음 채우기: executor가 기동할 때 READY가 기준 이하이면 채우기 작업에 할 일을 알린다(채우기 작업 행이 없으면 만든다).
+- 설정: 목표 수(바꿀 수 있음), 채우기 시작 비율(10~30%), Dfns 마스터 키 id(키 종류마다).
 
 ### 9.1 연결 전 재고 주소로 들어온 입금
 
