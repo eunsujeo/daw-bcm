@@ -19,7 +19,7 @@ provider/  provider-account · provider-transfer · provider-deposit  벤더 어
 | 단계 | 더하는 모듈 | 범위 |
 |---|---|---|
 | S0 뼈대 | 앱 넷 · `common` | |
-| F1 계정·주소 | `account` · `provider-account` | 계정·주소 발급(비동기 — `bcm-api` 접수, `bcm-executor` 진행), 자산 카탈로그·기동 대조·`GET /assets`(`common`), 아웃박스(`common`)와 Kafka 릴레이(`bcm-watcher`) — 주소 발급 이벤트. 완료 조건에 동시성 시험(동시 선점, 접수와 작업 마치기 엇갈림) |
+| F1 계정·주소 | `account` · `provider-account` | 계정·주소 발급(비동기 — `bcm-api` 접수, `bcm-executor` 진행, 고객 계정 자원은 주소 재고에서 연결·재고 채우기는 `bcm-executor`), 자산 카탈로그·기동 대조·`GET /assets`(`common`), 아웃박스(`common`)와 Kafka 릴레이(`bcm-watcher`) — 주소 발급 이벤트. 완료 조건에 동시성 시험(동시 선점, 접수와 작업 마치기 엇갈림) |
 | F2 원장 | `ledger` | 원장 쓰기(확정한 기능이 같은 트랜잭션에 부름)·풀 잔고·이력 조회 API |
 | F3 송금 | `transfer` · `provider-transfer` | 접수·제출·추적·닫기·정지, 입금이 부를 포트 둘(송금 재확인 요청·내부 이동 도착 기록) |
 | F4 입금 | `deposit` · `provider-deposit` · `provider-webhook` | 웹훅 수신·해석·입금 판단·주기 조회(이벤트 발행 장치는 F1에서 만든 것을 씀) |

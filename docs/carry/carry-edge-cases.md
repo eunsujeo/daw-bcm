@@ -49,6 +49,10 @@
 | ☐ | 벤더 지갑 상태 칸은 관찰로만, 판단에 쓰지 않음 | (0022) · `WalletProvisioningPortContract` | 앱+시험 |
 | ☐ | 한 네트워크 주소는 한 계정에만, 콜드 계정엔 발급 주소 없음 | (0010) · 옛 `bcm_fn_rsrc_owner_match`·`bcm_fn_addr_m_no_cold` | **제약** UNIQUE `(network, address)` + 앱+시험(콜드) |
 | ☐ | 출금 Pool은 네트워크마다 하나 | (0072 9.1절) | **제약** (계정, 용도) FK + 부분 UNIQUE |
+| ☐ | 주소 재고가 없음 → 발급은 PENDING으로 기다리고 경보, 벤더로 바로 만들지 않음 | 사용자 결정 2026-10-28 | 앱+시험 |
+| ☐ | 재고 하나를 두 계정에 연결 → 막음 | 사용자 결정 2026-10-28 | **제약** UNIQUE(계정, 키 종류) + 조건부 UPDATE(READY만) + 시험 |
+| ☐ | 재고 채우기 응답 유실 → Fireblocks 같은 Idempotency-Key 재시작, Dfns 같은 경로 재요청(duplicate면 그 경로 키 이어받기) | FB-VAULT-14 · DFNS-WALLET-15 | 앱+시험 |
+| ☐ | 연결 전 재고 주소로 입금 → 이벤트 없이 BCM 기록, 어드민 조회·수동 처리, 그 재고 폐기 | 사용자 결정 2026-10-28 | 앱+시험 |
 
 ## 4. 입금
 

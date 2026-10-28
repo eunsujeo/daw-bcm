@@ -203,7 +203,8 @@ sequenceDiagram
 - 계정 작업 행의 칸: `lease_token`(맡은 표시), `next_run_at`(이 시각 뒤에 잡을 수 있음, 비면 할 일 없음).
 - 선점은 조건부 UPDATE 한 문장: `next_run_at`이 지난 행 중 가장 이른 하나를 `FOR UPDATE SKIP LOCKED`로 골라 `lease_token` = 새 값, `next_run_at` = 지금 + 5분.
 - 한 번 선점에 벤더 호출은 하나만 한다. 벤더 호출이 없는 일은 이어서 한다.
-- 다음 할 일 순서: 결과를 모르는 시도의 복구 → 계정 자원(vault·키) → 열린 발급을 오래된 순으로 네트워크 자원 → 자산 주소.
+- 다음 할 일 순서: 결과를 모르는 시도의 복구 → 계정 자원 → 열린 발급을 오래된 순으로 네트워크 자원 → 자산 주소.
+- 고객 계정의 계정 자원은 벤더를 부르지 않고 주소 재고에서 하나를 연결한다(9절). 은행 계정은 벤더 호출로 만든다.
 - 발급이 `ISSUED`·`FAILED`가 되는 트랜잭션에서 아웃박스에 이벤트를 쓴다(발급마다 하나, 같은 주소를 쓰는 자산도 따로). Kafka 발행은 `bcm-watcher`.
 
 ### 3.1 예시 — 고객 계정 A가 USDC를 ETHEREUM·BASE에 요청
@@ -212,27 +213,49 @@ Fireblocks
 
 | 선점 | 할 일 | 벤더 호출 | 결과 |
 |---|---|---|---|
-| 1 | 계정 자원 | vault 만들기 | vault id 저장 |
-| 2 | ETHEREUM 네트워크 → USDC 주소 | 네트워크는 호출 없음, 자산 wallet 만들기 | 주소 → 발급 ISSUED, 이벤트 |
-| 3 | BASE 네트워크 → USDC 주소 | 네트워크는 호출 없음, 자산 wallet 만들기 | 주소 → 발급 ISSUED, 이벤트 |
-| 4 | 열린 발급 없음 | — | 계정 작업 쉼 |
+| 1 | 계정 자원 → ETHEREUM 네트워크 → USDC 주소 | 재고 연결·네트워크는 호출 없음, 자산 wallet 만들기 | 재고 vault 연결, 주소 → 발급 ISSUED, 이벤트 |
+| 2 | BASE 네트워크 → USDC 주소 | 네트워크는 호출 없음, 자산 wallet 만들기 | 주소 → 발급 ISSUED, 이벤트 |
+| 3 | 열린 발급 없음 | — | 계정 작업 쉼 |
 
 Dfns
 
 | 선점 | 할 일 | 벤더 호출 | 결과 |
 |---|---|---|---|
-| 1 | 계정 자원 | 키 만들기 | 키 id 저장 |
-| 2 | ETHEREUM 네트워크 → USDC 주소 | 그 키로 지갑 만들기, 자산은 호출 없음 | 지갑 주소 → 발급 ISSUED, 이벤트 |
-| 3 | BASE 네트워크 → USDC 주소 | 그 키로 지갑 만들기, 자산은 호출 없음 | 지갑 주소 → 발급 ISSUED, 이벤트 |
-| 4 | 열린 발급 없음 | — | 계정 작업 쉼 |
+| 1 | 계정 자원 → ETHEREUM 네트워크 → USDC 주소 | 재고 연결은 호출 없음, 그 키로 지갑 만들기, 자산은 호출 없음 | 재고 키 연결, 지갑 주소 → 발급 ISSUED, 이벤트 |
+| 2 | BASE 네트워크 → USDC 주소 | 그 키로 지갑 만들기, 자산은 호출 없음 | 지갑 주소 → 발급 ISSUED, 이벤트 |
+| 3 | 열린 발급 없음 | — | 계정 작업 쉼 |
 
 - 나중에 A가 KRWK를 ETHEREUM에 요청하면 계정·ETHEREUM 자원은 이미 있어 자산 주소만 한다(Fireblocks는 KRWK 자산 wallet 만들기, Dfns는 같은 지갑 주소).
 
-| provider | 계정 자원 | 네트워크 자원 | 자산 주소 |
-|---|---|---|---|
-| Fireblocks | vault 만들기 | 호출 없음 | 자산 wallet 만들기 → 주소 |
-| Dfns | 키 만들기 | 그 키로 네트워크 지갑 만들기 → 주소 | 호출 없음(네트워크 지갑 주소) |
-| fake | 호출 없음 | 호출 없음 | 메모리에서 주소 |
+| provider | 계정 자원(고객) | 계정 자원(은행) | 네트워크 자원 | 자산 주소 |
+|---|---|---|---|---|
+| Fireblocks | 재고 vault 연결 | vault 만들기 | 호출 없음 | 자산 wallet 만들기 → 주소 |
+| Dfns | 재고 파생 키 연결 | 키 만들기 | 그 키로 네트워크 지갑 만들기 → 주소 | 호출 없음(네트워크 지갑 주소) |
+| fake | 재고 연결 | 호출 없음 | 호출 없음 | 메모리에서 주소 |
+
+### 3.3 재고가 없을 때
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant U as account.usecase
+  participant D as DB
+
+  U->>D: 고객 계정 자원 — 이 벤더·키 종류의 READY 재고 하나 고르기(FOR UPDATE SKIP LOCKED)
+  alt 있음
+    rect rgba(46, 160, 67, 0.18)
+    U->>D: 재고 ASSIGNED + 계정 연결, 계정 자원 저장 — 이어서 네트워크 자원
+    end
+  else 없음
+    rect rgba(210, 153, 34, 0.20)
+    U->>D: 발급은 그대로 PENDING, 다음 실행 = 재시도 간격 뒤
+    U-->>U: 경보(재고 없음)
+    end
+  end
+```
+
+- 재고가 없으면 기다린다. 벤더를 불러 바로 만들지 않는다.
+- 재고 연결과 계정 자원 저장은 한 트랜잭션이다. 연결한 재고는 다른 계정에 다시 연결하지 않는다.
 
 ### 3.2 할 일 알리기와 작업 마치기
 
@@ -392,7 +415,7 @@ sequenceDiagram
   participant U as account.usecase
   participant D as DB
 
-  U->>D: 계정 자원 실패(예: 시도 한도 → EXPIRED)
+  U->>D: 계정 자원 실패(은행 계정 — 예: 시도 한도 → EXPIRED)
   U->>D: 그 계정의 열린 발급마다 FAILED + 아웃박스 ADDRESS_ISSUE_FAILED
   note over U,D: 실패 뒤 같은 계정의 새 발급이 접수됨
   U->>D: 다음 선점에서 계정 자원이 실패라 그 발급 FAILED + 아웃박스 ADDRESS_ISSUE_FAILED
@@ -410,3 +433,63 @@ sequenceDiagram
 | `GET /accounts/{id}` · `GET /admin/accounts` | 계정 표(공개 경로는 고객 계정만) |
 | `GET /accounts/{id}/addresses` · `GET /admin/accounts/{id}/addresses` | 발급이 끝난 주소만(발급을 진행하지 않음) |
 | `GET /admin/account-purposes` | 은행 계정 용도 |
+
+## 9. 주소 재고 채우기 — bcm-executor
+
+고객 계정의 계정 자원을 미리 만들어 둔다. 재고 하나 = Fireblocks vault 하나(EVM 네트워크 기본 자산 포함) 또는 Dfns 파생 키 하나.
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant X as bcm-executor(스케줄)
+  participant U as account.usecase
+  participant D as DB
+  participant V as 벤더
+
+  X->>U: 재고 채우기
+  U->>D: 벤더·키 종류별 READY 수 세기
+  alt 최소 수 이상
+    U-->>X: 끝
+  else 모자람
+    U->>D: PENDING 재고 행 넣기(재고 번호) — 커밋
+    alt Fireblocks
+      U->>V: bulk vault 작업 시작(names = 재고 번호, baseAssetIds = EVM 네트워크, Idempotency-Key)
+      U->>D: 작업 id 저장
+      U->>V: 작업 상태 조회(다음 주기마다)
+      V-->>U: Success — vault id·주소
+      U->>D: 이름으로 재고 행을 맞춰 vault id·주소 저장, READY
+    else Dfns
+      loop 재고 행마다
+        U->>V: POST /keys deriveFrom(마스터 키, path m/재고 번호)
+        V-->>U: 파생 키 id
+        U->>D: 파생 키 id 저장, READY
+      end
+    end
+  end
+```
+
+- 재고 행을 먼저 커밋하고 벤더를 부른다.
+- Fireblocks 응답을 잃으면 같은 Idempotency-Key로 다시 시작해 같은 작업을 받는다.
+- Dfns 응답을 잃으면 같은 경로로 다시 요청한다. 400 "duplicate derivation path"면 그 경로의 키를 찾아 이어받는다.
+- 작업이 Error·Canceled·Pending Approval로 끝나면 그 재고 행은 FAILED, 경보.
+- 설정: 최소 재고 수, 한 번에 채울 수, 처음 채울 목표 수, Dfns 마스터 키 id(키 종류마다).
+- 연결 전 재고 주소로 들어온 입금은 이벤트 없이 BCM에 기록한다. 운영자가 어드민에서 조회해 수동으로 처리하고, 그 재고는 폐기(다시 연결하지 않음)한다.
+
+### 9.1 표 초안 — 주소 재고
+
+| 칼럼 | 타입 | 뜻 |
+|---|---|---|
+| 재고 번호 | `BIGINT` identity, PK | Dfns 경로 `m/{번호}`, Fireblocks vault 이름 |
+| 벤더 | `VARCHAR(64)` | |
+| 키 종류 | `VARCHAR(64)` | 지금 `SECP256K1` |
+| 상태 | `VARCHAR(64)` | `PENDING` · `READY` · `ASSIGNED` · `FAILED` · `DISCARDED` |
+| 마스터 키 id | `VARCHAR(128)` NULL | Dfns |
+| 작업 id | `VARCHAR(128)` NULL | Fireblocks bulk |
+| 벤더 자원 id | `VARCHAR(128)` NULL | vault id 또는 파생 키 id |
+| 주소 | `VARCHAR(128)` NULL | Fireblocks vault 주소 |
+| 계정 id | `VARCHAR(64)` NULL | 연결된 계정 |
+| 만든·준비된·연결된·바뀐 시각 | `TIMESTAMPTZ` | |
+
+- UNIQUE(벤더, 벤더 자원 id), UNIQUE(계정 id, 키 종류).
+- 부분 인덱스: READY 고르기 (벤더, 키 종류, 재고 번호) WHERE 상태 = READY, 채우는 중 (작업 id) WHERE 상태 = PENDING.
+- 상태·키 종류 값은 앱이 검사한다.
