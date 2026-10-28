@@ -1195,7 +1195,7 @@
   note: "Fireblocks 테스트넷 workspace 하나(API 환경 US), 동시성 5, 송금 없음. 등록은 FB-ASSET-07. 1회 실행의 관찰이며 벤더 보장이 아니다. 조율 세션이 저장소 밖 스크립트(REST 직접)로 실행하고 원 기록(~/Workspace/nonce-test/runs/fb-usdt100-2026-10-28/·fb-usdt-eth100-2026-10-28/)과 대조했다. 사용자 승인(2026-10-28 '네 등록해주세요'). 운영 코드가 인용할 수 없고 자동화 근거가 아니다(kind direct-test). 환경별 자산 근거가 아니다(scope 없음)."
 
 - id: FB-VAULT-22
-  claim: "Fireblocks 테스트넷에서(2026-10-28) 토큰 wallet 만들기(POST /v1/vault/accounts/{id}/USDC_ETH_TEST5_0GER)를 서로 다른 vault 200개씩 동시성만 바꿔 보내자, 초당 처리는 동시 10에서 3.48건(429 0), 동시 20에서 5.04건(429 7건), 동시 40에서 3.57건(429 40건)이었다. 429는 Retry-After만큼 기다린 뒤 다시 보내 모두 200이 됐고, 기록한 Retry-After 처음 5건은 동시 20에서 1초, 동시 40에서 21~22초였다. 응답에 X-RateLimit 헤더는 없었고 응답 주소는 모두 vault의 ETH_TEST5 주소와 같았다."
+  claim: "Fireblocks 테스트넷에서(2026-10-28) 토큰 wallet 만들기(POST /v1/vault/accounts/{id}/USDC_ETH_TEST5_0GER)를 서로 다른 vault 200개씩 동시성만 바꿔 보내자, 초당 처리는 동시 10에서 3.48건(429 0), 동시 20에서 5.04건(429 7건), 동시 40에서 3.57건(429 40건)이었다. 429는 Retry-After만큼 기다린 뒤 다시 보내 모두 200이 됐고, 기록한 Retry-After 처음 5건은 동시 20에서 1초, 동시 40에서 21~22초였다. 최종 200 응답에서는 수집한 X-RateLimit 헤더 4종이 없었고(429 응답의 헤더는 남기지 않음), 응답 주소는 모두 vault의 ETH_TEST5 주소와 같았다."
   source: docs/vendor/questions/fb-concurrency-direct-test-2026-10-28.md R1
   kind: direct-test
   checked: 2026-10-28
