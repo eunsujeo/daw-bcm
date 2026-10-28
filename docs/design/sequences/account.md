@@ -175,7 +175,8 @@ sequenceDiagram
 
 - 재고의 자원은 계정 자원과 같은 모양(계정 자원·네트워크 자원·자산 주소)으로 둔다. 소유가 재고이고, 연결하면 그 계정 것이 된다(4.3절).
 - 2단계 호출은 5·6절과 같다(시도 기록, 벤더 호출 하나, 결과 모름은 조회로 복구).
-- READY는 만들 때의 재고 구성이 다 찬 재고다. 재고 구성이 바뀌어도 이미 만든 재고는 그대로 쓰고 보강하지 않는다. 새 구성은 새로 채우는 재고에 쓰고, 연결 뒤 빠진 조합은 발급 때 executor가 벤더 호출로 만든다(4절).
+- 재고 행을 넣을 때 그때의 재고 구성(네트워크·자산 목록)을 행에 고정한다. 1·2단계 대상과 READY 판정은 행의 구성만 쓴다(설정이 바뀌어도 진행 중 묶음은 그대로).
+- READY는 행에 고정한 구성이 다 찬 재고다. 재고 구성이 바뀌어도 이미 만든 재고는 그대로 쓰고 보강하지 않는다. 새 구성은 새로 채우는 재고에 쓰고, 연결 뒤 빠진 조합은 발급 때 executor가 벤더 호출로 만든다(4절).
 
 ### 3.1 재고 채우기
 
@@ -196,7 +197,7 @@ sequenceDiagram
   else READY가 기준보다 많음
     U->>D: 맡음 풀기 — 끝
   else 기준 이하
-    U->>D: PENDING 재고 행 넣기(목표 수 − READY 수, 묶음 안 번호 0부터) — 커밋
+    U->>D: PENDING 재고 행 넣기(목표 수 − READY 수, 묶음 안 번호 0부터, 지금 재고 구성을 행에 고정) — 커밋
   end
   note over U,V: 1단계 — bulk
   alt Fireblocks
@@ -292,6 +293,7 @@ sequenceDiagram
 | 재고 번호 | `BIGINT` identity, PK | Fireblocks vault 이름 |
 | 묶음 안 번호 | `INTEGER` | Dfns 지갑 이름 번호(0부터) |
 | 벤더 | `VARCHAR(64)` | |
+| 구성 | `JSONB` NOT NULL | 넣을 때 고정한 재고 구성(네트워크·자산 목록) |
 | 상태 | `VARCHAR(64)` | `PENDING` · `READY` · `ASSIGNED` · `DISCARDED` |
 | 작업 id | `VARCHAR(128)` NULL | Fireblocks bulk 작업 id |
 | EVM 작업 id · Solana 작업 id | `VARCHAR(128)` NULL | Dfns bulk 작업 id |
@@ -301,7 +303,7 @@ sequenceDiagram
 | 만든·바뀐 시각 | `TIMESTAMPTZ` NOT NULL | |
 | 준비된·연결된 시각 | `TIMESTAMPTZ` NULL | 연결 시각은 3.2절 판정에 쓴다 |
 
-- 재고 번호·묶음 안 번호·벤더·상태·만든·바뀐 시각은 NOT NULL.
+- 재고 번호·묶음 안 번호·벤더·구성·상태·만든·바뀐 시각은 NOT NULL.
 - 부분 UNIQUE: (계정 id) WHERE 계정 id IS NOT NULL.
 - 계정 자원 표들의 벤더 자원 id UNIQUE가 한 자원이 두 재고·계정에 쓰이지 않게 막는다.
 - 부분 인덱스: READY 고르기 (벤더, 재고 번호) WHERE 상태 = READY, 채우는 중 (벤더) WHERE 상태 = PENDING.
