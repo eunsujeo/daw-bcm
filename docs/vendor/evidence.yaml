@@ -1149,6 +1149,13 @@
   checked: 2026-10-28
   note: "Fireblocks 테스트넷 workspace 하나(API 환경 US, Java SDK 34.0.0), 옛 프로젝트 하네스 임시 시험. 1회 실행의 관찰이며 벤더 보장이 아니다. 조율 세션이 실행하고 원 기록(~/Workspace/nonce-test/runs/bulk-address-2026-10-28/)과 대조했다. 사용자 승인(2026-10-28 '근거 ID 등록 진행해줘'). 운영 코드가 인용할 수 없고 자동화 근거가 아니다(kind direct-test). 환경별 자산 근거가 아니다(scope 없음)."
 
+- id: FB-VAULT-16
+  claim: "Fireblocks 테스트넷에서(2026-10-28) 워크스페이스의 Solana 테스트 기본 자산은 SOL_TEST 하나였고, POST /v1/vault/accounts/bulk {count 1, baseAssetIds [ETH_TEST5, SOL_TEST]}는 시작 응답에 jobId·approvalRequestId null이 왔고(HTTP 상태는 기록하지 않음) 요청 시작부터 약 5.7초 뒤(POST 1172ms 포함) 첫 상태 조회에서 Success였다. 만든 vault 하나에 SOL_TEST 주소(base58 44자 모양)와 ETH_TEST5 주소(0x 40자)가 함께 있었다."
+  source: docs/vendor/questions/solana-hd-direct-test-2026-10-28.md R4
+  kind: direct-test
+  checked: 2026-10-28
+  note: "Fireblocks 테스트넷 workspace 하나(API 환경 US), 지갑 생성만(송금 없음). 1회 실행의 관찰이며 벤더 보장이 아니다. 조율 세션이 저장소 밖 스크립트(REST 직접)로 실행하고 원 기록(~/Workspace/nonce-test/runs/solana-hd-2026-10-28/)과 대조했다. 사용자 승인(2026-10-28 '기록하고 근거 ID 등록해줘'). 운영 코드가 인용할 수 없고 자동화 근거가 아니다(kind direct-test). 환경별 자산 근거가 아니다(scope 없음). Solana는 지금 범위 밖이다."
+
 - id: FB-ERR-01
   claim: Fireblocks API 오류 응답 본문은 ErrorSchema {message(string), code(number)}다 — 자산 wallet 생성(POST /vault/accounts/{vaultAccountId}/{assetId})의 default 응답이 이 스키마다. Java SDK는 오류를 ApiException(getCode = HTTP 상태, getResponseBody = 본문)으로 던진다.
   source: https://raw.githubusercontent.com/fireblocks/java-sdk/v34.0.0/api/openapi.yaml
@@ -1410,6 +1417,21 @@
   kind: direct-test
   checked: 2026-10-28
   note: "Dfns SaaS sandbox·이 시점 — 온프렘 release·HSM 키 저장소는 보지 않았다. 온프렘 한도는 올릴 수 있다(사용자 2026-10-28) — 이 값을 온프렘 한도로 쓰지 않는다. 1회 실행의 관찰이며 벤더 보장이 아니다. 조율 세션이 실행하고 원 기록(~/Workspace/nonce-test/runs/bulk-address-2026-10-28/)과 대조했다. 사용자 승인(2026-10-28 '근거 ID 등록 진행해줘'). 운영 코드가 인용할 수 없고 자동화 근거가 아니다(kind direct-test). 환경별 자산 근거가 아니다(scope 없음)."
+
+- id: DFNS-WALLET-20
+  claim: "Dfns SaaS sandbox에서(2026-10-28) POST /keys {scheme EdDSA, curve ed25519, masterKey true}로 마스터 키가 만들어졌고, 그 키에서 POST /wallets signingKey.deriveFrom(keyId·path m/0)으로 SolanaDevnet 지갑이 만들어졌다. 파생 키는 GET /keys/{id}에서 masterKey false·store.derivationPath m/0이었다. POST /keys deriveFrom으로 자식 키를 먼저 만들고 그 키로 지갑을 만드는 길도 됐고, 경로를 생략하면 m/1147563635/1/1로 정해졌다. hardened 경로(m/1')는 400 요청 형식 오류, 이미 쓴 경로 재요청은 400 \"duplicate derivation path\"였다."
+  source: docs/vendor/questions/solana-hd-direct-test-2026-10-28.md R1
+  also: [docs/vendor/questions/solana-hd-direct-test-2026-10-28.md R2]
+  kind: direct-test
+  checked: 2026-10-28
+  note: "Dfns SaaS sandbox·이 시점, 지갑 생성만(송금 없음) — 온프렘 release·HSM 키 저장소는 보지 않았다. secp256k1에서 본 DFNS-WALLET-14·DFNS-WALLET-15와 같은 방향이다. 1회 실행의 관찰이며 벤더 보장이 아니다. 조율 세션이 저장소 밖 스크립트(REST 직접)로 실행하고 원 기록(~/Workspace/nonce-test/runs/solana-hd-2026-10-28/)과 대조했다. 사용자 승인(2026-10-28 '기록하고 근거 ID 등록해줘'). 운영 코드가 인용할 수 없고 자동화 근거가 아니다(kind direct-test). 환경별 자산 근거가 아니다(scope 없음). Solana는 지금 범위 밖이다."
+
+- id: DFNS-WALLET-21
+  claim: "Dfns SaaS sandbox에서(2026-10-28) ed25519 파생 키로 EthereumSepolia 지갑을 만들면 400 \"key not valid for target network\"(details.supportedKeyFormats [{protocol CGGMP24, scheme ECDSA, curve secp256k1}])이었고, secp256k1 마스터 키에서 SolanaDevnet 지갑을 파생하면 400 \"master key does not match scheme or curve\"였다."
+  source: docs/vendor/questions/solana-hd-direct-test-2026-10-28.md R3
+  kind: direct-test
+  checked: 2026-10-28
+  note: "Dfns SaaS sandbox·이 시점, 지갑 생성만(송금 없음) — 온프렘 release·HSM 키 저장소는 보지 않았다. 키 재사용이 같은 키 유형 네트워크에만 된다는 공개 문서 DFNS-WALLET-05와 같은 방향이다. 1회 실행의 관찰이며 벤더 보장이 아니다. 조율 세션이 저장소 밖 스크립트(REST 직접)로 실행하고 원 기록(~/Workspace/nonce-test/runs/solana-hd-2026-10-28/)과 대조했다. 사용자 승인(2026-10-28 '기록하고 근거 ID 등록해줘'). 운영 코드가 인용할 수 없고 자동화 근거가 아니다(kind direct-test). 환경별 자산 근거가 아니다(scope 없음). Solana는 지금 범위 밖이다."
 
 - id: DFNS-VAULT-01
   claim: "Dfns Vault는 여러 네트워크의 관리형(managed) 지갑을 하나의 balance sheet로 묶는 리소스다. 자산마다 잔액을 available·incoming·quarantined·locked로 나누고 모든 변경을 immutable·append-only ledger에 남긴다. 들어온 자금은 quarantined로 들어가 Release Quarantine(수동 또는 quarantine-release 정책)으로 available이 된다. Vault 아래 지갑·키는 사용자에게 읽기 전용이며 자금은 Vault 전송 API로만 움직인다(아래 지갑에 직접 서명하지 않음). lock은 EVM에서만 된다. Vault는 조직 사용자와 서비스 계정이 관리하고 end user 위임은 안 된다. Vault 활동은 vault.* 웹훅과 함께 아래 지갑의 wallet.* 웹훅도 낸다(둘 다 구독하면 지갑·전송 id로 중복 집계를 피하라고 안내). 문서는 직접 제어가 필요하면 Wallet, 잔액 구분·입금 보류·감사 기록이 필요하면 Vault를 쓰라고 한다."
