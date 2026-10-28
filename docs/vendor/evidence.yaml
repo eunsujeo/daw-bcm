@@ -1179,6 +1179,21 @@
   checked: 2026-10-28
   note: "Fireblocks 테스트넷 workspace 하나(API 환경 US), 읽기만. 알고리즘마다 워크스페이스 키가 하나씩인지·실제 파생이 hardened인지·메인넷 두 번째 칸은 보지 않았다. API 명세의 BIP44 노출은 FB-VAULT-07. 1회 실행의 관찰이며 벤더 보장이 아니다. 조율 세션이 저장소 밖 스크립트(REST 직접)로 실행하고 원 기록(~/Workspace/nonce-test/runs/fb-keypath-2026-10-28/keypath.log)과 대조했다. 사용자 승인(2026-10-28 '네 등록해줘'). 운영 코드가 인용할 수 없고 자동화 근거가 아니다(kind direct-test). 환경별 자산 근거가 아니다(scope 없음)."
 
+- id: FB-VAULT-20
+  claim: "Fireblocks 테스트넷에서(2026-10-28) POST /v1/vault/accounts/bulk {count 100, baseAssetIds [ETH_TEST5, BASECHAIN_ETH_TEST5, SOL_TEST, TRX_TEST]}는 HTTP 201이었고 15.8초 조회에서 Success(7.4초 조회는 In Progress)였다. vault 100개에 네 기본 자산 주소가 각 100개, 빈 주소 0이었다. 그 vault들에 USDC 토큰 wallet(POST /v1/vault/accounts/{id}/{assetId})을 100개씩 만들자 모두 성공(2xx, 기록한 표본은 200)이었고 전체 시간·호출당 중앙값은 Ethereum 44.4초·1797ms, Base 45.3초·1765ms, Solana 38.4초·1514ms였다. 응답 주소는 그 네트워크 기본 자산 주소와 같았고 429·한도 헤더는 없었다."
+  source: docs/vendor/questions/issue100-direct-test-2026-10-28.md R2
+  also: [docs/vendor/questions/issue100-direct-test-2026-10-28.md R3]
+  kind: direct-test
+  checked: 2026-10-28
+  note: "Fireblocks 테스트넷 workspace 하나(API 환경 US), 동시성 5, 송금 없음. 지원 자산 목록 관찰은 R1. 1회 실행의 관찰이며 벤더 보장이 아니다. 조율 세션이 저장소 밖 스크립트(REST 직접)로 실행하고 원 기록(~/Workspace/nonce-test/runs/fb-issue100-2026-10-28/)과 대조했다. 사용자 승인(2026-10-28 '네 등록해주세요'). 운영 코드가 인용할 수 없고 자동화 근거가 아니다(kind direct-test). 환경별 자산 근거가 아니다(scope 없음)."
+
+- id: FB-VAULT-21
+  claim: "Fireblocks 테스트넷에서(2026-10-28) 등록한 USDT 토큰 wallet을 vault 100개에 만들자 모두 200이었고 전체 시간·호출당 중앙값은 Tron(USDT_TRX_TEST4) 39.9초·1577.5ms, Ethereum(USDT_ETH_TEST5_7CSX) 36.9초·1444.5ms였다. 응답 주소는 그 vault의 TRX_TEST·ETH_TEST5 주소와 같았고(각 100/100) 429·한도 헤더는 없었다."
+  source: docs/vendor/questions/issue100-direct-test-2026-10-28.md R5
+  kind: direct-test
+  checked: 2026-10-28
+  note: "Fireblocks 테스트넷 workspace 하나(API 환경 US), 동시성 5, 송금 없음. 등록은 FB-ASSET-07. 1회 실행의 관찰이며 벤더 보장이 아니다. 조율 세션이 저장소 밖 스크립트(REST 직접)로 실행하고 원 기록(~/Workspace/nonce-test/runs/fb-usdt100-2026-10-28/·fb-usdt-eth100-2026-10-28/)과 대조했다. 사용자 승인(2026-10-28 '네 등록해주세요'). 운영 코드가 인용할 수 없고 자동화 근거가 아니다(kind direct-test). 환경별 자산 근거가 아니다(scope 없음)."
+
 - id: FB-ERR-01
   claim: Fireblocks API 오류 응답 본문은 ErrorSchema {message(string), code(number)}다 — 자산 wallet 생성(POST /vault/accounts/{vaultAccountId}/{assetId})의 default 응답이 이 스키마다. Java SDK는 오류를 ApiException(getCode = HTTP 상태, getResponseBody = 본문)으로 던진다.
   source: https://raw.githubusercontent.com/fireblocks/java-sdk/v34.0.0/api/openapi.yaml
@@ -1278,6 +1293,14 @@
   kind: direct-test
   checked: 2026-10-07
   note: "직접 시험 기록(FireblocksKrwkCatalogObservationTest, 묶음 A와 같은 절차, 읽기 전용) — 이 workspace·이 시점의 1회 관찰이며 벤더 보장이 아니다. LOCAL 자산을 누가·언제 등록했는지, 다른 workspace(운영 등)에 KRWK가 있는지는 확인하지 않았다. legacy id 접미사·같은 contract의 여러 자산·선택 규칙은 FQ-18 범위다. 운영 코드가 인용할 수 없고 자동화·환경별 자산 근거가 아니다(kind direct-test). 사용자 승인(2026-10-07)으로 구현 세션이 기록 파일과 원 기록(build/contract/fireblocks/catalog-krwk/20261007T080233Z-adcb3011)을 대조해 등록."
+
+- id: FB-ASSET-07
+  claim: "Fireblocks 테스트넷에서(2026-10-28) POST /v1/assets로 토큰을 등록하자, Nile faucet 페이지의 USDT 컨트랙트를 blockchainId TRX_TEST로 넣으면 400 code 1010 \"Unable to get expected metadata: decimals, name, symbol\", Shasta faucet 페이지의 USDT 컨트랙트(TG3XXyExBkPp9nzdajDZsozEu4BkaSJozs)는 200 USDT_TRX_TEST4(\"Tether USD _Tron Shasta_\", decimals 6, TRC20)였다. 사용자 제공 Sepolia USDT를 ETH_TEST5로 넣으면 200 USDT_ETH_TEST5_7CSX(\"Testnet USDT\", decimals 6, ERC20, metadata scope Local)였다. 지원 자산 목록의 USDT 테스트넷 자산은 USDT_BSC_TEST뿐이었다."
+  source: docs/vendor/questions/issue100-direct-test-2026-10-28.md R4
+  also: [docs/vendor/questions/issue100-direct-test-2026-10-28.md R1]
+  kind: direct-test
+  checked: 2026-10-28
+  note: "Fireblocks 테스트넷 workspace 하나(API 환경 US), 동시성 5, 송금 없음. TRX_TEST가 Shasta라는 것은 이 결과에서 읽은 것이며 문서로 확인하지 않았다. 등록 자산으로 입금이 잡히는지는 보지 않았다. 1회 실행의 관찰이며 벤더 보장이 아니다. 조율 세션이 저장소 밖 스크립트(REST 직접)로 실행하고 원 기록(~/Workspace/nonce-test/runs/fb-usdt100-2026-10-28/·fb-usdt-eth100-2026-10-28/·fb-issue100-2026-10-28/)과 대조했다. 사용자 승인(2026-10-28 '네 등록해주세요'). 운영 코드가 인용할 수 없고 자동화 근거가 아니다(kind direct-test). 환경별 자산 근거가 아니다(scope 없음)."
 
 - id: FB-WS-01
   claim: GET /workspace(getWorkspace)는 인증된 사용자(API key)의 workspace ID와 이름을 돌려준다("Returns the workspace ID and name for the authenticated user.") — 응답 Workspace는 id·name(둘 다 필수, string)이다. Java SDK v34.0.0에서는 fireblocks.workspace().getWorkspace()(CompletableFuture<ApiResponse<Workspace>>)다.
@@ -1479,6 +1502,21 @@
   kind: direct-test
   checked: 2026-10-28
   note: "Dfns SaaS sandbox·이 시점 — 온프렘 release·HSM 키 저장소는 보지 않았다. 실제 완료 시각·100개 넘는 묶음의 페이지 처리·큰 묶음 시간은 보지 않았다. 3개짜리는 DFNS-WALLET-22. 1회 실행의 관찰이며 벤더 보장이 아니다. 조율 세션이 저장소 밖 스크립트(REST 직접)로 실행하고 원 기록(~/Workspace/nonce-test/runs/dfns-bulk100-2026-10-28/bulk100.log)과 대조했다. 사용자 승인(2026-10-28 '네 등록해줘'). 운영 코드가 인용할 수 없고 자동화 근거가 아니다(kind direct-test). 환경별 자산 근거가 아니다(scope 없음)."
+
+- id: DFNS-WALLET-25
+  claim: "Dfns SaaS sandbox에서(2026-10-28) POST /wallets/bulk-create count 100은 EthereumSepolia·SolanaDevnet·TronNile 모두 시작 200 Pending이었고, 시작 POST 응답 수신부터 첫 Completed 100/100 조회까지 각각 12.7초·11.6초·29.3초였다(TronNile은 23.4초 조회에서 InProgress). 완료 응답에는 주소가 없어 목록을 따로 조회했고, 시작 사용자 액션부터 목록 수신까지는 약 16.1초·14.3초·31.6초였다. 목록은 각 1쪽(limit 100)에 100개, 주소 중복·빈 주소 0이었다. SolanaDevnet 묶음 마스터 키는 EdDSA·ed25519였고 지갑 키 하나의 경로는 m/1147563635/1/34였다. EthereumSepolia bulk 지갑 하나의 signingKey.id로 TronNile 지갑을 만들면 200, Tron 주소였다."
+  source: docs/vendor/questions/issue100-direct-test-2026-10-28.md R6
+  also: [docs/vendor/questions/issue100-direct-test-2026-10-28.md R8]
+  kind: direct-test
+  checked: 2026-10-28
+  note: "Dfns SaaS sandbox·이 시점 — 온프렘 release·HSM 키 저장소는 보지 않았다. 송금 없음. 3·100개 EVM bulk는 DFNS-WALLET-22·DFNS-WALLET-24. 1회 실행의 관찰이며 벤더 보장이 아니다. 조율 세션이 저장소 밖 스크립트(REST 직접)로 실행하고 원 기록(~/Workspace/nonce-test/runs/dfns-issue100-2026-10-28/)과 대조했다. 사용자 승인(2026-10-28 '네 등록해주세요'). 운영 코드가 인용할 수 없고 자동화 근거가 아니다(kind direct-test). 환경별 자산 근거가 아니다(scope 없음)."
+
+- id: DFNS-WALLET-26
+  claim: "Dfns SaaS sandbox에서(2026-10-28) EthereumSepolia bulk 지갑 100개의 signingKey.id로 BaseSepolia 지갑을 동시성 5로 만들자 100개 모두 200, 주소가 Ethereum과 같음 100/100이었다. 전체 48.3초, POST 중앙값 399ms, 사용자 액션 중앙값 711.5ms였고, x-ratelimit-remaining이 0이 된 뒤 POST 5건이 429(Retry-After 23·22초)였으며 기다린 뒤 다시 보내 모두 성공했다."
+  source: docs/vendor/questions/issue100-direct-test-2026-10-28.md R7
+  kind: direct-test
+  checked: 2026-10-28
+  note: "Dfns SaaS sandbox·이 시점 — 온프렘 release·HSM 키 저장소는 보지 않았다. 송금 없음. 3건 관찰은 DFNS-WALLET-23. 온프렘 API 한도는 올릴 수 있다(사용자 2026-10-28) — 이 시간을 온프렘 값으로 쓰지 않는다. 1회 실행의 관찰이며 벤더 보장이 아니다. 조율 세션이 저장소 밖 스크립트(REST 직접)로 실행하고 원 기록(~/Workspace/nonce-test/runs/dfns-issue100-2026-10-28/)과 대조했다. 사용자 승인(2026-10-28 '네 등록해주세요'). 운영 코드가 인용할 수 없고 자동화 근거가 아니다(kind direct-test). 환경별 자산 근거가 아니다(scope 없음)."
 
 - id: DFNS-VAULT-01
   claim: "Dfns Vault는 여러 네트워크의 관리형(managed) 지갑을 하나의 balance sheet로 묶는 리소스다. 자산마다 잔액을 available·incoming·quarantined·locked로 나누고 모든 변경을 immutable·append-only ledger에 남긴다. 들어온 자금은 quarantined로 들어가 Release Quarantine(수동 또는 quarantine-release 정책)으로 available이 된다. Vault 아래 지갑·키는 사용자에게 읽기 전용이며 자금은 Vault 전송 API로만 움직인다(아래 지갑에 직접 서명하지 않음). lock은 EVM에서만 된다. Vault는 조직 사용자와 서비스 계정이 관리하고 end user 위임은 안 된다. Vault 활동은 vault.* 웹훅과 함께 아래 지갑의 wallet.* 웹훅도 낸다(둘 다 구독하면 지갑·전송 id로 중복 집계를 피하라고 안내). 문서는 직접 제어가 필요하면 Wallet, 잔액 구분·입금 보류·감사 기록이 필요하면 Vault를 쓰라고 한다."
