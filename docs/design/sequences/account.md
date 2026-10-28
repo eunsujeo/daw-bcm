@@ -166,7 +166,7 @@ sequenceDiagram
 
 ## 3. 주소 재고 — bcm-scheduler
 
-고객 계정의 계정 자원을 미리 만들어 둔다. 재고 하나 = Fireblocks vault 하나(EVM 네트워크 기본 자산 포함) 또는 Dfns 파생 키 하나.
+고객 계정의 계정 자원을 미리 만들어 둔다. 재고 하나 = Fireblocks vault 하나(EVM 네트워크 기본 자산 포함) 또는 Dfns bulk 지갑 하나(재고 네트워크 지갑과 그 키). 두 벤더 모두 bulk 작업으로 채운다.
 
 ### 3.1 재고 채우기
 
@@ -187,7 +187,7 @@ sequenceDiagram
   else READY가 기준보다 많음
     U->>D: 맡음 풀기 — 끝
   else 기준 이하
-    U->>D: PENDING 재고 행 넣기(목표 수 − READY 수) + 시도 기록(요청 바이트·멱등 키·첫 전송 시각, Dfns는 마스터 키 id를 행에 고정) — 커밋
+    U->>D: PENDING 재고 행 넣기(목표 수 − READY 수, 묶음 안 번호 0부터) + 시도 기록(요청 바이트·멱등 키·첫 전송 시각) — 커밋
   end
   alt Fireblocks
     alt 작업 id 없음, 첫 전송 뒤 24시간 안
@@ -210,17 +210,24 @@ sequenceDiagram
       end
     end
   else Dfns
-    loop PENDING 재고 행마다
-      U->>V: POST /keys deriveFrom(행의 마스터 키 id, path m/재고 번호)
-      alt 200
-        rect rgba(46, 160, 67, 0.18)
-        U->>D: 파생 키 id 저장, READY(내 토큰·상태 PENDING일 때만)
-        end
-      else 400 duplicate derivation path · 결과 모름
-        rect rgba(210, 153, 34, 0.20)
-        U->>V: 키 목록 전체에서 같은 마스터·경로·키 종류 찾기
-        U->>D: 하나면 이어받아 READY, 없거나 여럿이면 PENDING 그대로·경보
-        end
+    alt 작업 id 없음, 시작 요청을 보낸 적 없음
+      U->>V: bulk 지갑 작업 시작(저장한 요청 — 재고 네트워크, count, 이름 접두어 = 시도 키)
+      V-->>U: 작업 id
+      U->>D: 작업 id 저장(내 토큰일 때만)
+    else 작업 id 없음, 시작 요청을 보냈는데 응답 없음
+      rect rgba(210, 153, 34, 0.20)
+      U-->>U: 다시 보내지 않음 — PENDING 그대로, 경보
+      end
+    end
+    U->>V: 작업 상태 조회(작업 id가 있으면, 다음 주기마다)
+    alt Completed
+      rect rgba(46, 160, 67, 0.18)
+      U->>V: 작업의 지갑 목록(페이지 전부)
+      U->>D: 이름 번호(접두어 뒤 N)로 재고 행을 맞춰 지갑 id·키 id·주소·마스터 키 id 저장, READY(내 토큰·상태 PENDING일 때만)
+      end
+    else PartiallyCompleted · Failed
+      rect rgba(210, 153, 34, 0.20)
+      U->>D: 만들어진 지갑만 맞춰 READY, 나머지는 PENDING 그대로, 경보
       end
     end
   end
@@ -235,8 +242,12 @@ sequenceDiagram
 - 벤더 호출 전에 재고 행과 시도 기록(요청 바이트·멱등 키·첫 전송 시각)을 커밋한다. 다시 보낼 때는 저장한 요청만 쓴다.
 - Fireblocks: 같은 Idempotency-Key 재전송은 첫 전송 뒤 24시간 안에서만 한다(FB-IDEMP-01). 그 뒤에는 이름(재고 번호)으로 vault를 조회해 맞추고(FB-VAULT-04), 맞출 수 없으면 PENDING 그대로·경보.
 - Fireblocks 작업이 Error·Canceled·Pending Approval이면 실패로 닫지 않는다. 뒤늦게 만들어진 vault도 이름으로 맞춘다.
-- Dfns: 마스터 키 id는 재고 행에 고정하고 설정이 바뀌어도 그 행은 그 값을 쓴다. duplicate 응답에는 기존 키 id가 없다(DFNS-WALLET-15). 키 목록에서 경로로 찾는 것은 아직 시험하지 않았다.
-- 설정: 확인 간격, 목표 수(바꿀 수 있음), 채우기 시작 비율(10~30%), Dfns 마스터 키 id(키 종류마다).
+- Dfns: bulk 작업은 묶음마다 마스터 키를 새로 만들고 지갑 이름은 접두어 뒤에 0부터 번호가 붙는다(DFNS-WALLET-22). 재고 행의 묶음 안 번호로 지갑을 맞춘다.
+- Dfns bulk 시작에는 멱등 키가 없다. 시작 요청을 보낸 뒤 응답을 잃으면 다시 보내지 않고 경보한다(같은 접두어 묶음이 생겼는지는 운영자가 본다).
+- 작업 id가 저장되지 않았어도 같은 시도의 시작 응답 기록에 작업 id가 있으면(lease를 잃은 실행자의 응답 등) 새 토큰 소유자가 그 값으로 저장하고 조회를 이어 간다.
+- 맞추지 못한 PENDING 재고(종결된 작업의 미생성분, 응답을 잃은 시작)는 운영자가 처리한다: 확인한 작업 id를 묶음에 넣어 이어받게 하거나, 그 재고를 DISCARDED로 닫는다. PENDING이 없어지면 다음 주기에 새 묶음을 시작한다. 운영 처리 방법은 운영 단계에서 정한다.
+- Dfns 재고의 다른 EVM 네트워크 지갑은 발급 때 그 키로 만든다(같은 주소, DFNS-WALLET-23).
+- 설정: 확인 간격, 목표 수(바꿀 수 있음), 채우기 시작 비율(10~30%), Dfns 재고 네트워크(재고 지갑을 만들 EVM 네트워크, 지금 Ethereum).
 
 ### 3.2 연결 전 재고 주소로 들어온 입금
 
@@ -249,20 +260,22 @@ sequenceDiagram
 
 | 칼럼 | 타입 | 뜻 |
 |---|---|---|
-| 재고 번호 | `BIGINT` identity, PK | Dfns 경로 `m/{번호}`, Fireblocks vault 이름 |
+| 재고 번호 | `BIGINT` identity, PK | Fireblocks vault 이름 |
+| 묶음 안 번호 | `INTEGER` | Dfns 지갑 이름 번호(0부터) |
 | 시도 id | `BIGINT` NULL | 채우기 시도 기록(요청 바이트·멱등 키·첫 전송 시각) |
 | 벤더 | `VARCHAR(64)` | |
 | 키 종류 | `VARCHAR(64)` | 지금 `SECP256K1` |
 | 상태 | `VARCHAR(64)` | `PENDING` · `READY` · `ASSIGNED` · `DISCARDED` |
-| 마스터 키 id | `VARCHAR(128)` NULL | Dfns |
-| 작업 id | `VARCHAR(128)` NULL | Fireblocks bulk |
-| 벤더 자원 id | `VARCHAR(128)` NULL | vault id 또는 파생 키 id |
-| 주소 | `VARCHAR(128)` NULL | Fireblocks vault 주소 |
+| 마스터 키 id | `VARCHAR(128)` NULL | Dfns 묶음 마스터 키 |
+| 작업 id | `VARCHAR(128)` NULL | bulk 작업 id |
+| 벤더 자원 id | `VARCHAR(128)` NULL | vault id 또는 Dfns 키 id |
+| 지갑 id | `VARCHAR(128)` NULL | Dfns 재고 네트워크 지갑 |
+| 주소 | `VARCHAR(128)` NULL | vault 주소 또는 Dfns 지갑 주소 |
 | 계정 id | `VARCHAR(64)` NULL | 연결된 계정, 계정 표 FK(`ON DELETE RESTRICT`) |
 | 만든·바뀐 시각 | `TIMESTAMPTZ` NOT NULL | |
 | 준비된·연결된 시각 | `TIMESTAMPTZ` NULL | 연결 시각은 3.2절 판정에 쓴다 |
 
-- 재고 번호·벤더·키 종류·상태·만든·바뀐 시각은 NOT NULL.
+- 재고 번호·묶음 안 번호·벤더·키 종류·상태·만든·바뀐 시각은 NOT NULL.
 - 부분 UNIQUE: (벤더, 벤더 자원 id) WHERE 벤더 자원 id IS NOT NULL, (계정 id, 키 종류) WHERE 계정 id IS NOT NULL.
 - 부분 인덱스: READY 고르기 (벤더, 키 종류, 재고 번호) WHERE 상태 = READY, 채우는 중 (작업 id) WHERE 상태 = PENDING.
 - 상태·키 종류 값은 앱이 검사한다.
@@ -326,16 +339,15 @@ Dfns
 
 | 선점 | 할 일 | 벤더 호출 | 결과 |
 |---|---|---|---|
-| 1 | 계정 자원 → ETHEREUM 네트워크 → USDC 주소 | 재고 연결은 호출 없음, 그 키로 지갑 만들기, 자산은 호출 없음 | 재고 키 연결, 지갑 주소 → 발급 ISSUED, 이벤트 |
-| 2 | BASE 네트워크 → USDC 주소 | 그 키로 지갑 만들기, 자산은 호출 없음 | 지갑 주소 → 발급 ISSUED, 이벤트 |
-| 3 | 열린 발급 없음 | — | 계정 작업 쉼 |
+| 1 | 계정 자원 → ETHEREUM 네트워크 → USDC 주소 → BASE 네트워크 → USDC 주소 | 재고 연결·ETHEREUM 지갑(재고에 있음)·자산은 호출 없음, BASE는 그 키로 지갑 만들기 | 재고 지갑 연결, ETHEREUM 발급 ISSUED·이벤트, BASE 지갑 주소 → 발급 ISSUED, 이벤트 |
+| 2 | 열린 발급 없음 | — | 계정 작업 쉼 |
 
 - 나중에 A가 KRWK를 ETHEREUM에 요청하면 계정·ETHEREUM 자원은 이미 있어 자산 주소만 한다(Fireblocks는 KRWK 자산 wallet 만들기, Dfns는 같은 지갑 주소).
 
 | provider | 계정 자원(고객) | 계정 자원(은행) | 네트워크 자원 | 자산 주소 |
 |---|---|---|---|---|
 | Fireblocks | 재고 vault 연결 | vault 만들기 | 호출 없음 | 자산 wallet 만들기 → 주소 |
-| Dfns | 재고 파생 키 연결 | 키 만들기 | 그 키로 네트워크 지갑 만들기 → 주소 | 호출 없음(네트워크 지갑 주소) |
+| Dfns | 재고 bulk 지갑 연결 | 키 만들기 | 고객: 재고 네트워크는 호출 없음(재고 지갑), 다른 네트워크는 그 키로 지갑 만들기 → 주소. 은행: 모든 네트워크를 그 키로 지갑 만들기 → 주소 | 호출 없음(네트워크 지갑 주소) |
 | fake | 재고 연결 | 호출 없음 | 호출 없음 | 메모리에서 주소 |
 
 ### 4.2 할 일 알리기와 작업 마치기
