@@ -1395,7 +1395,7 @@
   source: docs/vendor/questions/bulk-address-direct-test-2026-10-28.md R5
   kind: direct-test
   checked: 2026-10-28
-  note: "Dfns SaaS sandbox·이 시점 — 온프렘 release·HSM 키 저장소는 보지 않았다. sandbox org 설정 상태의 관찰이며 bulk 동작 자체는 보지 못했다(계약 전이라 켤 수 없음 — 사용자 2026-10-28). 공개 문서 사실은 DFNS-WALLET-06. 1회 실행의 관찰이며 벤더 보장이 아니다. 조율 세션이 실행하고 원 기록(~/Workspace/nonce-test/runs/bulk-address-2026-10-28/)과 대조했다. 사용자 승인(2026-10-28 '근거 ID 등록 진행해줘'). 운영 코드가 인용할 수 없고 자동화 근거가 아니다(kind direct-test). 환경별 자산 근거가 아니다(scope 없음)."
+  note: "Dfns SaaS sandbox·이 시점 — 온프렘 release·HSM 키 저장소는 보지 않았다. sandbox org 설정 상태의 관찰이며 bulk 동작 자체는 보지 못했다(계약 전이라 켤 수 없음 — 사용자 2026-10-28). 공개 문서 사실은 DFNS-WALLET-06. 같은 날 두 실행의 관찰이며 벤더 보장이 아니다. 조율 세션이 실행하고 원 기록(~/Workspace/nonce-test/runs/bulk-address-2026-10-28/)과 대조했다. 사용자 승인(2026-10-28 '근거 ID 등록 진행해줘'). 운영 코드가 인용할 수 없고 자동화 근거가 아니다(kind direct-test). 환경별 자산 근거가 아니다(scope 없음)."
 
 - id: DFNS-WALLET-18
   claim: "Dfns SaaS sandbox에서(2026-10-28) 기존 마스터 키에서 고객마다 POST /keys deriveFrom(path m/1000~m/1014) → 그 키 id로 EthereumSepolia 지갑 → 같은 키 id로 BaseSepolia 지갑을 만들자 모두 200이었고 두 지갑 주소가 15/15 같았다. 직렬 10명은 40.0초(고객당 4.0초), POST 시간 중앙값은 키 파생 658ms·지갑 438ms·410ms였고 호출마다 사용자 액션(init+서명)이 중앙값 약 740ms 따로 걸렸다. 동시 5명은 전체 4.1초였고 POST 시간은 늘지 않았으며 429는 없었다."
