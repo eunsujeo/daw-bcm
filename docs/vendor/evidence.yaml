@@ -109,6 +109,13 @@
   checked: 2026-10-23
   note: "직접 시험 기록(묶음 Q, FireblocksResendQueryObservationTest — 1회 실행, Fireblocks US 테스트넷 workspace 하나, 거래 1건의 알림 7건, 모든 요청이 같은 웹훅·같은 resourceId) 관찰이며 벤더 보장이 아니다. 사용자 승인(2026-10-23)으로 구현 세션이 기록 파일과 원 기록(build/contract/fireblocks/resendquery/20261022T235413Z-6f1c8173/ — call-007·011·015·018·021·025·029 요청 창과 응답, call-008·012·022·026·031 작업 상태, call-004 알림 createdAt·call-005 거래 lastUpdated, webhook-dump.json 이 거래 전달 17건의 도착 시각·sha256)을 대조해 등록. 작업 id가 웹훅 단위인지 리소스 단위인지, resourceId 없이 창만 쓴 요청, 받는 쪽이 실패할 때의 processed·COMPLETED, 빈도·동시 작업 수 제한은 이 시험이 보지 않았다(FQ-21). API 계약은 FB-WH-08·FB-WH-09, 재전송 본문이 원래와 같음은 FB-WH-10(resend_by_resource). 운영 코드가 인용할 수 없고 자동화 근거가 아니다(kind direct-test). 환경별 자산 근거가 아니다(scope 없음)."
 
+- id: FB-WH-13
+  claim: "Fireblocks 테스트넷에서(2026-10-28) USDC 자산 wallet이 없던 vault로 들어온 USDC 입금의 받는 쪽 거래에 콘솔 웹훅(v2) 알림 목록상 transaction.created·transaction.status.updated 2건이 있었고 둘 다 전달 COMPLETED였다. USDC 자산이 이미 있는 vault로의 입금도 같은 두 종류·2건·COMPLETED였다."
+  source: docs/vendor/questions/bulk-address-direct-test-2026-10-28.md R4
+  kind: direct-test
+  checked: 2026-10-28
+  note: "Fireblocks 테스트넷 workspace 하나(API 환경 US, Java SDK 34.0.0), 옛 프로젝트 하네스 임시 시험. 알림 전달 목록만 봤고 알림 본문 내용은 보지 않았다. 1회 실행의 관찰이며 벤더 보장이 아니다. 조율 세션이 실행하고 원 기록(~/Workspace/nonce-test/runs/bulk-address-2026-10-28/)과 대조했다. 사용자 승인(2026-10-28 '근거 ID 등록 진행해줘'). 운영 코드가 인용할 수 없고 자동화 근거가 아니다(kind direct-test). 환경별 자산 근거가 아니다(scope 없음)."
+
 - id: FB-VAULT-01
   claim: Fireblocks는 vault 계정(POST /vault/accounts) 아래 자산별 vault wallet(POST /vault/accounts/{vaultAccountId}/{assetId})을 만들고, 그 응답(CreateVaultAssetResponse)에 address가 있다. 별도 입금 주소 생성(POST /vault/accounts/{vaultAccountId}/{assetId}/addresses)은 "UTXO or Tag/Memo based assets ONLY"이며 account-based 자산 요청은 실패한다 — Ethereum·Base(MVP)는 asset wallet 응답의 주소를 쓴다. SDK 호출은 idempotencyKey 인자(24시간 유효)를 받는다.
   source: https://github.com/fireblocks/java-sdk/blob/v34.0.0/src/main/java/com/fireblocks/sdk/api/VaultsApi.java
@@ -1127,6 +1134,21 @@
   checked: 2026-10-09
   note: "직접 시험 기록(FirstRequestContractTest, 사용자 직접 실행) — 테스트넷 workspace 하나·이 시점의 조건마다 5회 관찰이며 벤더 보장이 아니다. 측정 범위는 BCM 발급 유스케이스 직접 호출과 Testcontainers DB다 — 벤더 SDK·벤더 HTTP 시간은 들어 있고, DAW-CORE→BCM HTTP·컨트롤러·응답 직렬화는 들어 있지 않다. BCM 처리 시간(요청 시간 − 벤더 시간)은 그 조건의 잔여 값이지 운영 지연 보장이 아니다. '첫 요청 완료'는 계약상 목표이지 보장이 아니다(openapi.yaml). 3개 이상 네트워크·느린 벤더 응답·동시 다수 요청·두 번째 발급은 이 관찰로 알 수 없다. 운영 코드가 인용할 수 없고 자동화 근거가 아니다(kind direct-test). 환경별 자산 근거가 아니다(scope 없음). 사용자 승인(2026-10-09 — vendor-qa 등록안)으로 구현 세션이 기록 파일과 원 기록(bcm-presentation/build/contract/first-request-fireblocks-20261009T032926Z.txt)을 대조해 등록."
 
+- id: FB-VAULT-14
+  claim: "Fireblocks 테스트넷에서(2026-10-28) POST /v1/vault/accounts/bulk {count 3, baseAssetIds [ETH_TEST5, BASECHAIN_ETH_TEST5], names}는 201 {jobId, approvalRequestId null}이었고 GET /v1/vault/accounts/bulk/{jobId}가 In Progress를 거쳐 약 4.9초에 Success였다. 상태 응답 vaultAccounts에 vault마다 자산별 주소가 있었고 한 vault의 ETH_TEST5·BASECHAIN_ETH_TEST5 주소가 같았다(3/3). baseAssetIds에 토큰(USDC_ETH_TEST5_0GER)을 넣으면 400 BAD_CLIENT_REQUEST \"Mass vault accounts creation is only supported for base assets\"이고 vault는 만들어지지 않았다."
+  source: docs/vendor/questions/bulk-address-direct-test-2026-10-28.md R1
+  also: [docs/vendor/questions/bulk-address-direct-test-2026-10-28.md R2]
+  kind: direct-test
+  checked: 2026-10-28
+  note: "Fireblocks 테스트넷 workspace 하나(API 환경 US, Java SDK 34.0.0), 옛 프로젝트 하네스 임시 시험. SDK 설명상 이 API는 beta다(createMultipleAccounts 설명 'currently in beta'). 작업당 한도·쓰기 한도는 보지 않았다. 1회 실행의 관찰이며 벤더 보장이 아니다. 조율 세션이 실행하고 원 기록(~/Workspace/nonce-test/runs/bulk-address-2026-10-28/)과 대조했다. 사용자 승인(2026-10-28 '근거 ID 등록 진행해줘'). 운영 코드가 인용할 수 없고 자동화 근거가 아니다(kind direct-test). 환경별 자산 근거가 아니다(scope 없음)."
+
+- id: FB-VAULT-15
+  claim: "Fireblocks 테스트넷에서(2026-10-28) USDC 자산 wallet이 없던 vault(getVaultAccountAsset 404 code 1006)로 USDC 0.01을 보내자 약 63초 뒤 받는 쪽 거래가 COMPLETED(subStatus CONFIRMED, 보낸 쪽 External)로 GET /v1/transactions?destType=VAULT_ACCOUNT&destId=…에 잡혔고 vault 자산에 USDC가 새로 생겼다. 두 번째 vault에서도 같았다."
+  source: docs/vendor/questions/bulk-address-direct-test-2026-10-28.md R3
+  kind: direct-test
+  checked: 2026-10-28
+  note: "Fireblocks 테스트넷 workspace 하나(API 환경 US, Java SDK 34.0.0), 옛 프로젝트 하네스 임시 시험. 1회 실행의 관찰이며 벤더 보장이 아니다. 조율 세션이 실행하고 원 기록(~/Workspace/nonce-test/runs/bulk-address-2026-10-28/)과 대조했다. 사용자 승인(2026-10-28 '근거 ID 등록 진행해줘'). 운영 코드가 인용할 수 없고 자동화 근거가 아니다(kind direct-test). 환경별 자산 근거가 아니다(scope 없음)."
+
 - id: FB-ERR-01
   claim: Fireblocks API 오류 응답 본문은 ErrorSchema {message(string), code(number)}다 — 자산 wallet 생성(POST /vault/accounts/{vaultAccountId}/{assetId})의 default 응답이 이 스키마다. Java SDK는 오류를 ApiException(getCode = HTTP 상태, getResponseBody = 본문)으로 던진다.
   source: https://raw.githubusercontent.com/fireblocks/java-sdk/v34.0.0/api/openapi.yaml
@@ -1367,6 +1389,27 @@
   kind: direct-test
   checked: 2026-10-28
   note: "1회 실행의 관찰이며 벤더 보장이 아니다. 이 SaaS sandbox·이 시점, EthereumSepolia(BaseSepolia는 지갑 생성만)다 — 온프렘 release·HSM 키 저장소는 보지 않았다. 조율 세션이 저장소 밖 시험 스크립트(~/Workspace/nonce-test/hd.py)로 실행하고 원 응답과 대조했다. 사용자 승인(2026-10-28 '응' — HD 시험 근거 등록). 운영 코드가 인용할 수 없고 자동화 근거가 아니다(kind direct-test). 환경별 자산 근거가 아니다(scope 없음). BCM은 HD 파생을 쓰지 않는다(지갑마다 독립 키, carry-decisions 'Dfns HD 지갑' 나중). 세 번씩만 잰 값이라 HD 파생에서 pre-signature를 못 쓰는 제한(DFNS-SIGNER-01)이 지연에 주는 영향은 이것으로 알 수 없다. 파생 지갑의 Speed Up·Cancel은 보지 않았다."
+
+- id: DFNS-WALLET-17
+  claim: "Dfns SaaS sandbox에서(2026-10-28) bulk 지갑 생성(bulkCreateWallets, EthereumSepolia·BaseSepolia count 3)은 HTTP 402 \"Feature disabled. Contact support to enable.\"이었다(2회). Java SDK(1.0.0-aa54832889ec) BulkCreateWalletsRequest의 칸은 network·count·name·tags·keystoreId뿐이고 기존 마스터 키를 지정하는 칸은 없다(CreateKeyRequest에는 masterKey·deriveFrom이 있다)."
+  source: docs/vendor/questions/bulk-address-direct-test-2026-10-28.md R5
+  kind: direct-test
+  checked: 2026-10-28
+  note: "Dfns SaaS sandbox·이 시점 — 온프렘 release·HSM 키 저장소는 보지 않았다. sandbox org 설정 상태의 관찰이며 bulk 동작 자체는 보지 못했다(계약 전이라 켤 수 없음 — 사용자 2026-10-28). 공개 문서 사실은 DFNS-WALLET-06. 1회 실행의 관찰이며 벤더 보장이 아니다. 조율 세션이 실행하고 원 기록(~/Workspace/nonce-test/runs/bulk-address-2026-10-28/)과 대조했다. 사용자 승인(2026-10-28 '근거 ID 등록 진행해줘'). 운영 코드가 인용할 수 없고 자동화 근거가 아니다(kind direct-test). 환경별 자산 근거가 아니다(scope 없음)."
+
+- id: DFNS-WALLET-18
+  claim: "Dfns SaaS sandbox에서(2026-10-28) 기존 마스터 키에서 고객마다 POST /keys deriveFrom(path m/1000~m/1014) → 그 키 id로 EthereumSepolia 지갑 → 같은 키 id로 BaseSepolia 지갑을 만들자 모두 200이었고 두 지갑 주소가 15/15 같았다. 직렬 10명은 40.0초(고객당 4.0초), POST 시간 중앙값은 키 파생 658ms·지갑 438ms·410ms였고 호출마다 사용자 액션(init+서명)이 중앙값 약 740ms 따로 걸렸다. 동시 5명은 전체 4.1초였고 POST 시간은 늘지 않았으며 429는 없었다."
+  source: docs/vendor/questions/bulk-address-direct-test-2026-10-28.md R6
+  kind: direct-test
+  checked: 2026-10-28
+  note: "Dfns SaaS sandbox·이 시점 — 온프렘 release·HSM 키 저장소는 보지 않았다. 저장소 밖 스크립트(hdtime.py, REST 직접)로 실행. 시간은 이 조건의 관찰이며 운영 지연 보장이 아니다. 같은 방향: DFNS-WALLET-15(파생 키 재사용 시 같은 주소). 1회 실행의 관찰이며 벤더 보장이 아니다. 조율 세션이 실행하고 원 기록(~/Workspace/nonce-test/runs/bulk-address-2026-10-28/)과 대조했다. 사용자 승인(2026-10-28 '근거 ID 등록 진행해줘'). 운영 코드가 인용할 수 없고 자동화 근거가 아니다(kind direct-test). 환경별 자산 근거가 아니다(scope 없음)."
+
+- id: DFNS-WALLET-19
+  claim: "Dfns SaaS sandbox에서(2026-10-28) 키·지갑 생성 POST 응답 헤더는 x-ratelimit-limit 100, x-ratelimit-remaining이 POST마다 1씩 줄었고, retry-after 약 60초, x-ratelimit-reset은 시작 약 60초 뒤였다 — 60초 창에 POST 100으로 보였다. 사이의 사용자 액션 호출이 같은 창에 세지는지는 확정하지 못했다."
+  source: docs/vendor/questions/bulk-address-direct-test-2026-10-28.md R7
+  kind: direct-test
+  checked: 2026-10-28
+  note: "Dfns SaaS sandbox·이 시점 — 온프렘 release·HSM 키 저장소는 보지 않았다. 온프렘 한도는 올릴 수 있다(사용자 2026-10-28) — 이 값을 온프렘 한도로 쓰지 않는다. 1회 실행의 관찰이며 벤더 보장이 아니다. 조율 세션이 실행하고 원 기록(~/Workspace/nonce-test/runs/bulk-address-2026-10-28/)과 대조했다. 사용자 승인(2026-10-28 '근거 ID 등록 진행해줘'). 운영 코드가 인용할 수 없고 자동화 근거가 아니다(kind direct-test). 환경별 자산 근거가 아니다(scope 없음)."
 
 - id: DFNS-VAULT-01
   claim: "Dfns Vault는 여러 네트워크의 관리형(managed) 지갑을 하나의 balance sheet로 묶는 리소스다. 자산마다 잔액을 available·incoming·quarantined·locked로 나누고 모든 변경을 immutable·append-only ledger에 남긴다. 들어온 자금은 quarantined로 들어가 Release Quarantine(수동 또는 quarantine-release 정책)으로 available이 된다. Vault 아래 지갑·키는 사용자에게 읽기 전용이며 자금은 Vault 전송 API로만 움직인다(아래 지갑에 직접 서명하지 않음). lock은 EVM에서만 된다. Vault는 조직 사용자와 서비스 계정이 관리하고 end user 위임은 안 된다. Vault 활동은 vault.* 웹훅과 함께 아래 지갑의 wallet.* 웹훅도 낸다(둘 다 구독하면 지갑·전송 id로 중복 집계를 피하라고 안내). 문서는 직접 제어가 필요하면 Wallet, 잔액 구분·입금 보류·감사 기록이 필요하면 Vault를 쓰라고 한다."

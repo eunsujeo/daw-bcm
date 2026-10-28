@@ -5,7 +5,7 @@
 > 환경: Fireblocks **테스트넷 workspace**(API 환경 US, Java SDK 34.0.0) · Dfns **SaaS sandbox**(Java SDK 1.0.0-aa54832889ec, 시간 측정은 REST). EthereumSepolia·BaseSepolia.
 > 관찰은 이 workspace·org·시점의 1회 실행이며 벤더 보장이 아니다(questions/README "직접 시험 먼저"). Dfns 온프렘 release·HSM 키 저장소·메인넷은 보지 않았다.
 > 원 기록: `~/Workspace/nonce-test/runs/bulk-address-2026-10-28/`(`fb.log`·`fb-webhook.log`·`dfns.log`·`dfns-hd-timing.log`). 저장소 밖이라 커밋하지 않는다. 비밀 값은 기록하지 않았다. 이 문서에는 vault·키·지갑 id·주소·txHash를 옮기지 않았다.
-> 근거: 아직 등록하지 않았다.
+> 근거: FB-VAULT-14(R1, 보조 R2)·FB-VAULT-15(R3)·FB-WH-13(R4)·DFNS-WALLET-17(R5)·DFNS-WALLET-18(R6)·DFNS-WALLET-19(R7)로 등록(kind direct-test — 운영 코드 인용·환경별 자산 근거 사용 불가, 자동화 근거 아님).
 
 ## 실행 차례
 
