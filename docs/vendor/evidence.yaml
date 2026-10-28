@@ -1457,7 +1457,7 @@
   note: "Dfns SaaS sandbox·이 시점, 지갑 생성만(송금 없음) — 온프렘 release·HSM 키 저장소는 보지 않았다. 키 재사용이 같은 키 유형 네트워크에만 된다는 공개 문서 DFNS-WALLET-05와 같은 방향이다. 1회 실행의 관찰이며 벤더 보장이 아니다. 조율 세션이 저장소 밖 스크립트(REST 직접)로 실행하고 원 기록(~/Workspace/nonce-test/runs/solana-hd-2026-10-28/)과 대조했다. 사용자 승인(2026-10-28 '기록하고 근거 ID 등록해줘'). 운영 코드가 인용할 수 없고 자동화 근거가 아니다(kind direct-test). 환경별 자산 근거가 아니다(scope 없음). Solana는 지금 범위 밖이다."
 
 - id: DFNS-WALLET-22
-  claim: "Dfns SaaS sandbox에서(2026-10-28) POST /wallets/bulk-create {network EthereumSepolia, count 3, name 접두어}는 HTTP 200 {id, status Pending}이었고, 첫 상태 조회부터 masterKeyId가 있었으며 12.3초 조회에서 Completed 3/3이었다. 지갑 이름은 접두어 뒤에 0부터 번호가 붙었고 지갑마다 signingKey가 달랐다. 지갑 키는 masterKey false·store.derivationPath m/1147563635/1/N이고 마스터 키(masterKey true, ECDSA·secp256k1)와 같은 MPC 키 id였다. BaseSepolia로 bulk를 따로 돌리면 masterKeyId가 다르고 주소가 겹치지 않았다."
+  claim: "Dfns SaaS sandbox에서(2026-10-28) POST /wallets/bulk-create {network EthereumSepolia, count 3, name 접두어}는 HTTP 200 {id, status Pending}이었고, 첫 상태 조회부터 masterKeyId가 있었으며 12.3초 조회에서 Completed 3/3이었다. 지갑 이름은 접두어 뒤에 0부터 번호가 붙었고 지갑마다 signingKey가 달랐다. 지갑 키 셋의 store.derivationPath는 m/1147563635/1/0·1·2였고, 상세 속성을 기록한 첫 키는 masterKey false이며 마스터 키(masterKey true, ECDSA·secp256k1)와 같은 MPC 키 id였다. BaseSepolia로 bulk를 따로 돌리면 masterKeyId가 다르고 주소가 겹치지 않았다."
   source: docs/vendor/questions/dfns-bulk-direct-test-2026-10-28.md R1
   also: [docs/vendor/questions/dfns-bulk-direct-test-2026-10-28.md R2, docs/vendor/questions/dfns-bulk-direct-test-2026-10-28.md R3]
   kind: direct-test

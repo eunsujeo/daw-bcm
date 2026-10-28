@@ -12,7 +12,7 @@
 | # | 요청 | 결과 |
 |---|---|---|
 | D1 | `POST /wallets/bulk-create` {network `EthereumSepolia`, count 3, name 접두어} → `GET /wallets/bulk-create/{jobId}` 약 6초 간격 → `GET /wallets/bulk-create/{jobId}/wallets` | 200 `Pending` → `Completed`(R1) |
-| D2 | D1 지갑 셋의 `GET /keys/{signingKey.id}`, 작업의 `GET /keys/{masterKeyId}` | 모두 200(R2) |
+| D2 | D1 지갑 셋의 `GET /keys/{signingKey.id}`, 작업의 `GET /keys/{masterKeyId}` | 첫 키·마스터 키 200, 나머지 두 키는 경로만 기록(R2) |
 | D3 | D1 지갑 셋 각각의 signingKey.id로 `POST /wallets` {network `BaseSepolia`, signingKey.id} | 모두 200(R4) |
 | D4 | `POST /wallets/bulk-create` {network `BaseSepolia`, count 3} | 200 → `Completed`(R3) |
 | D5 | D1 마스터 키로 `POST /wallets` {BaseSepolia, signingKey.deriveFrom {keyId 마스터, path `m/1147563635/1/0`}} | 400(R5) |
@@ -22,7 +22,7 @@
 | 행 | 관찰 |
 |---|---|
 | R1 | 시작 응답은 HTTP 200 {id, status `Pending`}(638ms)이었다. 첫 상태 조회부터 masterKeyId·keystoreId가 있었고, 6.4초 조회는 `Pending`, 12.3초 조회에서 `Completed`(completedCount 3/3)였다. 지갑 목록은 3개였고 이름은 접두어 뒤에 0부터 번호가 붙었다(`…-0`~`…-2`). 지갑마다 signingKey가 달랐다. |
-| R2 | 지갑 키는 masterKey false, `store.derivationPath` `m/1147563635/1/0`·`/1`·`/2`, `store.keyId`는 마스터 키와 같은 MPC 키 id였다. 마스터 키는 masterKey true, ECDSA·secp256k1이었다. |
+| R2 | 지갑 키 셋의 `store.derivationPath`는 `m/1147563635/1/0`·`/1`·`/2`였다. 상세 속성을 기록한 첫 키는 masterKey false, `store.keyId`가 마스터 키와 같은 MPC 키 id였다(나머지 두 키의 HTTP 상태·속성은 원 기록에 없음). 마스터 키는 masterKey true, ECDSA·secp256k1이었다. |
 | R3 | BaseSepolia bulk(D4)도 시작 200이었고 23.0초 조회에서 `Completed` 3/3이었다. masterKeyId가 D1과 달랐고 주소는 D1과 겹치지 않았다. |
 | R4 | D1 지갑 각각의 signingKey.id로 만든 BaseSepolia 지갑은 3건 모두 200(394~424ms)이었고, 주소가 각 EthereumSepolia 지갑과 같았다(3/3). |
 | R5 | bulk 지갑의 경로를 마스터 키의 `deriveFrom`으로 다시 쓰자 400 "Request body failed validation", details "m/1147563635 is reserved"(`signingKey.deriveFrom.path`)였다. |
