@@ -1150,7 +1150,7 @@
   note: "Fireblocks 테스트넷 workspace 하나(API 환경 US, Java SDK 34.0.0), 옛 프로젝트 하네스 임시 시험. 1회 실행의 관찰이며 벤더 보장이 아니다. 조율 세션이 실행하고 원 기록(~/Workspace/nonce-test/runs/bulk-address-2026-10-28/)과 대조했다. 사용자 승인(2026-10-28 '근거 ID 등록 진행해줘'). 운영 코드가 인용할 수 없고 자동화 근거가 아니다(kind direct-test). 환경별 자산 근거가 아니다(scope 없음)."
 
 - id: FB-VAULT-16
-  claim: "Fireblocks 테스트넷에서(2026-10-28) 워크스페이스의 Solana 테스트 기본 자산은 SOL_TEST 하나였고, POST /v1/vault/accounts/bulk {count 1, baseAssetIds [ETH_TEST5, SOL_TEST]}는 시작 응답에 jobId·approvalRequestId null이 왔고(HTTP 상태는 기록하지 않음) 약 5.7초 뒤 첫 상태 조회에서 Success였다. 만든 vault 하나에 SOL_TEST 주소(base58 44자 모양)와 ETH_TEST5 주소(0x 40자)가 함께 있었다."
+  claim: "Fireblocks 테스트넷에서(2026-10-28) 워크스페이스의 Solana 테스트 기본 자산은 SOL_TEST 하나였고, POST /v1/vault/accounts/bulk {count 1, baseAssetIds [ETH_TEST5, SOL_TEST]}는 시작 응답에 jobId·approvalRequestId null이 왔고(HTTP 상태는 기록하지 않음) 요청 시작부터 약 5.7초 뒤(POST 1172ms 포함) 첫 상태 조회에서 Success였다. 만든 vault 하나에 SOL_TEST 주소(base58 44자 모양)와 ETH_TEST5 주소(0x 40자)가 함께 있었다."
   source: docs/vendor/questions/solana-hd-direct-test-2026-10-28.md R4
   kind: direct-test
   checked: 2026-10-28

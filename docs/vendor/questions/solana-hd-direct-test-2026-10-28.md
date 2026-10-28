@@ -28,12 +28,12 @@
 | R1 | (만들기) ed25519 마스터 키가 200, status Active·masterKey true로 만들어졌다(사용자 액션 1317ms·POST 1203ms). 그 키에서 `deriveFrom`+경로 `m/0`으로 SolanaDevnet 지갑이 200으로 만들어졌고 주소는 base58 44자 모양이었다(사용자 액션 826ms·POST 758ms). 파생 키를 `GET`으로 읽으면 masterKey false, `store.derivationPath` `m/0`, `store.keyId`는 마스터 키와 같은 MPC 키 id였다. `POST /keys`로 자식 키(`m/2`)를 먼저 만들고 그 키로 지갑을 만드는 길도 됐다(키 POST 667ms·지갑 POST 419ms). 경로를 생략하면 Dfns가 `m/1147563635/1/1`로 정했다. |
 | R2 | (거절) hardened 경로 `m/1'`는 400 "Request body failed validation"(`signingKey.deriveFrom.path` 형식 오류), 이미 쓴 경로 `m/0` 재요청은 400 "duplicate derivation path"(`details`에 마스터 키 id·derivationPath)였다. |
 | R3 | (키 종류) ed25519 파생 키로 EthereumSepolia 지갑을 만들면 400 "key not valid for target network"이고 `details.supportedKeyFormats`가 [{protocol CGGMP24, scheme ECDSA, curve secp256k1}]이었다. secp256k1 마스터 키에서 SolanaDevnet 지갑을 파생하면 400 "master key does not match scheme or curve"였다. |
-| R4 | Fireblocks 워크스페이스의 Solana 테스트 기본 자산은 `SOL_TEST` 하나였다. bulk vault 요청 {baseAssetIds [`ETH_TEST5`, `SOL_TEST`]}은 시작 응답에 {jobId, approvalRequestId null}이 왔고(1172ms, HTTP 상태는 기록하지 않음) 약 5.7초 뒤 첫 조회에서 `Success`였다. 만든 vault 하나에 `SOL_TEST` 주소(base58 44자 모양)와 `ETH_TEST5` 주소(0x 40자)가 함께 있었다. |
+| R4 | Fireblocks 워크스페이스의 Solana 테스트 기본 자산은 `SOL_TEST` 하나였다. bulk vault 요청 {baseAssetIds [`ETH_TEST5`, `SOL_TEST`]}은 시작 응답에 {jobId, approvalRequestId null}이 왔고(POST 1172ms, HTTP 상태는 기록하지 않음), 요청 시작부터 약 5.7초 뒤 첫 상태 조회에서 `Success`였다. 만든 vault 하나에 `SOL_TEST` 주소(base58 44자 모양)와 `ETH_TEST5` 주소(0x 40자)가 함께 있었다. |
 
 ## 만든 벤더 자원
 
 - Dfns sandbox: ed25519 마스터 키 1개, 파생 키 3개(경로 `m/0`·`m/2`·`m/1147563635/1/1`), SolanaDevnet 지갑 3개(이름 `solhd-57286-*`).
-- Fireblocks 테스트넷: vault 1개(이름 `bcm-ct-solbulk-4a69f9-1`, 자금 없음).
+- Fireblocks 테스트넷: vault 1개(이름 `bcm-ct-solbulk-4a69f9-1`, 이 시험에서 자금을 보내지 않음·잔액 미조회).
 
 ## 남은 질문
 
