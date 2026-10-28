@@ -1165,11 +1165,11 @@
   note: "Fireblocks 테스트넷 workspace 하나(API 환경 US), 작업 하나만 돌림. 시간은 첫 Success 관찰 기준이다. 여러 작업 동시 실행은 보지 않았다. 3개짜리는 FB-VAULT-14. 1회 실행의 관찰이며 벤더 보장이 아니다. 조율 세션이 저장소 밖 스크립트(REST 직접)로 실행하고 원 기록(~/Workspace/nonce-test/runs/bulk10k-2026-10-28/)과 대조했다. 사용자 승인(2026-10-28 '등록해줘'). 운영 코드가 인용할 수 없고 자동화 근거가 아니다(kind direct-test). 환경별 자산 근거가 아니다(scope 없음)."
 
 - id: FB-VAULT-18
-  claim: "Fireblocks 테스트넷에서(2026-10-28) bulk로 만든 vault는 처음부터 hiddenOnUI true였다 — 숨기기(POST /v1/vault/accounts/{id}/hide)는 400 code 1019 \"Vault account is already hidden, cannot hide\"였고, 1만 개 작업의 표본 5개와 3개짜리 작업의 vault 하나를 GET으로 읽으면 모두 hiddenOnUI true였다. bulk 요청(SDK 34.0.0 CreateMultipleAccountsRequest)에는 숨김 칸이 없다."
+  claim: "Fireblocks 테스트넷에서(2026-10-28) bulk 1만 개 작업의 첫 10개 vault에 숨기기(POST /v1/vault/accounts/{id}/hide)를 보내자 모두 400 code 1019 \"Vault account is already hidden, cannot hide\"였고, 완료 뒤 그 작업의 표본 5개와 3개짜리 작업의 vault 하나를 GET으로 읽으면 모두 hiddenOnUI true였다. 1만 개 전체와 만든 순간의 상태는 직접 보지 않았다. bulk 요청(SDK 34.0.0 CreateMultipleAccountsRequest)에는 숨김 칸이 없다."
   source: docs/vendor/questions/bulk10k-direct-test-2026-10-28.md R3
   kind: direct-test
   checked: 2026-10-28
-  note: "Fireblocks 테스트넷 workspace 하나(API 환경 US), 작업 하나만 돌림. 지금 동작대로 설계하고 벤더에 묻지 않는다(사용자 2026-10-28). 1회 실행의 관찰이며 벤더 보장이 아니다. 조율 세션이 저장소 밖 스크립트(REST 직접)로 실행하고 원 기록(~/Workspace/nonce-test/runs/bulk10k-2026-10-28/)과 대조했다. 사용자 승인(2026-10-28 '등록해줘'). 운영 코드가 인용할 수 없고 자동화 근거가 아니다(kind direct-test). 환경별 자산 근거가 아니다(scope 없음)."
+  note: "Fireblocks 테스트넷 workspace 하나(API 환경 US), 작업 하나만 돌림. 'bulk vault는 기본 숨김'은 이 관찰에서 읽은 것이며, 지금 동작대로 설계하고 벤더에 묻지 않는다(사용자 2026-10-28). 1회 실행의 관찰이며 벤더 보장이 아니다. 조율 세션이 저장소 밖 스크립트(REST 직접)로 실행하고 원 기록(~/Workspace/nonce-test/runs/bulk10k-2026-10-28/)과 대조했다. 사용자 승인(2026-10-28 '등록해줘'). 운영 코드가 인용할 수 없고 자동화 근거가 아니다(kind direct-test). 환경별 자산 근거가 아니다(scope 없음)."
 
 - id: FB-ERR-01
   claim: Fireblocks API 오류 응답 본문은 ErrorSchema {message(string), code(number)}다 — 자산 wallet 생성(POST /vault/accounts/{vaultAccountId}/{assetId})의 default 응답이 이 스키마다. Java SDK는 오류를 ApiException(getCode = HTTP 상태, getResponseBody = 본문)으로 던진다.
