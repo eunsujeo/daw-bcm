@@ -1472,6 +1472,14 @@
   checked: 2026-10-28
   note: "Dfns SaaS sandbox·이 시점(벤더가 2026-10-28 org에 bulk를 켬) — 온프렘 release·HSM 키 저장소는 보지 않았다. 키 재사용으로 같은 주소가 나오는 것은 DFNS-WALLET-11·DFNS-WALLET-15와 같은 방향이다. 1회 실행의 관찰이며 벤더 보장이 아니다. 조율 세션이 저장소 밖 스크립트(REST 직접)로 실행하고 원 기록(~/Workspace/nonce-test/runs/dfns-bulk-2026-10-28/bulk.log)과 대조했다. 사용자 승인(2026-10-28 '둘다 하자' — 기록·근거 등록). 운영 코드가 인용할 수 없고 자동화 근거가 아니다(kind direct-test). 환경별 자산 근거가 아니다(scope 없음)."
 
+- id: DFNS-WALLET-24
+  claim: "Dfns SaaS sandbox에서(2026-10-28) POST /wallets/bulk-create {network EthereumSepolia, count 100}는 HTTP 200 {id, status Pending}이었고, 상태 조회는 completedCount 0·totalCount 100의 Pending이 이어지다 시작 응답부터 34.9초 뒤 조회에서 Completed 100/100이었다(마지막 Pending 관찰 29.0초). GET /wallets/bulk-create/{jobId}/wallets?limit=100은 items만 있는 응답으로 지갑 100개(주소 중복·빈 주소 0, 이름 번호 0~99)를 돌려줬다. 응답 헤더 x-ratelimit-limit 100, x-ratelimit-remaining이 시작 POST 뒤 99에서 상태·목록 조회 GET마다 1씩 줄었고 429는 없었다."
+  source: docs/vendor/questions/dfns-bulk100-direct-test-2026-10-28.md R1
+  also: [docs/vendor/questions/dfns-bulk100-direct-test-2026-10-28.md R2, docs/vendor/questions/dfns-bulk100-direct-test-2026-10-28.md R3]
+  kind: direct-test
+  checked: 2026-10-28
+  note: "Dfns SaaS sandbox·이 시점 — 온프렘 release·HSM 키 저장소는 보지 않았다. 실제 완료 시각·100개 넘는 묶음의 페이지 처리·큰 묶음 시간은 보지 않았다. 3개짜리는 DFNS-WALLET-22. 1회 실행의 관찰이며 벤더 보장이 아니다. 조율 세션이 저장소 밖 스크립트(REST 직접)로 실행하고 원 기록(~/Workspace/nonce-test/runs/dfns-bulk100-2026-10-28/bulk100.log)과 대조했다. 사용자 승인(2026-10-28 '네 등록해줘'). 운영 코드가 인용할 수 없고 자동화 근거가 아니다(kind direct-test). 환경별 자산 근거가 아니다(scope 없음)."
+
 - id: DFNS-VAULT-01
   claim: "Dfns Vault는 여러 네트워크의 관리형(managed) 지갑을 하나의 balance sheet로 묶는 리소스다. 자산마다 잔액을 available·incoming·quarantined·locked로 나누고 모든 변경을 immutable·append-only ledger에 남긴다. 들어온 자금은 quarantined로 들어가 Release Quarantine(수동 또는 quarantine-release 정책)으로 available이 된다. Vault 아래 지갑·키는 사용자에게 읽기 전용이며 자금은 Vault 전송 API로만 움직인다(아래 지갑에 직접 서명하지 않음). lock은 EVM에서만 된다. Vault는 조직 사용자와 서비스 계정이 관리하고 end user 위임은 안 된다. Vault 활동은 vault.* 웹훅과 함께 아래 지갑의 wallet.* 웹훅도 낸다(둘 다 구독하면 지갑·전송 id로 중복 집계를 피하라고 안내). 문서는 직접 제어가 필요하면 Wallet, 잔액 구분·입금 보류·감사 기록이 필요하면 Vault를 쓰라고 한다."
   source: https://docs.dfns.co/core-concepts/vaults-wallets-and-keys
