@@ -14,7 +14,7 @@
 | P0 | Fireblocks `GET /v1/supported_assets` | 200(R1) |
 | P1 | `POST /v1/vault/accounts/bulk` {count 100, baseAssetIds [`ETH_TEST5`, `BASECHAIN_ETH_TEST5`, `SOL_TEST`, `TRX_TEST`], names 100개}, Idempotency-Key — 한 번만 → 상태 조회 약 5초 간격 | 201 → `Success`(R2) |
 | P2 | 토큰 wallet `POST /v1/vault/accounts/{id}/{assetId}` — USDC Ethereum·Base·Solana 각 100(동시성 5) | 모두 200(R3) |
-| U1 | 테스트넷 USDT 컨트랙트 공식 출처 찾기 | Tron Nile·Shasta만 찾음(R4) |
+| U1 | 테스트넷 USDT 컨트랙트 출처 찾기 | Tron Nile·Shasta faucet 페이지만 찾음(R4, 출처 URL은 아래) |
 | U2 | `POST /v1/assets` {blockchainId `TRX_TEST`, Nile USDT} · {blockchainId `TRX_TEST`, Shasta USDT} | 400 · 200(R4) |
 | E1 | `POST /v1/assets` {blockchainId `ETH_TEST5`, 사용자 제공 Sepolia USDT `0x80af3aed1ea1a23393e9a4c781f7e992e052821f`} | 200(R4) |
 | U3·E2 | 등록한 USDT 토큰 wallet — Tron·Ethereum 각 100(동시성 5) | 모두 200(R5) |
@@ -30,22 +30,25 @@
 |---|---|
 | R1 | Fireblocks 지원 자산 목록(1,064개)에 테스트넷 기본 자산 `ETH_TEST5`·`BASECHAIN_ETH_TEST5`·`SOL_TEST`·`TRX_TEST`와 USDC 토큰 `USDC_ETH_TEST5_0GER`·`USDC_BASECHAIN_ETH_TEST5_8SH8`·`SOL_USDC_JKVK`가 있었다. USDT 테스트넷 자산은 `USDT_BSC_TEST`뿐이었다. |
 | R2 | bulk 시작은 HTTP 201 {jobId, approvalRequestId null}(1121ms)이었고, 7.4초 조회 `In Progress`, 15.8초 조회 `Success`였다. vault 100개에 네 기본 자산 주소가 각 100개, 빈 주소 0, `ETH_TEST5`·`BASECHAIN_ETH_TEST5` 주소 같음 100/100이었다. |
-| R3 | USDC 토큰 wallet 100개씩 모두 HTTP 200이었다. 전체 시간·호출당 중앙값: Ethereum 44.4초·1797ms, Base 45.3초·1765ms, Solana 38.4초·1514ms. 응답 주소는 그 네트워크 기본 자산 주소와 같았다(각 100/100). 429와 한도 헤더는 없었다. |
-| R4 | 등록 API는 `POST /v1/assets`(SDK 34.0.0 `registerNewAsset`)다. TRON 공식 faucet 페이지의 Nile USDT를 `TRX_TEST`로 등록하면 400 code 1010 "Unable to get expected metadata: decimals, name, symbol", Shasta USDT(`TG3XXyExBkPp9nzdajDZsozEu4BkaSJozs`)는 200 `USDT_TRX_TEST4`("Tether USD _Tron Shasta_", decimals 6, TRC20)였다. 사용자 제공 Sepolia USDT는 200 `USDT_ETH_TEST5_7CSX`("Testnet USDT", decimals 6, ERC20, metadata scope Local)였다. Ethereum Sepolia·Solana devnet의 공식 테스트넷 USDT 출처는 찾지 못했다. |
+| R3 | USDC 토큰 wallet 100개씩 모두 성공(2xx, 기록한 표본은 HTTP 200)이었다. 전체 시간·호출당 중앙값: Ethereum 44.4초·1797ms, Base 45.3초·1765ms, Solana 38.4초·1514ms. 응답 주소는 그 네트워크 기본 자산 주소와 같았다(각 100/100). 429와 한도 헤더는 없었다. |
+| R4 | 등록 API는 `POST /v1/assets`(SDK 34.0.0 `registerNewAsset`)다. Nile faucet 페이지(https://nileex.io/join/getJoinPage)의 USDT를 `TRX_TEST`로 등록하면 400 code 1010 "Unable to get expected metadata: decimals, name, symbol", Shasta faucet 페이지(https://shasta.tronex.io/join/getJoinPage)의 USDT(`TG3XXyExBkPp9nzdajDZsozEu4BkaSJozs`)는 200 `USDT_TRX_TEST4`("Tether USD _Tron Shasta_", decimals 6, TRC20)였다. 사용자 제공 Sepolia USDT는 200 `USDT_ETH_TEST5_7CSX`("Testnet USDT", decimals 6, ERC20, metadata scope Local)였다. Ethereum Sepolia·Solana devnet의 공식 테스트넷 USDT 출처는 찾지 못했다(없다는 확인은 아니다). faucet 페이지 확인은 실행 중 기록이며 원 로그에는 등록 요청·응답만 있다. |
 | R5 | 등록한 USDT 토큰 wallet 100개씩 모두 HTTP 200이었다. Tron 39.9초·중앙값 1577.5ms, Ethereum 36.9초·중앙값 1444.5ms. 응답 주소는 그 vault의 `TRX_TEST`·`ETH_TEST5` 주소와 같았다(각 100/100). 429와 한도 헤더는 없었다. |
-| R6 | Dfns bulk 100개는 모두 시작 200 `Pending`이었다. 첫 `Completed` 100/100 관찰: EthereumSepolia 12.7초(마지막 `Pending` 6.8초), SolanaDevnet 11.6초(마지막 `Pending` 5.7초), TronNile 29.3초(23.4초 조회에서 `InProgress`). 목록은 각 1쪽(limit 100)에 100개, 다음 페이지 없음, 주소 중복 0·빈 주소 0이었다. EthereumSepolia 묶음 마스터 키는 ECDSA·secp256k1, SolanaDevnet 묶음 마스터 키는 EdDSA·ed25519였고 Solana 지갑 키 하나의 경로는 `m/1147563635/1/34`였다. Tron 주소는 `T`로 시작하는 34자였다. |
+| R6 | Dfns bulk 100개는 모두 시작 200 `Pending`이었다. 시작 POST 응답 수신부터 첫 `Completed` 100/100 조회까지: EthereumSepolia 12.7초(마지막 `Pending` 6.8초), SolanaDevnet 11.6초(마지막 `Pending` 5.7초), TronNile 29.3초(23.4초 조회에서 `InProgress`). 시작 사용자 액션부터 주소 목록을 받기까지는 약 16.1초·14.3초·31.6초였다(완료 응답에는 주소가 없어 목록을 따로 조회). 목록은 각 1쪽(limit 100)에 100개, 다음 페이지 없음, 주소 중복 0·빈 주소 0이었다. EthereumSepolia 묶음 마스터 키는 ECDSA·secp256k1, SolanaDevnet 묶음 마스터 키는 EdDSA·ed25519였고 Solana 지갑 키 하나의 경로는 `m/1147563635/1/34`였다. Tron 주소는 `T`로 시작하는 34자였다. |
 | R7 | 키 재사용 BaseSepolia 지갑 100개는 모두 200이었고 Ethereum과 같은 주소 100/100이었다. 전체 48.3초, POST 중앙값 399ms, 사용자 액션 중앙값 711.5ms였다. `x-ratelimit-remaining`이 0이 된 뒤 POST 5건이 429(Retry-After 23·22초)였고, 기다린 뒤 다시 보내 모두 성공했다. |
 | R8 | EthereumSepolia bulk 지갑 하나의 signingKey.id로 만든 TronNile 지갑은 200(953ms), status Active, `T`로 시작하는 Tron 주소였다. |
 
-## 정리 — 100개가 준비되기까지(첫 완료 관찰 기준)
+## 정리 — 100개 주소를 받기까지
 
-| 대상 | Fireblocks(bulk 15.8초 + 토큰 wallet) | Dfns |
+- Fireblocks: bulk 시작 요청 전부터 첫 `Success` 조회(응답에 주소 있음)까지 15.8초 + 토큰 wallet 100개 전체 시간.
+- Dfns: bulk 시작 사용자 액션부터 주소 목록을 받기까지(+ Base는 키 재사용 100개 전체 시간).
+
+| 대상 | Fireblocks | Dfns |
 |---|---|---|
-| USDC Ethereum | 약 60초 | 약 13초(bulk) |
-| USDC Base | 약 61초 | 약 61초(bulk 12.7 + 키 재사용 48.3, 429 대기 포함) |
-| USDC Solana | 약 54초 | 약 12초(bulk) |
-| USDT Ethereum | 약 53초 | 약 13초(USDC와 같은 지갑) |
-| USDT Tron | 약 56초 | 약 29초(bulk) |
+| USDC Ethereum | 약 60초 | 약 16초 |
+| USDC Base | 약 61초 | 약 64초(16.1 + 키 재사용 48.3, 429 대기 포함) |
+| USDC Solana | 약 54초 | 약 14초 |
+| USDT Ethereum | 약 53초 | 약 16초(USDC와 같은 지갑) |
+| USDT Tron | 약 56초 | 약 32초 |
 
 ## 만든 벤더 자원
 
