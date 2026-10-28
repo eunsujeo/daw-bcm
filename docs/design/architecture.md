@@ -113,7 +113,7 @@ bcm-api ─▶ account.usecase ─ 주소 표(벤더 안 부름)
 **발급 가능 자산** `GET /assets`
 
 ```
-bcm-api ─▶ common.usecase ─ 자산 카탈로그 ∩ 환경별 자산(기동 때 만든 목록)
+bcm-api ─▶ common.usecase ─ 재고 구성(자산 카탈로그 ∩ 환경별 자산 안에서 고름, 기동 때 확인)
 ```
 
 **은행 계정 만들기·목록** `POST·GET /admin/accounts`
