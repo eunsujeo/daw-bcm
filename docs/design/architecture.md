@@ -11,7 +11,7 @@ provider/  provider-account · provider-transfer · provider-deposit  벤더 어
 
 - 앱 다섯 — 나누는 기준: 누가 부르나 / 무엇을 쥐고 있나. 앱끼리는 DB로만 잇는다.
 - 앱 이름은 하는 일로, 기능 모듈 이름은 업무 용어로 짓는다 — 앱 `bcm-executor`(벤더에 만드는 일)와 기능 `transfer`(송금 전체)를 헷갈리지 않게.
-- 벤더에 무언가를 만드는 일(지갑·주소 만들기, 송금 제출)은 `bcm-executor`가 한다. 예외로 고객 주소 재고 채우기(vault·키 미리 만들기)는 `bcm-scheduler`가 한다. `bcm-api`는 벤더를 부르지 않는다.
+- 벤더에 무언가를 만드는 일(지갑·주소 만들기, 송금 제출)은 `bcm-executor`가 한다. 예외로 고객 주소 재고 채우기(vault·키·네트워크 지갑·토큰 wallet 미리 만들기)는 `bcm-scheduler`가 한다. `bcm-api`는 벤더를 부르지 않는다.
 - 백그라운드 앱(`bcm-executor`·`bcm-watcher`·`bcm-scheduler`)은 일 종류마다 작업자와 스레드 수(설정)를 따로 둔다. 스레드는 한 번에 일 하나만 선점한다.
 - 기능 모듈은 기능 단계마다 더한다. 지금은 `common`만 있다.
 - 기능 순서는 의존 방향(아래부터)을 따른다 — 단계마다 그 기능이 쓰는 모듈이 이미 있어서, 완료한 기능을 뒤 단계에서 다시 열지 않는다.
@@ -242,6 +242,6 @@ bcm-api ─▶ ledger.usecase ─ 원장 변동 표 + account 주소
 | bcm-webhook | 없음(서명 확인 키만) | 받아서 넣기만 |
 | bcm-executor | 지갑·주소 만들기, 송금 제출·조회 | 주소 발급 진행·송금 제출(송금 서명 권한은 이 앱만), 고객 재고 채우기는 `bcm-scheduler` |
 | bcm-watcher | 입금 조회·놓친 웹훅 목록 | 주기 조회 |
-| bcm-scheduler | 고객 주소 재고 채우기(Fireblocks bulk vault·Dfns bulk 지갑)와 그 조회 | 재고 채우기만(송금 서명 권한 없음) |
+| bcm-scheduler | 고객 주소 재고 채우기(Fireblocks bulk vault·토큰 wallet, Dfns bulk 지갑·키 재사용 지갑)와 그 조회 | 재고 채우기만(송금 서명 권한 없음) |
 
 API 앱은 "사람이 닫기" 때문에 원장·아웃박스 쓰기 권한도 필요하다.
