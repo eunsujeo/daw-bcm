@@ -56,7 +56,7 @@
 | ☐ | 재고 하나를 두 계정에 연결 → 막음 | 사용자 결정 2026-10-28 | **제약** 부분 UNIQUE(계정) + 조건부 UPDATE(READY만) + 시험 |
 | ☐ | 재고 채우기 응답 유실 → Fireblocks는 24시간 안 같은 Idempotency-Key 재전송, 그 뒤엔 이름으로 vault 맞추기, Dfns bulk는 멱등 키가 없어 다시 보내지 않고 PENDING·경보, 작업 id가 있으면 조회·이름 번호로 맞추기 — 못 맞추면 PENDING·경보 | FB-IDEMP-01 · FB-VAULT-04 · DFNS-WALLET-22 | 앱+시험 |
 | ☐ | 재고 채우기가 겹침 → 벤더마다 하나만, 진행 중 묶음은 READY 수와 상관없이 이어 감 | 사용자 결정 2026-10-28 | 조건부 UPDATE(채우기 작업 lease) + 시험 |
-| ☐ | 연결 전 재고 주소로 입금(블록 시각 ≤ 연결 시각, 연결 뒤 늦게 관찰돼도) → 이벤트 없이 BCM 기록, 어드민 조회·수동 처리, READY면 그 재고 폐기, 이미 ASSIGNED면 연결은 그대로 두고 그 입금만 수동 처리 — 폐기와 연결은 둘 다 READY 조건부 UPDATE | 사용자 결정 2026-10-28 | 조건부 UPDATE + 앱+시험 |
+| ☐ | 연결 전 재고 주소로 입금(판단할 때 재고가 READY·DISCARDED, 시각 비교 없음) → 이벤트 없이 BCM 기록, 어드민 조회·수동 처리, READY면 그 재고 폐기, 폐기가 0행(그 사이 연결)이면 연결은 그대로 두고 그 입금만 수동 처리 — 폐기와 연결은 둘 다 READY 조건부 UPDATE | 사용자 결정 2026-10-28·10-30 | 조건부 UPDATE + 앱+시험 |
 
 ## 4. 입금
 
@@ -65,7 +65,7 @@
 | ☐ | Dfns 확정은 지연 블록(Ethereum 12·Base 10) 뒤 `Confirmed`. `Included`는 재편성될 수 있어 안 씀. Ethereum·Base엔 조기 감지가 안 옴 → 처음 관찰이 곧 확정, `CONFIRMED`·`FINALIZED` 둘을 한 번에 | DFNS-CONF-01·DFNS-CONF-02·DFNS-CONF-03, DFNS-NET-04 · dfns-direct-test-2026-10-11-k (0005·0041) | 앱+시험 |
 | ☐ | Fireblocks 블록 포함은 `CONFIRMING` + `blockInfo` + 확인 수 1 이상일 때만(`CONFIRMING`인데 mempool인 경우 있음) | FB-TX-16·FB-TX-35 · fb-direct-test-2026-10-10-h, replace-direct-test-2026-10-12-n R2 (0064) | 앱+시험 |
 | ☐ | 한 거래 안의 여러 이동 → 레그 번호로 나눔(FB `blockchainIndex`·Dfns `index` = logIndex). native 최상위 value엔 번호 없음 → 관찰 키 `top` | FB-TX-20·FB-TX-21·FB-TX-28, DFNS-HIST-04·DFNS-HIST-05·DFNS-HIST-07 · fb-direct-test-2026-10-11-j, native-deposit-direct-test-2026-10-11-l | 앱+시험 + **제약** UNIQUE `(network, txHash, 순번)` |
-| ☐ | **블록 바뀜**: FB는 `CONFIRMING` 그대로 `blockInfo`만 바뀜 → 확정 전이면 같은 BCTX를 이어 씀, 확정 뒤면 보류(`REINCLUDED_AFTER_CONFIRM`) | FB-ANS-01·FB-ANS-02, FQ-13 회신 (0037) · `DepositRulesTest` | 앱+시험(옛 `bcm_fn_chn_tx_verify` 대신) |
+| ☐ | **블록 바뀜**: FB는 `CONFIRMING` 그대로 `blockInfo`만 바뀜 → 확정 전이면 같은 BCTX를 이어 씀, 확정 뒤면 보류(`REINCLUDED_AFTER_FINAL`) | FB-ANS-01·FB-ANS-02, FQ-13 회신 (0037) · `DepositRulesTest` | 앱+시험(옛 `bcm_fn_chn_tx_verify` 대신) |
 | ☐ | Dfns엔 블록 해시가 없어 같은 높이 다른 블록을 구분 못함 → 지연 블록보다 얕은 재편성은 영향 없다는 회신에 기댐 | DQ-15 (0038) | 앱 규칙(블록 해시 비교를 Dfns엔 요구 안 함) |
 | ☐ | **확정 뒤 되돌림** → 이벤트·전이·원장 없이 `REVERSED_AFTER_FINAL` 보류·경보(CORE 약속: 되돌림 이벤트 없음) | FB-ANS-03 (0064) · `DepositProcessingIntegrationTest` | 앱+시험 |
 | ☐ | 들어온 거래 `REJECTED`는 최종 아님(동결·해제 가능) | FB-TX-01 (0006·0033) | 앱+시험 |
@@ -73,7 +73,7 @@
 | ☐ | 금액은 문자열로 받고 카탈로그 자릿수에 정확히 맞을 때만, 안 맞으면 보류. deprecated 숫자 칸 안 씀 | FB-TX-18·FB-TX-19 · fb-direct-test-2026-10-11-amount | 앱+시험 |
 | ☐ | **관리 밖 자산**(ETH·모르는 토큰) → 이벤트·보류 없이 관찰 기록만, 같은 거래의 USDC 처리를 막지 않음(관리 여부를 먼저 가림) | (0049) · `UnmanagedAssetDepositIntegrationTest` | 앱+시험 |
 | ☐ | wallet을 안 만든 자산도 Fireblocks vault에 입금 반영됨 | FB-VAULT-12, FB-TX-08 · fb-direct-test-2026-10-07-fq17 | 앱+시험(관리 밖 관찰로) |
-| ☐ | 같은 시각에 사실이 다름 → 보류, 다른 블록 근거보다 오래된 알림 → 기록만 | `DepositRulesTest` | 앱+시험 |
+| ☐ | 같은 거래·블록·레그 키인데 이동 내용이 다름 → 보류(`CONFLICTING_FACTS`). 관찰의 앞뒤를 시각으로 가리지 않음 — Fireblocks 관찰이 다른 블록·빠짐이면 단건 조회 응답으로 판단 | FB-ANS-04 · `DepositRulesTest` | 앱+시험 |
 | ☐ | BCM끼리 이동 → 입금 아님(내부 이동에 붙임), 보낸 주소 모름 → `RECEIPT_NO_SENDER` 보류 | (0061 3절) | 앱+시험 |
 | ☐ | 내부 이동 받는 쪽 대응은 tx·블록·레그가 모두 같을 때만, 레그를 모르면 건너뛰지 말고 기다림 | FB-TX-28·FB-TX-29·FB-TX-30·FB-TX-31, DFNS-HIST-07 (0050) · `ReceiveMatchRulesTest` | 앱+시험 |
 | ☐ | Fireblocks 목록 조회 after·before는 생성 시각 기준 → 창 밖에서 바뀐 거래는 단건 조회로 쫓음 | FB-ANS-04 | 앱+시험 |

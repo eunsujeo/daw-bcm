@@ -419,7 +419,7 @@ sequenceDiagram
 ### 3.6 연결 전 재고 주소로 들어온 입금
 
 - 이벤트를 내지 않고 BCM에 기록한다. 운영자가 어드민에서 조회해 수동으로 처리하고, 그 재고는 폐기한다(DISCARDED, 다시 연결하지 않음).
-- 연결 전 입금: 입금 거래의 블록 시각이 재고의 연결 시각보다 앞서거나 같은 것. 이미 ASSIGNED인 재고에서 뒤늦게 관찰돼도 고객 입금 이벤트를 내지 않고 수동 처리 대상으로 기록한다.
+- 연결 전 입금: 입금을 판단할 때 재고가 READY·DISCARDED인 것. ASSIGNED면 고객 입금이다(시각을 비교하지 않음, deposit.md 3.5절).
 - READY 재고를 폐기하는 갱신과 연결하는 갱신은 둘 다 조건부 UPDATE(상태 READY일 때만)라 하나만 성공한다.
 - 폐기가 0행이고 재고가 이미 ASSIGNED면 상태·계정 연결은 그대로 두고(다른 계정에 다시 연결하지 않음), 그 입금만 수동 처리 대상으로 기록한다.
 
@@ -439,7 +439,7 @@ sequenceDiagram
 | EVM 시도 id · Solana 시도 id | `BIGINT` NULL | Dfns bulk 시도 기록(요청 바이트·이름 접두어) |
 | 계정 id | `VARCHAR(64)` NULL | 연결된 계정, 계정 표 FK(`ON DELETE RESTRICT`) |
 | 만든·바뀐 시각 | `TIMESTAMPTZ` NOT NULL | |
-| 준비된·연결된 시각 | `TIMESTAMPTZ` NULL | 연결 시각은 3.6절 판정에 쓴다 |
+| 준비된·연결된 시각 | `TIMESTAMPTZ` NULL | |
 
 - 재고 번호·묶음 안 번호·벤더·상태·만든·바뀐 시각은 NOT NULL.
 - 넣을 때 고정한 구성은 재고 구성 표에 행으로 둔다: (재고 번호, 네트워크, 자산), PK 셋 다. 재고 행과 같은 트랜잭션에 넣는다.

@@ -46,12 +46,14 @@ daw-bcm ADR 0001~0072를 지금 상태(바뀐 것은 최종 모양)로 줄였다
 | 주소 발급 동시성: advisory lock + DDL 행 검사 (0019) | **바뀜(사용자 2026-10-27·10-28)** — 계정 행 잠금(FOR UPDATE) 뒤 `ON CONFLICT DO NOTHING` + 네트워크 이름 순 INSERT, 재고는 `FOR UPDATE SKIP LOCKED` + 조건부 UPDATE |
 | 고객 주소는 그때 만들기 (새 원칙) | **바뀜(사용자 2026-10-28)** — 계정(고객·은행) 자원은 미리 만든 주소 재고에서 연결 — 재고 구성(지금 USDC Ethereum·Base·Solana, USDT Ethereum·Tron)의 주소를 모두 미리 만듦(Fireblocks bulk vault + 토큰 wallet, Dfns Ethereum·Solana bulk + EVM 키로 Base·Tron 지갑), 발급은 동기로 재고 연결만, 재고가 없거나 구성 보강 중이면 503, 구성에 조합을 더하면 scheduler가 READY 재고와 연결된 계정 모두 보강, 연결 전 재고 주소 입금은 이벤트 없이 기록·수동 처리·폐기. 은행 계정도 재고에서 연결(사용자 2026-10-28). 채우기는 새 앱 `bcm-scheduler`가 간격마다 확인해 남은 재고가 목표 수 × 10~30% 이하일 때만 |
 | 재고 구성에서 조합 빼기(발급 가능 목록에서 빼기) | 나중 |
+| 연결 전 재고 주소 입금은 판단할 때 재고 상태(READY·DISCARDED)로만 가림, 블록 시각·연결 시각을 비교하지 않음 (사용자 2026-10-30) | 가져감 |
+| 연결 전 입금을 블록 시각으로 가리기(Fireblocks는 블록 시각 칸이 없어 재조회 필요) | 나중 |
 
 ## 3. 입금
 
 | 결정 | 표시 |
 |---|---|
-| 입금 키는 `(네트워크, txHash, 이동 순번)`. 확정 신호는 Fireblocks `COMPLETED`, Dfns `Confirmed`. 웹훅과 주기 조회를 함께 쓰고 신구는 벤더 시각으로 (0033) | 가져감 |
+| 입금 키는 `(네트워크, txHash, 이동 순번)`. 확정 신호는 Fireblocks `COMPLETED`, Dfns `Confirmed`. 웹훅과 주기 조회를 함께 쓰고 신구는 벤더 시각으로 (0033) | 바뀜(2026-10-30) — 키·확정 신호·웹훅과 주기 조회 함께는 가져감. 관찰의 앞뒤를 벤더 시각으로 가리지 않고 상태 전이 표로만 판단(deposit.md 3.4절) |
 | 입금 이벤트 두 단계: 블록 포함 `CONFIRMED`(입금중) → 확정 `FINALIZED`(입금완료). 처음 본 알림이 확정이어도 둘을 한 트랜잭션에 순번 1·2로 (0036·0041) | 가져감 |
 | Dfns 확정은 `wallet.blockchainevent.detected`의 `Confirmed`(지연 블록 지난 뒤). `Included`는 쓰지 않는다 (0005) | 가져감 |
 | 확정 전에 블록이 바뀌면 같은 BCTX를 이어 쓴다(내용이 같은 열린 `CONFIRMED`를 먼저 만든 순서로). 이어지지 않은 옛 입금은 열어 둔다 (0037) | 가져감 — DB verify 함수 대신 앱 규칙 + 시험 |
