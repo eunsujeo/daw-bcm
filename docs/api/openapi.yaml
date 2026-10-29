@@ -82,8 +82,8 @@ tags:
       - 경로는 `/admin/`입니다.
   - name: 보류 조회
     description: |
-      BCM이 판단할 수 없어 멈춰 둔 보류(입금 쪽·받는 쪽) 가운데 풀리지 않은 것을 봅니다.
-      - 보류는 BCM 운영 처리로 풉니다. 이 API는 사실(사유·보류 시각·가리키는 거래·관찰·입금·후보)만 보여 줍니다.
+      BCM이 판단할 수 없어 멈춰 둔 입금 쪽 보류 가운데 풀리지 않은 것을 봅니다. 송금 보류는 송금 조회의 `holdReason`으로 봅니다.
+      - 보류는 BCM 운영 처리로 풉니다. 이 API는 사실(사유·보류 시각·가리키는 거래·관찰·입금)만 보여 줍니다.
       - 쓰기 API는 없습니다.
   - name: 원장 조회
     description: |
@@ -1346,8 +1346,11 @@ paths:
       summary: 풀리지 않은 보류 목록
       description: |
         - 풀리지 않은 보류만 나옵니다(기간 없음). 풀리면 목록에서 빠집니다 — 보류였던 이력은 이 목록에 남지 않습니다.
-        - 입금 쪽 보류: 입금이 만들어지기 전의 보류(받는 쪽 분류 보류 `INTERNAL_RECEIPT`·`RECEIPT_NO_SENDER` 등)는 입금 이벤트가 없습니다. 이미 이벤트가 나간 입금이 보류되면 그 입금(`depositId`)의 다음 단계가 멈춥니다. 확정(`FINALIZED`)을 알린 입금을 벤더가 되돌렸다고 알리면 이벤트 없이 `REVERSED_AFTER_FINAL`로 보류됩니다 — 입금은 확정 그대로이고 원장도 바뀌지 않습니다(사람 확인). 벤더 이력에서 찾았지만 이 배포가 이력을 자동 판단에 쓰지 않으면 그 입력째 `HISTORY_HELD`로 보류됩니다(사람 대사). 벤더가 들어온 거래를 동결했다고 알리면 그 입력째 `SCREENING_HELD`로 보류됩니다 — 그 입력으로는 입금을 만들거나 바꾸지 않고(입금중 `CONFIRMED`였으면 그대로) 원장·이벤트도 없으며, BCM이 동결을 풀거나 확정하지 않습니다(사람 확인). 이 보류는 같은 거래의 뒤 알림 처리를 막지 않습니다.
-        - `network`·`txHash`·`address`는 보류가 가리키는 거래·관찰·입금·후보에서 읽습니다. 입력 처리 단계의 보류처럼 그것을 모르면 null입니다 — `network`로 고르면 그런 보류는 나오지 않습니다.
+        - 보류는 셋 중 하나를 가리킵니다 — 받은 입력째(`network`·`txHash`·`address`·`depositId`·`observationId` 모두 null), 관찰(`observationId`), 입금(`depositId`).
+        - 입력 보류: 해석할 수 없는 본문 `INPUT_UNDECODABLE`, 모르는 벤더 상태 `UNKNOWN_VENDOR_STATUS`, 벤더가 들어온 거래를 동결함 `SCREENING_HELD`. `SCREENING_HELD`는 그 입력으로 입금을 만들거나 바꾸지 않고(입금중 `CONFIRMED`였으면 그대로) 원장·이벤트도 없으며, BCM이 동결을 풀거나 확정하지 않습니다(사람 확인). 같은 거래의 뒤 알림 처리는 막지 않습니다.
+        - 관찰 보류: 입금이 만들어지기 전이라 입금 이벤트가 없습니다 — 금액 자릿수가 맞지 않음 `AMOUNT_PRECISION`, 보낸 주소를 모름 `RECEIPT_NO_SENDER`, BCM 주소끼리 이동인데 맞는 내부 이동이 없거나 어긋남 `INTERNAL_RECEIPT`.
+        - 입금 보류: 그 입금(`depositId`)의 다음 단계가 멈춥니다 — 같은 거래·블록·레그인데 내용이 다름 `CONFLICTING_FACTS`, 확정 뒤 다른 블록 `REINCLUDED_AFTER_FINAL`, 확정 뒤 되돌림 `REVERSED_AFTER_FINAL`, 빠진(`DROPPED`) 뒤 확정 `REINCLUDED_AFTER_DROP`, 고객에게 연결되기 전의 주소로 들어옴 `STOCK_PRE_ASSIGN`(입금 이벤트 없음). 확정 뒤 보류는 이벤트 없이 걸리고 입금은 확정 그대로, 원장도 바뀌지 않습니다(사람 확인).
+        - `network`·`txHash`·`address`는 보류가 가리키는 관찰·입금에서 읽습니다. 입력 보류는 null입니다 — `network`로 고르면 입력 보류는 나오지 않습니다.
         - `reason`은 쉼표로 여럿을 고릅니다(보류 사유 코드). `heldBefore`는 이 시각보다 먼저 보류된 것만입니다. 얼마나 오래면 문제인지는 DAW-CORE가 정합니다.
         - 정렬은 보류 id(`holdId`) — 기본 오름차순, `order=desc`면 내림차순이고 커서도 보류 id입니다. 커서는 훑어보기용입니다 — 마지막 페이지에도 `nextCursor`를 주지만 id는 커밋 순서와 다를 수 있어 그 커서로 이어 받는 증분 폴링은 늦게 커밋된 줄을 빠뜨릴 수 있습니다(보장하지 않음). 빠짐없이 보려면 같은 조건으로 처음부터 다시 조회합니다.
       parameters:
@@ -1388,8 +1391,8 @@ paths:
               schema:
                 $ref: '#/components/schemas/OpenHoldPage'
               examples:
-                receiveSide:
-                  summary: 받는 쪽 보류 — 보낸 주소를 모름·대조 기한 지남(거르기 없이 조회)
+                depositSide:
+                  summary: 입금 쪽 보류 — 보낸 주소를 모름(관찰)·확정 뒤 되돌림(입금)·동결(입력), 거르기 없이 조회
                   value:
                     data:
                       - holdId: '981'
@@ -1400,18 +1403,24 @@ paths:
                         address: '0x4f2a9c1e7b3d5a6f8e0c2b4d6a8f0e1c3b5d7a9f'
                         depositId: null
                         observationId: 4807
-                        candidateId: null
                       - holdId: '983'
-                        reason: RCPT_DEADLINE
+                        reason: REVERSED_AFTER_FINAL
                         heldAt: '2026-10-20T04:30:00.117Z'
                         network: ETHEREUM_SEPOLIA
                         txHash: '0x2c4e6a8b0d1f3a5c7e9b1d3f5a7c9e1b3d5f7a9c1e3b5d7f9a1c3e5b7d9f1a2c'
                         address: '0x7e3a5c9b1d2f4a6c8e0b2d4f6a8c0e1b3d5f7a9c'
+                        depositId: dep_06f2k8mzq4v1b7c3d9e5h0j2nw
+                        observationId: null
+                      - holdId: '984'
+                        reason: SCREENING_HELD
+                        heldAt: '2026-10-20T05:02:13.551Z'
+                        network: null
+                        txHash: null
+                        address: null
                         depositId: null
                         observationId: null
-                        candidateId: '57'
                     pagination:
-                      nextCursor: 'MQpvcHMtaG9sZHN8YXNjfHx8Cjk4Mw'
+                      nextCursor: 'MQpvcHMtaG9sZHN8YXNjfHx8Cjk4NA'
                       hasMore: false
                     meta:
                       requestId: req-20261020-0002
@@ -2481,7 +2490,7 @@ components:
     OpenHold:
       description: 풀리지 않은 보류 하나
       type: object
-      required: [holdId, reason, heldAt, network, txHash, address, depositId, observationId, candidateId]
+      required: [holdId, reason, heldAt, network, txHash, address, depositId, observationId]
       additionalProperties: false
       properties:
         holdId:
@@ -2501,7 +2510,7 @@ components:
           description: 거래 hash — 모르면 null
           type: [string, 'null']
         address:
-          description: 받는 주소(BCM 주소) — 관찰·입금·후보에서 읽는다. 모르면 null
+          description: 받는 주소(BCM 주소) — 관찰·입금에서 읽는다. 모르면 null
           type: [string, 'null']
         depositId:
           description: 보류된 입금 — 없으면 null
@@ -2510,9 +2519,6 @@ components:
           description: 보류된 관찰 — 없으면 null
           type: [integer, 'null']
           format: int64
-        candidateId:
-          description: 보류된 받는 쪽 후보 — 없으면 null
-          type: [string, 'null']
     OpenHoldPage:
       type: object
       required: [data, pagination, meta]
