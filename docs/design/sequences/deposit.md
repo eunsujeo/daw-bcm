@@ -68,15 +68,15 @@ sequenceDiagram
   participant D as DB
 
   X->>U: 놓친 웹훅 회수
-  U->>D: 회수 작업 행 선점(lease 토큰, 조건부 UPDATE) + 마지막 접수 성공 시각 읽기
-  opt 마지막 접수 성공 시각이 24시간보다 오래됨
+  U->>D: 회수 작업 행 선점(lease 토큰, 조건부 UPDATE) + 마지막 성공 창 끝 읽기
+  opt 마지막 성공 창 끝이 24시간보다 오래됨
     U-->>U: 경보 — 그 시각부터 지금 − 24시간까지는 이 경로로 못 찾음(4.2절로 넘김)
   end
   U->>P: resend_by_query(statuses 기본 FAILED·ON_HOLD, 창 = 지금 − 24시간 ~ 지금)
   P->>V: POST /webhooks/{id}/notifications/resend_by_query
   alt 202 · 200 total 0
     rect rgba(46, 160, 67, 0.18)
-    U->>D: 마지막 접수 성공 시각 저장 + 공백이 있었으면 공백 행 INSERT(내 토큰일 때만, 한 갱신)
+    U->>D: 마지막 성공 창 끝 = 이번 창 끝 저장 + 공백이 있었으면 공백 행 INSERT(내 토큰일 때만, 한 갱신)
     V-->>W: 재전송 웹훅 → 1절
     end
   else 거절 · 429 · 응답 없음 · 깨진 응답
@@ -90,8 +90,8 @@ sequenceDiagram
 - 주기마다 늘 최근 24시간 창을 다시 보낸다. 창을 앞으로 옮기는 상태를 두지 않는다. 뒤늦게 실패한 알림도 24시간 안이면 다음 주기에 잡힌다.
 - 창은 최근 72시간 안, 한 번에 24시간 이하다(FB-WH-04). 직접 시험 1회에서 창은 알림 `createdAt` 기준이었고 시작과 끝이 같으면 400이었다(FB-WH-12).
 - 직접 시험에서 재전송은 원래 전달과 같은 알림 id·같은 원문 바이트로 왔다(FB-WH-10·FB-WH-12 관찰). 수신함 UNIQUE가 같은 알림 id를 거른다.
-- 공백 판정은 이번 요청 전에 읽은 마지막 접수 성공 시각으로 한다. 24시간보다 오래됐으면 경보하고, 그 요청이 접수 성공일 때 (그 시각, 그 요청의 창 시작]을 공백 행으로 넣는다. 공백은 4.2절이 메운다.
-- 202는 재전송 접수일 뿐이다. 저장하는 시각은 접수 성공 시각이다.
+- 공백 판정은 이번 요청 전에 읽은 마지막 성공 창 끝으로 한다. 24시간보다 오래됐으면 경보하고, 이번 요청이 접수 성공일 때 (마지막 성공 창 끝, 이번 창 시작]을 공백 행으로 넣는다. 공백은 4.2절이 메운다.
+- 202는 재전송 접수일 뿐이다. 저장하는 값은 접수에 성공한 요청의 창 끝이다.
 
 ### 2.2 Dfns — 실패한 전달 목록
 
@@ -234,7 +234,7 @@ sequenceDiagram
 - 블록은 블록 번호와(있으면) 블록 해시다.
 - 입금 행은 지금 블록·레그 키를 가진다. UNIQUE(네트워크, txHash, 블록 번호, 레그 키).
 - 받는 계정·풀·주소 역할은 입금을 만들 때 받는 주소에서 읽어 둔다.
-- 입금 행은 벤더 거래 id(Fireblocks 거래 `id`)를 가진다. 4.1절 재조회에 쓴다.
+- 입금 행은 벤더 거래 id(Fireblocks 거래 `id`)를 가진다.
 
 ### 3.4 단계 전이
 
@@ -303,9 +303,9 @@ sequenceDiagram
 
 ## 4. 주기 조회 — bcm-watcher
 
-Fireblocks만 한다. Dfns 입금은 처음 관찰이 확정이고, 놓친 웹훅은 2.2절로 찾는다.
+Fireblocks만 한다.
 
-### 4.1 입금중 재조회
+### 4.1 끝나지 않은 들어온 거래 재조회
 
 ```mermaid
 sequenceDiagram
@@ -316,14 +316,14 @@ sequenceDiagram
   participant V as Fireblocks
   participant D as DB
 
-  X->>U: 입금중 재조회
-  U->>D: 다음 확인 시각이 지난 Fireblocks CONFIRMED 입금(보류 없음)을 FOR UPDATE SKIP LOCKED로 골라 다음 확인 시각 = 지금 + 간격
-  loop 입금마다
+  X->>U: 재조회
+  U->>D: 다음 확인 시각이 지난 추적 행을 FOR UPDATE SKIP LOCKED로 골라 다음 확인 시각 = 지금 + 간격
+  loop 추적 행마다
     U->>P: 거래 단건 조회(벤더 거래 id)
     P->>V: GET /v1/transactions/{id}
     alt 응답 받음
       rect rgba(46, 160, 67, 0.18)
-      U->>D: 수신함에 INSERT(전달 id = 거래 id + lastUpdated, 조회 표시) — ON CONFLICT DO NOTHING
+      U->>D: 수신함에 INSERT(전달 id = 거래 id + 응답 원문 해시, 조회 표시) — ON CONFLICT DO NOTHING
       end
     else 오류 · 429 · 응답 없음 · 깨진 응답
       rect rgba(210, 153, 34, 0.20)
@@ -333,9 +333,9 @@ sequenceDiagram
   end
 ```
 
-- 조회 응답은 웹훅과 같이 수신함에 넣고 3절이 판단한다. 판단 앞뒤는 3절 규칙 그대로다.
-- 목록 조회의 창은 생성 시각 기준이라 창 밖에서 바뀐 거래는 단건 조회로 쫓는다(FB-ANS-04).
-- 다음 확인 시각은 입금을 `CONFIRMED`로 만들 때 지금 + 간격으로 쓴다.
+- 추적 행: UNIQUE(벤더 거래 id), 다음 확인 시각. 3절이 Fireblocks 들어온 거래의 관리 자산 레그를 처음 관찰할 때 만든다(입금이 아직 없어도). 그 거래의 입금이 `FINALIZED`·`DROPPED`가 되거나 입금 보류가 걸리면 같은 트랜잭션에서 닫는다. 관찰한 상태가 빠짐이고 입금이 없으면 닫는다.
+- 끝나지 않은 들어온 거래는 벤더 거래 id로 단건 조회한다(FB-ANS-04).
+- 조회 응답은 웹훅과 같이 수신함에 넣고 3절이 판단한다.
 - 설정: 재조회 간격, 한 번에 고르는 수.
 
 ### 4.2 Fireblocks 공백 메우기
@@ -352,11 +352,11 @@ sequenceDiagram
   X->>U: 공백 메우기
   U->>D: 회수 작업 행 선점(2.1절과 같은 행) + 메우지 않은 공백 하나 읽기
   loop 다음 쪽이 없을 때까지
-    U->>P: 거래 목록(after = 공백 시작, before = 공백 끝)
+    U->>P: 거래 목록(after = 공백 시작 − 겹침, before = 공백 끝)
     P->>V: GET /v1/transactions?after&before&limit
     alt 올바른 쪽
       rect rgba(46, 160, 67, 0.18)
-      U->>D: 들어온 거래마다 수신함에 INSERT(전달 id = 거래 id + lastUpdated, 조회 표시) — ON CONFLICT DO NOTHING
+      U->>D: 들어온 거래마다 수신함에 INSERT(전달 id = 거래 id + 응답 원문 해시, 조회 표시) — ON CONFLICT DO NOTHING
       end
     else 오류 · 429 · 응답 없음 · 깨진 쪽
       rect rgba(210, 153, 34, 0.20)
@@ -369,10 +369,10 @@ sequenceDiagram
 ```
 
 - 공백 행은 2.1절이 접수 성공 때 넣는다. UNIQUE(벤더, 공백 시작).
-- 창은 생성 시각 기준이다(FB-ANS-04). `orderBy`를 쓰지 않는다. limit은 최대 500.
+- 거래 목록의 창은 거래 생성 시각 기준이다(FB-ANS-04). 공백 시작에서 겹침(설정, 기본 1시간)만큼 앞에서 읽는다. `orderBy`를 쓰지 않는다. limit은 최대 500.
 - 끝은 올바른 쪽에 다음 쪽이 없을 때뿐이다. 중간에 멈추면 그 공백을 처음부터 다시 읽는다(수신함 UNIQUE가 거른다).
-- 목록에 온 거래는 지금 상태다. `CONFIRMED`로 남는 입금은 4.1절이 쫓는다.
-- 설정: 메우기 간격, 쪽 크기.
+- 목록에 온 거래는 지금 상태다. 끝나지 않은 거래는 4.1절 추적 행이 쫓는다.
+- 설정: 메우기 간격, 쪽 크기, 겹침.
 
 ## 5. 보류 조회 — `GET /admin/holds`
 
