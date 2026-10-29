@@ -160,6 +160,9 @@ sequenceDiagram
   U->>D: 처리 안 된 입력을 수신함 id 순서로 읽기
   loop 입력마다
     U->>P: 해석(원문)
+    opt Fireblocks 관찰이 지금 입금과 다른 블록 · 빠짐
+      U->>P: 그 거래 단건 조회(트랜잭션 밖) — 응답으로 판단
+    end
     rect rgba(127, 127, 127, 0.15)
       note over U,D: 한 트랜잭션(입력 하나)
       alt 해석 불가 · 다른 workspace/조직 · 모르는 벤더 상태 · 동결
@@ -199,6 +202,7 @@ sequenceDiagram
 - 블록 해시는 Fireblocks만 준다. Dfns는 블록 번호만 비교한다(DFNS-WH-09).
 - 벤더 시각: Fireblocks는 거래 `lastUpdated`(FB-TX-13), Dfns는 사건 `timestamp`(DFNS-WH-09). 이벤트 `occurredAt`에만 쓴다.
 - 재전송은 처음 만든 원문 그대로 온다(FB-WH-10).
+- Fireblocks 관찰이 지금 입금과 블록이 다르거나 빠짐이면, 판단 전에 그 거래를 단건 조회하고(FB-ANS-04) 그 응답을 관찰로 판단한다. 조회가 실패하면 그 입력은 처리하지 않은 채 두고 다음 입력으로 간다. 다음 주기에 다시 한다.
 
 **관찰 키** — UNIQUE(벤더, 관찰 내용). 관찰 내용은 해석 결과의 칸 전부와 방향(`In`·`Out`), 관찰한 지갑이다. 내용이 모두 같은 관찰만 하나로 친다. 같은 사건이 다른 전달 id로 다시 와도(DFNS-WH-04) 관찰은 하나다. 이미 있으면 그 레그는 건너뛴다.
 
@@ -211,7 +215,7 @@ sequenceDiagram
 | 1 | 관리 밖 자산(카탈로그에 없거나 고객 대상이 아님, ETH 같은 가스용) | 관찰 기록만. 이벤트·보류 없음. 같은 거래의 다른 레그는 이어서 판단 |
 | 2 | 금액 문자열이 카탈로그 자릿수에 정확히 맞지 않음(FB-TX-19) | 관찰 보류 `AMOUNT_PRECISION` |
 | 3 | 받는 주소가 BCM 주소가 아님 | 입력째 보류 |
-| 4 | 받는 주소가 재고 주소이고 연결 전 입금(3.5) | 관찰 보류 `STOCK_PRE_ASSIGN` |
+| 4 | 받는 주소가 재고 주소이고 연결 전 입금(3.5) · 같은 (네트워크, txHash, to, 자산, 금액)에 이미 `STOCK_PRE_ASSIGN` 보류가 있음 | 관찰 보류 `STOCK_PRE_ASSIGN`(이미 있으면 관찰 기록만) |
 | 5 | 보낸 주소를 모름 | 관찰 보류 `RECEIPT_NO_SENDER` |
 | 6 | 보낸 주소도 BCM 주소 | 내부 이동 도착 기록(transfer.md 7절). 입금을 만들지 않음 |
 | 7 | 그 밖 | 입금(3.3·3.4) |
@@ -226,7 +230,8 @@ sequenceDiagram
 1. 같은 (네트워크, txHash, 블록, 레그 키)의 입금이 있으면 그 입금이다. 이동 내용(to, 자산, 금액, from)이 다르면 그 입금 보류 `CONFLICTING_FACTS`.
 2. 없으면 같은 (네트워크, txHash)에서 블록이 다르고 이동 내용(to, 자산, 금액, from)이 같은 입금을 찾는다.
    - 없음: 새 입금(`dep_` id)
-   - 있음: `CONFIRMED`인 것을 먼저, 그 안에서 먼저 만든 것 하나. 그 입금의 블록이 바뀐 것이다(3.4). 고르지 않은 입금은 그대로 둔다.
+   - `FINALIZED`가 있음: 먼저 만든 `FINALIZED` 입금 하나 — 3.4의 `FINALIZED`·다른 블록(보류)
+   - 아니면 `CONFIRMED`를 먼저, 그 안에서 먼저 만든 것 하나. 그 입금의 블록이 바뀐 것이다(3.4). 고르지 않은 입금은 그대로 둔다.
 - 블록은 블록 번호와(있으면) 블록 해시다.
 - 입금 행은 지금 블록·레그 키를 가진다. UNIQUE(네트워크, txHash, 블록 번호, 레그 키).
 - 받는 계정·풀·주소 역할은 입금을 만들 때 받는 주소에서 읽어 둔다.
@@ -255,8 +260,7 @@ sequenceDiagram
 | `CONFIRMED` | 확정 | `FINALIZED`, 원장 | `FINALIZED`(2) |
 | `CONFIRMED` | 빠짐 | `DROPPED`(닫힘) | `DROPPED`(2) |
 | `FINALIZED` | 블록 포함 · 확정(같은 블록) | 없음 | 없음 |
-| `FINALIZED` | 블록 포함(다른 블록) | 관찰 기록만 | 없음 |
-| `FINALIZED` | 확정(다른 블록) | 입금 보류 `REINCLUDED_AFTER_FINAL` | 없음 |
+| `FINALIZED` | 블록 포함 · 확정(다른 블록) | 입금 보류 `REINCLUDED_AFTER_FINAL` | 없음 |
 | `FINALIZED` | 빠짐 | 입금 보류 `REVERSED_AFTER_FINAL`·경보 | 없음 |
 | `DROPPED` | 블록 포함 · 빠짐 | 관찰 기록만 | 없음 |
 | `DROPPED` | 확정 | 입금 보류 `REINCLUDED_AFTER_DROP` | 없음 |
@@ -287,7 +291,7 @@ sequenceDiagram
 | `STOCK_PRE_ASSIGN` | 관찰 | 연결 전 재고 주소 입금 |
 | `RECEIPT_NO_SENDER` | 관찰 | 보낸 주소 모름 |
 | `CONFLICTING_FACTS` | 입금 | 같은 거래·블록·레그 키인데 이동 내용이 다름 |
-| `REINCLUDED_AFTER_FINAL` | 입금 | 확정 뒤 다른 블록 |
+| `REINCLUDED_AFTER_FINAL` | 입금 | 확정 뒤 다른 블록(블록 포함·확정) |
 | `REVERSED_AFTER_FINAL` | 입금 | 확정 뒤 빠짐 |
 | `REINCLUDED_AFTER_DROP` | 입금 | 빠진 뒤 확정 |
 

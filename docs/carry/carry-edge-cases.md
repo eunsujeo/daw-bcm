@@ -73,7 +73,7 @@
 | ☐ | 금액은 문자열로 받고 카탈로그 자릿수에 정확히 맞을 때만, 안 맞으면 보류. deprecated 숫자 칸 안 씀 | FB-TX-18·FB-TX-19 · fb-direct-test-2026-10-11-amount | 앱+시험 |
 | ☐ | **관리 밖 자산**(ETH·모르는 토큰) → 이벤트·보류 없이 관찰 기록만, 같은 거래의 USDC 처리를 막지 않음(관리 여부를 먼저 가림) | (0049) · `UnmanagedAssetDepositIntegrationTest` | 앱+시험 |
 | ☐ | wallet을 안 만든 자산도 Fireblocks vault에 입금 반영됨 | FB-VAULT-12, FB-TX-08 · fb-direct-test-2026-10-07-fq17 | 앱+시험(관리 밖 관찰로) |
-| ☐ | 같은 시각에 사실이 다름 → 보류, 다른 블록 근거보다 오래된 알림 → 기록만 | `DepositRulesTest` | 앱+시험 |
+| ☐ | 같은 거래·블록·레그 키인데 이동 내용이 다름 → 보류(`CONFLICTING_FACTS`). 관찰의 앞뒤를 시각으로 가리지 않음 — Fireblocks 관찰이 다른 블록·빠짐이면 단건 조회 응답으로 판단 | FB-ANS-04 · `DepositRulesTest` | 앱+시험 |
 | ☐ | BCM끼리 이동 → 입금 아님(내부 이동에 붙임), 보낸 주소 모름 → `RECEIPT_NO_SENDER` 보류 | (0061 3절) | 앱+시험 |
 | ☐ | 내부 이동 받는 쪽 대응은 tx·블록·레그가 모두 같을 때만, 레그를 모르면 건너뛰지 말고 기다림 | FB-TX-28·FB-TX-29·FB-TX-30·FB-TX-31, DFNS-HIST-07 (0050) · `ReceiveMatchRulesTest` | 앱+시험 |
 | ☐ | Fireblocks 목록 조회 after·before는 생성 시각 기준 → 창 밖에서 바뀐 거래는 단건 조회로 쫓음 | FB-ANS-04 | 앱+시험 |
