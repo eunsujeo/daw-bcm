@@ -62,7 +62,7 @@
 
 | ☐ | 경우 → 처리 | 근거 | 지키는 법 |
 |---|---|---|---|
-| ☐ | Dfns 확정은 지연 블록(Ethereum 12·Base 10) 뒤 `Confirmed`. `Included`는 재편성될 수 있어 안 씀. Ethereum·Base엔 조기 감지가 안 옴 → 처음 관찰이 곧 확정, `CONFIRMED`·`FINALIZED` 둘을 한 번에 | DFNS-CONF-01·DFNS-CONF-02·DFNS-CONF-03, DFNS-NET-04 · dfns-direct-test-2026-10-11-k (0005·0041) | 앱+시험 |
+| ☐ | Dfns 확정은 지연 블록(Ethereum 12·Base 10) 뒤 `Confirmed`. `Included`는 입금중(`CONFIRMED`)으로만 받고 확정 처리하지 않음(온프렘 설정, DQ-38). `Included`가 없으면 처음 관찰이 곧 확정, `CONFIRMED`·`FINALIZED` 둘을 한 번에 | DFNS-CONF-01·DFNS-CONF-02·DFNS-CONF-03, DFNS-NET-04 · dfns-direct-test-2026-10-11-k (0005·0041) | 앱+시험 |
 | ☐ | Fireblocks 블록 포함은 `CONFIRMING` + `blockInfo` + 확인 수 1 이상일 때만(`CONFIRMING`인데 mempool인 경우 있음) | FB-TX-16·FB-TX-35 · fb-direct-test-2026-10-10-h, replace-direct-test-2026-10-12-n R2 (0064) | 앱+시험 |
 | ☐ | 한 거래 안의 여러 이동 → 레그 번호로 나눔(FB `blockchainIndex`·Dfns `index` = logIndex). native 최상위 value엔 번호 없음 → 관찰 키 `top` | FB-TX-20·FB-TX-21·FB-TX-28, DFNS-HIST-04·DFNS-HIST-05·DFNS-HIST-07 · fb-direct-test-2026-10-11-j, native-deposit-direct-test-2026-10-11-l | 앱+시험 + **제약** UNIQUE `(network, txHash, 순번)` |
 | ☐ | **블록 바뀜**: FB는 `CONFIRMING` 그대로 `blockInfo`만 바뀜 → 확정 전이면 같은 BCTX를 이어 씀, 확정 뒤면 보류(`REINCLUDED_AFTER_FINAL`) | FB-ANS-01·FB-ANS-02, FQ-13 회신 (0037) · `DepositRulesTest` | 앱+시험(옛 `bcm_fn_chn_tx_verify` 대신) |

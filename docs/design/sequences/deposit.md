@@ -1,6 +1,6 @@
 # 입금 시퀀스 (F4)
 
-계약은 [docs/api/asyncapi.yaml](../../api/asyncapi.yaml)(`DEPOSIT`)과 [openapi.yaml](../../api/openapi.yaml)(보류 조회), 예외 목록은 [carry-edge-cases.md](../../carry/carry-edge-cases.md) 2·4절.
+계약은 [docs/api/asyncapi.yaml](../../api/asyncapi.yaml)(`DEPOSIT`), 예외 목록은 [carry-edge-cases.md](../../carry/carry-edge-cases.md) 2·4절.
 수신함 표는 `common`이 가진다. 표 이름은 F4 표 설계 때 정한다.
 
 그림 분기의 색: 초록 정상 진행 · 파랑 이미 있음(멱등, 정상) · 노랑 대기·결과 모름·아무것도 바꾸지 않음 · 빨강 오류 응답·거절·보류. 회색은 한 트랜잭션.
@@ -242,7 +242,7 @@ sequenceDiagram
 
 | 읽은 상태 | Fireblocks | Dfns |
 |---|---|---|
-| 블록 포함 | `CONFIRMING` + `blockInfo` + 확인 수 1 이상(FB-TX-35) | 쓰지 않음(`Included`는 오지 않았고 확정 처리 금지, DFNS-CONF-03) |
+| 블록 포함 | `CONFIRMING` + `blockInfo` + 확인 수 1 이상(FB-TX-35) | `wallet.blockchain_event.transfer.included` `Included`(온프렘 설정, DQ-38 회신 · DFNS-CONF-03) |
 | 확정 | `COMPLETED` | `wallet.blockchainevent.detected` `Confirmed`(DFNS-CONF-01) |
 | 빠짐 | `FAILED`·`CANCELLED`(예: `DROPPED_BY_BLOCKCHAIN`, FB-ANS-01·FB-ANS-02) | 해석표에 없음 |
 | 동결 | `REJECTED` + `AUTO_FREEZE`·`FROZEN_MANUALLY`·`REJECTED_AML_SCREENING`(FB-TX-40) | 해석표에 없음 |
@@ -267,7 +267,7 @@ sequenceDiagram
 
 - 전이는 UNIQUE(입금, 단계)다. 같은 단계 전이가 이미 있으면 아무것도 하지 않는다. 같은 사건이 여러 입력으로 오거나(DFNS-WH-04) `COMPLETED`가 여러 번 와도(FB-TX-16) 이벤트·원장은 한 번이다.
 - 입금 상태 갱신은 조건부 UPDATE(`WHERE 상태 = 앞 상태`)다. `FINALIZED`·`DROPPED`는 닫힘이고 바뀌지 않는다.
-- 처음 본 상태가 확정이면 `CONFIRMED`와 `FINALIZED`를 같은 블록·금액·벤더 시각으로 이어서 넣는다. Dfns 입금은 늘 이렇다.
+- 처음 본 상태가 확정이면 `CONFIRMED`와 `FINALIZED`를 같은 블록·금액·벤더 시각으로 이어서 넣는다. `Included`를 켜지 않은 Dfns 입금은 늘 이렇다.
 - 블록만 바뀌면 이벤트를 내지 않는다. 다음 이벤트에 새 블록·레그 키가 실린다.
 - 동결은 3.1절에서 입력째 보류한다. 입금을 만들거나 바꾸지 않는다(`CONFIRMED`면 그대로). 원장·이벤트 없음. 같은 거래의 뒤 알림은 막지 않는다(FB-ANS-03).
 - 확정 뒤 되돌림·다시 들어감은 이벤트·전이·원장 없이 보류만 한다. 입금은 `FINALIZED` 그대로다.
@@ -299,13 +299,11 @@ sequenceDiagram
 
 - 보류는 UNIQUE(사유, 대상)다. 같은 사건이 다시 와도 두 번 보류하지 않는다. 보류는 지우지 않는다(DELETE 권한 없음).
 - 입금 보류가 열려 있으면 그 입금의 다음 전이를 하지 않는다. 관찰은 계속 기록한다.
-- 보류를 푸는 방법은 나중에 정한다(운영 단계).
+- 보류를 사람이 확인·처리하는 방법은 운영 설계에서 정한다.
 
 ## 4. 주기 조회 — bcm-watcher
 
-Fireblocks만 한다.
-
-### 4.1 끝나지 않은 들어온 거래 재조회
+### 4.1 오래 끝나지 않은 들어온 거래 재조회
 
 ```mermaid
 sequenceDiagram
@@ -313,19 +311,24 @@ sequenceDiagram
   participant X as bcm-watcher(간격마다)
   participant U as deposit.usecase
   participant P as provider-deposit
-  participant V as Fireblocks
+  participant V as 벤더
   participant D as DB
 
   X->>U: 재조회
   U->>D: 다음 확인 시각이 지난 추적 행을 FOR UPDATE SKIP LOCKED로 골라 다음 확인 시각 = 지금 + 간격
   loop 추적 행마다
-    U->>P: 거래 단건 조회(벤더 거래 id)
-    P->>V: GET /v1/transactions/{id}
-    alt 응답 받음
+    alt Fireblocks
+      U->>P: 거래 단건 조회(벤더 거래 id)
+      P->>V: GET /v1/transactions/{id}
+    else Dfns
+      U->>P: 받는 지갑 이력에서 그 txHash의 들어온 행 모두 찾기
+      P->>V: GET /wallets/{walletId}/history?direction=In(최신순, 마지막 쪽까지)
+    end
+    alt 찾음(Dfns는 찾은 행마다)
       rect rgba(46, 160, 67, 0.18)
-      U->>D: 수신함에 INSERT(전달 id = 거래 id + 응답 원문 해시, 조회 표시) — ON CONFLICT DO NOTHING
+      U->>D: 수신함에 INSERT(전달 id = 추적 키 + 넣는 원문 해시, 조회 표시) — ON CONFLICT DO NOTHING
       end
-    else 오류 · 429 · 응답 없음 · 깨진 응답
+    else 못 찾음 · 오류 · 429 · 응답 없음 · 깨진 응답
       rect rgba(210, 153, 34, 0.20)
       U-->>U: 다음 확인 시각에 다시
       end
@@ -333,10 +336,16 @@ sequenceDiagram
   end
 ```
 
-- 추적 행: UNIQUE(벤더 거래 id), 다음 확인 시각. 3절이 Fireblocks 들어온 거래를 처음 관찰할 때 만든다(입금이 아직 없어도, 동결로 입력째 보류해도, 내부 이동이어도). 관리 밖 자산만 있는 거래는 만들지 않는다. 그 거래의 벤더 상태가 끝(`COMPLETED`·`FAILED`·`CANCELLED`·`BLOCKED`, FB-TX-16)으로 관찰되면 같은 트랜잭션에서 닫는다.
-- 끝나지 않은 들어온 거래는 벤더 거래 id로 단건 조회한다(FB-ANS-04).
+- 추적 행: UNIQUE(추적 키), 다음 확인 시각. 추적 키는 Fireblocks 거래 id, Dfns (지갑 id, txHash)다.
+- 3절이 끝나지 않은 들어온 거래를 처음 관찰할 때 만든다(입금이 아직 없어도, 동결로 입력째 보류해도, 내부 이동이어도). 관리 밖 자산만 있는 거래는 만들지 않는다. 첫 다음 확인 시각은 관찰 시각 + 오래됨 기준이다.
+- 넣는 원문: Fireblocks는 단건 조회 응답, Dfns는 찾은 행 하나. 전달 id의 해시도 그 원문의 해시다.
+- 닫기는 같은 트랜잭션에서 한다.
+  - Fireblocks: 그 거래의 벤더 상태가 끝으로 관찰되면(`COMPLETED`·`FAILED`·`CANCELLED`·`BLOCKED`, FB-TX-16).
+  - Dfns: 그 (지갑, txHash)의 `Confirmed`를 관찰했고, 3절 판단 뒤 그 (지갑, txHash)에 보류 없이 `CONFIRMED`로 남은 입금이 없을 때. 입금 대응은 3.3절 결과를 쓴다.
+- Dfns 이력은 `Included`·`Confirmed` 행을 함께 준다(DFNS-ANS-16). 찾은 행을 하나씩 수신함에 넣고, 어느 입금에 대응하는지는 3.3절이 정한다(레그 번호가 바뀌어도).
+- Dfns 이력 끝은 올바른 쪽에 `nextPageToken`이 없을 때뿐이다. 오류·깨진 쪽이면 이번 조회를 멈추고 다음 확인 시각에 처음부터 읽는다.
 - 조회 응답은 웹훅과 같이 수신함에 넣고 3절이 판단한다.
-- 설정: 재조회 간격, 한 번에 고르는 수.
+- 설정: 오래됨 기준(네트워크별), 재조회 간격, 한 번에 고르는 수.
 
 ### 4.2 Fireblocks 공백 메우기
 
@@ -373,32 +382,3 @@ sequenceDiagram
 - 끝은 올바른 쪽에 다음 쪽이 없을 때뿐이다. 중간에 멈추면 그 공백을 처음부터 다시 읽는다(수신함 UNIQUE가 거른다).
 - 목록에 온 거래는 지금 상태다. 끝나지 않은 거래는 4.1절 추적 행이 쫓는다.
 - 설정: 메우기 간격, 쪽 크기, 겹침.
-
-## 5. 보류 조회 — `GET /admin/holds`
-
-```mermaid
-sequenceDiagram
-  autonumber
-  participant C as DAW-CORE
-  participant A as bcm-api
-  participant U as common.usecase
-  participant D as DB
-
-  C->>A: GET /admin/holds?network=&reason=&heldBefore=&limit=&order=&cursor=
-  A->>U: 보류 목록(조건)
-  alt 요청 값이 틀림
-    rect rgba(218, 54, 51, 0.18)
-    A-->>C: 400 VALIDATION_FAILED
-    end
-  else
-    rect rgba(46, 160, 67, 0.18)
-    U->>D: 풀리지 않은 보류(거르기, 보류 id 순서, limit)
-    A-->>C: 200 data[] + pagination{nextCursor, hasMore}
-    end
-  end
-```
-
-- 3.6절의 보류만 나온다(입력·관찰·입금). 송금 보류는 송금 조회의 `holdReason`으로 본다.
-- 칸: `holdId`, `reason`, `heldAt`, `network`, `txHash`, `address`, `depositId`, `observationId`. 입력 보류는 `network`·`txHash`·`address`·`depositId`·`observationId`가 null이다.
-- `network`·`txHash`·`address`는 보류를 걸 때 보류 행에 같이 쓴다.
-- 벤더를 부르지 않는다.
