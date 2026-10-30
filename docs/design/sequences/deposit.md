@@ -341,7 +341,7 @@ sequenceDiagram
 - 넣는 원문: Fireblocks는 단건 조회 응답, Dfns는 찾은 행 하나. 전달 id의 해시도 그 원문의 해시다.
 - 닫기는 같은 트랜잭션에서 한다.
   - Fireblocks: 그 거래의 벤더 상태가 끝으로 관찰되면(`COMPLETED`·`FAILED`·`CANCELLED`·`BLOCKED`, FB-TX-16).
-  - Dfns: 3절 판단 뒤 그 (지갑, txHash)에 보류 없이 `CONFIRMED`로 남은 입금이 없을 때. 입금 대응은 3.3절 결과를 쓴다.
+  - Dfns: 그 (지갑, txHash)의 `Confirmed`를 관찰했고, 3절 판단 뒤 그 (지갑, txHash)에 보류 없이 `CONFIRMED`로 남은 입금이 없을 때. 입금 대응은 3.3절 결과를 쓴다.
 - Dfns 이력은 `Included`·`Confirmed` 행을 함께 준다(DFNS-ANS-16). 찾은 행을 하나씩 수신함에 넣고, 어느 입금에 대응하는지는 3.3절이 정한다(레그 번호가 바뀌어도).
 - Dfns 이력 끝은 올바른 쪽에 `nextPageToken`이 없을 때뿐이다. 오류·깨진 쪽이면 이번 조회를 멈추고 다음 확인 시각에 처음부터 읽는다.
 - 조회 응답은 웹훅과 같이 수신함에 넣고 3절이 판단한다.
