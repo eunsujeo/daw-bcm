@@ -207,9 +207,11 @@ bcm-watcher(스케줄) ─▶ deposit.usecase
 
 ```
 bcm-watcher(스케줄, Kafka 코드는 이 앱 안) ─▶ common.usecase ─ 안 보낸 아웃박스 행 선점 → Kafka(BCTX 토픽) → 보냄 표시
+                                                          └ 확인 기한이 지난 행 → 경보·같은 본문 다시 보냄
+bcm-api ─▶ common.usecase ─ 처리 확인 `POST /events/acks` → 아웃박스 처리 확인 시각
 ```
 
-아웃박스는 세 앱(api·executor·watcher)이 쓰고, 보내는 것은 이 앱뿐이다. F3에서 송금 이벤트와 함께 만든다.
+아웃박스는 세 앱(api·executor·watcher)이 쓰고, 보내는 것은 이 앱뿐이다. F3에서 송금 이벤트와 함께 만든다. 시퀀스는 [sequences/events.md](sequences/events.md).
 
 ### 원장 (bcm-api)
 
