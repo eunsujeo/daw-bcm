@@ -176,7 +176,7 @@ bcm-executor(스케줄) ─▶ transfer.usecase
                                 └─▶ common ─ 아웃박스 행 INSERT
 ```
 
-결과 모름 복구(다시 보내지 않고 조회로)와 Dfns revert 대기도 이 흐름 안에 있다.
+결과 모름 때 송금 찾기(새로 만들지 않음)와 Dfns revert 대기도 이 흐름 안에 있다.
 
 ### 입금 처리 (bcm-watcher) — Kafka 발행은 이 앱만
 
