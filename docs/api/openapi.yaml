@@ -3161,6 +3161,7 @@ components:
           maxItems: 500
           items:
             type: string
+            pattern: '^evt_[0-9a-hjkmnp-tv-z]{26}$'
     AckEventsBody:
       type: object
       required: [data, meta]
