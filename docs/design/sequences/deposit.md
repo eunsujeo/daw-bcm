@@ -326,7 +326,7 @@ sequenceDiagram
     end
     alt 찾음(Dfns는 찾은 행마다)
       rect rgba(46, 160, 67, 0.18)
-      U->>D: 수신함에 INSERT(전달 id = 추적 키 + 응답 원문 해시, 조회 표시) — ON CONFLICT DO NOTHING
+      U->>D: 수신함에 INSERT(전달 id = 추적 키 + 넣는 원문 해시, 조회 표시) — ON CONFLICT DO NOTHING
       end
     else 못 찾음 · 오류 · 429 · 응답 없음 · 깨진 응답
       rect rgba(210, 153, 34, 0.20)
@@ -338,7 +338,10 @@ sequenceDiagram
 
 - 추적 행: UNIQUE(추적 키), 다음 확인 시각. 추적 키는 Fireblocks 거래 id, Dfns (지갑 id, txHash)다.
 - 3절이 끝나지 않은 들어온 거래를 처음 관찰할 때 만든다(입금이 아직 없어도, 동결로 입력째 보류해도, 내부 이동이어도). 관리 밖 자산만 있는 거래는 만들지 않는다. 첫 다음 확인 시각은 관찰 시각 + 오래됨 기준이다.
-- 그 거래의 벤더 상태가 끝으로 관찰되면 같은 트랜잭션에서 닫는다. 끝: Fireblocks `COMPLETED`·`FAILED`·`CANCELLED`·`BLOCKED`(FB-TX-16), Dfns `Confirmed`.
+- 넣는 원문: Fireblocks는 단건 조회 응답, Dfns는 찾은 행 하나. 전달 id의 해시도 그 원문의 해시다.
+- 닫기는 같은 트랜잭션에서 한다.
+  - Fireblocks: 그 거래의 벤더 상태가 끝으로 관찰되면(`COMPLETED`·`FAILED`·`CANCELLED`·`BLOCKED`, FB-TX-16).
+  - Dfns: 그 (지갑, txHash)로 `Included`를 관찰한 레그 키마다 `Confirmed`도 관찰했을 때, 또는 이 조회에서 그 txHash의 들어온 행이 모두 `Confirmed`일 때.
 - Dfns 이력은 `Included`·`Confirmed` 행을 함께 준다(DFNS-ANS-16). 찾은 행을 하나씩 수신함에 넣고, 어느 입금에 대응하는지는 3.3절이 정한다(레그 번호가 바뀌어도).
 - Dfns 이력 끝은 올바른 쪽에 `nextPageToken`이 없을 때뿐이다. 오류·깨진 쪽이면 이번 조회를 멈추고 다음 확인 시각에 처음부터 읽는다.
 - 조회 응답은 웹훅과 같이 수신함에 넣고 3절이 판단한다.
