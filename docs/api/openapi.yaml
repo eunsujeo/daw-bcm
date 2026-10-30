@@ -172,7 +172,7 @@ x-errorCodes:
       status: 400
       feature: transfer
       meaning: 출발을 받지 않음 — 사유는 `details.reason`
-      details: '`SOURCE_NOT_FOUND`(출발 계정이 없거나(형식이 틀린 id 포함) 그 네트워크의 주소·벤더 지갑이 없음, 출금은 그 네트워크의 출금 Pool이 없음)'
+      details: '`SOURCE_NOT_FOUND`(출발 계정이 없거나(형식이 틀린 id 포함) 그 네트워크의 주소·벤더 지갑이 없음, 출금은 그 네트워크의 출금 Pool에 주소가 없음)'
     - code: DESTINATION_NOT_ALLOWED
       status: 400
       feature: transfer
@@ -218,7 +218,7 @@ paths:
         - `externalTxId`(필수, 영문·숫자와 `-`·`_`·`.`·`:`만 1~128자, `.`·`..`만인 키는 안 됨): 멱등 키. 키 공간은 모든 송금 요청(출금·내부 이동)이 함께 씁니다 — 다른 요청에 이미 쓴 키면 409 `IDEMPOTENCY_KEY_REUSED`.
           같은 키·같은 내용이면 그 출금(202), 다른 내용이면 409입니다. 내용은 네트워크·자산·받는 주소(대소문자만 다른 같은 주소는 같다)·금액(값으로)·`tid`입니다.
         - `to`(필수): 받는 곳 — `type`은 `ADDRESS`만. 그 네트워크의 BCM 주소(고객 받는 주소·옴니버스·운영 자금·출금 Pool)면 400 `DESTINATION_NOT_ALLOWED`(`reason` `INTERNAL_DESTINATION`)입니다.
-        - 그 네트워크에 출금 Pool 주소가 없으면 400 `SOURCE_NOT_ALLOWED`(`reason` `SOURCE_NOT_FOUND`)입니다. 출금 Pool은 네트워크마다 하나입니다.
+        - 그 네트워크에 출금 Pool 주소가 없으면 400 `SOURCE_NOT_ALLOWED`(`reason` `SOURCE_NOT_FOUND`)입니다. 출금 Pool은 네트워크마다 출금 주소 여러 개의 묶음이고, BCM이 그중 하나를 골라 보냅니다(송금 조회 응답의 `from`).
         - `tid`(필수, 공백 없는 1~64자): 거래 묶음 id. 이벤트에 그대로 싣습니다. 멱등 키가 아닙니다.
         - `amount`: 실제 값의 소수 문자열(0보다 큼 — 예: USDC 1.5 → `"1.5"`, JSON 숫자는 받지 않음). 숫자와 소수점 하나만 씁니다 — 앞뒤 공백·부호·지수(`1e6`)·쉼표·밑줄·`.5`·`5.`·`01.5`는 형식 오류입니다. 끝자리 0은 받습니다(`"1.50"` = `"1.5"`).
           정수부·소수부는 각 18자리 이하입니다(끝자리 0도 자릿수에 셉니다 — 전신 형식). 소수는 자산 자릿수(`GET /assets`의 `decimals`)까지 — 끝자리 0을 뗀 뒤 더 길면 400 `AMOUNT_PRECISION_EXCEEDED`(반올림하지 않고 아무것도 남기지 않습니다, `details`에 자릿수). 최소 단위로 바꾼 값은 10^78 미만.
@@ -1223,7 +1223,7 @@ paths:
                     issuesAddresses: true
                   - code: BANK_WITHDRAWAL
                     displayName: 출금 Pool
-                    description: 출금 Pool. 외부 송금이 나가는 곳.
+                    description: 출금 Pool의 주소 하나 — 외부 송금이 나가는 곳. 여러 개 만들 수 있고 BCM이 돌아가며 씁니다.
                     accountTypes:
                       - BANK
                     pool: BANK
