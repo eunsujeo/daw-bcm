@@ -78,7 +78,7 @@ tags:
       - 경로는 `/admin/`입니다.
   - name: 송금 운영
     description: |
-      BCM 운영자용입니다 — 판단 불가로 멈춘(보류) 송금을 사람이 닫는 것, 송금 비상 정지.
+      BCM 운영자용입니다 — 송금 비상 정지.
       - 경로는 `/admin/`입니다.
   - name: 보류 조회
     description: |
@@ -154,13 +154,8 @@ x-errorCodes:
       meaning: '주소 발급에 줄 주소가 준비되지 않음 — 아무것도 바꾸지 않습니다. `Retry-After`(초) 뒤에 같은 요청을 다시 보냅니다'
     - code: CONFLICT
       status: 409
-      meaning: '같은 키·같은 자리와 부딪히거나 그 사이 바뀜 — 같은 `ref`에 다른 용도, 두 번째 옴니버스<!-- feature: transfer -->, 사람 닫기 사이에 바뀐 송금, 송금 비상 정지의 버전 불일치<!-- /feature -->'
-      details: '`PURPOSE_MISMATCH` · `OMNIBUS_ALREADY_EXISTS`<!-- feature: transfer --> · `TRANSFER_CHANGED` · `HALT_VERSION_CHANGED`<!-- /feature -->'
-    - code: UNPROCESSABLE_ENTITY
-      status: 422
-      meaning: 형식은 맞지만 지금 상태·선행 조건 때문에 처리할 수 없음 — 조건이 갖춰지면 같은 요청이 유효합니다
-      feature: transfer
-      details: '`TRANSFER_NOT_HELD`(사람 닫기는 멈춘 송금만)'
+      meaning: '같은 키·같은 자리와 부딪히거나 그 사이 바뀜 — 같은 `ref`에 다른 용도, 두 번째 옴니버스<!-- feature: transfer -->, 송금 비상 정지의 버전 불일치<!-- /feature -->'
+      details: '`PURPOSE_MISMATCH` · `OMNIBUS_ALREADY_EXISTS`<!-- feature: transfer --> · `HALT_VERSION_CHANGED`<!-- /feature -->'
     - code: INTERNAL
       status: 500
       meaning: 예상하지 못한 오류
@@ -465,7 +460,7 @@ paths:
       summary: 송금 조회
       description: |
         - `status`는 이벤트와 같은 어휘입니다 — 이 송금이 마지막으로 보낸 이벤트의 단계(`BROADCAST`·`REPLACED`·`CONFIRMED`·`FINALIZED`·`DROPPED`)이고, 아직 보낸 이벤트가 없으면(체인에 나가기 전) `REQUESTED`(접수됨)입니다. `REQUESTED` 이벤트는 없습니다 — 접수는 송금 요청 응답으로 압니다.
-        - **보류**: BCM이 판단할 수 없어 멈춘 송금은 `holdReason`(사유)과 `heldAt`(보류된 시각)이 있습니다. 보류는 `status`를 바꾸지 않습니다 — 체인에 나가기 전에 멈췄으면 `status`는 `REQUESTED`, 나간 뒤에 멈췄으면 그때까지 보낸 단계(예: `BROADCAST`) 그대로입니다. 사람이 닫으면 `FINALIZED` 또는 `DROPPED` 이벤트가 가고 `holdReason`·`heldAt`은 null이 됩니다(아래 예시).
+        - **보류**: BCM이 판단할 수 없어 멈춘 송금은 `holdReason`(사유)과 `heldAt`(보류된 시각)이 있습니다. 보류는 `status`를 바꾸지 않습니다 — 체인에 나가기 전에 멈췄으면 `status`는 `REQUESTED`, 나간 뒤에 멈췄으면 그때까지 보낸 단계(예: `BROADCAST`) 그대로입니다. BCM은 보류된 송금도 벤더 상태를 계속 다시 확인하고, 벤더가 확정·실패로 끝내면 `FINALIZED` 또는 `DROPPED` 이벤트를 보내며 `holdReason`·`heldAt`은 null이 됩니다.
         - 벤더에 보낸 결과를 모르는데 벤더 조회도 잠시 안 되면(서버 오류·호출 한도·응답 없음) BCM은 보낸 때부터 최대 5분(배포 설정) 다시 확인한 뒤에 보류합니다 — 그동안은 보류 아님이고 `status`는 그대로(첫 제출이면 `REQUESTED`, 가속이면 마지막으로 보낸 단계), 이벤트도 없습니다.
         - `createdAt`(요청을 받은 시각)·`statusChangedAt`(`status`가 지금 값이 된 시각)·`heldAt`은 BCM 기록 시각입니다. 얼마나 오래면 멈춘 것인지는 BCM이 판단하지 않습니다.
         - `failureReason`은 `DROPPED`의 사유 분류입니다(이벤트 `DROPPED`의 `failureReason`과 같은 값, 정하지 못하면 null). 표시·운영용이며 원장 동작은 `status`로 정합니다.
@@ -592,32 +587,6 @@ paths:
                       replacedTxHashes: []
                     meta:
                       requestId: req-20261014-0019
-                closedByOperator:
-                  summary: 사람이 실패로 닫은 송금 — 위 보류를 닫아 `DROPPED`(`OPERATOR_CLOSED`), holdReason·heldAt은 null
-                  value:
-                    data:
-                      txId: trf_01k7e1a3c5e7g9j1k3n5q7s9w1
-                      type: EXTERNAL
-                      status: DROPPED
-                      holdReason: null
-                      heldAt: null
-                      failureReason: OPERATOR_CLOSED
-                      createdAt: '2026-10-14T08:05:12.440Z'
-                      statusChangedAt: '2026-10-14T09:31:47.215Z'
-                      externalTxId: wd-20261014-0007
-                      tid: settle-20261014-0007
-                      network: ETHEREUM_SEPOLIA
-                      symbol: USDC
-                      amount: '12.75'
-                      sourceAccountId: acc_01k71t2ysefh6sn2sz5regrjtt
-                      from: '0x4f2a9c1e7b3d5a6f8e0c2b4d6a8f0e1c3b5d7a9f'
-                      to: '0x8ba1f109551bd432803012645ac136ddd64dba72'
-                      toAccountId: null
-                      destinationType: EXTERNAL
-                      txHash: null
-                      replacedTxHashes: []
-                    meta:
-                      requestId: req-20261014-0023
         '400':
           $ref: '#/components/responses/ValidationFailed'
         '404':
@@ -769,7 +738,7 @@ paths:
       operationId: getOpsTransfer
       summary: 운영 송금 조회 — 시도 포함
       description: |
-        - 송금 조회(`GET /transactions/{txId}`)와 같은 칸 뒤에 벤더에 보낸 시도 `attempts`를 더합니다. 사람 닫기의 응답도 이 모양입니다.
+        - 송금 조회(`GET /transactions/{txId}`)와 같은 칸 뒤에 벤더에 보낸 시도 `attempts`를 더합니다.
         - 시도의 `failureReason`·`vendorReason`·`policyDecision`은 실패 사유 상세입니다(표시용). `vendorReason`은 벤더 실패 문구를 정제한 표시용 문구(원문이 아님)이고,
           `policyDecision`은 승인 정책에서 거절된 시도의 승인 id·결정 값·결정 시각입니다(결정한 사람은 싣지 않습니다). 없으면 null입니다.
       parameters:
@@ -891,10 +860,9 @@ paths:
       summary: 송금 비상 정지 켜기·끄기
       description: |
         - 켜면(`halted` true): 새 송금 요청은 503 `TRANSFERS_HALTED`(아무것도 남기지 않음), BCM은 새 벤더 송금 호출을 시작하지 않습니다(외부 송금·내부 이동 모두).
-          이미 나간 송금의 추적·입금 처리·원장·사람 닫기는 계속합니다.
+          이미 나간 송금의 추적·입금 처리·원장은 계속합니다.
         - 정지를 켜기 전에 BCM이 호출 시작을 기록한 송금은, 아직 실제로 보내지 않았더라도 정지 뒤에 나갈 수 있습니다. 정지는 이런 호출을 취소하지 않습니다.
         - 정지 전에 접수됐지만 아직 제출하지 않은 송금(`REQUESTED`)은 정지가 풀리면 이어서 제출됩니다.
-        - 사람 닫기(`…/close`)는 보류된 송금(`holdReason`이 있는 송금)만 대상입니다.
         - `version`(필수): GET으로 받은 지금 버전 — 다르면 409 `CONFLICT`(`HALT_VERSION_CHANGED`)이고 바꾸지 않습니다.
         - 이미 그 값이면 상태·이력을 그대로 두고 지금 상태를 돌려줍니다(200).
         - `operator`(필수)와 `reason`(필수, 1~500자)을 이력에 남깁니다.
@@ -931,80 +899,6 @@ paths:
           $ref: '#/components/responses/ValidationFailed'
         '409':
           $ref: '#/components/responses/Conflict'
-        '415':
-          $ref: '#/components/responses/UnsupportedMediaType'
-        '500':
-          $ref: '#/components/responses/InternalError'
-  /admin/transactions/{txId}/close:
-    post:
-      tags: [송금 운영]
-      operationId: closeTransfer
-      summary: 보류 송금 사람이 닫기 (멱등)
-      description: |
-        - 판단 불가로 멈춘(보류 — `holdReason`이 있는) 송금만 닫습니다 — `outcome` `FINALIZED`(확인한 `txHash` 필수 — 없으면 400, 아무것도 쓰지 않음) 또는 `DROPPED`(폐기됨, `txHash` null).
-        - 근거(확인한 txHash·블록·사유)와 요청 주체(`operator`)를 남기고 `closedBy` `OPERATOR` 이벤트를 냅니다. 처리 시각이 이벤트의 `occurredAt`입니다.
-        - `FINALIZED`로 닫으면 앞서 보내지 않은 단계를 같은 hash·시각으로 이어서 냅니다 — `BROADCAST`를 낸 적 없으면 `BROADCAST`, `CONFIRMED`를 낸 적 없으면 `CONFIRMED`(둘 다 `closedBy` `OPERATOR`), 그리고 `FINALIZED`.
-        - 헤더 `Idempotency-Key`(필수) — 같은 키는 같은 결과. 두 사람 승인은 없습니다.
-        - 닫은 뒤 벤더 관찰은 상태·이벤트를 바꾸지 않고 기록만 합니다. 사람 판단과 다르면(예: `DROPPED`로 닫았는데 확정) BCM이 경보합니다.
-        - 결과가 나지 않는 시도는 계속 다시 읽습니다.
-      parameters:
-        - $ref: '#/components/parameters/TxId'
-        - $ref: '#/components/parameters/IdempotencyKey'
-        - $ref: '#/components/parameters/RequestId'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/CloseTransferRequest'
-            example:
-              operator: ops-kim
-              outcome: FINALIZED
-              txHash: '0x9a5d4c1b2f3e4d5c6b7a8f9e0d1c2b3a4f5e6d7c8b9a0f1e2d3c4b5a6f7e8d9c'
-              blockNumber: 9312054
-              reason: confirmed on the explorer after the vendor showed an unknown status
-      x-errors:
-        - code: VALIDATION_FAILED
-          when: '헤더 `Idempotency-Key`, 본문 형식 — `outcome`, `FINALIZED`인데 `txHash` 없음, `blockNumber`, `reason` 길이'
-        - code: NOT_FOUND
-          resource: 'TRANSFER'
-          when: '송금이 없음(형식이 틀린 `txId` 포함)'
-        - code: UNPROCESSABLE_ENTITY
-          reason: 'TRANSFER_NOT_HELD'
-          when: '보류된 송금이 아님'
-        - code: CONFLICT
-          reason: 'TRANSFER_CHANGED'
-          when: '처리하는 사이 송금이 바뀜'
-        - code: IDEMPOTENCY_KEY_REUSED
-          details: '없음'
-          when: '같은 `Idempotency-Key`에 다른 내용'
-      responses:
-        '200':
-          description: 닫았다(같은 키의 재호출 포함).
-          headers:
-            X-Request-Id:
-              $ref: '#/components/headers/RequestId'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/AdminTransferBody'
-        '400':
-          $ref: '#/components/responses/ValidationFailed'
-        '404':
-          $ref: '#/components/responses/TransferNotFound'
-        '409':
-          description: '`CONFLICT` · `IDEMPOTENCY_KEY_REUSED`'
-          headers:
-            X-Request-Id:
-              $ref: '#/components/headers/RequestId'
-          content:
-            application/json:
-              schema:
-                oneOf:
-                  - $ref: '#/components/schemas/ConflictBody'
-                  - $ref: '#/components/schemas/IdempotencyKeyReusedBody'
-        '422':
-          $ref: '#/components/responses/UnprocessableEntity'
         '415':
           $ref: '#/components/responses/UnsupportedMediaType'
         '500':
@@ -2213,23 +2107,6 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/ConflictBody'
-    UnprocessableEntity:
-      description: '`UNPROCESSABLE_ENTITY` — 지금 상태·선행 조건 때문에 처리할 수 없음(조건이 갖춰지면 같은 요청이 유효)'
-      headers:
-        X-Request-Id:
-          $ref: '#/components/headers/RequestId'
-      content:
-        application/json:
-          schema:
-            $ref: '#/components/schemas/UnprocessableEntityBody'
-          example:
-            error:
-              code: UNPROCESSABLE_ENTITY
-              message: only a held transfer is closed by a person
-              details:
-                reason: TRANSFER_NOT_HELD
-            meta:
-              requestId: req-20261021-0005
     AccountNotFound:
       description: '`ACCOUNT_NOT_FOUND`'
       headers:
@@ -2632,7 +2509,6 @@ components:
         - ACCOUNT_NOT_FOUND
         - ADDRESS_STOCK_UNAVAILABLE
         - CONFLICT
-        - UNPROCESSABLE_ENTITY
         - INTERNAL
         - UNSUPPORTED_OPERATION
         - IDEMPOTENCY_KEY_REUSED
@@ -2794,32 +2670,6 @@ components:
               $ref: '#/components/schemas/RetryAfterSeconds'
         meta:
           $ref: '#/components/schemas/Meta'
-    UnprocessableEntityBody:
-      type: object
-      required: [error, meta]
-      additionalProperties: false
-      properties:
-        error:
-          type: object
-          required: [code, message, details]
-          additionalProperties: false
-          properties:
-            code:
-              const: UNPROCESSABLE_ENTITY
-            message:
-              $ref: '#/components/schemas/ErrorMessage'
-            details:
-              type: object
-              required: [reason]
-              additionalProperties: false
-              properties:
-                reason:
-                  type: string
-                  enum: [TRANSFER_NOT_HELD]
-            retryAfterSeconds:
-              $ref: '#/components/schemas/RetryAfterSeconds'
-        meta:
-          $ref: '#/components/schemas/Meta'
     RetryAfterSeconds:
       description: 다시 보내기까지 기다릴 초 — 전신 오류 봉투의 칸. 정의만 하고 지금은 싣지 않습니다(BCM이 다시 보낼 때를 아는 오류가 없음)
       type: integer
@@ -2847,7 +2697,7 @@ components:
               properties:
                 reason:
                   type: string
-                  enum: [PURPOSE_MISMATCH, OMNIBUS_ALREADY_EXISTS, TRANSFER_CHANGED, HALT_VERSION_CHANGED]
+                  enum: [PURPOSE_MISMATCH, OMNIBUS_ALREADY_EXISTS, HALT_VERSION_CHANGED]
         meta:
           $ref: '#/components/schemas/Meta'
     InternalErrorBody:
@@ -3188,28 +3038,6 @@ components:
           $ref: '#/components/schemas/TransferHalt'
         meta:
           $ref: '#/components/schemas/Meta'
-    CloseTransferRequest:
-      type: object
-      required: [operator, outcome, txHash, blockNumber, reason]
-      additionalProperties: false
-      properties:
-        operator:
-          description: 닫은 운영자
-          type: string
-        outcome:
-          description: 닫을 단계 — `FINALIZED`(확정) 또는 `DROPPED`(폐기됨 — 자금이 나가지 않음)
-          type: string
-          enum: [FINALIZED, DROPPED]
-        txHash:
-          description: 확인한 거래 hash — `FINALIZED`면 필수, `DROPPED`면 null
-          type: [string, 'null']
-        blockNumber:
-          description: 확인한 블록(없으면 null)
-          type: [integer, 'null']
-          minimum: 0
-        reason:
-          description: 근거(1~500자)
-          type: string
     TransferAttempt:
       type: object
       required: [attemptNo, kind, entityKind, vendorStatus, txHash, failureReason, vendorReason, policyDecision]
@@ -3254,11 +3082,10 @@ components:
         - `POLICY_BLOCKED`: 정책으로 차단됐다.
         - `DROPPED_BY_CHAIN`: 체인에 기록 없이 빠졌다 — 수수료를 올린 같은 nonce 거래로 교체(가속), 대기열 제거(낮은 가스·혼잡·시간 초과), 블록 전 노드 거절, 블록에 들어갔다가 재편성으로 빠지고 다시 들어가지 못함. `ONCHAIN_REVERTED`(블록 안에서 실행 실패)와 다르다.
         - `VENDOR_FAILED`: 벤더가 브로드캐스트 전에 실패로 끝냈다(위 분류에 들지 않음).
-        - `OPERATOR_CLOSED`: 사람이 확인하고 실패로 닫았다.
         - `INSUFFICIENT_FUNDS`: 잔액(수수료 포함)이 모자라 실패했다.
         - `ONCHAIN_REVERTED`: 체인에서 실행됐다가 되돌려졌다(자금은 나가지 않음 — 보낸 지갑 이력으로 대조).
       type: string
-      enum: [POLICY_REJECTED, POLICY_BLOCKED, DROPPED_BY_CHAIN, VENDOR_FAILED, OPERATOR_CLOSED, INSUFFICIENT_FUNDS, ONCHAIN_REVERTED]
+      enum: [POLICY_REJECTED, POLICY_BLOCKED, DROPPED_BY_CHAIN, VENDOR_FAILED, INSUFFICIENT_FUNDS, ONCHAIN_REVERTED]
     PolicyDecision:
       type: object
       required: [approvalId, decision, decidedAt]
@@ -3311,7 +3138,7 @@ components:
           type: string
           enum: [REQUESTED, BROADCAST, REPLACED, CONFIRMED, FINALIZED, DROPPED]
         holdReason:
-          description: 보류의 까닭 — BCM이 판단할 수 없어 멈춘 송금이면 그 사유, 아니면 null. 사람이 닫으면 null이 됩니다
+          description: 보류의 까닭 — BCM이 판단할 수 없어 멈춘 송금이면 그 사유, 아니면 null. 벤더 종결 상태를 다시 확인해 반영하면 null이 됩니다
           type: [string, 'null']
         heldAt:
           description: 보류가 된 시각(BCM 기록 시각) — 보류가 아니면 null
@@ -3411,7 +3238,7 @@ components:
           type: string
           enum: [REQUESTED, BROADCAST, REPLACED, CONFIRMED, FINALIZED, DROPPED]
         holdReason:
-          description: 보류의 까닭 — BCM이 판단할 수 없어 멈춘 송금이면 그 사유, 아니면 null. 사람이 닫으면 null이 됩니다
+          description: 보류의 까닭 — BCM이 판단할 수 없어 멈춘 송금이면 그 사유, 아니면 null. 벤더 종결 상태를 다시 확인해 반영하면 null이 됩니다
           type: [string, 'null']
         heldAt:
           description: 보류가 된 시각(BCM 기록 시각) — 보류가 아니면 null
@@ -3495,7 +3322,7 @@ components:
           type: string
           enum: [REQUESTED, BROADCAST, REPLACED, CONFIRMED, FINALIZED, DROPPED]
         holdReason:
-          description: 보류의 까닭 — BCM이 판단할 수 없어 멈춘 송금이면 그 사유, 아니면 null. 사람이 닫으면 null이 됩니다
+          description: 보류의 까닭 — BCM이 판단할 수 없어 멈춘 송금이면 그 사유, 아니면 null. 벤더 종결 상태를 다시 확인해 반영하면 null이 됩니다
           type: [string, 'null']
         heldAt:
           description: 보류가 된 시각(BCM 기록 시각) — 보류가 아니면 null
