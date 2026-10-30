@@ -14,7 +14,7 @@ DAW-CORE가 보는 계약 가운데 CORE와 맞춘 것만 모은다. 규칙 설�
 | 거래 묶음 id | 송금 요청의 `tid`를 모든 이벤트에 그대로 | 약속 | 원래 설계(DAWBC) — CORE와 합의(사용자 확인 2026-10-26) | [ADR-0054 결정 3](../adr/0054-event-transfer-contract.md) |
 | 금액 형식 | 실제 값의 소수 문자열(`"10.5"`) | 약속 | CORE 요청 2026-10-16 | [ADR-0057](../adr/0057-decimal-amount-at-boundary.md) |
 | 확정 뒤 되돌림 | 이벤트 없음(확정 기준을 메인넷 최종 확정까지 늘리고, 만에 하나면 BCM 보류·경보) | 약속 | 사용자 2026-10-20 | [ADR-0064 3절](../adr/0064-core-agreed-tx-states.md) |
-| 처리 확인(ack) | 만든다 — 방식은 설계 전(지금 asyncapi는 '확인 없음, Kafka 소비 위치로 관리'로 적혀 있어 바꿔야 함) | 결정 | 사용자 2026-10-14·10-19 | [ADR-0054 결정 5](../adr/0054-event-transfer-contract.md), [ADR-0033](../adr/0033-m2-deposit-events.md) |
+| 처리 확인(ack) | REST `POST /events/acks`(`eventIds` 1~500, 멱등, 없는 id는 `unknownEventIds`). 확인 기한(협의)이 지나도록 확인이 없으면 BCM이 같은 `eventId`·같은 내용으로 다시 보내고 경보 | 알릴 것 | 사용자 2026-10-14·10-19·10-30 | [ADR-0054 결정 5](../adr/0054-event-transfer-contract.md), [ADR-0033](../adr/0033-m2-deposit-events.md) |
 | 토픽 하나 | `bcm.bctx-events.v1`, 키 `bctxId`, 파티션 1 — 체인 이동(BCTX) 이벤트의 토픽. | 결정 | 사용자 2026-10-14 | [ADR-0054 결정 2](../adr/0054-event-transfer-contract.md) |
 
 ## API
