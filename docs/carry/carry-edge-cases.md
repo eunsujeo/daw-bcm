@@ -83,7 +83,7 @@
 
 | ☐ | 경우 → 처리 | 근거 | 지키는 법 |
 |---|---|---|---|
-| ☐ | **결과 불명 → 새로 만들지 않고 찾음**(FB는 `externalTxId`로 조회, Dfns는 같은 `externalId`로 저장한 요청을 다시 보내 기존 것을 받음 — DFNS-ANS-30, 응답 칸으로 대조). 조회 일시 오류는 5초부터 두 배씩 최대 5분, 넘으면 `UNKNOWN_OUTCOME` 보류. 그동안 상태 그대로·이벤트 없음 | (0044·0070 11절) · `RecoverRetryTest`, `TransferWorkerIntegrationTest` | 앱+시험 |
+| ☐ | **결과 불명 → 새로 만들지 않고 찾음**(FB는 시도 키로 조회, Dfns는 같은 시도 키로 저장한 요청을 다시 보내 기존 것을 받음 — DFNS-ANS-30, 응답 칸으로 대조). 조회 일시 오류는 5초부터 두 배씩 최대 5분, 넘으면 `UNKNOWN_OUTCOME` 보류. 그동안 상태 그대로·이벤트 없음 | (0044·0070 11절) · `RecoverRetryTest`, `TransferWorkerIntegrationTest` | 앱+시험 |
 | ☐ | "호출 시작" 커밋 뒤 멈춤 → 다시 보내지 않고 복구만. 넘겨받은 뒤 늦게 온 옛 실행자 결과는 거절 | (0068) · `TransferWorkerIntegrationTest` | **조건부 UPDATE**(호출 시작은 `WHERE 상태=REQUESTED AND 호출 시작 없음`, 결과는 lease 토큰 대조) |
 | ☐ | **같은 키 다른 내용 → 409**(기존 `txId` 함께), 금액은 값으로 비교, 다른 흐름의 같은 키도 409. 키 비교가 규칙 검사보다 먼저 | (0044·0072) · `WithdrawalsApiTest`, `TransferApiTest` | **제약** UNIQUE `req_key` + 내용 해시(흐름 표지 포함) 비교 + 시험 |
 | ☐ | 다른 release에서 준비한 요청·새로 준비한 것과 다른 요청 → 보내지 않고 보류 | `TransferWorkerIntegrationTest`, `TransferPreparePortContract` | 앱+시험 |
