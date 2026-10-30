@@ -83,7 +83,7 @@
 
 | ☐ | 경우 → 처리 | 근거 | 지키는 법 |
 |---|---|---|---|
-| ☐ | **결과 불명 → 다시 보내지 않고 조회**(FB `externalTxId`, Dfns `externalId`). 조회 일시 오류는 5초부터 두 배씩 최대 5분, 넘으면 `UNKNOWN_OUTCOME` 보류. 그동안 상태 그대로·이벤트 없음 | (0044·0070 11절) · `RecoverRetryTest`, `TransferWorkerIntegrationTest` | 앱+시험 |
+| ☐ | **결과 불명 → 새로 만들지 않고 찾음**(FB는 `externalTxId`로 조회, Dfns는 같은 `externalId`로 저장한 요청을 다시 보내 기존 것을 받음 — DFNS-ANS-30, 응답 칸으로 대조). 조회 일시 오류는 5초부터 두 배씩 최대 5분, 넘으면 `UNKNOWN_OUTCOME` 보류. 그동안 상태 그대로·이벤트 없음 | (0044·0070 11절) · `RecoverRetryTest`, `TransferWorkerIntegrationTest` | 앱+시험 |
 | ☐ | "호출 시작" 커밋 뒤 멈춤 → 다시 보내지 않고 복구만. 넘겨받은 뒤 늦게 온 옛 실행자 결과는 거절 | (0068) · `TransferWorkerIntegrationTest` | **조건부 UPDATE**(호출 시작은 `WHERE 상태=REQUESTED AND 호출 시작 없음`, 결과는 lease 토큰 대조) |
 | ☐ | **같은 키 다른 내용 → 409**(기존 `txId` 함께), 금액은 값으로 비교, 다른 흐름의 같은 키도 409. 키 비교가 규칙 검사보다 먼저 | (0044·0072) · `WithdrawalsApiTest`, `TransferApiTest` | **제약** UNIQUE `req_key` + 내용 해시(흐름 표지 포함) 비교 + 시험 |
 | ☐ | 다른 release에서 준비한 요청·새로 준비한 것과 다른 요청 → 보내지 않고 보류 | `TransferWorkerIntegrationTest`, `TransferPreparePortContract` | 앱+시험 |
@@ -97,7 +97,7 @@
 | ☐ | Dfns 전송 `Confirmed`는 블록 포함일 뿐, 확정 신호는 `wallet.transfer.confirmed`, 블록 뒤 약 72~86초 늦게 보임 | DFNS-CONF-02, DFNS-TX-18, DFNS-ANS-32 | 앱+시험 |
 | ☐ | 해시 없는 종결·해시 바뀜(`TX_HASH_CHANGED`)·벤더 시각 없음 → 보류 | `TransferRulesTest` | 앱+시험 |
 | ☐ | 웹훅 본문 상태로 판정하지 않고 그 시도의 다음 확인 시각만 당김 | (0048) | **조건부 UPDATE**(`next_check_at`만) |
-| ☐ | 사람이 닫은 뒤 온 벤더 종결 → 기록·경보만, 상태 그대로 | `TransferApiTest` | **조건부 UPDATE**(`WHERE 종결 아님`) + 시험 |
+| ☐ | 보류된 송금 → 보류 확인 간격마다 벤더 재조회, 등록된 종결을 보면 반영·보류 풂(사람이 닫는 경로 없음, 사용자 2026-10-30) | 사용자 결정 2026-10-30 | **조건부 UPDATE**(`WHERE 종결 아님`) + 시험 |
 | ☐ | 종결 상태는 바뀌지 않음, 전이는 쌓기만 | 옛 `bcm_fn_trf_m_guard`·`bcm_fn_trf_trns_l_guard` | **조건부 UPDATE** + **권한**(전이 표 UPDATE·DELETE 없음) |
 | ☐ | 송금 행과 전이 기록이 어긋나지 않음 | 옛 `bcm_fn_trf_state_verify` | 앱(같은 트랜잭션) + 시험 |
 | ☐ | 출금 받는 주소가 BCM·콜드 주소 → 400, 출금 Pool 없음 → `SOURCE_NOT_FOUND` | (0072) · `WithdrawalsApiTest` | 앱+시험 |
@@ -121,7 +121,6 @@
 | ☐ | 정지 전에 호출 시작이 커밋된 송금은 정지 뒤에도 나갈 수 있음(위험 수용), 호출 시작 뒤엔 정지를 다시 보지 않음 | (0055) | 앱+시험(문서화된 경계) |
 | ☐ | 늦게 온 정지 해제 요청 → `version` 대조로 409 | (0055) | **조건부 UPDATE**(`WHERE version = ?`) |
 | ☐ | 보류는 지우지 않고, 같은 입력을 다시 받아도 두 번 보류하지 않음 | 옛 `bcm_fn_hold_l_guard` | **제약** UNIQUE(입력 식별자) + **권한**(DELETE 없음) |
-| ☐ | 사람이 닫기는 종결 전 송금만 | (0062) | **조건부 UPDATE** |
 | ☐ | 데드락·직렬화 실패만 일시 오류, 연속이면 경보 | `TransientFailureTest` | 앱+시험 |
 
 ## 8. 이번에 버리는 것 (다룰 필요가 없는 이유)

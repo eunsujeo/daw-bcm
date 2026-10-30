@@ -1,5 +1,7 @@
 # 송금 때 벤더 오류·실패 대응표 (main 기준, 2026-10-26 읽음)
 
+> 옛 프로젝트 코드를 읽은 기록이다. 지금 규칙은 [transfer.md](../design/sequences/transfer.md)가 정본이고, 다음은 바뀌었다(2026-10-30): 사람이 닫는 경로 없음(보류도 벤더 재조회로 끝냄), 근거 없는 생성 거절은 결과 불명처럼 찾음, Dfns 결과 불명은 같은 `externalId` 재전송으로 찾음, `closedBy` 없음.
+
 외부 송금·내부 이동 모두 같은 장치(TransferWorker → TransferPort → provider)를 탄다. 내부 이동만의 차이는 맨 끝 절.
 원칙 셋: ① 근거가 있는 실패만 자동으로 `FAILED`(CORE에는 `DROPPED`) ② 나머지는 `HELD`(보류, 사람이 닫음) ③ 실패 뒤 BCM이 새로 보내지 않는다 — CORE가 새 키로 다시 요청(설계 6.2, U7).
 
@@ -21,7 +23,7 @@
 | 벤더 | 복구 방법 | 복구 결과 → BCM |
 |---|---|---|
 | Fireblocks | `externalTxId`로 조회(FB-IDEMP-02) | 찾음 → 채택(`SUBMITTED`) · 404·다른 4xx·다른 externalTxId → 곧바로 `HELD`(`UNKNOWN_OUTCOME`) · 5xx·429·응답 없음 → 호출 시작부터 **5분 안**에서 5초→1분 간격(429면 Retry-After 이상)으로 재조회, 넘으면 `HELD`(`UNKNOWN_OUTCOME`) |
-| Dfns 제출 | **복구하지 않음** — SDK가 2xx 상태 코드를 버려 재전송의 200을 확인 못 함(DFNS-SDK-06, DFNS-ANS-31) | 곧바로 `HELD`(`UNKNOWN_OUTCOME`) — 5분 재확인 없음 |
+| Dfns 제출 | 저장한 요청을 같은 `externalId`로 다시 보냄(DFNS-ANS-30·DFNS-ANS-31) — 상태 코드 대신 응답 칸(externalId·지갑·받는 주소·금액)으로 대조(DFNS-SDK-06), 409면 본문의 원래 id로 조회 | 맞는 하나 → 채택(`SUBMITTED`) · 다른 4xx·안 맞음 → `HELD`(`UNKNOWN_OUTCOME`) · 5xx·429·응답 없음 → Fireblocks와 같은 5분 재시도 뒤 `HELD`(`UNKNOWN_OUTCOME`) |
 | Dfns 가속 | 벤더 키 없음 → 다시 보내지 않음 | `HELD`(`UNKNOWN_OUTCOME`) |
 
 보내기 전 BCM 쪽 멈춤: 출발 지갑 없음 `SOURCE_WALLET_UNKNOWN`, 저장 원문과 다름 `STORED_REQUEST_DIFFERS`, 다른 release에서 준비 `PREPARED_IN_OTHER_RELEASE` — 모두 `HELD`.
@@ -79,7 +81,7 @@
 | 결과 | CORE 이벤트 | 자동 재시도 | 사람 |
 |---|---|---|---|
 | `FAILED`(벤더·BCM 닫음) | `DROPPED` + failureReason | 없음 — CORE가 새 요청 | 불필요 |
-| `HELD`(모든 사유) | 없음(status 유지, 조회로 holdReason) | 없음 | **필요** — `POST /admin/transactions/{txId}/close`로 `FINALIZED`(txHash 필수) 또는 `DROPPED`(`OPERATOR_CLOSED`) |
+| `HELD`(모든 사유) | 없음(status 유지, 조회로 holdReason) | 보류 확인 간격마다 다시 조회 — 등록된 확정·실패를 보면 반영하고 보류를 풂 | 사람이 닫는 경로 없음(사용자 2026-10-30), 벤더 쪽 시도가 없는 보류는 운영 설계에서 정함 |
 | 결과 불명(복구 중) | 없음 | 조회만(Fireblocks 5분), 재전송은 절대 없음 | 실패 시 보류로 |
 | 막힌 송금(BROADCAST 정체) | 가속 성공 시 `REPLACED` | 자동 가속은 **Fireblocks만, 기본 꺼짐**(ADR-0056). Dfns는 운영자 가속만 | 상한 넘으면 필요 |
 
@@ -95,7 +97,7 @@
 
 ## 5. 빈틈
 
-1. **가스비 부족이 벤더마다 다르게 끝난다.** Fireblocks는 보류(사람이 닫으면 송금 failureReason이 `OPERATOR_CLOSED`로 바뀌어 CORE는 가스비 부족을 못 봄 — 시도 조회에만 남음). Dfns는 자동 `DROPPED`.
+1. **가스비 부족이 벤더마다 다르게 끝난다.** Fireblocks는 보류(벤더 종결 상태를 다시 조회해 끝냄). Dfns는 자동 `DROPPED`.
 2. **가스비 부족과 토큰 잔고 부족이 구분되지 않는다.** 분류는 `INSUFFICIENT_FUNDS` 하나(뜻: "수수료 포함 잔액 부족"). Dfns 문구 "insufficient funds"는 가스 부족에서만 관찰됐고 토큰 잔고 부족 시험 기록은 찾지 못함 — 토큰 부족도 같은 문구면 구분 불가. Fireblocks 토큰 잔고 부족 하위 상태는 매핑이 없어 `UNREGISTERED_FAILURE`·분류 null. 송금 코드에서 BCM 자체 잔고 사전 검사는 찾지 못함.
 3. **Dfns `VENDOR_FAILED` 뭉뚱그림** — txHash 없는 Failed의 가스 부족 외 모든 이유(서명 실패·주소 문제·abort 등)가 한 값. vendorReason(정제 문구)만 차이를 보여 줌.
 4. **생성 4xx는 전부 보류** — 429(한도)·409(externalId 중복)·400(잘못된 주소·금액)도 `CREATE_REFUSED`. "만들지 않음" 허용 목록이 비어 있어 Dfns 412 말고는 자동 실패가 없음. 429는 특히 잦을 수 있어 사람 일이 늘 수 있음.
