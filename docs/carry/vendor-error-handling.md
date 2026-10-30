@@ -1,5 +1,7 @@
 # 송금 때 벤더 오류·실패 대응표 (main 기준, 2026-10-26 읽음)
 
+> 옛 프로젝트 코드를 읽은 기록이다. 지금 규칙은 [transfer.md](../design/sequences/transfer.md)가 정본이고, 다음은 바뀌었다(2026-10-30): 사람이 닫는 경로 없음(보류도 벤더 재조회로 끝냄), 근거 없는 생성 거절은 결과 불명처럼 찾음, Dfns 결과 불명은 같은 `externalId` 재전송으로 찾음, `closedBy` 없음.
+
 외부 송금·내부 이동 모두 같은 장치(TransferWorker → TransferPort → provider)를 탄다. 내부 이동만의 차이는 맨 끝 절.
 원칙 셋: ① 근거가 있는 실패만 자동으로 `FAILED`(CORE에는 `DROPPED`) ② 나머지는 `HELD`(보류, 사람이 닫음) ③ 실패 뒤 BCM이 새로 보내지 않는다 — CORE가 새 키로 다시 요청(설계 6.2, U7).
 

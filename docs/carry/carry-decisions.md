@@ -87,8 +87,8 @@ daw-bcm ADR 0001~0072를 지금 상태(바뀐 것은 최종 모양)로 줄였다
 | 멱등 키는 `externalTxId`, 키 공간은 모든 흐름에 하나(`req_key` UNIQUE). 같은 키·같은 내용은 202 같은 `txId`, 다른 내용은 409 `IDEMPOTENCY_KEY_REUSED`. 기존 키 비교가 규칙 검사보다 먼저 (0044·0072) | 가져감 |
 | 벤더에는 BCM 시도 키 `<trf_id>-a<n>`을 넘긴다. Fireblocks 생성에는 `Idempotency-Key` 없이 `externalTxId`만 (0044, 2026-10-22) | 가져감 |
 | 벤더 실패 뒤 BCM이 자동으로 새 시도를 하지 않는다. 결과 불명이면 다시 보내지 않고 조회로 복구 (0044·0070) | 가져감 — Dfns만 바뀜(사용자 2026-10-30): 같은 `externalId`로 저장한 요청을 다시 보내 기존 송금을 받고 응답 칸으로 대조(DFNS-ANS-30) |
-| 결과 불명 조회가 5xx·429·무응답이면 5초부터 두 배씩 최대 5분 다시 조회, 넘으면 `HELD`(`UNKNOWN_OUTCOME`). 404·다른 4xx는 바로 `HELD`, Dfns는 늘 결과 불명 (0070 11절) | 가져감 |
-| 결과 불명을 같은 멱등 키 재전송으로 복구 (0065, 제안) | 나중 |
+| 결과 불명 조회가 5xx·429·무응답이면 5초부터 두 배씩 최대 5분 다시 조회, 넘으면 `HELD`(`UNKNOWN_OUTCOME`). 404·다른 4xx는 바로 `HELD`, Dfns는 늘 결과 불명 (0070 11절) | 가져감 — Dfns도 같은 5분 재시도(재전송으로 찾음), 보류 뒤에도 보류 확인 간격마다 다시 찾음(사용자 2026-10-30) |
+| 결과 불명을 같은 멱등 키 재전송으로 복구 (0065, 제안) | 바뀜(사용자 2026-10-30) — Dfns만 가져감(영구 멱등 `externalId`, DFNS-ANS-30), Fireblocks는 키 조회 그대로 |
 | Dfns 정책 거절(`Rejected` + txHash 없음, 첫 제출 412 "Blocked by policy")은 `FAILED` (0045) | 가져감 |
 | 실패 사유 `failureReason`은 분류만(`DROPPED_BY_CHAIN`·`ONCHAIN_REVERTED`·`INSUFFICIENT_FUNDS` 등), 표시용이라 판정은 바꾸지 않음 (0046·0047·0064) | 가져감 |
 | Dfns 온체인 revert(`Failed` + txHash)는 F만큼 기다려 이력을 끝까지 대조, 출금이 없을 때만 `FAILED`(`ONCHAIN_REVERTED`) (0047) | 가져감 |
