@@ -1,0 +1,226 @@
+# -*- coding: utf-8 -*-
+# 서명 영역 상세 구성도 (한글·영문). 아이콘은 icons.json에서, 테마·툴팁 스크립트는 인프라 구성도 HTML에서 가져온다.
+import re, html, os, json, importlib.util
+SP = os.path.dirname(os.path.abspath(__file__))
+D = os.environ.get('DIAGRAMS_DIR', os.path.dirname(SP))
+PROP_KO = '근거 등록 제안 중'
+PROP_EN = 'evidence ID proposed'
+
+def icons():
+    return json.load(open(SP + '/icons.json'))
+
+def esc(t):
+    return html.escape(t, quote=False)
+
+def build(lang):
+    ko = lang == 'ko'
+    T = lambda k, e: k if ko else e
+    P = lambda: T(PROP_KO, PROP_EN)
+    ic = icons()
+    R = {
+        'policy': (T('정책 엔진 · User Action Signing', 'Policy engine · User Action Signing'),
+                   T('서명 요청은 플랫폼의 정책 엔진과 User Action Signing을 먼저 통과해야 한다(DFNS-ANS-04).', 'A signing request must first pass the platform policy engine and User Action Signing (DFNS-ANS-04).')),
+        'signco': (T('서명 조정(signer coordination)', 'Signer coordination'),
+                   T('서명 계층을 움직이는 플랫폼 서비스(DFNS-ONPREM-14).', 'Platform service that drives the signing tier (DFNS-ONPREM-14).')),
+        'gov': (T('governance engine (선택)', 'Governance engine (optional)'),
+                T('서명 영역 안에 있지 않다. proxy는 API 서비스 옆에서, engine 서버는 클러스터 안이나 HSM 옆에서 돌며 amd64 노드와 자체 로드 밸런서가 필요하다(DFNS-ANS-19). 신원·권한 데이터를 Merkle 트리로 증명하고, 정책·승인·quorum은 아직 대상이 아니다(DFNS-ONPREM-07).',
+                  'Not inside the signing zone: a proxy runs next to the API services, and the engine server runs in the cluster or next to the HSM, on amd64 nodes with its own load balancer (DFNS-ANS-19). It proves identity and permission data with Merkle trees; policies, approvals and quorum are not covered yet (DFNS-ONPREM-07).')),
+        'eks': (T('Amazon EKS 클러스터', 'Amazon EKS cluster'),
+                T('Dfns 플랫폼 서비스와 서명 계층이 도는 클러스터. NLB에서 Istio gateway까지는 사설 서브넷 안이다(DFNS-ANS-19).',
+                  'Cluster running the Dfns platform services and the signing tier. NLB to Istio gateway runs inside private subnets (DFNS-ANS-19).')),
+        'relay': (T('delivery relay', 'Delivery relay'),
+                  T('signer 사이 프로토콜 라운드와 서명 작업을 나르는 중계 서비스. MPC signer는 들어오는 연결을 받지 않고 relay에서 mTLS로 작업을 끌어간다(DFNS-ONPREM-13).', 'Relay that carries signing jobs and the protocol rounds between signers. MPC signers accept no inbound connections and pull their jobs from the relay over mTLS (DFNS-ONPREM-13).')),
+        'signers': (T('MPC signer 5개 · 3-of-5 (기본 · 다른 구성은 협의)', '5 MPC signers · 3-of-5 (default · other topologies by arrangement)'),
+                    T('개인 키는 조각으로 나뉘어 signer마다 하나씩 갖는다. 기본은 5개·3-of-5이고 다른 구성은 협의로 지원한다(DFNS-ONPREM-13). 아무 3개로 서명한다(DFNS-ANS-08). 3-of-5 threshold가 주된 가용성 계층이다. 서명 계층은 3-of-5 그룹의 고정 크기로 autoscale하지 않고, 5개 노드 각각 여러 인스턴스를 두어 이중화할 수 있다. 리전 안 복원력은 3-AZ VPC·브로커 3개 Kafka·multi-AZ DB·3개 zone 고정 pod 분산이고, signer나 HSM endpoint 하나가 멈춰도 서명이 계속된다(DFNS-ANS-21).',
+                      'The private key is split into shares, one per signer. The default is 5 signers at 3-of-5; other topologies are supported by arrangement (DFNS-ONPREM-13). Any 3 produce a signature (DFNS-ANS-08). The 3-of-5 threshold is the main availability layer. The signing tier is a fixed size for the 3-of-5 group with no autoscaling, and each of the 5 nodes can run more than one instance for redundancy. In-region resilience is a 3-AZ VPC, a three-broker Kafka cluster, a multi-AZ database and a fixed three-zone pod spread; signing keeps working if any single signer or HSM endpoint is down (DFNS-ANS-21).')),
+        'keyshare': (T('Keyshares DB', 'Keyshares DB'),
+                     T('MPC 키 조각을 담는 PostgreSQL DB로, MPC signer 클러스터 하나에 DB 하나다. signer마다 자기 DB 사용자로 접속하고 Row-level security로 자기 행만 본다. 담는 것은 키 조각, 키 메타데이터(공개 키·curve·threshold), presignature, 프로비저닝 상태다. 키 조각·presignature·상태는 signer가 암호화해 쓰고, 메타데이터는 암호화하지 않는다. S3 백업은 선택이며 암호화된 키 조각 사본, 우리가 가진 백업 공개키로 암호화한 키 조각, 또는 둘 다를 둔다(DFNS-ANS-25). 개요 구성도(p.09)는 서명 영역 안에 그린다(DFNS-ONPREM-13). 기본 구성에서는 별도 DB로, 서비스 DB들과 같은 Aurora PostgreSQL 16 클러스터에 올라간다(DFNS-ANS-28).',
+                       'PostgreSQL database holding the MPC key shares, one per MPC signer cluster. Each signer connects with its own database user, and row-level security limits it to its own rows. It holds key shares, key metadata (public key, curve, threshold), presignatures and provisioning state. The signer encrypts the shares, presignatures and state before writing them; the metadata is not encrypted. S3 backups are optional: a copy of the encrypted shares, shares encrypted to a backup public key we hold, or both (DFNS-ANS-25). The overview component map (p.09) draws it inside the signing zone (DFNS-ONPREM-13). By default it is a separate database hosted in the same Aurora PostgreSQL 16 cluster as the service databases (DFNS-ANS-28).')),
+        'skey': (T('signer 키 (signer마다)', 'Signer keys (one per signer)'),
+                 T('signer는 Keyshares DB에 쓰는 자기 데이터를 자기 키로 암호화하고, 그 키는 비밀 저장소(AWS-Native는 Secrets Manager, Baseline은 Vault)에 있다. Nitro를 쓰면 PCR8 증명에 묶인 KMS 키가 그 키를 봉인한다. 복구에는 DB와 이 키들이 함께 필요하다(DFNS-ANS-24).',
+                   'Each signer encrypts its data in the Keyshares DB with its own key, held in the secret store (Secrets Manager on AWS-Native, Vault on Baseline). With Nitro, a KMS key gated by PCR8 attestation seals it. Recovery needs the database and these keys together (DFNS-ANS-24).')),
+        'nitro': (T('Nitro Enclave (선택)', 'Nitro Enclave (optional)'),
+                  T('Nitro Enclave MPC signer는 온프렘 제품에 있다(signer v2.22.0). PCR8 증명에 묶인 KMS 키와 Secrets Manager로 signer core key를 봉인하므로 AWS-Native 비밀 백엔드가 필요하다(DFNS-ANS-08). validation gate와는 별개 선택 항목이다(DFNS-ANS-17).',
+                      'The Nitro Enclave MPC signer is in the on-prem product (signer v2.22.0). The signer core keys are sealed with a KMS key gated by PCR8 attestation and Secrets Manager, so the AWS-Native secrets backend is required (DFNS-ANS-08). It is a separate option from the validation gate (DFNS-ANS-17).')),
+        'mtls': (T('서명 계층 mTLS 인증서', 'Signing-tier mTLS certificates'),
+                 T('환경별 사설 CA와 중간 CA가 비밀 저장소에 있고, 구성 요소마다 ECDSA P-256 leaf 인증서를 서명 계층 pod에 넣는다. leaf 인증서의 CN이 구성 요소의 신원이며 TLS handshake에서 검사된다(DFNS-ONPREM-17).',
+                   'A per-environment private CA with intermediates lives in the secret store, and an ECDSA P-256 leaf certificate per component is mounted into the signing-tier pods. The leaf CN is the component identity and is enforced at the TLS handshake (DFNS-ONPREM-17).')),
+        'gate': (T('validation gate (선택)', 'Validation gate (optional)'),
+                 T('signer 설정(gate URL·선택 HMAC·TLS/mTLS)으로 켜는 HTTPS 관문. 서명하기 전에 실행되고, MPC 경로에서는 키를 밖으로 내보내는(export) 요청에도 실행된다. HTTP 200만 허용하고 다른 응답이나 연결 실패는 막는다(fail-closed). 요청에는 거래 hash·key ID·작업 종류·공개 키·HD 경로·호출자 context가 들어 있다(DFNS-ANS-04). HSM 경로는 driver 1.3.0부터 지원한다(DFNS-ANS-05). 서명 영역 밖에 있고 signer와 HSM driver가 부른다(DFNS-ANS-22). 배치는 고객이 정한다. signer·driver가 실행되는 곳에서 닿아야 하고, 서명 영역 밖이 기본이다. 모든 서명이 gate를 기다리므로 gate 지연이 서명마다 더해지고 gate가 멈추면 서명도 멈춘다 — 같은 region·VPC에 replica 2개 이상을 권한다. 인증은 고객 CA의 TLS·mTLS와 선택 공유 비밀값(signer가 요청 본문에 서명)이다. Nitro에서는 gate 호스트를 signer 시작 전에 설정해야 하고, 옮기면 signer를 재시작한다(DFNS-ANS-27).',
+                      'An HTTPS gate enabled in the signer configuration (gate URL, optional HMAC, TLS/mTLS). It runs before every signature and, on the MPC path, also before a key is exported. Only HTTP 200 allows the request; any other response or a connection failure blocks it (fail-closed). The request carries the transaction hash, key ID, operation kind, public key, HD path and caller context (DFNS-ANS-04). On the HSM path it is supported from driver 1.3.0 (DFNS-ANS-05). It sits outside the signing zone, and the signers and the HSM driver call it (DFNS-ANS-22). The customer chooses where it runs. It must be reachable from where the signers and the driver run; outside the signing zone is the default. Every signature waits on it, so its latency adds to each signature and if it goes down signing stops — at least 2 replicas in the same region and VPC are recommended. Authentication is TLS or mTLS with the customer CA, plus an optional shared secret the signer uses to sign the request body. With Nitro, the gate host must be configured before the signers start, and moving it means restarting them (DFNS-ANS-27).')),
+        'proxy': (T('hsm-proxy', 'hsm-proxy'),
+                  T('HSM 경로일 때 클러스터 안에 두는 중계기로, HSM 옆의 driver가 mTLS로 먼저 연결해 오는 곳이다. proxy는 이 연결을 받고, HSM 쪽으로 들어가는 연결은 필요 없다(DFNS-ONPREM-13). MPC와 HSM은 한 배포에서 함께 쓸 수 있다(DFNS-ANS-17).',
+                    'On the HSM path, the in-cluster proxy that the driver next to the HSM dials out to over mTLS. The proxy accepts that connection, and no inbound connection to the HSM side is needed (DFNS-ONPREM-13). MPC and HSM can run in the same deployment (DFNS-ANS-17).')),
+        'hsmnlb': (T('HSM 전용 NLB', 'Dedicated HSM NLB'),
+                   T('Istio ingress NLB와 별도인 전용 NLB로 TLS passthrough다. driver의 egress IP로 제한할 수 있다(DFNS-ANS-19). 위치는 자료에 없다.', 'A dedicated NLB with TLS passthrough, separate from the Istio ingress NLB; it can be restricted to the drivers\' egress IPs (DFNS-ANS-19). Its placement is not in the materials.')),
+        'driver': (T('hsm-driver ×2', 'hsm-driver ×2'),
+                   T('HSM 옆에서 도는 연결 프로그램으로 보통 별도 amd64 호스트이며, 클러스터·VPC 밖일 수 있다(DFNS-ONPREM-13). 운영에서는 driver 2개가 HSM 쌍에서 root wrap key를 함께 쓰고 pull 방식으로 부하를 나눈다(DFNS-ANS-21).',
+                     'Connector running next to the HSM, usually on separate amd64 hosts, possibly outside the cluster and VPC (DFNS-ONPREM-13). In production, two drivers share the root wrap key across an HSM pair and share the load on a pull model (DFNS-ANS-21).')),
+        'hsm': (T('HSM 쌍 (예: Thales Luna)', 'HSM pair (e.g. Thales Luna)'),
+                T('지갑 키는 HSM 안에서 만들어지고, HSM 밖으로 나가지 않는 root wrap key 아래 AES-GCM으로 감싼 형태로만 keystore DB에 저장된다. secp256k1·Ed25519 서명을 지원한다(DFNS-ONPREM-18). 복구에는 root wrap key와 keystore DB가 둘 다 필요하다(DFNS-ANS-09).',
+                      'Wallet keys are generated inside the HSM and stored in the keystore DB only as blobs wrapped with AES-GCM under a non-extractable root wrap key that never leaves the HSM; ECDSA secp256k1 and Ed25519 signing are supported (DFNS-ONPREM-18). Recovery needs both the root wrap key and the keystore DB (DFNS-ANS-09).')),
+        'keystore': (T('keystore DB', 'Keystore DB'),
+                     T('HSM 경로의 감싼 키를 담는 PostgreSQL로, 우리가 운영한다(DFNS-ONPREM-18). 복구에는 root wrap key와 이 DB가 둘 다 필요하다(DFNS-ANS-09). 위치는 자료에 없다.',
+                      'PostgreSQL holding the wrapped keys of the HSM path, operated by us (DFNS-ONPREM-18). Recovery needs both the root wrap key and this database (DFNS-ANS-09). Its location is not in the materials.')),
+        'offline': (T('Offline Signer (선택)', 'Offline Signer (optional)'),
+                    T('AWS 계정 밖에 있고 네트워크 경로가 없다(DFNS-ANS-17). 거버넌스 서명이 붙은 승인 batch를 운영자가 SD 카드로 오프라인 서명 장치에 옮기고, 서명 응답을 가져와 온라인에서 API로 올리면 플랫폼이 검증·브로드캐스트한다(DFNS-OFFLINE-01).',
+                      'Outside the AWS account with no network path (DFNS-ANS-17). An operator carries governance-signed approved batches to the offline signing unit by SD card, brings back the signed response and uploads it online through the API; the platform verifies and broadcasts it (DFNS-OFFLINE-01).')),
+    }
+    def tip(k):
+        n, r = R[k]
+        return f'<title>{esc(n)} — {esc(r)}</title>'
+    o = []
+    A = o.append
+    A(f'<svg viewBox="0 44 1600 786" role="img" aria-label="{T("서명 영역 상세", "Signing zone detail")}">')
+    A('<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--arrow)"/></marker></defs>')
+    # 클러스터 경계
+    A(f'<rect class="box-l3" x="16" y="56" width="1180" height="566" rx="10"/><g class="hov">{tip("eks")}<image href="{ic["eks"]}" x="28" y="64" width="30" height="30"/><text class="t-title" x="66" y="84">{esc(R["eks"][0])}</text></g>')
+    # 플랫폼 열
+    A(f'<rect class="panel" x="36" y="110" width="290" height="420" rx="8"/><text class="t-md" x="50" y="134">{T("플랫폼 서비스 (L3)", "Platform services (L3)")}</text>')
+    def item(k, x, y, w, h, l1, l2=None, cls='item'):
+        t2 = f'<text class="t-sm" x="{x+12}" y="{y+38}">{esc(l2)}</text>' if l2 else ''
+        A(f'<g class="hov">{tip(k)}<rect class="{cls}" x="{x}" y="{y}" width="{w}" height="{h}" rx="6"/><text class="t-md" x="{x+12}" y="{y+20}">{esc(l1)}</text>{t2}</g>')
+    item('policy', 52, 152, 258, 52, R['policy'][0], T('먼저 통과해야 서명으로 간다', 'Must pass before signing'))
+    item('signco', 52, 236, 258, 52, R['signco'][0], T('서명 계층을 움직인다', 'Drives the signing tier'))
+    item('gov', 52, 420, 258, 76, R['gov'][0], T('서명 영역 밖 · amd64·자체 LB', 'Outside signing zone · amd64, own LB'), cls='item dashed')
+    A(f'<text class="t-sm" x="64" y="510">{T("engine 서버는 클러스터 안 또는 HSM 옆", "Engine server in cluster or next to HSM")}</text>')
+    A('<path class="arr" d="M181,204 L181,234"/>')
+    # 서명 영역
+    A(f'<rect class="box-sign" x="350" y="110" width="830" height="462" rx="8"/><text class="t-md" x="366" y="134">{T("서명 영역 (L4) — 키가 있는 곳 · signer와 HSM driver가 먼저 연결한다 (signer는 relay에서 끌어감, driver는 proxy로 연결)", "Signing zone (L4) — where keys live · signers and the HSM driver dial out (pull from the relay / connect to the proxy)")}</text>')
+    # MPC 경로
+    A(f'<text class="t-sm" x="366" y="160">{T("MPC 경로", "MPC path")}</text>')
+    item('relay', 366, 176, 190, 60, R['relay'][0], T('작업·프로토콜 라운드 중계', 'Jobs and protocol rounds'))
+    A(f'<g class="hov">{tip("signers")}<rect class="item" x="590" y="166" width="574" height="120" rx="6"/><text class="t-md" x="604" y="188">{esc(R["signers"][0])}</text>')
+    for i in range(5):
+        x = 604 + i * 110
+        A(f'<rect class="chip" x="{x}" y="200" width="98" height="44" rx="6"/><text class="t-md" x="{x+12}" y="220">s{i+1}</text><text class="t-sm" x="{x+12}" y="236">{T("키 조각", "key share")}</text>')
+    A(f'<text class="t-sm" x="604" y="264">{T("아무 3개로 서명 · 고정 크기 · 노드마다 여러 인스턴스 가능", "Any 3 sign · fixed size · several instances per node")}</text><text class="t-sm" x="604" y="279">{T("주된 가용성 계층은 3-of-5 (DFNS-ANS-21)", "3-of-5 is the main availability layer (DFNS-ANS-21)")}</text></g>')
+    A('<path class="arr" d="M600,212 C580,212 575,206 558,206"/>')
+    A('<text class="t-sm" x="562" y="198">pull</text><text class="t-sm" x="562" y="230">mTLS</text>')
+    A(f'<g class="hov">{tip("keyshare")}<rect class="item" x="592" y="300" width="288" height="78" rx="6"/><image href="{ic["aurora"]}" x="604" y="314" width="32" height="32"/><text class="t-md" x="644" y="318">Keyshares DB</text><text class="t-sm" x="644" y="335">{T("PostgreSQL · 키 조각", "PostgreSQL · key shares")}</text><text class="t-sm" x="644" y="351">{T("복구: DB와 signer 키가 함께 필요", "Recovery needs DB + signer keys")}</text><text class="t-sm" x="644" y="367">{T("(선택) S3 백업 — 암호화된 키 조각", "(optional) S3 backup of encrypted shares")}</text></g>')
+    A('<path class="arr" d="M760,286 L760,298"/>')
+    A(f'<g class="hov">{tip("skey")}<rect class="item" x="940" y="300" width="224" height="62" rx="6"/><text class="t-md" x="952" y="318">{esc(R["skey"][0])}</text><text class="t-sm" x="952" y="335">{T("Secrets Manager(Baseline은 Vault)", "Secrets Manager (Vault on Baseline)")}</text><text class="t-sm" x="952" y="351">{T("Nitro 선택 시 PCR8 KMS 키로 봉인", "If Nitro: sealed by PCR8 KMS key")}</text></g>')
+    A('<path class="arr" d="M938,331 L880,331"/>')
+    A('<path class="arr" d="M1052,286 L1052,298"/>')
+    A(f'<text class="t-sm" x="884" y="324">{T("암호화", "encrypts")}</text>')
+    A(f'<g class="hov">{tip("nitro")}<rect class="item dashed" x="366" y="386" width="390" height="60" rx="6"/><image href="{ic["nitro"]}" x="378" y="392" width="30" height="30"/><text class="t-md" x="416" y="404">{esc(R["nitro"][0])}</text><text class="t-sm" x="416" y="420">{T("Nitro Enclave signer (v2.22.0)", "Nitro Enclave signer (v2.22.0)")}</text><text class="t-sm" x="416" y="436">{T("PCR8 KMS 키 + Secrets Manager로 봉인", "Sealed by PCR8-gated KMS key + Secrets Manager")}</text><image href="{ic["kms"]}" x="690" y="394" width="26" height="26"/><image href="{ic["sm"]}" x="722" y="394" width="26" height="26"/></g>')
+    A(f'<g class="hov">{tip("mtls")}<rect class="item" x="774" y="386" width="390" height="60" rx="6"/><text class="t-md" x="788" y="404">{esc(R["mtls"][0])}</text><text class="t-sm" x="788" y="420">{T("환경별 사설 CA(비밀 저장소) → 구성 요소별 leaf", "Per-environment private CA → per-component leaf")}</text><text class="t-sm" x="788" y="436">{T("CN이 신원 · handshake에서 검사 (DFNS-ONPREM-17)", "CN is identity, checked at handshake (DFNS-ONPREM-17)")}</text></g>')
+    # HSM 경로
+    A(f'<line x1="366" y1="452" x2="1164" y2="452" class="sep"/><text class="t-sm" x="366" y="474">{T("HSM 경로 — 단독으로도, MPC와 함께도 쓸 수 있다 · driver가 proxy로 먼저 연결하므로 HSM 쪽으로 들어가는 연결은 필요 없다", "HSM path — can run alone or alongside MPC · the driver dials out to the proxy, so no inbound connection to the HSM side is needed")}</text>')
+    item('proxy', 366, 490, 220, 60, R['proxy'][0], T('driver가 연결해 오는 곳', 'Where the driver dials in'))
+    A(f'<g class="hov">{tip("hsmnlb")}<rect class="item" x="626" y="598" width="330" height="48" rx="6"/><image href="{ic["nlb"]}" x="636" y="605" width="34" height="34"/><text class="t-md" x="678" y="618">{esc(R["hsmnlb"][0])}</text><text class="t-sm" x="678" y="635">{T("TLS passthrough · driver IP로 제한", "TLS passthrough · limit to driver IPs")}</text></g>')
+    A('<path class="arr" d="M650,596 C620,570 520,580 500,552"/>')
+    # 클러스터 밖 열
+    A(f'<rect class="box-ours" x="1216" y="56" width="368" height="566" rx="10"/><text class="t-title" x="1232" y="84">{T("gate·HSM 쪽 구성 요소", "Gate and HSM side")}</text>')
+    item('gate', 1232, 110, 336, 96, R['gate'][0], T('HTTPS 관문 · 200만 허용(fail-closed)', 'HTTPS gate · only 200 allows (fail-closed)'), cls='item dashed')
+    A(f'<text class="t-sm" x="1244" y="178">{T("서명 전 · MPC는 키 내보내기(export) 전에도", "Before signing · on MPC also before key export")}</text><text class="t-sm" x="1244" y="196">{T("배치는 고객이 정함", "Placement: chosen by the customer")}</text>')
+    A('<path class="arr" d="M1164,226 C1200,226 1200,150 1230,150"/>')
+    A('<path class="arr" d="M1520,430 L1520,208"/>')
+    item('driver', 1232, 430, 336, 60, R['driver'][0], T('amd64 · 클러스터·VPC 밖 가능', 'amd64 · may be outside cluster/VPC'))
+    A('<path class="arr" d="M1240,492 C1240,640 1040,622 958,622"/>')
+    A(f'<text class="t-sm" x="1000" y="660">{T("driver가 먼저 연결(mTLS)", "Driver dials out (mTLS)")}</text>')
+    item('hsm', 1232, 524, 160, 60, R['hsm'][0], T('root wrap key는 HSM 안', 'Root wrap key stays inside'))
+    item('keystore', 1408, 524, 160, 60, R['keystore'][0], T('감싼 키 · 복구에 필요', 'Wrapped keys'))
+    A('<path class="arr" d="M1312,490 L1312,522"/>')
+    # Offline Signer
+    A(f'<g class="hov">{tip("offline")}<rect class="box-sign dashed" x="1216" y="680" width="368" height="110" rx="8"/><text class="t-md" x="1232" y="704">{esc(R["offline"][0])}</text><text class="t-sm" x="1232" y="724">{T("AWS 계정 밖 · 네트워크 경로 없음", "Outside AWS · no network path")}</text><text class="t-sm" x="1232" y="742">{T("승인 batch를 SD 카드로 옮겨 서명", "Approved batches carried by SD card")}</text><text class="t-sm" x="1232" y="760">{T("응답은 운영자가 API로 올림", "Responses uploaded via API by the operator")}</text></g>')
+    # 작업 흐름 화살표: 서명 조정 → relay
+    A('<path class="arr" d="M310,262 L348,262"/>')
+    A(f'<text class="t-sm" x="236" y="306">{T("① 승인된 작업", "① Approved job")}</text>' if False else '')
+    # 흐름 설명
+    A(f'<rect class="panel" x="16" y="680" width="1180" height="130" rx="8"/><text class="t-md" x="32" y="704">{T("서명 흐름", "Signing flow")}</text>')
+    flows = [T('MPC: 정책·User Action Signing 통과 → (선택) validation gate 확인 → 아무 3개 signer가 서명 (DFNS-ANS-04, DFNS-ANS-08)',
+               'MPC: pass policy and User Action Signing → (optional) validation gate check → any 3 signers sign (DFNS-ANS-04, DFNS-ANS-08)'),
+             T('MPC 연결 방식(서명 순서와 별개): signer가 relay에서 mTLS로 작업을 끌어감 (DFNS-ONPREM-13)',
+               'MPC connection (separate from the signing order): signers pull their jobs from the relay over mTLS (DFNS-ONPREM-13)'),
+             T('HSM: 정책·User Action Signing 통과 → (선택) validation gate 확인(driver 1.3.0 이상) → 서명 (DFNS-ANS-04, DFNS-ANS-05)',
+               'HSM: pass policy and User Action Signing → (optional) validation gate check (driver 1.3.0+) → sign (DFNS-ANS-04, DFNS-ANS-05)'),
+             T('HSM 연결 방식(서명 순서와 별개): driver가 proxy로 먼저 연결(mTLS) · driver 2개가 pull 방식으로 부하를 나눔 (DFNS-ONPREM-13, DFNS-ANS-21)',
+               'HSM connection (separate from the signing order): the driver dials out to the proxy (mTLS) · two drivers share the load on a pull model (DFNS-ONPREM-13, DFNS-ANS-21)')]
+    y = 730
+    for t in flows:
+        head, sep, tail = t.partition(' → (')
+        if len(t) > 150 and sep:
+            A(f'<text class="t-sm" x="32" y="{y}">{esc(head)} →</text><text class="t-sm" x="48" y="{y + 17}">{esc("(" + tail)}</text>')
+            y += 40
+        else:
+            A(f'<text class="t-sm" x="32" y="{y}">{esc(t)}</text>')
+            y += 24
+    A('</svg>')
+    svg = '\n'.join(o)
+    order = ['eks', 'policy', 'signco', 'gov', 'relay', 'signers', 'keyshare', 'skey', 'nitro', 'mtls', 'gate', 'proxy', 'hsmnlb', 'driver', 'hsm', 'keystore', 'offline']
+    rows = ''.join(f'    <tr><td>{esc(R[k][0])}</td><td>{esc(R[k][1])}</td></tr>\n' for k in order)
+    title = T('Dfns 온프렘 서명 영역 상세', 'Dfns On-Prem Signing Zone Detail')
+    other = T('dfns-onprem-infra.html', 'dfns-onprem-infra.en.html')
+    page = f'''<!doctype html>
+<html lang="{lang}" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{title}</title>
+<!-- 벤더 자료(NDA)를 바탕으로 한 서명 영역 상세. 생성: docs/vendor/diagrams/tools/gen_signing.py (HTML을 손으로 고치지 않는다) -->
+<style>
+  :root {{ --bg:#f7f7f5; --panel:#ffffff; --ink:#1d1d1f; --muted:#5b5b61; --line:#8a8a92; --l3:#eef4ea; --l3-b:#6f9a5b; --sign:#f1ecf7; --sign-b:#7b5ea7; --ours:#fdf1e7; --ours-b:#c07a3a; --arrow:#3d3d45; --chip:#ffffff; }}
+  @media (prefers-color-scheme: dark) {{ :root:not([data-theme="light"]) {{ --bg:#161618; --panel:#1f1f22; --ink:#ececef; --muted:#a4a4ab; --line:#6c6c74; --l3:#1d2a1b; --l3-b:#86b46f; --sign:#261f31; --sign-b:#a488d1; --ours:#2e2116; --ours-b:#d99456; --arrow:#cfcfd6; --chip:#2a2a2e; }} }}
+  :root[data-theme="dark"] {{ --bg:#161618; --panel:#1f1f22; --ink:#ececef; --muted:#a4a4ab; --line:#6c6c74; --l3:#1d2a1b; --l3-b:#86b46f; --sign:#261f31; --sign-b:#a488d1; --ours:#2e2116; --ours-b:#d99456; --arrow:#cfcfd6; --chip:#2a2a2e; }}
+  body {{ margin:0; background:var(--bg); color:var(--ink); font:14px/1.5 -apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif; }}
+  main {{ max-width:1640px; margin:0 auto; padding:20px 16px 48px; position:relative; }}
+  h1 {{ font-size:22px; margin:0 0 4px; }} h2 {{ font-size:16px; margin:24px 0 8px; }}
+  .sub {{ color:var(--muted); margin:0 0 12px; }}
+  .wrap {{ overflow-x:auto; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:8px; }}
+  svg {{ display:block; width:100%; min-width:1100px; height:auto; }}
+  svg text {{ fill:var(--ink); font-family:inherit; }}
+  .t-title {{ font-size:15px; font-weight:700; }} .t-md {{ font-size:12.5px; }} .t-sm {{ font-size:11.5px; fill:var(--muted); }}
+  .box-l3 {{ fill:var(--l3); stroke:var(--l3-b); stroke-width:1.2; }}
+  .box-sign {{ fill:var(--sign); stroke:var(--sign-b); stroke-width:2; }}
+  .box-ours {{ fill:var(--ours); stroke:var(--ours-b); stroke-width:1.5; }}
+  .panel {{ fill:var(--bg); stroke:var(--line); stroke-width:1; }}
+  .item {{ fill:var(--panel); stroke:var(--line); stroke-width:0.8; }} .item.dashed, .box-sign.dashed {{ stroke-dasharray:5 4; }}
+  .chip {{ fill:var(--chip); stroke:var(--sign-b); stroke-width:1; }}
+  .sep {{ stroke:var(--sign-b); stroke-width:1; stroke-dasharray:3 4; }}
+  .arr {{ stroke:var(--arrow); stroke-width:1.6; fill:none; marker-end:url(#ah); }}
+  .hov:hover .item, .hov:hover rect {{ stroke:var(--ink); stroke-width:1.6; }}
+  .legend {{ display:flex; flex-wrap:wrap; gap:8px 18px; margin:12px 2px 0; color:var(--muted); font-size:13px; }}
+  .sw {{ display:inline-block; width:14px; height:14px; border-radius:3px; vertical-align:-2px; margin-right:6px; border:1.5px solid; }}
+  table {{ border-collapse:collapse; width:100%; font-size:13px; }} th, td {{ border-top:1px solid var(--line); padding:6px 8px; text-align:left; vertical-align:top; }} th {{ color:var(--muted); font-weight:600; white-space:nowrap; }} td:first-child {{ white-space:nowrap; }}
+  .theme {{ position:absolute; top:20px; right:16px; font-size:13px; color:var(--muted); }}
+  .theme button {{ font:inherit; margin-left:4px; padding:3px 10px; border:1px solid var(--line); border-radius:6px; background:var(--panel); color:var(--ink); cursor:pointer; }}
+  .theme button[aria-pressed="true"] {{ background:var(--ink); color:var(--bg); }}
+  .tip {{ position:fixed; z-index:10; max-width:380px; padding:8px 10px; border-radius:8px; background:var(--ink); color:var(--bg); font-size:12.5px; line-height:1.5; pointer-events:none; box-shadow:0 4px 14px rgba(0,0,0,.25); display:none; }}
+  svg g[data-tip] {{ cursor:help; }}
+</style>
+</head>
+<body>
+<main>
+  <div class="theme">{T("화면", "Theme")} <button type="button" data-t="auto">{T("자동", "Auto")}</button><button type="button" data-t="light">{T("라이트", "Light")}</button><button type="button" data-t="dark">{T("다크", "Dark")}</button></div>
+  <h1>{T("Dfns 온프렘(AWS-Native) 서명 영역 상세", "Dfns On-Prem (AWS-Native) Signing Zone Detail")}</h1>
+  <p class="sub">{T("인프라 구성도(" + other + ")의 서명 영역을 펼친 그림이다. 요소에 마우스를 올리면 역할과 근거가 보인다.", "An expanded view of the signing zone in the infrastructure diagram (" + other + "). Hover over an element to see its role and source.")}</p>
+  <div class="wrap">
+{svg}
+  </div>
+  <div class="legend">
+    <span><i class="sw" style="background:var(--l3);border-color:var(--l3-b)"></i>{T("EKS 클러스터", "EKS cluster")}</span>
+    <span><i class="sw" style="background:var(--sign);border-color:var(--sign-b)"></i>{T("서명 영역(키가 있는 곳)", "Signing zone (where keys live)")}</span>
+    <span><i class="sw" style="background:var(--ours);border-color:var(--ours-b)"></i>{T("gate·HSM 쪽 구성 요소", "Gate and HSM side")}</span>
+    <span><i class="sw" style="border-color:var(--line);border-style:dashed"></i>{T("점선 테두리: 선택 항목", "Dashed border: optional")}</span>
+    <span>{T("오른쪽 칸(driver·HSM·keystore DB)과 HSM 전용 NLB의 위치는 자료에 없음 · validation gate 배치는 고객이 정함", "Placement of the right column (driver, HSM, keystore DB) and the dedicated HSM NLB is not in the materials · the customer chooses where the validation gate runs")}</span>
+  </div>
+  <h2>{T("구성 요소 역할", "Component roles")}</h2>
+  <table>
+    <tr><th>{T("구성 요소", "Component")}</th><th>{T("역할", "Role")}</th></tr>
+{rows}  </table>
+  <p class="sub" style="margin-top:10px">{T("근거: DFNS-ONPREM-13(relay·signer·Keyshares·hsm-proxy·driver), DFNS-ANS-08(3-of-5·Nitro 봉인), DFNS-ANS-17(MPC·HSM 병행, Nitro·gate 별개, Offline Signer 위치), DFNS-ANS-04·DFNS-ANS-05(validation gate), DFNS-ANS-09·DFNS-ANS-10(백업·복구), DFNS-ANS-19(HSM 전용 NLB, governance engine 위치, NLB→Istio gateway 사설 서브넷), DFNS-ONPREM-07·DFNS-ONPREM-14, DFNS-OFFLINE-01, DFNS-ANS-21(MPC 서명 계층 고정 크기·노드별 여러 인스턴스·3개 가용 영역 분산, driver 2개와 HSM 쌍 — 고정 크기는 MPC 그룹에 대한 설명이라 HSM 경로에는 붙이지 않았다), DFNS-ONPREM-17(서명 계층 mTLS 인증서), DFNS-ONPREM-18(HSM 키 생성·감싼 키 저장), DFNS-ANS-22(gate 위치·호출자, HSM 단독), DFNS-ANS-27(gate 배치·운영 조건), DFNS-ANS-24(signer 키), DFNS-ANS-25(Keyshares DB 스펙), DFNS-ANS-28(Keyshares DB의 Aurora 클러스터 공유). 노드·DB·메시지 통로 규모는 인프라 구성도(dfns-onprem-infra.html)의 참조 배포 기본 규모 표에 있다.",
+                                                  "Sources: DFNS-ONPREM-13 (relay, signers, Keyshares, hsm-proxy, driver), DFNS-ANS-08 (3-of-5, Nitro sealing), DFNS-ANS-17 (MPC with HSM, Nitro and gate separate, Offline Signer placement), DFNS-ANS-04, DFNS-ANS-05 (validation gate), DFNS-ANS-09, DFNS-ANS-10 (backup and recovery), DFNS-ANS-19 (dedicated HSM NLB, governance engine placement, NLB to Istio gateway in private subnets), DFNS-ONPREM-07, DFNS-ONPREM-14, DFNS-OFFLINE-01, DFNS-ANS-21 (fixed-size MPC signing tier, several instances per node, spread over 3 AZs; two drivers with an HSM pair — the fixed size describes the MPC group, so it is not applied to the HSM path), DFNS-ONPREM-17 (signing-tier mTLS certificates), DFNS-ONPREM-18 (HSM key generation and wrapped-key storage), DFNS-ANS-22 (gate placement and callers, HSM alone), DFNS-ANS-27 (gate placement and operating conditions), DFNS-ANS-24 (signer keys), DFNS-ANS-25 (Keyshares DB spec), DFNS-ANS-28 (Keyshares DB sharing the Aurora cluster). Node, database and messaging sizes are in the reference deployment sizing table of the infrastructure diagram (dfns-onprem-infra.en.html).")}</p>
+</main>
+'''
+    infra = open(D + ('/dfns-onprem-infra.html' if ko else '/dfns-onprem-infra.en.html')).read()
+    scripts = infra[infra.index('<script>', infra.index('</table>')):]
+    out = page + scripts
+    f = D + ('/dfns-onprem-signing.html' if ko else '/dfns-onprem-signing.en.html')
+    open(f, 'w').write(out)
+    spec = importlib.util.spec_from_file_location('sec', SP + '/add_sec_mark.py'); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+    m.mark(f)
+    return f
+
+for lang in ('ko', 'en'):
+    print(build(lang))
