@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dfns Offline Signer Flow</title>
+<!-- Dfns Offline Signer 소개서 V2.1 기반 흐름 그림. 생성: docs/vendor/diagrams/tools/gen_offline.py (HTML을 손으로 고치지 않는다) -->
+<style>
+  :root { --bg:#f7f7f5; --panel:#ffffff; --ink:#1d1d1f; --muted:#5b5b61; --line:#8a8a92; --l3:#eef4ea; --l3-b:#6f9a5b; --sign:#f1ecf7; --sign-b:#7b5ea7; --ours:#fdf1e7; --ours-b:#c07a3a; --arrow:#3d3d45; --gap:#c62828; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#161618; --panel:#1f1f22; --ink:#ececef; --muted:#a4a4ab; --line:#6c6c74; --l3:#1d2a1b; --l3-b:#86b46f; --sign:#261f31; --sign-b:#a488d1; --ours:#2e2116; --ours-b:#d99456; --arrow:#cfcfd6; --gap:#ff7b7b; } }
+  :root[data-theme="dark"] { --bg:#161618; --panel:#1f1f22; --ink:#ececef; --muted:#a4a4ab; --line:#6c6c74; --l3:#1d2a1b; --l3-b:#86b46f; --sign:#261f31; --sign-b:#a488d1; --ours:#2e2116; --ours-b:#d99456; --arrow:#cfcfd6; --gap:#ff7b7b; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:14px/1.5 -apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif; }
+  main { max-width:1640px; margin:0 auto; padding:20px 16px 48px; position:relative; }
+  h1 { font-size:22px; margin:0 0 4px; } h2 { font-size:16px; margin:24px 0 8px; }
+  .sub { color:var(--muted); margin:0 0 12px; }
+  .wrap { overflow-x:auto; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:8px; }
+  svg { display:block; width:100%; min-width:1100px; height:auto; }
+  svg text { fill:var(--ink); font-family:inherit; }
+  .t-title { font-size:15px; font-weight:700; } .t-md { font-size:13px; } .t-sm { font-size:11.5px; fill:var(--muted); }
+  .t-gap { font-size:12px; font-weight:700; fill:var(--gap); }
+  .box-l3 { fill:var(--l3); stroke:var(--l3-b); stroke-width:1.2; }
+  .box-sign { fill:var(--sign); stroke:var(--sign-b); stroke-width:2; }
+  .box-ours { fill:var(--ours); stroke:var(--ours-b); stroke-width:1.5; }
+  .item { fill:var(--panel); stroke:var(--line); stroke-width:0.8; }
+  .layer { fill:var(--bg); stroke:var(--line); stroke-width:1.2; }
+  .wrap svg + svg { margin-top:16px; }
+  .gap { stroke:var(--gap); stroke-width:2; stroke-dasharray:8 6; }
+  .arr { stroke:var(--arrow); stroke-width:1.6; fill:none; marker-end:url(#ah); }
+  .arr.sd { stroke:var(--gap); stroke-width:2; }
+  .badge circle { fill:var(--ink); } .badge text { fill:var(--bg); font-size:12px; font-weight:700; text-anchor:middle; }
+  .hov:hover .item { stroke:var(--ink); stroke-width:1.6; }
+  .legend { display:flex; flex-wrap:wrap; gap:8px 18px; margin:12px 2px 0; color:var(--muted); font-size:13px; }
+  .sw { display:inline-block; width:14px; height:14px; border-radius:3px; vertical-align:-2px; margin-right:6px; border:1.5px solid; }
+  table { border-collapse:collapse; width:100%; font-size:13px; } th, td { border-top:1px solid var(--line); padding:6px 8px; text-align:left; vertical-align:top; } th { color:var(--muted); font-weight:600; white-space:nowrap; } td:first-child { white-space:nowrap; }
+  .theme { position:absolute; top:20px; right:16px; font-size:13px; color:var(--muted); }
+  .theme button { font:inherit; margin-left:4px; padding:3px 10px; border:1px solid var(--line); border-radius:6px; background:var(--panel); color:var(--ink); cursor:pointer; }
+  .theme button[aria-pressed="true"] { background:var(--ink); color:var(--bg); }
+  .tip { position:fixed; z-index:10; max-width:380px; padding:8px 10px; border-radius:8px; background:var(--ink); color:var(--bg); font-size:12.5px; line-height:1.5; pointer-events:none; box-shadow:0 4px 14px rgba(0,0,0,.25); display:none; }
+  svg g[data-tip] { cursor:help; }
+  .sec { color:#c62828; font-size:12.5px; font-weight:700; letter-spacing:.02em; border-top:3px solid #c62828; padding:6px 0 0; margin:0 0 10px; padding-right:240px; text-align:left; }
+  .sec.bottom { border-top:none; border-bottom:3px solid #c62828; padding:0 0 6px; padding-right:0; margin:18px 0 0; text-align:center; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .sec { color:#ff7b7b; border-color:#ff7b7b; } }
+  :root[data-theme="dark"] .sec { color:#ff7b7b; border-color:#ff7b7b; }
+</style>
+</head>
+<body>
+<main>
+  <div class="sec" role="note">CONFIDENTIAL · Internal use only · Based on Dfns materials under NDA</div>
+  <div class="theme">Theme <button type="button" data-t="auto">Auto</button><button type="button" data-t="light">Light</button><button type="button" data-t="dark">Dark</button></div>
+  <h1>Dfns Offline Signer Signing Flow</h1>
+  <p class="sub">The nine-step flow on p.04 of the factsheet, deployment models, key protection (desktop model) and lifecycle. Hover over an element to see its description and source.</p>
+  <div class="wrap">
+<svg viewBox="0 0 1600 640" role="img" aria-label="Offline Signer signing flow">
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--arrow)"/></marker></defs>
+<rect class="box-l3" x="20" y="70" width="500" height="540" rx="10"/><text class="t-title" x="40" y="104">Dfns platform</text>
+<rect class="box-ours" x="540" y="70" width="500" height="540" rx="10"/><text class="t-title" x="560" y="104">Customer · online (operator)</text>
+<rect class="box-sign" x="1080" y="70" width="500" height="540" rx="10"/><text class="t-title" x="1100" y="104">Customer site · airgapped (offline signing unit)</text>
+<line class="gap" x1="1060" y1="60" x2="1060" y2="620"/><text class="t-gap" x="1060" y="56" text-anchor="middle">AIRGAP — SD card only</text>
+<g class="hov"><title>1. Initiate signing batch — The operator groups signing requests into one batch and starts it. (DFNS-OFFLINE-01)</title><rect class="item" x="560" y="150" width="460" height="56" rx="6"/><g class="badge"><circle cx="584" cy="178" r="11"/><text x="584" y="182">1</text></g><text class="t-md" x="606" y="174">Initiate signing batch</text><text class="t-sm" x="606" y="192">The operator groups signing requests into one batch and starts it.</text></g>
+<g class="hov"><title>2. Policy evaluation — Dfns evaluates each request against the customer policy. (DFNS-OFFLINE-01)</title><rect class="item" x="40" y="150" width="460" height="56" rx="6"/><g class="badge"><circle cx="64" cy="178" r="11"/><text x="64" y="182">2</text></g><text class="t-md" x="86" y="174">Policy evaluation</text><text class="t-sm" x="86" y="192">Dfns evaluates each request against the customer policy.</text></g>
+<g class="hov"><title>3. Governance signature — Approved requests are packaged with a governance signature. (DFNS-OFFLINE-01)</title><rect class="item" x="40" y="238" width="460" height="56" rx="6"/><g class="badge"><circle cx="64" cy="266" r="11"/><text x="64" y="270">3</text></g><text class="t-md" x="86" y="262">Governance signature</text><text class="t-sm" x="86" y="280">Approved requests are packaged with a governance signature.</text></g>
+<g class="hov"><title>4. Download approved payload — The operator downloads the approved payload onto an SD card. (DFNS-OFFLINE-01)</title><rect class="item" x="560" y="238" width="460" height="56" rx="6"/><g class="badge"><circle cx="584" cy="266" r="11"/><text x="584" y="270">4</text></g><text class="t-md" x="606" y="262">Download approved payload</text><text class="t-sm" x="606" y="280">The operator downloads the approved payload onto an SD card.</text></g>
+<g class="hov"><title>5. Carry SD across airgap — The operator carries the SD card across the airgap to the signing unit. (DFNS-OFFLINE-01)</title><rect class="item" x="560" y="326" width="460" height="56" rx="6"/><g class="badge"><circle cx="584" cy="354" r="11"/><text x="584" y="358">5</text></g><text class="t-md" x="606" y="350">Carry SD across airgap</text><text class="t-sm" x="606" y="368">The operator carries the SD card across the airgap to the signing unit.</text></g>
+<g class="hov"><title>6. Verify governance — The signing unit verifies the governance signature on the batch. (DFNS-OFFLINE-01)</title><rect class="item" x="1100" y="326" width="460" height="56" rx="6"/><g class="badge"><circle cx="1124" cy="354" r="11"/><text x="1124" y="358">6</text></g><text class="t-md" x="1146" y="350">Verify governance</text><text class="t-sm" x="1146" y="368">The signing unit verifies the governance signature on the batch.</text></g>
+<g class="hov"><title>7. Authorize &amp; sign in HSM — The HSM authorizes and signs. (DFNS-OFFLINE-01)</title><rect class="item" x="1100" y="414" width="460" height="56" rx="6"/><g class="badge"><circle cx="1124" cy="442" r="11"/><text x="1124" y="446">7</text></g><text class="t-md" x="1146" y="438">Authorize &amp; sign in HSM</text><text class="t-sm" x="1146" y="456">The HSM authorizes and signs.</text></g>
+<g class="hov"><title>8. Attest response (device signature) — The response, signed by the HSM identity key, returns on the SD card. (DFNS-OFFLINE-01, DFNS-OFFLINE-05)</title><rect class="item" x="1100" y="502" width="460" height="56" rx="6"/><g class="badge"><circle cx="1124" cy="530" r="11"/><text x="1124" y="534">8</text></g><text class="t-md" x="1146" y="526">Attest response (device signature)</text><text class="t-sm" x="1146" y="544">The response, signed by the HSM identity key, returns on the SD card.</text></g>
+<g class="hov"><title>9. Upload · verify · broadcast — The platform verifies and broadcasts the response the operator uploads. (DFNS-OFFLINE-01)</title><rect class="item" x="40" y="502" width="460" height="56" rx="6"/><g class="badge"><circle cx="64" cy="530" r="11"/><text x="64" y="534">9</text></g><text class="t-md" x="86" y="526">Upload · verify · broadcast</text><text class="t-sm" x="86" y="544">The platform verifies and broadcasts the response the operator uploads.</text></g>
+<g class="hov"><title>Receive and upload the response — The operator uploads the response brought back on the SD card to the platform through the API (DFNS-OFFLINE-01)</title><rect class="item" x="560" y="502" width="460" height="56" rx="6"/><text class="t-md" x="606" y="526">Receive and upload the response</text><text class="t-sm" x="606" y="544">Uploads the response from the SD card to the platform via API</text></g>
+<path class="arr" d="M560,178 L502,178"/>
+<path class="arr" d="M270.0,206 L270.0,236"/>
+<path class="arr" d="M500,266 L558,266"/>
+<path class="arr" d="M790.0,294 L790.0,324"/>
+<path class="arr sd" d="M1020,354 L1098,354"/>
+<path class="arr" d="M1330.0,382 L1330.0,412"/>
+<path class="arr" d="M1330.0,470 L1330.0,500"/>
+<path class="arr sd" d="M1100,530 L1022,530"/>
+<path class="arr" d="M560,530 L502,530"/>
+<text class="t-sm" x="560" y="590">Each batch crosses the airgap twice — out as an approved request, back as an attested response</text>
+</svg>
+<svg viewBox="0 0 1600 300" role="img" aria-label="Deployment models">
+<text class="t-title" x="20" y="32">Deployment models — both exchange instructions and responses by SD card only</text>
+<g class="hov"><title>Desktop — Mac + YubiHSM. Recommended four independent sites, procurement target under $25k (DFNS-OFFLINE-02).</title><rect class="item" x="20" y="50" width="760" height="130" rx="8"/><text class="t-md" x="36" y="74">Desktop (factsheet)</text><text class="t-sm" x="36" y="96">Apple Silicon MacBook + YubiHSM 2 (bound by clone) · YubiKeys · SD cards</text><text class="t-sm" x="36" y="114">Stored in a safe or secure room between signing sessions</text><text class="t-sm" x="36" y="132">Recommended fleet: one unit at each of four independent sites</text><text class="t-sm" x="36" y="150">Hardware target: under $25k for the four sites (excl. shipping, physical security)</text></g>
+<g class="hov"><title>Rack — secured data-center rack. Signing instructions and responses still move by SD card only (DFNS-OFFLINE-02).</title><rect class="item" x="820" y="50" width="760" height="130" rx="8"/><text class="t-md" x="836" y="74">Rack (factsheet)</text><text class="t-sm" x="836" y="96">AMD SEV-SNP HSM Controller + customer HSM</text><text class="t-sm" x="836" y="114">Scoped customer HSMs: Thales Luna, Securosys Primus</text><text class="t-sm" x="836" y="132">Reference: a primary and a secondary unit across two secured facilities</text><text class="t-sm" x="836" y="150">Needs rack space, power and a minimal private network for the airgapped setup</text></g>
+<g class="hov"><title>Dfns answer — two forms, FIPS 140-3, cost and hardening differ (DFNS-ANS-26). Whether they match the factsheet models is not stated.</title><rect class="item" x="20" y="200" width="1560" height="84" rx="8"/><text class="t-md" x="36" y="224">Dfns answer (2026-10-02)</text><text class="t-sm" x="36" y="246">The cold wallet can be deployed as Mac M5 + Yubico USB (FIPS 140-3) or Linux + Thales (FIPS 140-3); the two differ in hardware cost and hardening.</text><text class="t-sm" x="36" y="264">※ Whether these are the same as the two factsheet models, and how the hardening differs, is not in the answer</text></g>
+</svg>
+<svg viewBox="0 0 1600 300" role="img" aria-label="Key protection and lifecycle">
+<defs><marker id="ah3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--arrow)"/></marker></defs>
+<text class="t-title" x="20" y="32">Two layers of key protection (desktop model)</text>
+<g class="hov"><title>The detailed security example is the desktop model. Signing keys are never written to disk in the clear: layer 1 is AES-256-CCM ciphertext under a wrap key inside the YubiHSM; layer 2 wraps it again under a P-256 key in the Secure Enclave of an enrolled MacBook (Touch ID to decrypt). Each signing needs Touch ID and a YubiKey tap (DFNS-OFFLINE-03).</title><rect class="layer" x="20" y="50" width="760" height="200" rx="10"/><text class="t-md" x="36" y="74">Layer 2 — P-256 key in the Mac Secure Enclave (Touch ID to decrypt, bound to one MacBook)</text><rect class="layer" x="50" y="90" width="700" height="110" rx="8"/><text class="t-md" x="66" y="114">Layer 1 — wrap key inside the YubiHSM (AES-256-CCM, shared across the fleet by clone)</text><rect class="item" x="80" y="130" width="640" height="50" rx="6"/><text class="t-md" x="96" y="160">Signing key — never written to disk in the clear</text><text class="t-sm" x="36" y="236">Daily signing: Touch ID on the Mac + a YubiKey tap (two hardware factors), one short ceremony per batch</text></g>
+<text class="t-title" x="820" y="32">Three ceremonies — facilitated by Dfns, witnessed by the customer</text>
+<g class="hov"><title>Dfns facilitates the genesis, clone and recovery ceremonies, and the customer witnesses them. Only the customer holds the wrapping secret; the default configuration has no Dfns-side recovery path (DFNS-OFFLINE-04). The Offline Signer is not set up through the 11 deployment steps; it starts with the genesis ceremony (DFNS-ANS-23).</title><rect class="item" x="820" y="60" width="240" height="64" rx="6"/><text class="t-md" x="834" y="86">Genesis ceremony</text><text class="t-sm" x="834" y="106">The ceremony that starts the Offline Signer</text></g>
+<g class="hov"><title>Dfns facilitates the genesis, clone and recovery ceremonies, and the customer witnesses them. Only the customer holds the wrapping secret; the default configuration has no Dfns-side recovery path (DFNS-OFFLINE-04). The Offline Signer is not set up through the 11 deployment steps; it starts with the genesis ceremony (DFNS-ANS-23).</title><rect class="item" x="1080" y="60" width="240" height="64" rx="6"/><text class="t-md" x="1094" y="86">Clone ceremony</text><text class="t-sm" x="1094" y="106">Clone · desktop: replace failed unit</text></g>
+<g class="hov"><title>Dfns facilitates the genesis, clone and recovery ceremonies, and the customer witnesses them. Only the customer holds the wrapping secret; the default configuration has no Dfns-side recovery path (DFNS-OFFLINE-04). The Offline Signer is not set up through the 11 deployment steps; it starts with the genesis ceremony (DFNS-ANS-23).</title><rect class="item" x="1340" y="60" width="240" height="64" rx="6"/><text class="t-md" x="1354" y="86">Recovery ceremony</text><text class="t-sm" x="1354" y="106">Ceremony for recovery</text></g>
+<g class="hov"><title>Dfns facilitates the genesis, clone and recovery ceremonies, and the customer witnesses them. Only the customer holds the wrapping secret; the default configuration has no Dfns-side recovery path (DFNS-OFFLINE-04). The Offline Signer is not set up through the 11 deployment steps; it starts with the genesis ceremony (DFNS-ANS-23).</title><rect class="item" x="820" y="146" width="760" height="56" rx="6"/><text class="t-md" x="836" y="170">Only the customer holds the wrapping secret</text><text class="t-sm" x="836" y="190">The default configuration has no Dfns-side recovery path</text></g>
+<text class="t-sm" x="820" y="236">Not set up through the 11 deployment steps; starts with the genesis ceremony</text>
+</svg>
+  </div>
+  <div class="legend">
+    <span><i class="sw" style="background:var(--l3);border-color:var(--l3-b)"></i>Dfns platform</span>
+    <span><i class="sw" style="background:var(--ours);border-color:var(--ours-b)"></i>Customer · online</span>
+    <span><i class="sw" style="background:var(--sign);border-color:var(--sign-b)"></i>Customer site · airgapped</span>
+    <span>Red arrow: carried by SD card (the only path across the airgap)</span>
+  </div>
+  <h2>Summary</h2>
+  <table>
+    <tr><th>Topic</th><th>Details</th></tr>
+    <tr><td>Flow</td><td>Dfns evaluates each request against the customer policy and packages the approved payload with a governance signature. An operator carries it across the airgap to the offline signing unit and brings back the attested response; once uploaded, the platform verifies and broadcasts it. Transport is SD card only, and each batch crosses the airgap twice. The customer keeps the hardware and keys (DFNS-OFFLINE-01).</td></tr>
+    <tr><td>Placement</td><td>Outside the AWS account with no network path (DFNS-ANS-17). It is not set up through the 11 deployment steps; it starts with a separate genesis ceremony facilitated by Dfns and witnessed by the customer (DFNS-ANS-23).</td></tr>
+    <tr><td>Deployment models</td><td>Desktop (Mac + YubiHSM, stored in a safe or secure room between signing sessions) or rack (AMD SEV-SNP HSM Controller + customer HSM in a secured data-center rack). Both exchange signing instructions and responses by SD card only. The rack needs rack space, power and a minimal private network for the airgapped setup (DFNS-OFFLINE-02).</td></tr>
+    <tr><td>Dfns answer (deployment)</td><td>The cold wallet can be deployed as Mac M5 + Yubico USB (FIPS 140-3) or Linux + Thales (FIPS 140-3); the two differ in hardware cost and hardening. Whether these match the factsheet desktop and rack models, and how the hardening differs, is not in the answer (DFNS-ANS-26, 2026-10-02).</td></tr>
+    <tr><td>Fleet</td><td>The recommended desktop fleet is four units, one at each of four independent sites; a unit is one Apple Silicon MacBook and one YubiHSM 2 bound by a cloning operation (plus YubiKeys and SD cards). The hardware procurement target is under $25k for the four-site fleet, excluding shipping and physical security build-out. The rack reference architecture has a primary and a secondary unit across two secured facilities; scoped customer HSM integrations are Thales Luna and Securosys Primus (DFNS-OFFLINE-02).</td></tr>
+    <tr><td>Key protection (desktop model)</td><td>The detailed security examples in the factsheet use the desktop model (Mac + YubiHSM). In that example, signing keys are never written to disk in the clear: layer 1 is AES-256-CCM ciphertext under a wrap key that lives only inside the YubiHSM (shared across the fleet by clone), and layer 2 wraps it again under a non-exportable P-256 key in the Secure Enclave of an enrolled MacBook, which needs Touch ID to decrypt. This desktop example does not describe how the rack model wraps signing keys (DFNS-OFFLINE-03).</td></tr>
+    <tr><td>Daily signing (desktop model)</td><td>In the desktop example, each signing needs two hardware factors, a Touch ID on the Mac and a YubiKey tap, with one short ceremony per batch. Daily operators do not receive reusable HSM signing or administration credentials (DFNS-OFFLINE-03).</td></tr>
+    <tr><td>Customer responsibilities</td><td>A joint operating model, not a managed service: the customer procures, holds and physically operates the signing fleet. Only the customer holds the wrapping secret; the default configuration has no Dfns-side recovery path. In the desktop example, the customer handles procurement of the four-site fleet (Macs, YubiHSM 2 units, YubiKeys, hubs, SD cards) and hardware lifecycle, physical security at each site, operator staffing and access policy, HSM backup and credential management, separate custody of administrative and provisioning credentials, replacing failed units (clone ceremony), and the fingerprints enrolled for Touch ID (DFNS-OFFLINE-04).</td></tr>
+    <tr><td>Dfns responsibilities</td><td>The platform (policy engine, transaction orchestration, dashboards, API, SDK), the mechanism that issues the governance signature every batch needs (the customer configures the approval policy), wrapped key backup if applicable (Dfns stores ciphertext only), key registration and metadata storage, the genesis, clone and recovery ceremonies (facilitated by Dfns, witnessed by the customer), runbooks, and a compliance evidence pack. In the desktop example, Dfns also provides the Mac installer and install guide. Dfns does not provide site physical security, operator staffing, the regulator-facing narrative, or the wrapping secret (DFNS-OFFLINE-04).</td></tr>
+    <tr><td>Operational profile</td><td>Signature schemes are ECDSA secp256k1 and EdDSA ed25519. The unit of work is a batch (a group of signing requests on one SD card), not a single transaction; one SD card can carry hundreds of operations under one governance signature, and it is not meant for real-time per-transaction signing. The default is stateless: the unit holds no local database, and replay protection and idempotency are enforced by the Dfns platform with batch IDs issued once and never reused (stateful can be chosen). Within a batch, valid requests complete and invalid ones return a structured error. Every batch response is signed by the identity key of the registered HSM. Keys are generated on demand, with no pre-allocated key pool (DFNS-OFFLINE-05).</td></tr>
+  </table>
+  <p class="sub" style="margin-top:10px">Sources: DFNS-OFFLINE-01 (flow), DFNS-OFFLINE-02 (deployment models, fleet), DFNS-OFFLINE-03 (key protection, daily signing — desktop model), DFNS-OFFLINE-04 (responsibilities), DFNS-OFFLINE-05 (operational profile), DFNS-ANS-17 (outside the account, no network), DFNS-ANS-23 (genesis ceremony), DFNS-ANS-26 (Dfns answer on deployment forms, 2026-10-02). Original: Offline Signer factsheet V2.1 (2026-09).</p>
+  <div class="sec bottom" role="note">CONFIDENTIAL · Internal use only · Based on Dfns materials under NDA</div>
+</main>
+<script>
+(function () {
+  var KEY = "dfns-diagram-theme", root = document.documentElement;
+  function apply(t) {
+    if (t === "light" || t === "dark") root.setAttribute("data-theme", t); else root.removeAttribute("data-theme");
+    document.querySelectorAll(".theme button").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.t === (t || "auto"))); });
+  }
+  var saved = "light";
+  try { saved = localStorage.getItem(KEY) || "light"; } catch (e) {}
+  apply(saved);
+  document.querySelectorAll(".theme button").forEach(function (b) {
+    b.addEventListener("click", function () {
+      apply(b.dataset.t);
+      try { localStorage.setItem(KEY, b.dataset.t); } catch (e) {}
+    });
+  });
+})();
+</script>
+<script>
+(function () {
+  var tip = document.createElement("div"); tip.className = "tip"; tip.setAttribute("role", "tooltip"); document.body.appendChild(tip);
+  var cur = null;
+  function place(e) {
+    var x = e.clientX + 14, y = e.clientY + 16, r = tip.getBoundingClientRect();
+    if (x + r.width > window.innerWidth - 8) x = e.clientX - r.width - 14;
+    if (y + r.height > window.innerHeight - 8) y = e.clientY - r.height - 16;
+    tip.style.left = Math.max(8, x) + "px"; tip.style.top = Math.max(8, y) + "px";
+  }
+  function show(g, e) { cur = g; tip.textContent = g.getAttribute("data-tip"); tip.style.display = "block"; place(e); }
+  function hide() { cur = null; tip.style.display = "none"; }
+  document.querySelectorAll("svg g").forEach(function (g) {
+    var t = g.querySelector(":scope > title");
+    if (!t) return;
+    g.setAttribute("data-tip", t.textContent); g.setAttribute("aria-label", t.textContent); t.remove();
+    g.addEventListener("mouseenter", function (e) { show(g, e); });
+    g.addEventListener("mousemove", place);
+    g.addEventListener("mouseleave", hide);
+    g.addEventListener("click", function (e) { if (cur === g) hide(); else show(g, e); e.stopPropagation(); });
+  });
+  document.addEventListener("click", hide);
+})();
+</script>
+</body>
+</html>
