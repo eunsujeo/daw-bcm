@@ -57,6 +57,8 @@
     <tr><td>컨테이너 저장소</td><td>Dfns 이미지를 두는 우리 컨테이너 저장소(registry). 이미지 받는 방식은 세 채널 중 하나다 — 제공 스크립트로 오프라인 OCI tarball 넣기, 우리 저장소로 복제(replication), Dfns 제공 registry 자격 증명으로 받기(pull-through). 문서는 망이 분리된 운영 환경에 오프라인 방식을 권한다(DFNS-ONPREM-12).</td></tr>
     <tr><td>Ethereum Sepolia 노드</td><td>Dfns가 블록을 읽고 서명된 거래를 보내는 Ethereum 노드. 실행 프로그램과 합의 프로그램을 함께 돌려야 한다.</td></tr>
     <tr><td>Base Sepolia 노드</td><td>Base 네트워크 노드. Base는 Ethereum 위에서 도는 네트워크라서 Ethereum(Sepolia) 노드 주소도 함께 쓴다.</td></tr>
+    <tr><td>Solana Devnet 노드</td><td>Dfns가 블록을 읽고 서명된 거래를 보내는 Solana 노드.</td></tr>
+    <tr><td>Tron Nile 노드</td><td>Dfns가 블록을 읽고 서명된 거래를 보내는 Tron 노드.</td></tr>
     <tr><td>메일</td><td>가입·복구·로그인 메일을 보낸다. 사실상 필수이며, 우리 메일 릴레이(STARTTLS·TLS)나 SendGrid를 쓴다. 메일이 준비되기 전에 온보딩하는 비상 절차가 문서화되어 있다.</td></tr>
     <tr><td>관측 수집기</td><td>Dfns 서비스는 JSON 로그와 OTLP 트레이스를 내보내고, Prometheus·Grafana는 들어 있지 않다(DFNS-ONPREM-15). 신호별로는 trace와 metric을 OTLP로 우리 수집기에 보내고, 로그는 컨테이너 stdout으로 나간다(DFNS-ANS-19).</td></tr>
     <tr><td>OIDC</td><td>(선택) 우리 인증 시스템(IdP)으로 로그인하게 한다. OIDC를 강제한 조직은 가입 메일 없이 온보딩한다. 배포 단계에서 넣는 값이 아니라, 배포 뒤 대시보드의 조직 설정으로 켠다(DFNS-ANS-18).</td></tr>
@@ -122,6 +124,8 @@
     <tr><td>Container registry</td><td>Our container registry for the Dfns images. Images come through one of three channels: offline OCI tarballs imported with the provided script, replication into our own repository, or Dfns-provided registry credentials (pull-through). The docs recommend the offline channel for air-gapped production (DFNS-ONPREM-12).</td></tr>
     <tr><td>Ethereum Sepolia node</td><td>Ethereum node that Dfns reads blocks from and sends signed transactions to. It must run both an execution client and a consensus client.</td></tr>
     <tr><td>Base Sepolia node</td><td>Base network node. Base runs on top of Ethereum, so it also uses an Ethereum (Sepolia) node endpoint.</td></tr>
+    <tr><td>Solana Devnet node</td><td>Solana node that Dfns reads blocks from and sends signed transactions to.</td></tr>
+    <tr><td>Tron Nile node</td><td>Tron node that Dfns reads blocks from and sends signed transactions to.</td></tr>
     <tr><td>Email</td><td>Sends registration, recovery and login emails; effectively required. Works with our own relay (STARTTLS or TLS) or SendGrid. A break-glass procedure exists for onboarding before email is live.</td></tr>
     <tr><td>Observability collector</td><td>Dfns services emit structured JSON logs and OTLP traces; Prometheus and Grafana are not bundled (DFNS-ONPREM-15). By signal: traces and metrics go over OTLP to our collector, and logs go to container stdout (DFNS-ANS-19).</td></tr>
     <tr><td>OIDC</td><td>(optional) Delegated sign-in through our identity provider. Organizations that enforce OIDC onboard without registration emails. It is not set during deployment; it is turned on as an organization setting in the dashboard afterwards (DFNS-ANS-18).</td></tr>

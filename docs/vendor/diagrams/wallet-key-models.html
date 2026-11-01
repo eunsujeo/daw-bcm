@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>지갑·키 모델</title>
-<!-- Dfns·Fireblocks 지갑·키 모델 정리. 손으로 고치는 HTML이다(생성기 없음). -->
+<!-- Dfns·Fireblocks 지갑·키 모델 정리. 손으로 고치는 HTML이다(생성기 없음). BCM 설계는 docs/design/sequences/account.md 3절. -->
 <style>
   :root { --bg:#f7f7f5; --panel:#ffffff; --ink:#1d1d1f; --muted:#5b5b61; --line:#8a8a92; --l3:#eef4ea; --l3-b:#6f9a5b; --sign:#f1ecf7; --sign-b:#7b5ea7; --ours:#fdf1e7; --ours-b:#c07a3a; --arrow:#3d3d45; --gap:#c62828; }
   @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#161618; --panel:#1f1f22; --ink:#ececef; --muted:#a4a4ab; --line:#6c6c74; --l3:#1d2a1b; --l3-b:#86b46f; --sign:#261f31; --sign-b:#a488d1; --ours:#2e2116; --ours-b:#d99456; --arrow:#cfcfd6; --gap:#ff7b7b; } }
@@ -65,7 +65,7 @@
   <ul class="summary">
     <li><b>Fireblocks</b> — vault 계정 아래에 자산마다 wallet을 만들고, 주소는 자산 wallet에 있다.</li>
     <li><b>Dfns</b> — 지갑 하나가 네트워크 하나에 속하고, 키는 기본으로 지갑마다 새로 만든다.</li>
-    <li><b>BCM</b> — 두 벤더 모두 지갑을 하나씩 만들고(일괄 생성을 쓰지 않음), Dfns에서는 고객 계정마다 키 하나를 만들어 그 계정의 네트워크 지갑에 같이 쓴다. Dfns Vault는 쓰지 않는다.</li>
+    <li><b>BCM</b> — 두 벤더 모두 <code>bcm-scheduler</code>가 주소 재고를 bulk로 미리 만든다. 재고 하나 = 계정 하나분이고, 발급은 READY 재고 하나를 계정에 연결만 한다. Dfns Vault는 쓰지 않는다.</li>
   </ul>
 
   <h2>한눈에</h2>
@@ -82,69 +82,71 @@
     <text class="c-row" x="36" y="358">자산</text>
     <text class="c-row" x="36" y="480">키·주소</text>
 
-    <g class="hov"><title>vault 계정 — POST /vault/accounts. 그 아래에 자산마다 vault wallet을 붙인다. BCM은 고객 계정 하나에 vault 하나를 만든다.</title><rect class="cell fb" x="160" y="62" width="480" height="92" rx="8"/><text class="c-md" x="180" y="90">vault 계정</text><text class="c-sm" x="180" y="113">고객 계정 하나에 vault 하나 (BCM)</text><text class="c-ex" x="180" y="137">예: POST /vault/accounts → vault id</text></g>
-    <g class="hov"><title>BCM은 계정 작업에서 Create Key(ECDSA·secp256k1)로 고객 계정마다 키 하나를 만들고, 그 계정의 네트워크 지갑을 모두 이 키로 만든다(BCM 설계, ADR-0016). Dfns의 수탁 리소스 Vault는 쓰지 않는다.</title><rect class="cell dfns" x="660" y="62" width="500" height="92" rx="8"/><text class="c-md" x="680" y="90">계정 키 — 고객 계정마다 하나 (BCM)</text><text class="c-sm" x="680" y="113">Create Key로 만들고 네트워크 지갑이 같이 씀</text><text class="c-ex" x="680" y="137">예: POST /keys {ECDSA, secp256k1} → key-…</text></g>
+    <g class="hov"><title>bulk vault — POST /v1/vault/accounts/bulk로 vault 여러 개를 비동기 작업으로 만든다. 기본 자산만 넣을 수 있다. bulk로 만든 vault는 숨김 상태였다. BCM은 재고 하나에 vault 하나를 쓰고, vault 이름은 재고 번호다.</title><rect class="cell fb" x="160" y="62" width="480" height="92" rx="8"/><text class="c-md" x="180" y="90">vault 계정 — 재고 하나에 하나 (BCM)</text><text class="c-sm" x="180" y="113">bulk vault로 한 번에 · 숨김</text><text class="c-ex" x="180" y="137">예: POST /v1/vault/accounts/bulk → 작업 id</text></g>
+    <g class="hov"><title>bulk 지갑 생성 — POST /wallets/bulk-create는 묶음마다 마스터 키 하나를 새로 만들고 지갑을 모두 그 키에서 HD 파생한다. BCM은 Ethereum 묶음과 Solana 묶음을 따로 돌리고, 두 묶음의 같은 번호 지갑을 한 재고로 묶는다. Dfns의 수탁 리소스 Vault는 쓰지 않는다.</title><rect class="cell dfns" x="660" y="62" width="500" height="92" rx="8"/><text class="c-md" x="680" y="90">묶음 마스터 키 — bulk마다 하나</text><text class="c-sm" x="680" y="113">Ethereum 묶음·Solana 묶음, 같은 번호끼리 한 재고 (BCM)</text><text class="c-ex" x="680" y="137">예: POST /wallets/bulk-create → masterKeyId</text></g>
 
-    <g class="hov"><title>BCM 주소 발급은 Fireblocks에 네트워크 단의 리소스를 만들지 않는다(BCM 설계) — 자산 wallet을 자산 id 단위로 만든다.</title><rect class="cell none" x="160" y="184" width="480" height="92" rx="8"/><text class="c-md dim" x="180" y="212">없음</text><text class="c-sm" x="180" y="235">자산 wallet이 자산 id 단위</text></g>
-    <g class="hov"><title>Wallet — 네트워크를 지정해 만들고 지갑 하나가 한 네트워크에 속한다. 응답 Wallet에 network·address가 있다. BCM은 고객 계정 × 네트워크마다 하나를 만든다.</title><rect class="cell dfns" x="660" y="184" width="500" height="92" rx="8"/><text class="c-md" x="680" y="212">Wallet — 네트워크마다 하나</text><text class="c-sm" x="680" y="235">network · address</text><text class="c-ex" x="680" y="259">예: EthereumSepolia → 0x… · 같은 키로 BaseSepolia → 같은 0x…</text></g>
+    <g class="hov"><title>기본 자산 wallet — bulk vault 요청의 baseAssetIds로 네트워크마다 기본 자산을 넣는다. BCM은 Ethereum·Base·Solana·Tron 넷을 넣는다. 한 vault의 Ethereum·Base 주소는 같았다. 가스 자산 주소도 여기에 있다.</title><rect class="cell fb" x="160" y="184" width="480" height="92" rx="8"/><text class="c-md" x="180" y="212">기본 자산 wallet — 네트워크마다 하나</text><text class="c-sm" x="180" y="235">Ethereum·Base·Solana·Tron · Ethereum·Base 주소 같음</text><text class="c-ex" x="180" y="259">예: ETH_TEST5 · BASECHAIN_ETH_TEST5 · SOL_TEST · TRX_TEST</text></g>
+    <g class="hov"><title>Wallet — 네트워크를 지정해 만들고 지갑 하나가 한 네트워크에 속한다. BCM은 Ethereum·Solana 지갑을 bulk로 만들고, Base·Tron 지갑은 Ethereum 지갑의 키(signingKey.id)로 만든다. Base 주소는 Ethereum 주소와 같았다.</title><rect class="cell dfns" x="660" y="184" width="500" height="92" rx="8"/><text class="c-md" x="680" y="212">Wallet — 네트워크마다 하나</text><text class="c-sm" x="680" y="235">Ethereum·Solana는 bulk · Base·Tron은 Ethereum 지갑의 키로</text><text class="c-ex" x="680" y="259">예: EthereumSepolia → 0x… · 같은 키로 BaseSepolia → 같은 0x…</text></g>
 
-    <g class="hov"><title>자산 wallet — POST /vault/accounts/{vaultAccountId}/{assetId}. 응답에 address가 있다(nullable). 같은 자산 wallet을 다시 만들면 오류 1026. BCM은 고객 대상 자산(USDC)만 만든다.</title><rect class="cell fb" x="160" y="306" width="480" height="92" rx="8"/><text class="c-md" x="180" y="334">자산 wallet — 자산마다 하나</text><text class="c-sm" x="180" y="357">address (비어 있을 수 있음)</text><text class="c-ex" x="180" y="381">예: 자산 id ETH_TEST5 (Sepolia ETH) · USDC id는 기동 때 확정</text></g>
-    <g class="hov"><title>BCM 주소 발급은 Dfns에 자산 단의 리소스를 만들지 않는다(BCM 설계). Dfns에는 자산 고유 id가 없다. Native는 종류로, ERC-20 토큰은 종류와 컨트랙트 주소로 지정한다. BCM은 네트워크 지갑 주소를 그 네트워크 고객 자산의 공개 주소로 쓴다 — BCM 설계, 벤더 보장 아님.</title><rect class="cell none" x="660" y="306" width="500" height="92" rx="8"/><text class="c-md dim" x="680" y="334">없음</text><text class="c-sm" x="680" y="357">토큰은 종류(ERC-20)와 컨트랙트 주소로 지정</text><text class="c-ex" x="680" y="381">예: 보낼 때 USDC = {kind: Erc20, contract: 0x1c7D…7238}</text></g>
+    <g class="hov"><title>토큰 wallet — POST /v1/vault/accounts/{vaultAccountId}/{assetId}. 토큰은 bulk에 넣을 수 없어 vault마다 하나씩 만든다. 응답 주소는 그 네트워크 기본 자산 주소와 같았다. 같은 wallet을 다시 만들면 오류 1026. 이 경로의 쓰기 한도는 토큰 종류끼리 함께 쓰는 것으로 보였다.</title><rect class="cell fb" x="160" y="306" width="480" height="92" rx="8"/><text class="c-md" x="180" y="334">토큰 wallet — 토큰마다 하나</text><text class="c-sm" x="180" y="357">주소는 그 네트워크 기본 자산 주소와 같음</text><text class="c-ex" x="180" y="381">예: USDC Ethereum·Base·Solana, USDT Ethereum·Tron</text></g>
+    <g class="hov"><title>BCM은 Dfns에 자산 단의 리소스를 만들지 않는다(BCM 설계). Dfns에는 자산 고유 id가 없다. 토큰은 종류와 컨트랙트 주소로 지정한다. 네트워크 지갑 주소를 그 네트워크 자산의 입금 주소로 쓴다 — BCM 설계, 벤더 보장 아님.</title><rect class="cell none" x="660" y="306" width="500" height="92" rx="8"/><text class="c-md dim" x="680" y="334">없음</text><text class="c-sm" x="680" y="357">토큰은 종류와 컨트랙트 주소로 지정</text><text class="c-ex" x="680" y="381">예: Ethereum의 USDC·USDT는 같은 지갑 주소</text></g>
 
-    <g class="hov"><title>Fireblocks API는 vault 주소의 BIP44 경로 정보를 드러낸다 — 공개키 조회 응답의 derivationPath("BIP44 derivation path"), 자산별 조회 API …/max_bip44_index_used의 응답 필드 maxBip44AddressIndexUsed, 주소 모델의 필드 bip44AddressIndex. 워크스페이스의 키 구조는 명세에 없다.</title><rect class="cell fb" x="160" y="428" width="480" height="92" rx="8"/><text class="c-md" x="180" y="456">주소의 BIP44 경로 정보를 드러냄</text><text class="c-sm" x="180" y="479">키 구조 자체는 명세에 없음</text><text class="c-ex" x="180" y="503">예: maxBip44AddressIndexUsed · bip44AddressIndex</text></g>
-    <g class="hov"><title>Key — MPC가 관리하는 분산 개인 키, Key 1 : Wallet N. 기본은 지갑마다 새 Key(독립 키), 선택으로 한 Key를 여러 지갑에 쓰기(signingKey.id)·HD 파생(deriveFrom). Dfns는 독립 키·재사용을 권장한다. BCM이 어떻게 쓰는지는 위 묶음 단의 계정 키 칸에 있다.</title><rect class="cell dfns" x="660" y="428" width="500" height="92" rx="8"/><text class="c-md" x="680" y="456">Key — 기본은 지갑마다 새 키</text><text class="c-sm" x="680" y="479">선택: 키 하나를 여러 지갑에 · HD 파생</text><text class="c-ex" x="680" y="503">예: signingKey {id: key-…} · deriveFrom {keyId, path}</text></g>
+    <g class="hov"><title>공개키 조회의 derivationPath는 [44, 1, vault id, 0, 0] 모양이었다. 같은 vault의 Ethereum·Base는 경로와 공개키가 같았고, Ethereum·Solana는 경로가 같고 알고리즘이 달랐다. 워크스페이스의 키 구조는 응답에 직접 나오지 않는다.</title><rect class="cell fb" x="160" y="428" width="480" height="92" rx="8"/><text class="c-md" x="180" y="456">주소의 BIP44 경로 — vault id가 경로에</text><text class="c-sm" x="180" y="479">같은 vault의 EVM·Solana는 경로 같고 알고리즘 다름</text><text class="c-ex" x="180" y="503">예: MPC_ECDSA_SECP256K1 · MPC_EDDSA_ED25519</text></g>
+    <g class="hov"><title>Key — MPC가 관리하는 분산 개인 키, Key 1 : Wallet N. bulk 지갑의 키는 묶음 마스터 키에서 파생되고 경로는 m/1147563635/1/N 모양이다. 키 방식은 EVM·Tron이 secp256k1, Solana가 ed25519다.</title><rect class="cell dfns" x="660" y="428" width="500" height="92" rx="8"/><text class="c-md" x="680" y="456">Key — bulk 지갑은 마스터 키에서 HD 파생</text><text class="c-sm" x="680" y="479">EVM·Tron은 secp256k1 · Solana는 ed25519</text><text class="c-ex" x="680" y="503">예: store.derivationPath m/1147563635/1/N</text></g>
 
   </svg>
   </div>
-  <p class="note">점선 "없음"은 BCM이 그 단의 벤더 리소스를 만들지 않는다는 뜻이다(벤더에 기능이 없다는 뜻이 아님).</p>
+  <p class="note">점선 "없음"은 BCM이 그 단의 벤더 리소스를 만들지 않는다는 뜻이다(벤더에 기능이 없다는 뜻이 아님). 자산 id는 테스트넷 예시다.</p>
 
-  <h2>예시 — 고객 한 명의 Ethereum Sepolia USDC 주소 만들고 1 USDC 보내기</h2>
-  <p class="note">핵심 필드만 보인 흐름 예시다. 주소 발급의 BCM 상세는 m1-wallet.md §4·§6.5를 따르고, 송금 줄은 벤더 API 필드 예시이며 BCM M1 범위 밖이다(송금은 M3).</p>
+  <h2>예시 — 재고 만들기</h2>
+  <p class="note">핵심 필드만 보인 흐름 예시다. BCM 상세는 docs/design/sequences/account.md 3절을 따른다.</p>
   <div class="ex">
     <div class="ex-col">
       <h3>Fireblocks</h3>
       <ol class="pts">
-        <li><code>POST /vault/accounts</code> → vault 계정</li>
-        <li><code>POST /vault/accounts/{vaultAccountId}/{USDC 자산 id}</code> → 응답의 <code>address</code></li>
-        <li>1 USDC 보내기: <code>createTransaction {assetId: &lt;USDC 자산 id&gt;, source: {type: VAULT_ACCOUNT, id: &lt;vault id&gt;}, destination: {type: ONE_TIME_ADDRESS, oneTimeAddress: {address: 0x…}}, amount}</code></li>
+        <li><code>POST /v1/vault/accounts/bulk {count, baseAssetIds: [Ethereum, Base, Solana, Tron 기본 자산], names: 재고 번호}</code> → 작업 id</li>
+        <li><code>GET /v1/vault/accounts/bulk/{jobId}</code> → Success면 vault마다 기본 자산 주소</li>
+        <li>vault마다 토큰 wallet — <code>POST /v1/vault/accounts/{vaultAccountId}/{assetId}</code>, USDC 셋·USDT 둘 → 응답의 <code>address</code></li>
       </ol>
-      <p class="note">Fireblocks는 주소를 만들 때부터 USDC 자산 id가 필요하다. 자산 id 예: Sepolia ETH는 <code>ETH_TEST5</code>. USDC id는 기동 때 자산 목록에서 컨트랙트 주소로 찾는다. <code>amount</code>의 단위는 근거에 없어 값을 비웠다.</p>
+      <p class="note">bulk 시작은 같은 <code>Idempotency-Key</code>로 24시간 안에 다시 보낼 수 있다. 그 뒤에는 이름(재고 번호)으로 vault를 조회해 맞춘다.</p>
     </div>
     <div class="ex-col">
       <h3>Dfns</h3>
       <ol class="pts">
-        <li><code>POST /keys {scheme: ECDSA, curve: secp256k1}</code> → <code>key-…</code></li>
-        <li><code>POST /wallets {network: EthereumSepolia, signingKey: {id: key-…}}</code> → 응답의 <code>address</code></li>
-        <li>Base도 같은 키로 <code>network: BaseSepolia</code> → 같은 주소</li>
-        <li>1 USDC 보내기: <code>POST /wallets/{walletId}/transfers {kind: Erc20, contract: 0x1c7D…7238, to: 0x…, amount: "1000000"}</code></li>
+        <li><code>POST /wallets/bulk-create {network: EthereumSepolia, count, name: 이름 접두어}</code> → 작업 id</li>
+        <li>같은 방식으로 <code>network: SolanaDevnet</code></li>
+        <li><code>GET /wallets/bulk-create/{jobId}</code> → Completed면 <code>GET /wallets/bulk-create/{jobId}/wallets</code></li>
+        <li>Ethereum 지갑 N의 키로 <code>POST /wallets {network: BaseSepolia, signingKey: {id: key-…}}</code> → 같은 주소, <code>network: TronNile</code> → Tron 주소</li>
       </ol>
-      <p class="note">Dfns는 지갑을 만들 때 USDC를 지정하지 않고, 보낼 때 종류와 컨트랙트 주소로 지정한다. 금액은 최소 단위 문자열이라 1 USDC(소수 6자리)는 <code>"1000000"</code>이다.</p>
+      <p class="note">지갑 이름은 접두어 뒤에 0부터 번호가 붙는다. 두 묶음의 같은 번호(N)가 한 재고다. bulk 시작에는 멱등 키가 없어, 응답을 잃으면 다시 보내지 않는다.</p>
     </div>
   </div>
 
   <h2>Dfns 지갑의 키는 어떻게 정해지나</h2>
   <ul class="pts">
     <li><b>기본</b> — 지갑마다 새 키.</li>
-    <li><b>키 하나를 여러 지갑에</b> — EVM 네트워크끼리 주소가 같아진다. BCM은 이 방식(계정마다 키 하나).</li>
-    <li><b>HD 파생</b> — master key에서 파생한다. 일괄 생성은 늘 이 방식.</li>
+    <li><b>키 하나를 여러 지갑에</b> — EVM 네트워크끼리 주소가 같아진다. BCM은 Base·Tron 지갑에 쓴다(Ethereum 지갑의 키).</li>
+    <li><b>HD 파생</b> — master key에서 파생한다. bulk는 늘 이 방식. BCM은 Ethereum·Solana 지갑에 쓴다.</li>
   </ul>
   <details class="more"><summary>자세히</summary><ul>
     <li>Dfns 문서는 기본과 키 재사용을 권장하고, HD 파생은 BIP-32 경로가 꼭 필요할 때만 쓰라고 한다. 키 조각을 하나씩 따로 만들어 격리가 더 강하다는 이유다.</li>
     <li>키 재사용은 <code>signingKey.id</code>로 한다. 문서가 드는 쓰임은 EVM L2(Base 등)에서 같은 주소, 다른 네트워크로 잘못 보낸 토큰 되찾기다. 한 키로는 네트워크마다 지갑 하나만 만들 수 있고, 지갑 하나를 지우면 그 키와 그 키의 모든 지갑이 함께 지워진다.</li>
-    <li>BCM은 고객 계정마다 Create Key로 키를 만들고, 네트워크 지갑을 그 키로 만든다(ADR-0016).</li>
-    <li>직접 시험(Dfns SaaS sandbox 1회 관찰, 보장 아님, 온프렘 미확인): 같은 키 생성 요청을 다시 보내면 키가 하나 더 생기고 이름은 유일하지 않았다. 같은 키로 같은 네트워크 지갑을 다시 만들면 HTTP 400(SDK가 준 오류 코드 없음)이었고, 같은 키로 다른 EVM 네트워크 지갑은 같은 주소로 만들어졌다.</li>
-    <li>HD 파생은 <code>signingKey.deriveFrom</code>(master key id, 경로는 선택)로 한다. Fireblocks처럼 HD 지갑을 쓰던 곳에서 master key를 가져와 주소 그대로 옮길 때 쓰는 방법이 문서에 있다. HD 파생 키는 ECDSA pre-signature(서명 가속)를 쓰지 못한다.</li>
+    <li>직접 시험(Dfns SaaS sandbox, 보장 아님, 온프렘 미확인): bulk 지갑의 키로 BaseSepolia 지갑을 만들면 Ethereum과 같은 주소였고, TronNile 지갑을 만들면 Tron 주소였다. ed25519 키로는 Ethereum 지갑을, secp256k1 마스터 키로는 Solana 지갑을 만들 수 없었다(400).</li>
+    <li>bulk 지갑의 경로(<code>m/1147563635/…</code>)는 예약돼 있어 마스터 키에서 다시 파생할 수 없었다(400).</li>
+    <li>HD 파생은 <code>signingKey.deriveFrom</code>(master key id, 경로는 선택)로도 한다. Fireblocks처럼 HD 지갑을 쓰던 곳에서 master key를 가져와 주소 그대로 옮길 때 쓰는 방법이 문서에 있다. HD 파생 키는 ECDSA pre-signature(서명 가속)를 쓰지 못한다.</li>
   </ul></details>
 
   <h2>지갑을 한꺼번에 많이 만들 수 있나</h2>
   <ul class="pts">
-    <li><b>Dfns</b> — 된다(네트워크 하나, 최대 1,000,000개, 비동기 작업).</li>
-    <li><b>Fireblocks</b> — vault 계정을 최대 10,000개(beta, 비동기 작업).</li>
-    <li><b>BCM</b> — 쓰지 않는다. 계정·네트워크별로 하나씩 발급한다.</li>
+    <li><b>Dfns</b> — 된다(네트워크 하나, 최대 1,000,000개, 비동기 작업). EVM·Tron·Solana만.</li>
+    <li><b>Fireblocks</b> — vault 계정을 최대 10,000개(beta, 비동기 작업). 기본 자산만.</li>
+    <li><b>BCM</b> — 재고 채우기에 쓴다. 토큰 wallet(Fireblocks)과 Base·Tron 지갑(Dfns)은 하나씩 만든다.</li>
   </ul>
   <details class="more"><summary>자세히</summary><ul>
-    <li>Dfns 일괄 생성은 작업마다 master key 하나를 만들고 모든 지갑을 거기서 HD 파생한다. 지갑마다 외부 id를 붙일 수 없고 이름은 번호로 붙는다. 온프렘에도 있다(번들 2.0.10 이상).</li>
-    <li>Fireblocks 일괄 생성은 작업이 끝나면 vault별 자산과 주소를 돌려준다. USDC 같은 토큰을 바로 넣을 수 있는지는 명세에 없다.</li>
+    <li>Dfns bulk는 작업마다 master key 하나를 만들고 모든 지갑을 거기서 HD 파생한다. 지갑마다 외부 id를 붙일 수 없고 이름은 접두어 뒤 번호로 붙는다. 시작에 멱등 키가 없다. 온프렘에도 있다(번들 2.0.10 이상).</li>
+    <li>Dfns bulk 시작 응답 코드는 서면 회신(202)과 sandbox 관찰(200)이 다르다.</li>
+    <li>Fireblocks bulk vault는 같은 <code>Idempotency-Key</code>를 24시간 받는다. 작업이 끝나면 vault별 기본 자산 주소를 돌려준다. 토큰을 넣으면 400이었다.</li>
+    <li>Fireblocks 토큰 wallet 만들기의 쓰기 한도는 토큰 종류끼리 나눠 쓰는 것으로 보였다(테스트넷에서 60초에 200건, 429 사유에 Tenant와 경로).</li>
     <li>Dfns는 하나씩 만드는 방식을 권장한다.</li>
   </ul></details>
 
@@ -164,42 +166,43 @@
 
   <h2>"vault"는 다 같은 것인가</h2>
   <ul class="pts">
-    <li><b>Fireblocks vault 계정</b> — 자산 wallet을 묶는 계정. BCM은 고객 계정마다 하나.</li>
+    <li><b>Fireblocks vault 계정</b> — 자산 wallet을 묶는 계정. BCM은 재고 하나에 하나.</li>
     <li><b>Dfns Vault</b> — Dfns가 관리하는 수탁 기능. BCM은 쓰지 않는다.</li>
     <li><b>Vault (온프렘 Baseline)</b> — 비밀값 보관용 HashiCorp Vault. 지갑과 관계없다.</li>
   </ul>
   <details class="more"><summary>자세히</summary><ul>
-    <li>Dfns Vault는 여러 네트워크의 지갑을 한 장부로 묶는다. 들어온 돈은 검토 대기로 들어갔다가 승인돼야 쓸 수 있고, 지갑에 직접 서명할 수 없다. BCM은 입금 격리와 장부를 직접 맡는다(ADR-0014).</li>
-    <li>HashiCorp Vault는 BCM이 고른 AWS-Native에는 없다.</li>
+    <li>Dfns Vault는 여러 네트워크의 지갑을 한 장부로 묶는다. 들어온 돈은 검토 대기로 들어갔다가 승인돼야 쓸 수 있고, 지갑에 직접 서명할 수 없다. BCM은 입금 격리와 장부를 직접 맡는다.</li>
+    <li>HashiCorp Vault는 AWS-Native 구성에는 없다.</li>
   </ul></details>
 
   <h2>BCM은 무엇을 만드나</h2>
   <ul class="pts">
-    <li><b>Fireblocks</b> — 고객 계정마다 vault 하나, 네트워크마다 USDC 자산 wallet.</li>
-    <li><b>Dfns</b> — 고객 계정마다 키 하나, 네트워크마다 그 키로 지갑 하나.</li>
-    <li><b>만들지 않는 것</b> — 가스용 ETH 주소, Dfns Vault, 일괄 생성.</li>
+    <li><b>재고 구성</b> — USDC Ethereum·Base·Solana, USDT Ethereum·Tron. 재고 하나 = 계정 하나분(고객·은행 공통).</li>
+    <li><b>Fireblocks</b> — 재고마다 bulk vault 하나(기본 자산 Ethereum·Base·Solana·Tron)와 토큰 wallet 다섯(USDC 3·USDT 2).</li>
+    <li><b>Dfns</b> — 재고마다 Ethereum bulk 지갑과 Solana bulk 지갑(같은 번호), Ethereum 지갑의 키로 Base·Tron 지갑.</li>
+    <li><b>발급</b> — <code>bcm-api</code>가 READY 재고 하나를 계정에 연결한다. 벤더를 부르지 않는다. 없으면 503 <code>ADDRESS_STOCK_UNAVAILABLE</code>.</li>
+    <li><b>만들지 않는 것</b> — Dfns Vault, 가스용 주소. 가스 자산 주소는 기본 자산·네트워크 지갑 주소로 이미 있다(ETH는 가스용, 고객 대상 아님).</li>
   </ul>
   <details class="more"><summary>자세히</summary><ul>
-    <li>Dfns 키는 Create Key(ECDSA·secp256k1)로 만든다. EVM 네트워크끼리 주소가 같아지지만 BCM API는 같음을 약속하지 않는다. 지갑 주소를 그 네트워크의 USDC 입금 주소로 쓰는 것은 BCM 설계이고 벤더 보장이 아니다.</li>
-    <li>응답이 사라졌을 때 벤더가 말하는 것 — Fireblocks는 같은 <code>Idempotency-Key</code>로 24시간 안에 다시 보내면 처음 응답(오류 포함)을 돌려준다. Dfns는 지갑 생성에 멱등이 없고 externalId만으로 지갑 생성의 유일성이 강제되지 않는다(같은 externalId로 다시 만들면 지갑이 하나 더 생긴다는 회신). 다시 보내기 전에 목록을 조회하라고 권한다. 회신 당시 BCM은 지갑마다 새 키를 만들었고, 지금 BCM은 같은 계정 키를 지정해 '키 하나에 네트워크마다 지갑 하나' 제약을 따른다.</li>
-    <li>응답이 사라졌을 때 BCM 복구 정책 — Fireblocks는 계층과 남은 키 창에 따라 다시 보내거나 조회한다. Dfns 키는 키 목록에서 이름과 키 방식으로 찾고, Dfns 지갑은 지갑 목록에서 찾는다. 못 찾으면 다시 만든다(Fireblocks vault도 키 창이 지난 뒤). 키·vault 후보가 여럿이면 정해진 규칙으로 하나를 고르고 나머지는 남은 리소스로 기록한다. 기록끼리 모순, 리소스 충돌, 주소가 있는 단계의 후보 여럿, 계정 키가 아닌 지갑이면 그 단계를 실패(<code>FAILED</code>)로 두고 자동 진행을 멈춘다(운영 경보). 상세는 m1-wallet.md §6.5, ADR-0027·ADR-0031.</li>
-    <li>Fireblocks의 네이티브·토큰 주소 관계는 아직 확인 중이다(FQ-17).</li>
+    <li>벤더를 부르는 것은 <code>bcm-scheduler</code>뿐이다. 재고의 자원은 늘 재고에 딸리고, 계정은 재고 하나에 연결된다. 연결 때 자원을 옮기지 않는다.</li>
+    <li>재고 이름은 계정 id가 아니다. Fireblocks vault 이름은 재고 번호, Dfns 지갑 이름은 bulk 이름 접두어 + 묶음 안 번호다.</li>
+    <li>bulk 응답을 잃으면 — Fireblocks는 24시간 안에 같은 <code>Idempotency-Key</code>로 다시 보내고, 그 뒤에는 이름으로 vault를 조회해 맞춘다. Dfns는 다시 보내지 않고 PENDING 그대로 두고 경보한다(작업 id·이름 번호로 맞춤).</li>
+    <li>하나씩 만드는 자원(토큰 wallet, Base·Tron 지갑)의 응답을 잃으면 조회로 복구한다. Fireblocks 재생성의 1026은 조회로 이어받고, Dfns 재생성의 오류 코드 없는 400은 결과 모름이다.</li>
+    <li>발급에는 실패 상태가 없다. 재고 채우기의 자원 실패(<code>VENDOR_REJECTED</code>·<code>OUTCOME_UNCERTAIN</code>·<code>EXPIRED</code>·<code>ADDRESS_CONFLICT</code>)는 BCM 안에서 운영 처리한다.</li>
+    <li>지갑 주소를 그 네트워크 자산의 입금 주소로 쓰는 것은 BCM 설계이고 벤더 보장이 아니다.</li>
   </ul></details>
-  <p class="note">설계 정본은 docs/design/m1-wallet.md와 ADR-0015·ADR-0016이다. 공개 문서는 2026-10-06에 조회했다.</p>
+  <p class="note">설계 정본은 docs/design/sequences/account.md 3절이다.</p>
 
   <details class="ev-list">
     <summary>근거 보기</summary>
     <ul>
-      <li>그림 — 채운 칸: FB-VAULT-01, FB-VAULT-07, DFNS-WALLET-01, DFNS-WALLET-02, DFNS-WALLET-04, DFNS-WALLET-05, DFNS-ASSET-01. 중복 자산 wallet 생성 오류 1026: FB-VAULT-03. 점선 '없음' 칸: BCM 설계(m1-wallet.md §2) — 벤더 근거가 아님. Dfns Vault 미사용: DFNS-VAULT-01, ADR-0014. 고객 대상 자산만: ADR-0013</li>
-      <li>예시 — FB-VAULT-01(vault·자산 wallet 생성과 address), FB-TX-03(createTransaction 필드·source·destination 객체), FB-ASSET-02(ETH_TEST5), USDC 자산 id는 기동 때 확정(FQ-18, m1-wallet.md §6.7), DFNS-KEY-01(Create Key), DFNS-WALLET-01·DFNS-WALLET-02(네트워크 지정·응답 address), DFNS-WALLET-04(signingKey.id, 같은 주소 형식이면 같은 주소), DFNS-ASSET-01(kind·contract), DFNS-TX-03(송금 경로 POST /wallets/{walletId}/transfers·ERC-20 필수 필드), CIRCLE-USDC-01(USDC 컨트랙트)</li>
-      <li>Dfns 지갑의 키 — DFNS-WALLET-04, DFNS-WALLET-05, 키 재사용의 쓰임·제약 DFNS-WALLET-07, HD 지갑 가져오기 DFNS-WALLET-08, 일괄 생성은 늘 HD DFNS-WALLET-06, pre-signature DFNS-SIGNER-01 (공개 문서, SaaS 기준. HD 파생에는 master key 생성의 <code>Keys:Create</code>에 더해 <code>Keys:ChildKeys:Create</code> 권한이 필요하다(지갑 가이드). pre-signature 제한은 MPC signer v2.16.3부터이고 온프렘 signer release에 적용되는지는 미확인. 같은 키로 같은 네트워크 지갑을 두 번째로 만들 때의 응답은 근거에 없음)</li>
-      <li>직접 시험 — DFNS-KEY-03, DFNS-WALLET-11 (kind direct-test — 운영 코드 인용·readiness 승인 불가, 기록 docs/vendor/questions/dfns-direct-test-2026-10-06.md)</li>
-      <li>일괄 생성 — DFNS-WALLET-06, DFNS-ANS-01(온프렘), DFNS-ANS-02(개별 생성 권장), FB-VAULT-08 (Dfns 시작 응답의 HTTP 코드는 자료마다 달라 미확정)</li>
-      <li>키 조각과 장애 — FB-COSIGN-02, FB-COSIGN-03, DFNS-ONPREM-13(MPC 기본 5개·3-of-5, 다른 구성은 협의, HSM 경로는 별도), DFNS-ANS-08, DFNS-ANS-21(노드별 다중 인스턴스와 배포 전체의 3-AZ 복원력은 서로 다른 설명), DFNS-ANS-24(AWS-Native는 Secrets Manager, Baseline은 Vault), DFNS-ANS-25, DFNS-ANS-10 (Fireblocks 서명 임계값·클라우드 co-signer 장애 대응은 문서에 없음, 나중에 질문)</li>
-      <li>vault — FB-VAULT-01, DFNS-VAULT-01, ADR-0014, DFNS-ONPREM-03</li>
-      <li>BCM이 만드는 것 — m1-wallet.md §2, ADR-0013, ADR-0014, ADR-0015, ADR-0016(Dfns 계정 키). 키 생성·목록 DFNS-KEY-01·DFNS-KEY-02, 지갑 응답의 signingKey DFNS-WALLET-10</li>
-      <li>응답 유실, 벤더가 말하는 것 — FB-IDEMP-01·FB-IDEMP-03(키 24시간·오류 포함 첫 응답 재생), DFNS-WALLET-03(지갑 생성 멱등 없음), DFNS-ANS-14(같은 externalId 재생성은 중복 지갑, 목록 대조 권고). 조회 API: FB-VAULT-04</li>
-      <li>응답 유실, BCM 복구 정책 — BCM 설계(m1-wallet.md §6.5), 벤더 근거가 아님</li>
+      <li>그림 — 묶음: FB-VAULT-08, FB-VAULT-14, FB-VAULT-18, DFNS-WALLET-06, DFNS-WALLET-22. 네트워크: FB-VAULT-14, FB-VAULT-20, FB-ASSET-02, FB-ASSET-03, DFNS-WALLET-01, DFNS-WALLET-02, DFNS-WALLET-23, DFNS-WALLET-25. 자산: FB-VAULT-01, FB-VAULT-03, FB-VAULT-20, FB-VAULT-21, FB-VAULT-23, DFNS-ASSET-01. 키·주소: FB-VAULT-07, FB-VAULT-19, DFNS-WALLET-04, DFNS-WALLET-22, DFNS-WALLET-25. 점선 '없음' 칸: BCM 설계 — 벤더 근거가 아님. Dfns Vault 미사용: DFNS-VAULT-01</li>
+      <li>예시 — FB-VAULT-08(bulk vault 요청·상태), FB-VAULT-14(기본 자산만), FB-VAULT-20(기본 자산 넷·USDC 토큰 wallet), FB-VAULT-21(USDT 토큰 wallet), FB-IDEMP-01(키 24시간), FB-VAULT-04(이름 조회), DFNS-WALLET-06(bulk 요청·상태·지갑 목록), DFNS-WALLET-22(이름 번호), DFNS-WALLET-23(Base 같은 주소), DFNS-WALLET-25(Solana·Tron bulk, EVM 키로 Tron 지갑)</li>
+      <li>Dfns 지갑의 키 — DFNS-WALLET-04, DFNS-WALLET-05, 키 재사용의 쓰임·제약 DFNS-WALLET-07, HD 지갑 가져오기 DFNS-WALLET-08, bulk는 늘 HD DFNS-WALLET-06, pre-signature DFNS-SIGNER-01, 키 방식 DFNS-WALLET-20, DFNS-WALLET-21, 예약된 경로 DFNS-WALLET-23 (직접 시험은 kind direct-test — 운영 코드 인용·자동화 근거 불가)</li>
+      <li>한꺼번에 만들기 — DFNS-WALLET-06, DFNS-ANS-01(온프렘), DFNS-ANS-02(개별 생성 권장), DFNS-WALLET-24, DFNS-WALLET-27, FB-VAULT-08, FB-VAULT-17, FB-VAULT-23, FB-ANS-05 (Dfns 시작 응답의 HTTP 코드는 자료마다 달라 미확정)</li>
+      <li>키 조각과 장애 — FB-COSIGN-02, FB-COSIGN-03, DFNS-ONPREM-13(MPC 기본 5개·3-of-5, 다른 구성은 협의, HSM 경로는 별도), DFNS-ANS-08, DFNS-ANS-21(노드별 다중 인스턴스와 배포 전체의 3-AZ 복원력은 서로 다른 설명), DFNS-ANS-24(AWS-Native는 Secrets Manager, Baseline은 Vault), DFNS-ANS-25, DFNS-ANS-10 (Fireblocks 서명 임계값·클라우드 co-signer 장애 대응은 문서에 없음)</li>
+      <li>vault — FB-VAULT-01, DFNS-VAULT-01, DFNS-ONPREM-03</li>
+      <li>BCM이 만드는 것·응답 유실 — BCM 설계(docs/design/sequences/account.md 3절). 벤더 쪽: FB-IDEMP-01, FB-IDEMP-03, FB-VAULT-03, FB-VAULT-04, DFNS-WALLET-03(지갑 생성 멱등 없음), DFNS-WALLET-06(bulk 요청에 외부 id 없음), DFNS-WALLET-11(같은 키·같은 네트워크 재생성 400)</li>
     </ul>
   </details>
 </main>

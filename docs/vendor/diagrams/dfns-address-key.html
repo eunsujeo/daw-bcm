@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Dfns 주소 발급 키</title>
-<!-- Dfns 주소 발급에 쓰는 키 설명(공유용 정리본). 손으로 고치는 HTML이다(생성기 없음). 근거는 wallet-key-models.html·정본 설계 문서에 있다. -->
+<title>Dfns 주소 재고 키</title>
+<!-- Dfns 주소 재고에 쓰는 키 설명(공유용 정리본). 손으로 고치는 HTML이다(생성기 없음). 근거는 wallet-key-models.html, 설계는 docs/design/sequences/account.md 3절에 있다. -->
 <style>
   :root { --bg:#f7f7f5; --panel:#ffffff; --ink:#1d1d1f; --muted:#5b5b61; --line:#8a8a92; --sign:#f1ecf7; --sign-b:#7b5ea7; --ours:#fdf1e7; --ours-b:#c07a3a; --arrow:#3d3d45; --gap:#c62828; }
   @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#161618; --panel:#1f1f22; --ink:#ececef; --muted:#a4a4ab; --line:#6c6c74; --sign:#261f31; --sign-b:#a488d1; --ours:#2e2116; --ours-b:#d99456; --arrow:#cfcfd6; --gap:#ff7b7b; } }
@@ -19,6 +19,7 @@
   svg text { fill:var(--ink); font-family:inherit; }
   .key { fill:var(--sign); stroke:var(--sign-b); stroke-width:2; } .wal { fill:var(--panel); stroke:var(--sign-b); stroke-width:1.4; }
   .bad { fill:none; stroke:var(--gap); stroke-width:1.4; stroke-dasharray:6 5; }
+  .stk { fill:var(--ours); stroke:var(--ours-b); stroke-width:2; }
   .t-md { font-size:15px; font-weight:600; } .t-sm { font-size:13px; fill:var(--muted); } .t-ex { font-size:12.5px; fill:var(--muted); font-family:ui-monospace,SFMono-Regular,Menlo,monospace; } .t-bad { font-size:13px; fill:var(--gap); }
   .arr { stroke:var(--arrow); stroke-width:1.6; fill:none; marker-end:url(#ah); } .arr.x { stroke:var(--gap); stroke-dasharray:6 5; marker-end:url(#ahx); }
   .pts { margin:6px 0 0; padding-left:22px; font-size:14.5px; line-height:1.75; } .pts li { margin:4px 0; }
@@ -36,48 +37,71 @@
 <body>
 <main>
   <div class="theme">화면 <button type="button" data-t="auto">자동</button><button type="button" data-t="light">라이트</button><button type="button" data-t="dark">다크</button></div>
-  <h1>Dfns 주소 발급에 쓰는 키</h1>
-  <p class="sub">BCM이 Dfns에서 고객 주소를 만들 때 어떤 키를 쓰는지 정리한 글이다.</p>
+  <h1>Dfns 주소 재고에 쓰는 키</h1>
+  <p class="sub">BCM이 Dfns에서 계정 주소를 미리 만들 때 어떤 키를 쓰는지 정리한 글이다.</p>
 
   <ul class="summary">
-    <li><b>고객 계정마다 키 하나</b>를 만든다.</li>
-    <li>Ethereum·Base 지갑을 <b>모두 그 키로</b> 만든다. 그래서 두 네트워크의 주소가 같다.</li>
-    <li>토큰(USDC·KRWK)마다 지갑을 따로 만들지 않는다. <b>네트워크마다 주소는 하나</b>다.</li>
+    <li>주소는 <code>bcm-scheduler</code>가 <b>주소 재고</b>로 미리 만든다. 재고 하나 = 계정 하나분이다.</li>
+    <li>Ethereum과 Solana 지갑은 <b>bulk로 따로</b> 만든다. 묶음마다 마스터 키가 새로 생기고, 지갑은 그 키에서 HD 파생된다.</li>
+    <li>Base·Tron 지갑은 <b>Ethereum 지갑의 키로</b> 만든다. Base 주소는 Ethereum 주소와 같다.</li>
+    <li>발급(<code>bcm-api</code>)은 READY 재고 하나를 계정에 연결만 한다. <b>Dfns를 부르지 않는다.</b></li>
   </ul>
 
   <h2>그림</h2>
   <div class="wrap">
-  <svg viewBox="0 0 900 300" role="img" aria-label="고객 계정 키 하나로 Ethereum과 Base 지갑을 만들고 두 지갑의 주소가 같다">
+  <svg viewBox="0 0 900 440" role="img" aria-label="Ethereum 묶음과 Solana 묶음의 마스터 키에서 지갑을 파생하고, Ethereum 지갑의 키로 Base와 Tron 지갑을 만들어, 같은 번호의 지갑들이 재고 행 하나가 된다">
     <defs>
       <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--arrow)"/></marker>
       <marker id="ahx" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--gap)"/></marker>
     </defs>
-    <rect class="key" x="24" y="104" width="250" height="92" rx="10"/>
-    <text class="t-md" x="44" y="134">고객 계정 키</text>
-    <text class="t-sm" x="44" y="157">고객 계정마다 하나</text>
-    <text class="t-ex" x="44" y="180">key-… (ECDSA · secp256k1)</text>
+    <rect class="key" x="24" y="52" width="220" height="96" rx="10"/>
+    <text class="t-md" x="44" y="82">Ethereum 묶음 마스터 키</text>
+    <text class="t-sm" x="44" y="105">묶음마다 새로 생김</text>
+    <text class="t-ex" x="44" y="128">ECDSA · secp256k1</text>
 
-    <path class="arr" d="M274,130 C330,130 330,62 384,62"/>
-    <path class="arr" d="M274,150 C330,150 330,150 384,150"/>
-    <path class="arr x" d="M274,170 C330,170 330,238 384,238"/>
+    <rect class="key" x="24" y="330" width="220" height="96" rx="10"/>
+    <text class="t-md" x="44" y="360">Solana 묶음 마스터 키</text>
+    <text class="t-sm" x="44" y="383">묶음마다 새로 생김</text>
+    <text class="t-ex" x="44" y="406">EdDSA · ed25519</text>
 
-    <rect class="wal" x="388" y="22" width="300" height="80" rx="10"/>
-    <text class="t-md" x="408" y="50">Ethereum 지갑</text>
-    <text class="t-ex" x="408" y="78">주소 0xAB12…</text>
-    <rect class="wal" x="388" y="110" width="300" height="80" rx="10"/>
-    <text class="t-md" x="408" y="138">Base 지갑</text>
-    <text class="t-ex" x="408" y="166">주소 0xAB12… (같음)</text>
-    <rect class="bad" x="388" y="198" width="300" height="80" rx="10"/>
-    <text class="t-bad" x="408" y="226">Ethereum 지갑 하나 더</text>
-    <text class="t-bad" x="408" y="252">안 된다 (키 하나에 네트워크마다 지갑 하나)</text>
+    <text class="t-sm" x="256" y="80">HD 파생</text>
+    <path class="arr" d="M244,90 L326,87"/>
+    <text class="t-sm" x="256" y="370">HD 파생</text>
+    <path class="arr" d="M244,379 L326,379"/>
 
-    <text class="t-sm" x="710" y="58">ERC-20 토큰 모두</text>
-    <text class="t-sm" x="710" y="78">이 주소로 받는다</text>
-    <text class="t-sm" x="710" y="146">ERC-20 토큰 모두</text>
-    <text class="t-sm" x="710" y="166">이 주소로 받는다</text>
+    <text class="t-sm" x="80" y="214">Ethereum 지갑의 키로</text>
+    <text class="t-sm" x="80" y="234">Base·Tron 지갑을 만든다</text>
+    <path class="arr" d="M330,100 C290,100 290,177 326,177"/>
+    <path class="arr" d="M330,106 C270,106 270,267 326,267"/>
+
+    <rect class="wal" x="330" y="52" width="250" height="70" rx="10"/>
+    <text class="t-md" x="350" y="80">Ethereum 지갑 (접두어+N)</text>
+    <text class="t-ex" x="350" y="106">주소 0xAB12…</text>
+    <rect class="wal" x="330" y="142" width="250" height="70" rx="10"/>
+    <text class="t-md" x="350" y="170">Base 지갑</text>
+    <text class="t-ex" x="350" y="196">주소 0xAB12… (같음)</text>
+    <rect class="wal" x="330" y="232" width="250" height="70" rx="10"/>
+    <text class="t-md" x="350" y="260">Tron 지갑</text>
+    <text class="t-ex" x="350" y="286">주소 TQ3x…</text>
+    <rect class="wal" x="330" y="344" width="250" height="70" rx="10"/>
+    <text class="t-md" x="350" y="372">Solana 지갑 (접두어+N)</text>
+    <text class="t-ex" x="350" y="398">주소 7xKp…</text>
+
+    <path class="arr" d="M580,87 L636,87"/>
+    <path class="arr" d="M580,177 L636,177"/>
+    <path class="arr" d="M580,267 L636,267"/>
+    <path class="arr" d="M580,379 L636,379"/>
+
+    <rect class="stk" x="640" y="12" width="236" height="414" rx="10"/>
+    <text class="t-md" x="660" y="38">재고 행 N</text>
+    <text class="t-sm" x="660" y="58">두 묶음의 같은 번호 N</text>
+    <text class="t-md" x="660" y="92">USDC · USDT Ethereum</text>
+    <text class="t-md" x="660" y="182">USDC Base</text>
+    <text class="t-md" x="660" y="272">USDT Tron</text>
+    <text class="t-md" x="660" y="384">USDC Solana</text>
   </svg>
   </div>
-  <p class="note">주소 값은 예시다.</p>
+  <p class="note">주소 값은 예시다. N은 묶음 안 번호(0부터)다.</p>
 
   <h2>Dfns에서 키란</h2>
   <ul class="pts">
@@ -93,71 +117,75 @@
   <h2>키를 정하는 세 방식</h2>
   <ul class="pts">
     <li><b>새 키</b> (Dfns 기본값): 지갑을 만들 때마다 키를 새로 만든다. 네트워크마다 주소가 다르다.</li>
-    <li><b>기존 키 재사용</b>: 지갑을 만들 때 키 id를 넘긴다. EVM 네트워크끼리는 주소가 같다. <b>BCM은 이 방식을 쓴다.</b></li>
-    <li><b>HD 파생</b>: master key에서 경로로 파생한다. 일괄 생성은 늘 이 방식이다. BCM은 쓰지 않는다.</li>
+    <li><b>기존 키 재사용</b>: 지갑을 만들 때 키 id를 넘긴다. EVM 네트워크끼리는 주소가 같다. <b>BCM은 Base·Tron 지갑에 쓴다.</b></li>
+    <li><b>HD 파생</b>: master key에서 경로로 파생한다. bulk는 늘 이 방식이다. <b>BCM은 Ethereum·Solana 지갑에 쓴다.</b></li>
   </ul>
   <details class="more"><summary>자세히</summary><ul>
     <li>Dfns 문서는 새 키나 키 재사용을 권한다. 키 조각을 하나하나 따로 만들기 때문에 HD보다 서로 더 잘 격리된다고 설명한다.</li>
-    <li>문서는 HD 파생을 BIP-32 경로가 꼭 필요한 경우에 쓰라고 한다.</li>
+    <li>bulk 지갑의 경로는 <code>m/1147563635/1/N</code> 모양이다. 이 경로는 마스터 키에서 다시 파생할 수 없다(예약된 경로).</li>
+    <li>HD 파생 키는 ECDSA pre-signature(서명 가속)를 쓰지 못한다.</li>
   </ul></details>
 
-  <h2>BCM 발급 흐름</h2>
+  <h2>재고 채우기 흐름</h2>
   <ol class="pts">
-    <li>그 계정의 첫 주소 발급 요청 때 키를 만든다 — <code>POST /keys {scheme: ECDSA, curve: secp256k1, name: bcm-{계정 id 본문}}</code>. 계정 생성 API는 BCM에 저장만 하고, 이미 만든 계정 키는 다시 만들지 않는다.</li>
-    <li>네트워크마다 그 키로 지갑을 만든다 — <code>POST /wallets {network, signingKey: {id: key-…}, externalId: bcm-{계정 id 본문}-{network}}</code>. 지갑 name도 externalId와 같은 값이다.</li>
-    <li>응답의 주소를 DAW-CORE에 돌려준다. 주소에는 상태(<code>addressStatus</code>)가 붙고 지금은 <code>ACTIVE</code>뿐이다.</li>
+    <li><code>bcm-scheduler</code>가 PENDING 재고 행을 넣는다. 묶음 안 번호는 0부터다.</li>
+    <li>Ethereum bulk와 Solana bulk를 따로 시작한다 — <code>POST /wallets/bulk-create {network, count, name: 이름 접두어}</code>. 지갑 이름은 접두어 뒤에 0부터 번호가 붙는다.</li>
+    <li>작업이 Completed면 지갑 목록을 받아, 접두어 + 이름 번호(N)로 재고 행을 맞춰 키·지갑·주소·마스터 키 id를 저장한다.</li>
+    <li>두 묶음의 지갑이 다 있는 재고마다 Ethereum 지갑의 키로 Base·Tron 지갑을 만든다 — <code>POST /wallets {network, signingKey: {id: key-…}}</code>.</li>
+    <li>재고 구성(USDC Ethereum·Base·Solana, USDT Ethereum·Tron)이 다 찬 재고만 READY가 된다.</li>
+    <li>발급 때 <code>bcm-api</code>가 READY 재고 하나를 계정에 연결한다(한 트랜잭션). 없으면 503 <code>ADDRESS_STOCK_UNAVAILABLE</code>.</li>
   </ol>
   <details class="more"><summary>자세히</summary><ul>
-    <li>계정 id 본문은 계정 id에서 <code>acc_</code>를 뺀 부분이다.</li>
-    <li>키는 id가 있고, 상태가 Active이고, ECDSA·secp256k1이어야 쓴다.</li>
-    <li>지갑은 키 id가 그 계정의 키와 같고 주소가 올바라야 쓴다.</li>
-    <li>생성 응답이 이 조건에 맞지 않으면 바로 결론 내지 않고 조회로 다시 확인한다.</li>
-    <li>조회해서 없으면 다시 만든다. 키 방식(ECDSA·secp256k1)이 다른 키는 후보에서 뺀다.</li>
-    <li>키 후보가 여러 개면 정해진 규칙으로 하나를 고르고, 나머지는 남은 키로 기록한다. 계정 키로 완료 기록한 뒤에는 바꾸지 않는다.</li>
-    <li>남은 키 가운데 이미 BCM에 기록돼 쓰이는 키가 섞였거나 기록끼리 맞지 않으면 실패로 두고 자동 진행을 멈춘다(운영 경보). 지갑의 키가 계정 키와 다르거나 지갑 후보가 여러 개여도 같다.</li>
-    <li>id나 주소가 없거나, 주소가 올바르지 않거나, 키가 아직 Active가 아니면 결론 내지 않고 다시 조회한다.</li>
+    <li>고객 계정과 은행 계정 모두 재고에서 주소를 받는다.</li>
+    <li>재고의 자원은 늘 재고에 딸린다. 계정은 재고 하나에 연결되고, 연결 때 자원을 옮기지 않는다.</li>
+    <li>재고 이름은 계정 id가 아니라 bulk 이름 접두어 + 묶음 안 번호다.</li>
+    <li>bulk 작업이 PartiallyCompleted·Failed면 만들어진 지갑만 맞춰 저장하고, 나머지는 PENDING 그대로 두고 경보한다.</li>
+    <li>Base·Tron 지갑 생성의 응답을 잃으면 조회로 복구한다. 오류 코드 없는 400은 결과 모름이다.</li>
+    <li>발급에는 실패 상태가 없다. 재고 채우기의 실패는 BCM 안에서 운영 처리한다.</li>
+    <li>상세는 docs/design/sequences/account.md 3절.</li>
   </ul></details>
 
   <h2>자주 나올 질문</h2>
   <div class="qa">
     <h3>토큰마다 주소가 따로인가?</h3>
-    <p>같은 네트워크면 지갑이 하나라서 주소도 하나다. Dfns에는 Fireblocks처럼 자산마다 만드는 wallet이 없다. 보낼 때 토큰 종류(ERC-20)와 컨트랙트 주소로 어떤 토큰인지 정한다.</p>
+    <p>같은 네트워크면 지갑이 하나라서 주소도 하나다. Ethereum의 USDC와 USDT는 같은 주소로 받는다. Dfns에는 Fireblocks처럼 자산마다 만드는 wallet이 없다. 보낼 때 토큰 종류와 컨트랙트 주소로 어떤 토큰인지 정한다.</p>
 
     <h3>Ethereum과 Base 주소가 정말 같은가?</h3>
-    <p>Dfns 문서가 그렇다고 하고, SaaS sandbox 시험에서도 같았다. 하지만 BCM API는 주소가 같다고 약속하지 않는다. Fireblocks 쪽이 아직 확정되지 않았기 때문이다. DAW-CORE는 네트워크마다 받은 주소를 그대로 쓴다.</p>
+    <p>Dfns 문서가 그렇다고 하고, SaaS sandbox 시험(bulk 지갑의 키로 Base 지갑 만들기)에서도 같았다. DAW-CORE는 네트워크마다 받은 주소를 그대로 쓴다.</p>
+
+    <h3>Tron은 왜 Ethereum 지갑의 키로 만드나?</h3>
+    <p>Tron도 <code>secp256k1</code> 키를 쓴다. 그래서 Ethereum 지갑의 키로 Tron 지갑을 만들 수 있다. 주소는 Tron 형식(<code>T</code>로 시작)이다.</p>
+
+    <h3>Solana는 왜 따로인가?</h3>
+    <p>Solana는 <code>ed25519</code> 키를 쓴다. 방식이 달라 <code>secp256k1</code> 키로는 Solana 지갑을 만들 수 없다. 그래서 Solana bulk를 따로 돌리고, 두 묶음의 같은 번호 지갑을 한 재고로 묶는다.</p>
+
+    <h3>bulk 시작 응답을 못 받으면?</h3>
+    <p>bulk 시작에는 멱등 키가 없다. 다시 보내지 않는다. 재고 행은 PENDING 그대로 두고 경보한다.</p>
+    <p>운영자가 작업 id나 이름 접두어 + 번호로 만들어진 지갑을 확인해 맞춘다.</p>
 
     <h3>같은 키로 같은 네트워크 지갑을 또 만들면?</h3>
-    <p>Dfns 문서상 키 하나에 네트워크마다 지갑은 하나다. SaaS sandbox 시험에서는 HTTP 400이었고 지갑은 하나만 남았다(한 번 본 결과). 하지만 400만 보고 "이미 있다"고 판단할 수는 없어서, 있는지는 지갑 목록에서 확인한다.</p>
-
-    <h3>키 생성 응답을 못 받으면?</h3>
-    <p>먼저 키 목록에서 이름(<code>bcm-{계정 id 본문}</code>)과 키 방식으로 찾는다. 하나이고 발급 흐름의 조건(Active 등)에 맞으면 그 키를 쓴다.</p>
-    <p>없으면 다시 만든다. 그러면 같은 이름의 키가 하나 더 생길 수 있지만(SaaS sandbox 시험에서 다시 보냈더니 하나 더 생겼다), BCM은 남은 키에 지갑을 만들지 않으므로 주소도 자금도 붙지 않는 빈 키다.</p>
-    <p>여러 개면 정해진 규칙으로 하나를 고르고, 계정 키로 완료 기록한 뒤에는 바꾸지 않는다. 고르지 않은 키는 남은 키로 기록하고 경보를 낸다. 남은 키를 정리하는 방법은 아직 없다.</p>
-    <p>다만 이미 BCM에 기록돼 쓰이는 키가 섞여 있거나 기록끼리 맞지 않으면 실패로 두고 자동 진행을 멈춘다(운영 경보).</p>
+    <p>Dfns 문서상 키 하나에 네트워크마다 지갑은 하나다. SaaS sandbox 시험에서는 HTTP 400이었고 지갑은 하나만 남았다(한 번 본 결과). 400만 보고 "이미 있다"고 판단하지 않고, 있는지는 조회로 확인한다.</p>
 
     <h3>지갑을 지우면?</h3>
-    <p>지갑 하나를 지우면 그 키와 그 키로 만든 모든 지갑이 함께 지워진다. 그래서 BCM은 Dfns 지갑을 지우지 않는다.</p>
-    <p>BCM 밖(대시보드 등)에서 지워지면 지금은 알아채지 못한다. 처음 받아들일 때만 상태를 보고 그 뒤로는 다시 확인하지 않기 때문이다. 삭제 권한을 막는 운영 문서를 먼저 만들고, 그다음 벤더 목록과 BCM 기록을 주기적으로 맞춰 보고 경보를 내는 방향이다(M2 이후).</p>
+    <p>지갑 하나를 지우면 그 키와 그 키로 만든 모든 지갑이 함께 지워진다. Ethereum 지갑을 지우면 같은 키의 Base·Tron 지갑도 지워진다. 그래서 BCM은 Dfns 지갑을 지우지 않는다.</p>
+    <p>BCM 밖(대시보드 등)에서 지워지면 지금은 알아채지 못한다.</p>
 
     <h3>키를 바꿔야 하면? 주소를 막아야 하면?</h3>
-    <p>EVM에서는 키가 곧 주소라서 키를 바꾸면 주소도 바뀐다. 그래서 주소에 상태(<code>addressStatus</code>)를 붙였다. 지금은 <code>ACTIVE</code>뿐이다.</p>
-    <p>나중에 값이 늘어날 수 있다. 예를 들어 키를 바꾼 뒤 옛 주소는 폐기(<code>RETIRED</code>), 잠시 막는 주소는 동결(<code>FROZEN</code>)이다. 동결은 풀려서 다시 <code>ACTIVE</code>가 될 수 있다. 값의 뜻은 BCM이 정한다.</p>
-    <p>호출하는 쪽의 규칙은 두 가지다. <code>ACTIVE</code>가 아닌 주소(모르는 값 포함)로는 입금을 안내하지 않는다. 그리고 상태는 바뀔 수 있으니 안내할 때마다 최신 값을 본다.</p>
-    <p>이미 그 주소로 들어온 입금을 어떻게 처리할지, 출금을 막을지는 이 값으로 정하지 않는다. 입금·출금 설계(M2 이후)에서 정한다. 주소를 폐기·동결하고 다시 발급하는 기능도 아직 없다.</p>
+    <p>키가 곧 주소라서 키를 바꾸면 주소도 바뀐다. 그래서 주소에 상태(<code>addressStatus</code>)를 붙였다. 지금은 <code>ACTIVE</code>뿐이다.</p>
+    <p>호출하는 쪽의 규칙은 두 가지다. <code>ACTIVE</code>가 아닌 주소(모르는 값 포함)로는 입금을 안내하지 않는다. 상태는 바뀔 수 있으니 안내할 때마다 최신 값을 본다.</p>
+    <p>주소를 폐기·동결하고 다시 발급하는 기능은 아직 없다.</p>
 
-    <h3>Solana 같은 다른 네트워크는?</h3>
-    <p>curve는 키를 만드는 계산 방식의 이름이다. Ethereum·Base 같은 EVM 체인은 <code>secp256k1</code>, Solana는 <code>ed25519</code>를 쓴다. 방식이 다르면 열쇠 모양이 달라 다른 자물쇠에 맞지 않는 것과 같아서, 지금 계정 키(<code>secp256k1</code>)로는 Solana 지갑을 만들 수 없다.</p>
-    <p>그래서 "계정당 키 하나"는 정확히는 "계정마다 키 방식(scheme·curve)별로 하나"다. Solana를 더하면 같은 계정에 <code>ed25519</code> 키가 하나 더 생긴다.</p>
-    <p>그때 키를 만드는 단위, 키 이름, 키를 찾는 방법을 함께 바꾼다. 지금은 EVM 네트워크만 다루므로 미리 바꾸지 않았다.</p>
+    <h3>가스용 주소는 따로 만드나?</h3>
+    <p>따로 만들지 않는다. 네트워크 지갑 주소가 그 네트워크의 가스 자산 주소이기도 하다. ETH는 가스용이고 고객 대상 자산이 아니다.</p>
 
     <h3>Fireblocks와 무엇이 다른가?</h3>
-    <p>Fireblocks는 workspace 전체가 하나의 HD 구조이고, vault 아래에 자산마다 wallet을 만든다. Dfns는 계정마다 따로 만든 키 아래에 네트워크마다 지갑을 만든다. BCM에서 Dfns 계정 키는 Fireblocks vault와 같은 자리에 있다.</p>
+    <p>Fireblocks는 bulk vault 하나에 기본 자산(Ethereum·Base·Solana·Tron)을 넣고, 토큰마다 wallet을 따로 만든다. Dfns는 키 방식마다 bulk를 돌리고, 토큰 wallet 없이 네트워크 지갑 하나로 받는다. 재고 하나에 Fireblocks는 vault 하나, Dfns는 EVM 키 하나와 Solana 키 하나다.</p>
   </div>
 
   <h2>아직 확인하지 않은 것</h2>
   <ul class="pts">
-    <li>문서는 SaaS 기준이고, 시험도 SaaS sandbox에서 한 번 본 결과다. 온프렘에서 같은지는 확인하지 않았다(지금은 확인하지 않기로 했다).</li>
-    <li>새 키가 목록에 보이기까지 얼마나 걸리는지 그 상한은 모른다.</li>
+    <li>시험은 SaaS sandbox에서 한 번 본 결과다. 온프렘에서 같은지는 확인하지 않았다.</li>
+    <li>bulk 시작 응답 코드는 서면 회신(202)과 sandbox 관찰(200)이 다르다.</li>
   </ul>
 </main>
 <script>
