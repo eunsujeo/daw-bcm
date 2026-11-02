@@ -342,7 +342,7 @@ th { background: var(--accent-soft); font-weight: 500; white-space: nowrap; }
           <tr><td>체인에 올리는 것</td><td>위임할 때 type 4 거래, 그 뒤 내 주소를 부르는 보통 거래</td><td>번들러가 보낸 <code>handleOps</code> 거래 안의 userOp</td></tr>
           <tr><td>결과 확인</td><td>거래 상태(실패하면 되돌리는 위임 코드일 때)</td><td><code>UserOperationEvent</code>의 <code>success</code></td></tr>
           <tr><td>대납</td><td>다른 사람이 거래를 대신 보냄. 비용 돌려받는 방식은 표준 없음</td><td>paymaster로 표준화됨</td></tr>
-          <tr><td>계정 배포 비용</td><td>없음. authorization 하나에 가스 25,000을 먼저 매기고, 이미 쓰던 주소(잔고나 nonce가 있음)면 12,500을 돌려받음(거래 전체 환급 한도 안에서)</td><td>첫 userOp에 계정 배포 비용이 붙음</td></tr>
+          <tr><td>계정 배포 비용</td><td>없음. authorization 하나에 가스 25,000을 먼저 매기고, 적용된 항목이 이미 쓰던 주소(잔고나 nonce가 있음)면 12,500을 돌려받음(거래 전체 환급 한도 안에서)</td><td>첫 userOp에 계정 배포 비용이 붙음</td></tr>
         </tbody>
       </table>
     </div>
