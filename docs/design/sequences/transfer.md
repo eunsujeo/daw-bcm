@@ -190,7 +190,7 @@ sequenceDiagram
 BCM 원장은 확정 때만 쓴다.
 
 - 이벤트는 상태가 바뀌는 트랜잭션에서 아웃박스에 쓴다. 건너뛴 단계는 같은 관찰로 이어서 낸다(예: 처음 본 것이 확정이면 `BROADCAST`·`CONFIRMED`·`FINALIZED`를 순번대로).
-- 종결(`FINALIZED`·`FAILED`·`DROPPED`)은 바뀌지 않는다. 내부 상태와 조회 `status`·이벤트는 표대로 1:1이다. 상태 변경은 조건부 UPDATE, 전이 기록은 쌓기만.
+- 종결(`FINALIZED`·`FAILED`·`DROPPED`)은 바뀌지 않는다. 내부 `FAILED`·`DROPPED`는 같은 이름의 조회 `status`·이벤트로만 나간다. 상태 변경은 조건부 UPDATE, 전이 기록은 쌓기만.
 
 ## 4. 제출 — 벤더 호출 하나
 
