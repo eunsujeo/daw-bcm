@@ -84,7 +84,7 @@ info:
     - 가속한 뒤 원래 거래가 먼저 확정될 수 있습니다. 그때 `FINALIZED`의 `txHash`는 원래 거래의 해시입니다. DAW-CORE는 `FINALIZED`의 `txHash`를 확정된 해시로 씁니다. `FINALIZED`의 `occurredAt`은 이긴 거래가 확정된 시각입니다(가속 거래가 이기면 그 거래, 원래 거래가 이기면 원래 거래).
     - BCM이 판단할 수 없는 송금은 이벤트 없이 멈춰 두고(보류), 벤더 상태를 계속 다시 확인합니다. 송금의 끝(`FINALIZED`·`FAILED`·`DROPPED`)은 늘 벤더가 알린 상태로 정합니다.
     - 송금의 원장 동작(요청 때 묶고, `FINALIZED`에서 차감하고, `FAILED`·`DROPPED`에서 해제)은 `kind`·`stage`로 정합니다 — DAW-CORE와 맞출 계약입니다.
-    - `requestKey`는 DAW-CORE가 송금을 요청할 때 보낸 멱등 키(요청 본문의 `externalTxId` — 영문·숫자와 `-`·`_`·`.`·`:` 1~128자) 그대로입니다. 송금 이벤트를 요청과 잇는 데 씁니다.
+    - `requestKey`는 DAW-CORE가 송금을 요청할 때 보낸 멱등 키(요청 본문의 `externalTxId` 그대로)입니다. 송금 이벤트를 요청과 잇는 데 씁니다.
     - 금액·자산은 늘 요청한 값입니다(`FINALIZED`도 같습니다).
     - `FAILED`·`DROPPED`에는 실패 사유 분류 `failureReason`이 있습니다. `DROPPED`는 늘 `DROPPED_BY_CHAIN`이고, `FAILED`는 그 밖의 값 또는 null(정하지 못함)입니다. 표시·운영용이라 원장 동작(`FAILED`·`DROPPED`에서 해제)은 바꾸지 않습니다. 값 목록은 늘 수 있으니 모르는 값·null·키 없음은 "사유 미분류 실패"로 다루고 멈추지 않습니다. 상세(벤더 실패 문구·정책 결정)는 송금 조회 API로 봅니다.
     <!-- feature: deposit -->

@@ -144,7 +144,7 @@ x-errorCodes:
     - code: AMOUNT_PRECISION_EXCEEDED
       status: 400
       feature: transfer
-      meaning: 송금 금액의 소수가 그 자산의 자릿수보다 김(끝자리 0을 뗀 뒤) — 반올림하지 않습니다
+      meaning: 송금 금액의 소수가 그 자산의 자릿수보다 김(소수 끝의 0을 뗀 뒤) — 반올림하지 않습니다
       details: 금액 필드와 그 자산의 자릿수
     - code: ASSET_NOT_SUPPORTED
       status: 400
@@ -220,20 +220,9 @@ paths:
         **출금 — BCM 밖의 주소로 보냅니다**
 
         - 받는 주소(`to`)만 받습니다. 보내는 주소는 BCM이 그 네트워크의 출금 Pool(출금 주소 묶음)에서 하나를 고릅니다. 고른 주소는 송금 조회의 `from`에 나옵니다.
-        - 체인 거래 하나로 보냅니다.
-        - 출금 Pool 잔고는 미리 보지 않습니다. 모자라면 벤더 판정대로 실패합니다.
-
-        **본문**
-
-        | 칸 | 규칙 |
-        |---|---|
-        | `externalTxId` | 필수. 멱등 키입니다.<br>- 쓸 수 있는 글자: 영문, 숫자, `-` `_` `.` `:`<br>- 길이: 1~128자<br>- `.` 또는 `..` 하나로만 된 키는 안 됩니다(조회 경로에 쓸 수 없음). |
-        | `network` · `symbol` | 필수 |
-        | `amount` | 필수. 소수 문자열(아래 "금액") |
-        | `to` | 필수. `type`은 `ADDRESS`만 |
-        | `tid` | 필수. 거래 묶음 id, 공백 없는 1~64자. 이벤트에 그대로 싣습니다. 멱등 키가 아닙니다 |
-
-        - `from`을 보내면 400 `VALIDATION_FAILED`입니다.
+        - 출금 가능 여부(Pool 잔고)는 DAW-CORE가 판단합니다(`GET /ledger/pool-balances`).
+        - BCM은 Pool 안에서 출금액을 낼 수 있는 주소를 고릅니다. 고른 주소의 잔고가 모자라면 채워질 때까지 `REQUESTED`로 기다립니다.
+        - 202는 잔고가 충분하다는 뜻이 아닙니다. 잔고가 모자라면 나중에 `FAILED`(`INSUFFICIENT_FUNDS`)로 끝날 수 있습니다.
 
         **같은 `externalTxId`로 다시 보내면**
 
@@ -241,25 +230,9 @@ paths:
           - "같은 내용"은 네트워크, 자산, 받는 주소(대소문자 차이는 같다고 봄), 금액(값으로 비교), `tid`가 모두 같은 것입니다.
         - 다른 내용이거나, 내부 이동에 이미 쓴 키면 409 `IDEMPOTENCY_KEY_REUSED`입니다. 출금과 내부 이동은 키를 함께 씁니다.
 
-        **금액(`amount`)**
+        **검사 순서**
 
-        - 숫자와 소수점 하나만 씁니다. 예: USDC 1.5 → `"1.5"`
-          - 안 되는 것: JSON 숫자, 앞뒤 공백, 부호, 지수(`1e6`), 쉼표, 밑줄, `.5`, `5.`, `01.5`
-        - 0보다 커야 합니다.
-        - 소수 끝의 0은 허용합니다(`"1.50"` = `"1.5"`).
-        - 정수부와 소수부는 각각 18자리 이하입니다. 소수 끝의 0도 자릿수에 셉니다.
-        - 소수 자릿수는 자산 자릿수(`GET /assets`의 `decimals`)까지입니다. 소수 끝의 0을 뗀 뒤에도 더 길면 400 `AMOUNT_PRECISION_EXCEEDED`입니다. 반올림하지 않고 아무것도 남기지 않습니다. `details`에 자릿수를 담습니다.
-        - 조회와 이벤트의 금액은 끝자리 0을 뗀 모양으로 나옵니다(`"1.50"` 요청 → `"1.5"`). 금액은 값으로 비교하세요.
-        - 내부 이동 요청도 같은 규칙입니다.
-
-        **거절**
-
-        | 경우 | 응답 |
-        |---|---|
-        | 그 네트워크에 출금 Pool 주소가 없음 | 400 `SOURCE_NOT_ALLOWED`(`reason` `SOURCE_NOT_FOUND`) |
-        | `to`가 그 네트워크의 BCM 주소(고객 받는 주소·옴니버스·운영 자금·출금 Pool) | 400 `DESTINATION_NOT_ALLOWED`(`reason` `INTERNAL_DESTINATION`) |
-
-        - 검사 순서: 형식 → 자산 → 자릿수 → 출발 → 받는 곳
+        - 형식 → 자산 → 자릿수 → 출발 → 받는 곳
 
         **응답**
 
@@ -285,7 +258,7 @@ paths:
         - code: VALIDATION_FAILED
           when: '본문 형식(`from` 포함 모르는 칸), 키·금액·주소 형식, `to.type`, 금액 범위'
         - code: AMOUNT_PRECISION_EXCEEDED
-          when: '금액의 소수가 자산 자릿수보다 김(끝자리 0을 뗀 뒤)'
+          when: '금액의 소수가 자산 자릿수보다 김(소수 끝의 0을 뗀 뒤)'
         - code: ASSET_NOT_SUPPORTED
           when: '이 배포에 없는 네트워크이거나 고객 대상 자산이 아님'
         - code: SOURCE_NOT_ALLOWED
@@ -293,7 +266,7 @@ paths:
           when: '그 네트워크에 출금 Pool 주소·벤더 지갑이 없음'
         - code: DESTINATION_NOT_ALLOWED
           reason: 'INTERNAL_DESTINATION'
-          when: '받는 주소가 그 네트워크의 BCM 주소'
+          when: '받는 주소가 그 네트워크의 BCM 주소(고객 받는 주소·옴니버스·운영 자금·출금 Pool)'
         - code: UNSUPPORTED_OPERATION
           when: '이 벤더가 그 송금을 하지 않음'
         - code: IDEMPOTENCY_KEY_REUSED
@@ -345,14 +318,18 @@ paths:
       operationId: createInternalTransfer
       summary: 내부 이동 요청 (멱등)
       description: |
-        - 본문은 `externalTxId`·`network`·`symbol`·`amount`·`from`·`to`·`tid`입니다. `from`·`to`는 계정 id입니다. 모르는 칸은 400 `VALIDATION_FAILED`입니다.
-        - 고객용 옴니버스(`CUSTOMER_OMNIBUS`) → 은행 운영 자금(`BANK_TREASURY`)·운영 자금 → 옴니버스만 받습니다. 그 밖의 쌍(고객 받는 주소·출금 Pool이 낀 쌍, 운영 자금끼리, 같은 계정)은 400 `DESTINATION_NOT_ALLOWED`(`reason` `PAIR_NOT_ALLOWED`).
-        - 출발 계정이 없거나(형식이 틀린 id 포함) 그 네트워크에 주소가 없으면 400 `SOURCE_NOT_ALLOWED`(`reason` `SOURCE_NOT_FOUND`), 받는 계정이 그러면 400 `DESTINATION_NOT_ALLOWED`(`reason` `DESTINATION_NOT_FOUND`). 계정 id는 길이(UTF-16 1~36단위)만 형식으로 봅니다.
-        - `externalTxId`: 멱등 키. 규칙은 출금 요청과 같고 키 공간도 함께 씁니다. 같은 키·같은 내용이면 그 송금(202), 다른 내용이면 409 `IDEMPOTENCY_KEY_REUSED`입니다. 내용은 네트워크·자산·두 계정 id(문자 그대로)·금액(값으로)·`tid`입니다.
-        - `tid`·`amount` 규칙은 출금 요청과 같습니다. `tid`는 멱등 키가 아닙니다.
+        - 고객용 옴니버스(`CUSTOMER_OMNIBUS`) → 은행 운영 자금(`BANK_TREASURY`)·운영 자금 → 옴니버스만 받습니다.
         - 송금 한 건·체인 거래 한 건·이벤트(`INTERNAL`)입니다.
 
-        **응답 202** — 받았습니다. 같은 키·같은 내용의 재요청도 202이고 같은 `txId`입니다.
+        **같은 `externalTxId`로 다시 보내면**
+
+        - 같은 내용이면 202, 같은 `txId`를 돌려줍니다.
+          - "같은 내용"은 네트워크, 자산, 두 계정 id(문자 그대로), 금액(값으로 비교), `tid`가 모두 같은 것입니다.
+        - 다른 내용이거나, 출금에 이미 쓴 키면 409 `IDEMPOTENCY_KEY_REUSED`입니다. 출금과 내부 이동은 키를 함께 씁니다.
+
+        **응답**
+
+        - 202, 송금 id `txId` 하나만 돌려줍니다.
       parameters:
         - $ref: '#/components/parameters/RequestId'
       requestBody:
@@ -386,7 +363,7 @@ paths:
         - code: VALIDATION_FAILED
           when: '본문 형식(모르는 칸 포함), 키·금액 형식, 계정 id 길이, `tid`'
         - code: AMOUNT_PRECISION_EXCEEDED
-          when: '금액의 소수가 자산 자릿수보다 김(끝자리 0을 뗀 뒤)'
+          when: '금액의 소수가 자산 자릿수보다 김(소수 끝의 0을 뗀 뒤)'
         - code: ASSET_NOT_SUPPORTED
           when: '이 배포에 없는 네트워크이거나 고객 대상 자산이 아님'
         - code: SOURCE_NOT_ALLOWED
@@ -457,7 +434,7 @@ paths:
       operationId: findTransferByKey
       summary: 호출자 키로 송금 조회
       description: |
-        - 경로의 `externalTxId` — 송금 요청 본문의 `externalTxId`. 응답을 잃었을 때 씁니다.
+        - 송금 요청의 응답을 잃었을 때 씁니다.
       parameters:
         - name: externalTxId
           in: path
@@ -497,11 +474,10 @@ paths:
       operationId: getTransfer
       summary: 송금 조회
       description: |
-        - `status`는 이벤트와 같은 어휘입니다 — 이 송금이 마지막으로 보낸 이벤트의 단계(`BROADCAST`·`REPLACED`·`CONFIRMED`·`FINALIZED`·`FAILED`·`DROPPED`)이고, 아직 보낸 이벤트가 없으면(체인에 나가기 전) `REQUESTED`(접수됨)입니다. `REQUESTED` 이벤트는 없습니다 — 접수는 송금 요청 응답으로 압니다.
-        - **보류**: BCM이 판단할 수 없어 멈춘 송금은 `holdReason`(사유)과 `heldAt`(보류된 시각)이 있습니다. 보류는 `status`를 바꾸지 않습니다 — 체인에 나가기 전에 멈췄으면 `status`는 `REQUESTED`, 나간 뒤에 멈췄으면 그때까지 보낸 단계(예: `BROADCAST`) 그대로입니다. BCM은 보류된 송금도 벤더 상태를 계속 다시 확인하고, 벤더가 확정·실패로 끝내면 `FINALIZED`·`FAILED`·`DROPPED` 중 하나의 이벤트를 보내며 `holdReason`·`heldAt`은 null이 됩니다.
+        - `status`는 이벤트와 같은 어휘입니다. `REQUESTED` 이벤트는 없습니다 — 접수는 송금 요청 응답으로 압니다.
+        - **보류**: 체인에 나가기 전에 멈췄으면 `status`는 `REQUESTED`, 나간 뒤에 멈췄으면 그때까지 보낸 단계(예: `BROADCAST`) 그대로입니다. BCM은 보류된 송금도 벤더 상태를 계속 다시 확인하고, 벤더가 확정·실패로 끝내면 `FINALIZED`·`FAILED`·`DROPPED` 중 하나의 이벤트를 보내며 `holdReason`·`heldAt`은 null이 됩니다.
         - 벤더에 보낸 결과를 모르는데 벤더 조회도 잠시 안 되면(서버 오류·호출 한도·응답 없음) BCM은 보낸 때부터 최대 5분(배포 설정) 다시 확인한 뒤에 보류합니다 — 그동안은 보류 아님이고 `status`는 그대로(첫 제출이면 `REQUESTED`, 가속이면 마지막으로 보낸 단계), 이벤트도 없습니다.
-        - `createdAt`(요청을 받은 시각)·`statusChangedAt`(`status`가 지금 값이 된 시각)·`heldAt`은 BCM 기록 시각입니다. 얼마나 오래면 멈춘 것인지는 BCM이 판단하지 않습니다.
-        - `failureReason`은 `FAILED`·`DROPPED`의 사유 분류입니다(같은 단계 이벤트의 `failureReason`과 같은 값). `DROPPED`는 늘 `DROPPED_BY_CHAIN`이고, `FAILED`는 그 밖의 값 또는 null(정하지 못함)입니다. 표시·운영용이며 원장 동작은 `status`로 정합니다.
+        - `failureReason`은 표시·운영용이며 원장 동작은 `status`로 정합니다.
       parameters:
         - $ref: '#/components/parameters/TxId'
         - $ref: '#/components/parameters/RequestId'
@@ -641,10 +617,9 @@ paths:
       description: |
         - 멈춘 송금(보류)이나 오래 진행 중인 송금을 찾는 데 씁니다. BCM은 사실(상태·보류 사유·시각)만 줍니다 — 얼마나 오래면 멈춘 것인지는 DAW-CORE가 정합니다.
         - 한 줄은 요약입니다 — 해시·시도는 없습니다. 자세한 것은 송금 조회(`GET /transactions/{txId}`)로 봅니다. 운영 목록이라 BCM 안쪽 상태(`internalState` — 운영 표시용)도 싣습니다.
-        - `status`는 조회 status(단건 조회와 같음 — 약속 여섯 + `REQUESTED`)를 쉼표로 여럿 고릅니다(예: `BROADCAST,REPLACED`). 빼면 모두입니다. 보류는 `status`가 아니라 `held=true`로 고릅니다.
+        - 보류는 `status`가 아니라 `held=true`로 고릅니다.
         - 기간: 끝나지 않은 status(`REQUESTED`·`BROADCAST`·`REPLACED`·`CONFIRMED`)만 고르거나 `held=true`면 기간 없이 부를 수 있습니다. 끝난 status(`FINALIZED`·`FAILED`·`DROPPED`)가 들어가면(아무것도 고르지 않으면 모두) `from`·`to`가 필요합니다(최대 31일). 기간은 `statusChangedAt` 기준입니다.
-        - `statusChangedBefore`: 이 시각보다 먼저 지금 status가 된 송금만(예: 한 시간 넘게 `BROADCAST` — 블록에 안 들어감).
-        - `held`: `true`면 보류된 송금만, `false`면 보류가 아닌 송금만. `holdReason`·`heldBefore`(이 시각보다 먼저 보류된 것)는 `held=true`일 때만 씁니다.
+        - 예: 한 시간 넘게 블록에 안 들어간 송금은 `status=BROADCAST`와 `statusChangedBefore`로 찾습니다.
         - 조회 사이에 끝난 송금은 다음 조회의 풀리지 않은 상태 목록에 나오지 않습니다 — 보류였던 이력은 남지 않습니다.
         - 정렬은 송금 id(`txId`) — 기본 오름차순, `order=desc`면 내림차순이고 커서도 송금 id입니다. 커서는 훑어보기용입니다 — 마지막 페이지에도 `nextCursor`를 주지만 id는 커밋 순서와 다를 수 있어 그 커서로 이어 받는 증분 폴링은 늦게 커밋된 줄을 빠뜨릴 수 있습니다(보장하지 않음). 빠짐없이 보려면 같은 조건으로 처음부터 다시 조회합니다.
       parameters:
@@ -777,8 +752,6 @@ paths:
       summary: 운영 송금 조회 — 시도 포함
       description: |
         - 송금 조회(`GET /transactions/{txId}`)와 같은 칸 뒤에 벤더에 보낸 시도 `attempts`를 더합니다.
-        - 시도의 `failureReason`·`vendorReason`·`policyDecision`은 실패 사유 상세입니다(표시용). `vendorReason`은 벤더 실패 문구를 정제한 표시용 문구(원문이 아님)이고,
-          `policyDecision`은 승인 정책에서 거절된 시도의 승인 id·결정 값·결정 시각입니다(결정한 사람은 싣지 않습니다). 없으면 null입니다.
       parameters:
         - $ref: '#/components/parameters/TxId'
         - $ref: '#/components/parameters/RequestId'
@@ -848,8 +821,8 @@ paths:
       operationId: getTransferHalt
       summary: 송금 비상 정지 상태
       description: |
-        - 지금 값(`halted`)·버전(`version`)·마지막 변경과 최근 이력(최근 것부터 20개)입니다. 켜기·끄기 요청의 `version`은 여기서 받은 값입니다.
-        - 처음 상태는 `halted` false·`version` 1이고 `lastChange`는 null입니다.
+        - 켜기·끄기 요청의 `version`은 여기서 받은 값입니다.
+        - 처음 상태는 `halted` false입니다.
       parameters:
         - $ref: '#/components/parameters/RequestId'
       responses:
@@ -901,9 +874,8 @@ paths:
           이미 나간 송금의 추적·입금 처리·원장은 계속합니다.
         - 정지를 켜기 전에 BCM이 제출 기록을 남긴 송금은, 아직 실제로 보내지 않았더라도 정지 뒤에 나갈 수 있습니다. 정지는 이런 호출을 취소하지 않습니다.
         - 정지 전에 접수됐지만 아직 제출하지 않은 송금(`REQUESTED`)은 정지가 풀리면 이어서 제출됩니다.
-        - `version`(필수): GET으로 받은 지금 버전 — 다르면 409 `CONFLICT`(`HALT_VERSION_CHANGED`)이고 바꾸지 않습니다.
         - 이미 그 값이면 상태·이력을 그대로 두고 지금 상태를 돌려줍니다(200).
-        - `operator`(필수)와 `reason`(필수, 1~500자)을 이력에 남깁니다.
+        - `operator`·`reason`을 이력에 남깁니다.
       parameters:
         - $ref: '#/components/parameters/RequestId'
       requestBody:
@@ -1674,13 +1646,6 @@ paths:
       summary: 고객 계정 조회
       description: |
         - 요청 본문 없음
-
-        ```
-        GET /accounts/acc_01k71t2ysefh6sn2sz5regrjtt
-        X-Request-Id: req-20260930-0002
-        ```
-
-        **응답 200**
       parameters:
         - $ref: '#/components/parameters/AccountId'
         - $ref: '#/components/parameters/RequestId'
@@ -2585,7 +2550,7 @@ components:
         meta:
           $ref: '#/components/schemas/Meta'
     AmountPrecisionExceededBody:
-      description: 송금 요청 금액의 소수가 그 자산의 자릿수보다 길다(끝자리 0을 뗀 뒤) — 반올림하지 않고 아무것도 남기지 않는다
+      description: 송금 요청 금액의 소수가 그 자산의 자릿수보다 길다(소수 끝의 0을 뗀 뒤) — 반올림하지 않고 아무것도 남기지 않는다
       type: object
       required: [error, meta]
       additionalProperties: false
@@ -2919,17 +2884,21 @@ components:
         amount:
           description: |
             실제 값의 소수 문자열입니다. 예: USDC 1.5 → `"1.5"`
+            - 숫자와 소수점 하나만 씁니다.
+              - 안 되는 것: JSON 숫자, 앞뒤 공백, 부호, 지수(`1e6`), 쉼표, 밑줄, `.5`, `5.`, `01.5`
             - 0보다 커야 합니다.
-            - 정수부와 소수부는 각각 18자리 이하입니다. 소수 끝의 0도 자릿수에 셉니다.
-            - 소수 자릿수는 자산 자릿수까지입니다. 넘으면 400 `AMOUNT_PRECISION_EXCEEDED`입니다.
             - 소수 끝의 0은 허용합니다(`"1.50"` = `"1.5"`).
+            - 정수부와 소수부는 각각 18자리 이하입니다. 소수 끝의 0도 자릿수에 셉니다.
+            - 소수 자릿수는 자산 자릿수(`GET /assets`의 `decimals`)까지입니다. 소수 끝의 0을 뗀 뒤에도 더 길면 400 `AMOUNT_PRECISION_EXCEEDED`입니다. 반올림하지 않고 아무것도 남기지 않습니다. `details`에 자릿수를 담습니다.
+            - 조회와 이벤트의 금액은 끝자리 0을 뗀 모양으로 나옵니다(`"1.50"` 요청 → `"1.5"`). 금액은 값으로 비교하세요.
+            - 내부 이동 요청도 같은 규칙입니다.
           type: string
           pattern: '^(0|[1-9][0-9]{0,17})(\.[0-9]{1,18})?$'
         to:
           description: 받는 곳 — `type` `ADDRESS`와 바깥 받는 주소(BCM 주소는 400)
           $ref: '#/components/schemas/TransferTo'
         tid:
-          description: 거래 묶음 id — ASCII 공백(스페이스·탭·줄바꿈 등) 없는 1~64자. BCM은 해석하지 않고 이벤트에 그대로 싣습니다.
+          description: 거래 묶음 id — ASCII 공백(스페이스·탭·줄바꿈 등) 없는 1~64자. BCM은 해석하지 않고 이벤트에 그대로 싣습니다. 멱등 키가 아닙니다.
           type: string
           minLength: 1
           maxLength: 64
@@ -3120,7 +3089,7 @@ components:
           type: [string, 'null']
           maxLength: 256
         policyDecision:
-          description: 승인 정책에서 거절된 시도의 결정 상세(정하지 못하면 null) — 결정한 사람은 싣지 않는다
+          description: 승인 정책에서 거절된 시도의 결정 상세 — 승인 id(`approvalId`)·결정 값(`decision`)·결정 시각(`decidedAt`). 정하지 못하면 null. 결정한 사람은 싣지 않는다
           oneOf:
             - $ref: '#/components/schemas/PolicyDecision'
             - type: 'null'

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # API 읽기용 화면 생성기 — docs/api/openapi.yaml(정본)을 읽어 docs/api/index.html(생성본)을 만든다.
-# 화면은 예전 API 문서(설계 정리본의 API 절) 모양이다: 왼쪽 목차(공통 다음은 엔드포인트마다 메뉴 하나), 엔드포인트마다 한 페이지에 엔드포인트 → 요청 예시 → 설명 → 응답 예시.
+# 화면은 예전 API 문서(설계 정리본의 API 절) 모양이다: 왼쪽 목차(공통 다음은 엔드포인트마다 메뉴 하나), 엔드포인트마다 한 페이지에 엔드포인트 → 요청 예시 → 응답 예시 → 설명 → 필드 표 → 오류 표.
 # 글은 명세의 description을 그대로 옮기고, 생성기가 문구를 지어 넣지 않는다.
 # 글꼴·색·표 스타일과 테마·용어 툴팁 스크립트는 docs/api/tools/frame.html의 것을 그대로 가져다 쓴다.
 # 읽기 전용(호출 기능 없음), 외부 스크립트 없이 file://로 열린다. 같은 입력이면 같은 바이트를 낸다.
@@ -552,31 +552,20 @@ def errors_page(doc, codes, visible):
 
 
 def operation_html(doc, path, method, op):
-    """엔드포인트 → 요청 예시 → 설명 → 응답 예시.
-    응답 예시는 설명의 '응답…' 소제목 바로 뒤(그 뒤에 목록이 오면 목록 뒤)에 넣는다. 그런 소제목이 없으면 요청 예시 자리(배지 바로 뒤)에 넣는다."""
+    """엔드포인트 → 요청 예시 → 응답 예시 → 설명 → 필드 표(요청·응답)."""
     parts = [endpoint(doc, path, method, op)]
     body = op.get("requestBody")
     if body:
         request = first_example(resolve(doc, body)["content"]["application/json"])
         if request is not None:
             parts.append(json_block(request))
-    parts.append(request_fields(doc, op))
     success = next((resolve(doc, r) for s, r in op["responses"].items() if str(s).startswith("2")
                     and first_example((resolve(doc, r).get("content") or {}).get("application/json")) is not None), None)
-    example = (json_block(first_example(success["content"]["application/json"])) if success else "") + response_fields(doc, success)
-    desc = blocks(with_order(op))
-    at = None
-    for n, (kind, text) in enumerate(desc):
-        if kind == "heading" and text.startswith("<h4>응답"):
-            at = n + 1 + (1 if n + 1 < len(desc) and desc[n + 1][0] == "list" else 0)
-            break
-    if at is None:
-        parts.append(example)
-        parts.extend(text for _, text in desc)
-    else:
-        parts.extend(text for _, text in desc[:at])
-        parts.append(example)
-        parts.extend(text for _, text in desc[at:])
+    if success:
+        parts.append(json_block(first_example(success["content"]["application/json"])))
+    parts.extend(text for _, text in blocks(with_order(op)))
+    parts.append(request_fields(doc, op))
+    parts.append(response_fields(doc, success))
     return "".join(parts)
 
 
