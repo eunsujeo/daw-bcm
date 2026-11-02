@@ -83,8 +83,8 @@
 
 | ☐ | 경우 → 처리 | 근거 | 지키는 법 |
 |---|---|---|---|
-| ☐ | **결과 불명 → 새로 만들지 않고 찾음**(FB는 시도 키로 조회, Dfns는 같은 시도 키로 저장한 요청을 다시 보내 기존 것을 받음 — DFNS-ANS-30, 응답 칸으로 대조). 조회 일시 오류는 5초부터 두 배씩 최대 5분, 넘으면 `UNKNOWN_OUTCOME` 보류. 그동안 상태 그대로·이벤트 없음 | (0044·0070 11절) · `RecoverRetryTest`, `TransferWorkerIntegrationTest` | 앱+시험 |
-| ☐ | "호출 시작" 커밋 뒤 멈춤 → 다시 보내지 않고 복구만. 넘겨받은 뒤 늦게 온 옛 실행자 결과는 거절 | (0068) · `TransferWorkerIntegrationTest` | **조건부 UPDATE**(호출 시작은 `WHERE 상태=REQUESTED AND 호출 시작 없음`, 결과는 lease 토큰 대조) |
+| ☐ | **결과 불명 → 새로 만들지 않고 찾음**(FB는 벤더 요청 키로 조회, Dfns는 같은 벤더 요청 키로 저장한 요청을 다시 보내 기존 것을 받음 — DFNS-ANS-30, 응답 칸으로 대조). 조회 일시 오류는 5초부터 두 배씩 최대 5분, 넘으면 `UNKNOWN_OUTCOME` 보류. 그동안 상태 그대로·이벤트 없음 | (0044·0070 11절) · `RecoverRetryTest`, `TransferWorkerIntegrationTest` | 앱+시험 |
+| ☐ | "보냄 표시" 커밋 뒤 멈춤 → 다시 보내지 않고 복구만. 넘겨받은 뒤 늦게 온 옛 실행자 결과는 거절 | (0068) · `TransferWorkerIntegrationTest` | **조건부 UPDATE**(보냄 표시은 `WHERE 상태=REQUESTED AND 보냄 표시 없음`, 결과는 lease 토큰 대조) |
 | ☐ | **같은 키 다른 내용 → 409**(기존 `txId` 함께), 금액은 값으로 비교, 다른 흐름의 같은 키도 409. 키 비교가 규칙 검사보다 먼저 | (0044·0072) · `WithdrawalsApiTest`, `TransferApiTest` | **제약** UNIQUE `req_key` + 내용 해시(흐름 표지 포함) 비교 + 시험 |
 | ☐ | 다른 release에서 준비한 요청·새로 준비한 것과 다른 요청 → 보내지 않고 보류 | `TransferWorkerIntegrationTest`, `TransferPreparePortContract` | 앱+시험 |
 | ☐ | Dfns `Failed`: txHash 없음 = nonce 풀린 실패, 있음 = revert 후보. "duplicate transaction"으로 시작하면 바로 보류. txHash가 있어도 reason이 "nonce too low"면 revert로 읽지 않고 보류(같은 nonce의 다른 거래에 밀려남 — 우리 가속이면 아래 원·가속 판정) | DFNS-TX-01, DFNS-ANS-29, DFNS-TX-23, DQ-04 · `TransferRulesTest` | 앱+시험 |
@@ -118,7 +118,7 @@
 | ☐ | 경우 → 처리 | 근거 | 지키는 법 |
 |---|---|---|---|
 | ☐ | 비상 정지 중 새 송금 503, 복구·다시 읽기는 계속, 정지 행을 못 읽으면 쓰지 않음 | (0055) · `TransferHaltApiTest` | 송금 INSERT를 `INSERT … SELECT … WHERE 정지 아님`으로 + 시험(옛 `bcm_fn_trf_hlt_guard` 대신) |
-| ☐ | 정지 전에 호출 시작이 커밋된 송금은 정지 뒤에도 나갈 수 있음(위험 수용), 호출 시작 뒤엔 정지를 다시 보지 않음 | (0055) | 앱+시험(문서화된 경계) |
+| ☐ | 정지 전에 보냄 표시가 커밋된 송금은 정지 뒤에도 나갈 수 있음(위험 수용), 보냄 표시 뒤엔 정지를 다시 보지 않음 | (0055) | 앱+시험(문서화된 경계) |
 | ☐ | 늦게 온 정지 해제 요청 → `version` 대조로 409 | (0055) | **조건부 UPDATE**(`WHERE version = ?`) |
 | ☐ | 보류는 지우지 않고, 같은 입력을 다시 받아도 두 번 보류하지 않음 | 옛 `bcm_fn_hold_l_guard` | **제약** UNIQUE(입력 식별자) + **권한**(DELETE 없음) |
 | ☐ | 데드락·직렬화 실패만 일시 오류, 연속이면 경보 | `TransientFailureTest` | 앱+시험 |
