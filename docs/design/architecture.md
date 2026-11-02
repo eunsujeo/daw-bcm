@@ -206,7 +206,7 @@ bcm-watcher(스케줄) ─▶ deposit.usecase
 **이벤트 발행**
 
 ```
-bcm-watcher(스케줄, Kafka 코드는 이 앱 안) ─▶ common.usecase ─ 안 보낸 아웃박스 행 선점 → Kafka(BCTX 토픽) → 보냄 표시
+bcm-watcher(스케줄, Kafka 코드는 이 앱 안) ─▶ common.usecase ─ 안 보낸 아웃박스 행 선점 → Kafka(BCTX 토픽) → 발행 표시
                                                           └ 확인 기한이 지난 행 → 경보·같은 본문 다시 보냄
 bcm-api ─▶ common.usecase ─ 처리 확인 `POST /events/acks` → 아웃박스 처리 확인 시각
 ```
