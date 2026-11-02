@@ -76,8 +76,7 @@ tags:
       - 경로는 `/admin/`입니다.
   - name: 송금 운영
     description: |
-      BCM 운영자용 송금 비상 정지입니다.
-      - 경로는 `/admin/`입니다.
+      송금 운영 조회와 비상 정지입니다(경로 `/admin/`).
   - name: 보류 조회
     description: |
       BCM이 판단할 수 없어 멈춰 둔 보류(입금 쪽·받는 쪽) 가운데 풀리지 않은 것을 봅니다.
@@ -603,13 +602,23 @@ paths:
         order: [txId]
       summary: 송금 목록 — 상태·보류 사유·상태가 된 시각으로 거르기
       description: |
-        - 멈춘 송금(보류)이나 오래 진행 중인 송금을 찾는 데 씁니다. BCM은 사실(상태·보류 사유·시각)만 줍니다 — 얼마나 오래면 멈춘 것인지는 DAW-CORE가 정합니다.
-        - 한 줄은 요약입니다 — 해시·시도는 없습니다. 자세한 것은 송금 조회(`GET /transactions/{txId}`)로 봅니다. 운영 목록이라 BCM 안쪽 상태(`internalState` — 운영 표시용)도 싣습니다.
+        - 보류된 송금이나 오래 진행 중인 송금을 찾는 데 씁니다.
+          - BCM은 사실(상태·보류 사유·시각)만 줍니다. 얼마나 오래면 멈춘 것인지는 DAW-CORE가 정합니다.
+          - 예: 한 시간 넘게 블록에 안 들어간 송금 → `status=BROADCAST`, `statusChangedBefore`
         - 보류는 `status`가 아니라 `held=true`로 고릅니다.
-        - 기간: 끝나지 않은 status(`REQUESTED`·`BROADCAST`·`REPLACED`·`CONFIRMED`)만 고르거나 `held=true`면 기간 없이 부를 수 있습니다. 끝난 status(`FINALIZED`·`FAILED`·`DROPPED`)가 들어가면(아무것도 고르지 않으면 모두) `from`·`to`가 필요합니다(최대 31일). 기간은 `statusChangedAt` 기준입니다.
-        - 예: 한 시간 넘게 블록에 안 들어간 송금은 `status=BROADCAST`와 `statusChangedBefore`로 찾습니다.
-        - 조회 사이에 끝난 송금은 다음 조회의 풀리지 않은 상태 목록에 나오지 않습니다 — 보류였던 이력은 남지 않습니다.
-        - 정렬은 송금 id(`txId`) — 기본 오름차순, `order=desc`면 내림차순이고 커서도 송금 id입니다. 커서는 훑어보기용입니다 — 마지막 페이지에도 `nextCursor`를 주지만 id는 커밋 순서와 다를 수 있어 그 커서로 이어 받는 증분 폴링은 늦게 커밋된 줄을 빠뜨릴 수 있습니다(보장하지 않음). 빠짐없이 보려면 같은 조건으로 처음부터 다시 조회합니다.
+        - 한 줄은 요약입니다. 해시·시도는 없고, 자세한 것은 송금 조회(`GET /transactions/{txId}`)로 봅니다.
+
+        **기간**
+
+        - 끝나지 않은 status(`REQUESTED`·`BROADCAST`·`REPLACED`·`CONFIRMED`)만 고르거나 `held=true`면 기간 없이 부를 수 있습니다.
+        - 끝난 status(`FINALIZED`·`FAILED`·`DROPPED`)가 들어가면 `from`·`to`가 필요합니다(최대 31일). status를 고르지 않으면 모두 들어간 것으로 봅니다.
+        - 기간은 `statusChangedAt` 기준입니다.
+        - 조회 사이에 끝난 송금은 다음 조회의 끝나지 않은 목록에 나오지 않습니다. 보류였던 이력은 남지 않습니다.
+
+        **정렬·커서**
+
+        - 송금 id(`txId`) 오름차순이 기본이고, `order=desc`면 내림차순입니다. 커서도 송금 id입니다.
+        - 커서는 훑어보기용입니다. 마지막 페이지에도 `nextCursor`를 줍니다. id 순서와 커밋 순서가 다를 수 있어, 커서로 이어 받는 폴링은 늦게 커밋된 줄을 빠뜨릴 수 있습니다. 빠짐없이 보려면 같은 조건으로 처음부터 다시 조회합니다.
       parameters:
         - name: network
           in: query
@@ -739,7 +748,7 @@ paths:
       operationId: getOpsTransfer
       summary: 운영 송금 조회 — 시도 포함
       description: |
-        - 송금 조회(`GET /transactions/{txId}`)와 같은 칸 뒤에 벤더에 보낸 시도 `attempts`를 더합니다.
+        - 송금 조회(`GET /transactions/{txId}`)의 칸에 벤더에 보낸 시도 `attempts`를 더한 것입니다.
       parameters:
         - $ref: '#/components/parameters/TxId'
         - $ref: '#/components/parameters/RequestId'
@@ -809,7 +818,7 @@ paths:
       operationId: getTransferHalt
       summary: 송금 비상 정지 상태
       description: |
-        - 켜기·끄기 요청의 `version`은 여기서 받은 값입니다.
+        - 정지를 켜고 끌 때 보낼 `version`을 여기서 읽습니다.
         - 처음 상태는 `halted` false입니다.
       parameters:
         - $ref: '#/components/parameters/RequestId'
@@ -858,12 +867,14 @@ paths:
       operationId: changeTransferHalt
       summary: 송금 비상 정지 켜기·끄기
       description: |
-        - 켜면(`halted` true): 새 송금 요청은 503 `TRANSFERS_HALTED`(아무것도 남기지 않음), BCM은 새 벤더 송금 호출을 시작하지 않습니다(외부 송금·내부 이동 모두).
-          이미 나간 송금의 추적·입금 처리·원장은 계속합니다.
-        - 정지를 켜기 전에 BCM이 제출 기록을 남긴 송금은, 아직 실제로 보내지 않았더라도 정지 뒤에 나갈 수 있습니다. 정지는 이런 호출을 취소하지 않습니다.
+        - 켜면(`halted` true)
+          - 새 송금 요청은 503 `TRANSFERS_HALTED`입니다. 아무것도 남기지 않습니다.
+          - BCM은 새 벤더 송금 호출을 시작하지 않습니다(출금·내부 이동 모두).
+          - 이미 나간 송금의 추적, 입금 처리, 원장은 계속합니다.
+        - 정지 전에 제출 기록을 남긴 송금은 아직 실제로 보내지 않았더라도 정지 뒤에 나갈 수 있습니다. 정지는 이 호출을 취소하지 않습니다.
         - 정지 전에 접수됐지만 아직 제출하지 않은 송금(`REQUESTED`)은 정지가 풀리면 이어서 제출됩니다.
         - 이미 그 값이면 상태·이력을 그대로 두고 지금 상태를 돌려줍니다(200).
-        - `operator`·`reason`을 이력에 남깁니다.
+        - `operator`·`reason`은 이력에 남깁니다.
       parameters:
         - $ref: '#/components/parameters/RequestId'
       requestBody:
