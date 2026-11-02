@@ -1901,7 +1901,7 @@ paths:
       summary: 주소 발급·송금에 쓸 수 있는 자산
       description: |
         - 이 배포에서 쓸 수 있는 (네트워크, 자산) 목록입니다. 고객 대상 자산만 있고, 가스용 ETH는 없습니다.
-        - 주소 발급과 송금 요청의 `network`·`symbol`은 이 목록에 있어야 합니다.
+        - 송금 요청과 새로 받는 주소 발급의 `network`·`symbol`은 이 목록에 있어야 합니다. 이미 받은 조합은 목록에서 빠져도 그 주소를 돌려줍니다.
       parameters:
         - $ref: '#/components/parameters/PageLimit'
         - $ref: '#/components/parameters/PageCursor'
