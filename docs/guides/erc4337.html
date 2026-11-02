@@ -150,6 +150,23 @@ th { background: var(--accent-soft); font-weight: 500; white-space: nowrap; }
   </section>
 
   <section>
+    <h2>이미 있는 것과 직접 정할 것</h2>
+    <p>ERC-4337을 쓰려고 모든 것을 새로 만들 필요는 없습니다. 공용으로 이미 있는 것과, 쓰는 쪽이 정할 것이 나뉩니다.</p>
+    <div class="scroll">
+      <table>
+        <thead><tr><th></th><th>이미 있는 것</th><th>직접 정할 것</th></tr></thead>
+        <tbody>
+          <tr><td>EntryPoint</td><td>공용 컨트랙트가 버전마다 하나씩, 많은 EVM 체인에 같은 주소로 배포되어 있음</td><td>쓸 버전만 고름<br>주소를 알고 부르기만 함</td></tr>
+          <tr><td>스마트 계정</td><td>계정 구현(Safe, Kernel, SimpleAccount 등)과 그 팩토리가 공개·배포되어 있음</td><td>어떤 구현을 쓸지 고름<br>계정 하나하나는 보통 첫 userOp 때 팩토리로 만들어짐</td></tr>
+          <tr><td>번들러</td><td>공개 번들러 서비스(가입·API 키가 필요한 곳이 많음)<br>직접 돌릴 수 있는 공개 소프트웨어</td><td>서비스를 쓸지, 직접 운영할지 정함<br>직접 운영하면 가스를 낼 ETH가 든 EOA와 체인 노드가 필요함</td></tr>
+          <tr><td>paymaster</td><td>대납 서비스가 운영하는 대납 컨트랙트</td><td>대납을 쓸지, 쓴다면 서비스를 쓸지 직접 만들지 정함<br>직접 만들면 EntryPoint에 예치금을 넣어 둬야 함</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="small">계정 구현·번들러·paymaster는 모두 같은 EntryPoint 버전을 지원해야 합니다.</p>
+  </section>
+
+  <section>
     <h2>무엇이 미리 적혀 있고, 무엇을 매번 내나</h2>
     <p>스마트 계정과 userOp는 "규칙"과 "요청"으로 나뉩니다.</p>
     <div class="scroll">
@@ -166,7 +183,7 @@ th { background: var(--accent-soft); font-weight: 500; white-space: nowrap; }
     <h3>자주 묻는 것</h3>
     <ul>
       <li><b>userOp는 매번 내나요?</b> 네. 보낼 때마다 새로 만들어 서명하고 번들러에 냅니다. EOA에서 거래를 매번 서명해 보내는 것과 같습니다.</li>
-      <li><b>누가 만드나요?</b> 지갑 앱이나 서버가 만듭니다. 서명만 주인 키가 합니다. 사람이 직접 칸을 채우는 일은 보통 없습니다.</li>
+      <li><b>누가 만드나요?</b> 지갑 앱이나 서버가 만듭니다. 서명만 주인 키가 합니다. 순서는 아래 "userOp는 누가 만드나"에 있습니다.</li>
       <li><b>userOp는 어디에 남나요?</b> 번들러 대기열에 잠깐 있다가, 체인에는 <code>handleOps</code> 거래의 입력값과 <code>UserOperationEvent</code>(결과)로 남습니다. 계정 안에 저장되지는 않습니다.</li>
       <li><b>같은 userOp를 두 번 낼 수 있나요?</b> 없습니다. 처리되면 순번이 올라가서, 같은 지시서는 검증에서 거절됩니다.</li>
       <li><b>계정 규칙을 바꾸려면?</b> "규칙을 바꿔라"라는 userOp를 냅니다. 계정 코드가 허락하는 방식으로만 바뀝니다.</li>
@@ -194,6 +211,23 @@ th { background: var(--accent-soft); font-weight: 500; white-space: nowrap; }
     </div>
     <p>서명 대상은 지시서 내용(<code>signature</code> 칸 빼고) + EntryPoint 주소 + 체인 id를 합친 해시입니다. 이 해시를 <code>userOpHash</code>라고 부르고, 이후 결과를 찾을 때도 이 값을 씁니다.</p>
     <p class="small">해시 만드는 방식은 EntryPoint 버전마다 다릅니다. v0.8부터는 EIP-712 형식으로 만들고, 최신 명세의 선택 칸인 대납자 서명(<code>paymasterSignature</code>)도 해시에서 뺍니다.</p>
+  </section>
+
+  <section>
+    <h2>userOp는 누가 만드나</h2>
+    <p>지갑 쪽 프로그램(보통 SDK)이 칸을 채워 만듭니다. 주인 키는 마지막에 서명만 합니다.</p>
+    <ol class="steps">
+      <li><div><b><code>sender</code> 정하기</b><p>계정 주소를 넣습니다.</p><p>아직 배포 전이면 팩토리와 입력값으로 주소를 계산하고, <code>factory</code>·<code>factoryData</code>도 채웁니다.</p></div></li>
+      <li><div><b><code>nonce</code> 읽기</b><p>EntryPoint의 <code>getNonce(sender, key)</code>로 다음 순번을 읽습니다.</p></div></li>
+      <li><div><b><code>callData</code> 만들기</b><p>할 일을 계정 함수 호출로 인코딩합니다.</p><p>예: <code>executeBatch([USDC 보내기, KRWK 보내기])</code>. 함수 이름과 모양은 계정 구현마다 다릅니다.</p></div></li>
+      <li><div><b>(대납 시) 임시 대납 정보 받기</b><p>paymaster 서비스에서 가스 계산용 임시 값(<code>pm_getPaymasterStubData</code>)을 받아 대납 칸에 넣습니다.</p></div></li>
+      <li><div><b>가스 한도 정하기</b><p>번들러의 <code>eth_estimateUserOperationGas</code>로 가스 한도를 받습니다.</p><p>서명이 아직 없으므로 모양만 맞춘 임시 서명을 넣어 부릅니다.</p></div></li>
+      <li><div><b>수수료 정하기</b><p><code>maxFeePerGas</code>·<code>maxPriorityFeePerGas</code>를 정합니다. 번들러가 받아 주는 값 이상이어야 합니다.</p></div></li>
+      <li><div><b>(대납 시) 최종 대납 정보 받기</b><p>가스·수수료가 정해진 userOp를 paymaster 서비스에 보내 최종 대납 정보와 대납자 서명(<code>pm_getPaymasterData</code>)을 받습니다.</p><p>이 뒤로는 가스·수수료 칸을 바꾸지 않습니다. 바꾸면 대납 정보를 다시 받아야 합니다.</p></div></li>
+      <li><div><b><code>userOpHash</code> 계산</b><p><code>signature</code> 칸을 뺀 userOp + EntryPoint 주소 + 체인 id로 해시를 만듭니다. EntryPoint의 <code>getUserOpHash</code>로도 얻을 수 있습니다.</p></div></li>
+      <li><div><b>주인 키 서명</b><p>주인 키가 <code>userOpHash</code>에 서명하고, 그 값을 <code>signature</code> 칸에 넣습니다.</p><p>해시에 그대로 서명할지, 접두어를 붙여 서명할지는 계정 구현이 정합니다.</p></div></li>
+      <li><div><b>번들러에 보내기</b><p><code>eth_sendUserOperation(userOp, EntryPoint 주소)</code>로 보내면 <code>userOpHash</code>가 돌아옵니다.</p></div></li>
+    </ol>
   </section>
 
   <section>
@@ -243,6 +277,29 @@ th { background: var(--accent-soft); font-weight: 500; white-space: nowrap; }
         <li>번들러의 <code>eth_getUserOperationReceipt</code>가 같은 정보를 정리해서 줍니다.</li>
       </ul>
     </div>
+  </section>
+
+  <section>
+    <h2>userOpHash와 txHash</h2>
+    <p>ERC-4337에서는 해시가 둘 나옵니다. 무엇을 가리키는지가 다릅니다.</p>
+    <div class="scroll">
+      <table>
+        <thead><tr><th></th><th><code>userOpHash</code></th><th><code>txHash</code>(체인 거래 해시)</th></tr></thead>
+        <tbody>
+          <tr><td>무엇의 해시</td><td><code>signature</code>를 뺀 userOp + EntryPoint 주소 + 체인 id</td><td>서명까지 포함한 체인 거래 전체</td></tr>
+          <tr><td>언제 정해지나</td><td>userOp를 다 채운 때(서명 전)</td><td>번들러가 <code>handleOps</code> 거래를 만들어 서명한 때</td></tr>
+          <tr><td>체인에서 보이는 곳</td><td>그 거래 안의 <code>UserOperationEvent</code></td><td>거래 자체</td></tr>
+          <tr><td>하나에 몇 개</td><td>userOp 하나에 하나</td><td>바깥 거래 하나에 userOp가 여럿 들어갈 수 있음</td></tr>
+          <tr><td>다시 올라갈 때</td><td>그대로</td><td>번들러가 거래를 다시 보내거나, 다른 번들러가 올리면 바뀜</td></tr>
+          <tr><td>가속할 때</td><td>같은 <code>nonce</code>로 수수료를 올린 새 userOp를 내므로 새 값이 됨</td><td>새 userOp가 들어간 거래의 해시가 됨</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <ul>
+      <li>내 작업은 <code>userOpHash</code>로 추적합니다.</li>
+      <li><code>txHash</code>는 들어간 뒤 <code>eth_getUserOperationReceipt(userOpHash)</code>의 <code>receipt</code>에서 알게 됩니다. 들어가기 전에는 <code>null</code>이 돌아옵니다.</li>
+      <li>가속했다면 옛 <code>userOpHash</code>와 새 <code>userOpHash</code>를 함께 봅니다. 같은 <code>nonce</code>라 둘 중 하나만 들어갑니다.</li>
+    </ul>
   </section>
 
   <section>
