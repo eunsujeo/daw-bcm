@@ -103,8 +103,7 @@ info:
     <!-- feature: transfer -->
 
     **내부 이동(`kind` `INTERNAL`)**
-    - 내부 이동 요청(`POST /transactions/internal-transfers`)의 이동(`transactions`의 한 항목) 하나가 BCTX 하나입니다. 고객용 옴니버스 ↔ 은행 운영 자금 사이의 이동입니다.
-    - 한 요청의 이동들은 따로 진행하고 따로 끝납니다. 이벤트는 이동마다 가고, 모두 요청의 `tid`를 싣습니다.
+    - 내부 이동 요청(`POST /transactions/internal-transfers`) 하나가 BCTX 하나입니다. 고객용 옴니버스 ↔ 은행 운영 자금 사이의 이동입니다.
     - 단계·순서·필드·`tid`·`failureReason`·`requestKey`는 외부 송금과 같습니다.
     - 확정은 보내는 쪽 거래 기준입니다. 가속하면 `REPLACED`가 갑니다.
     - 두 레그(`legs[0]` 보낸 계정, `legs[1]` 받은 계정)의 거래 사실(`from`·`to`·자산·금액)은 같고 `accountId`·`pool`·`addressRole`만 다릅니다.
