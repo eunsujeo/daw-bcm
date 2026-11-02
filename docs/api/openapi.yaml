@@ -1646,13 +1646,6 @@ paths:
       summary: 고객 계정 조회
       description: |
         - 요청 본문 없음
-
-        ```
-        GET /accounts/acc_01k71t2ysefh6sn2sz5regrjtt
-        X-Request-Id: req-20260930-0002
-        ```
-
-        **응답 200**
       parameters:
         - $ref: '#/components/parameters/AccountId'
         - $ref: '#/components/parameters/RequestId'
