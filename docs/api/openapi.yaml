@@ -144,7 +144,7 @@ x-errorCodes:
     - code: AMOUNT_PRECISION_EXCEEDED
       status: 400
       feature: transfer
-      meaning: 송금 금액의 소수가 그 자산의 자릿수보다 김(끝자리 0을 뗀 뒤) — 반올림하지 않습니다
+      meaning: 송금 금액의 소수가 그 자산의 자릿수보다 김(소수 끝의 0을 뗀 뒤) — 반올림하지 않습니다
       details: 금액 필드와 그 자산의 자릿수
     - code: ASSET_NOT_SUPPORTED
       status: 400
@@ -285,7 +285,7 @@ paths:
         - code: VALIDATION_FAILED
           when: '본문 형식(`from` 포함 모르는 칸), 키·금액·주소 형식, `to.type`, 금액 범위'
         - code: AMOUNT_PRECISION_EXCEEDED
-          when: '금액의 소수가 자산 자릿수보다 김(끝자리 0을 뗀 뒤)'
+          when: '금액의 소수가 자산 자릿수보다 김(소수 끝의 0을 뗀 뒤)'
         - code: ASSET_NOT_SUPPORTED
           when: '이 배포에 없는 네트워크이거나 고객 대상 자산이 아님'
         - code: SOURCE_NOT_ALLOWED
@@ -386,7 +386,7 @@ paths:
         - code: VALIDATION_FAILED
           when: '본문 형식(모르는 칸 포함), 키·금액 형식, 계정 id 길이, `tid`'
         - code: AMOUNT_PRECISION_EXCEEDED
-          when: '금액의 소수가 자산 자릿수보다 김(끝자리 0을 뗀 뒤)'
+          when: '금액의 소수가 자산 자릿수보다 김(소수 끝의 0을 뗀 뒤)'
         - code: ASSET_NOT_SUPPORTED
           when: '이 배포에 없는 네트워크이거나 고객 대상 자산이 아님'
         - code: SOURCE_NOT_ALLOWED
@@ -2585,7 +2585,7 @@ components:
         meta:
           $ref: '#/components/schemas/Meta'
     AmountPrecisionExceededBody:
-      description: 송금 요청 금액의 소수가 그 자산의 자릿수보다 길다(끝자리 0을 뗀 뒤) — 반올림하지 않고 아무것도 남기지 않는다
+      description: 송금 요청 금액의 소수가 그 자산의 자릿수보다 길다(소수 끝의 0을 뗀 뒤) — 반올림하지 않고 아무것도 남기지 않는다
       type: object
       required: [error, meta]
       additionalProperties: false
