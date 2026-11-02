@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- 생성본 — 손으로 고치지 않는다. docs/api/openapi.yaml을 고친 뒤 docs/api/tools/render_api_html.py로 다시 만든다. -->
-<meta name="openapi-sha256" content="81b3e812d61dd9eccb4c51bc256ca54f1d57dfba2d93f3664ee7418952ce28c9">
+<meta name="openapi-sha256" content="634ba659b485e17e36c7f818060705a2e05ab5ba7862d0ab7cbec80ce2095456">
 <meta name="feature-status-sha256" content="8ac951b55c8a51f80cf72abf0d060671a2e9b96515bf84ade8ed646ae67f67f9">
 <meta name="bcm-features" content="[{&quot;id&quot;:&quot;account&quot;,&quot;name&quot;:&quot;계정·주소&quot;,&quot;status&quot;:&quot;작업 중&quot;,&quot;shown&quot;:true},{&quot;id&quot;:&quot;deposit&quot;,&quot;name&quot;:&quot;입금&quot;,&quot;status&quot;:&quot;작업 중&quot;,&quot;shown&quot;:false},{&quot;id&quot;:&quot;transfer&quot;,&quot;name&quot;:&quot;송금&quot;,&quot;status&quot;:&quot;작업 중&quot;,&quot;shown&quot;:true},{&quot;id&quot;:&quot;event&quot;,&quot;name&quot;:&quot;이벤트 처리 확인&quot;,&quot;status&quot;:&quot;작업 중&quot;,&quot;shown&quot;:true},{&quot;id&quot;:&quot;ledger&quot;,&quot;name&quot;:&quot;원장&quot;,&quot;status&quot;:&quot;작업 중&quot;,&quot;shown&quot;:true},{&quot;id&quot;:&quot;ops&quot;,&quot;name&quot;:&quot;운영&quot;,&quot;status&quot;:&quot;작업 중&quot;,&quot;shown&quot;:false}]">
 <title>BCM API</title>
@@ -609,12 +609,12 @@ nav.pager { display: flex; justify-content: space-between; gap: 12px; margin-top
 <section id="op-ackEvents" data-was="api-12">
 <p class="crumb">이벤트 · 이벤트 처리 확인 <span class="badge">작업 중</span></p>
 <h2>이벤트 처리 확인</h2>
-<p>DAW-CORE가 처리한 이벤트(<code>eventId</code>)를 BCM에 알립니다. 이벤트 계약은 asyncapi.yaml입니다.</p><div class="endpoint"><span class="method">POST</span><span class="path">/events/acks</span><span class="note">이벤트 처리 확인 (멱등)</span></div><ul><li>DAW-CORE가 처리를 끝낸(원장 반영 등) 이벤트의 <code>eventId</code>를 보냅니다. 한 번에 1~500개, 같은 id가 겹쳐도 됩니다.</li><li>이미 확인된 id는 그대로 둡니다(처음 확인 시각 유지). 같은 요청을 다시 보내도 결과가 같습니다.</li><li>BCM에 없는 id는 <code>unknownEventIds</code>로 돌려주고, 나머지는 반영합니다.</li><li>BCM은 확인 기한(DAW-CORE와 협의)이 지나도록 확인이 없는 이벤트를 같은 <code>eventId</code>·같은 내용으로 다시 보냅니다.</li></ul><pre class="code"><code>{
+<p>DAW-CORE가 이벤트를 처리했다고 BCM에 알립니다. 이벤트 계약은 asyncapi.yaml입니다.</p><div class="endpoint"><span class="method">POST</span><span class="path">/events/acks</span><span class="note">이벤트 처리 확인 (멱등)</span></div><ul><li>이벤트 처리(원장 반영 등)를 끝낸 뒤 보냅니다.</li><li>이미 확인된 id는 그대로 둡니다(처음 확인 시각 유지). 같은 요청을 다시 보내도 결과가 같습니다.</li><li>BCM에 없는 id는 <code>unknownEventIds</code>로 돌려주고, 나머지는 반영합니다.</li><li>BCM은 확인 기한(DAW-CORE와 협의)이 지나도록 확인이 없는 이벤트를 같은 <code>eventId</code>·같은 내용으로 다시 보냅니다.</li></ul><pre class="code"><code>{
   &quot;eventIds&quot;: [
     &quot;evt_06f2k8mzq4v1b7c3d9e5h0j2nw&quot;,
     &quot;evt_06f2k8n1r7x3c9d5e1g7h3k9mp&quot;
   ]
-}</code></pre><div class="tbl"><table><thead><tr><th>요청 필드</th><th>필수</th><th>설명</th></tr></thead><tbody><tr><td class="nw"><code>eventIds</code></td><td class="nw">필수</td><td>처리를 끝낸 이벤트 id(<code>evt_</code> + 26자) — 1~500개</td></tr></tbody></table></div><pre class="code"><code>{
+}</code></pre><div class="tbl"><table><thead><tr><th>요청 필드</th><th>필수</th><th>설명</th></tr></thead><tbody><tr><td class="nw"><code>eventIds</code></td><td class="nw">필수</td><td>처리를 끝낸 이벤트 id(<code>evt_</code> + 26자) — 1~500개, 같은 id가 겹쳐도 됩니다</td></tr></tbody></table></div><pre class="code"><code>{
   &quot;data&quot;: {
     &quot;unknownEventIds&quot;: []
   },

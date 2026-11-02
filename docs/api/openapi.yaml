@@ -83,7 +83,7 @@ tags:
       - 쓰기 API는 없습니다.
   - name: 이벤트 처리 확인
     description: |
-      DAW-CORE가 처리한 이벤트(`eventId`)를 BCM에 알립니다. 이벤트 계약은 asyncapi.yaml입니다.
+      DAW-CORE가 이벤트를 처리했다고 BCM에 알립니다. 이벤트 계약은 asyncapi.yaml입니다.
   - name: 원장 조회
     description: |
       DAW-CORE 대사용 — BCM 주소 원장(확정된 입금·송금·내부 이동만)의 풀 잔고와 내역을 읽습니다.
@@ -1332,7 +1332,7 @@ paths:
       operationId: ackEvents
       summary: 이벤트 처리 확인 (멱등)
       description: |
-        - DAW-CORE가 처리를 끝낸(원장 반영 등) 이벤트의 `eventId`를 보냅니다. 한 번에 1~500개, 같은 id가 겹쳐도 됩니다.
+        - 이벤트 처리(원장 반영 등)를 끝낸 뒤 보냅니다.
         - 이미 확인된 id는 그대로 둡니다(처음 확인 시각 유지). 같은 요청을 다시 보내도 결과가 같습니다.
         - BCM에 없는 id는 `unknownEventIds`로 돌려주고, 나머지는 반영합니다.
         - BCM은 확인 기한(DAW-CORE와 협의)이 지나도록 확인이 없는 이벤트를 같은 `eventId`·같은 내용으로 다시 보냅니다.
@@ -3017,7 +3017,7 @@ components:
       additionalProperties: false
       properties:
         eventIds:
-          description: 처리를 끝낸 이벤트 id(`evt_` + 26자) — 1~500개
+          description: 처리를 끝낸 이벤트 id(`evt_` + 26자) — 1~500개, 같은 id가 겹쳐도 됩니다
           type: array
           minItems: 1
           maxItems: 500
