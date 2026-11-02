@@ -295,7 +295,7 @@ sequenceDiagram
 | `REINCLUDED_AFTER_FINAL` | 입금 | 확정 뒤 다른 블록(블록 포함·확정) |
 | `REVERSED_AFTER_FINAL` | 입금 | 확정 뒤 빠짐 |
 | `REINCLUDED_AFTER_DROP` | 입금 | 빠진 뒤 확정 |
-| `INTERNAL_RECEIPT` | 관찰 | 내부 이동 도착 기록에서 맞는 내부 이동이 없음 · 확인된 사실과 어긋남(transfer.md 7절) |
+| `INTERNAL_RECEIPT` | 관찰 | 내부 이동 도착 기록에서 그 txHash의 내부 이동도, 같은 보낸·받는 주소·자산의 열린 내부 이동도 없음(transfer.md 7절) |
 
 - 보류는 UNIQUE(사유, 대상)다. 같은 사건이 다시 와도 두 번 보류하지 않는다. 보류는 지우지 않는다(DELETE 권한 없음).
 - 입금 보류가 열려 있으면 그 입금의 다음 전이를 하지 않는다. 관찰은 계속 기록한다.

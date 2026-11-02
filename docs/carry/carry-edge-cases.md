@@ -75,7 +75,7 @@
 | ☐ | wallet을 안 만든 자산도 Fireblocks vault에 입금 반영됨 | FB-VAULT-12, FB-TX-08 · fb-direct-test-2026-10-07-fq17 | 앱+시험(관리 밖 관찰로) |
 | ☐ | 같은 거래·블록·레그 키인데 이동 내용이 다름 → 보류(`CONFLICTING_FACTS`). 관찰의 앞뒤를 시각으로 가리지 않음 — Fireblocks 관찰이 다른 블록·빠짐이면 단건 조회 응답으로 판단 | FB-ANS-04 · `DepositRulesTest` | 앱+시험 |
 | ☐ | BCM끼리 이동 → 입금 아님(내부 이동에 붙임), 보낸 주소 모름 → `RECEIPT_NO_SENDER` 보류 | (0061 3절) | 앱+시험 |
-| ☐ | 내부 이동 받는 쪽 대응은 tx·블록·레그가 모두 같을 때만, 레그를 모르면 건너뛰지 말고 기다림 | FB-TX-28·FB-TX-29·FB-TX-30·FB-TX-31, DFNS-HIST-07 (0050) · `ReceiveMatchRulesTest` | 앱+시험 |
+| ☐ | 내부 이동 받는 쪽은 BCM이 낸 내부 이동인지만 봄(블록·레그·금액 대조 없음, 2026-11-02 바뀜): txHash로 있으면 끝, 없으면 같은 보낸·받는 주소·자산의 열린 내부 이동에 송금 재확인 요청(받는 쪽 거래가 txHash 저장보다 먼저 올 수 있음), 둘 다 없으면 `INTERNAL_RECEIPT` 보류 | FB-TX-28·FB-TX-30·FB-TX-31 | 앱+시험 |
 | ☐ | Fireblocks 목록 조회 after·before는 생성 시각 기준 → 창 밖에서 바뀐 거래는 단건 조회로 쫓음 | FB-ANS-04 | 앱+시험 |
 | ☐ | 입금 레그가 닫히면 바뀌지 않음 | 옛 `bcm_fn_dpst_m_guard` | **조건부 UPDATE**(`WHERE 상태 = 열림`) |
 
