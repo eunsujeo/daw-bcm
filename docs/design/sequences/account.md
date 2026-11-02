@@ -454,6 +454,6 @@ sequenceDiagram
 
 | API | 읽는 것 |
 |---|---|
-| `GET /accounts/{id}` · `GET /admin/accounts` | 계정 표(공개 경로는 고객 계정만) |
-| `GET /accounts/{id}/addresses` · `GET /admin/accounts/{id}/addresses` | 받은 주소만(발급하지 않음) |
+| `GET /accounts/{id}`<br>`GET /admin/accounts` | 계정 표(공개 경로는 고객 계정만) |
+| `GET /accounts/{id}/addresses`<br>`GET /admin/accounts/{id}/addresses` | 받은 주소만(발급하지 않음) |
 | `GET /admin/account-purposes` | 은행 계정 용도 |
