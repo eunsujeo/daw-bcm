@@ -88,43 +88,43 @@ sequenceDiagram
   participant U as transfer.usecase
   participant D as DB
 
-  C->>A: POST {externalTxId, network, symbol, amount, from, to, tid}
+  C->>A: POST {transactions[1~10], tid}
   A->>U: 내부 이동 접수
   U->>U: 요청 값 확인(틀리면 400)
-  U->>D: 같은 externalTxId 송금 읽기
-  alt 같은 키·같은 내용
-    rect rgba(56, 139, 253, 0.16)
-    A-->>C: 202 기존 txId
-    end
-  else 같은 키·다른 내용(다른 흐름 포함)
+  U->>D: 이동들의 externalTxId 송금 읽기
+  alt 같은 키·다른 내용인 이동이 하나라도 있음(다른 흐름 포함)
     rect rgba(218, 54, 51, 0.18)
-    A-->>C: 409 IDEMPOTENCY_KEY_REUSED
+    A-->>C: 409 IDEMPOTENCY_KEY_REUSED [{index, txId}]
     end
-  else 새 키
-    U->>U: 자산·금액 자릿수 확인(틀리면 400)
-    U->>D: 두 계정의 용도와 그 네트워크 주소 읽기(account)
-    alt 계정·주소 없음 · 옴니버스 ↔ 운영 자금이 아님
+  else 모두 같은 키·같은 내용
+    rect rgba(56, 139, 253, 0.16)
+    A-->>C: 202 기존 txId들
+    end
+  else 새 이동이 있음
+    U->>U: 새 이동마다 자산·금액 자릿수 확인
+    U->>D: 새 이동마다 두 계정의 용도와 그 네트워크 주소 읽기(account)
+    alt 틀린 새 이동이 있음
       rect rgba(218, 54, 51, 0.18)
-      A-->>C: 400 SOURCE_NOT_ALLOWED · DESTINATION_NOT_ALLOWED
+      A-->>C: 400 처음 틀린 이동의 코드 [{index, …}]
       end
     else
-      U->>D: 송금 저장(REQUESTED) — 정지 중이 아닐 때만, ON CONFLICT(externalTxId) DO NOTHING
-      alt 저장됨
+      U->>D: 한 트랜잭션 — 새 이동을 키 순서로 저장(REQUESTED), 정지 중이 아닐 때만, ON CONFLICT(externalTxId) DO NOTHING
+      alt 모두 저장됨
         rect rgba(46, 160, 67, 0.18)
-        A-->>C: 202 txId
+        A-->>C: 202 txId들
         end
-      else 0행 — 같은 키로 다시 읽음
-        alt 같은 키·같은 내용(동시 요청)
+      else 0행인 이동이 있음 — 그 키로 다시 읽음
+        alt 모두 같은 키·같은 내용(동시 요청)
           rect rgba(56, 139, 253, 0.16)
-          A-->>C: 202 기존 txId
+          A-->>C: 202 txId들
           end
-        else 같은 키·다른 내용
+        else 같은 키·다른 내용이 하나라도 있음
           rect rgba(218, 54, 51, 0.18)
-          A-->>C: 409 IDEMPOTENCY_KEY_REUSED
+          A-->>C: 409 IDEMPOTENCY_KEY_REUSED(모두 되돌림)
           end
         else 없음(정지 중)
           rect rgba(218, 54, 51, 0.18)
-          A-->>C: 503 TRANSFERS_HALTED(아무것도 남기지 않음)
+          A-->>C: 503 TRANSFERS_HALTED(모두 되돌림)
           end
         end
       end
@@ -132,12 +132,26 @@ sequenceDiagram
   end
 ```
 
-- 요청 값: `externalTxId`, `network`, `symbol`, `amount`, `from`·`to`(계정 id), `tid`. 형식은 출금과 같다.
-- 내용은 네트워크·자산·두 계정 id(문자 그대로)·금액(값으로)·`tid`. 키 비교, 확인 순서, 정지 확인은 출금과 같다.
+- 요청 값: `transactions`(1~10개, 이동마다 `externalTxId`·`network`·`symbol`·`amount`·`from`·`to`(계정 id)), `tid` 하나. 형식은 출금과 같다.
+- 한 요청 안에 같은 `externalTxId`가 둘이면 400 `VALIDATION_FAILED`.
+- 이동의 내용은 네트워크·자산·두 계정 id(문자 그대로)·금액(값으로)·`tid`.
+- 키 비교는 이동마다 하고, 규칙 확인보다 먼저다.
+  - 이미 있고 같은 내용인 이동은 규칙을 다시 보지 않고 그 `txId`.
+  - 다른 내용인 이동이 하나라도 있으면 요청 전체 409. `details`는 그런 이동 모두.
+- 오류 순서: 형식(400) → 같은 키·다른 내용(409) → 새 이동의 규칙(400) → 정지(503).
+- 새 이동의 확인 순서는 출금과 같다(자산 → 자릿수 → 출발 → 받는 곳).
+  - 처음 틀린 이동의 코드로 답하고, `details`는 그 코드로 틀린 이동 모두(`index`).
 - 쌍은 고객용 옴니버스(`CUSTOMER_OMNIBUS`) ↔ 은행 운영 자금(`BANK_TREASURY`)만. 그 밖(고객 받는 주소·출금 Pool이 낀 쌍, 운영 자금끼리, 같은 계정)은 400 `DESTINATION_NOT_ALLOWED`(reason `PAIR_NOT_ALLOWED`).
 - 출발 계정이 없거나 그 네트워크에 주소가 없으면 400 `SOURCE_NOT_ALLOWED`(reason `SOURCE_NOT_FOUND`), 받는 계정이 그러면 400 `DESTINATION_NOT_ALLOWED`(reason `DESTINATION_NOT_FOUND`).
+- 한 요청 안에 방향이 섞여도 막지 않는다.
+- 저장
+  - 새 이동은 한 트랜잭션에 저장한다. 하나라도 409·503이면 모두 되돌린다.
+  - 저장은 `externalTxId` 순서로 한다.
+  - 정지 확인은 출금과 같다(이동마다 저장과 한 문장). 정지 중이면 새 이동이 있는 요청 전체가 503이다.
+  - 모두 이미 있고 같은 내용이면 저장이 없어 정지 중에도 202다.
+- 202 응답은 요청 순서대로 `[{externalTxId, txId}]`.
 - `tid`는 멱등 키가 아니다(출금과 같다).
-- 송금 한 건·체인 거래 한 건·`INTERNAL` 이벤트.
+- 이동마다 송금 한 건·체인 거래 한 건·`INTERNAL` 이벤트. 접수 뒤엔 따로 진행하고 따로 끝난다.
 
 ## 3. 송금 처리 순서 — bcm-executor
 
