@@ -861,7 +861,7 @@ paths:
       description: |
         - 켜면(`halted` true): 새 송금 요청은 503 `TRANSFERS_HALTED`(아무것도 남기지 않음), BCM은 새 벤더 송금 호출을 시작하지 않습니다(외부 송금·내부 이동 모두).
           이미 나간 송금의 추적·입금 처리·원장은 계속합니다.
-        - 정지를 켜기 전에 BCM이 호출 시작을 기록한 송금은, 아직 실제로 보내지 않았더라도 정지 뒤에 나갈 수 있습니다. 정지는 이런 호출을 취소하지 않습니다.
+        - 정지를 켜기 전에 BCM이 보냄 표시를 한 송금은, 아직 실제로 보내지 않았더라도 정지 뒤에 나갈 수 있습니다. 정지는 이런 호출을 취소하지 않습니다.
         - 정지 전에 접수됐지만 아직 제출하지 않은 송금(`REQUESTED`)은 정지가 풀리면 이어서 제출됩니다.
         - `version`(필수): GET으로 받은 지금 버전 — 다르면 409 `CONFLICT`(`HALT_VERSION_CHANGED`)이고 바꾸지 않습니다.
         - 이미 그 값이면 상태·이력을 그대로 두고 지금 상태를 돌려줍니다(200).
@@ -3052,7 +3052,7 @@ components:
           type: string
           enum: [SUBMIT, SPEED_UP]
         entityKind:
-          description: '벤더 엔티티 모양 — `TRANSACTION`(시도 키로 만든 거래 — 제출·가속) · `TRANSFER`(벤더가 체인 거래를 대신 만드는 전송 — 제출만) · `TRANSFER_REPLACEMENT`(전송에 매달린 대체 거래 — 가속만). 벤더 이름이 아니라 모양이다'
+          description: '벤더 엔티티 모양 — `TRANSACTION`(벤더 요청 키로 만든 거래 — 제출·가속) · `TRANSFER`(벤더가 체인 거래를 대신 만드는 전송 — 제출만) · `TRANSFER_REPLACEMENT`(전송에 매달린 대체 거래 — 가속만). 벤더 이름이 아니라 모양이다'
           type: string
           enum: [TRANSACTION, TRANSFER, TRANSFER_REPLACEMENT]
         vendorStatus:
