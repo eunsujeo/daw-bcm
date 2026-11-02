@@ -128,8 +128,19 @@ def blocks(text):
 def table(rows):
     head, body = rows[0], [r for r in rows[1:] if not all(re.fullmatch(r":?-+:?", c) for c in r)]
     th = "".join("<th>" + inline(c) + "</th>" for c in head)
-    trs = "".join("<tr>" + "".join("<td>" + inline(c) + "</td>" for c in r) + "</tr>" for r in body)
+    trs = "".join("<tr>" + "".join("<td>" + cell(c) + "</td>" for c in r) + "</tr>" for r in body)
     return '<div class="tbl"><table><thead><tr>' + th + "</tr></thead><tbody>" + trs + "</tbody></table></div>"
+
+
+def cell(text):
+    return "<br>".join(inline(p) for p in text.split("<br>"))
+
+
+def field_desc(text):
+    # 여러 줄 설명(블록 스칼라)은 문단·목록으로 그린다
+    if "\n" not in text.strip():
+        return inline(text)
+    return "".join(h for _, h in blocks(text))
 
 
 def item_html(text):
@@ -383,7 +394,7 @@ def fields_table(head, rows):
     if not rows:
         return ""
     return ('<div class="tbl"><table><thead><tr><th>' + head + "</th><th>필수</th><th>설명</th></tr></thead><tbody>"
-            + "".join('<tr><td class="nw"><code>' + esc(n) + '</code></td><td class="nw">' + esc(r) + "</td><td>" + inline(t)
+            + "".join('<tr><td class="nw"><code>' + esc(n) + '</code></td><td class="nw">' + esc(r) + "</td><td>" + field_desc(t)
                       + "</td></tr>" for n, r, t in rows)
             + "</tbody></table></div>")
 
