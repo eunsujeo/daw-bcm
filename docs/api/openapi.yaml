@@ -86,12 +86,16 @@ tags:
       DAW-CORE가 이벤트를 처리했다고 BCM에 알립니다. 이벤트 계약은 asyncapi.yaml입니다.
   - name: 원장 조회
     description: |
-      DAW-CORE 대사용 — BCM 주소 원장(확정된 입금·송금·내부 이동만)의 풀 잔고와 내역을 읽습니다.
-      - 원장 줄은 확정 이벤트(`FINALIZED`)와 함께 기록됩니다 — 줄의 증감은 그 이벤트 레그 금액과 같습니다. 가스비(ETH)·관리하지 않는 자산은 원장 밖입니다.
+      DAW-CORE 대사용입니다. BCM 주소 원장(확정된 입금·송금·내부 이동만)의 풀 잔고와 내역을 읽습니다.
+      - 원장 줄은 확정 이벤트(`FINALIZED`)와 함께 기록됩니다. 줄의 증감은 그 이벤트 레그 금액과 같습니다.
+      - 가스비(ETH)·관리하지 않는 자산은 원장 밖입니다.
       - 원장 번호는 기록이 끝난(커밋) 순서입니다. 앞 번호가 나중에 끼어들지 않으므로, 내역은 마지막으로 읽은 번호 다음부터(`after`) 이어 읽으면 빠지거나 겹치지 않습니다.
-      - 대사 순서: DAW-CORE가 자기 풀 잔고와 처리한 이벤트를 한 스냅샷으로 먼저 읽고, 그다음 풀 잔고를 조회합니다. 응답의 `lastLedgerNo`가 N입니다.
+
+      **대사**
+
+      - 순서: DAW-CORE가 자기 풀 잔고와 처리한 이벤트를 한 스냅샷으로 먼저 읽고, 그다음 풀 잔고를 조회합니다. 응답의 `lastLedgerNo`가 N입니다.
       - 미처리 확정: N 이하 원장 줄 중 그 스냅샷에서 DAW-CORE가 처리하지 않은 `eventId`의 줄입니다. 내역을 `after`로 N까지 이어 읽어 줄마다 `eventId`를 맞춰 찾습니다.
-      - 대사 식(풀·네트워크·자산별): DAW-CORE 풀 잔고 == BCM 풀 잔고 − 미처리 확정의 `delta` 합.
+      - 대사 식(풀·네트워크·자산별): DAW-CORE 풀 잔고 == BCM 풀 잔고 − 미처리 확정의 `delta` 합
       - 미처리 확정 중 `occurredAt`에서 정한 시간이 지난 줄은 처리 지연이 아니라 불일치입니다(시간은 DAW-CORE와 협의).
 # 읽기 화면(docs/api/index.html) 왼쪽 목차의 묶음과 순서(Redoc 관례). 태그마다 정확히 한 묶음에 넣는다 — OpenApiSpecTest·생성기가 검사한다.
 # 운영 묶음은 DAW-CORE가 운영자 대신 부르는 API다. 공통 절(info.description)은 태그가 아니라 묶음 밖 맨 위에 둔다
@@ -1389,9 +1393,9 @@ paths:
       operationId: listLedgerPoolBalances
       summary: 풀 잔고
       description: |
-        - 풀(`CUSTOMER`·`BANK`)·네트워크·자산별 잔고입니다. 잔고는 그 풀 주소들의 원장 `delta` 합입니다.
-        - `lastLedgerNo`(N)까지 반영한 값입니다. N 이하 줄은 모두 들어 있고 N보다 큰 줄은 없습니다.
-        - 원장 줄이 없는 풀·네트워크·자산은 나오지 않습니다. 정렬은 (`pool`, `network`, 자산 `contract`) 오름차순입니다.
+        - 풀(`CUSTOMER`·`BANK`)·네트워크·자산별 잔고입니다.
+        - 원장 줄이 없는 풀·네트워크·자산은 나오지 않습니다.
+        - 정렬은 (`pool`, `network`, 자산 `contract`) 오름차순입니다.
         - 페이지가 없습니다. 한 번에 모두 줍니다.
       parameters:
         - $ref: '#/components/parameters/RequestId'
@@ -1441,11 +1445,10 @@ paths:
         order: [ledgerNo]
       summary: 원장 내역 (번호 순 이어 읽기)
       description: |
-        - `after`(마지막으로 읽은 번호, 처음이면 0) 다음 번호부터 번호 순으로 줍니다. 다음 페이지의 `after`는 앞 응답의 `pagination.lastLedgerNo`입니다.
-        - 받은 줄이 있으면 응답의 `lastLedgerNo`가 다음 `after`입니다. 빈 페이지(`lastLedgerNo` null)면 앞의 `after`를 그대로 씁니다. `hasMore=false`면 지금 커밋된 줄까지 다 읽은 것이고, 그 뒤에 생긴 줄은 그 위치에서 다시 조회하면 나옵니다.
-        - 번호 = 기록이 끝난(커밋) 순서입니다. 앞 번호가 나중에 끼어들지 않습니다. 거르기 없이 읽으면 번호에 빈칸이 없습니다.
-        - `from`·`to`(발생 시각 — 이벤트의 `occurredAt`)·`network`·`address`는 거르기만 합니다. 거르면 번호가 띄엄띄엄 나옵니다.
-        - 사유(`reason`): `DEPOSIT_FINALIZED`(+) · `DEPOSIT_REVERSED`(−, 지금은 생기지 않음 — 확정 뒤 되돌림은 이벤트·원장 줄 없이 보류 기록) · `TRANSFER_FINALIZED`(보낸 주소 −) · `INTERNAL_FINALIZED_OUT`(보낸 주소 −) · `INTERNAL_FINALIZED_IN`(받은 주소 +).
+        - `after`(마지막으로 읽은 번호, 처음이면 0) 다음 번호부터 번호 순으로 줍니다.
+        - 받은 줄이 있으면 응답의 `pagination.lastLedgerNo`가 다음 `after`입니다. 빈 페이지(`lastLedgerNo` null)면 앞의 `after`를 그대로 씁니다.
+        - `hasMore=false`면 지금 커밋된 줄까지 다 읽은 것입니다. 그 뒤에 생긴 줄은 그 위치에서 다시 조회하면 나옵니다.
+        - 거르기 없이 읽으면 번호에 빈칸이 없습니다. `from`·`to`(발생 시각, 이벤트의 `occurredAt`)·`network`·`address`로 거르면 번호가 띄엄띄엄 나옵니다.
       parameters:
         - name: after
           in: query
@@ -3508,7 +3511,13 @@ components:
           type: string
           pattern: '^(0|-?[1-9][0-9]*(\.[0-9]*[1-9])?|-?0\.[0-9]*[1-9])$'
         reason:
-          description: 사유 — 이벤트 종류·단계에서 정해진다
+          description: |
+            사유 — 이벤트 종류·단계에서 정해진다
+            - `DEPOSIT_FINALIZED`: +
+            - `DEPOSIT_REVERSED`: −. 지금은 생기지 않습니다(확정 뒤 되돌림은 이벤트·원장 줄 없이 보류 기록).
+            - `TRANSFER_FINALIZED`: 보낸 주소 −
+            - `INTERNAL_FINALIZED_OUT`: 보낸 주소 −
+            - `INTERNAL_FINALIZED_IN`: 받은 주소 +
           type: string
           enum: [DEPOSIT_FINALIZED, DEPOSIT_REVERSED, TRANSFER_FINALIZED, INTERNAL_FINALIZED_OUT, INTERNAL_FINALIZED_IN]
         occurredAt:
@@ -3539,7 +3548,7 @@ components:
       additionalProperties: false
       properties:
         lastLedgerNo:
-          description: 이 잔고에 반영한 마지막 원장 번호 N
+          description: 이 잔고에 반영한 마지막 원장 번호 N — N 이하 줄은 모두 들어 있고 N보다 큰 줄은 없습니다
           type: integer
           format: int64
           minimum: 0
