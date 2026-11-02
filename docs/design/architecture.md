@@ -176,7 +176,7 @@ bcm-executor(스케줄) ─▶ transfer.usecase
                                 └─▶ common ─ 아웃박스 행 INSERT
 ```
 
-벤더에 생겼는지 모를 때 송금 찾기(새로 만들지 않음)와 Dfns revert 대기도 이 흐름 안에 있다.
+벤더에 생겼는지 모를 때 송금 조회(새로 만들지 않음)와 Dfns revert 대기도 이 흐름 안에 있다.
 
 ### 입금 처리 (bcm-watcher) — Kafka 발행은 이 앱만
 
