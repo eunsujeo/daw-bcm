@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- 생성본 — 손으로 고치지 않는다. docs/api/openapi.yaml을 고친 뒤 docs/api/tools/render_api_html.py로 다시 만든다. -->
-<meta name="openapi-sha256" content="1ab9137e53434aab4afab9c7dd37fbaf8079368f0f81ee6d7605dc81556d9afb">
+<meta name="openapi-sha256" content="7befd6e39b9800d0e55a4637ec39ca18d88a11d528aa8ec68b2b003e7d80d892">
 <meta name="feature-status-sha256" content="8ac951b55c8a51f80cf72abf0d060671a2e9b96515bf84ade8ed646ae67f67f9">
 <meta name="bcm-features" content="[{&quot;id&quot;:&quot;account&quot;,&quot;name&quot;:&quot;계정·주소&quot;,&quot;status&quot;:&quot;작업 중&quot;,&quot;shown&quot;:true},{&quot;id&quot;:&quot;deposit&quot;,&quot;name&quot;:&quot;입금&quot;,&quot;status&quot;:&quot;작업 중&quot;,&quot;shown&quot;:false},{&quot;id&quot;:&quot;transfer&quot;,&quot;name&quot;:&quot;송금&quot;,&quot;status&quot;:&quot;작업 중&quot;,&quot;shown&quot;:true},{&quot;id&quot;:&quot;event&quot;,&quot;name&quot;:&quot;이벤트 처리 확인&quot;,&quot;status&quot;:&quot;작업 중&quot;,&quot;shown&quot;:true},{&quot;id&quot;:&quot;ledger&quot;,&quot;name&quot;:&quot;원장&quot;,&quot;status&quot;:&quot;작업 중&quot;,&quot;shown&quot;:true},{&quot;id&quot;:&quot;ops&quot;,&quot;name&quot;:&quot;운영&quot;,&quot;status&quot;:&quot;작업 중&quot;,&quot;shown&quot;:false}]">
 <title>BCM API</title>
@@ -251,7 +251,7 @@ nav.pager { display: flex; justify-content: space-between; gap: 12px; margin-top
 <section id="op-createAccount" data-was="api-1">
 <p class="crumb">계정·주소 · 계정 <span class="badge">작업 중</span></p>
 <h2>고객 계정 만들기 (멱등)</h2>
-<div class="endpoint"><span class="method">POST</span><span class="path">/accounts</span><span class="note">고객 계정 만들기 (멱등)</span></div><ul><li>고객 계정을 만듭니다. 받는 값은 <code>ref</code> 하나입니다 — 이 경로의 계정은 모두 고객 계정이라 계정 종류·용도를 받지 않고 응답에도 없습니다.</li><li>멱등 키: <code>ref</code>.</li><li>계정은 만든 뒤 바뀌지 않습니다.</li></ul><h4>응답</h4><ul><li><span class="status s-ok">201</span> 새로 만들었습니다.</li><li><span class="status s-ok">200</span> 같은 <code>ref</code>로 다시 왔습니다. 기존 계정을 그대로 줍니다.</li></ul><pre class="code"><code>{
+<div class="endpoint"><span class="method">POST</span><span class="path">/accounts</span><span class="note">고객 계정 만들기 (멱등)</span></div><ul><li>고객 계정을 만듭니다. 계정 종류·용도는 받지 않고 응답에도 없습니다.</li><li>처음이면 201입니다. 같은 <code>ref</code>로 다시 보내면 200과 기존 계정을 줍니다.</li><li>계정은 만든 뒤 바뀌지 않습니다.</li></ul><pre class="code"><code>{
   &quot;ref&quot;: &quot;user-1001&quot;
 }</code></pre><div class="tbl"><table><thead><tr><th>요청 필드</th><th>필수</th><th>설명</th></tr></thead><tbody><tr><td class="nw"><code>ref</code></td><td class="nw">필수</td><td>호출자 참조 키 — 멱등 키</td></tr></tbody></table></div><pre class="code"><code>{
   &quot;data&quot;: {
@@ -267,7 +267,7 @@ nav.pager { display: flex; justify-content: space-between; gap: 12px; margin-top
 <section id="op-getAccount">
 <p class="crumb">계정·주소 · 계정 <span class="badge">작업 중</span></p>
 <h2>고객 계정 조회</h2>
-<div class="endpoint"><span class="method get">GET</span><span class="path">/accounts/{accountId}</span><span class="note">고객 계정 조회</span></div><ul><li>요청 본문 없음</li></ul><div class="tbl"><table><thead><tr><th>요청 필드</th><th>필수</th><th>설명</th></tr></thead><tbody><tr><td class="nw"><code>accountId</code></td><td class="nw">필수</td><td>계정 id — <code>acc_</code> + 26자(예 <code>acc_01k71t2ysefh6sn2sz5regrjtt</code>)</td></tr></tbody></table></div><pre class="code"><code>{
+<div class="endpoint"><span class="method get">GET</span><span class="path">/accounts/{accountId}</span><span class="note">고객 계정 조회</span></div><ul><li>고객 계정 하나를 봅니다. 은행 계정은 운영 API(<code>GET /admin/accounts</code>)로 봅니다.</li></ul><div class="tbl"><table><thead><tr><th>요청 필드</th><th>필수</th><th>설명</th></tr></thead><tbody><tr><td class="nw"><code>accountId</code></td><td class="nw">필수</td><td>계정 id — <code>acc_</code> + 26자(예 <code>acc_01k71t2ysefh6sn2sz5regrjtt</code>)</td></tr></tbody></table></div><pre class="code"><code>{
   &quot;data&quot;: {
     &quot;accountId&quot;: &quot;acc_01k71t2ysefh6sn2sz5regrjtt&quot;,
     &quot;ref&quot;: &quot;user-1001&quot;
@@ -627,11 +627,11 @@ nav.pager { display: flex; justify-content: space-between; gap: 12px; margin-top
 <section id="op-createBankAccount" data-was="api-8">
 <p class="crumb">운영 · 계정 운영 <span class="badge">작업 중</span></p>
 <h2>은행 계정 만들기 (멱등)</h2>
-<p>BCM 운영자용 — 은행 계정(계정 종류 <code>BANK</code> — 옴니버스·은행 운영 자금·출금 Pool)을 만들고 조회합니다. 고객 계정은 계정 만들기(<code>POST /accounts</code>)로 만듭니다.</p><ul><li>은행 계정은 은행이 운영하는 계정입니다. 옴니버스처럼 고객 자산을 담아도 <code>BANK</code>이고, 자산 귀속은 <code>pool</code>이 따로 말합니다.</li><li>용도 목록은 <code>GET /admin/account-purposes</code>가 내려줍니다. 용도는 늘 수 있습니다 — 명세에 고정 값으로 두지 않고, 모르는 용도는 그대로 표시합니다.</li><li>DAW-CORE의 판단은 늘지 않는 <code>pool</code>(<code>CUSTOMER</code>·<code>BANK</code>)과 <code>accountId</code>로 합니다(용도·<code>addressRole</code>은 표시용).</li><li>은행 계정은 공개 경로(<code>/accounts/{accountId}</code>·<code>/accounts/{accountId}/addresses</code>)에서 보이지 않습니다(404).</li><li>경로는 <code>/admin/</code>입니다.</li></ul><div class="endpoint"><span class="method">POST</span><span class="path">/admin/accounts</span><span class="note">은행 계정 만들기 (멱등)</span></div><ul><li>은행 계정(옴니버스·은행 운영 자금·출금 Pool)을 만듭니다. 요청 한 번에 만들고, 본문 <code>operator</code>를 기록합니다(두 사람 승인은 BCM 밖).</li><li><code>purpose</code>는 용도 목록(<code>GET /admin/account-purposes</code>)의 <code>accountTypes</code>에 <code>BANK</code>가 있는 코드입니다. 목록 밖이거나 고객 용도(<code>CUSTOMER_DEPOSIT</code>)면 400.</li><li><code>(BANK, ref)</code>가 멱등 키입니다. 재요청의 <code>operator</code>가 달라도 처음 기록을 유지합니다.</li></ul><h4>응답</h4><ul><li><span class="status s-ok">201</span> 새로 만들었습니다.</li><li><span class="status s-ok">200</span> 같은 <code>ref</code>·같은 <code>purpose</code>로 다시 왔습니다. 기존 계정을 그대로 줍니다.</li></ul><p>계정은 만든 뒤 바뀌지 않습니다(용도 변경 없음).</p><pre class="code"><code>{
+<p>BCM 운영자용 은행 계정(계정 종류 <code>BANK</code>)을 만들고 조회합니다(경로 <code>/admin/</code>).</p><ul><li>은행 계정은 옴니버스·은행 운영 자금·출금 Pool입니다. 옴니버스처럼 고객 자산을 담아도 <code>BANK</code>이고, 자산 귀속은 <code>pool</code>이 따로 말합니다.</li><li>고객 계정은 계정 만들기(<code>POST /accounts</code>)로 만듭니다.</li><li>은행 계정은 공개 경로(<code>/accounts/{accountId}</code>·<code>/accounts/{accountId}/addresses</code>)에서 404입니다.</li><li>용도는 명세에 고정 값으로 두지 않고 늘 수 있습니다. 모르는 용도는 그대로 표시합니다.</li><li>DAW-CORE의 판단은 늘지 않는 <code>pool</code>(<code>CUSTOMER</code>·<code>BANK</code>)과 <code>accountId</code>로 합니다. 용도·<code>addressRole</code>은 표시용입니다.</li></ul><div class="endpoint"><span class="method">POST</span><span class="path">/admin/accounts</span><span class="note">은행 계정 만들기 (멱등)</span></div><ul><li>은행 계정을 요청 한 번에 만들고 <code>operator</code>를 기록합니다. 두 사람 승인은 BCM 밖입니다.</li><li>처음이면 201입니다. 같은 <code>ref</code>·같은 <code>purpose</code>로 다시 보내면 200과 기존 계정을 줍니다.</li><li>계정은 만든 뒤 바뀌지 않습니다(용도 변경 없음).</li></ul><pre class="code"><code>{
   &quot;ref&quot;: &quot;bank-treasury-1&quot;,
   &quot;purpose&quot;: &quot;BANK_TREASURY&quot;,
   &quot;operator&quot;: &quot;ops-kim&quot;
-}</code></pre><div class="tbl"><table><thead><tr><th>요청 필드</th><th>필수</th><th>설명</th></tr></thead><tbody><tr><td class="nw"><code>ref</code></td><td class="nw">필수</td><td>호출자 참조 키 — <code>(BANK, ref)</code>가 멱등 키</td></tr><tr><td class="nw"><code>purpose</code></td><td class="nw">필수</td><td>용도 — <code>GET /admin/account-purposes</code>의 <code>accountTypes</code>에 <code>BANK</code>가 있는 코드. 목록 밖·고객 용도는 400</td></tr><tr><td class="nw"><code>operator</code></td><td class="nw">필수</td><td>요청한 운영자 — 필수, 공백 없는 1~64자. 기록만 하고 BCM은 확인하지 않는다. 재요청의 값이 달라도 처음 기록을 유지한다</td></tr></tbody></table></div><pre class="code"><code>{
+}</code></pre><div class="tbl"><table><thead><tr><th>요청 필드</th><th>필수</th><th>설명</th></tr></thead><tbody><tr><td class="nw"><code>ref</code></td><td class="nw">필수</td><td>호출자 참조 키 — <code>(BANK, ref)</code>가 멱등 키</td></tr><tr><td class="nw"><code>purpose</code></td><td class="nw">필수</td><td>용도 — <code>GET /admin/account-purposes</code>의 <code>accountTypes</code>에 <code>BANK</code>가 있는 코드. 목록 밖·고객 용도(<code>CUSTOMER_DEPOSIT</code>)는 400</td></tr><tr><td class="nw"><code>operator</code></td><td class="nw">필수</td><td>요청한 운영자 — 필수, 공백 없는 1~64자. 기록만 하고 BCM은 확인하지 않는다. 재요청의 값이 달라도 처음 기록을 유지한다</td></tr></tbody></table></div><pre class="code"><code>{
   &quot;data&quot;: {
     &quot;accountId&quot;: &quot;acc_01k71v6ct0fh6sn2sz5regrjtt&quot;,
     &quot;accountType&quot;: &quot;BANK&quot;,
@@ -647,7 +647,7 @@ nav.pager { display: flex; justify-content: space-between; gap: 12px; margin-top
 <section id="op-listBankAccounts">
 <p class="crumb">운영 · 계정 운영 <span class="badge">작업 중</span></p>
 <h2>은행 계정 목록</h2>
-<p class="tag-note">계정 운영 설명은 <a href="#op-createBankAccount">은행 계정 만들기 (멱등)</a> 페이지 머리에 있습니다.</p><div class="endpoint"><span class="method get">GET</span><span class="path">/admin/accounts?purpose=</span><span class="note">은행 계정 목록</span></div><ul><li>은행 계정을 계정 id 순으로 모두 줍니다(몇 개뿐이라 페이지가 없습니다). 고객 계정은 나오지 않습니다.</li><li><code>purpose</code>(선택)를 주면 그 용도만. 목록 밖·고객 용도면 400 <code>VALIDATION_FAILED</code>.</li><li>DAW-CORE가 은행 계정 id(송금 출발 계정 등)를 알아내는 곳입니다.</li></ul><div class="tbl"><table><thead><tr><th>요청 필드</th><th>필수</th><th>설명</th></tr></thead><tbody><tr><td class="nw"><code>purpose</code></td><td class="nw">선택</td><td>용도 — 은행 계정 용도 코드</td></tr></tbody></table></div><pre class="code"><code>{
+<p class="tag-note">계정 운영 설명은 <a href="#op-createBankAccount">은행 계정 만들기 (멱등)</a> 페이지 머리에 있습니다.</p><div class="endpoint"><span class="method get">GET</span><span class="path">/admin/accounts?purpose=</span><span class="note">은행 계정 목록</span></div><ul><li>은행 계정을 계정 id 순으로 모두 줍니다. 몇 개뿐이라 페이지가 없습니다.</li><li>고객 계정은 나오지 않습니다.</li><li>DAW-CORE가 은행 계정 id(송금 출발 계정 등)를 알아내는 곳입니다.</li></ul><div class="tbl"><table><thead><tr><th>요청 필드</th><th>필수</th><th>설명</th></tr></thead><tbody><tr><td class="nw"><code>purpose</code></td><td class="nw">선택</td><td>이 용도의 은행 계정만 — 은행 계정 용도 코드</td></tr></tbody></table></div><pre class="code"><code>{
   &quot;data&quot;: [
     {
       &quot;accountId&quot;: &quot;acc_01k71v4at0fh6sn2sz5regrjtt&quot;,
@@ -671,7 +671,7 @@ nav.pager { display: flex; justify-content: space-between; gap: 12px; margin-top
 <section id="op-listAccountPurposes">
 <p class="crumb">운영 · 계정 운영 <span class="badge">작업 중</span></p>
 <h2>계정 용도 목록</h2>
-<p class="tag-note">계정 운영 설명은 <a href="#op-createBankAccount">은행 계정 만들기 (멱등)</a> 페이지 머리에 있습니다.</p><div class="endpoint"><span class="method get">GET</span><span class="path">/admin/account-purposes</span><span class="note">계정 용도 목록</span></div><ul><li>은행 계정 만들기(<code>POST /admin/accounts</code>)에 쓸 수 있는 용도를 줍니다(BCM 코드가 정본, 정의 순서). 고객 계정 용도는 없습니다 — 고객 계정은 <code>POST /accounts</code>가 늘 고객 받는 주소 용도로 만듭니다. 용도는 늘 수 있습니다 — 화면·선택지는 이 목록으로 만드세요.</li><li>항목마다 계정 종류 목록(<code>accountTypes</code>), 이벤트 레그·원장의 <code>pool</code>·<code>addressRole</code>, 규칙 표시(<code>singleAccount</code> 하나만 허용, <code>issuesAddresses</code> 주소 발급)가 있습니다.</li></ul><pre class="code"><code>{
+<p class="tag-note">계정 운영 설명은 <a href="#op-createBankAccount">은행 계정 만들기 (멱등)</a> 페이지 머리에 있습니다.</p><div class="endpoint"><span class="method get">GET</span><span class="path">/admin/account-purposes</span><span class="note">계정 용도 목록</span></div><ul><li>은행 계정 만들기(<code>POST /admin/accounts</code>)에 쓸 수 있는 용도를 정의 순서로 줍니다. BCM 코드가 정본입니다.</li><li>고객 계정 용도는 없습니다. 고객 계정은 <code>POST /accounts</code>가 늘 고객 받는 주소 용도로 만듭니다.</li><li>용도는 늘 수 있습니다. 화면·선택지는 이 목록으로 만드세요.</li></ul><pre class="code"><code>{
   &quot;data&quot;: [
     {
       &quot;code&quot;: &quot;CUSTOMER_OMNIBUS&quot;,
