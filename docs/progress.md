@@ -18,5 +18,5 @@ leader·impl이 새로 시작할 때 먼저 읽는다. 결정 내용은 여기 �
 
 ## 기다리는 것·정할 것
 - CORE와 협의: 확인 기한(= 미처리 확정을 불일치로 보는 시간), 503 재시도 정책.
-- CORE 안내 문서(Claude Doc "BCM 계약 변경 안내")에 넣을 것: ack 방식, 사람 닫기 없앰(`closedBy`·`OPERATOR_CLOSED`), 출금 Pool 문구.
+- CORE 안내 문서(Claude Doc "BCM 계약 변경 안내")에 넣을 것: ack 방식, 사람 닫기 없앰(`closedBy`·`OPERATOR_CLOSED`), 출금 Pool 문구, FAILED 상태 추가(DROPPED 뜻 좁힘).
 - 정하지 않음: 벤더 시험 자원 정리, 회수 중 503이 길 때 경보 기준, 운영 Fireblocks 쓰기 한도, 끝날 길 없는 송금 보류 처리(운영 설계).

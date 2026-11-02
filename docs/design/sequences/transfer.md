@@ -183,7 +183,8 @@ sequenceDiagram
 | `BROADCAST`(해시 봄) | `BROADCAST` | `BROADCAST` | 없음 |
 | `INCLUDED`(블록 포함) | `CONFIRMED` | `CONFIRMED` | 없음 |
 | `FINALIZED`(확정) | `FINALIZED` | `FINALIZED` | 보낸 주소 −(내부 이동은 받은 주소 + 함께) |
-| `FAILED`(근거 있는 실패) | `DROPPED` | `DROPPED`(+`failureReason`) | 없음 |
+| `FAILED`(근거 있는 실패) — 체인에 기록 없이 빠짐(`failureReason` `DROPPED_BY_CHAIN`) | `DROPPED` | `DROPPED`(+`failureReason`) | 없음 |
+| `FAILED`(근거 있는 실패) — 그 밖(사유 미분류 포함) | `FAILED` | `FAILED`(+`failureReason`) | 없음 |
 | 보류 | 그대로 + `holdReason`·`heldAt` | 없음 | 없음 — 뒤에 벤더 종결을 보면 그 상태로 |
 
 - 이벤트는 상태가 바뀌는 트랜잭션에서 아웃박스에 쓴다. 건너뛴 단계는 같은 관찰로 이어서 낸다(예: 처음 본 것이 확정이면 `BROADCAST`·`CONFIRMED`·`FINALIZED`를 순번대로).
@@ -217,7 +218,7 @@ sequenceDiagram
     end
   else 실패(근거 있음, 예: 정책 차단)
     rect rgba(218, 54, 51, 0.18)
-    U->>D: FAILED + 아웃박스 DROPPED(failureReason)
+    U->>D: FAILED + 아웃박스 FAILED(failureReason)
     end
   else 거절(근거 없음) · 응답 없음
     rect rgba(210, 153, 34, 0.20)
@@ -269,7 +270,7 @@ sequenceDiagram
     end
   else 실패(근거 있음)
     rect rgba(218, 54, 51, 0.18)
-    U->>D: FAILED + 아웃박스 DROPPED(failureReason)
+    U->>D: FAILED + 아웃박스 FAILED 또는 DROPPED(failureReason, 3.1절)
     end
   else 다시 확인(벤더가 기다리라고 함, 예: revert 확인)
     rect rgba(210, 153, 34, 0.20)

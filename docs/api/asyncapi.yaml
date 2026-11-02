@@ -12,7 +12,7 @@ info:
 
     **메시지**
     - 키: BCTX id(`bctxId`, UTF-8 문자열). 같은 BCTX의 이벤트는 같은 키입니다.
-    - 값: 이벤트 JSON(UTF-8 문자열). 그 `kind`의 필드는 늘 모두 실립니다<!-- feature: transfer -->(예외: 송금의 `failureReason`은 `DROPPED`에만 있습니다)<!-- /feature -->. 값이 없으면 `null`입니다. 다른 `kind`에만 있는 필드는 키 자체가 없습니다<!-- feature: transfer -->(송금의 `requestKey`·`replacedTxHashes`·`failureReason`, 외부 송금 레그의 `destinationType`)<!-- /feature -->.
+    - 값: 이벤트 JSON(UTF-8 문자열). 그 `kind`의 필드는 늘 모두 실립니다<!-- feature: transfer -->(예외: 송금의 `failureReason`은 `FAILED`·`DROPPED`에만 있습니다)<!-- /feature -->. 값이 없으면 `null`입니다. 다른 `kind`에만 있는 필드는 키 자체가 없습니다<!-- feature: transfer -->(송금의 `requestKey`·`replacedTxHashes`·`failureReason`, 외부 송금 레그의 `destinationType`)<!-- /feature -->.
     - 헤더는 없습니다.
 
     **종류와 단계**
@@ -66,7 +66,7 @@ info:
     **외부 송금(`kind` `TRANSFER`)**
     - 받는 곳이 BCM 주소가 아닌 송금 요청 하나가 BCTX 하나입니다(받는 곳이 BCM 주소면 내부 이동 — 아래 절). BCTX id는 `trf_`로 시작하고 `legs`에는 늘 한 개(보낸 BCM 계정 → 받는 주소)가 실립니다. 송금 요청 하나는 체인 거래 하나입니다. 받는 곳이 여럿인 요청은 아직 받지 않습니다.
     - 레그의 `destinationType`은 받는 곳의 종류입니다. 지금은 `EXTERNAL`(외부 주소)뿐입니다. `accountId`·`pool`·`addressRole`은 받는 곳이 아니라 보낸 계정입니다.
-    - 송금의 단계는 다섯입니다.
+    - 송금의 단계는 여섯입니다.
 
     | stage | 뜻 |
     |---|---|
@@ -74,20 +74,21 @@ info:
     | `REPLACED` | 체인 거래가 다른 거래로 대체됐고 새 해시를 보았습니다(예: 수수료를 올린 가속). `txHash`는 새 해시, `replacedTxHashes`는 대체된 해시입니다. 대체된 쪽이 진 것을 뜻하지 않습니다 — 실제로 블록에 들어간 거래는 `FINALIZED`의 `txHash`입니다. |
     | `CONFIRMED` | 거래가 블록에 들어갔습니다(아직 확정 전). `txHash`는 블록에 들어간 거래의 해시입니다. 벤더가 블록 포함을 따로 알리면(지금 Fireblocks) 그때 보내고, 알리지 않으면(지금 Dfns) 확정을 처음 볼 때 그 앞에 이어 보냅니다(아래). |
     | `FINALIZED` | 확정됐습니다. `txHash`는 실제로 확정된 거래의 해시입니다. |
-    | `DROPPED` | 자금이 나가지 않고 끝났습니다. 거래가 체인에 나가기 전에 실패했으면 `txHash`가 null입니다. 체인에서 실행됐다가 되돌려진 거래(`failureReason` `ONCHAIN_REVERTED`)면 `txHash`는 그 거래의 해시입니다(이때는 `BROADCAST`가 먼저 갑니다). |
+    | `FAILED` | 실패해 자금이 나가지 않고 끝났습니다(체인에서 빠진 경우는 `DROPPED`). 정책 거절·차단, 벤더가 체인에 내보내기 전 실패, 잔액 부족, 블록에 들어갔다가 되돌려짐(`ONCHAIN_REVERTED`), 사유를 정하지 못한 실패가 여기입니다. 거래가 체인에 나가기 전에 실패했으면 `txHash`가 null이고, 되돌려진 거래면 `txHash`는 그 거래의 해시입니다(이때는 `BROADCAST`가 먼저 갑니다). |
+    | `DROPPED` | 거래가 체인에 기록 없이 빠져 자금이 나가지 않고 끝났습니다(`failureReason` `DROPPED_BY_CHAIN`). 체인에 나간 거래라 `txHash`가 늘 있고 `BROADCAST`가 먼저 갑니다. |
 
-    - 순서는 `BROADCAST` → (`REPLACED`) → `CONFIRMED` → `FINALIZED`, 또는 어느 단계에서든 `DROPPED`입니다. `REPLACED`·`CONFIRMED`는 송금마다 많아야 한 번입니다. **`FINALIZED` 앞에는 늘 `CONFIRMED`가 있습니다** — 블록 포함을 따로 알리지 못한 송금은 확정을 처음 볼 때 같은 `bctxId`로 `CONFIRMED`와 `FINALIZED`를 이어서 보냅니다(두 이벤트의 `txHash`·`blockNumber`·`occurredAt`은 같습니다).
-    - 거래가 체인에 나가기 전에 실패한 송금은 `BROADCAST` 없이 `DROPPED` 하나(순번 1, `txHash` null)로 끝날 수 있습니다. 받는 쪽은 `BROADCAST`를 기다리지 않습니다.
-    - `DROPPED`에 `txHash`가 있으면 그 송금은 앞서 `BROADCAST`를 보냈습니다. `DROPPED`의 해시는 BCM이 마지막으로 본 시도의 해시이며, 앞서 `BROADCAST`·`REPLACED`로 알린 해시와 다를 수 있습니다(예: 가속한 거래의 첫 관찰이 곧 실패인 경우). 아직 `BROADCAST`를 보내지 않은 송금이 해시 있는 실패로 끝나면(예: 체인에서 실행됐다가 되돌려진 거래 — `ONCHAIN_REVERTED`) 같은 `bctxId`로 `BROADCAST`(같은 해시·같은 시각)와 `DROPPED`를 이어서 보냅니다. `txHash`가 있어도 단계가 `DROPPED`면 자금은 나가지 않았습니다.
+    - 순서는 `BROADCAST` → (`REPLACED`) → `CONFIRMED` → `FINALIZED`, 또는 어느 단계에서든 `FAILED`·`DROPPED`입니다. `REPLACED`·`CONFIRMED`는 송금마다 많아야 한 번입니다. **`FINALIZED` 앞에는 늘 `CONFIRMED`가 있습니다** — 블록 포함을 따로 알리지 못한 송금은 확정을 처음 볼 때 같은 `bctxId`로 `CONFIRMED`와 `FINALIZED`를 이어서 보냅니다(두 이벤트의 `txHash`·`blockNumber`·`occurredAt`은 같습니다).
+    - 거래가 체인에 나가기 전에 실패한 송금은 `BROADCAST` 없이 `FAILED` 하나(순번 1, `txHash` null)로 끝날 수 있습니다. 받는 쪽은 `BROADCAST`를 기다리지 않습니다.
+    - `FAILED`·`DROPPED`에 `txHash`가 있으면 그 송금은 앞서 `BROADCAST`를 보냈습니다. 그 해시는 BCM이 마지막으로 본 시도의 해시이며, 앞서 `BROADCAST`·`REPLACED`로 알린 해시와 다를 수 있습니다(예: 가속한 거래의 첫 관찰이 곧 실패인 경우). 아직 `BROADCAST`를 보내지 않은 송금이 해시 있는 실패로 끝나면(예: 체인에서 실행됐다가 되돌려진 거래 — `ONCHAIN_REVERTED`, 체인에서 빠진 거래 — `DROPPED_BY_CHAIN`) 같은 `bctxId`로 `BROADCAST`(같은 해시·같은 시각)와 `FAILED` 또는 `DROPPED`를 이어서 보냅니다. `txHash`가 있어도 단계가 `FAILED`·`DROPPED`면 자금은 나가지 않았습니다.
     - 처음 본 알림이 이미 확정이면 같은 `bctxId`로 `BROADCAST`·`CONFIRMED`·`FINALIZED`를 이어서 보냅니다. 대체 거래의 처음 본 알림이 확정이면 `REPLACED`·`CONFIRMED`·`FINALIZED`를 이어서 보냅니다.
     - 가속한 뒤 원래 거래가 먼저 확정될 수 있습니다. 그때 `FINALIZED`의 `txHash`는 원래 거래의 해시입니다. DAW-CORE는 `FINALIZED`의 `txHash`를 확정된 해시로 씁니다. `FINALIZED`의 `occurredAt`은 이긴 거래가 확정된 시각입니다(가속 거래가 이기면 그 거래, 원래 거래가 이기면 원래 거래).
-    - BCM이 판단할 수 없는 송금은 이벤트 없이 멈춰 두고(보류), 벤더 상태를 계속 다시 확인합니다. 송금의 끝(`FINALIZED`·`DROPPED`)은 늘 벤더가 알린 상태로 정합니다.
-    - 송금의 원장 동작(요청 때 묶고, `FINALIZED`에서 차감하고, `DROPPED`에서 해제)은 `kind`·`stage`로 정합니다 — DAW-CORE와 맞출 계약입니다.
+    - BCM이 판단할 수 없는 송금은 이벤트 없이 멈춰 두고(보류), 벤더 상태를 계속 다시 확인합니다. 송금의 끝(`FINALIZED`·`FAILED`·`DROPPED`)은 늘 벤더가 알린 상태로 정합니다.
+    - 송금의 원장 동작(요청 때 묶고, `FINALIZED`에서 차감하고, `FAILED`·`DROPPED`에서 해제)은 `kind`·`stage`로 정합니다 — DAW-CORE와 맞출 계약입니다.
     - `requestKey`는 DAW-CORE가 송금을 요청할 때 보낸 멱등 키(요청 본문의 `externalTxId` — 영문·숫자와 `-`·`_`·`.`·`:` 1~128자) 그대로입니다. 송금 이벤트를 요청과 잇는 데 씁니다.
     - 금액·자산은 늘 요청한 값입니다(`FINALIZED`도 같습니다).
-    - `DROPPED`에는 실패 사유 분류 `failureReason`이 있습니다(정하지 못하면 null). 표시·운영용이라 원장 동작(`DROPPED`에서 해제)은 바꾸지 않습니다. 값 목록은 늘 수 있으니 모르는 값·null·키 없음은 "사유 미분류 실패"로 다루고 멈추지 않습니다. 상세(벤더 실패 문구·정책 결정)는 송금 조회 API로 봅니다.
+    - `FAILED`·`DROPPED`에는 실패 사유 분류 `failureReason`이 있습니다. `DROPPED`는 늘 `DROPPED_BY_CHAIN`이고, `FAILED`는 그 밖의 값 또는 null(정하지 못함)입니다. 표시·운영용이라 원장 동작(`FAILED`·`DROPPED`에서 해제)은 바꾸지 않습니다. 값 목록은 늘 수 있으니 모르는 값·null·키 없음은 "사유 미분류 실패"로 다루고 멈추지 않습니다. 상세(벤더 실패 문구·정책 결정)는 송금 조회 API로 봅니다.
     <!-- feature: deposit -->
-    - 입금 이벤트에는 `requestKey`·`replacedTxHashes`·`failureReason`이 없습니다(키 자체가 없습니다). `failureReason`은 송금 `DROPPED`에만 있습니다.
+    - 입금 이벤트에는 `requestKey`·`replacedTxHashes`·`failureReason`이 없습니다(키 자체가 없습니다). `failureReason`은 송금 `FAILED`·`DROPPED`에만 있습니다.
     <!-- /feature -->
 
     **내부 이동(`kind` `INTERNAL`)**
@@ -138,11 +139,12 @@ info:
       FINALIZED: 잔액에 반영합니다(입금완료). 끝 단계입니다 — 뒤에 되돌림 이벤트는 오지 않습니다.
       DROPPED: 그 이벤트의 `bctxId`만 닫습니다(입금중 취소). 확정 전이라 잔액에 반영한 것이 없습니다.
     TRANSFER:
-      BROADCAST: 원장은 그대로 둡니다 — 요청 때 묶은 금액을 유지합니다. 체인에 나가기 전에 실패한 송금은 `BROADCAST` 없이 `DROPPED`로 끝나므로 `BROADCAST`를 기다리지 않습니다.
+      BROADCAST: 원장은 그대로 둡니다 — 요청 때 묶은 금액을 유지합니다. 체인에 나가기 전에 실패한 송금은 `BROADCAST` 없이 `FAILED`로 끝나므로 `BROADCAST`를 기다리지 않습니다.
       REPLACED: 원장은 그대로 둡니다. `txHash`(새 해시)와 `replacedTxHashes`(대체된 해시)를 기록하되, 확정된 해시로 쓰지 않습니다 — 확정된 해시는 `FINALIZED`의 `txHash`입니다.
-      CONFIRMED: 원장은 그대로 둡니다 — 블록에 들어갔지만 아직 확정 전입니다. 확정 전에 빠지면 `DROPPED`가 옵니다.
+      CONFIRMED: 원장은 그대로 둡니다 — 블록에 들어갔지만 아직 확정 전입니다. 확정 전에 실패하면 `FAILED` 또는 `DROPPED`가 옵니다.
       FINALIZED: 묶은 금액을 차감합니다. `txHash`를 확정된 해시로 씁니다. 내부 이동은 이 이벤트 하나로 보낸 계정 차감과 받은 계정 증가를 함께 합니다. 끝 단계입니다 — 뒤에 되돌림 이벤트는 오지 않습니다.
-      DROPPED: 묶은 금액을 해제합니다. 자금은 나가지 않았습니다. `failureReason`은 표시·운영용이고, 모르는 값·null·키 없음은 사유 미분류 실패로 다루고 멈추지 않습니다.
+      FAILED: 묶은 금액을 해제합니다. 자금은 나가지 않았습니다. `failureReason`은 표시·운영용이고, 모르는 값·null·키 없음은 사유 미분류 실패로 다루고 멈추지 않습니다.
+      DROPPED: 묶은 금액을 해제합니다. 자금은 나가지 않았습니다 — 거래가 체인에 기록 없이 빠졌습니다(`failureReason` `DROPPED_BY_CHAIN`).
 defaultContentType: application/json
 channels:
   bctxEvents:
@@ -377,7 +379,7 @@ components:
             eventId: evt_01k7d1a1b2c3d4e5f6g7h8j9k0
             kind: TRANSFER
             tid: settle-20261012-0001
-            stage: DROPPED
+            stage: FAILED
             bctxId: trf_01k7d1a0z1y2x3w4v5t6s7r8q9
             bctxSeq: 1
             occurredAt: '2026-10-12T04:00:00.500Z'
@@ -407,7 +409,7 @@ components:
             eventId: evt_01k7d2b1c2d3e4f5g6h7j8k9m0
             kind: TRANSFER
             tid: settle-20261012-0001
-            stage: DROPPED
+            stage: FAILED
             bctxId: trf_01k7d2b0z1y2x3w4v5t6s7r8q9
             bctxSeq: 1
             occurredAt: '2026-10-12T09:24:28.555Z'
@@ -437,7 +439,7 @@ components:
             eventId: evt_01k7d3c1d2e3f4g5h6j7k8m9n0
             kind: TRANSFER
             tid: settle-20261012-0001
-            stage: DROPPED
+            stage: FAILED
             bctxId: trf_01k7d3c0z1y2x3w4v5t6s7r8q9
             bctxSeq: 2
             occurredAt: '2026-10-12T10:40:00.000Z'
@@ -456,6 +458,36 @@ components:
                 from: '0x5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a'
                 to: '0x6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b'
                 amount: '0.01'
+                accountId: acc_01k71v3zt0fh6sn2sz5regrjtt
+                pool: BANK
+                addressRole: WITHDRAWAL
+                destinationType: EXTERNAL
+        - name: transfer-dropped
+          summary: 송금 빠짐 — 체인에 나간 거래가 블록에 들어가지 못하고 기록 없이 빠져 자금이 나가지 않음(`failureReason` `DROPPED_BY_CHAIN`, `txHash`는 빠진 거래, `BROADCAST`(순번 1) 뒤 순번 2)
+          headers: {}
+          payload:
+            eventId: evt_01k7d3e1f2g3h4j5k6m7n8p9q0
+            kind: TRANSFER
+            tid: settle-20261012-0001
+            stage: DROPPED
+            bctxId: trf_01k7d3e0z1y2x3w4v5t6s7r8q9
+            bctxSeq: 2
+            occurredAt: '2026-10-12T11:30:00.000Z'
+            network: ETHEREUM_SEPOLIA
+            txHash: '0x5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e'
+            blockNumber: null
+            requestKey: wd-20261012-000141
+            replacedTxHashes: []
+            failureReason: DROPPED_BY_CHAIN
+            legs:
+              - legIndex: null
+                symbol: USDC
+                asset:
+                  kind: TOKEN
+                  contract: '0x1c7d4b196cb0c7b01d743fbc6116a902379c7238'
+                from: '0x5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a'
+                to: '0x6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b'
+                amount: '3'
                 accountId: acc_01k71v3zt0fh6sn2sz5regrjtt
                 pool: BANK
                 addressRole: WITHDRAWAL
@@ -527,8 +559,8 @@ components:
           x-depositDescription: 거래 묶음 id. 입금은 늘 null입니다.
         stage:
           type: string
-          enum: [CONFIRMED, FINALIZED, DROPPED, BROADCAST, REPLACED]
-          description: '단계.<!-- feature: deposit --> 입금은 `CONFIRMED`·`FINALIZED`·`DROPPED`<!-- /feature --><!-- feature: deposit+transfer -->,<!-- /feature --><!-- feature: transfer --> 송금은 `BROADCAST`·`REPLACED`·`CONFIRMED`·`FINALIZED`·`DROPPED`<!-- /feature -->.'
+          enum: [CONFIRMED, FINALIZED, DROPPED, BROADCAST, REPLACED, FAILED]
+          description: '단계.<!-- feature: deposit --> 입금은 `CONFIRMED`·`FINALIZED`·`DROPPED`<!-- /feature --><!-- feature: deposit+transfer -->,<!-- /feature --><!-- feature: transfer --> 송금은 `BROADCAST`·`REPLACED`·`CONFIRMED`·`FINALIZED`·`FAILED`·`DROPPED`<!-- /feature -->.'
           x-depositDescription: 단계. `CONFIRMED`·`FINALIZED`·`DROPPED`.
         bctxId:
           type: string
@@ -542,7 +574,7 @@ components:
         occurredAt:
           type: string
           format: date-time
-          description: '벤더가 이 상태를 알린 시각(UTC).<!-- feature: transfer --> 송금의 예외 — 벤더가 생성 요청을 거절해 실패한 `DROPPED`는 BCM이 거절 응답을 받은 시각, 벤더가 실패 시각을 주지 않는 체인 전 실패의 `DROPPED`(Dfns)는 BCM이 그 실패를 읽은 시각(다시 읽는 간격만큼 늦을 수 있음)입니다.<!-- /feature -->'
+          description: '벤더가 이 상태를 알린 시각(UTC).<!-- feature: transfer --> 송금의 예외 — 벤더가 생성 요청을 거절해 실패한 `FAILED`는 BCM이 거절 응답을 받은 시각, 벤더가 실패 시각을 주지 않는 체인 전 실패의 `FAILED`(Dfns)는 BCM이 그 실패를 읽은 시각(다시 읽는 간격만큼 늦을 수 있음)입니다.<!-- /feature -->'
           x-depositDescription: 벤더가 이 상태를 알린 시각(UTC).
         network:
           type: string
@@ -551,7 +583,7 @@ components:
         txHash:
           type: [string, 'null']
           pattern: '^\S{1,128}$'
-          description: '거래 해시.<!-- feature: deposit --> 입금은 늘 있습니다.<!-- /feature --><!-- feature: transfer --> 송금은 체인에 나가기 전에 실패한 `DROPPED`에서만 null입니다.<!-- /feature -->'
+          description: '거래 해시.<!-- feature: deposit --> 입금은 늘 있습니다.<!-- /feature --><!-- feature: transfer --> 송금은 체인에 나가기 전에 실패한 `FAILED`에서만 null입니다.<!-- /feature -->'
           x-depositDescription: 거래 해시.
         blockNumber:
           type: [integer, 'null']
@@ -581,7 +613,7 @@ components:
         failureReason:
           type: [string, 'null']
           enum: [POLICY_REJECTED, POLICY_BLOCKED, DROPPED_BY_CHAIN, VENDOR_FAILED, INSUFFICIENT_FUNDS, ONCHAIN_REVERTED, null]
-          description: '송금 `DROPPED`만 — 실패 사유 분류(정하지 못하면 null). `POLICY_REJECTED` 승인 정책에서 거절됨 · `POLICY_BLOCKED` 정책으로 차단됨 · `DROPPED_BY_CHAIN` 체인에 기록 없이 빠짐(수수료를 올린 같은 nonce 거래로 교체 — 가속, 대기열 제거 — 낮은 가스·혼잡·시간 초과, 블록 전 노드 거절, 블록에 들어갔다가 재편성으로 빠지고 다시 들어가지 못함 — `ONCHAIN_REVERTED`와 다름) · `VENDOR_FAILED` 벤더가 브로드캐스트 전에 실패로 끝냄 · `INSUFFICIENT_FUNDS` 잔액(수수료 포함) 부족 · `ONCHAIN_REVERTED` 체인에서 실행됐다가 되돌려짐. 표시·운영용이고 원장 동작은 바꾸지 않습니다. 모르는 값·null·키 없음은 사유 미분류 실패입니다. 다른 단계<!-- feature: deposit -->와 입금 이벤트<!-- /feature -->에는 이 키가 없습니다.'
+          description: '송금 `FAILED`·`DROPPED`만 — 실패 사유 분류. `DROPPED`는 늘 `DROPPED_BY_CHAIN`, `FAILED`는 그 밖의 값 또는 null(정하지 못함). `POLICY_REJECTED` 승인 정책에서 거절됨 · `POLICY_BLOCKED` 정책으로 차단됨 · `DROPPED_BY_CHAIN` 체인에 기록 없이 빠짐(수수료를 올린 같은 nonce 거래로 교체 — 가속, 대기열 제거 — 낮은 가스·혼잡·시간 초과, 블록 전 노드 거절, 블록에 들어갔다가 재편성으로 빠지고 다시 들어가지 못함 — `ONCHAIN_REVERTED`와 다름) · `VENDOR_FAILED` 벤더가 브로드캐스트 전에 실패로 끝냄 · `INSUFFICIENT_FUNDS` 잔액(수수료 포함) 부족 · `ONCHAIN_REVERTED` 체인에서 실행됐다가 되돌려짐. 표시·운영용이고 원장 동작은 바꾸지 않습니다. 모르는 값·null·키 없음은 사유 미분류 실패입니다. 다른 단계<!-- feature: deposit -->와 입금 이벤트<!-- /feature -->에는 이 키가 없습니다.'
       allOf:
         # 입금 — 송금 전용 키 없음, 해시·레그 번호·자산 기호·금액 늘 있음
         - if:
@@ -623,7 +655,7 @@ components:
             required: [requestKey, replacedTxHashes]
             properties:
               stage:
-                enum: [BROADCAST, REPLACED, CONFIRMED, FINALIZED, DROPPED]
+                enum: [BROADCAST, REPLACED, CONFIRMED, FINALIZED, FAILED, DROPPED]
               bctxId:
                 pattern: '^trf_'
               tid:
@@ -651,7 +683,7 @@ components:
             required: [requestKey, replacedTxHashes]
             properties:
               stage:
-                enum: [BROADCAST, REPLACED, CONFIRMED, FINALIZED, DROPPED]
+                enum: [BROADCAST, REPLACED, CONFIRMED, FINALIZED, FAILED, DROPPED]
               bctxId:
                 pattern: '^trf_'
               tid:
@@ -731,8 +763,28 @@ components:
               kind:
                 enum: [TRANSFER, INTERNAL]
               stage:
+                const: FAILED
+            required: [kind, stage]
+          then:
+            required: [failureReason]
+            properties:
+              failureReason:
+                not:
+                  const: DROPPED_BY_CHAIN
+        - if:
+            properties:
+              kind:
+                enum: [TRANSFER, INTERNAL]
+              stage:
                 const: DROPPED
             required: [kind, stage]
+          then:
+            required: [failureReason]
+            properties:
+              txHash:
+                type: string
+              failureReason:
+                const: DROPPED_BY_CHAIN
     Leg:
       type: object
       additionalProperties: false
