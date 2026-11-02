@@ -47,59 +47,55 @@ tags:
   - name: 계정
   - name: 주소 발급
     description: |
-      주소는 **계정 × 네트워크 × 자산** 단위로 발급합니다(이하 "발급"). 호출자는 고객 대상 자산 하나를 골라 네트워크들에 요청하고, 다른 자산은 따로 요청합니다. 카탈로그에 나중에 더한 고객 대상 자산도 새로 요청할 수 있습니다. 같은 계정·네트워크의 여러 자산이 같은 주소일 수 있습니다.
-      발급은 동기입니다. BCM이 미리 만들어 둔 주소를 요청 안에서 계정에 연결하고 응답에 바로 싣습니다. 결과 이벤트는 없습니다.
+      고객 계정에 주소를 발급합니다.
   - name: 주소 조회
   - name: 자산
+    description: |
+      주소 발급·송금에 쓰는 고객 대상 자산입니다.
   - name: 송금 조회
     description: |
-      출금·내부 이동이 함께 쓰는 조회입니다.
-      - 송금 id(`txId`)나 요청의 멱등 키(`externalTxId` — 키 공간은 모든 송금 요청이 함께 씀)로 조회합니다.
+      출금과 내부 이동을 함께 조회합니다.
   - name: 출금
     description: |
       고객 출금입니다.
-      - 받는 주소만 보내면 BCM이 그 네트워크의 출금 Pool에서 그 주소로 보냅니다(체인 거래 하나).
-      - 진행 상황은 이벤트(`TRANSFER`)와 송금 조회로 확인합니다.
-      - 송금 비상 정지 중에는 새 요청을 503 `TRANSFERS_HALTED`로 거절하고, 아무것도 남기지 않습니다.
   - name: 내부 이동
     description: |
-      고객용 옴니버스 ↔ 은행 운영 자금 계정끼리 옮기는 요청입니다(DAW-CORE의 네팅 뒤 정산).
-      - 요청 하나가 송금 한 건·체인 거래 한 건입니다.
-      - 진행 상황은 이벤트(`INTERNAL`)와 송금 조회로 확인합니다.
+      고객용 옴니버스와 은행 운영 자금 사이의 이동입니다(DAW-CORE의 네팅 뒤 정산).
   - name: 계정 운영
     description: |
-      BCM 운영자용 — 은행 계정(계정 종류 `BANK` — 옴니버스·은행 운영 자금·출금 Pool)을 만들고 조회합니다. 고객 계정은 계정 만들기(`POST /accounts`)로 만듭니다.
-      - 은행 계정은 은행이 운영하는 계정입니다. 옴니버스처럼 고객 자산을 담아도 `BANK`이고, 자산 귀속은 `pool`이 따로 말합니다.
-      - 용도 목록은 `GET /admin/account-purposes`가 내려줍니다. 용도는 늘 수 있습니다 — 명세에 고정 값으로 두지 않고, 모르는 용도는 그대로 표시합니다.
-      - DAW-CORE의 판단은 늘지 않는 `pool`(`CUSTOMER`·`BANK`)과 `accountId`로 합니다(용도·`addressRole`은 표시용).
-      - 은행 계정은 공개 경로(`/accounts/{accountId}`·`/accounts/{accountId}/addresses`)에서 보이지 않습니다(404).
-      - 경로는 `/admin/`입니다.
+      BCM 운영자용 은행 계정(계정 종류 `BANK`)을 만들고 조회합니다(경로 `/admin/`).
+      - 은행 계정은 옴니버스·은행 운영 자금·출금 Pool입니다. 옴니버스처럼 고객 자산을 담아도 `BANK`이고, 자산 귀속은 `pool`이 따로 말합니다.
+      - 고객 계정은 계정 만들기(`POST /accounts`)로 만듭니다.
+      - 은행 계정은 공개 경로(`/accounts/{accountId}`·`/accounts/{accountId}/addresses`)에서 404입니다.
+      - 용도는 명세에 고정 값으로 두지 않고 늘 수 있습니다. 모르는 용도는 그대로 표시합니다.
+      - DAW-CORE의 판단은 늘지 않는 `pool`(`CUSTOMER`·`BANK`)과 `accountId`로 합니다. 용도·`addressRole`은 표시용입니다.
   - name: 은행 계정 주소 운영
     description: |
-      BCM 운영자용 — 은행 계정(`BANK`)의 주소를 발급하고 조회합니다. 고객 계정의 주소는 공개 경로(`/accounts/{accountId}/addresses`)로 합니다.
-      - 발급 규칙·멱등과 응답 모양은 공개 발급·주소 조회와 같습니다. 발급 본문에 `operator`를 더해 기록합니다.
-      - 고객 계정의 id는 404 `ACCOUNT_NOT_FOUND`입니다.
-      - 경로는 `/admin/`입니다.
+      BCM 운영자용 은행 계정(`BANK`) 주소 발급·조회입니다(경로 `/admin/`).
+      - 고객 계정의 주소는 공개 경로(`/accounts/{accountId}/addresses`)로 합니다.
   - name: 송금 운영
     description: |
-      BCM 운영자용 송금 비상 정지입니다.
-      - 경로는 `/admin/`입니다.
+      송금 운영 조회와 비상 정지입니다(경로 `/admin/`).
   - name: 보류 조회
     description: |
-      BCM이 판단할 수 없어 멈춰 둔 보류(입금 쪽·받는 쪽) 가운데 풀리지 않은 것을 봅니다.
+      BCM이 판단할 수 없어 멈춰 둔 보류(입금 쪽·받는 쪽)를 봅니다.
       - 보류는 BCM 운영 처리로 풉니다. 이 API는 사실(사유·보류 시각·가리키는 거래·관찰·입금·후보)만 보여 줍니다.
       - 쓰기 API는 없습니다.
   - name: 이벤트 처리 확인
     description: |
-      DAW-CORE가 처리한 이벤트(`eventId`)를 BCM에 알립니다. 이벤트 계약은 asyncapi.yaml입니다.
+      DAW-CORE가 이벤트를 처리했다고 BCM에 알립니다. 이벤트 계약은 asyncapi.yaml입니다.
   - name: 원장 조회
     description: |
-      DAW-CORE 대사용 — BCM 주소 원장(확정된 입금·송금·내부 이동만)의 풀 잔고와 내역을 읽습니다.
-      - 원장 줄은 확정 이벤트(`FINALIZED`)와 함께 기록됩니다 — 줄의 증감은 그 이벤트 레그 금액과 같습니다. 가스비(ETH)·관리하지 않는 자산은 원장 밖입니다.
+      DAW-CORE 대사용입니다. BCM 주소 원장(확정된 입금·송금·내부 이동만)의 풀 잔고와 내역을 읽습니다.
+      - 원장 줄은 확정 이벤트(`FINALIZED`)와 함께 기록됩니다. 줄의 증감은 그 이벤트 레그 금액과 같습니다.
+      - 가스비(ETH)·관리하지 않는 자산은 원장 밖입니다.
       - 원장 번호는 기록이 끝난(커밋) 순서입니다. 앞 번호가 나중에 끼어들지 않으므로, 내역은 마지막으로 읽은 번호 다음부터(`after`) 이어 읽으면 빠지거나 겹치지 않습니다.
-      - 대사 순서: DAW-CORE가 자기 풀 잔고와 처리한 이벤트를 한 스냅샷으로 먼저 읽고, 그다음 풀 잔고를 조회합니다. 응답의 `lastLedgerNo`가 N입니다.
+
+      **대사**
+
+      - 순서: DAW-CORE가 자기 풀 잔고와 처리한 이벤트를 한 스냅샷으로 먼저 읽고, 그다음 풀 잔고를 조회합니다. 응답의 `lastLedgerNo`가 N입니다.
       - 미처리 확정: N 이하 원장 줄 중 그 스냅샷에서 DAW-CORE가 처리하지 않은 `eventId`의 줄입니다. 내역을 `after`로 N까지 이어 읽어 줄마다 `eventId`를 맞춰 찾습니다.
-      - 대사 식(풀·네트워크·자산별): DAW-CORE 풀 잔고 == BCM 풀 잔고 − 미처리 확정의 `delta` 합.
+      - 대사 식(풀·네트워크·자산별): DAW-CORE 풀 잔고 == BCM 풀 잔고 − 미처리 확정의 `delta` 합
       - 미처리 확정 중 `occurredAt`에서 정한 시간이 지난 줄은 처리 지연이 아니라 불일치입니다(시간은 DAW-CORE와 협의).
 # 읽기 화면(docs/api/index.html) 왼쪽 목차의 묶음과 순서(Redoc 관례). 태그마다 정확히 한 묶음에 넣는다 — OpenApiSpecTest·생성기가 검사한다.
 # 운영 묶음은 DAW-CORE가 운영자 대신 부르는 API다. 공통 절(info.description)은 태그가 아니라 묶음 밖 맨 위에 둔다
@@ -217,26 +213,17 @@ paths:
       operationId: createWithdrawal
       summary: 고객 출금 요청 (멱등)
       description: |
-        **출금 — BCM 밖의 주소로 보냅니다**
-
-        - 받는 주소(`to`)만 받습니다. 보내는 주소는 BCM이 그 네트워크의 출금 Pool(출금 주소 묶음)에서 하나를 고릅니다. 고른 주소는 송금 조회의 `from`에 나옵니다.
+        - BCM 밖의 주소로 보냅니다. 보내는 주소는 BCM이 그 네트워크의 출금 Pool(출금 주소 묶음)에서 하나를 고릅니다. 고른 주소는 송금 조회의 `from`에 나옵니다.
         - 출금 가능 여부(Pool 잔고)는 DAW-CORE가 판단합니다(`GET /ledger/pool-balances`).
         - BCM은 Pool 안에서 출금액을 낼 수 있는 주소를 고릅니다. 고른 주소의 잔고가 모자라면 채워질 때까지 `REQUESTED`로 기다립니다.
         - 202는 잔고가 충분하다는 뜻이 아닙니다. 잔고가 모자라면 나중에 `FAILED`(`INSUFFICIENT_FUNDS`)로 끝날 수 있습니다.
+        - 진행 상황은 이벤트(`TRANSFER`)와 송금 조회로 확인합니다.
 
         **같은 `externalTxId`로 다시 보내면**
 
         - 같은 내용이면 202, 같은 `txId`를 돌려줍니다.
           - "같은 내용"은 네트워크, 자산, 받는 주소(대소문자 차이는 같다고 봄), 금액(값으로 비교), `tid`가 모두 같은 것입니다.
         - 다른 내용이거나, 내부 이동에 이미 쓴 키면 409 `IDEMPOTENCY_KEY_REUSED`입니다. 출금과 내부 이동은 키를 함께 씁니다.
-
-        **검사 순서**
-
-        - 형식 → 자산 → 자릿수 → 출발 → 받는 곳
-
-        **응답**
-
-        - 202, 출금 id `txId` 하나만 돌려줍니다.
       parameters:
         - $ref: '#/components/parameters/RequestId'
       requestBody:
@@ -318,18 +305,15 @@ paths:
       operationId: createInternalTransfer
       summary: 내부 이동 요청 (멱등)
       description: |
-        - 고객용 옴니버스(`CUSTOMER_OMNIBUS`) → 은행 운영 자금(`BANK_TREASURY`)·운영 자금 → 옴니버스만 받습니다.
-        - 송금 한 건·체인 거래 한 건·이벤트(`INTERNAL`)입니다.
+        - 고객용 옴니버스(`CUSTOMER_OMNIBUS`) ↔ 은행 운영 자금(`BANK_TREASURY`) 사이만 받습니다.
+        - 요청 하나가 송금 한 건, 체인 거래 한 건입니다.
+        - 진행 상황은 이벤트(`INTERNAL`)와 송금 조회로 확인합니다.
 
         **같은 `externalTxId`로 다시 보내면**
 
         - 같은 내용이면 202, 같은 `txId`를 돌려줍니다.
           - "같은 내용"은 네트워크, 자산, 두 계정 id(문자 그대로), 금액(값으로 비교), `tid`가 모두 같은 것입니다.
         - 다른 내용이거나, 출금에 이미 쓴 키면 409 `IDEMPOTENCY_KEY_REUSED`입니다. 출금과 내부 이동은 키를 함께 씁니다.
-
-        **응답**
-
-        - 202, 송금 id `txId` 하나만 돌려줍니다.
       parameters:
         - $ref: '#/components/parameters/RequestId'
       requestBody:
@@ -434,7 +418,7 @@ paths:
       operationId: findTransferByKey
       summary: 호출자 키로 송금 조회
       description: |
-        - 송금 요청의 응답을 잃었을 때 씁니다.
+        - 송금 요청의 응답을 받지 못했을 때, 그 요청의 `externalTxId`로 송금이 만들어졌는지 확인합니다.
       parameters:
         - name: externalTxId
           in: path
@@ -474,10 +458,16 @@ paths:
       operationId: getTransfer
       summary: 송금 조회
       description: |
-        - `status`는 이벤트와 같은 어휘입니다. `REQUESTED` 이벤트는 없습니다 — 접수는 송금 요청 응답으로 압니다.
-        - **보류**: 체인에 나가기 전에 멈췄으면 `status`는 `REQUESTED`, 나간 뒤에 멈췄으면 그때까지 보낸 단계(예: `BROADCAST`) 그대로입니다. BCM은 보류된 송금도 벤더 상태를 계속 다시 확인하고, 벤더가 확정·실패로 끝내면 `FINALIZED`·`FAILED`·`DROPPED` 중 하나의 이벤트를 보내며 `holdReason`·`heldAt`은 null이 됩니다.
-        - 벤더에 보낸 결과를 모르는데 벤더 조회도 잠시 안 되면(서버 오류·호출 한도·응답 없음) BCM은 보낸 때부터 최대 5분(배포 설정) 다시 확인한 뒤에 보류합니다 — 그동안은 보류 아님이고 `status`는 그대로(첫 제출이면 `REQUESTED`, 가속이면 마지막으로 보낸 단계), 이벤트도 없습니다.
-        - `failureReason`은 표시·운영용이며 원장 동작은 `status`로 정합니다.
+        - `status`는 이벤트 단계와 같은 값입니다. 다만 `REQUESTED`(접수됨)는 이벤트로 오지 않고, 송금 요청 응답(202)으로 압니다.
+        - `failureReason`은 표시·운영용입니다. 원장 처리는 `status`로 정합니다.
+
+        **보류**
+
+        - 보류되면 `holdReason`·`heldAt`이 채워지고, `status`는 그대로입니다.
+          - 체인에 나가기 전에 멈췄으면 `REQUESTED`
+          - 나간 뒤에 멈췄으면 그때까지의 단계(예: `BROADCAST`)
+        - 보류 중에도 BCM은 벤더 상태를 계속 확인합니다. 벤더가 끝내면 `FINALIZED`·`FAILED`·`DROPPED` 중 하나의 이벤트를 보내고, `holdReason`·`heldAt`은 null이 됩니다.
+        - 벤더에 송금이 생겼는지 모르는데 벤더 조회도 잠시 안 되면(서버 오류·호출 한도·응답 없음), 보낸 때부터 최대 5분(배포 설정) 다시 확인한 뒤에 보류합니다. 그동안은 보류가 아니고, `status`는 그대로이며, 이벤트도 없습니다.
       parameters:
         - $ref: '#/components/parameters/TxId'
         - $ref: '#/components/parameters/RequestId'
@@ -615,13 +605,23 @@ paths:
         order: [txId]
       summary: 송금 목록 — 상태·보류 사유·상태가 된 시각으로 거르기
       description: |
-        - 멈춘 송금(보류)이나 오래 진행 중인 송금을 찾는 데 씁니다. BCM은 사실(상태·보류 사유·시각)만 줍니다 — 얼마나 오래면 멈춘 것인지는 DAW-CORE가 정합니다.
-        - 한 줄은 요약입니다 — 해시·시도는 없습니다. 자세한 것은 송금 조회(`GET /transactions/{txId}`)로 봅니다. 운영 목록이라 BCM 안쪽 상태(`internalState` — 운영 표시용)도 싣습니다.
+        - 보류된 송금이나 오래 진행 중인 송금을 찾는 데 씁니다.
+          - BCM은 사실(상태·보류 사유·시각)만 줍니다. 얼마나 오래면 멈춘 것인지는 DAW-CORE가 정합니다.
+          - 예: 한 시간 넘게 블록에 안 들어간 송금 → `status=BROADCAST`, `statusChangedBefore`
         - 보류는 `status`가 아니라 `held=true`로 고릅니다.
-        - 기간: 끝나지 않은 status(`REQUESTED`·`BROADCAST`·`REPLACED`·`CONFIRMED`)만 고르거나 `held=true`면 기간 없이 부를 수 있습니다. 끝난 status(`FINALIZED`·`FAILED`·`DROPPED`)가 들어가면(아무것도 고르지 않으면 모두) `from`·`to`가 필요합니다(최대 31일). 기간은 `statusChangedAt` 기준입니다.
-        - 예: 한 시간 넘게 블록에 안 들어간 송금은 `status=BROADCAST`와 `statusChangedBefore`로 찾습니다.
-        - 조회 사이에 끝난 송금은 다음 조회의 풀리지 않은 상태 목록에 나오지 않습니다 — 보류였던 이력은 남지 않습니다.
-        - 정렬은 송금 id(`txId`) — 기본 오름차순, `order=desc`면 내림차순이고 커서도 송금 id입니다. 커서는 훑어보기용입니다 — 마지막 페이지에도 `nextCursor`를 주지만 id는 커밋 순서와 다를 수 있어 그 커서로 이어 받는 증분 폴링은 늦게 커밋된 줄을 빠뜨릴 수 있습니다(보장하지 않음). 빠짐없이 보려면 같은 조건으로 처음부터 다시 조회합니다.
+        - 한 줄은 요약입니다. 해시·시도는 없고, 자세한 것은 송금 조회(`GET /transactions/{txId}`)로 봅니다.
+
+        **기간**
+
+        - 끝나지 않은 status(`REQUESTED`·`BROADCAST`·`REPLACED`·`CONFIRMED`)만 고르거나 `held=true`면 기간 없이 부를 수 있습니다.
+        - 끝난 status(`FINALIZED`·`FAILED`·`DROPPED`)가 들어가면 `from`·`to`가 필요합니다(최대 31일). status를 고르지 않으면 모두 들어간 것으로 봅니다.
+        - 기간은 `statusChangedAt` 기준입니다.
+        - 조회 사이에 끝난 송금은 다음 조회의 끝나지 않은 목록에 나오지 않습니다. 보류였던 이력은 남지 않습니다.
+
+        **정렬·커서**
+
+        - 송금 id(`txId`) 오름차순이 기본이고, `order=desc`면 내림차순입니다. 커서도 송금 id입니다.
+        - 커서는 훑어보기용입니다. 마지막 페이지에도 `nextCursor`를 줍니다. id 순서와 커밋 순서가 다를 수 있어, 커서로 이어 받는 폴링은 늦게 커밋된 줄을 빠뜨릴 수 있습니다. 빠짐없이 보려면 같은 조건으로 처음부터 다시 조회합니다.
       parameters:
         - name: network
           in: query
@@ -751,7 +751,7 @@ paths:
       operationId: getOpsTransfer
       summary: 운영 송금 조회 — 시도 포함
       description: |
-        - 송금 조회(`GET /transactions/{txId}`)와 같은 칸 뒤에 벤더에 보낸 시도 `attempts`를 더합니다.
+        - 송금 조회(`GET /transactions/{txId}`)의 칸에 벤더에 보낸 시도 `attempts`를 더한 것입니다.
       parameters:
         - $ref: '#/components/parameters/TxId'
         - $ref: '#/components/parameters/RequestId'
@@ -821,7 +821,7 @@ paths:
       operationId: getTransferHalt
       summary: 송금 비상 정지 상태
       description: |
-        - 켜기·끄기 요청의 `version`은 여기서 받은 값입니다.
+        - 정지를 켜고 끌 때 보낼 `version`을 여기서 읽습니다.
         - 처음 상태는 `halted` false입니다.
       parameters:
         - $ref: '#/components/parameters/RequestId'
@@ -870,12 +870,14 @@ paths:
       operationId: changeTransferHalt
       summary: 송금 비상 정지 켜기·끄기
       description: |
-        - 켜면(`halted` true): 새 송금 요청은 503 `TRANSFERS_HALTED`(아무것도 남기지 않음), BCM은 새 벤더 송금 호출을 시작하지 않습니다(외부 송금·내부 이동 모두).
-          이미 나간 송금의 추적·입금 처리·원장은 계속합니다.
-        - 정지를 켜기 전에 BCM이 제출 기록을 남긴 송금은, 아직 실제로 보내지 않았더라도 정지 뒤에 나갈 수 있습니다. 정지는 이런 호출을 취소하지 않습니다.
+        - 켜면(`halted` true)
+          - 새 송금 요청은 503 `TRANSFERS_HALTED`입니다. 아무것도 남기지 않습니다.
+          - BCM은 새 벤더 송금 호출을 시작하지 않습니다(출금·내부 이동 모두).
+          - 이미 나간 송금의 추적, 입금 처리, 원장은 계속합니다.
+        - 정지 전에 제출 기록을 남긴 송금은 아직 실제로 보내지 않았더라도 정지 뒤에 나갈 수 있습니다. 정지는 이 호출을 취소하지 않습니다.
         - 정지 전에 접수됐지만 아직 제출하지 않은 송금(`REQUESTED`)은 정지가 풀리면 이어서 제출됩니다.
         - 이미 그 값이면 상태·이력을 그대로 두고 지금 상태를 돌려줍니다(200).
-        - `operator`·`reason`을 이력에 남깁니다.
+        - `operator`·`reason`은 이력에 남깁니다.
       parameters:
         - $ref: '#/components/parameters/RequestId'
       requestBody:
@@ -919,15 +921,9 @@ paths:
       operationId: createBankAccount
       summary: 은행 계정 만들기 (멱등)
       description: |
-        - 은행 계정(옴니버스·은행 운영 자금·출금 Pool)을 만듭니다. 요청 한 번에 만들고, 본문 `operator`를 기록합니다(두 사람 승인은 BCM 밖).
-        - `purpose`는 용도 목록(`GET /admin/account-purposes`)의 `accountTypes`에 `BANK`가 있는 코드입니다. 목록 밖이거나 고객 용도(`CUSTOMER_DEPOSIT`)면 400.
-        - `(BANK, ref)`가 멱등 키입니다. 재요청의 `operator`가 달라도 처음 기록을 유지합니다.
-
-        **응답**
-        - 201 새로 만들었습니다.
-        - 200 같은 `ref`·같은 `purpose`로 다시 왔습니다. 기존 계정을 그대로 줍니다.
-
-        계정은 만든 뒤 바뀌지 않습니다(용도 변경 없음).
+        - 은행 계정을 요청 한 번에 만들고 `operator`를 기록합니다. 두 사람 승인은 BCM 밖입니다.
+        - 처음이면 201입니다. 같은 `ref`·같은 `purpose`로 다시 보내면 200과 기존 계정을 줍니다.
+        - 계정은 만든 뒤 바뀌지 않습니다(용도 변경 없음).
       parameters:
         - $ref: '#/components/parameters/RequestId'
       requestBody:
@@ -1004,14 +1000,14 @@ paths:
       operationId: listBankAccounts
       summary: 은행 계정 목록
       description: |
-        - 은행 계정을 계정 id 순으로 모두 줍니다(몇 개뿐이라 페이지가 없습니다). 고객 계정은 나오지 않습니다.
-        - `purpose`(선택)를 주면 그 용도만. 목록 밖·고객 용도면 400 `VALIDATION_FAILED`.
+        - 은행 계정을 계정 id 순으로 모두 줍니다. 몇 개뿐이라 페이지가 없습니다.
+        - 고객 계정은 나오지 않습니다.
         - DAW-CORE가 은행 계정 id<!-- feature: transfer -->(송금 출발 계정 등)<!-- /feature -->를 알아내는 곳입니다.
       parameters:
         - name: purpose
           in: query
           required: false
-          description: 용도 — 은행 계정 용도 코드
+          description: 이 용도의 은행 계정만 — 은행 계정 용도 코드
           schema:
             type: string
         - $ref: '#/components/parameters/RequestId'
@@ -1050,9 +1046,13 @@ paths:
       operationId: issueBankAddresses
       summary: 은행 계정 주소 발급 (동기, 멱등)
       description: |
-        - 은행 계정의 주소를 발급합니다. 규칙(합치기·전부 또는 전무 검증·`(accountId, network, symbol)` 멱등·미리 만든 주소 연결·503)과 응답은 공개 발급(`POST /accounts/{accountId}/addresses`)과 같습니다.
-        - 본문 `operator`를 새로 받은 조합에 기록합니다. 재요청의 `operator`가 달라도 처음 기록을 유지합니다.
-        - 받은 주소는 `GET /admin/accounts/{accountId}/addresses`로도 볼 수 있습니다(공개 경로는 은행 계정에 404).
+        - 규칙과 응답은 공개 발급(`POST /accounts/{accountId}/addresses`)과 같습니다.
+          - 같은 네트워크 합치기
+          - 하나라도 틀리면 아무것도 바꾸지 않음
+          - `(accountId, network, symbol)` 멱등
+          - 미리 만든 주소 연결
+          - 503 `ADDRESS_STOCK_UNAVAILABLE`
+        - 받은 주소는 `GET /admin/accounts/{accountId}/addresses`로 봅니다. 공개 경로는 은행 계정에 404입니다.
       parameters:
         - $ref: '#/components/parameters/AccountId'
         - $ref: '#/components/parameters/RequestId'
@@ -1136,7 +1136,8 @@ paths:
         order: [network, symbol]
       summary: 은행 계정 주소 목록 (발급이 끝난 주소만)
       description: |
-        - 필터·페이지·응답은 공개 주소 조회(`GET /accounts/{accountId}/addresses`)와 같습니다. 발급을 진행하지 않습니다.
+        - 필터·페이지·응답은 공개 주소 조회(`GET /accounts/{accountId}/addresses`)와 같습니다.
+        - 발급이 끝난 주소만 나옵니다. 발급을 진행하지 않습니다.
       parameters:
         - $ref: '#/components/parameters/AccountId'
         - name: network
@@ -1197,8 +1198,9 @@ paths:
       operationId: listAccountPurposes
       summary: 계정 용도 목록
       description: |
-        - 은행 계정 만들기(`POST /admin/accounts`)에 쓸 수 있는 용도를 줍니다(BCM 코드가 정본, 정의 순서). 고객 계정 용도는 없습니다 — 고객 계정은 `POST /accounts`가 늘 고객 받는 주소 용도로 만듭니다. 용도는 늘 수 있습니다 — 화면·선택지는 이 목록으로 만드세요.
-        - 항목마다 계정 종류 목록(`accountTypes`), <!-- feature: deposit transfer -->이벤트 레그<!-- /feature --><!-- feature: deposit+ledger transfer+ledger -->·<!-- /feature --><!-- feature: ledger -->원장<!-- /feature --><!-- feature: deposit transfer ledger -->의 <!-- /feature -->`pool`·`addressRole`, 규칙 표시(`singleAccount` 하나만 허용, `issuesAddresses` 주소 발급)가 있습니다.
+        - 은행 계정 만들기(`POST /admin/accounts`)에 쓸 수 있는 용도를 정의 순서로 줍니다. BCM 코드가 정본입니다.
+        - 고객 계정 용도는 없습니다. 고객 계정은 `POST /accounts`가 늘 고객 받는 주소 용도로 만듭니다.
+        - 용도는 늘 수 있습니다. 화면·선택지는 이 목록으로 만드세요.
       parameters:
         - $ref: '#/components/parameters/RequestId'
       responses:
@@ -1254,11 +1256,25 @@ paths:
         order: [holdId]
       summary: 풀리지 않은 보류 목록
       description: |
-        - 풀리지 않은 보류만 나옵니다(기간 없음). 풀리면 목록에서 빠집니다 — 보류였던 이력은 이 목록에 남지 않습니다.
-        - 입금 쪽 보류: 입금이 만들어지기 전의 보류(받는 쪽 분류 보류 `INTERNAL_RECEIPT`·`RECEIPT_NO_SENDER` 등)는 입금 이벤트가 없습니다. 이미 이벤트가 나간 입금이 보류되면 그 입금(`depositId`)의 다음 단계가 멈춥니다. 확정(`FINALIZED`)을 알린 입금을 벤더가 되돌렸다고 알리면 이벤트 없이 `REVERSED_AFTER_FINAL`로 보류됩니다 — 입금은 확정 그대로이고 원장도 바뀌지 않습니다(사람 확인). 벤더 이력에서 찾았지만 이 배포가 이력을 자동 판단에 쓰지 않으면 그 입력째 `HISTORY_HELD`로 보류됩니다(사람 대사). 벤더가 들어온 거래를 동결했다고 알리면 그 입력째 `SCREENING_HELD`로 보류됩니다 — 그 입력으로는 입금을 만들거나 바꾸지 않고(입금중 `CONFIRMED`였으면 그대로) 원장·이벤트도 없으며, BCM이 동결을 풀거나 확정하지 않습니다(사람 확인). 이 보류는 같은 거래의 뒤 알림 처리를 막지 않습니다.
-        - `network`·`txHash`·`address`는 보류가 가리키는 거래·관찰·입금·후보에서 읽습니다. 입력 처리 단계의 보류처럼 그것을 모르면 null입니다 — `network`로 고르면 그런 보류는 나오지 않습니다.
-        - `reason`은 쉼표로 여럿을 고릅니다(보류 사유 코드). `heldBefore`는 이 시각보다 먼저 보류된 것만입니다. 얼마나 오래면 문제인지는 DAW-CORE가 정합니다.
-        - 정렬은 보류 id(`holdId`) — 기본 오름차순, `order=desc`면 내림차순이고 커서도 보류 id입니다. 커서는 훑어보기용입니다 — 마지막 페이지에도 `nextCursor`를 주지만 id는 커밋 순서와 다를 수 있어 그 커서로 이어 받는 증분 폴링은 늦게 커밋된 줄을 빠뜨릴 수 있습니다(보장하지 않음). 빠짐없이 보려면 같은 조건으로 처음부터 다시 조회합니다.
+        - 풀리지 않은 보류만 나옵니다(기간 없음). 풀리면 목록에서 빠지고, 보류였던 이력은 이 목록에 남지 않습니다.
+        - 입력 처리 단계의 보류처럼 가리키는 거래를 모르는 보류는 `network`로 고르면 나오지 않습니다.
+        - 얼마나 오래면 문제인지는 DAW-CORE가 정합니다.
+
+        **입금 쪽 보류**
+
+        - 입금이 만들어지기 전의 보류(받는 쪽 분류 보류 `INTERNAL_RECEIPT`·`RECEIPT_NO_SENDER` 등)는 입금 이벤트가 없습니다.
+        - 이미 이벤트가 나간 입금이 보류되면 그 입금(`depositId`)의 다음 단계가 멈춥니다.
+        - `REVERSED_AFTER_FINAL`: 확정(`FINALIZED`)을 알린 입금을 벤더가 되돌렸다고 알리면 이벤트 없이 이 사유로 보류합니다. 입금은 확정 그대로이고 원장도 바뀌지 않습니다(사람 확인).
+        - `HISTORY_HELD`: 벤더 이력에서 찾았지만 이 배포가 이력을 자동 판단에 쓰지 않으면 그 입력째 이 사유로 보류합니다(사람 대사).
+        - `SCREENING_HELD`: 벤더가 들어온 거래를 동결했다고 알리면 그 입력째 이 사유로 보류합니다(사람 확인).
+          - 그 입력으로는 입금을 만들거나 바꾸지 않습니다(입금중 `CONFIRMED`였으면 그대로). 원장·이벤트도 없습니다.
+          - BCM이 동결을 풀거나 확정하지 않습니다.
+          - 이 보류는 같은 거래의 뒤 알림 처리를 막지 않습니다.
+
+        **정렬·커서**
+
+        - 보류 id(`holdId`) 오름차순이 기본이고, `order=desc`면 내림차순입니다. 커서도 보류 id입니다.
+        - 커서는 훑어보기용입니다. 마지막 페이지에도 `nextCursor`를 줍니다. id 순서와 커밋 순서가 다를 수 있어, 커서로 이어 받는 폴링은 늦게 커밋된 줄을 빠뜨릴 수 있습니다. 빠짐없이 보려면 같은 조건으로 처음부터 다시 조회합니다.
       parameters:
         - name: network
           in: query
@@ -1334,7 +1350,7 @@ paths:
       operationId: ackEvents
       summary: 이벤트 처리 확인 (멱등)
       description: |
-        - DAW-CORE가 처리를 끝낸(원장 반영 등) 이벤트의 `eventId`를 보냅니다. 한 번에 1~500개, 같은 id가 겹쳐도 됩니다.
+        - 이벤트 처리(원장 반영 등)를 끝낸 뒤 보냅니다.
         - 이미 확인된 id는 그대로 둡니다(처음 확인 시각 유지). 같은 요청을 다시 보내도 결과가 같습니다.
         - BCM에 없는 id는 `unknownEventIds`로 돌려주고, 나머지는 반영합니다.
         - BCM은 확인 기한(DAW-CORE와 협의)이 지나도록 확인이 없는 이벤트를 같은 `eventId`·같은 내용으로 다시 보냅니다.
@@ -1391,9 +1407,9 @@ paths:
       operationId: listLedgerPoolBalances
       summary: 풀 잔고
       description: |
-        - 풀(`CUSTOMER`·`BANK`)·네트워크·자산별 잔고입니다. 잔고는 그 풀 주소들의 원장 `delta` 합입니다.
-        - `lastLedgerNo`(N)까지 반영한 값입니다. N 이하 줄은 모두 들어 있고 N보다 큰 줄은 없습니다.
-        - 원장 줄이 없는 풀·네트워크·자산은 나오지 않습니다. 정렬은 (`pool`, `network`, 자산 `contract`) 오름차순입니다.
+        - 풀(`CUSTOMER`·`BANK`)·네트워크·자산별 잔고입니다.
+        - 원장 줄이 없는 풀·네트워크·자산은 나오지 않습니다.
+        - 정렬은 (`pool`, `network`, 자산 `contract`) 오름차순입니다.
         - 페이지가 없습니다. 한 번에 모두 줍니다.
       parameters:
         - $ref: '#/components/parameters/RequestId'
@@ -1443,11 +1459,10 @@ paths:
         order: [ledgerNo]
       summary: 원장 내역 (번호 순 이어 읽기)
       description: |
-        - `after`(마지막으로 읽은 번호, 처음이면 0) 다음 번호부터 번호 순으로 줍니다. 다음 페이지의 `after`는 앞 응답의 `pagination.lastLedgerNo`입니다.
-        - 받은 줄이 있으면 응답의 `lastLedgerNo`가 다음 `after`입니다. 빈 페이지(`lastLedgerNo` null)면 앞의 `after`를 그대로 씁니다. `hasMore=false`면 지금 커밋된 줄까지 다 읽은 것이고, 그 뒤에 생긴 줄은 그 위치에서 다시 조회하면 나옵니다.
-        - 번호 = 기록이 끝난(커밋) 순서입니다. 앞 번호가 나중에 끼어들지 않습니다. 거르기 없이 읽으면 번호에 빈칸이 없습니다.
-        - `from`·`to`(발생 시각 — 이벤트의 `occurredAt`)·`network`·`address`는 거르기만 합니다. 거르면 번호가 띄엄띄엄 나옵니다.
-        - 사유(`reason`): `DEPOSIT_FINALIZED`(+) · `DEPOSIT_REVERSED`(−, 지금은 생기지 않음 — 확정 뒤 되돌림은 이벤트·원장 줄 없이 보류 기록) · `TRANSFER_FINALIZED`(보낸 주소 −) · `INTERNAL_FINALIZED_OUT`(보낸 주소 −) · `INTERNAL_FINALIZED_IN`(받은 주소 +).
+        - `after`(마지막으로 읽은 번호, 처음이면 0) 다음 번호부터 번호 순으로 줍니다.
+        - 받은 줄이 있으면 응답의 `pagination.lastLedgerNo`가 다음 `after`입니다. 빈 페이지(`lastLedgerNo` null)면 앞의 `after`를 그대로 씁니다.
+        - `hasMore=false`면 지금 커밋된 줄까지 다 읽은 것입니다. 그 뒤에 생긴 줄은 그 위치에서 다시 조회하면 나옵니다.
+        - 거르기 없이 읽으면 번호에 빈칸이 없습니다. `from`·`to`(발생 시각, 이벤트의 `occurredAt`)·`network`·`address`로 거르면 번호가 띄엄띄엄 나옵니다.
       parameters:
         - name: after
           in: query
@@ -1588,13 +1603,9 @@ paths:
       operationId: createAccount
       summary: 고객 계정 만들기 (멱등)
       description: |
-        - 고객 계정을 만듭니다. 받는 값은 `ref` 하나입니다 — 이 경로의 계정은 모두 고객 계정이라 계정 종류·용도를 받지 않고 응답에도 없습니다.
-        - 멱등 키: `ref`.
+        - 고객 계정을 만듭니다. 계정 종류·용도는 받지 않고 응답에도 없습니다.
+        - 처음이면 201입니다. 같은 `ref`로 다시 보내면 200과 기존 계정을 줍니다.
         - 계정은 만든 뒤 바뀌지 않습니다.
-
-        **응답**
-        - 201 새로 만들었습니다.
-        - 200 같은 `ref`로 다시 왔습니다. 기존 계정을 그대로 줍니다.
       parameters:
         - $ref: '#/components/parameters/RequestId'
       requestBody:
@@ -1645,7 +1656,7 @@ paths:
       operationId: getAccount
       summary: 고객 계정 조회
       description: |
-        - 요청 본문 없음
+        - 고객 계정 하나를 봅니다. 은행 계정은 운영 API(`GET /admin/accounts`)로 봅니다.
       parameters:
         - $ref: '#/components/parameters/AccountId'
         - $ref: '#/components/parameters/RequestId'
@@ -1680,16 +1691,16 @@ paths:
       operationId: issueAddresses
       summary: 발급 (동기, 멱등)
       description: |
+        - 주소는 계정 × 네트워크 × 자산 단위로 발급합니다(이하 "발급").
+        - 고객 대상 자산 하나를 골라 네트워크들에 요청합니다. 다른 자산은 따로 요청합니다.
+        - 카탈로그에 나중에 더한 고객 대상 자산도 새로 요청할 수 있습니다.
+        - 같은 계정·네트워크의 여러 자산이 같은 주소일 수 있습니다.
+        - 발급은 동기입니다. BCM이 미리 만들어 둔 주소를 이 요청 안에서 계정에 연결하고 응답에 바로 싣습니다. 벤더를 부르지 않고, 결과 이벤트는 없습니다.
         - 같은 네트워크가 두 번 오면 처음 나온 순서로 합칩니다. 응답 항목도 그 순서입니다.
         - 검증에서 하나라도 틀리면 아무것도 바꾸지 않습니다.
         - `(accountId, network, symbol)`로 멱등입니다. 같은 요청을 다시 보내면 같은 주소를 돌려줍니다.
-        - 벤더를 부르지 않습니다. BCM이 미리 만들어 둔 주소를 이 요청 안에서 계정에 연결합니다.
-
-        **응답 200** — 요청한 네트워크마다 주소가 있습니다.
-
-        **503 `ADDRESS_STOCK_UNAVAILABLE`** — 지금 줄 주소가 준비되지 않았습니다. 아무것도 바꾸지 않았습니다. `Retry-After`(초) 뒤에 같은 요청을 다시 보냅니다.
-
-        재발급 경로는 아직 없습니다.
+        - 503 `ADDRESS_STOCK_UNAVAILABLE`이면 `Retry-After`(초) 뒤에 같은 요청을 다시 보냅니다.
+        - 재발급 경로는 아직 없습니다.
       parameters:
         - $ref: '#/components/parameters/AccountId'
         - $ref: '#/components/parameters/RequestId'
@@ -1806,8 +1817,7 @@ paths:
         order: [network, symbol]
       summary: 발급이 끝난 주소만 (발급을 진행하지 않음)
       description: |
-        - 발급이 끝나지 않은 주소는 나오지 않습니다.
-        - 필터는 선택입니다.
+        - 발급이 끝난 주소만 나옵니다. 발급을 진행하지 않습니다.
       parameters:
         - $ref: '#/components/parameters/AccountId'
         - name: network
@@ -1888,9 +1898,10 @@ paths:
       operationId: listAssets
       x-pagination:
         order: [network, symbol]
-      summary: 이 배포가 발급할 수 있는 자산
+      summary: 주소 발급·송금에 쓸 수 있는 자산
       description: |
-        이 배포가 발급할 수 있는 (네트워크, 자산) 목록입니다.
+        - 이 배포에서 쓸 수 있는 (네트워크, 자산) 목록입니다. 고객 대상 자산만 있고, 가스용 ETH는 없습니다.
+        - 송금 요청과 새로 받는 주소 발급의 `network`·`symbol`은 이 목록에 있어야 합니다. 이미 받은 조합은 목록에서 빠져도 그 주소를 돌려줍니다.
       parameters:
         - $ref: '#/components/parameters/PageLimit'
         - $ref: '#/components/parameters/PageCursor'
@@ -2209,7 +2220,7 @@ components:
           minLength: 1
           maxLength: 128
         purpose:
-          description: 용도 — `GET /admin/account-purposes`의 `accountTypes`에 `BANK`가 있는 코드. 목록 밖·고객 용도는 400
+          description: 용도 — `GET /admin/account-purposes`의 `accountTypes`에 `BANK`가 있는 코드. 목록 밖·고객 용도(`CUSTOMER_DEPOSIT`)는 400
           type: string
         operator:
           description: 요청한 운영자 — 필수, 공백 없는 1~64자. 기록만 하고 BCM은 확인하지 않는다. 재요청의 값이 달라도 처음 기록을 유지한다
@@ -2480,7 +2491,7 @@ components:
           description: 자산 기호
           $ref: '#/components/schemas/AssetSymbol'
         decimals:
-          description: 소수 자릿수
+          description: 소수 자릿수. 송금 요청 금액의 소수 자릿수는 이 값까지입니다.
           type: integer
           minimum: 0
         kind:
@@ -3023,7 +3034,7 @@ components:
       additionalProperties: false
       properties:
         eventIds:
-          description: 처리를 끝낸 이벤트 id(`evt_` + 26자) — 1~500개
+          description: 처리를 끝낸 이벤트 id(`evt_` + 26자) — 1~500개, 같은 id가 겹쳐도 됩니다
           type: array
           minItems: 1
           maxItems: 500
@@ -3514,7 +3525,13 @@ components:
           type: string
           pattern: '^(0|-?[1-9][0-9]*(\.[0-9]*[1-9])?|-?0\.[0-9]*[1-9])$'
         reason:
-          description: 사유 — 이벤트 종류·단계에서 정해진다
+          description: |
+            사유 — 이벤트 종류·단계에서 정해진다
+            - `DEPOSIT_FINALIZED`: +
+            - `DEPOSIT_REVERSED`: −. 지금은 생기지 않습니다(확정 뒤 되돌림은 이벤트·원장 줄 없이 보류 기록).
+            - `TRANSFER_FINALIZED`: 보낸 주소 −
+            - `INTERNAL_FINALIZED_OUT`: 보낸 주소 −
+            - `INTERNAL_FINALIZED_IN`: 받은 주소 +
           type: string
           enum: [DEPOSIT_FINALIZED, DEPOSIT_REVERSED, TRANSFER_FINALIZED, INTERNAL_FINALIZED_OUT, INTERNAL_FINALIZED_IN]
         occurredAt:
@@ -3545,7 +3562,7 @@ components:
       additionalProperties: false
       properties:
         lastLedgerNo:
-          description: 이 잔고에 반영한 마지막 원장 번호 N
+          description: 이 잔고에 반영한 마지막 원장 번호 N — N 이하 줄은 모두 들어 있고 N보다 큰 줄은 없습니다
           type: integer
           format: int64
           minimum: 0

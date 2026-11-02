@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 # API 읽기용 화면 생성기 — docs/api/openapi.yaml(정본)을 읽어 docs/api/index.html(생성본)을 만든다.
-# 화면은 예전 API 문서(설계 정리본의 API 절) 모양이다: 왼쪽 목차(공통 다음은 엔드포인트마다 메뉴 하나), 엔드포인트마다 한 페이지에 엔드포인트 → 요청 예시 → 응답 예시 → 설명 → 필드 표 → 오류 표.
+# 화면은 예전 API 문서(설계 정리본의 API 절) 모양이다: 왼쪽 목차(공통 다음은 엔드포인트마다 메뉴 하나), 엔드포인트마다 한 페이지에 엔드포인트 → 설명 → 요청(예시·필드 표) → 응답(예시·필드 표) → 오류 표.
 # 글은 명세의 description을 그대로 옮기고, 생성기가 문구를 지어 넣지 않는다.
 # 글꼴·색·표 스타일과 테마·용어 툴팁 스크립트는 docs/api/tools/frame.html의 것을 그대로 가져다 쓴다.
 # 읽기 전용(호출 기능 없음), 외부 스크립트 없이 file://로 열린다. 같은 입력이면 같은 바이트를 낸다.
-# 생성본에는 원본 명세의 SHA-256을 적는다 — 빌드 시험(OpenApiSpecTest)이 지금 명세의 해시와 비교한다.
+# 생성본 머리(<meta name="openapi-sha256">)에 원본 명세의 SHA-256을 적는다 — 빌드 시험(OpenApiSpecTest)이 지금 명세의 해시와 비교한다.
 # 싣는 기능은 기능 상태 정본 docs/api/feature-status.yaml이 정한다 — 완료 준비됨·완료인 기능의 태그만 싣고, 그 파일의 SHA-256도 적는다(사용자 결정 2026-10-22).
 # 쓰는 법과 검증한 환경: docs/api/tools/README.md
 
@@ -552,19 +552,19 @@ def errors_page(doc, codes, visible):
 
 
 def operation_html(doc, path, method, op):
-    """엔드포인트 → 요청 예시 → 응답 예시 → 설명 → 필드 표(요청·응답)."""
+    """엔드포인트 → 설명 → 요청(예시·필드 표) → 응답(예시·필드 표). 오류 표는 page가 붙인다."""
     parts = [endpoint(doc, path, method, op)]
+    parts.extend(text for _, text in blocks(with_order(op)))
     body = op.get("requestBody")
     if body:
         request = first_example(resolve(doc, body)["content"]["application/json"])
         if request is not None:
             parts.append(json_block(request))
+    parts.append(request_fields(doc, op))
     success = next((resolve(doc, r) for s, r in op["responses"].items() if str(s).startswith("2")
                     and first_example((resolve(doc, r).get("content") or {}).get("application/json")) is not None), None)
     if success:
         parts.append(json_block(first_example(success["content"]["application/json"])))
-    parts.extend(text for _, text in blocks(with_order(op)))
-    parts.append(request_fields(doc, op))
     parts.append(response_fields(doc, success))
     return "".join(parts)
 
@@ -810,7 +810,7 @@ def render(raw, frame_src, status_raw):
         '<p class="src">정본은 <a href="openapi.yaml">openapi.yaml</a>(OpenAPI ' + esc(doc["openapi"]) + ")이고, 이 화면은 그것으로 만든 생성본입니다.</p>\n"
         + "\n\n".join(sections)
         + '\n\n<nav class="pager" aria-label="이전·다음 절"></nav>\n'
-        + '<p class="src">원본 openapi.yaml SHA-256 <code>' + digest + "</code></p>\n</main>\n</div>\n"
+        + "</main>\n</div>\n"
         "<script>\n" + PAGES_SCRIPT + "\n" + theme_script + "\n</script>\n" + tooltip_script + "\n</body>\n</html>\n"
     )
 
