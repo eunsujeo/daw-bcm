@@ -51,6 +51,8 @@ tags:
       발급은 동기입니다. BCM이 미리 만들어 둔 주소를 요청 안에서 계정에 연결하고 응답에 바로 싣습니다. 결과 이벤트는 없습니다.
   - name: 주소 조회
   - name: 자산
+    description: |
+      주소 발급·송금에 쓰는 고객 대상 자산입니다.
   - name: 송금 조회
     description: |
       출금과 내부 이동을 함께 조회합니다.
@@ -1887,9 +1889,10 @@ paths:
       operationId: listAssets
       x-pagination:
         order: [network, symbol]
-      summary: 이 배포가 발급할 수 있는 자산
+      summary: 주소 발급·송금에 쓸 수 있는 자산
       description: |
-        이 배포가 발급할 수 있는 (네트워크, 자산) 목록입니다.
+        - 이 배포에서 쓸 수 있는 (네트워크, 자산) 목록입니다. 고객 대상 자산만 있고, 가스용 ETH는 없습니다.
+        - 주소 발급과 송금 요청의 `network`·`symbol`은 이 목록에 있어야 합니다.
       parameters:
         - $ref: '#/components/parameters/PageLimit'
         - $ref: '#/components/parameters/PageCursor'
@@ -2479,7 +2482,7 @@ components:
           description: 자산 기호
           $ref: '#/components/schemas/AssetSymbol'
         decimals:
-          description: 소수 자릿수
+          description: 소수 자릿수. 송금 요청 금액의 소수 자릿수는 이 값까지입니다.
           type: integer
           minimum: 0
         kind:
