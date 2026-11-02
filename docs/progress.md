@@ -3,7 +3,7 @@
 leader·impl이 새로 시작할 때 먼저 읽는다. 결정 내용은 여기 옮기지 않고 정본 문서를 가리킨다.
 
 ## 지금 단계
-- 사용자가 `docs/design/sequences/transfer.md`를 리뷰하는 중이다. 8절까지 리뷰했고 다음은 9절(조회)이다. 리뷰에서 나온 수정은 반영해 병합했다.
+- transfer.md 사용자 리뷰 중 — 9절까지 봤고 리뷰는 아직 끝나지 않음(사용자가 이어서 봄). 리뷰에서 나온 수정은 반영해 병합했다.
 
 ## 끝난 것
 - S0~S2c: 시퀀스 문서 `common`·`account`·`ledger`·`transfer`·`deposit`·`events`(`docs/design/sequences/`).
