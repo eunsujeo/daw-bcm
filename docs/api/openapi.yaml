@@ -213,19 +213,54 @@ paths:
       operationId: createWithdrawal
       summary: 고객 출금 요청 (멱등)
       description: |
-        - 받는 주소(`to`)만 받습니다. 출발은 BCM이 정합니다 — 그 네트워크의 출금 Pool에서 받는 주소로 보냅니다(외부 송금, 체인 거래 하나). BCM은 출금 Pool 잔고를 미리 보지 않습니다 — 모자라면 벤더 판정대로 실패합니다.
-        - 본문은 `externalTxId`·`network`·`symbol`·`amount`·`to`·`tid`입니다. `from`을 보내면 모르는 칸으로 400 `VALIDATION_FAILED`입니다.
-        - `externalTxId`(필수, 영문·숫자와 `-`·`_`·`.`·`:`만 1~128자, `.`·`..`만인 키는 안 됨): 멱등 키. 키 공간은 모든 송금 요청(출금·내부 이동)이 함께 씁니다 — 다른 요청에 이미 쓴 키면 409 `IDEMPOTENCY_KEY_REUSED`.
-          같은 키·같은 내용이면 그 출금(202), 다른 내용이면 409입니다. 내용은 네트워크·자산·받는 주소(대소문자만 다른 같은 주소는 같다)·금액(값으로)·`tid`입니다.
-        - `to`(필수): 받는 곳 — `type`은 `ADDRESS`만. 그 네트워크의 BCM 주소(고객 받는 주소·옴니버스·운영 자금·출금 Pool)면 400 `DESTINATION_NOT_ALLOWED`(`reason` `INTERNAL_DESTINATION`)입니다.
-        - 그 네트워크에 출금 Pool 주소가 없으면 400 `SOURCE_NOT_ALLOWED`(`reason` `SOURCE_NOT_FOUND`)입니다. 출금 Pool은 네트워크마다 출금 주소 여러 개의 묶음이고, BCM이 그중 하나를 골라 보냅니다(송금 조회 응답의 `from`).
-        - `tid`(필수, 공백 없는 1~64자): 거래 묶음 id. 이벤트에 그대로 싣습니다. 멱등 키가 아닙니다.
-        - `amount`: 실제 값의 소수 문자열(0보다 큼 — 예: USDC 1.5 → `"1.5"`, JSON 숫자는 받지 않음). 숫자와 소수점 하나만 씁니다 — 앞뒤 공백·부호·지수(`1e6`)·쉼표·밑줄·`.5`·`5.`·`01.5`는 형식 오류입니다. 끝자리 0은 받습니다(`"1.50"` = `"1.5"`).
-          정수부·소수부는 각 18자리 이하입니다(끝자리 0도 자릿수에 셉니다 — 전신 형식). 소수는 자산 자릿수(`GET /assets`의 `decimals`)까지 — 끝자리 0을 뗀 뒤 더 길면 400 `AMOUNT_PRECISION_EXCEEDED`(반올림하지 않고 아무것도 남기지 않습니다, `details`에 자릿수). 최소 단위로 바꾼 값은 10^78 미만.
-          검사 순서는 형식 → 자산 → 자릿수 → 출발 → 받는 곳입니다. 조회·이벤트의 금액은 늘 끝자리 0이 없는 한 모양입니다(`"1.50"` 요청 → `"1.5"`). 금액은 값으로 비교하세요. 이 금액 규칙은 내부 이동 요청도 같습니다.
-        - 응답은 출금 id `txId` 하나입니다.
+        **출금 — BCM 밖의 주소로 보냅니다**
 
-        **응답 202** — 받았습니다. 같은 키·같은 내용의 재요청도 202이고 같은 `txId`입니다.
+        - 받는 주소(`to`)만 받습니다. 보내는 주소는 BCM이 그 네트워크의 출금 Pool(출금 주소 묶음)에서 하나를 고릅니다. 고른 주소는 송금 조회의 `from`에 나옵니다.
+        - 체인 거래 하나로 보냅니다.
+        - 출금 Pool 잔고는 미리 보지 않습니다. 모자라면 벤더 판정대로 실패합니다.
+
+        **본문**
+
+        | 칸 | 규칙 |
+        |---|---|
+        | `externalTxId` | 필수. 멱등 키. 영문·숫자와 `-` `_` `.` `:`만, 1~128자. `.`·`..`만인 키는 안 됨 |
+        | `network` · `symbol` | 필수 |
+        | `amount` | 필수. 소수 문자열(아래 "금액") |
+        | `to` | 필수. `type`은 `ADDRESS`만 |
+        | `tid` | 필수. 거래 묶음 id, 공백 없는 1~64자. 이벤트에 그대로 싣습니다. 멱등 키가 아닙니다 |
+
+        - `from`을 보내면 400 `VALIDATION_FAILED`입니다.
+
+        **같은 `externalTxId`로 다시 보내면**
+
+        - 같은 내용이면 202, 같은 `txId`를 돌려줍니다.
+          - "같은 내용"은 네트워크, 자산, 받는 주소(대소문자 차이는 같다고 봄), 금액(값으로 비교), `tid`가 모두 같은 것입니다.
+        - 다른 내용이거나, 내부 이동에 이미 쓴 키면 409 `IDEMPOTENCY_KEY_REUSED`입니다. 출금과 내부 이동은 키를 함께 씁니다.
+
+        **금액(`amount`)**
+
+        - 숫자와 소수점 하나만 씁니다. 예: USDC 1.5 → `"1.5"`
+          - 안 되는 것: JSON 숫자, 앞뒤 공백, 부호, 지수(`1e6`), 쉼표, 밑줄, `.5`, `5.`, `01.5`
+        - 0보다 커야 합니다.
+        - 끝자리 0은 받습니다(`"1.50"` = `"1.5"`).
+        - 정수부와 소수부는 각각 18자리 이하입니다. 끝자리 0도 셉니다.
+        - 소수 자릿수는 자산 자릿수(`GET /assets`의 `decimals`)까지입니다. 끝자리 0을 뗀 뒤에도 더 길면 400 `AMOUNT_PRECISION_EXCEEDED`입니다. 반올림하지 않고, `details`에 자릿수를 담습니다.
+        - 최소 단위로 바꾼 값은 10^78 미만이어야 합니다.
+        - 조회와 이벤트의 금액은 끝자리 0을 뗀 모양으로 나옵니다(`"1.50"` 요청 → `"1.5"`). 금액은 값으로 비교하세요.
+        - 내부 이동 요청도 같은 규칙입니다.
+
+        **거절**
+
+        | 경우 | 응답 |
+        |---|---|
+        | 그 네트워크에 출금 Pool 주소가 없음 | 400 `SOURCE_NOT_ALLOWED`(`reason` `SOURCE_NOT_FOUND`) |
+        | `to`가 그 네트워크의 BCM 주소(고객 받는 주소·옴니버스·운영 자금·출금 Pool) | 400 `DESTINATION_NOT_ALLOWED`(`reason` `INTERNAL_DESTINATION`) |
+
+        - 검사 순서: 형식 → 자산 → 자릿수 → 출발 → 받는 곳
+
+        **응답**
+
+        - 202, 출금 id `txId` 하나만 돌려줍니다.
       parameters:
         - $ref: '#/components/parameters/RequestId'
       requestBody:
@@ -242,7 +277,7 @@ paths:
               to:
                 type: ADDRESS
                 address: '0x8ba1f109551bd432803012645ac136ddd64dba72'
-              tid: wd-settle-20261026-0001
+              tid: tid-20261026-0001
       x-errors:
         - code: VALIDATION_FAILED
           when: '본문 형식(`from` 포함 모르는 칸), 키·금액·주소 형식, `to.type`, 금액 범위'
@@ -333,7 +368,7 @@ paths:
                   amount: '1.5'
                   from: acc_01k71v4at0fh6sn2sz5regrjtt
                   to: acc_01k71v6ct0fh6sn2sz5regrjtt
-                  tid: settle-20261026-0001
+                  tid: tid-20261026-0002
               toOmnibus:
                 summary: 네팅 뒤 정산 — 운영 자금 → 옴니버스(다른 네트워크)
                 value:
@@ -343,7 +378,7 @@ paths:
                   amount: '20'
                   from: acc_01k71v6ct0fh6sn2sz5regrjtt
                   to: acc_01k71v4at0fh6sn2sz5regrjtt
-                  tid: settle-20261026-0001
+                  tid: tid-20261026-0002
       x-errors:
         - code: VALIDATION_FAILED
           when: '본문 형식(모르는 칸 포함), 키·금액 형식, 계정 id 길이, `tid`'
@@ -495,7 +530,7 @@ paths:
                       createdAt: '2026-10-12T05:20:11.482Z'
                       statusChangedAt: '2026-10-12T05:20:11.482Z'
                       externalTxId: wd-20261012-0001
-                      tid: settle-20261012-0001
+                      tid: tid-20261012-0001
                       network: ETHEREUM_SEPOLIA
                       symbol: USDC
                       amount: '1.5'
@@ -521,7 +556,7 @@ paths:
                       createdAt: '2026-10-13T02:41:55.027Z'
                       statusChangedAt: '2026-10-13T02:42:31.664Z'
                       externalTxId: wd-20261013-0042
-                      tid: settle-20261013-0042
+                      tid: tid-20261013-0042
                       network: ETHEREUM_SEPOLIA
                       symbol: USDC
                       amount: '250'
@@ -547,7 +582,7 @@ paths:
                       createdAt: '2026-10-16T16:20:03.418Z'
                       statusChangedAt: '2026-10-16T16:37:38.302Z'
                       externalTxId: wd-20261016-0031
-                      tid: settle-20261016-0031
+                      tid: tid-20261016-0031
                       network: ETHEREUM_SEPOLIA
                       symbol: USDC
                       amount: '0.01'
@@ -574,7 +609,7 @@ paths:
                       createdAt: '2026-10-14T08:05:12.440Z'
                       statusChangedAt: '2026-10-14T08:05:12.440Z'
                       externalTxId: wd-20261014-0007
-                      tid: settle-20261014-0007
+                      tid: tid-20261014-0007
                       network: ETHEREUM_SEPOLIA
                       symbol: USDC
                       amount: '12.75'
@@ -695,7 +730,7 @@ paths:
                         createdAt: '2026-10-13T02:41:55.027Z'
                         statusChangedAt: '2026-10-13T02:42:31.664Z'
                         externalTxId: wd-20261013-0042
-                        tid: settle-20261013-0042
+                        tid: tid-20261013-0042
                         network: ETHEREUM_SEPOLIA
                         symbol: USDC
                         amount: '250'
@@ -714,7 +749,7 @@ paths:
                         createdAt: '2026-10-14T08:05:12.440Z'
                         statusChangedAt: '2026-10-14T08:05:12.440Z'
                         externalTxId: wd-20261014-0007
-                        tid: settle-20261014-0007
+                        tid: tid-20261014-0007
                         network: ETHEREUM_SEPOLIA
                         symbol: USDC
                         amount: '12.75'
@@ -769,7 +804,7 @@ paths:
                   createdAt: '2026-10-16T16:20:03.418Z'
                   statusChangedAt: '2026-10-16T16:37:38.302Z'
                   externalTxId: wd-20261016-0031
-                  tid: settle-20261016-0031
+                  tid: tid-20261016-0031
                   network: ETHEREUM_SEPOLIA
                   symbol: USDC
                   amount: '0.01'
