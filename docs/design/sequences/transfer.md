@@ -372,7 +372,7 @@ sequenceDiagram
 - 웹훅 본문으로 판정하지 않는다. 다음 확인 시각만 당긴다.
 - 선점 중인 송금은 건드리지 않는다(선점한 executor가 확인 간격대로 다시 본다).
 
-**내부 이동 도착 기록** — 입금 처리가 보낸·받는 주소가 모두 BCM인 이동을 만났을 때
+**내부 이동 도착 확인** — 입금 처리가 보낸·받는 주소가 모두 BCM인 이동을 만났을 때
 
 ```mermaid
 sequenceDiagram
@@ -381,7 +381,7 @@ sequenceDiagram
   participant U as transfer.port
   participant D as DB
 
-  W->>U: 내부 이동 도착 기록(network, txHash, from, to, 자산)
+  W->>U: 내부 이동 도착 확인(network, txHash, from, to, 자산)
   U->>D: 그 txHash의 내부 이동 찾기
   alt 있음
     rect rgba(46, 160, 67, 0.18)
