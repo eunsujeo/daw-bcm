@@ -7,17 +7,17 @@
 
 ## 1. 아웃박스에 쓰기
 
-- 상태가 바뀌는 트랜잭션에서 아웃박스에 이벤트 행을 넣는다(송금 `bcm-executor`·입금 `bcm-watcher`).
+- 상태가 바뀌는 트랜잭션에서 아웃박스에 이벤트 행을 넣는다(송금 `bcm-executor`·입금 `bcm-relay`).
 - 행: 이벤트 id(`evt_`), BCTX id, 순번(`bctxSeq`), 본문(JSONB), 만든 시각, 보낸 시각, 처리 확인 시각, 마지막 발행 시각.
 - UNIQUE(이벤트 id), UNIQUE(BCTX id, 순번).
 - 본문은 넣을 때 정하고 바꾸지 않는다. 다시 보낼 때도 같은 본문이다.
 
-## 2. 발행 — bcm-watcher
+## 2. 발행 — bcm-relay
 
 ```mermaid
 sequenceDiagram
   autonumber
-  participant X as bcm-watcher(간격마다)
+  participant X as bcm-relay(간격마다)
   participant U as common.usecase
   participant K as Kafka
   participant D as DB
@@ -75,12 +75,12 @@ sequenceDiagram
 - 아직 보내지 않은 행의 확인도 받는다.
 - 벤더를 부르지 않는다.
 
-## 4. 확인 없는 이벤트 — bcm-watcher
+## 4. 확인 없는 이벤트 — bcm-relay
 
 ```mermaid
 sequenceDiagram
   autonumber
-  participant X as bcm-watcher(간격마다)
+  participant X as bcm-relay(간격마다)
   participant U as common.usecase
   participant K as Kafka
   participant D as DB
