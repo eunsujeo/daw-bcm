@@ -9,6 +9,7 @@ leader·impl이 새로 시작할 때 먼저 읽는다. 결정 내용은 여기 �
 - S0~S2c: 시퀀스 문서 `common`·`account`·`ledger`·`transfer`·`deposit`·`events`(`docs/design/sequences/`).
 - 2026-10-30~11-02 송금 리뷰 반영: 같은 키 동시 요청, 사람이 닫기 없앰, Dfns 벤더에 생겼는지 모름은 같은 시도 키 재전송, 출금 Pool은 주소 묶음(돌아가며 고름), 용어 정리.
 - 벤더 그림 옮김·갱신(`docs/vendor/diagrams/`).
+- 2026-11-02 송금 거래 상태에 `FAILED` 추가(`DROPPED`는 체인에서 빠짐만) — 명세·CORE 약속 문서·`transfer.md` 3.1절. CORE 협의는 사용자.
 
 ## 다음 할 일
 1. `transfer.md` 사용자 리뷰 계속(4절부터) → 수정은 모아서 한 브랜치.
