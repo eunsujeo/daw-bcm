@@ -47,8 +47,7 @@ tags:
   - name: 계정
   - name: 주소 발급
     description: |
-      주소는 **계정 × 네트워크 × 자산** 단위로 발급합니다(이하 "발급"). 호출자는 고객 대상 자산 하나를 골라 네트워크들에 요청하고, 다른 자산은 따로 요청합니다. 카탈로그에 나중에 더한 고객 대상 자산도 새로 요청할 수 있습니다. 같은 계정·네트워크의 여러 자산이 같은 주소일 수 있습니다.
-      발급은 동기입니다. BCM이 미리 만들어 둔 주소를 요청 안에서 계정에 연결하고 응답에 바로 싣습니다. 결과 이벤트는 없습니다.
+      고객 계정에 주소를 발급합니다.
   - name: 주소 조회
   - name: 자산
     description: |
@@ -72,10 +71,8 @@ tags:
       - DAW-CORE의 판단은 늘지 않는 `pool`(`CUSTOMER`·`BANK`)과 `accountId`로 합니다. 용도·`addressRole`은 표시용입니다.
   - name: 은행 계정 주소 운영
     description: |
-      BCM 운영자용 — 은행 계정(`BANK`)의 주소를 발급하고 조회합니다. 고객 계정의 주소는 공개 경로(`/accounts/{accountId}/addresses`)로 합니다.
-      - 발급 규칙·멱등과 응답 모양은 공개 발급·주소 조회와 같습니다. 발급 본문에 `operator`를 더해 기록합니다.
-      - 고객 계정의 id는 404 `ACCOUNT_NOT_FOUND`입니다.
-      - 경로는 `/admin/`입니다.
+      BCM 운영자용 은행 계정(`BANK`) 주소 발급·조회입니다(경로 `/admin/`).
+      - 고객 계정의 주소는 공개 경로(`/accounts/{accountId}/addresses`)로 합니다.
   - name: 송금 운영
     description: |
       송금 운영 조회와 비상 정지입니다(경로 `/admin/`).
@@ -1045,9 +1042,13 @@ paths:
       operationId: issueBankAddresses
       summary: 은행 계정 주소 발급 (동기, 멱등)
       description: |
-        - 은행 계정의 주소를 발급합니다. 규칙(합치기·전부 또는 전무 검증·`(accountId, network, symbol)` 멱등·미리 만든 주소 연결·503)과 응답은 공개 발급(`POST /accounts/{accountId}/addresses`)과 같습니다.
-        - 본문 `operator`를 새로 받은 조합에 기록합니다. 재요청의 `operator`가 달라도 처음 기록을 유지합니다.
-        - 받은 주소는 `GET /admin/accounts/{accountId}/addresses`로도 볼 수 있습니다(공개 경로는 은행 계정에 404).
+        - 규칙과 응답은 공개 발급(`POST /accounts/{accountId}/addresses`)과 같습니다.
+          - 같은 네트워크 합치기
+          - 하나라도 틀리면 아무것도 바꾸지 않음
+          - `(accountId, network, symbol)` 멱등
+          - 미리 만든 주소 연결
+          - 503 `ADDRESS_STOCK_UNAVAILABLE`
+        - 받은 주소는 `GET /admin/accounts/{accountId}/addresses`로 봅니다. 공개 경로는 은행 계정에 404입니다.
       parameters:
         - $ref: '#/components/parameters/AccountId'
         - $ref: '#/components/parameters/RequestId'
@@ -1131,7 +1132,8 @@ paths:
         order: [network, symbol]
       summary: 은행 계정 주소 목록 (발급이 끝난 주소만)
       description: |
-        - 필터·페이지·응답은 공개 주소 조회(`GET /accounts/{accountId}/addresses`)와 같습니다. 발급을 진행하지 않습니다.
+        - 필터·페이지·응답은 공개 주소 조회(`GET /accounts/{accountId}/addresses`)와 같습니다.
+        - 발급이 끝난 주소만 나옵니다. 발급을 진행하지 않습니다.
       parameters:
         - $ref: '#/components/parameters/AccountId'
         - name: network
@@ -1672,16 +1674,16 @@ paths:
       operationId: issueAddresses
       summary: 발급 (동기, 멱등)
       description: |
+        - 주소는 계정 × 네트워크 × 자산 단위로 발급합니다(이하 "발급").
+        - 고객 대상 자산 하나를 골라 네트워크들에 요청합니다. 다른 자산은 따로 요청합니다.
+        - 카탈로그에 나중에 더한 고객 대상 자산도 새로 요청할 수 있습니다.
+        - 같은 계정·네트워크의 여러 자산이 같은 주소일 수 있습니다.
+        - 발급은 동기입니다. BCM이 미리 만들어 둔 주소를 이 요청 안에서 계정에 연결하고 응답에 바로 싣습니다. 벤더를 부르지 않고, 결과 이벤트는 없습니다.
         - 같은 네트워크가 두 번 오면 처음 나온 순서로 합칩니다. 응답 항목도 그 순서입니다.
         - 검증에서 하나라도 틀리면 아무것도 바꾸지 않습니다.
         - `(accountId, network, symbol)`로 멱등입니다. 같은 요청을 다시 보내면 같은 주소를 돌려줍니다.
-        - 벤더를 부르지 않습니다. BCM이 미리 만들어 둔 주소를 이 요청 안에서 계정에 연결합니다.
-
-        **응답 200** — 요청한 네트워크마다 주소가 있습니다.
-
-        **503 `ADDRESS_STOCK_UNAVAILABLE`** — 지금 줄 주소가 준비되지 않았습니다. 아무것도 바꾸지 않았습니다. `Retry-After`(초) 뒤에 같은 요청을 다시 보냅니다.
-
-        재발급 경로는 아직 없습니다.
+        - 503 `ADDRESS_STOCK_UNAVAILABLE`이면 `Retry-After`(초) 뒤에 같은 요청을 다시 보냅니다.
+        - 재발급 경로는 아직 없습니다.
       parameters:
         - $ref: '#/components/parameters/AccountId'
         - $ref: '#/components/parameters/RequestId'
@@ -1798,8 +1800,7 @@ paths:
         order: [network, symbol]
       summary: 발급이 끝난 주소만 (발급을 진행하지 않음)
       description: |
-        - 발급이 끝나지 않은 주소는 나오지 않습니다.
-        - 필터는 선택입니다.
+        - 발급이 끝난 주소만 나옵니다. 발급을 진행하지 않습니다.
       parameters:
         - $ref: '#/components/parameters/AccountId'
         - name: network
