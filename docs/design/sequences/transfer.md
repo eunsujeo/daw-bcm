@@ -189,7 +189,7 @@ sequenceDiagram
 
 BCM 원장은 확정 때만 쓴다.
 
-- 이벤트는 상태가 바뀌는 트랜잭션에서 아웃박스에 쓴다. 건너뛴 단계는 같은 관찰로 이어서 낸다(예: 처음 본 것이 확정이면 `BROADCAST`·`CONFIRMED`·`FINALIZED`를 순번대로).
+- 이벤트는 상태가 바뀌는 트랜잭션에서 아웃박스에 쓴다. 못 본 앞 단계 이벤트도 같은 관찰로 순서대로 함께 낸다(예: 처음 본 것이 확정이면 `BROADCAST`·`CONFIRMED`·`FINALIZED`를 순번대로).
 - 종결(`FINALIZED`·`FAILED`·`DROPPED`)은 바뀌지 않는다. 내부 `FAILED`·`DROPPED`는 같은 이름의 조회 `status`·이벤트로만 나간다. 상태 변경은 조건부 UPDATE, 전이 기록은 쌓기만.
 
 ## 4. 제출
@@ -268,11 +268,11 @@ sequenceDiagram
     end
   else 전파됨 · 블록 포함
     rect rgba(46, 160, 67, 0.18)
-    U->>D: BROADCAST · INCLUDED + 아웃박스(건너뛴 단계 포함)
+    U->>D: BROADCAST · INCLUDED + 아웃박스(못 본 앞 단계 이벤트도 순서대로 함께)
     end
   else 확정
     rect rgba(46, 160, 67, 0.18)
-    U->>D: FINALIZED + 아웃박스 FINALIZED(건너뛴 단계 포함)
+    U->>D: FINALIZED + 아웃박스 FINALIZED(못 본 앞 단계 이벤트도 순서대로 함께)
     U->>L: 원장 쓰기(같은 트랜잭션)
     end
   else 실패(근거 있음)
