@@ -159,7 +159,7 @@ bcm-api ─▶ transfer.usecase ─ 송금 표 읽기
 ```
 bcm-executor(스케줄) ─▶ transfer.usecase
                           ├─ 제출할 송금 선점(FOR UPDATE SKIP LOCKED)
-                          ├─ "보냄 표시" 먼저 커밋(벤더 요청 키 <trf_id>-a<n>)
+                          ├─ "제출 기록" 먼저 커밋(벤더 요청 키 <trf_id>-a<n>)
                           ├─▶ transfer.port.TransferPort ◀── provider-transfer ── 벤더 API(트랜잭션 밖)
                           └─ 결과 저장(성공·실패·벤더에 생겼는지 모름)
 ```
