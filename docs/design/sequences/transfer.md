@@ -353,7 +353,7 @@ sequenceDiagram
 ```mermaid
 sequenceDiagram
   autonumber
-  participant W as bcm-watcher(deposit)
+  participant W as bcm-relay(deposit)
   participant U as transfer.port
   participant D as DB
 
@@ -377,7 +377,7 @@ sequenceDiagram
 ```mermaid
 sequenceDiagram
   autonumber
-  participant W as bcm-watcher(deposit)
+  participant W as bcm-relay(deposit)
   participant U as transfer.port
   participant D as DB
 

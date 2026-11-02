@@ -1,10 +1,10 @@
-package com.whatto.bcm.app.watcher
+package com.whatto.bcm.app.relay
 
 import org.junit.jupiter.api.Test
 import org.springframework.boot.test.context.SpringBootTest
 
 @SpringBootTest
-class WatcherApplicationTest {
+class RelayApplicationTest {
     @Test
     fun `앱이 뜬다`() {
     }

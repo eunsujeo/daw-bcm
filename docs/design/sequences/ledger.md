@@ -51,7 +51,7 @@ sequenceDiagram
   end
 ```
 
-- 다른 확정도 같은 방식이다: 출금 확정(`bcm-executor`), 입금 확정(F4 `bcm-watcher`). 입금·출금은 레그가 하나다.
+- 다른 확정도 같은 방식이다: 출금 확정(`bcm-executor`), 입금 확정(F4 `bcm-relay`). 입금·출금은 레그가 하나다.
 - 레그: 네트워크, 주소, 자산, 금액(+·−), 사유.
 - 사유: `DEPOSIT_FINALIZED`(+) · `TRANSFER_FINALIZED`(보낸 주소 −) · `INTERNAL_FINALIZED_OUT`(−) · `INTERNAL_FINALIZED_IN`(+).
 - 번호는 원장 번호 발급 행을 조건부 UPDATE로 늘려 받는다. 번호 순서 = 커밋 순서.

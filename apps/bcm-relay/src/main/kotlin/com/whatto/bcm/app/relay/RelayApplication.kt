@@ -1,11 +1,11 @@
-package com.whatto.bcm.app.watcher
+package com.whatto.bcm.app.relay
 
 import org.springframework.boot.autoconfigure.SpringBootApplication
 import org.springframework.boot.runApplication
 
 @SpringBootApplication
-class WatcherApplication
+class RelayApplication
 
 fun main(args: Array<String>) {
-    runApplication<WatcherApplication>(*args)
+    runApplication<RelayApplication>(*args)
 }

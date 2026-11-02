@@ -3,7 +3,7 @@
 ## 1. 모듈
 
 ```
-apps/      bcm-api · bcm-webhook · bcm-executor · bcm-watcher · bcm-scheduler   요청 받기·응답 만들기·조립·스케줄
+apps/      bcm-api · bcm-webhook · bcm-executor · bcm-relay · bcm-scheduler   요청 받기·응답 만들기·조립·스케줄
 features/  common · account · ledger · transfer · deposit           기능마다 유스케이스·규칙·DB 저장
 provider/  provider-account · provider-transfer · provider-deposit  벤더 어댑터(SDK는 이 셋 안에만)
            provider-webhook                                         웹훅 서명 확인만(SDK 없음)
@@ -12,7 +12,7 @@ provider/  provider-account · provider-transfer · provider-deposit  벤더 어
 - 앱 다섯 — 나누는 기준: 누가 부르나 / 무엇을 쥐고 있나. 앱끼리는 DB로만 잇는다.
 - 앱 이름은 하는 일로, 기능 모듈 이름은 업무 용어로 짓는다 — 앱 `bcm-executor`(송금 제출)와 기능 `transfer`(송금 전체)를 헷갈리지 않게.
 - 벤더에 무언가를 만드는 일은 둘로 나뉜다: 송금 제출은 `bcm-executor`, 주소 재고 채우기(vault·키·네트워크 지갑·토큰 wallet 미리 만들기)는 `bcm-scheduler`. `bcm-api`는 벤더를 부르지 않는다.
-- 백그라운드 앱(`bcm-executor`·`bcm-watcher`·`bcm-scheduler`)은 일 종류마다 작업자와 스레드 수(설정)를 따로 둔다. 스레드는 한 번에 일 하나만 선점한다.
+- 백그라운드 앱(`bcm-executor`·`bcm-relay`·`bcm-scheduler`)은 일 종류마다 작업자와 스레드 수(설정)를 따로 둔다. 스레드는 한 번에 일 하나만 선점한다.
 - 기능 모듈은 기능 단계마다 더한다. 지금은 `common`만 있다.
 - 기능 순서는 의존 방향(아래부터)을 따른다 — 단계마다 그 기능이 쓰는 모듈이 이미 있어서, 완료한 기능을 뒤 단계에서 다시 열지 않는다.
 
@@ -21,7 +21,7 @@ provider/  provider-account · provider-transfer · provider-deposit  벤더 어
 | S0 뼈대 | 앱 넷 · `common` | (`bcm-scheduler`는 F1에서 더함) |
 | F1 계정·주소 | `account` · `provider-account` | 계정, 주소 발급(동기 — `bcm-api`가 주소 재고를 연결), 재고 채우기(새 앱 `bcm-scheduler`), 자산 카탈로그·기동 대조·`GET /assets`(`common`). 완료 조건에 동시성 시험(같은 재고를 두 계정이 동시에, 채우기 lease 인계) |
 | F2 원장 | `ledger` | 원장 쓰기(확정한 기능이 같은 트랜잭션에 부름)·풀 잔고·이력 조회 API |
-| F3 송금 | `transfer` · `provider-transfer` | 접수·제출·추적·닫기·정지, 입금이 부를 포트 둘(송금 재확인 요청·내부 이동 도착 기록), 아웃박스(`common`)와 Kafka 릴레이(`bcm-watcher`) — BCTX 이벤트 |
+| F3 송금 | `transfer` · `provider-transfer` | 접수·제출·추적·닫기·정지, 입금이 부를 포트 둘(송금 재확인 요청·내부 이동 도착 기록), 아웃박스(`common`)와 Kafka 릴레이(`bcm-relay`) — BCTX 이벤트 |
 | F4 입금 | `deposit` · `provider-deposit` · `provider-webhook` | 웹훅 수신·해석·입금 판단·주기 조회(이벤트 발행 장치는 F3에서 만든 것을 씀) |
 | F5 운영 | (기능 모듈 안) | 보류 목록 등 첫 배포 운영 API 중 앞 단계에 없는 것 |
 
@@ -43,7 +43,7 @@ deposit ─▶ transfer ─▶ ledger ─▶ account ─▶ common
 | bcm-api | account · ledger · transfer(벤더 모듈 없음) |
 | bcm-webhook | common · provider-webhook |
 | bcm-executor | transfer · provider-transfer |
-| bcm-watcher | deposit · provider-deposit · Kafka |
+| bcm-relay | deposit · provider-deposit · Kafka |
 | bcm-scheduler | account · provider-account |
 
 ### 기능 모듈 안
@@ -178,12 +178,12 @@ bcm-executor(스케줄) ─▶ transfer.usecase
 
 벤더에 생겼는지 모를 때 벤더 송금 조회(새로 만들지 않음)와 Dfns revert 대기도 이 흐름 안에 있다.
 
-### 입금 처리 (bcm-watcher) — Kafka 발행은 이 앱만
+### 입금 처리 (bcm-relay) — Kafka 발행은 이 앱만
 
 **웹훅 해석 → 입금 판단**
 
 ```
-bcm-watcher(스케줄) ─▶ deposit.usecase
+bcm-relay(스케줄) ─▶ deposit.usecase
                          ├─ 수신함(common)에서 안 읽은 원문 선점
                          ├─▶ deposit.port 웹훅 해석기 ◀── provider-deposit ─ 벤더 본문 → 중립 관찰
                          ├─ 관리 대상 자산이 아니면 관찰만 기록하고 끝
@@ -198,7 +198,7 @@ bcm-watcher(스케줄) ─▶ deposit.usecase
 **주기 조회·놓친 웹훅 회수**
 
 ```
-bcm-watcher(스케줄) ─▶ deposit.usecase
+bcm-relay(스케줄) ─▶ deposit.usecase
                          ├─▶ deposit.port.DepositPort ◀── provider-deposit ── 벤더 API
                          └─ 위 "입금 판단"과 같은 처리로
 ```
@@ -206,12 +206,12 @@ bcm-watcher(스케줄) ─▶ deposit.usecase
 **이벤트 발행**
 
 ```
-bcm-watcher(스케줄, Kafka 코드는 이 앱 안) ─▶ common.usecase ─ 안 보낸 아웃박스 행 선점 → Kafka(BCTX 토픽) → 발행 표시
+bcm-relay(스케줄, Kafka 코드는 이 앱 안) ─▶ common.usecase ─ 안 보낸 아웃박스 행 선점 → Kafka(BCTX 토픽) → 발행 표시
                                                           └ 확인 기한이 지난 행 → 경보·같은 본문 다시 보냄
 bcm-api ─▶ common.usecase ─ 처리 확인 `POST /events/acks` → 아웃박스 처리 확인 시각
 ```
 
-아웃박스는 세 앱(api·executor·watcher)이 쓰고, 보내는 것은 이 앱뿐이다. F3에서 송금 이벤트와 함께 만든다. 시퀀스는 [sequences/events.md](sequences/events.md).
+아웃박스는 세 앱(api·executor·relay)이 쓰고, 보내는 것은 이 앱뿐이다. F3에서 송금 이벤트와 함께 만든다. 시퀀스는 [sequences/events.md](sequences/events.md).
 
 ### 원장 (bcm-api)
 
@@ -242,7 +242,7 @@ bcm-api ─▶ ledger.usecase ─ 원장 변동 표 + account 주소
 | bcm-api | 없음 | 요청 받기만 — 주소 발급은 미리 만든 재고 연결(DB만) |
 | bcm-webhook | 없음(서명 확인 키만) | 받아서 넣기만 |
 | bcm-executor | 송금 제출·조회 | 송금 제출(송금 서명 권한은 이 앱만) |
-| bcm-watcher | 입금 조회·놓친 웹훅 목록 | 주기 조회 |
+| bcm-relay | 입금 조회·놓친 웹훅 목록 | 주기 조회 |
 | bcm-scheduler | 주소 재고 채우기(Fireblocks bulk vault·토큰 wallet, Dfns bulk 지갑·키 재사용 지갑)와 그 조회 | 재고 채우기만(송금 서명 권한 없음) |
 
 API 앱은 아웃박스의 처리 확인 시각만 쓴다(`POST /events/acks`). 원장 쓰기 권한은 없다.

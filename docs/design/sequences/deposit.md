@@ -46,21 +46,21 @@ sequenceDiagram
 - 서명은 받은 원문 바이트로 확인한다. 다시 직렬화한 본문으로 확인하지 않는다(DFNS-ANS-15).
 - Fireblocks: 헤더 `Fireblocks-Webhook-Signature`의 Detached JWS, JWS 헤더 `kid`로 환경별 JWKS 키를 찾는다(RS512, FB-WH-06). 모르는 `kid`면 JWKS를 새로 받아 다시 확인한다. 그래도 키가 없으면 서명이 틀린 것으로 본다.
 - Dfns: 헤더 `X-DFNS-WEBHOOK-SIGNATURE: sha256=<hex>` — 원문 바이트의 HMAC-SHA256(webhook secret). `timestampSent`가 5분보다 오래되면 거절한다(DFNS-WH-01).
-- 웹훅 앱은 해석하지 않는다. 읽는 것은 서명 확인과 전달 id뿐이다. 해석은 `bcm-watcher`(3절).
+- 웹훅 앱은 해석하지 않는다. 읽는 것은 서명 확인과 전달 id뿐이다. 해석은 `bcm-relay`(3절).
 - 같은 (벤더, 전달 id)는 한 번만 넣는다(UNIQUE). 다시 온 같은 전달은 200만 돌려준다.
 - 수신함 UNIQUE가 거르는 것은 같은 전달 id뿐이다. Dfns 재시도는 시도마다 id가 다를 수 있어(DFNS-WH-04) 같은 사건이 여러 입력으로 들어올 수 있고, 그 중복은 3절의 관찰·전이 키가 거른다.
 - 전달 id를 못 읽은 원문도 버리지 않고 넣고, 그 입력을 보류한다(DFNS-WH-04).
 - 웹훅 앱은 수신함에 INSERT만 한다(UPDATE·DELETE 권한 없음). 벤더 API·Kafka 자격 증명이 없다.
 - 도착 순서에 기대지 않는다(FB-WH-05, DFNS-WH-05). 같은 사건의 판정은 3.4절 표로 한다.
 
-## 2. 놓친 웹훅 회수 — bcm-watcher
+## 2. 놓친 웹훅 회수 — bcm-relay
 
 ### 2.1 Fireblocks — 재전송 요청
 
 ```mermaid
 sequenceDiagram
   autonumber
-  participant X as bcm-watcher(간격마다)
+  participant X as bcm-relay(간격마다)
   participant U as deposit.usecase
   participant P as provider-deposit
   participant V as Fireblocks
@@ -98,7 +98,7 @@ sequenceDiagram
 ```mermaid
 sequenceDiagram
   autonumber
-  participant X as bcm-watcher(2분마다)
+  participant X as bcm-relay(2분마다)
   participant U as deposit.usecase
   participant P as provider-deposit
   participant V as Dfns
@@ -140,14 +140,14 @@ sequenceDiagram
 - 회수 작업 행은 벤더마다 하나다(UNIQUE). 선점·만료·토큰 규칙은 account.md 3.1절의 채우기 작업과 같다.
 - 설정: Fireblocks 회수 간격, Dfns 회수 간격(2분), 쪽 크기.
 
-## 3. 입금 판단 — bcm-watcher
+## 3. 입금 판단 — bcm-relay
 
 ### 3.1 입력 하나 처리
 
 ```mermaid
 sequenceDiagram
   autonumber
-  participant X as bcm-watcher(간격마다)
+  participant X as bcm-relay(간격마다)
   participant U as deposit.usecase
   participant P as provider-deposit
   participant T as transfer.port
@@ -301,14 +301,14 @@ sequenceDiagram
 - 입금 보류가 열려 있으면 그 입금의 다음 전이를 하지 않는다. 관찰은 계속 기록한다.
 - 보류를 사람이 확인·처리하는 방법은 운영 설계에서 정한다.
 
-## 4. 주기 조회 — bcm-watcher
+## 4. 주기 조회 — bcm-relay
 
 ### 4.1 오래 끝나지 않은 들어온 거래 재조회
 
 ```mermaid
 sequenceDiagram
   autonumber
-  participant X as bcm-watcher(간격마다)
+  participant X as bcm-relay(간격마다)
   participant U as deposit.usecase
   participant P as provider-deposit
   participant V as 벤더
@@ -352,7 +352,7 @@ sequenceDiagram
 ```mermaid
 sequenceDiagram
   autonumber
-  participant X as bcm-watcher(간격마다)
+  participant X as bcm-relay(간격마다)
   participant U as deposit.usecase
   participant P as provider-deposit
   participant V as Fireblocks
