@@ -3,7 +3,7 @@
 leader·impl이 새로 시작할 때 먼저 읽는다. 결정 내용은 여기 옮기지 않고 정본 문서를 가리킨다.
 
 ## 지금 단계
-- transfer.md 사용자 리뷰 중 — 9절까지 봤고 리뷰는 아직 끝나지 않음(사용자가 이어서 봄). 리뷰에서 나온 수정은 반영해 병합했다.
+- transfer.md 리뷰 끝(2026-11-02). 사용자가 API 문서 송금 부분(openapi 출금·내부 이동·송금 조회·송금 운영, asyncapi TRANSFER·INTERNAL)을 리뷰하는 중.
 
 ## 끝난 것
 - S0~S2c: 시퀀스 문서 `common`·`account`·`ledger`·`transfer`·`deposit`·`events`(`docs/design/sequences/`).
@@ -14,10 +14,11 @@ leader·impl이 새로 시작할 때 먼저 읽는다. 결정 내용은 여기 �
 - 2026-11-02 앱 이름 `bcm-watcher` → `bcm-relay`(이름만).
 - 2026-11-02 내부 이동 도착 확인 줄임: BCM이 낸 내부 이동인지만 봄(대조·도착 관찰 저장 없음), 포트 이름 '도착 기록' → '도착 확인', 입금 3.2절에서 보낸 주소도 BCM을 연결 전 재고보다 먼저 가름(`transfer.md` 7절·`deposit.md` 3.2절).
 - 벤더 그림 옮김·갱신(`docs/vendor/diagrams/`).
+- 2026-11-02 API 출금 요청 설명 정리(표·소제목), 송금 예시 `tid`를 중립 값(`tid-20261026-0001` 꼴)으로.
 - 2026-11-02 송금 거래 상태에 `FAILED` 추가(`DROPPED`는 체인에서 빠짐만) — 명세·CORE 약속 문서·`transfer.md` 3.1절. CORE 협의는 사용자.
 
 ## 다음 할 일
-1. `transfer.md` 사용자 리뷰 계속(9절부터) → 수정은 모아서 한 브랜치.
+1. API 문서 송금 부분 사용자 리뷰 계속(openapi 출금·내부 이동·송금 조회·송금 운영, asyncapi TRANSFER·INTERNAL) → 수정은 모아서 한 브랜치.
 2. 사용자 리뷰: `deposit.md`·`events.md`·`account.md`(읽을 순서는 leader가 안내).
 3. 운영 설계 O1~O6(처음부터, 기존 명세 참조 안 함): O1 사람이 할 일 목록 → O2 운영 경로·최소 API(사용자 결정) → O3 송금 보류 → O4 입금 보류 → O5 그 밖 → O6 명세·안내.
 4. F1(account 모듈 + `bcm-scheduler` 앱 추가) — 표 설계를 먼저 사용자에게 확정.
