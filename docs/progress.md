@@ -3,7 +3,7 @@
 leader·impl이 새로 시작할 때 먼저 읽는다. 결정 내용은 여기 옮기지 않고 정본 문서를 가리킨다.
 
 ## 지금 단계
-- transfer.md 리뷰 끝(2026-11-02). 사용자가 API 문서 송금 부분(openapi 출금·내부 이동·송금 조회·송금 운영, asyncapi TRANSFER·INTERNAL)을 리뷰하는 중.
+- transfer.md 리뷰 끝(2026-11-02). 사용자가 API 문서 송금 부분(openapi 출금·내부 이동·송금 조회·송금 운영, asyncapi TRANSFER·INTERNAL)을 리뷰하는 중. 내부 이동 목록 요청 반영 끝(2026-11-02).
 
 ## 끝난 것
 - S0~S2c: 시퀀스 문서 `common`·`account`·`ledger`·`transfer`·`deposit`·`events`(`docs/design/sequences/`).
