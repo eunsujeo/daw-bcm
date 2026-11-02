@@ -3089,7 +3089,7 @@ components:
           type: [string, 'null']
           maxLength: 256
         policyDecision:
-          description: 승인 정책에서 거절된 시도의 결정 상세(정하지 못하면 null) — 결정한 사람은 싣지 않는다
+          description: 승인 정책에서 거절된 시도의 결정 상세 — 승인 id(`approvalId`)·결정 값(`decision`)·결정 시각(`decidedAt`). 정하지 못하면 null. 결정한 사람은 싣지 않는다
           oneOf:
             - $ref: '#/components/schemas/PolicyDecision'
             - type: 'null'

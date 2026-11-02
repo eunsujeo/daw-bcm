@@ -209,9 +209,9 @@ sequenceDiagram
   participant V as 벤더
 
   U->>D: 출금이면 보내는 주소의 그 자산 원장 잔고 읽기(ledger)
-  alt 원장 잔고 < 출금액 → 보내지 않음
+  break 원장 잔고 < 출금액 → 보내지 않음
     rect rgba(210, 153, 34, 0.20)
-    U-->>U: REQUESTED 그대로, 경보(주소 포함)
+    U-->>U: REQUESTED 그대로, 경보(주소 포함) — 선점 해제·다음 실행(3절)
     end
   end
   U->>D: 시도 기록 저장(벤더 요청 키 trf_id-a1, 보낼 요청 본문 그대로) + 제출 기록 — 커밋
