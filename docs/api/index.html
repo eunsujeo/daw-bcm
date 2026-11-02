@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- 생성본 — 손으로 고치지 않는다. docs/api/openapi.yaml을 고친 뒤 docs/api/tools/render_api_html.py로 다시 만든다. -->
-<meta name="openapi-sha256" content="4579da6860ab17d861a175866fad9e5a1391a43b1db0b00fd3befeb5b6659340">
+<meta name="openapi-sha256" content="38d9debcdb1d7bcc95aa400875a8eb07efac7270743b69b15f3915244203b4e6">
 <meta name="feature-status-sha256" content="8ac951b55c8a51f80cf72abf0d060671a2e9b96515bf84ade8ed646ae67f67f9">
 <meta name="bcm-features" content="[{&quot;id&quot;:&quot;account&quot;,&quot;name&quot;:&quot;계정·주소&quot;,&quot;status&quot;:&quot;작업 중&quot;,&quot;shown&quot;:true},{&quot;id&quot;:&quot;deposit&quot;,&quot;name&quot;:&quot;입금&quot;,&quot;status&quot;:&quot;작업 중&quot;,&quot;shown&quot;:false},{&quot;id&quot;:&quot;transfer&quot;,&quot;name&quot;:&quot;송금&quot;,&quot;status&quot;:&quot;작업 중&quot;,&quot;shown&quot;:true},{&quot;id&quot;:&quot;event&quot;,&quot;name&quot;:&quot;이벤트 처리 확인&quot;,&quot;status&quot;:&quot;작업 중&quot;,&quot;shown&quot;:true},{&quot;id&quot;:&quot;ledger&quot;,&quot;name&quot;:&quot;원장&quot;,&quot;status&quot;:&quot;작업 중&quot;,&quot;shown&quot;:true},{&quot;id&quot;:&quot;ops&quot;,&quot;name&quot;:&quot;운영&quot;,&quot;status&quot;:&quot;작업 중&quot;,&quot;shown&quot;:false}]">
 <title>BCM API</title>
@@ -409,7 +409,7 @@ nav.pager { display: flex; justify-content: space-between; gap: 12px; margin-top
 <section id="op-createInternalTransfer" data-was="api-7">
 <p class="crumb">송금 · 내부 이동 <span class="badge">작업 중</span></p>
 <h2>내부 이동</h2>
-<p>고객용 옴니버스와 은행 운영 자금 사이의 이동입니다(DAW-CORE의 네팅 뒤 정산).</p><div class="endpoint"><span class="method">POST</span><span class="path">/transactions/internal-transfers</span><span class="note">내부 이동 요청 (멱등)</span></div><ul><li>고객용 옴니버스(<code>CUSTOMER_OMNIBUS</code>) ↔ 은행 운영 자금(<code>BANK_TREASURY</code>) 사이만 받습니다.</li><li>요청 하나가 송금 한 건, 체인 거래 한 건입니다.</li><li>진행 상황은 이벤트(<code>INTERNAL</code>)와 송금 조회로 확인합니다.</li></ul><h4>같은 <code>externalTxId</code>로 다시 보내면</h4><ul><li>같은 내용이면 202, 같은 <code>txId</code>를 돌려줍니다.<ul><li>&quot;같은 내용&quot;은 네트워크, 자산, 두 계정 id(문자 그대로), 금액(값으로 비교), <code>tid</code>가 모두 같은 것입니다.</li></ul></li><li>다른 내용이거나, 출금에 이미 쓴 키면 409 <code>IDEMPOTENCY_KEY_REUSED</code>입니다. 출금과 내부 이동은 키를 함께 씁니다.</li></ul><pre class="code"><code>{
+<p>고객용 옴니버스와 은행 운영 자금 사이의 이동입니다(DAW-CORE의 네팅 뒤 정산).</p><div class="endpoint"><span class="method">POST</span><span class="path">/transactions/internal-transfers</span><span class="note">내부 이동 요청 (멱등)</span></div><ul><li>고객용 옴니버스(<code>CUSTOMER_OMNIBUS</code>) ↔ 은행 운영 자금(<code>BANK_TREASURY</code>) 사이만 받습니다.</li><li>진행 상황은 이벤트(<code>INTERNAL</code>)와 송금 조회로 확인합니다.</li></ul><h4>같은 <code>externalTxId</code>로 다시 보내면</h4><ul><li>같은 내용이면 202, 같은 <code>txId</code>를 돌려줍니다.<ul><li>&quot;같은 내용&quot;은 네트워크, 자산, 두 계정 id(문자 그대로), 금액(값으로 비교), <code>tid</code>가 모두 같은 것입니다.</li></ul></li><li>다른 내용이거나, 출금에 이미 쓴 키면 409 <code>IDEMPOTENCY_KEY_REUSED</code>입니다. 출금과 내부 이동은 키를 함께 씁니다.</li></ul><pre class="code"><code>{
   &quot;externalTxId&quot;: &quot;itx-20261026-0001&quot;,
   &quot;network&quot;: &quot;ETHEREUM_SEPOLIA&quot;,
   &quot;symbol&quot;: &quot;USDC&quot;,

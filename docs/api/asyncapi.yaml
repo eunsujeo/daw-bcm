@@ -61,6 +61,7 @@ info:
       - 바깥 주소에서 온 것: 입금입니다.
     - 진행 표시·잔액 반영·처리 상태는 `bctxId`마다 관리합니다. `DROPPED`는 그 이벤트의 `bctxId`만 닫습니다.
 
+    <!-- feature: transfer -->
     **외부 송금(`kind` `TRANSFER`)**
     - 받는 곳이 BCM 주소가 아닌 송금 요청(출금) 하나가 BCTX 하나입니다. 받는 곳이 BCM 주소면 내부 이동입니다(아래 절).
     - 송금 요청 하나는 체인 거래 하나입니다.
@@ -95,9 +96,11 @@ info:
     - 송금의 끝(`FINALIZED`·`FAILED`·`DROPPED`)은 늘 벤더가 알린 상태로 정합니다.
     - 송금의 원장 동작(요청 때 묶고, `FINALIZED`에서 차감하고, `FAILED`·`DROPPED`에서 해제)은 `kind`·`stage`로 정합니다. DAW-CORE와 맞출 계약입니다.
     - 금액·자산은 늘 요청한 값입니다(`FINALIZED`도 같습니다).
-    <!-- feature: deposit -->
+    <!-- /feature -->
+    <!-- feature: deposit+transfer -->
     - 입금 이벤트에는 `requestKey`·`replacedTxHashes`·`failureReason`이 없습니다(키 자체가 없습니다). `failureReason`은 송금 `FAILED`·`DROPPED`에만 있습니다.
     <!-- /feature -->
+    <!-- feature: transfer -->
 
     **내부 이동(`kind` `INTERNAL`)**
     - 내부 이동 요청(`POST /transactions/internal-transfers`) 하나가 BCTX 하나입니다. 고객용 옴니버스 ↔ 은행 운영 자금 사이의 이동입니다.
@@ -105,6 +108,7 @@ info:
     - 확정은 보내는 쪽 거래 기준입니다. 가속하면 `REPLACED`가 갑니다.
     - 두 레그(`legs[0]` 보낸 계정, `legs[1]` 받은 계정)의 거래 사실(`from`·`to`·자산·금액)은 같고 `accountId`·`pool`·`addressRole`만 다릅니다.
     - 한 이벤트로 보낸 계정 차감과 받은 계정 증가를 함께 다룹니다(`FINALIZED`에서).<!-- feature: deposit --> 받는 쪽은 따로 입금 이벤트(`DEPOSIT`)로 오지 않습니다.<!-- /feature -->
+    <!-- /feature -->
 
     **순서**
     - 같은 BCTX의 이벤트에는 순번 `bctxSeq`(1, 2, 3…)가 붙습니다.
