@@ -170,6 +170,8 @@ sequenceDiagram
 - 선점은 조건부 UPDATE 한 문장: `next_run_at`이 지난 것 중 가장 이른 하나를 `FOR UPDATE SKIP LOCKED`로 골라 `lease_token` = 새 값, `next_run_at` = 지금 + 5분. 대상: 종결되지 않은 송금(보류 포함). 정지 중이면 제출 기록이 없는 `REQUESTED`는 빼고, 벤더에 생겼는지 모르는 송금은 넣는다.
 - 한 번 선점에 벤더 호출은 하나만 한다.
 - 선점 해제와 다음 실행 시각 정하기는 내 토큰일 때만 한다. 다음 실행: 제출 직후·진행 중이면 확인 간격 뒤, 벤더에 생겼는지 모르면 백오프 뒤, 보류면 보류 확인 간격 뒤, 종결이면 없음.
+- 선점 해제는 `lease_token`을 비운다.
+- 송금 재확인 요청(7절)은 조건부 UPDATE 한 문장: 조건 종결 아님 · `lease_token` 비어 있음, 바꾸는 것 `next_run_at` = 지금.
 - 제출 기록이 있는 송금은 정지와 상관없이 이어 간다(복구·확인).
 - 송금은 벤더 종결 상태로만 끝난다. 사람이 닫는 경로는 없다.
 - 보류도 보류 확인 간격마다 벤더를 다시 조회한다(5·6절). 등록된 확정·실패·빠짐을 보면 그대로 반영하고 보류를 푼다.
@@ -358,7 +360,7 @@ sequenceDiagram
   participant D as DB
 
   W->>U: 송금 재확인 요청(벤더 id)
-  alt 선점한 executor가 없는 열린 송금
+  alt 종결 아님 · lease_token 비어 있음
     rect rgba(46, 160, 67, 0.18)
     U->>D: next_run_at = 지금
     end
@@ -382,7 +384,7 @@ sequenceDiagram
   participant D as DB
 
   W->>U: 내부 이동 도착 확인(network, txHash, from, to, 자산)
-  U->>D: 그 txHash의 내부 이동 찾기
+  U->>D: 그 txHash의 내부 이동 조회
   alt 있음
     rect rgba(46, 160, 67, 0.18)
     U-->>W: 아무것도 바꾸지 않음
@@ -414,7 +416,7 @@ sequenceDiagram
 
   C->>A: POST {halted, version, operator, reason}
   A->>U: 정지 켜기·끄기
-  U->>D: 정지 행 바꾸기 — version이 같을 때만
+  U->>D: 정지 행 바꾸기 — 읽은 뒤 아무도 안 바꿨을 때만(version 비교)
   alt version 다름
     rect rgba(218, 54, 51, 0.18)
     A-->>C: 409 CONFLICT(HALT_VERSION_CHANGED)
