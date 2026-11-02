@@ -21,6 +21,7 @@ leader·impl이 새로 시작할 때 먼저 읽는다. 결정 내용은 여기 �
 - 2026-11-02 내부 이동은 요청 하나 = 이동 하나(네트워크 하나·자산 하나)로 되돌림(이동 목록 요청 취소). 정산은 같은 `tid`로 묶고, 실패한 이동은 CORE가 새 `externalTxId`로 다시 요청. `tid`로 송금 조회 `GET /transactions?tid=` 추가 — openapi·`transfer.md` 2·9절·CORE 약속 문서.
 - 2026-11-02 계정 추상화(AA) 조사·직접 시험: 두 벤더 키로 4337 묶음, Dfns 7702 묶음, 실패 시 둘 다 안 움직임 — 기록 `docs/vendor/questions/aa-direct-test-2026-11-02.md`(근거 ID 등록 전).
 - 2026-11-03 ERC-4337 동작 원리 설명 문서 `docs/guides/erc4337.html`(일반 설명, 공식 명세와 맞춤).
+- 2026-11-03 ERC-4337 설명에 절 넷 추가(이미 있는 것과 직접 정할 것, userOp 만드는 순서, 서명과 제출, userOpHash와 txHash), 그림에 체인 밖·위 영역.
 
 ## 다음 할 일
 1. API 문서 송금 부분 사용자 리뷰 계속(openapi 출금·내부 이동·송금 조회·송금 운영, asyncapi TRANSFER·INTERNAL) → 수정은 모아서 한 브랜치.
