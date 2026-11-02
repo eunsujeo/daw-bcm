@@ -417,7 +417,7 @@ paths:
     get:
       tags: [송금 조회]
       operationId: findTransferByKey
-      summary: 호출자 키로 송금 찾기
+      summary: 호출자 키로 송금 조회
       description: |
         - 경로의 `externalTxId` — 송금 요청 본문의 `externalTxId`. 응답을 잃었을 때 씁니다.
       parameters:
