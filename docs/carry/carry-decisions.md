@@ -77,7 +77,7 @@ daw-bcm ADR 0001~0072를 지금 상태(바뀐 것은 최종 모양)로 줄였다
 | 결정 | 표시 |
 |---|---|
 | 흐름마다 경로 하나: 출금 `POST /transactions/withdrawals`, 내부 이동 `/transactions/internal-transfers`, 콜드 `/transactions/cold-transfers`. 단건 `POST /transactions`는 없음 (0072, 0061 결정 1·2와 0063 P2 대체) | 가져감 |
-| **출금은 한 단계**: 그 네트워크의 출금 Pool → 받는 주소 외부 송금 행 하나(전신 모양). 요청은 `to`만, `from` 없음. 이벤트 `TRANSFER`, `requestKey` = `externalTxId`, 실패는 `DROPPED` 하나 (0072 9.1절, T14e 2026-10-27) | 가져감 |
+| **출금은 한 단계**: 그 네트워크의 출금 Pool → 받는 주소 외부 송금 행 하나(전신 모양). 요청은 `to`만, `from` 없음. 이벤트 `TRANSFER`, `requestKey` = `externalTxId`, 실패는 `FAILED`·`DROPPED`(체인에서 빠짐만) (0072 9.1절, T14e 2026-10-27, 2026-11-02) | 가져감 |
 | 출금 Pool 채우기(운영 자금 → 출금 Pool)는 하지 않는다. 출금 Pool은 미리 채워 둔다 (0072 9.1절) | 나중(리밸런싱) |
 | 출금은 출금 Pool에서 막히지 않은 주소를 돌아가며 고름 — 접수 때 송금 저장과 한 트랜잭션, 주소마다 마지막 배정 시각(account) — 잠금 없이 읽어 가장 오래된 것을 고르고 읽은 값 조건부 UPDATE, 0행이면 다시, 막힘 = 벤더에 생겼는지 모름·보류·블록 포함 없이 막힘 기준을 넘긴 미종결 송금, 모두 막히면 그중 고르고 경보 (사용자 2026-10-30) | 가져감 |
 | 출금 받는 주소가 BCM 주소면 400 `INTERNAL_DESTINATION`, 콜드면 `COLD_DESTINATION`, 출금 Pool이 없으면 `SOURCE_NOT_FOUND` (0072) | 가져감 |
@@ -112,7 +112,7 @@ daw-bcm ADR 0001~0072를 지금 상태(바뀐 것은 최종 모양)로 줄였다
 | 일일 마감 `daily-closes`와 비교 실행 (0053·0057) | 나중 |
 | 원장 번호 발급 행 없는 번호(트랜잭션 id 경계, 2026-10-28 검토) | 나중 — 처리량 측정 뒤. 채택하려면 확정 이벤트 발행도 같은 경계, 대사는 주 서버, 고정 상한·커서 계약 |
 | 온체인 대사(JSON-RPC로 체인 직접 읽기, 이동 대사·마감 비교) (0051) | 나중 |
-| 송금 원장: 요청 때 묶고 `FINALIZED`에서 차감, `DROPPED`에서 해제 — `kind`·`stage`로 정함 (asyncapi) | 가져감 |
+| 송금 원장: 요청 때 묶고 `FINALIZED`에서 차감, `FAILED`·`DROPPED`에서 해제 — `kind`·`stage`로 정함 (asyncapi) | 가져감 |
 
 ## 6. 운영
 
@@ -162,7 +162,7 @@ daw-bcm ADR 0001~0072를 지금 상태(바뀐 것은 최종 모양)로 줄였다
 구분: 약속(CORE와 맞춤) · 결정(사용자 결정) · 알릴 것(BCM이 정해 CORE에 알려야 함)
 
 **이벤트**
-- 거래 상태 다섯 `BROADCAST`·`CONFIRMED`·`FINALIZED`·`REPLACED`(새 txHash로 발행)·`DROPPED` — 약속 (0064)
+- 거래 상태 여섯 `BROADCAST`·`CONFIRMED`·`FINALIZED`·`REPLACED`(새 txHash로 발행)·`DROPPED`(체인에 기록 없이 빠짐만)·`FAILED`(송금의 그 밖 실패) — 다섯은 약속 (0064), `FAILED`와 `DROPPED`의 좁힌 뜻은 사용자 결정 2026-11-02(CORE 협의 전)
 - 레그 `pool` `CUSTOMER`·`BANK`, `addressRole` `DEPOSIT`·`OMNIBUS`·`TREASURY`·`WITHDRAWAL`(이벤트에 `COLD` 없음) — 약속 (0054)
 - 입금 두 단계 "입금중"(`CONFIRMED`) → "입금완료"(`FINALIZED`) — 약속 (0036)
 - 송금 요청의 `tid`를 모든 이벤트에 그대로 — 약속 (0054)
@@ -173,7 +173,7 @@ daw-bcm ADR 0001~0072를 지금 상태(바뀐 것은 최종 모양)로 줄였다
 
 **API**
 - 전신 API 모양(경로·`externalTxId`·`from`/`to`/`amount`·응답 `txId` 등·늘 202·`limit`/`order`·오류 코드) — 약속(언제든 바꿔도 됨) (0063)
-- 조회 상태는 다섯 + `REQUESTED`, 보류는 `holdReason`·`heldAt` — 알릴 것 (0064)
+- 조회 상태는 송금 이벤트 여섯 + `REQUESTED`, 보류는 `holdReason`·`heldAt` — 알릴 것 (0064)
 - 보류 사유에서 벤더 이름 뺌(`HISTORY_HELD`, `DFNS_SIGNATURE_GATE` 없앰) — 알릴 것 (0069·0062)
 - 입금 동결 보류 `SCREENING_HELD`(`network`·`txHash` null, 원장·이벤트 없음) — 알릴 것
 - 운영 응답 `attempts[].entityKind` `TRANSACTION`·`TRANSFER`·`TRANSFER_REPLACEMENT` — 알릴 것 (0070)
