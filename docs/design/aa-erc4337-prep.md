@@ -20,7 +20,7 @@
 - 두 벤더 키 모두 EIP-712 서명으로 4337 userOp가 실행됐다. 같은 Safe 주소에서 주인을 Dfns 키에서 Fireblocks 키로 바꿨다 → 3.1
 - 실패한 userOp도 바깥 거래는 status 1, Dfns 상태 `Confirmed`였다. 실패는 `UserOperationEvent`로만 보인다 → 3.4
 - 스마트 계정이 보낸 입금의 보낸 주소는 두 벤더 모두 스마트 계정이었다. Dfns 주소 감시 웹훅은 블록 뒤 20~45초에 왔다 → 3.5
-- Dfns 정책은 userOp 서명·거래 서명·컨트랙트 호출 안쪽의 금액·받는 주소를 읽지 못하고 늘 걸렸다. Fireblocks는 문서만 봤다 → 4.1
+- Dfns 정책은 userOp 서명·거래 서명·컨트랙트 호출 안쪽의 금액·받는 주소를 읽지 못하고 늘 걸렸다. Fireblocks는 문서·콘솔 화면만 봤다(규칙을 만들어 시험하지 않음) — Typed message 정책은 SafeOp의 `verifyingContract`만 거르고 금액·받는 주소는 거르지 못한다 → 4.1
 - Safe v1.5.0 모듈 가드(시험 전용)는 userOp의 받는 주소·한도를 걸렀고, userOp로 규칙을 떼는 것을 막았다. 주인 `execTransaction`으로는 뗄 수 있었다(시뮬레이션) → 4.3
 
 정할 것
@@ -48,7 +48,7 @@
   - EntryPoint: userOp의 서명·가스비를 확인하고 계정에 실행시키는 체인 위 컨트랙트. 버전마다 하나.
   - 팩토리: 계정을 처음 만들어 주는 컨트랙트. 주소는 미리 계산된다.
   - paymaster: 가스비를 대신 내 주는 컨트랙트.
-  - 예치금·선납금: 계정이 EntryPoint에 맡겨 둔 가스 돈이 예치금, 모자랄 때 검증 단계에서 계정이 EntryPoint로 보내는 돈이 선납금.
+  - 예치금·선입금: 계정이 EntryPoint에 맡겨 둔 가스 돈이 예치금, 모자랄 때 검증 단계에서 계정이 EntryPoint로 보내는 돈이 선입금.
   - 가드·모듈 가드: Safe가 실행 앞뒤에 부르는 검사 컨트랙트(4.3).
 - 표시
   - **관찰**: 아래 기록에 있음(R 번호)
@@ -166,15 +166,16 @@
   - Typed message 규칙의 Platform 목록에 Any·OpenSea·Blur·Safe·Hyperliquid가 있다. Safe를 고르면 Operation에 SafeTx·SafeOp·SafeMessage가 있다 — 위 문서의 "Safe … is planned"와 다르다.
   - "Add message parameters"는 Platform을 고른 뒤에만 보인다.
   - Message parameters 창에 보인 칸은 Verifying Contract(EIP-712 domain의 `verifyingContract`) 하나이고, 값은 화이트리스트 컨트랙트·외부 주소에서 고른다.
-- 확인 전: SafeOp를 고른 뒤 다른 칸(`callData` 안의 받는 주소·금액 등)이 있는지, 테스트넷에서 이 규칙이 서명 요청을 가르는지(아래 표).
+  - Platform Safe·Operation SafeOp를 고른 뒤에도 칸은 Verifying Contract 하나뿐이었다(`to`·`value`·`data`·`callData` 없음) → 금액·받는 주소는 거르지 못한다.
+- 확인 전: 테스트넷에서 이 규칙이 서명 요청을 실제로 가르는지(아래 표).
 
 | 후보 | 좋은 점 | 단점·트레이드오프 | 확인 전 |
 |---|---|---|---|
-| Dfns 송금 API + 금액·받는 주소 규칙 | 관찰: 규칙대로 갈림(11-03 정책 R3·R5, 11-03 거래 정책 R2·R4).<br>자산 단위 한도(`TransactionAmountLimitNominal`)가 된다. | EOA 송금만 — 스마트 계정 안쪽 송금에는 쓸 수 없다. | 온프렘에서 같은 규칙이 되는지. |
-| Dfns 거래 서명·Broadcast + 같은 규칙 | 관찰: Broadcast 단순 ETH 송금은 받는 주소를 읽었다(11-03 거래 정책 R3). | 관찰: 거래 서명은 늘 막힘, Broadcast 토큰 `transfer`·컨트랙트 호출은 늘 막힘(11-03 거래 정책 R2~R4) → 4337·Safe 경로에 걸면 모든 요청이 막히거나 승인 대기가 된다(승인 대기는 시험 전). | `FunctionCall`·`UserOperations` 경로.<br>승인 대기 경로. |
+| Dfns 송금 API + 금액·받는 주소 규칙 | 규칙대로 갈림(위 관찰).<br>자산 단위 한도(`TransactionAmountLimitNominal`)가 된다. | EOA 송금만 — 스마트 계정 안쪽 송금에는 쓸 수 없다. | 온프렘에서 같은 규칙이 되는지. |
+| Dfns 거래 서명·Broadcast + 같은 규칙 | Broadcast 단순 ETH 송금은 받는 주소를 읽었다(위 관찰). | 거래 서명·Broadcast 토큰 `transfer`·컨트랙트 호출은 늘 막힘(위 관찰) → 4337·Safe 경로에 걸면 모든 요청이 막히거나 승인 대기가 된다(승인 대기는 시험 전). | `FunctionCall`·`UserOperations` 경로.<br>승인 대기 경로. |
 | Dfns 규칙 + 지갑 태그로 범위 좁히기 | 스마트 계정 주인 키 지갑만 정책에서 뺄 수 있다(문서). | 빠진 지갑은 벤더 쪽 금액·주소 제한이 없다 → BCM·체인 위 규칙에만 기댄다. | 시험 안 함(문서에 있음). |
 | Fireblocks `CONTRACT_CALL`(대상 + 함수) | 대상 컨트랙트·함수 이름으로 거른다(문서). | 인자(받는 주소·수량) 조건을 찾지 못했다.<br>4337 userOp 서명(`TYPED_MESSAGE`)에는 해당 없음 — 주인이 `execTransaction`을 직접 보낼 때만. | 중첩 calldata(Safe `data`) 안 함수까지 보는지. |
-| Fireblocks `TYPED_MESSAGE` + Message parameters | 메시지 칸 값으로 거른다(문서, EA).<br>관찰(콘솔): Platform Safe·Operation SafeOp가 있고, Verifying Contract를 화이트리스트 주소로 제한할 수 있다. | Early Access.<br>Platform을 골라야 쓸 수 있다(콘솔).<br>지금 보이는 칸은 Verifying Contract 하나 — SafeOp라면 Safe4337Module 주소만 허용·차단할 뿐, 안쪽 받는 주소·금액은 못 거른다(추론). | SafeOp를 고른 뒤 다른 칸(`callData` 등)이 있는지 — 사용자 확인 중.<br>테스트넷 workspace에서 이 규칙이 서명 요청을 실제로 가르는지(시험 전).<br>같음 말고 다른 비교. |
+| Fireblocks `TYPED_MESSAGE` + Message parameters | 메시지 칸 값으로 거른다(문서, EA).<br>SafeOp를 고를 수 있고 `verifyingContract`를 화이트리스트 주소로 제한할 수 있다(위 콘솔 관찰). | Early Access.<br>Platform을 골라야 쓸 수 있다.<br>SafeOp에서도 칸은 Verifying Contract 하나 — Safe4337Module 주소만 허용·차단할 뿐, 안쪽 받는 주소·금액은 못 거른다(위 콘솔 관찰). | 테스트넷 workspace에서 이 규칙이 서명 요청을 실제로 가르는지(시험 전).<br>같음 말고 다른 비교. |
 
 ### 4.2 Fireblocks API Co-Signer 콜백
 
@@ -189,21 +190,21 @@
 ### 4.3 계정 규칙(체인 위, Safe 가드·모듈)
 
 문서·소스 근거(2026-11-03 확인), 시험 전용 가드로 1회 시험.
-- userOp 경로(Safe4337Module v0.3.0): EntryPoint → Safe 폴백 → 모듈 `validateUserOp`(주인 threshold 서명 확인, 선납금은 `execTransactionFromModule`) → `executeUserOp`·`executeUserOpWithErrorString` → Safe `execTransactionFromModule(ReturnData)`. `operation`은 userOp가 정한다(Call·DelegateCall).
+- userOp 경로(Safe4337Module v0.3.0): EntryPoint → Safe 폴백 → 모듈 `validateUserOp`(주인 threshold 서명 확인, 선입금은 `execTransactionFromModule`) → `executeUserOp`·`executeUserOpWithErrorString` → Safe `execTransactionFromModule(ReturnData)`. `operation`은 userOp가 정한다(Call·DelegateCall).
 - 거래 가드(`setGuard`)는 `execTransaction`만 검사한다. 모듈 실행을 검사하는 모듈 가드(`setModuleGuard`, `checkModuleTransaction`·`checkAfterModuleExecution`)는 Safe v1.5.0에서 생겼다. v1.4.1 `ModuleManager`에는 가드가 없다.
 - 규칙 변경(`setGuard`·`setModuleGuard`·`enableModule`·`disableModule`·`changeThreshold`·주인 변경)은 Safe 자신의 호출만 받는다(`authorized`). 모듈 실행으로 Safe 자신을 부르면 통과한다(추론) → 주인 threshold 서명 userOp로 규칙을 뗄 수 있다(추론).
 - Safe4337Module 지원: "Safe 1.4.1 or newer", v0.3.0은 EntryPoint v0.7. v1.5.0과 함께 쓴다는 공식 언급은 찾지 못했다.
 - 관찰: v1.4.1 거래 가드(모두 거부)를 건 상태에서 주인 `execTransaction`은 막혔고(시뮬레이션) userOp 송금은 실행됐다. 가드를 거는 것·떼는 것도 userOp로 됐다(11-03 가드 R1).
 - 관찰: Safe v1.5.0 + Safe4337Module v0.3.0으로 계정 생성·송금 userOp가 실행됐다(11-03 가드 R2).
 - 관찰: v1.5.0 모듈 가드(시험 전용)를 건 뒤, 받는 주소 허용 밖·한도 넘음 userOp는 번들러 가스 추정에서 가드 사유로 거절됐다. 고정 가스로 그대로 내면 블록에 들어가 success false, 토큰은 그대로, 가스는 예치금에서 나갔다(11-03 가드 R4·R5).
-- 관찰: 선납금 송금이 나는 userOp에서도 가드(전역 저장소 칸을 읽음)를 지나 실행됐고, 이 공개 번들러는 거절하지 않았다(11-03 가드 R4).
+- 관찰: 선입금 송금이 나는 userOp에서도 가드(전역 저장소 칸을 읽음)를 지나 실행됐고, 이 공개 번들러는 거절하지 않았다(11-03 가드 R4).
 - 관찰: userOp로 `setModuleGuard(0)`·`setGuard(0)`·`disableModule`·DelegateCall은 모듈 가드에 막혔다. 주인 서명 `execTransaction(setModuleGuard(0))`은 시뮬레이션에서 성공했다(11-03 가드 R6·R7).
 - 문서·소스: [Safe v1.5.0 ModuleManager](https://github.com/safe-global/safe-smart-account/blob/v1.5.0/contracts/base/ModuleManager.sol) · [CHANGELOG](https://github.com/safe-global/safe-smart-account/blob/v1.5.0/CHANGELOG.md) · [Safe4337Module v0.3.0](https://github.com/safe-global/safe-modules/blob/4337/v0.3.0/modules/4337/contracts/Safe4337Module.sol) · [Allowance Module v1.0.0](https://github.com/safe-global/safe-modules/blob/allowances/v1.0.0/modules/allowances/README.md) · [Zodiac Roles v2](https://github.com/zodiaceco/zodiac-modifier-roles-v2) · [Zodiac Delay](https://github.com/gnosisguild/zodiac-modifier-delay) · [ERC-7562](https://eips.ethereum.org/EIPS/eip-7562) · [ERC-7579](https://eips.ethereum.org/EIPS/eip-7579)
 
 | 후보 | 좋은 점 | 단점·트레이드오프 | 확인 전 |
 |---|---|---|---|
-| 거래 가드 (`setGuard`, v1.3.0~) | Safe 코어 기능.<br>`execTransaction`의 `to`·`value`·`data`·`operation`을 모두 본다. | userOp 경로(모듈 실행)에 걸리지 않는다(관찰: 11-03 가드 R1) — 복구 길이자 우회로다(추론).<br>잘못된 가드는 Safe 실행을 막는다("a broken guard can cause a denial of service").<br>실행마다 외부 호출 2번(가스 수치는 찾지 못함).<br>Safe 예제 가드는 운영용이 아니다. | 시험으로 확인됨(11-03 가드 R1) — 남은 것 없음. |
-| 모듈 가드 (`setModuleGuard`, v1.5.0) | userOp 실행과 선납금 송금 모두 `execTransactionFromModule(ReturnData)`를 지난다 → userOp를 체인 위에서 거르는 Safe 코어 수단.<br>`to`·`value`·`data`·`operation`·`module`을 받는다. | v1.5.0에만 있다 — v1.4.1 Safe는 `SafeMigration`을 쓰는 주인 서명 delegatecall 거래로 올려야 한다.<br>잘못된 모듈 가드는 모듈 실행을 막는다.<br>모듈 실행마다 가드 호출 2번(앞·뒤)이 더해지고 선납금 송금에도 걸린다(가스 수치는 찾지 못함).<br>선납금 송금이 검증 단계(`validateUserOp`)에서 돌므로 가드도 검증 단계에서 돈다 — ERC-7562 저장소 규칙에 걸리면 번들러가 거부할 수 있다(추론).<br>거부 위치에 따라 결과가 다르다(추론): 선납금 송금 중 가드 revert는 `validateUserOp` 실패(번들러 시뮬레이션에서 거절), 실행 중 가드 revert는 블록에 들어간 userOp 실패(가스 씀). 서명 확인 자체에는 가드가 없다.<br>`execTransaction`은 모듈 가드를 거치지 않는다 — 주인 threshold 서명 거래로 `setModuleGuard(0)`을 불러 규칙을 뗄 수 있다(추론). 이 길이 복구 길이자 해제 길이다.<br>받는 주소 허용 목록·한도 가드의 공식·감사 구현은 찾지 못했다 — 직접 만들면 감사 밖. | 관찰: Safe4337Module v0.3.0 × Safe v1.5.0 동작, 받는 주소·한도 거름, userOp로 규칙 떼기·DelegateCall 막음, 주인 `execTransaction`으로는 뗄 수 있음(시뮬레이션) — 11-03 가드 R2~R7.<br>다른 번들러가 ERC-7562 저장소 규칙으로 거절하는지, 선납금 송금을 가드가 거부할 때.<br>강제 통제가 목적이면 `execTransaction` 쪽(거래 가드·변경 지연·복구 길)까지 함께 정해야 하는지. |
+| 거래 가드 (`setGuard`, v1.3.0~) | Safe 코어 기능.<br>`execTransaction`의 `to`·`value`·`data`·`operation`을 모두 본다. | userOp 경로(모듈 실행)에 걸리지 않는다(위 관찰) — 복구 길이자 우회로다(추론).<br>잘못된 가드는 Safe 실행을 막는다("a broken guard can cause a denial of service").<br>실행마다 외부 호출 2번(가스 수치는 찾지 못함).<br>Safe 예제 가드는 운영용이 아니다. | 위 관찰로 확인됨 — 남은 것 없음. |
+| 모듈 가드 (`setModuleGuard`, v1.5.0) | userOp 실행과 선입금 송금 모두 `execTransactionFromModule(ReturnData)`를 지난다 → userOp를 체인 위에서 거르는 Safe 코어 수단.<br>`to`·`value`·`data`·`operation`·`module`을 받는다. | v1.5.0에만 있다 — v1.4.1 Safe는 `SafeMigration`을 쓰는 주인 서명 delegatecall 거래로 올려야 한다.<br>잘못된 모듈 가드는 모듈 실행을 막는다.<br>모듈 실행마다 가드 호출 2번(앞·뒤)이 더해지고 선입금 송금에도 걸린다(가스 수치는 찾지 못함).<br>선입금 송금이 검증 단계(`validateUserOp`)에서 돌므로 가드도 검증 단계에서 돈다 — ERC-7562 저장소 규칙에 걸리면 번들러가 거부할 수 있다(추론).<br>거부 위치에 따라 결과가 다르다(추론): 선입금 송금 중 가드 revert는 `validateUserOp` 실패(번들러 시뮬레이션에서 거절), 실행 중 가드 revert는 블록에 들어간 userOp 실패(가스 씀). 서명 확인 자체에는 가드가 없다.<br>`execTransaction`은 모듈 가드를 거치지 않는다 — 주인 threshold 서명 거래로 `setModuleGuard(0)`을 불러 규칙을 뗄 수 있다(추론). 이 길이 복구 길이자 해제 길이다.<br>받는 주소 허용 목록·한도 가드의 공식·감사 구현은 찾지 못했다 — 직접 만들면 감사 밖. | 동작·거름·규칙 떼기 막음은 위 관찰에서 확인됨.<br>다른 번들러가 ERC-7562 저장소 규칙으로 거절하는지, 선입금 송금을 가드가 거부할 때.<br>강제 통제가 목적이면 `execTransaction` 쪽(거래 가드·변경 지연·복구 길)까지 함께 정해야 하는지. |
 | Allowance Module (safe-modules allowances v1.0.0) | 공식, 감사(G0·Ackee·Certora, "All findings were addressed.").<br>Safe·토큰·위임자별 한도, 분 단위 자동 재충전. | 위임자에게 쓸 권리를 더 주는 장치 — 주인 서명 userOp는 이 모듈을 거치지 않는다(추론).<br>받는 주소 제한이 없다.<br>재충전 간격은 `uint16` 분(최대 65535분, 약 45일).<br>Safe·위임자·토큰 조합당 송금 최대 65534번 — 소스 주석·검사 기준, README는 2^16으로 적는다. 다 쓰면 다른 위임자가 필요하다.<br>재충전은 마지막 리셋부터 센다.<br>`setAllowance`는 쓴 양(`spent`)을 바꾸지 않는다. | 4337 Safe를 금고 Safe의 위임자로 두는 2단 구성이 동작하는지(공식 설명 없음). |
 | Zodiac Roles Modifier v2 | 함수 인자 조건(`EqualTo`·`Or`)으로 ERC-20 받는 주소 제한, `WithinAllowance` 한도(`period`·`refill`·`maxRefill`).<br>감사 4건(G0·Omniscia), Base·Base Sepolia 배포. | 역할 멤버(모듈)의 호출만 제한한다 — 주인 `execTransaction`·Safe4337Module 경로는 거치지 않는다(추론) → 금고 Safe와 4337 Safe를 나누는 2단 구성, 주소·운영이 는다(추론).<br>다음 판 v3는 운영판 전.<br>가스 수치는 찾지 못했다. | 4337 Safe를 멤버로 둔 구성의 공식 예는 찾지 못했다. |
 | Zodiac Delay Modifier (규칙 변경 지연) | 감사(G0, 2021-09), 쿨다운·만료, 누구나 `executeNextTx`로 실행. | 모듈이 낸 거래만 늦춘다 — 주인 `execTransaction`·4337 경로는 지연 없음(추론) → 직접 변경을 가드로 막아야 하고, 그 가드가 다시 잠김 위험이 된다(추론).<br>거래는 차례대로 실행 — 앞이 막히면 뒤가 기다린다.<br>owner가 nonce를 올려 거래를 건너뛸 수 있다.<br>owner가 `setTxCooldown`으로 지연을 줄일 수 있다(0도 막지 않음, 실행 때 현재 값을 씀).<br>지연 경로를 지나는 규칙 변경은 쿨다운만큼 느려진다(추론). | Delay + 가드로 Safe 설정 변경만 늦추는 공식 예는 찾지 못했다.<br>Delay owner를 누가 맡고, 그 설정 변경도 지연·가드로 통제할지. |
@@ -290,7 +291,7 @@ flowchart LR
 4. 여러 계정의 userOp가 바깥 거래 하나에 섞일 때, A용 서명을 B에 못 쓰는지(5절 표)
 5. Dfns 정책의 승인 대기 경로(4.1)
 6. Fireblocks Co-Signer 콜백에 `TYPED_MESSAGE` 내용이 오나 — 시험 막힘(4.2)
-7. 모듈 가드가 선납금 송금을 거부할 때, 다른 번들러(4.3)
+7. 모듈 가드가 선입금 송금을 거부할 때, 다른 번들러(4.3)
 
 질문(미문의)
 - Dfns(급하지 않음)

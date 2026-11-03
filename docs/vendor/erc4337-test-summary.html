@@ -141,7 +141,7 @@ ul.obs { font-size: .92rem; color: var(--muted); }
       <li>nonce 키가 다르면 한 계정에서 동시에 내도 모두 실행됨 — <a href="#t-nonce">nonce 키 나란히</a></li>
       <li>스마트 계정이 보낸 입금의 보낸 주소는 두 벤더 모두 스마트 계정 — <a href="#t-from">보낸 주소</a></li>
       <li>Dfns 주소 감시 웹훅은 블록 뒤 20~45초에 받음 — <a href="#t-watch">주소 감시 웹훅</a></li>
-      <li>Dfns 정책은 userOp 서명·거래 서명·컨트랙트 호출 안쪽의 금액·받는 주소를 못 읽고 늘 막음, Transfer API만 규칙대로 — <a href="#t-policy">서명 정책</a>·<a href="#t-txpolicy">거래 서명·컨트랙트 호출</a></li>
+      <li>Dfns 정책은 userOp 서명·거래 서명·컨트랙트 호출 안쪽의 금액·받는 주소를 못 읽고 늘 막음, 규칙대로 갈린 것은 Transfer API(금액·받는 주소)와 Broadcast 단순 ETH 송금(받는 주소) — <a href="#t-policy">서명 정책</a>·<a href="#t-txpolicy">거래 서명·컨트랙트 호출</a></li>
       <li>Safe v1.5.0 모듈 가드(시험 전용)가 userOp의 받는 주소·한도를 거르고 userOp로 규칙 떼기를 막음, v1.4.1 거래 가드는 userOp를 못 막음 — <a href="#t-guard">Safe 가드</a></li>
       <li>Fireblocks Co-Signer 콜백 시험은 시작 전에 막힘 — <a href="#t-cosigner">Co-Signer 콜백</a></li>
     </ul>
@@ -156,7 +156,7 @@ ul.obs { font-size: .92rem; color: var(--muted); }
           <tr><th>체인</th><td>Ethereum Sepolia<br>Base Sepolia(스마트 계정 생성과 성공·실패 묶음만)</td></tr>
           <tr><th>벤더 환경</th><td>Fireblocks 테스트넷 workspace<br>Dfns SaaS sandbox<br>온프렘·메인넷은 보지 않음</td></tr>
           <tr><th>방식</th><td>SimpleAccount: 벤더 키가 계정 주인<br>userOp 서명은 벤더, 제출은 공개 번들러<br>번들러가 받지 않은 실패 묶음은 Dfns 지갑이 <code>handleOps</code>를 직접 보냄</td></tr>
-          <tr><th>공통으로 쓴 것</th><td>EntryPoint v0.8, SimpleAccountFactory v0.8<br>키 없는 공개 번들러 엔드포인트<br>paymaster는 쓰지 않음, 스마트 계정이 가스를 내게 함<br>Sepolia: 계정이 가스(약 0.00155 ETH)를 냄<br>Base Sepolia: 영수증의 userOp 가스 비용은 약 0.00000077~0.00000097 ETH<br>토큰: USDC, 시험 토큰 TKRW(KRWK 대신)</td></tr>
+          <tr><th>공통으로 쓴 것</th><td>EntryPoint v0.8, SimpleAccountFactory v0.8<br>키 없는 공개 번들러 엔드포인트<br>paymaster는 쓰지 않음, 스마트 계정이 가스를 내게 함<br>Sepolia: 계정이 가스(약 0.00155 ETH)를 냄<br>Base Sepolia: 영수증의 userOp 가스 비용은 약 0.00000077~0.00000097 ETH, 같은 실행에서 조회한 계정 ETH 잔고 차이는 0(확인 안 됨)<br>토큰: USDC, 시험 토큰 TKRW(KRWK 대신)</td></tr>
           <tr><th>Dfns에서 쓴 기능</th><td>서명 만들기(<code>Hash</code>·<code>Eip712</code>)<br>Dfns 지갑으로 <code>handleOps</code> 거래 보내기<br>주소 감시<br>지갑 이력·자산 조회<br>웹훅 사건 조회</td></tr>
           <tr><th>Fireblocks에서 쓴 기능</th><td>서명(<code>RAW</code>, <code>TYPED_MESSAGE</code>)<br>정책 읽기(바꾸지 않음)<br>들어온 거래 목록</td></tr>
         </tbody>
@@ -178,7 +178,7 @@ ul.obs { font-size: .92rem; color: var(--muted); }
     <ul>
       <li>userOp: 스마트 계정이 할 일을 적고 주인이 서명한 데이터(체인 거래가 아님)</li>
       <li>번들러: userOp를 모아 EntryPoint <code>handleOps</code>를 부르는 체인 거래(바깥 거래)로 올리는 쪽</li>
-      <li>예치금·선납금: 계정이 EntryPoint에 맡겨 둔 가스 돈이 예치금, 모자랄 때 검증 단계에서 계정이 EntryPoint로 보내는 돈이 선납금</li>
+      <li>예치금·선입금: 계정이 EntryPoint에 맡겨 둔 가스 돈이 예치금, 모자랄 때 검증 단계에서 계정이 EntryPoint로 보내는 돈이 선입금</li>
       <li>가드·모듈 가드: Safe가 실행 앞뒤에 부르는 검사 컨트랙트(거래 가드는 <code>execTransaction</code>, 모듈 가드는 모듈 실행)</li>
     </ul>
     <h3>서명 요청 모양</h3>
@@ -330,14 +330,14 @@ ul.obs { font-size: .92rem; color: var(--muted); }
 
   <section id="t-guard">
     <h2>11-03 — Safe 가드</h2>
-    <p>Base Sepolia, Safe4337Module v0.3.0, 주인 Dfns 키. 가드 컨트랙트는 시험 전용(감사 없음): v1.4.1용은 모든 <code>execTransaction</code> 거부, v1.5.0용 모듈 가드는 EntryPoint로 가는 선납금 송금(빈 data)과 USDC <code>transfer</code>만 허용하고, <code>transfer</code>는 받는 주소 허용 목록·1회 한도를 검사하며 Safe 자신 호출·DelegateCall은 거부.</p>
+    <p>Base Sepolia, Safe4337Module v0.3.0, 주인 Dfns 키. 가드 컨트랙트는 시험 전용(감사 없음): v1.4.1용은 모든 <code>execTransaction</code> 거부, v1.5.0용 모듈 가드는 EntryPoint로 가는 선입금 송금(빈 data)과 USDC <code>transfer</code>만 허용하고, <code>transfer</code>는 받는 주소 허용 목록·1회 한도를 검사하며 Safe 자신 호출·DelegateCall은 거부.</p>
     <div class="scroll">
       <table>
         <thead><tr><th>시험</th><th>결과</th></tr></thead>
         <tbody>
           <tr><td>v1.4.1 거래 가드(모두 거부)</td><td>주인 <code>execTransaction</code>은 막힘(시뮬레이션)<br>userOp 송금은 실행됨 — 4337 경로는 거래 가드를 안 거침<br>가드 걸기·떼기도 userOp로 됨</td></tr>
           <tr><td>Safe v1.5.0 + Safe4337Module</td><td>계정 생성·송금 userOp 실행됨</td></tr>
-          <tr><td>v1.5.0 모듈 가드 — 허용 주소</td><td>실행됨(선납금 송금이 나는 때도, 예치금으로 내는 때도)</td></tr>
+          <tr><td>v1.5.0 모듈 가드 — 허용 주소</td><td>실행됨(선입금 송금이 나는 때도, 예치금으로 내는 때도)</td></tr>
           <tr><td>v1.5.0 모듈 가드 — 허용 밖 주소·한도 넘음</td><td>번들러 가스 추정에서 가드 사유로 거절<br>고정 가스로 그대로 내면 블록에 들어가 실패, 토큰은 그대로, 가스만 나감</td></tr>
           <tr><td>userOp로 규칙 떼기(<code>setModuleGuard(0)</code>·<code>setGuard(0)</code>·<code>disableModule</code>·DelegateCall)</td><td>모두 모듈 가드에 막힘</td></tr>
           <tr><td>주인 <code>execTransaction</code>으로 모듈 가드 떼기</td><td>시뮬레이션에서 성공 — 모듈 가드는 이 길을 막지 않음</td></tr>
@@ -417,7 +417,7 @@ ul.obs { font-size: .92rem; color: var(--muted); }
       <li>공개 번들러가 실패할 userOp를 Sepolia에서는 거절하고 Base Sepolia에서는 받은 차이(확인 안 됨)</li>
       <li>Dfns 주소 감시의 누락·재전송</li>
       <li>Fireblocks Co-Signer 콜백 본문(<code>TYPED_MESSAGE</code>) — 시작 전에 막힘</li>
-      <li>모듈 가드가 선납금 송금을 거부할 때, 다른 번들러</li>
+      <li>모듈 가드가 선입금 송금을 거부할 때, 다른 번들러</li>
     </ul>
   </section>
 
