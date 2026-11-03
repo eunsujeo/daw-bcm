@@ -276,7 +276,7 @@ ul.obs { font-size: .92rem; color: var(--muted); }
 
   <section>
     <h2>11-03 시험 — Safe 가드</h2>
-    <p>Base Sepolia, Safe4337Module v0.3.0, 주인 Dfns 키. 가드 컨트랙트는 시험 전용(감사 없음): v1.4.1용은 모든 <code>execTransaction</code> 거부, v1.5.0용 모듈 가드는 USDC <code>transfer</code>만 허용하고 받는 주소 허용 목록·1회 한도를 검사하며 Safe 자신 호출·DelegateCall은 거부.</p>
+    <p>Base Sepolia, Safe4337Module v0.3.0, 주인 Dfns 키. 가드 컨트랙트는 시험 전용(감사 없음): v1.4.1용은 모든 <code>execTransaction</code> 거부, v1.5.0용 모듈 가드는 EntryPoint로 가는 선납금 송금(빈 data)과 USDC <code>transfer</code>만 허용하고, <code>transfer</code>는 받는 주소 허용 목록·1회 한도를 검사하며 Safe 자신 호출·DelegateCall은 거부.</p>
     <div class="scroll">
       <table>
         <thead><tr><th>시험</th><th>결과</th></tr></thead>
