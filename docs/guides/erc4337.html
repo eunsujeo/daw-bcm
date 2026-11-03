@@ -652,6 +652,133 @@ th { background: var(--accent-soft); font-weight: 500; white-space: nowrap; }
     </div>
     <p class="small"><a href="eip7702.html">EIP-7702</a>는 다른 방식입니다. 지금의 EOA 주소에 코드를 위임해서 같은 주소로 묶음 실행·대납을 쓰게 합니다. ERC-4337의 번들러·EntryPoint와 함께 쓸 수도 있고, 따로 쓸 수도 있습니다.</p>
   </section>
+
+  <section>
+    <h2>가스가 왜 더 드나</h2>
+    <p>같은 토큰 이동을 EOA로 할 때보다 가스가 더 듭니다. 번들러 업체 수수료가 주된 이유는 아닙니다.</p>
+    <ul>
+      <li>번들러의 몫은 쓴 가스 양이 아니라 가스 단가(우선 수수료)에 붙습니다. 늘어나는 것은 가스 양 쪽입니다.</li>
+    </ul>
+    <h3>가스 양이 늘어나는 곳</h3>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>어디서</th><th>무엇이 더 드나</th></tr></thead>
+        <tbody>
+          <tr><td>호출 단계</td><td>번들러 → EntryPoint → 계정 → 토큰처럼 호출이 한 단계 이상 늘어남</td></tr>
+          <tr><td>서명 검증</td><td>EOA는 프로토콜이 거래 기본 비용 안에서 서명을 검증함<br>스마트 계정은 계정 코드가 <code>validateUserOp</code>에서 직접 검증하고, 그 가스를 따로 씀</td></tr>
+          <tr><td>EntryPoint 장부</td><td><code>nonce</code>와 예치금 값을 저장소에 씀<br>결과를 <code>UserOperationEvent</code>로 남김</td></tr>
+          <tr><td>userOp 데이터</td><td>서명·가스 칸 등 userOp 전체가 바깥 거래의 데이터로 들어감<br>이 몫과 번들러의 고정 비용은 <code>preVerificationGas</code>로 냄</td></tr>
+          <tr><td>첫 userOp</td><td>계정(프록시) 배포 비용이 한 번 붙음</td></tr>
+          <tr><td>대납</td><td>대납자의 검증(<code>validatePaymasterUserOp</code>)과 실행 뒤 정리(<code>postOp</code>)가 더해짐</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <h3>줄이는 법</h3>
+    <ul>
+      <li>묶음 실행으로 여러 호출을 userOp 하나에 넣습니다. 검증·장부·고정 비용을 한 번만 내고 여러 호출이 나눠 씁니다.</li>
+      <li>번들러도 여러 userOp를 한 거래에 넣어 바깥 거래 기본 비용을 나눕니다.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>계정 구현 표준</h2>
+    <ul>
+      <li>ERC-4337은 계정이 지킬 인터페이스만 정합니다.
+        <ul>
+          <li>필수: <code>validateUserOp</code>(서명 확인·가스비 선입금)</li>
+          <li>무엇을 실행할지, 주인을 어떻게 바꿀지는 정하지 않습니다.</li>
+        </ul>
+      </li>
+      <li>그래서 계정 구현이 여럿 있습니다. 각자 공개 저장소에서 확인되는 것만 적습니다.</li>
+    </ul>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>구현</th><th>모양</th></tr></thead>
+        <tbody>
+          <tr><td>SimpleAccount</td><td>ERC-4337 참조 구현. 주인 하나</td></tr>
+          <tr><td>Safe + 4337 모듈</td><td>여러 서명 지갑 Safe에 4337 모듈을 붙임</td></tr>
+          <tr><td>Kernel</td><td>모듈형 계정. ERC-7579를 구현</td></tr>
+          <tr><td>Nexus</td><td>모듈형 계정. ERC-7579를 구현</td></tr>
+          <tr><td>Coinbase Smart Wallet</td><td>주인 여럿, 패스키 주인 지원</td></tr>
+          <tr><td>Alchemy Modular Account</td><td>모듈형 계정. ERC-6900을 구현</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>모듈 표준 둘</h3>
+    <p>계정 기능을 모듈로 떼어 붙이는 방식도 표준이 둘로 나뉘어 있습니다. 둘 다 아직 초안(Draft)입니다.</p>
+    <div class="scroll">
+      <table>
+        <thead><tr><th></th><th>ERC-6900</th><th>ERC-7579</th></tr></thead>
+        <tbody>
+          <tr><td>이름</td><td>Modular Smart Contract Accounts</td><td>Minimal Modular Smart Accounts</td></tr>
+          <tr><td>명세의 저자</td><td>Adam Egyed, Fangting Liu, Jay Paik, Yoav Weiss, Huawei Gu, Daniel Lim, Ruben Koch, David Philipson, Howy Ho, Nikita Belenkov, zer0dot, David Kim</td><td>zeroknots, Konrad Kopp, Taek Lee, Fil Makarov, Elim Poon, Lyu Min</td></tr>
+          <tr><td>모듈 종류</td><td>검증 모듈(서명 방식)<br>검증 훅 모듈(검증 전 권한 검사)<br>실행 모듈(계정에 실행 함수를 더함)<br>실행 훅(실행 전후 검사)</td><td>검증자(Validation, 1): 서명 방식<br>실행기(Execution, 2): 계정 대신 실행<br>fallback(3): 계정에 없는 함수 처리<br>훅(Hooks, 4): 실행 전후 검사</td></tr>
+          <tr><td>성격</td><td>모듈이 설치할 함수·훅을 목록(manifest)으로 밝힘</td><td>계정·모듈이 지킬 최소한만 정함</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <ul>
+      <li>검증자(검증 모듈)를 바꾸면 서명 방식이나 서명자가 바뀝니다. 주소는 그대로입니다.</li>
+      <li>표준이 나뉘어 있어, 한 표준의 모듈이 다른 표준의 계정에 그대로 붙지는 않습니다.</li>
+      <li>그래서 고를 때 따져 볼 것:
+        <ul>
+          <li>계정 구현 하나에 얼마나 묶이는지(나중에 구현을 바꾸기 쉬운지)</li>
+          <li>모듈 표준 하나에 얼마나 묶이는지(쓰려는 모듈이 그 표준에 있는지)</li>
+        </ul>
+      </li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>4337을 쓰는 이유와 치르는 값</h2>
+    <h3>4337 스마트 계정만 주는 것</h3>
+    <ul>
+      <li>주소를 그대로 두고 키를 바꿀 수 있습니다.
+        <ul>
+          <li>서명자 교체, 키 유출 대응, 양자 내성(PQC) 같은 새 서명 방식으로 옮기기</li>
+          <li>EIP-7702는 원래 EOA 키가 늘 살아 있어 이 일을 대신하지 못합니다.</li>
+        </ul>
+      </li>
+      <li>체인 위에서 강제되는 규칙을 둘 수 있습니다.
+        <ul>
+          <li>여러 서명, 한도, 허용 주소</li>
+          <li>체인 밖 서버를 우회해도 계정 코드가 막습니다.</li>
+        </ul>
+      </li>
+      <li>서명자를 가리지 않습니다.
+        <ul>
+          <li><code>userOpHash</code>에 서명만 할 수 있으면 어느 키 관리 방식이든 됩니다. 계정 코드가 그 서명 방식을 검증할 수 있어야 합니다.</li>
+        </ul>
+      </li>
+    </ul>
+    <h3>다른 방법(EIP-7702 등)으로도 되는 것</h3>
+    <ul>
+      <li>묶음 실행</li>
+      <li>가스 대납</li>
+    </ul>
+    <h3>치르는 값</h3>
+    <ul>
+      <li>체인 밖 일이 늘어납니다.
+        <ul>
+          <li>userOp 작성, 번들러 준비, 결과 확인(<code>userOpHash</code> 추적·<code>success</code> 확인)</li>
+          <li>입금 감지: 스마트 계정이 보내는 이동은 번들러 거래 안의 내부 호출입니다. 바깥 거래의 받는 주소·금액만 보면 놓칩니다. 토큰은 <code>Transfer</code> 이벤트로, ETH는 내부 호출 추적으로 봅니다.</li>
+        </ul>
+      </li>
+      <li>가스가 더 듭니다(위 절).</li>
+      <li>주소마다 계정 배포 비용이 한 번 듭니다.</li>
+      <li>계정 구현을 골라야 하고, 그 코드의 보안 위험을 떠안습니다.
+        <ul>
+          <li>돈을 지키는 것이 계정 코드라, 코드에 결함이 있으면 자산이 위험합니다. 외부 감사를 받은 구현을 고릅니다.</li>
+        </ul>
+      </li>
+    </ul>
+    <h3>섞어 쓰기</h3>
+    <ul>
+      <li>자산이 오래 머무는 계정만 스마트 계정으로 둡니다. 키 교체·규칙의 이점이 큰 곳입니다.</li>
+      <li>잠깐 거쳐 가는 많은 주소는 EOA로 둡니다. 배포 비용과 가스 증가를 주소마다 내지 않습니다.</li>
+    </ul>
+  </section>
 </main>
 <script>
 (function () {
