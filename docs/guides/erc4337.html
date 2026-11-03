@@ -670,7 +670,12 @@ a { color: var(--fg); text-decoration: underline; text-underline-offset: 2px; }
     <h2>스마트 계정이 만들어지는 과정</h2>
     <p>스마트 계정은 주소가 먼저 정해지고, 코드는 나중에 올라갑니다.</p>
 
-    <h3>주소를 미리 계산한다</h3>
+    <h3>한눈에 — 주소 계산부터 첫 실행까지</h3>
+    <div class="diagram">
+<svg viewBox="0 0 1070 1708" role="img" aria-label="create"><defs><marker id="ah-create" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" class="ahd"/></marker><marker id="ax-create" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M1,1L9,9M9,1L1,9" class="axd"/></marker></defs><rect class="z-off" x="4" y="4" width="400" height="1700" rx="8"/><text class="t-zone off" x="204" y="26" text-anchor="middle">체인 밖</text><rect class="z-on" x="412" y="4" width="654" height="1700" rx="8"/><text class="t-zone on" x="739" y="26" text-anchor="middle">체인 위</text><g transform="translate(0,38)"><rect class="g-run" x="420" y="1364" width="640" height="192" rx="6"/><text class="t-grp" x="428" y="1379">⑥ 실행·정산</text><rect class="g-opt" x="436" y="1438" width="616" height="60" rx="6"/><text class="t-grp" x="444" y="1453">대납 시 — 비어 있지 않은 context를 돌려준 paymaster만</text><rect class="g-val" x="420" y="1008" width="640" height="334" rx="6"/><text class="t-grp" x="428" y="1023">⑤ 검증</text><rect class="g-opt" x="436" y="1220" width="616" height="114" rx="6"/><text class="t-grp" x="444" y="1235">대납 시</text><rect class="g-val" x="420" y="676" width="640" height="310" rx="6"/><text class="t-grp" x="428" y="691">④ 계정 만들기 — 검증 단계 맨 앞</text><rect class="g-val" x="140" y="330" width="258" height="286" rx="6"/><text class="t-grp" x="148" y="345">③ 첫 userOp 작성·제출</text><rect class="g-opt" x="150" y="448" width="240" height="72" rx="6"/><text class="t-grp" x="158" y="463">대납 시</text><rect class="g-val" x="10" y="176" width="1050" height="132" rx="6"/><text class="t-grp" x="18" y="191">② 배포 전 입금</text><rect class="g-val" x="140" y="56" width="920" height="98" rx="6"/><text class="t-grp" x="148" y="71">① 주소 미리 계산 — 아직 배포 전</text><rect class="pt" x="10" y="14" width="100" height="32" rx="6"/><text class="t-pt" x="60" y="35" text-anchor="middle">보내는 쪽</text><rect class="pt" x="10" y="1602" width="100" height="32" rx="6"/><text class="t-pt" x="60" y="1623" text-anchor="middle">보내는 쪽</text><line class="life" x1="60" y1="46" x2="60" y2="1602"/><rect class="pt" x="138" y="14" width="104" height="32" rx="6"/><text class="t-pt" x="190" y="35" text-anchor="middle">지갑 프로그램</text><rect class="pt" x="138" y="1602" width="104" height="32" rx="6"/><text class="t-pt" x="190" y="1623" text-anchor="middle">지갑 프로그램</text><line class="life" x1="190" y1="46" x2="190" y2="1602"/><rect class="pt" x="282" y="14" width="96" height="32" rx="6"/><text class="t-pt" x="330" y="35" text-anchor="middle">번들러</text><rect class="pt" x="282" y="1602" width="96" height="32" rx="6"/><text class="t-pt" x="330" y="1623" text-anchor="middle">번들러</text><line class="life" x1="330" y1="46" x2="330" y2="1602"/><rect class="pt" x="428" y="14" width="104" height="32" rx="6"/><text class="t-pt" x="480" y="35" text-anchor="middle">EntryPoint</text><rect class="pt" x="428" y="1602" width="104" height="32" rx="6"/><text class="t-pt" x="480" y="1623" text-anchor="middle">EntryPoint</text><line class="life" x1="480" y1="46" x2="480" y2="1602"/><rect class="pt" x="564" y="14" width="112" height="32" rx="6"/><text class="t-pt" x="620" y="35" text-anchor="middle">SenderCreator</text><rect class="pt" x="564" y="1602" width="112" height="32" rx="6"/><text class="t-pt" x="620" y="1623" text-anchor="middle">SenderCreator</text><line class="life" x1="620" y1="46" x2="620" y2="1602"/><rect class="pt" x="702" y="14" width="96" height="32" rx="6"/><text class="t-pt" x="750" y="35" text-anchor="middle">팩토리</text><rect class="pt" x="702" y="1602" width="96" height="32" rx="6"/><text class="t-pt" x="750" y="1623" text-anchor="middle">팩토리</text><line class="life" x1="750" y1="46" x2="750" y2="1602"/><rect class="pt" x="830" y="14" width="100" height="32" rx="6"/><text class="t-pt" x="880" y="35" text-anchor="middle">스마트 계정</text><rect class="pt" x="830" y="1602" width="100" height="32" rx="6"/><text class="t-pt" x="880" y="1623" text-anchor="middle">스마트 계정</text><line class="life" x1="880" y1="46" x2="880" y2="1602"/><rect class="pt" x="962" y="14" width="96" height="32" rx="6"/><text class="t-pt" x="1010" y="35" text-anchor="middle">Paymaster</text><rect class="pt" x="962" y="1602" width="96" height="32" rx="6"/><text class="t-pt" x="1010" y="1623" text-anchor="middle">Paymaster</text><line class="life" x1="1010" y1="46" x2="1010" y2="1602"/><text class="t-md" x="470" y="96" text-anchor="middle">getAddress(주인, salt) — 읽기 호출(eth_call), 거래 아님</text><line class="msg" x1="194" y1="104" x2="746" y2="104" marker-end="url(#ah-create)"/><text class="t-md" x="470" y="134" text-anchor="middle">계정 주소(CREATE2로 계산한 값)</text><line class="msg dash" x1="746" y1="142" x2="194" y2="142" marker-end="url(#ah-create)"/><text class="t-cross" x="470" y="216" text-anchor="middle">체인 거래 — ETH 보내기(보통 거래)</text><line class="msg cross" x1="64" y1="224" x2="876" y2="224" marker-end="url(#ah-create)"/><rect class="note" x="820" y="254" width="232" height="46" rx="4"/><text class="t-md" x="936" y="273" text-anchor="middle">코드 없음 — 잔고만 쌓임</text><text class="t-md" x="936" y="291" text-anchor="middle">이 상태로는 꺼낼 수 없음</text><text class="t-md" x="230" y="370">userOp 작성</text><text class="t-md" x="230" y="386">sender = 그 주소</text><text class="t-md" x="230" y="402">factory 칸 채움</text><path class="msg" d="M190,404 h30 v18 h-30" marker-end="url(#ah-create)"/><text class="t-md" x="230" y="488">대납 정보 받음</text><path class="msg" d="M190,490 h30 v18 h-30" marker-end="url(#ah-create)"/><text class="t-md" x="230" y="546">주인 키 서명</text><path class="msg" d="M190,548 h30 v18 h-30" marker-end="url(#ah-create)"/><text class="t-md" x="260" y="596" text-anchor="middle">eth_sendUserOperation</text><line class="msg" x1="194" y1="604" x2="326" y2="604" marker-end="url(#ah-create)"/><text class="t-cross" x="405" y="642" text-anchor="middle">체인 거래(handleOps)</text><line class="msg cross" x1="334" y1="650" x2="476" y2="650" marker-end="url(#ah-create)"/><text class="t-md" x="550" y="716" text-anchor="middle">createSender(initCode)</text><line class="msg" x1="484" y1="724" x2="616" y2="724" marker-end="url(#ah-create)"/><text class="t-md" x="685" y="754" text-anchor="middle">factoryData 그대로 호출</text><text class="t-md" x="685" y="770" text-anchor="middle">(예: createAccount(주인, salt))</text><line class="msg" x1="624" y1="778" x2="746" y2="778" marker-end="url(#ah-create)"/><text class="t-md" x="815" y="808" text-anchor="middle">CREATE2로 프록시 배포</text><text class="t-md" x="815" y="824" text-anchor="middle">+ initialize(주인)</text><line class="msg" x1="754" y1="832" x2="876" y2="832" marker-end="url(#ah-create)"/><text class="t-md" x="685" y="862" text-anchor="middle">만든 주소</text><line class="msg dash" x1="746" y1="870" x2="624" y2="870" marker-end="url(#ah-create)"/><text class="t-md" x="550" y="900" text-anchor="middle">만든 주소</text><line class="msg dash" x1="616" y1="908" x2="484" y2="908" marker-end="url(#ah-create)"/><text class="t-md" x="520" y="938">sender와 같은지, 코드가 생겼는지 확인</text><text class="t-md" x="520" y="954">AccountDeployed 기록</text><path class="msg" d="M480,956 h30 v18 h-30" marker-end="url(#ah-create)"/><text class="t-md" x="680" y="1048" text-anchor="middle">validateUserOp</text><line class="msg" x1="484" y1="1056" x2="876" y2="1056" marker-end="url(#ah-create)"/><text class="t-md" x="920" y="1086">서명 확인</text><path class="msg" d="M880,1088 h30 v18 h-30" marker-end="url(#ah-create)"/><text class="t-md" x="680" y="1136" text-anchor="middle">가스비 선입금 — 대납 없을 때만(미리 받은 ETH에서)</text><line class="msg" x1="876" y1="1144" x2="484" y2="1144" marker-end="url(#ah-create)"/><text class="t-md" x="520" y="1174">nonce 확인 → 순번 1 올림</text><path class="msg" d="M480,1176 h30 v18 h-30" marker-end="url(#ah-create)"/><text class="t-md" x="745" y="1260" text-anchor="middle">paymaster 예치금에서 가스비를 미리 뗌</text><text class="t-md" x="745" y="1276" text-anchor="middle">validatePaymasterUserOp</text><line class="msg" x1="484" y1="1284" x2="1006" y2="1284" marker-end="url(#ah-create)"/><text class="t-md" x="745" y="1314" text-anchor="middle">낼지 확인 결과(context)</text><line class="msg dash" x1="1006" y1="1322" x2="484" y2="1322" marker-end="url(#ah-create)"/><text class="t-md" x="680" y="1404" text-anchor="middle">callData 실행</text><line class="msg" x1="484" y1="1412" x2="876" y2="1412" marker-end="url(#ah-create)"/><text class="t-md" x="745" y="1478" text-anchor="middle">postOp(결과, 실제 가스비)</text><line class="msg" x1="484" y1="1486" x2="1006" y2="1486" marker-end="url(#ah-create)"/><text class="t-md" x="520" y="1524">가스 정산·UserOperationEvent 기록</text><path class="msg" d="M480,1526 h30 v18 h-30" marker-end="url(#ah-create)"/></g></svg>
+    </div>
+
+    <h3 id="create-address">① 주소를 미리 계산한다</h3>
     <ul>
       <li>팩토리는 CREATE2로 계정을 만듭니다. CREATE2 주소는 세 가지로 정해집니다.
         <ul>
@@ -690,7 +695,7 @@ a { color: var(--fg); text-decoration: underline; text-underline-offset: 2px; }
       <li>둘 다 읽기 호출(<code>eth_call</code>)입니다. 거래가 아니라 가스가 들지 않고, 체인에 아무것도 남지 않습니다.</li>
     </ul>
 
-    <h3>배포 전에도 입금을 받는다</h3>
+    <h3>② 배포 전에도 입금을 받는다</h3>
     <ul>
       <li>체인은 코드가 없는 주소에도 잔고를 쌓습니다. 그 주소로 토큰·ETH를 미리 보낼 수 있습니다.</li>
       <li>그 상태로는 꺼낼 수 없습니다. 그 주소의 키가 없고, 꺼내는 코드도 아직 없습니다.</li>
@@ -698,7 +703,7 @@ a { color: var(--fg); text-decoration: underline; text-underline-offset: 2px; }
       <li>미리 받은 ETH는 첫 userOp의 가스비(선입금)로 쓸 수 있습니다.</li>
     </ul>
 
-    <h3>첫 userOp로 만든다</h3>
+    <h3>③ 첫 userOp를 만들어 보낸다</h3>
     <ul>
       <li>계정이 없으면 userOp의 <code>factory</code>·<code>factoryData</code>를 채웁니다.
         <ul>
@@ -706,16 +711,21 @@ a { color: var(--fg); text-decoration: underline; text-underline-offset: 2px; }
           <li><code>factoryData</code>: 팩토리에 보낼 호출. 예: <code>createAccount(주인, salt)</code></li>
         </ul>
       </li>
+      <li>계정이 이미 있으면 <code>factory</code> 칸을 비웁니다.
+        <ul>
+          <li>채운 채 보내면 EntryPoint v0.7·v0.8은 그 userOp를 거절하고, v0.9는 무시하고 넘어갑니다.</li>
+        </ul>
+      </li>
+      <li>작성 순서는 <a href="#build">userOp는 누가 만드나</a>, 대납 정보 받기는 <a href="#flow">전체 흐름</a>과 같습니다.</li>
+    </ul>
+
+    <h3>④ EntryPoint가 계정을 만든다</h3>
+    <ul>
       <li>EntryPoint는 검증 단계 맨 앞에서 계정을 만듭니다.
         <ul>
           <li>팩토리를 직접 부르지 않고 SenderCreator라는 작은 컨트랙트를 거칩니다.</li>
           <li>팩토리가 돌려준 주소가 <code>sender</code>와 같고 그 주소에 코드가 생겼는지 확인합니다. 아니면 그 userOp는 거절됩니다.</li>
           <li>만들어지면 <code>AccountDeployed</code> 기록을 남기고, 바로 새 계정의 <code>validateUserOp</code>로 이어집니다.</li>
-        </ul>
-      </li>
-      <li>계정이 이미 있으면 <code>factory</code> 칸을 비웁니다.
-        <ul>
-          <li>채운 채 보내면 EntryPoint v0.7·v0.8은 그 userOp를 거절하고, v0.9는 무시하고 넘어갑니다.</li>
         </ul>
       </li>
       <li>배포 가스는 그 userOp가 냅니다.
@@ -724,6 +734,11 @@ a { color: var(--fg); text-decoration: underline; text-underline-offset: 2px; }
           <li>비용은 계정의 EntryPoint 예치금이나, 계정이 <code>validateUserOp</code>에서 보내는 선입금으로 냅니다. 대납자가 있으면 대납자가 냅니다.</li>
         </ul>
       </li>
+    </ul>
+
+    <h3>⑤ 검증 ⑥ 실행·정산</h3>
+    <ul>
+      <li>새 계정의 <code>validateUserOp</code>부터는 이미 있는 계정과 같습니다(<a href="#flow">전체 흐름</a>, <a href="#nonce">nonce 절</a>).</li>
     </ul>
 
     <h3>팩토리는 번들러가 관리하는 것이 아니다</h3>
@@ -748,7 +763,7 @@ a { color: var(--fg); text-decoration: underline; text-underline-offset: 2px; }
         </ul>
       </li>
       <li>직접 부를 수 없는 팩토리라면, 할 일이 없는 userOp를 하나 보내 만듭니다. 번들러를 거쳐도 되고, 자기 EOA로 <code>handleOps</code>를 직접 불러도 됩니다.</li>
-      <li>어느 쪽이든 만들어지는 주소는 같습니다(<a href="#create">주소를 미리 계산한다</a>).</li>
+      <li>어느 쪽이든 만들어지는 주소는 같습니다(<a href="#create-address">① 주소를 미리 계산한다</a>).</li>
     </ul>
 
     <h3>프록시와 구현</h3>
@@ -779,19 +794,6 @@ a { color: var(--fg); text-decoration: underline; text-underline-offset: 2px; }
         </ul>
       </li>
     </ul>
-
-    <h3>한눈에 — 주소 계산부터 첫 실행까지</h3>
-    <div class="diagram">
-<svg viewBox="0 0 940 1044" role="img" aria-label="create"><defs><marker id="ah-create" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" class="ahd"/></marker></defs><rect class="z-off" x="4" y="4" width="392" height="1036" rx="8"/><rect class="z-on" x="404" y="4" width="532" height="1036" rx="8"/><text class="t-zone off" x="200" y="26" text-anchor="middle">체인 밖</text><text class="t-zone on" x="670" y="26" text-anchor="middle">체인 위</text><g transform="translate(0,38)"><rect class="g-val" x="136" y="62" width="798" height="96" rx="6"/><text class="t-grp" x="144" y="77">① 주소 미리 계산 — 아직 배포 전</text><rect class="g-val" x="10" y="170" width="924" height="116" rx="6"/><text class="t-grp" x="18" y="185">② 배포 전 입금</text><rect class="g-run" x="136" y="298" width="798" height="652" rx="6"/><text class="t-grp" x="144" y="313">③ 첫 userOp로 배포하고 바로 실행</text><rect class="pt" x="9.0" y="14" width="102" height="32" rx="6"/><text class="t-pt" x="60" y="35" text-anchor="middle">보내는 쪽</text><rect class="pt" x="9.0" y="966" width="102" height="32" rx="6"/><text class="t-pt" x="60" y="987" text-anchor="middle">보내는 쪽</text><line class="life" x1="60" y1="46" x2="60" y2="966"/><rect class="pt" x="124.0" y="14" width="102" height="32" rx="6"/><text class="t-pt" x="175" y="35" text-anchor="middle">지갑 프로그램</text><rect class="pt" x="124.0" y="966" width="102" height="32" rx="6"/><text class="t-pt" x="175" y="987" text-anchor="middle">지갑 프로그램</text><line class="life" x1="175" y1="46" x2="175" y2="966"/><rect class="pt" x="289.0" y="14" width="102" height="32" rx="6"/><text class="t-pt" x="340" y="35" text-anchor="middle">번들러</text><rect class="pt" x="289.0" y="966" width="102" height="32" rx="6"/><text class="t-pt" x="340" y="987" text-anchor="middle">번들러</text><line class="life" x1="340" y1="46" x2="340" y2="966"/><rect class="pt" x="424.0" y="14" width="112" height="32" rx="6"/><text class="t-pt" x="480" y="35" text-anchor="middle">EntryPoint</text><rect class="pt" x="424.0" y="966" width="112" height="32" rx="6"/><text class="t-pt" x="480" y="987" text-anchor="middle">EntryPoint</text><line class="life" x1="480" y1="46" x2="480" y2="966"/><rect class="pt" x="554.0" y="14" width="112" height="32" rx="6"/><text class="t-pt" x="610" y="35" text-anchor="middle">SenderCreator</text><rect class="pt" x="554.0" y="966" width="112" height="32" rx="6"/><text class="t-pt" x="610" y="987" text-anchor="middle">SenderCreator</text><line class="life" x1="610" y1="46" x2="610" y2="966"/><rect class="pt" x="689.0" y="14" width="102" height="32" rx="6"/><text class="t-pt" x="740" y="35" text-anchor="middle">팩토리</text><rect class="pt" x="689.0" y="966" width="102" height="32" rx="6"/><text class="t-pt" x="740" y="987" text-anchor="middle">팩토리</text><line class="life" x1="740" y1="46" x2="740" y2="966"/><rect class="pt" x="819.0" y="14" width="102" height="32" rx="6"/><text class="t-pt" x="870" y="35" text-anchor="middle">스마트 계정</text><rect class="pt" x="819.0" y="966" width="102" height="32" rx="6"/><text class="t-pt" x="870" y="987" text-anchor="middle">스마트 계정</text><line class="life" x1="870" y1="46" x2="870" y2="966"/><text class="t-md" x="457.5" y="104" text-anchor="middle">getAddress(주인, salt) — 읽기 호출(eth_call), 거래 아님</text><line class="msg" x1="179" y1="112" x2="736" y2="112" marker-end="url(#ah-create)"/><text class="t-md" x="457.5" y="138" text-anchor="middle">계정 주소(CREATE2로 계산한 값)</text><line class="msg dash" x1="736" y1="146" x2="179" y2="146" marker-end="url(#ah-create)"/><text class="t-cross" x="465.0" y="212" text-anchor="middle">체인 거래 — ETH 보내기(보통 거래)</text><line class="msg cross" x1="64" y1="220" x2="866" y2="220" marker-end="url(#ah-create)"/><rect class="note" x="700" y="234" width="226" height="44" rx="4"/><text class="t-md" x="813" y="252" text-anchor="middle">코드 없음 — 잔고만 쌓임</text><text class="t-md" x="813" y="270" text-anchor="middle">이 상태로는 꺼낼 수 없음</text><text class="t-md" x="215" y="340">userOp 작성</text><text class="t-md" x="215" y="356">sender = 그 주소</text><text class="t-md" x="215" y="372">factory 칸 채움</text><text class="t-md" x="215" y="388">주인 키 서명</text><path class="msg" d="M175,390 h30 v18 h-30" marker-end="url(#ah-create)"/><text class="t-md" x="257.5" y="430" text-anchor="middle">eth_sendUserOperation</text><line class="msg" x1="179" y1="438" x2="336" y2="438" marker-end="url(#ah-create)"/><text class="t-cross" x="410.0" y="476" text-anchor="middle">체인 거래(handleOps)</text><line class="msg cross" x1="344" y1="484" x2="476" y2="484" marker-end="url(#ah-create)"/><text class="t-md" x="545.0" y="522" text-anchor="middle">createSender(initCode)</text><line class="msg" x1="484" y1="530" x2="606" y2="530" marker-end="url(#ah-create)"/><text class="t-md" x="675.0" y="560" text-anchor="middle">factoryData 그대로 호출</text><text class="t-md" x="675.0" y="576" text-anchor="middle">(예: createAccount(주인, salt))</text><line class="msg" x1="614" y1="584" x2="736" y2="584" marker-end="url(#ah-create)"/><text class="t-md" x="805.0" y="616" text-anchor="middle">CREATE2로 프록시 배포</text><text class="t-md" x="805.0" y="632" text-anchor="middle">+ initialize(주인)</text><line class="msg" x1="744" y1="640" x2="866" y2="640" marker-end="url(#ah-create)"/><text class="t-md" x="675.0" y="674" text-anchor="middle">만든 주소</text><line class="msg dash" x1="736" y1="682" x2="614" y2="682" marker-end="url(#ah-create)"/><text class="t-md" x="545.0" y="710" text-anchor="middle">만든 주소</text><line class="msg dash" x1="606" y1="718" x2="484" y2="718" marker-end="url(#ah-create)"/><text class="t-md" x="520" y="748">sender와 같은지, 코드가 생겼는지 확인</text><text class="t-md" x="520" y="764">AccountDeployed 기록</text><path class="msg" d="M480,766 h30 v18 h-30" marker-end="url(#ah-create)"/><text class="t-md" x="675.0" y="806" text-anchor="middle">validateUserOp(userOp, userOpHash, 모자란 선입금)</text><line class="msg" x1="484" y1="814" x2="866" y2="814" marker-end="url(#ah-create)"/><text class="t-md" x="675.0" y="844" text-anchor="middle">서명 확인 → 선입금(미리 받은 ETH에서, 대납이면 생략)</text><line class="msg dash" x1="866" y1="852" x2="484" y2="852" marker-end="url(#ah-create)"/><text class="t-md" x="675.0" y="882" text-anchor="middle">callData 실행</text><line class="msg" x1="484" y1="890" x2="866" y2="890" marker-end="url(#ah-create)"/><text class="t-md" x="520" y="914">가스 정산·UserOperationEvent 기록</text><path class="msg" d="M480,916 h30 v18 h-30" marker-end="url(#ah-create)"/></g></svg>
-    </div>
-    <ol class="steps">
-      <li><div><b><span class="where off">체인 밖</span>주소를 계산합니다.</b><p>지갑 프로그램이 팩토리의 조회 함수를 읽기 호출로 불러 주소를 얻습니다. 체인 상태를 읽기만 하고, 체인에 아무것도 올라가지 않습니다.</p></div></li>
-      <li><div><b><span class="where off">체인 밖</span>→ <span class="where on">체인 위</span>그 주소로 입금합니다.</b><p>보내는 쪽이 보통 거래로 보냅니다. ETH는 그 주소로 바로 보내고, 토큰은 토큰 컨트랙트의 <code>transfer</code>에 그 주소를 받는 쪽으로 넣습니다(그림은 ETH만). 코드가 없어도 잔고는 쌓입니다. 이 상태로는 꺼낼 수 없습니다.</p></div></li>
-      <li><div><b><span class="where off">체인 밖</span>첫 userOp를 만들어 보냅니다.</b><p><code>sender</code>에 그 주소를 넣고 <code>factory</code>·<code>factoryData</code>를 채운 뒤, 주인 키가 서명해 번들러에 보냅니다.</p></div></li>
-      <li><div><b><span class="where off">체인 밖</span>→ <span class="where on">체인 위</span>번들러가 체인 거래를 보냅니다.</b><p>번들러가 <code>handleOps</code> 거래를 보냅니다.</p></div></li>
-      <li><div><b><span class="where on">체인 위</span>EntryPoint가 계정을 만듭니다.</b><p>SenderCreator를 거쳐 팩토리를 부르고, 팩토리가 CREATE2로 프록시를 배포하며 처음 주인을 초기화합니다. EntryPoint는 만든 주소가 <code>sender</code>와 같은지 확인합니다.</p></div></li>
-      <li><div><b><span class="where on">체인 위</span>검증하고 실행합니다.</b><p>새 계정의 <code>validateUserOp</code>가 서명을 확인하고 선입금을 보냅니다. 미리 받은 ETH로 낼 수 있습니다. 이어서 <code>callData</code>를 실행하고 가스를 정산합니다.</p></div></li>
-    </ol>
 
     <h3>체인마다 따로</h3>
     <ul>
