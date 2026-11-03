@@ -384,7 +384,7 @@ a { color: var(--accent); }
         <thead><tr><th>상황</th><th>nonce</th><th>이유</th></tr></thead>
         <tbody>
           <tr><td>성공</td><td>쓰임</td><td>검증 단계에서 올라감</td></tr>
-          <tr><td>실행 단계 실패<br>(<code>success=false</code>)</td><td>쓰임</td><td>검증 단계에서 이미 올라감<br>실행 실패는 계정 실행 호출 안의 변경만 되돌림<br>같은 일을 다시 하려면 다음 순번으로 새로 서명</td></tr>
+          <tr><td>실행 단계 실패<br>(<code>success=false</code>)</td><td>쓰임</td><td>검증 단계에서 이미 올라감<br>실행이 실패해도 검증 단계에서 올린 순번은 남음<br>같은 일을 다시 하려면 다음 순번으로 새로 서명</td></tr>
           <tr><td>검증 실패로 바깥 거래(<code>handleOps</code>)가 되돌려짐</td><td>안 쓰임</td><td>바깥 거래 전체가 되돌려져 올린 순번도 취소됨<br>같은 거래에 있던 다른 userOp의 순번도 안 쓰임</td></tr>
           <tr><td>번들러가 체인에 올리지 않고 버림</td><td>안 쓰임</td><td>체인에 아무것도 올라가지 않음<br>같은 순번으로 다시 낼 수 있음</td></tr>
           <tr><td>교체(가속)</td><td>하나만 쓰임</td><td>옛 userOp와 새 userOp가 같은 <code>nonce</code><br>먼저 올라간 하나만 통과하고, 나머지는 이미 쓴 순번이라 검증에서 막힘(<a href="#speedup">가속 절</a>)</td></tr>
@@ -505,7 +505,7 @@ a { color: var(--accent); }
       <li>번들러가 팩토리에 대해 보는 규칙은 있습니다(ERC-7562).
         <ul>
           <li>예치(stake): EntryPoint에 ETH를 일정 기간 묶어 둔 팩토리만, 계정을 만들면서 자기 저장소를 쓰는 등 더 넓은 동작이 허용됩니다. 예치하지 않은 팩토리가 그런 동작을 하면 번들러가 그 userOp를 받지 않습니다.</li>
-          <li>평판: 번들러는 팩토리마다 받은 userOp 수와 실제 체인에 들어간 수를 셉니다. 들어가지 못한 것이 많거나, 예치한 팩토리가 낀 userOp가 검증에서 거절되면 평판이 깎여, 그 팩토리가 낀 userOp를 제한(throttled)하거나 차단(banned)합니다.</li>
+          <li>평판: 예치한 팩토리라면, 번들러는 처음 검증을 통과한 userOp 수와 실제 체인에 들어간 수를 셉니다. 들어가지 못한 것이 많거나 뒤의 재검증에서 거절되면 평판이 깎여, 그 팩토리가 낀 userOp를 제한(throttled)하거나 차단(banned)합니다.</li>
         </ul>
       </li>
     </ul>
