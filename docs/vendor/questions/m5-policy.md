@@ -66,7 +66,7 @@
 
 - 출처: [Approve transactions](https://developers.fireblocks.com/reference/approve-transactions)(`rawMessageData`는 `RAW`용으로만 적힘, 문서에 없는 칸을 기대하지 말라는 문구는 [Basic code example](https://developers.fireblocks.com/cosigners/callback-handler/basic-code-example))
 - 영향: 4337 userOp를 Fireblocks `TYPED_MESSAGE`로 서명할 때 콜백이 금액·받는 주소를 검사할 수 있는지 — 검토 메모 [aa-erc4337-prep.md](../../design/aa-erc4337-prep.md) 4.2절.
-- 직접 시험(시도, 콜백 서버 미배포로 미확인): 처음엔 시작 전에 막힘(정책 서명자 지정·콜백 서버 없음) — [aa-guard-direct-test-2026-11-03.md](aa-guard-direct-test-2026-11-03.md) "Co-Signer 콜백 시험". 뒤에 정책 규칙은 더했으나 콜백 등록이 owner 승인 전에 취소됨. 그 사이 서명 1건은 `COMPLETED`(콜백 미적용은 추론, 서버 기록 미확인). 서명자를 기존 콜백 API user로 바꾼 새 메시지는 `AUTHORIZATION_FAILED`(콜백 서버 미배포로 본다) — [cosigner-direct-test-2026-11-03.md](cosigner-direct-test-2026-11-03.md) R1·R4·R5·R8. 답 없음.
+- 직접 시험(시도, 본문 미확인): 처음엔 시작 전에 막힘(정책 서명자 지정·콜백 서버 없음) — [aa-guard-direct-test-2026-11-03.md](aa-guard-direct-test-2026-11-03.md) "Co-Signer 콜백 시험". 뒤에 정책 규칙은 더했으나 콜백 등록이 owner 승인 전에 취소됨. 그 사이 서명 1건은 `COMPLETED`(콜백 미적용은 추론, 서버 기록 미확인). 서명자를 기존 콜백 API user로 바꾼 새 메시지는 `AUTHORIZATION_FAILED`(사용자 관찰: 콜백 서버 미배포로 보임, 원인은 추론) — [cosigner-direct-test-2026-11-03.md](cosigner-direct-test-2026-11-03.md) R1·R4·R5·R8. 답 없음.
 
 ### FQ-29 (P2) Co-Signer 콜백에서 받는 서명 해시 · 상태: 미문의(2026-11-03)
 
@@ -74,7 +74,7 @@
 
 - 출처: [Approve transactions](https://developers.fireblocks.com/reference/approve-transactions)(`rawTx.payload`는 따로 켜는 거래용 칸, EU 클라우드에선 안 옴)
 - 영향: FQ-28과 같음.
-- 직접 시험: 시도했으나 콜백 서버 미배포로 미확인 — [cosigner-direct-test-2026-11-03.md](cosigner-direct-test-2026-11-03.md) R8.
+- 직접 시험: 시도했으나 미확인(R8 실패 — 사용자 관찰: 콜백 서버 미배포로 보임, 원인은 추론) — [cosigner-direct-test-2026-11-03.md](cosigner-direct-test-2026-11-03.md) R8.
 
 ### FQ-30 (P2) 서명 캐시와 Co-Signer 콜백 · 상태: 미문의(2026-11-03)
 
