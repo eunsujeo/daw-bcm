@@ -303,7 +303,7 @@ a { color: var(--fg); text-decoration: underline; text-underline-offset: 2px; }
     <ol class="steps">
       <li><div><b><code>signature</code> 없이 나머지 칸을 채움</b><p>가스 추정 때는 모양만 맞춘 임시 서명을 넣고, 가스·수수료 값을 정합니다.</p></div></li>
       <li><div><b><code>userOpHash</code> 계산</b><p><code>signature</code> 칸은 빼고 계산합니다.</p></div></li>
-      <li><div><b>주인 키 서명 → <code>signature</code> 칸에 넣음</b><p>서명한 뒤 다른 칸을 바꾸면 해시가 달라져 서명이 맞지 않습니다.</p></div></li>
+      <li><div><b>주인 키 서명 → <code>signature</code> 칸에 넣음</b><p>서명한 뒤 해시 계산에 들어가는 칸을 바꾸면 서명을 다시 해야 합니다.</p><p>최신 명세의 대납자 서명(<code>paymasterSignature</code>)은 해시에서 빠지므로 나중에 붙여도 됩니다. v0.7·v0.8은 대납 칸 전체가 해시에 들어갑니다.</p></div></li>
       <li><div><b>번들러에 제출</b></div></li>
     </ol>
     <p>체인에서는 EntryPoint가 <code>userOpHash</code>를 다시 계산해 <code>validateUserOp</code>에 넘기고, 계정이 그 해시로 <code>signature</code>를 확인합니다.</p>
