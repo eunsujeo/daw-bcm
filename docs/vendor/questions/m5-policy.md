@@ -26,7 +26,8 @@
 - 영향: Sweep(approve + transferFrom) 통제.
 - 문서(2026-11-03 확인, [Policies developer guide](https://developers.fireblocks.com/reference/configure-transaction-authorization-policy)): 규칙 종류에 `TYPED_MESSAGE`가 있고, Typed Message 규칙은 받는 쪽(DST) 제한을 두지 않는다. `CONTRACT_CALL` 규칙에 `applyForTypedMessage`를 켜면 EIP-712·ETH personal message 서명에도 맞는다. EIP-712 도메인·메시지 안 값(금액·받는 주소)으로 거르는 칸은 문서에 없다.
 - 관련 직접 시험(Dfns, 2026-11-03): Dfns 정책의 금액·받는 주소 규칙은 `Eip712` 서명에서 값을 뽑지 못해 늘 걸렸다 — [aa-policy-direct-test-2026-11-03.md](aa-policy-direct-test-2026-11-03.md). Fireblocks는 공유 workspace라 정책 변경 시험을 하지 않았다.
-- 남은 질문: 위 질문 그대로(allowance 상한, EIP-712 메시지 내용으로 제한할 수 있는지).
+- 문서(2026-11-03 추가, [Typed Message policy rules](https://support.fireblocks.io/hc/en-us/articles/27421604639900-Typed-Message-policy-rules) — 웹은 로그인 필요, 사본 2026-05-19): `TYPED_MESSAGE` 규칙에 칸 단위 거르기가 있다("Add message parameters (advanced) … choose a specific parameter from the message type and set the value it must match"). Early Access, 플랫폼 preset은 Hyperliquid·OpenSea·Blur(mainnet), Safe는 계획. 위 개발자 문서 줄의 "메시지 안 값으로 거르는 칸은 문서에 없다"는 이 도움말 문서로 바뀐다.
+- 남은 질문: allowance 상한. EIP-712는 Message parameters를 우리 workspace·테스트넷에서 쓸 수 있는지, 임의 EIP-712(SafeOp)의 칸·중첩 칸·bytes 안까지 거르는지.
 
 ### FQ-10 (P2) Co-signer Callback Java 참조 구현 · 상태: 미문의
 
