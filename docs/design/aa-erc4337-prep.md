@@ -163,6 +163,9 @@ flowchart LR
 
 ## 7. 추천 순서
 
-1. Dfns 온프렘 질문(EIP-712 서명·주소 감시)
+1. Dfns 질문(미문의, 급하지 않음)
+   - 주소 감시 개수·한도 — [DQ-43](../vendor/questions/wallet.md)
+   - 주소 감시 웹훅 전달 시점 — [DQ-44](../vendor/questions/webhooks.md)
+   - 서비스 계정을 정책 승인자로 — [DQ-45](../vendor/questions/m5-policy.md)
 2. AA 범위 결정(체인 RPC를 부르지 않는다는 결정 수정 포함)
 3. 송금·입금 설계 수정 → 표 설계

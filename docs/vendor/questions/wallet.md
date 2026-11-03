@@ -47,6 +47,14 @@
   시험: 형식 오류(400)·인증 실패(401)·권한 없음(403) 등 4xx 요청 뒤 List Wallets에 지갑이 생기지 않는지.
 - SaaS 관찰(2026-10-01, 보장 아님·evidence 아님): 400(externalId 길이 초과)·401 뒤 지갑 0개. SDK가 사용자 액션 서명 단계 오류를 그대로 전파해 4xx가 어느 단계의 응답인지 가를 수 없었다 — 미생성 계약의 검증이 아니다. 403은 시험하지 않음. 실패 단계는 Dfns에 묻지 않는다 — 우리 호출 기록으로 확인할 문제로 본다(우리 판단). 벤더 HTTP 흐름(공개 문서): 사용자 액션 서명은 POST /auth/action/init → POST /auth/action → 본 요청(X-DFNS-USERACTION 헤더)의 별도 요청들이다([User Action Signing flows](https://docs.dfns.co/api-reference/auth/signing-flows), DFNS-AUTH-01 — SaaS 최신 문서 기준, 온프렘 동일 여부는 DQ-10·DQ-28). 우리 구현 과제(벤더 사실 아님): 지금 SDK 예외(DfnsException)만으로는 실패한 요청 경로가 보이지 않아, 그 경로를 남기는 방법을 구현 세션이 검토한다. (역사 메모: 처음 판 문안은 미생성을 보장하는 오류를 물었으나 지금 문안에서는 뺐다.)
 
+### DQ-43 (P2) 주소 감시 개수와 한도 · 상태: 미문의(2026-11-03, 나중에 보냄 — 급하지 않음)
+
+> 주소 감시(Address Watch)가 지갑 수나 요금제 한도에 들어갑니까? 조직당 주소 감시 최대 개수가 있습니까?
+
+- 영향: AA를 쓰면 스마트 계정마다 감시 주소가 하나씩 생길 수 있다 — 검토 메모 [aa-erc4337-prep.md](../../design/aa-erc4337-prep.md).
+- 직접 시험(SaaS, 근거 ID 등록 전): 스마트 계정 둘에 주소 감시를 만들자 `Active`였고 잔고·이력·웹훅이 보였다 — [aa-direct-test-2026-11-02.md](aa-direct-test-2026-11-02.md) R10. 개수 한도는 보지 않았다.
+- 문안: [send/dfns-aa-2026-11-03.md](send/dfns-aa-2026-11-03.md) · 영문 [send/dfns-aa-2026-11-03.en.md](send/dfns-aa-2026-11-03.en.md) 1번.
+
 ## Fireblocks
 
 ### FQ-14 (P0) vault 계정·vault wallet 생성 응답 유실 시 복구 · 상태: 일부 확인(직접 시험 2026-10-06), 나머지 미문의
