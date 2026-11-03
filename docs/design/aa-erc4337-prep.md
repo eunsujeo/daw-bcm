@@ -9,7 +9,8 @@
   - 11-03 정책: [aa-policy-direct-test-2026-11-03.md](../vendor/questions/aa-policy-direct-test-2026-11-03.md)(Dfns `Wallets:Sign` 정책과 `Eip712` 서명)
   - 11-03 주소 감시: [aa-watch-direct-test-2026-11-03.md](../vendor/questions/aa-watch-direct-test-2026-11-03.md)(Dfns 주소 감시 웹훅 전달 시점)
   - 11-03 가드: [aa-guard-direct-test-2026-11-03.md](../vendor/questions/aa-guard-direct-test-2026-11-03.md)(Safe 가드·모듈 가드와 4337 경로, 시험 전용 가드)
-  - 다섯 기록 모두 근거 ID 등록 전이라 설계의 확정 근거가 아니다.
+  - 11-03 거래 정책: [tx-policy-direct-test-2026-11-03.md](../vendor/questions/tx-policy-direct-test-2026-11-03.md)(Dfns 정책과 거래 서명·컨트랙트 호출)
+  - 여섯 기록 모두 근거 ID 등록 전이라 설계의 확정 근거가 아니다.
 - 표시: **관찰**(위 기록에 있음) · **시험 전**(아직 보지 않음) · **확인 전**(문서·회신 근거가 저장소에 없음)
 
 ## 1. 먼저 정할 것
@@ -31,7 +32,7 @@
   - 관찰: Dfns `Eip712`로 userOp가 실행됐다(11-02 R1·R4, 11-03 R1·R2).
   - 관찰: Fireblocks `TYPED_MESSAGE` `EIP712`로 userOp가 실행됐다(11-02 R5, 11-03 R3). 정책이 허용한 vault만 된다(11-02 R2).
   - 관찰: Fireblocks `RAW`는 이 workspace 정책에 막혔다(11-02 R2).
-  - 문서: Fireblocks `TYPED_MESSAGE` 규칙은 받는 쪽 제한을 두지 않고, EIP-712 메시지 안 값으로 거르는 칸은 문서에 없다(11-03 정책 기록 "문서 조사"). 정책 변경 시험은 하지 않았다.
+  - 확인 전: Fireblocks `TYPED_MESSAGE` 규칙이 userOp 메시지 안 값으로 거를 수 있는지 — 도움말 문서에 칸 단위 거르기(Message parameters, Early Access)가 있다(3절 "벤더 정책" 후보). 정책 변경 시험은 하지 않았다.
   - 한계: EIP-712여도 실제 동작(받는 주소·금액)은 `callData` 바이트 안에 있다 → Dfns 정책은 금액·받는 주소로 가르지 못했다(3절 "서명 정책").
 - 팩토리: 구현 쪽 배포본 / 자체 배포
 - EntryPoint 버전: v0.7 / v0.8
@@ -119,7 +120,25 @@ flowchart LR
   - 관찰: 지갑 id로 건 정책이 키 서명 요청에도 걸렸다(11-03 정책 R1).
   - 문서: 이 규칙들은 값 이동만 보고, 서명 요청은 값을 뽑지 못해 늘 걸린다(fail closed). `Eip712`·`Hash` 서명만을 위한 규칙 종류는 없다.
   - 그래서 주인 키 지갑에 금액·받는 주소 규칙을 걸면 모든 userOp 서명이 막히거나(Block) 모두 승인 대기가 된다(`RequestApproval`, 시험 전).
-  - 정할 것 — 금액·받는 주소 통제를 둘 곳: BCM의 userOp 작성기, 계정 규칙(체인 위, 아래), 승인 대기 요청을 풀어 보는 자동 승인자(서비스 계정 승인자는 이 sandbox에서 켜져 있지 않음 — 11-03 정책 R7), Fireblocks Co-Signer 콜백(아래).
+  - 정할 것 — 금액·받는 주소 통제를 둘 곳: BCM의 userOp 작성기, 계정 규칙(체인 위, 아래), 승인 대기 요청을 풀어 보는 자동 승인자(서비스 계정 승인자는 이 sandbox에서 켜져 있지 않음 — 11-03 정책 R7), Fireblocks Co-Signer 콜백(아래), 벤더 정책(아래).
+- 후보: 벤더 정책을 거래·컨트랙트 호출 경로에 걸기(Dfns 관찰 1회, Fireblocks 문서만)
+  - 관찰(Dfns, 11-03 거래 정책): 받는 주소 허용 목록·금액 한도(Block)에서
+    - 거래 서명(`kind` `Transaction`)은 단순 ETH 송금까지 모두 막혔다 — "cannot be inferred from a signature request"(R2·R4).
+    - Broadcast 단순 ETH 송금은 받는 주소 규칙대로 갈렸다(R3).
+    - Broadcast USDC `transfer` 직접 호출·Safe `execTransaction`은 받는 주소·금액과 관계없이 막혔다 — "does not appear to be a simple value transfer", "Evaluating the amount on a transaction request is not supported yet, only supported on a transfer request."(R2~R4).
+    - Transfer API는 규칙대로 갈렸다(R2·R4).
+  - 문서(Fireblocks, 2026-11-03 확인, 시험 전):
+    - `CONTRACT_CALL` 규칙은 대상 컨트랙트(허용 목록)·함수로 거른다. 함수 인자(받는 주소·토큰 수량)로 거르는 칸은 문서에서 찾지 못했다([Configure Policies](https://developers.fireblocks.com/reference/configure-transaction-authorization-policy)).
+    - `TYPED_MESSAGE` 규칙에 칸 단위 거르기(Message parameters)가 있다 — "choose a specific parameter from the message type and set the value it must match". Early Access, 플랫폼 preset은 Hyperliquid·OpenSea·Blur(mainnet), "Support for additional platforms, including Safe, is planned." Blockchain type을 EVM으로 고르면 Platform 칸이 생기고, 플랫폼을 고르면 그 플랫폼의 operation·destination 칸이 나온다([Typed Message policy rules](https://support.fireblocks.io/hc/en-us/articles/27421604639900-Typed-Message-policy-rules), 사본 2026-05-19).
+
+| 후보 | 좋은 점 | 단점·트레이드오프 | 확인 전 |
+|---|---|---|---|
+| Dfns 송금 API + 금액·받는 주소 규칙 | 관찰: 규칙대로 갈림(11-03 정책 R3·R5, 11-03 거래 정책 R2·R4).<br>자산 단위 한도(`TransactionAmountLimitNominal`)가 된다. | EOA 송금만 — 스마트 계정 안쪽 송금에는 쓸 수 없다. | 온프렘에서 같은 규칙이 되는지. |
+| Dfns 거래 서명·Broadcast + 같은 규칙 | 관찰: Broadcast 단순 ETH 송금은 받는 주소를 읽었다(11-03 거래 정책 R3). | 관찰: 거래 서명은 늘 막힘, Broadcast 토큰 `transfer`·컨트랙트 호출은 늘 막힘(11-03 거래 정책 R2~R4) → 4337·Safe 경로에 걸면 모든 요청이 막히거나 승인 대기가 된다(승인 대기는 시험 전). | `FunctionCall`·`UserOperations` 경로.<br>승인 대기 경로. |
+| Dfns 규칙 + 지갑 태그로 범위 좁히기 | 스마트 계정 주인 키 지갑만 정책에서 뺄 수 있다(문서). | 빠진 지갑은 벤더 쪽 금액·주소 제한이 없다 → BCM·체인 위 규칙에만 기댄다. | 시험 안 함(문서에 있음). |
+| Fireblocks `CONTRACT_CALL`(대상 + 함수) | 대상 컨트랙트·함수 이름으로 거른다(문서). | 인자(받는 주소·수량) 조건을 찾지 못했다.<br>4337 userOp 서명(`TYPED_MESSAGE`)에는 해당 없음 — 주인이 `execTransaction`을 직접 보낼 때만. | 중첩 calldata(Safe `data`) 안 함수까지 보는지. |
+| Fireblocks `TYPED_MESSAGE` + Message parameters | 메시지 칸 값으로 거른다(문서, EA). | Early Access, Safe preset은 계획만, mainnet 플랫폼 위주. | 우리 workspace·테스트넷에서 쓸 수 있는지.<br>Message parameters가 Platform을 골라야 쓰이는지, 플랫폼 없는 임의 EIP-712(SafeOp)에도 쓰이는지 — 문서에 없음.<br>고를 수 있는 칸, 같음 말고 다른 비교.<br>`callData` bytes 안(받는 주소·금액)까지 보는지 — (추론) "칸 = 값" 비교로는 어렵다. |
+
 - 후보: Fireblocks API Co-Signer 콜백(문서 근거, 2026-11-03 확인, 시험 전)
   - 동작: Co-Signer와 짝지은 API user의 서명·승인 요청마다 우리 콜백 서버에 묻고, 승인해야 서명한다. 콜백 본문 `operation` 값에 `TYPED_MESSAGE`·`RAW`가 있다.
   - 문서: [Approve transactions](https://developers.fireblocks.com/reference/approve-transactions) · [Response object](https://developers.fireblocks.com/reference/response-object) · [Co-Signer architecture](https://developers.fireblocks.com/cosigners/overview/cosigner-architecture-overview) · [Secure communication](https://developers.fireblocks.com/reference/cosigner-callbackhandler-secure-communication-authentication) · [Caching signatures](https://developers.fireblocks.com/reference/caching-signatures) · [High availability](https://developers.fireblocks.com/cosigners/operations/multiple-cosigners-high-availability) · [Operate](https://developers.fireblocks.com/cosigners/operations/api-cosigner-operate) · [Communal Co-Signer](https://developers.fireblocks.com/cosigners/overview/use-communal-cosigner)
@@ -193,7 +212,7 @@ flowchart LR
 3. 스마트 계정이 보낸 입금의 보낸 주소 — 관찰(11-03 R10·R11)
 4. Dfns 주소 감시의 입금 감지 지연·누락 — 지연은 관찰(11-03 주소 감시 R3: 블록 뒤 20~45초, 3회), 누락·재전송은 시험 전
 5. 실패·가속(교체) — 실패는 관찰(11-02 R4·R5·R13), 가속은 시험 전
-6. Dfns 정책이 userOp 서명의 금액·받는 주소를 보나 — 관찰(11-03 정책 R2·R4: 못 보고 늘 걸림). 승인 대기 경로는 시험 전
+6. Dfns 정책이 userOp 서명의 금액·받는 주소를 보나 — 관찰(11-03 정책 R2·R4: 못 보고 늘 걸림). 거래 서명·토큰 `transfer`·`execTransaction`도 늘 걸림(11-03 거래 정책 R2~R4). 승인 대기 경로는 시험 전
 7. Fireblocks Co-Signer 콜백에 `TYPED_MESSAGE` 내용이 오나 — 시험 막힘(정책 서명자 지정·콜백 서버, 3절), 질문 FQ-28~31
 8. Safe 모듈 가드로 userOp의 받는 주소·한도를 거르나 — 관찰(11-03 가드 R4~R6: 시험 전용 가드로 거름, userOp로 떼기 막음). 선납금 송금 중 거부, 다른 번들러는 시험 전
 
