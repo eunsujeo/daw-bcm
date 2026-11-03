@@ -129,7 +129,7 @@ flowchart LR
     - Transfer API는 규칙대로 갈렸다(R2·R4).
   - 문서(Fireblocks, 2026-11-03 확인, 시험 전):
     - `CONTRACT_CALL` 규칙은 대상 컨트랙트(허용 목록)·함수로 거른다. 함수 인자(받는 주소·토큰 수량)로 거르는 칸은 문서에서 찾지 못했다([Configure Policies](https://developers.fireblocks.com/reference/configure-transaction-authorization-policy)).
-    - `TYPED_MESSAGE` 규칙에 칸 단위 거르기(Message parameters)가 있다 — "choose a specific parameter from the message type and set the value it must match". Early Access, 플랫폼 preset은 Hyperliquid·OpenSea·Blur(mainnet), "Support for additional platforms, including Safe, is planned."([Typed Message policy rules](https://support.fireblocks.io/hc/en-us/articles/27421604639900-Typed-Message-policy-rules), 사본 2026-05-19).
+    - `TYPED_MESSAGE` 규칙에 칸 단위 거르기(Message parameters)가 있다 — "choose a specific parameter from the message type and set the value it must match". Early Access, 플랫폼 preset은 Hyperliquid·OpenSea·Blur(mainnet), "Support for additional platforms, including Safe, is planned." Blockchain type을 EVM으로 고르면 Platform 칸이 생기고, 플랫폼을 고르면 그 플랫폼의 operation·destination 칸이 나온다([Typed Message policy rules](https://support.fireblocks.io/hc/en-us/articles/27421604639900-Typed-Message-policy-rules), 사본 2026-05-19).
 
 | 후보 | 좋은 점 | 단점·트레이드오프 | 확인 전 |
 |---|---|---|---|
@@ -137,7 +137,7 @@ flowchart LR
 | Dfns 거래 서명·Broadcast + 같은 규칙 | 관찰: Broadcast 단순 ETH 송금은 받는 주소를 읽었다(11-03 거래 정책 R3). | 관찰: 거래 서명은 늘 막힘, Broadcast 토큰 `transfer`·컨트랙트 호출은 늘 막힘(11-03 거래 정책 R2~R4) → 4337·Safe 경로에 걸면 모든 요청이 막히거나 승인 대기가 된다(승인 대기는 시험 전). | `FunctionCall`·`UserOperations` 경로.<br>승인 대기 경로. |
 | Dfns 규칙 + 지갑 태그로 범위 좁히기 | 스마트 계정 주인 키 지갑만 정책에서 뺄 수 있다(문서). | 빠진 지갑은 벤더 쪽 금액·주소 제한이 없다 → BCM·체인 위 규칙에만 기댄다. | 시험 안 함(문서에 있음). |
 | Fireblocks `CONTRACT_CALL`(대상 + 함수) | 대상 컨트랙트·함수 이름으로 거른다(문서). | 인자(받는 주소·수량) 조건을 찾지 못했다.<br>4337 userOp 서명(`TYPED_MESSAGE`)에는 해당 없음 — 주인이 `execTransaction`을 직접 보낼 때만. | 중첩 calldata(Safe `data`) 안 함수까지 보는지. |
-| Fireblocks `TYPED_MESSAGE` + Message parameters | 메시지 칸 값으로 거른다(문서, EA). | Early Access, Safe preset은 계획만, mainnet 플랫폼 위주. | 우리 workspace·테스트넷에서 쓸 수 있는지.<br>임의 EIP-712(SafeOp)에서 고를 수 있는 칸, 같음 말고 다른 비교.<br>`callData` bytes 안(받는 주소·금액)까지 보는지 — (추론) "칸 = 값" 비교로는 어렵다. |
+| Fireblocks `TYPED_MESSAGE` + Message parameters | 메시지 칸 값으로 거른다(문서, EA). | Early Access, Safe preset은 계획만, mainnet 플랫폼 위주. | 우리 workspace·테스트넷에서 쓸 수 있는지.<br>Message parameters가 Platform을 골라야 쓰이는지, 플랫폼 없는 임의 EIP-712(SafeOp)에도 쓰이는지 — 문서에 없음.<br>고를 수 있는 칸, 같음 말고 다른 비교.<br>`callData` bytes 안(받는 주소·금액)까지 보는지 — (추론) "칸 = 값" 비교로는 어렵다. |
 
 - 후보: Fireblocks API Co-Signer 콜백(문서 근거, 2026-11-03 확인, 시험 전)
   - 동작: Co-Signer와 짝지은 API user의 서명·승인 요청마다 우리 콜백 서버에 묻고, 승인해야 서명한다. 콜백 본문 `operation` 값에 `TYPED_MESSAGE`·`RAW`가 있다.
