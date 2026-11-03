@@ -278,12 +278,36 @@ a { color: var(--fg); text-decoration: underline; text-underline-offset: 2px; }
           <tr><td>수수료 둘</td><td>가스 한 단위에 낼 최대 값(<code>maxFeePerGas</code>)<br>그중 우선 수수료(<code>maxPriorityFeePerGas</code>)</td></tr>
           <tr><td><code>paymaster</code>·<code>paymasterData</code></td><td>대납자를 쓸 때 그 주소와 데이터. 안 쓰면 비움</td></tr>
           <tr><td>대납자 가스 한도 둘</td><td>대납자 검증에 쓸 가스(<code>paymasterVerificationGasLimit</code>)<br>실행 뒤 대납자 정리에 쓸 가스(<code>paymasterPostOpGasLimit</code>)</td></tr>
-          <tr><td><code>signature</code></td><td>주인 키의 서명. 계정 코드가 이것을 검사함</td></tr>
+          <tr><td><code>signature</code></td><td>주인 키의 서명. 계정 코드가 이것을 검사함(<a href="#userop-signature">채우는 순서</a>)</td></tr>
         </tbody>
       </table>
     </div>
-    <p>서명 대상은 지시서 내용(<code>signature</code> 칸 빼고) + EntryPoint 주소 + 체인 id를 합친 해시입니다. 이 해시를 <code>userOpHash</code>라고 부르고, 이후 결과를 찾을 때도 이 값을 씁니다.</p>
-    <p class="small">해시 만드는 방식은 EntryPoint 버전마다 다릅니다. v0.8부터는 EIP-712 형식으로 만들고, 최신 명세의 선택 칸인 대납자 서명(<code>paymasterSignature</code>)도 해시에서 뺍니다.</p>
+    <h3 id="userop-data">userOp는 데이터, 함수는 따로</h3>
+    <p>userOp는 함수가 아니라 칸을 채운 데이터입니다. 이 데이터를 EntryPoint 함수의 입력으로 넘기면, EntryPoint가 계정 함수를 차례로 부릅니다.</p>
+    <div class="diagram"><svg viewBox="0 0 860 492" role="img" aria-label="userop-data"><defs><marker id="ah-userop-data" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" class="ahd"/></marker><marker id="ax-userop-data" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M1,1L9,9M9,1L1,9" class="axd"/></marker></defs><rect class="z-off" x="4" y="4" width="317" height="484" rx="8"/><text class="t-zone off" x="162" y="26" text-anchor="middle">체인 밖</text><rect class="z-on" x="329" y="4" width="527" height="484" rx="8"/><text class="t-zone on" x="592" y="26" text-anchor="middle">체인 위</text><g transform="translate(0,38)"><rect class="pt" x="26" y="14" width="132" height="32" rx="6"/><text class="t-pt" x="92" y="35" text-anchor="middle">지갑 프로그램</text><rect class="pt" x="26" y="414" width="132" height="32" rx="6"/><text class="t-pt" x="92" y="435" text-anchor="middle">지갑 프로그램</text><line class="life" x1="92" y1="46" x2="92" y2="414"/><rect class="pt" x="184" y="14" width="132" height="32" rx="6"/><text class="t-pt" x="250" y="35" text-anchor="middle">번들러</text><rect class="pt" x="184" y="414" width="132" height="32" rx="6"/><text class="t-pt" x="250" y="435" text-anchor="middle">번들러</text><line class="life" x1="250" y1="46" x2="250" y2="414"/><rect class="pt" x="349" y="14" width="132" height="32" rx="6"/><text class="t-pt" x="415" y="35" text-anchor="middle">EntryPoint</text><rect class="pt" x="349" y="414" width="132" height="32" rx="6"/><text class="t-pt" x="415" y="435" text-anchor="middle">EntryPoint</text><line class="life" x1="415" y1="46" x2="415" y2="414"/><rect class="pt" x="529" y="14" width="132" height="32" rx="6"/><text class="t-pt" x="595" y="35" text-anchor="middle">스마트 계정</text><rect class="pt" x="529" y="414" width="132" height="32" rx="6"/><text class="t-pt" x="595" y="435" text-anchor="middle">스마트 계정</text><line class="life" x1="595" y1="46" x2="595" y2="414"/><rect class="pt" x="702" y="14" width="132" height="32" rx="6"/><text class="t-pt" x="768" y="35" text-anchor="middle">토큰 컨트랙트</text><rect class="pt" x="702" y="414" width="132" height="32" rx="6"/><text class="t-pt" x="768" y="435" text-anchor="middle">토큰 컨트랙트</text><line class="life" x1="768" y1="46" x2="768" y2="414"/><text class="t-md" x="171" y="70" text-anchor="middle">① 서명된 userOp(데이터)</text><text class="t-md" x="171" y="86" text-anchor="middle">eth_sendUserOperation</text><line class="msg" x1="96" y1="94" x2="246" y2="94" marker-end="url(#ah-userop-data)"/><text class="t-md" x="332" y="124" text-anchor="middle">② handleOps([userOp], beneficiary)</text><text class="t-md" x="332" y="140" text-anchor="middle">userOp는 거래 입력 데이터로 올라감</text><line class="msg cross" x1="254" y1="148" x2="411" y2="148" marker-end="url(#ah-userop-data)"/><text class="t-md" x="455" y="178">③ userOpHash 다시 계산</text><path class="msg" d="M419,168 h28 v18 h-28" marker-end="url(#ah-userop-data)"/><text class="t-md" x="505" y="216" text-anchor="middle">④ validateUserOp(userOp,</text><text class="t-md" x="505" y="232" text-anchor="middle">userOpHash, missingAccountFunds)</text><line class="msg" x1="419" y1="240" x2="591" y2="240" marker-end="url(#ah-userop-data)"/><text class="t-md" x="635" y="270">⑤ signature를</text><text class="t-md" x="635" y="286">userOpHash로 확인</text><path class="msg" d="M599,260 h28 v18 h-28" marker-end="url(#ah-userop-data)"/><text class="t-md" x="505" y="316" text-anchor="middle">⑥ callData로 계정을 부름</text><text class="t-md" x="505" y="332" text-anchor="middle">예: executeBatch(…)</text><line class="msg" x1="419" y1="340" x2="591" y2="340" marker-end="url(#ah-userop-data)"/><text class="t-md" x="681" y="370" text-anchor="middle">⑦ transfer(받는 주소, 금액)</text><line class="msg" x1="599" y1="378" x2="764" y2="378" marker-end="url(#ah-userop-data)"/></g></svg></div>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>이름</th><th>무엇</th><th>설명</th></tr></thead>
+        <tbody>
+          <tr><td>userOp</td><td>데이터</td><td>위 표의 칸 묶음. <code>handleOps</code>의 입력으로 체인에 올라감</td></tr>
+          <tr><td><code>handleOps</code></td><td>EntryPoint 함수</td><td>userOp 목록과 가스비 받을 주소(<code>beneficiary</code>)를 받음. 번들러가 이 함수를 부르는 거래를 보냄</td></tr>
+          <tr><td><code>validateUserOp</code></td><td>계정 함수</td><td>EntryPoint가 userOp·<code>userOpHash</code>·모자란 가스비(<code>missingAccountFunds</code>)를 넘겨 부름. 계정이 <code>signature</code>를 확인하고 모자란 가스비를 냄</td></tr>
+          <tr><td><code>execute</code>·<code>executeBatch</code></td><td>계정 함수</td><td>실제 일을 하는 함수. 이름과 모양은 계정 구현마다 다름</td></tr>
+          <tr><td><code>callData</code></td><td>userOp의 칸</td><td>계정의 어떤 함수를 어떤 값으로 부를지 인코딩한 바이트. EntryPoint는 검증이 끝난 뒤 이 값으로 계정을 부름</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="small"><code>callData</code>가 <code>executeUserOp</code> 함수 선택자로 시작하면, EntryPoint는 <code>executeUserOp(userOp, userOpHash)</code>로 바꿔 계정을 부릅니다(v0.7부터).</p>
+    <h3 id="userop-signature"><code>signature</code> 칸은 어떻게 채워지나</h3>
+    <p><code>signature</code>도 userOp의 칸 하나입니다. 서명 대상은 지시서 내용(<code>signature</code> 칸 빼고) + EntryPoint 주소 + 체인 id를 합친 해시입니다. 이 해시를 <code>userOpHash</code>라고 부르고, 이후 결과를 찾을 때도 이 값을 씁니다.</p>
+    <ol class="steps">
+      <li><div><b><code>signature</code> 없이 나머지 칸을 채움</b><p>가스 추정 때는 모양만 맞춘 임시 서명을 넣고, 가스·수수료 값을 정합니다.</p></div></li>
+      <li><div><b><code>userOpHash</code> 계산</b><p><code>signature</code> 칸은 빼고 계산합니다.</p></div></li>
+      <li><div><b>주인 키 서명 → <code>signature</code> 칸에 넣음</b><p>서명한 뒤 다른 칸을 바꾸면 해시가 달라져 서명이 맞지 않습니다.</p></div></li>
+      <li><div><b>번들러에 제출</b></div></li>
+    </ol>
+    <p>체인에서는 EntryPoint가 <code>userOpHash</code>를 다시 계산해 <code>validateUserOp</code>에 넘기고, 계정이 그 해시로 <code>signature</code>를 확인합니다.</p>
+    <p class="small">칸마다 채우는 자세한 순서는 <a href="#build">userOp는 누가 만드나</a>에 있습니다. 해시 만드는 방식은 EntryPoint 버전마다 다릅니다. v0.8부터는 EIP-712 형식으로 만들고, 최신 명세의 선택 칸인 대납자 서명(<code>paymasterSignature</code>)도 해시에서 뺍니다.</p>
     <h3>보내는 주소·받는 주소는 어디에</h3>
     <ul>
       <li>보내는 주소는 <code>sender</code> 칸(스마트 계정)입니다.</li>
@@ -312,7 +336,7 @@ a { color: var(--fg); text-decoration: underline; text-underline-offset: 2px; }
       <li><div><b><code>nonce</code> 읽기</b><p>EntryPoint의 <code>getNonce(sender, key)</code>로 다음 순번을 읽습니다(<code>key</code>는 <a href="#nonce-key">nonce 키</a>).</p></div></li>
       <li><div><b><code>callData</code> 만들기</b><p>할 일을 계정 함수 호출로 인코딩합니다.</p><p>예: <code>executeBatch([USDC 보내기, KRWK 보내기])</code>. 함수 이름과 모양은 계정 구현마다 다릅니다.</p></div></li>
       <li><div><b>(대납 시) 임시 대납 정보 받기</b><p>paymaster 서비스에서 가스 계산용 임시 값(<code>pm_getPaymasterStubData</code>)을 받아 대납 칸에 넣습니다.</p><p>이 요청에서 아직 정하지 않은 가스·수수료 칸은 서비스가 받아 주는 임시 값으로 채웁니다.</p></div></li>
-      <li><div><b>가스 한도 정하기</b><p>번들러의 <code>eth_estimateUserOperationGas</code>로 가스 한도를 받습니다.</p><p>서명이 아직 없으므로 모양만 맞춘 임시 서명을 넣어 부릅니다.</p></div></li>
+      <li><div><b>가스 한도 정하기</b><p>번들러의 <code>eth_estimateUserOperationGas</code>로 가스 한도를 받습니다.</p><p>서명이 아직 없으므로 모양만 맞춘 임시 서명을 넣어 부릅니다(<a href="#userop-signature"><code>signature</code> 칸</a>).</p></div></li>
       <li><div><b>수수료 정하기</b><p><code>maxFeePerGas</code>·<code>maxPriorityFeePerGas</code>를 정합니다. 번들러가 받아 주는 값 이상이어야 합니다.</p></div></li>
       <li><div><b>(대납 시, 필요할 때) 최종 대납 정보 받기</b><p>가스·수수료가 정해진 userOp를 paymaster 서비스에 보내 최종 대납 정보(<code>pm_getPaymasterData</code>)를 받습니다. 방식에 따라 대납자 서명이 들어 있습니다.</p><p>임시 값이 이미 최종이라고 왔으면(<code>isFinal</code>) 이 단계는 건너뜁니다.</p><p>이 뒤로는 가스·수수료 칸을 바꾸지 않습니다. 바꾸면 대납 정보를 다시 받아야 합니다.</p></div></li>
       <li><div><b><code>userOpHash</code> 계산</b><p>계산 대상은 <a href="#userop">userOp 칸 절</a>에 있습니다.</p><p>EntryPoint의 <code>getUserOpHash</code>로 얻으면 버전 규칙이 저절로 맞습니다.</p></div></li>
@@ -323,14 +347,14 @@ a { color: var(--fg); text-decoration: underline; text-underline-offset: 2px; }
 
   <section id="sign-submit">
     <h2>서명과 제출은 나뉘어 있다</h2>
-    <p>EOA는 서명한 거래를 보내면 그것이 곧 체인 거래입니다. ERC-4337에서는 서명, 제출, 체인에 올림이 따로 일어납니다.</p>
+    <p>EOA는 서명한 거래를 보내면 그것이 곧 체인 거래입니다. ERC-4337에서는 서명, 제출, 체인에 올림이 따로 일어납니다. 주인 서명 값은 버려지지 않고 userOp의 <code>signature</code> 칸에 담겨 함께 올라갑니다.</p>
     <div class="scroll">
       <table>
         <thead><tr><th>단계</th><th>누가</th><th>무엇을</th><th>체인에는</th></tr></thead>
         <tbody>
-          <tr><td>서명</td><td>주인 키</td><td><code>userOpHash</code>에 서명만 함</td><td>아무것도 안 올라감</td></tr>
+          <tr><td>서명</td><td>주인 키</td><td><code>userOpHash</code>에 서명해 <code>signature</code> 칸에 넣음</td><td>서명 단계는 체인 거래가 아님<br>서명만으로 자산이 안 움직임</td></tr>
           <tr><td>제출</td><td>지갑 프로그램 → 번들러</td><td>서명된 userOp를 <code>eth_sendUserOperation</code>으로 넘김</td><td>아직 안 올라감(번들러 대기열에 있음)</td></tr>
-          <tr><td>체인에 올림</td><td>번들러</td><td>자기 키로 <code>handleOps</code> 거래에 서명해 보냄</td><td>이때 올라감</td></tr>
+          <tr><td>체인에 올림</td><td>번들러</td><td>자기 키로 <code>handleOps</code> 거래에 서명해 보냄</td><td>이때 올라감<br>주인 서명 값도 userOp에 담겨 이 거래의 입력 데이터 안에 있음</td></tr>
         </tbody>
       </table>
     </div>
@@ -349,7 +373,7 @@ a { color: var(--fg); text-decoration: underline; text-underline-offset: 2px; }
       </li>
       <li>서명만으로는 자산이 움직이지 않습니다.
         <ul>
-          <li>번들러가 체인에 올리고, 실행 단계가 성공해야 움직입니다.</li>
+          <li>번들러가 서명된 userOp를 <code>handleOps</code> 거래로 체인에 올리고, 실행 단계가 성공해야 움직입니다.</li>
         </ul>
       </li>
     </ul>
