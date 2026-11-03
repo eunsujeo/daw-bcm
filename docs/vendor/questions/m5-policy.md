@@ -59,6 +59,36 @@
 - 영향: 막힌 송금을 돈을 보내지 않고 끝낼 방법. drop을 쓸 수 없으면 Fireblocks에서 막힌 거래를 푸는 방법은 가속뿐이고, 그때 원 송금은 결국 나간다. Dfns는 Cancel이 동작했다(DFNS-TX-24).
 - 발송 문안: [send/fireblocks-drop-2026-10-27.md](send/fireblocks-drop-2026-10-27.md) · 영문 [send/fireblocks-drop-2026-10-27.en.md](send/fireblocks-drop-2026-10-27.en.md)
 
+### FQ-28 (P2) Co-Signer 콜백 본문의 EIP-712 내용 · 상태: 미문의(2026-11-03)
+
+> `TYPED_MESSAGE`(EIP-712) 서명 요청 때 API Co-Signer 콜백 본문의 `extraParameters.rawMessageData.messages[].content`에 생성 요청의 EIP-712 객체(`types`·`domain`·`primaryType`·`message`)가 바뀌지 않고 들어옵니까? 이 칸을 콜백 본문의 공식 계약으로 유지합니까?
+
+- 출처: [Approve transactions](https://developers.fireblocks.com/reference/approve-transactions)(`rawMessageData`는 `RAW`용으로만 적힘, 문서에 없는 칸을 기대하지 말라는 문구는 [Basic code example](https://developers.fireblocks.com/cosigners/callback-handler/basic-code-example))
+- 영향: 4337 userOp를 Fireblocks `TYPED_MESSAGE`로 서명할 때 콜백이 금액·받는 주소를 검사할 수 있는지 — 검토 메모 [aa-erc4337-prep.md](../../design/aa-erc4337-prep.md) 3절 Co-Signer 후보.
+- 직접 시험: 시작 전에 막힘(정책 서명자 지정·콜백 서버 없음) — [aa-guard-direct-test-2026-11-03.md](aa-guard-direct-test-2026-11-03.md) "Co-Signer 콜백 시험".
+
+### FQ-29 (P2) Co-Signer 콜백에서 받는 서명 해시 · 상태: 미문의(2026-11-03)
+
+> `TYPED_MESSAGE` 콜백에서 MPC가 실제로 서명할 해시(EIP-712 digest)를 받을 수 있습니까? 콜백이 승인한 내용과 실제 서명 대상이 같다고 보장합니까?
+
+- 출처: [Approve transactions](https://developers.fireblocks.com/reference/approve-transactions)(`rawTx.payload`는 따로 켜는 거래용 칸, EU 클라우드에선 안 옴)
+- 영향: FQ-28과 같음.
+
+### FQ-30 (P2) 서명 캐시와 Co-Signer 콜백 · 상태: 미문의(2026-11-03)
+
+> API로 낸 `TYPED_MESSAGE`가 서명 캐시 때문에 콜백 없이 서명되는 경우가 있습니까? workspace에서 서명 캐시를 끄면 모든 typed message가 매번 콜백을 거친다고 보장합니까?
+
+- 출처: [Caching signatures](https://developers.fireblocks.com/reference/caching-signatures)("This signature may be returned repeatedly, skipping additional approval and signing processes.")
+- 영향: 콜백 검사를 건너뛰는 길이 있는지.
+
+### FQ-31 (P2) Co-Signer 콜백 `RETRY`의 실제 동작 · 상태: 미문의(2026-11-03)
+
+> 서명 요청에서 콜백이 `RETRY`를 돌려주면 재시도합니까, 바로 실패합니까? 응답 객체 문서(기본 3분 간격·20번·총 60분)와 구조 문서("returns retry, the request fails")가 다릅니다.
+
+- 출처: [Response object](https://developers.fireblocks.com/reference/response-object) · [Co-Signer architecture](https://developers.fireblocks.com/cosigners/overview/cosigner-architecture-overview)
+- 영향: 콜백 판단이 30초를 넘을 때의 처리.
+- 직접 시험: FQ-28과 같은 까닭으로 막힘. 시험이 열리면 묻기 전에 시험한다.
+
 ## Dfns
 
 ### DQ-42 (P2) Vaults 입금 격리·해제의 온프렘 제공 release · 상태: 후보 — 쓸지 미정, 보내지 않음(2026-10-26)

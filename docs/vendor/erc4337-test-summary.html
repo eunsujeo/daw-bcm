@@ -104,7 +104,7 @@ ul.obs { font-size: .92rem; color: var(--muted); }
     <span class="eyebrow">벤더 직접 시험 정리</span>
     <h1>ERC-4337 직접 시험</h1>
     <p class="once">2026-11-02·11-03에 실행한 관찰입니다(주소 감시 웹훅 시점은 세 번, 나머지는 시험마다 한 번). 벤더 보장이 아닙니다.</p>
-    <p class="lead">원 기록: <a href="questions/aa-direct-test-2026-11-02.md">11-02</a> · <a href="questions/aa-direct-test-2026-11-03.md">11-03</a> · <a href="questions/aa-policy-direct-test-2026-11-03.md">11-03 Dfns 정책</a> · <a href="questions/aa-watch-direct-test-2026-11-03.md">11-03 주소 감시 웹훅</a> · 동작 원리: <a href="../guides/erc4337.html">ERC-4337</a></p>
+    <p class="lead">원 기록: <a href="questions/aa-direct-test-2026-11-02.md">11-02</a> · <a href="questions/aa-direct-test-2026-11-03.md">11-03</a> · <a href="questions/aa-policy-direct-test-2026-11-03.md">11-03 Dfns 정책</a> · <a href="questions/aa-watch-direct-test-2026-11-03.md">11-03 주소 감시 웹훅</a> · <a href="questions/aa-guard-direct-test-2026-11-03.md">11-03 Safe 가드</a> · 동작 원리: <a href="../guides/erc4337.html">ERC-4337</a></p>
     <p class="small">같은 날 한 EIP-7702 시험의 결과는 원 기록에 그대로 있습니다.</p>
   </header>
 
@@ -275,6 +275,25 @@ ul.obs { font-size: .92rem; color: var(--muted); }
   </section>
 
   <section>
+    <h2>11-03 시험 — Safe 가드</h2>
+    <p>Base Sepolia, Safe4337Module v0.3.0, 주인 Dfns 키. 가드 컨트랙트는 시험 전용(감사 없음): v1.4.1용은 모든 <code>execTransaction</code> 거부, v1.5.0용 모듈 가드는 USDC <code>transfer</code>만 허용하고 받는 주소 허용 목록·1회 한도를 검사하며 Safe 자신 호출·DelegateCall은 거부.</p>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>시험</th><th>결과</th></tr></thead>
+        <tbody>
+          <tr><td>v1.4.1 거래 가드(모두 거부)</td><td>주인 <code>execTransaction</code>은 막힘(시뮬레이션)<br>userOp 송금은 실행됨 — 4337 경로는 거래 가드를 안 거침<br>가드 걸기·떼기도 userOp로 됨</td></tr>
+          <tr><td>Safe v1.5.0 + Safe4337Module</td><td>계정 생성·송금 userOp 실행됨</td></tr>
+          <tr><td>v1.5.0 모듈 가드 — 허용 주소</td><td>실행됨(선납금 송금이 나는 때도, 예치금으로 내는 때도)</td></tr>
+          <tr><td>v1.5.0 모듈 가드 — 허용 밖 주소·한도 넘음</td><td>번들러 가스 추정에서 가드 사유로 거절<br>고정 가스로 그대로 내면 블록에 들어가 실패, 토큰은 그대로, 가스만 나감</td></tr>
+          <tr><td>userOp로 규칙 떼기(<code>setModuleGuard(0)</code>·<code>setGuard(0)</code>·<code>disableModule</code>·DelegateCall)</td><td>모두 모듈 가드에 막힘</td></tr>
+          <tr><td>주인 <code>execTransaction</code>으로 모듈 가드 떼기</td><td>시뮬레이션에서 성공 — 모듈 가드는 이 길을 막지 않음</td></tr>
+          <tr><td>Fireblocks Co-Signer 콜백(<code>TYPED_MESSAGE</code>)</td><td>시작 전에 막힘: 시험 vault의 서명자가 정책으로 다른 API user에 정해져 있음, 콜백 서버 없음</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
     <h2>시험 안 한 것·남은 시험</h2>
     <ul>
       <li>SimpleAccount의 주인 교체(구현에 주인 변경 함수가 없고 <code>upgradeToAndCall</code>이 있음)</li>
@@ -294,7 +313,8 @@ ul.obs { font-size: .92rem; color: var(--muted); }
     <ul>
       <li>Dfns 주소 감시 셋(11-02 스마트 계정 두 주소, 11-03 Base Sepolia Safe 하나)</li>
       <li>스마트 계정 둘(두 체인)의 남은 시험 자금</li>
-      <li>11-03 Safe 둘(Base Sepolia, 하나는 주인이 Fireblocks 키)의 남은 시험 자금</li>
+      <li>11-03 Safe 셋(Base Sepolia — 하나는 주인이 Fireblocks 키, 하나는 v1.5.0·모듈 가드 걸림)의 남은 시험 자금</li>
+      <li>시험 전용 가드 컨트랙트 둘(Base Sepolia)</li>
     </ul>
   </section>
 </main>
