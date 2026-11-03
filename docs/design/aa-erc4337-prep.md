@@ -18,7 +18,7 @@
 - 계정 구현
   - Safe(주인 교체·여러 서명) · Kernel·Nexus(ERC-7579) 등
   - 볼 것: 감사 여부, 주인 교체 지원
-  - 관찰: Safe에서 `swapOwner` userOp 하나로 주인을 Dfns 키에서 Fireblocks 키로 바꿨고, 주소·코드는 그대로였다(11-03 R2).
+  - 관찰: Safe에서 `swapOwner` userOp 하나로 주인을 Dfns 키에서 Fireblocks 키로 바꿨고, 주소·코드 길이는 그대로였다(11-03 R2). 코드 바이트 전체가 같은지는 확인 전.
   - 관찰: 바꾼 뒤 새 주인(Fireblocks) 서명 userOp는 실행됐고(11-03 R3), 옛 주인(Dfns) 서명은 번들러가 `AA24 signature error`로 거절했다(11-03 R4).
   - 관찰: SimpleAccount v0.8 구현 코드에서는 `transferOwnership`·`changeOwner`·`setOwner` 선택자를 찾지 못했고 `upgradeToAndCall`·`initialize`는 찾았다(11-02 R14).
 - 서명 경로: EIP-712로 확인하는 계정
@@ -40,7 +40,8 @@
 - 가스: 계정이 직접 / paymaster(외부·자체)
   - 나중 법정화폐 가스 대납 계획과 맞춘다.
   - 관찰: paymaster 없이 계정이 가스를 냈다(11-02 R3, 11-03 R1).
-  - 관찰: EntryPoint에 계정 예치금이 남아 있었고, 어떤 userOp 앞뒤로 계정 ETH 잔고 차이가 0이었다(11-02 R13, 11-03 R5).
+  - 관찰: 시험 뒤 EntryPoint에 계정 예치금이 남아 있었다(11-03 R5).
+  - 관찰: 어떤 userOp 앞뒤로 계정 ETH 잔고 차이가 0이었다(11-02 R13, 11-03 R5). 예치금으로 냈는지는 확인 전.
 - nonce
   - 송금마다 다른 nonce 키(순번 0)
   - 관찰: 한 계정에서 키가 다른 userOp 5개·16개를 동시에 냈더니 모두 받아 실행됐다. 들어간 순서는 제출 순서와 달랐다(11-03 R6·R8).
@@ -105,7 +106,7 @@ flowchart LR
 
 - 주인 키 지갑과 서명 방식: `Eip712`
   - 관찰: `Eip712`는 `network`를 넣어야 서명됐다(11-02 R1).
-  - 관찰: `Eip712` message의 uint를 JSON 숫자로 주면 2^53 이상에서 400 "overflow", 10진 문자열이면 서명됐다. nonce 키를 쓰면 nonce는 2^64 이상이다(11-03 R9).
+  - 관찰: `Eip712` message의 uint를 JSON 숫자로 주면 2^53 이상에서 400 "overflow", 10진 문자열(2^53·2^64)이면 서명됐다. nonce 키를 쓰면 nonce는 2^64 이상이다(11-03 R9).
   - 관찰: userOp 서명 요청에 웹훅 `wallet.signature.requested`·`wallet.signature.signed`가 왔다(11-02 R1). Dfns에는 서명 요청만 남고 체인 거래는 Dfns 거래가 아니다(11-02 R3).
 - 서명 정책
   - EIP-712여도 `callData` 안의 금액·받는 주소를 Dfns 정책이 보는지 확인 전.

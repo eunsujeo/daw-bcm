@@ -163,7 +163,7 @@ td b { font-weight: 700; }
         <thead><tr><th>단계</th><th>결과</th></tr></thead>
         <tbody>
           <tr><td>계정 생성 + USDC 이동(Dfns 서명)</td><td class="ok">됨, userOp 하나로</td></tr>
-          <tr><td>주인을 Fireblocks 키로 바꾸기(Dfns 서명)</td><td class="ok">됨<br>주소·코드 그대로, 주인 목록만 바뀜</td></tr>
+          <tr><td>주인을 Fireblocks 키로 바꾸기(Dfns 서명)</td><td class="ok">됨<br>주소·코드 길이 그대로, 주인 목록만 바뀜</td></tr>
           <tr><td>새 주인으로 USDC 이동(Fireblocks 서명)</td><td class="ok">됨</td></tr>
           <tr><td>옛 주인으로 USDC 이동(Dfns 서명)</td><td class="no">번들러가 거절(<code>AA24 signature error</code>), 안 움직임</td></tr>
         </tbody>
@@ -196,8 +196,9 @@ td b { font-weight: 700; }
     <h3>그 밖에 본 것</h3>
     <ul>
       <li>주인 Dfns 지갑은 이 체인 ETH가 0이어도 서명만으로 됨</li>
-      <li>Dfns <code>Eip712</code>는 message의 큰 수(2^53 이상)를 JSON 숫자로 주면 400 "overflow", 문자열이면 됨</li>
-      <li>EntryPoint에 계정 예치금이 남아 있어, 어떤 userOp 앞뒤로 계정 ETH 잔고가 그대로였음</li>
+      <li>Dfns <code>Eip712</code>는 message의 큰 수(2^53 이상)를 JSON 숫자로 주면 400 "overflow", 시험한 큰 수는 문자열로 주면 됨</li>
+      <li>시험 뒤 EntryPoint에 계정 예치금이 남아 있었음</li>
+      <li>어떤 userOp 앞뒤로 계정 ETH 잔고가 그대로였음(까닭은 확인 안 됨)</li>
       <li>공개 번들러를 짧은 시간에 많이 부르면 요청 한도에 걸림</li>
     </ul>
   </section>
