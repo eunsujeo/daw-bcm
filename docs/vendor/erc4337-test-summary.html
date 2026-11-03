@@ -37,8 +37,24 @@ body {
   padding-right: max(16px, env(safe-area-inset-right, 0px));
   padding-block: 40px 80px;
 }
-main { max-width: 960px; margin: 0 auto; display: grid; gap: 44px; }
-header { display: grid; gap: 10px; }
+main { display: grid; gap: 44px; }
+.page { max-width: 960px; margin: 0 auto; display: grid; gap: 32px; grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "toc" "main"; }
+.page > header { grid-area: head; display: grid; gap: 10px; min-width: 0; }
+.page > .toc { grid-area: toc; }
+.page > main { grid-area: main; min-width: 0; }
+.toc { background: var(--surface); border: 1px solid var(--rule); border-radius: 8px; padding: 14px 16px; font-size: .94rem; min-width: 0; }
+.toc summary { cursor: pointer; font-weight: 700; }
+.toc-body { display: grid; gap: 8px; margin-top: 8px; }
+.toc ol { margin: 0; padding-left: 1.6em; }
+.toc a { color: var(--muted); text-decoration: none; }
+.toc a[aria-current="true"] { color: var(--fg); font-weight: 700; }
+section { scroll-margin-top: 16px; }
+@media (min-width: 1240px) {
+  .page { max-width: 1240px; grid-template-columns: 240px minmax(0, 960px); column-gap: 40px; grid-template-areas: "toc head" "toc main"; }
+  .page > .toc { position: sticky; top: 24px; align-self: start; max-height: calc(100vh - 48px); overflow-y: auto; }
+  .toc summary { display: none; }
+  .toc-body { margin-top: 0; }
+}
 section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; }
 h1, h2, h3 { line-height: 1.35; margin: 0; }
 h1 { font-size: 1.9rem; }
@@ -98,18 +114,42 @@ ul.obs { font-size: .92rem; color: var(--muted); }
 </style>
 </head>
 <body>
-<main>
+<div class="page">
   <header>
     <div class="theme">화면 <button type="button" data-t="auto">자동</button><button type="button" data-t="light">라이트</button><button type="button" data-t="dark">다크</button></div>
     <span class="eyebrow">벤더 직접 시험 정리</span>
     <h1>ERC-4337 직접 시험</h1>
     <p class="once">2026-11-02·11-03에 실행한 관찰입니다(주소 감시 웹훅 시점은 세 번, 나머지는 시험마다 한 번). 벤더 보장이 아닙니다.</p>
-    <p class="lead">원 기록: <a href="questions/aa-direct-test-2026-11-02.md">11-02</a> · <a href="questions/aa-direct-test-2026-11-03.md">11-03</a> · <a href="questions/aa-policy-direct-test-2026-11-03.md">11-03 Dfns 정책</a> · <a href="questions/aa-watch-direct-test-2026-11-03.md">11-03 주소 감시 웹훅</a> · <a href="questions/aa-guard-direct-test-2026-11-03.md">11-03 Safe 가드</a> · <a href="questions/tx-policy-direct-test-2026-11-03.md">11-03 Dfns 거래 정책</a> · 동작 원리: <a href="../guides/erc4337.html">ERC-4337</a></p>
+    <p class="lead">원 기록: <a href="questions/aa-direct-test-2026-11-02.md">11-02</a> · <a href="questions/aa-direct-test-2026-11-03.md">11-03</a> · <a href="questions/aa-policy-direct-test-2026-11-03.md">11-03 Dfns 정책</a> · <a href="questions/aa-watch-direct-test-2026-11-03.md">11-03 주소 감시 웹훅</a> · <a href="questions/aa-guard-direct-test-2026-11-03.md">11-03 Safe 가드</a> · <a href="questions/tx-policy-direct-test-2026-11-03.md">11-03 Dfns 거래 정책</a> · 동작 원리: <a href="../guides/erc4337.html">ERC-4337</a> · 판단·후보·남은 결정: <a href="../design/aa-erc4337-prep.md">검토 메모</a></p>
     <p class="small">같은 날 한 EIP-7702 시험의 결과는 원 기록에 그대로 있습니다.</p>
   </header>
+  <details class="toc" open>
+    <summary>목차</summary>
+    <nav class="toc-body" aria-label="목차">
+      <div><b>개요</b><ol start="1"><li><a href="#glance">한눈에</a></li><li><a href="#setup">시험 환경과 낱말</a></li></ol></div>
+      <div><b>시험 결과</b><ol start="3"><li><a href="#t-basic">11-02 — 두 이동을 userOp 하나로</a></li><li><a href="#t-owner">11-03 — 주인 키 교체</a></li><li><a href="#t-nonce">11-03 — nonce 키 나란히</a></li><li><a href="#t-from">11-03 — 스마트 계정이 보낸 입금의 보낸 주소</a></li><li><a href="#t-misc">11-03 — 그 밖에 본 것</a></li><li><a href="#t-watch">11-03 — 주소 감시 웹훅 전달 시점</a></li><li><a href="#t-policy">11-03 — Dfns 서명 정책</a></li><li><a href="#t-txpolicy">11-03 — Dfns 정책과 거래 서명·컨트랙트 호출</a></li><li><a href="#t-guard">11-03 — Safe 가드</a></li><li><a href="#t-cosigner">11-03 — Fireblocks Co-Signer 콜백(막힘)</a></li><li><a href="#vendors">벤더별로 모아 보기</a></li></ol></div>
+      <div><b>비교·남은 것</b><ol start="14"><li><a href="#candidates">서명 정책 후보 비교</a></li><li><a href="#remaining">남은 시험</a></li><li><a href="#leftovers">시험 뒤 남은 자원</a></li></ol></div>
+    </nav>
+  </details>
+<main>
+  <section id="glance">
+    <h2>한눈에</h2>
+    <p class="small">시험마다 1회(주소 감시 웹훅은 3회) 관찰입니다. 정할 것·후보 비교·다음 할 일은 <a href="../design/aa-erc4337-prep.md">검토 메모</a>에 있습니다.</p>
+    <ul>
+      <li>두 벤더 키 모두 EIP-712 서명으로 userOp가 실행됨, 두 이동을 userOp 하나로 함께 보내고 하나가 실패하면 둘 다 안 움직임 — <a href="#t-basic">11-02</a></li>
+      <li>같은 Safe 주소에서 주인을 Dfns 키에서 Fireblocks 키로 바꿈 — <a href="#t-owner">주인 키 교체</a></li>
+      <li>nonce 키가 다르면 한 계정에서 동시에 내도 모두 실행됨 — <a href="#t-nonce">nonce 키 나란히</a></li>
+      <li>스마트 계정이 보낸 입금의 보낸 주소는 두 벤더 모두 스마트 계정 — <a href="#t-from">보낸 주소</a></li>
+      <li>Dfns 주소 감시 웹훅은 블록 뒤 20~45초에 받음 — <a href="#t-watch">주소 감시 웹훅</a></li>
+      <li>Dfns 정책은 userOp 서명·거래 서명·컨트랙트 호출 안쪽의 금액·받는 주소를 못 읽고 늘 막음, 규칙대로 갈린 것은 Transfer API(금액·받는 주소)와 Broadcast 단순 ETH 송금(받는 주소) — <a href="#t-policy">서명 정책</a>·<a href="#t-txpolicy">거래 서명·컨트랙트 호출</a></li>
+      <li>Safe v1.5.0 모듈 가드(시험 전용)가 userOp의 받는 주소·한도를 거르고 userOp로 규칙 떼기를 막음, v1.4.1 거래 가드는 userOp를 못 막음 — <a href="#t-guard">Safe 가드</a></li>
+      <li>Fireblocks Co-Signer 콜백 시험은 시작 전에 막힘 — <a href="#t-cosigner">Co-Signer 콜백</a></li>
+    </ul>
+  </section>
 
-  <section>
-    <h2>무엇을 어디서 시험했나 — 11-02</h2>
+  <section id="setup">
+    <h2>시험 환경과 낱말</h2>
+    <h3>11-02</h3>
     <div class="scroll">
       <table>
         <tbody>
@@ -122,10 +162,26 @@ ul.obs { font-size: .92rem; color: var(--muted); }
         </tbody>
       </table>
     </div>
-  </section>
-
-  <section>
-    <h2>서명 요청 모양</h2>
+    <h3>11-03 Safe 계정</h3>
+    <div class="scroll">
+      <table>
+        <tbody>
+          <tr><th>체인</th><td>Base Sepolia</td></tr>
+          <tr><th>계정</th><td>Safe + Safe4337Module(EntryPoint v0.7), 주인 1명<br>처음 주인은 Dfns 키</td></tr>
+          <tr><th>서명</th><td>EIP-712만(해시 서명 안 씀)<br>Dfns <code>Eip712</code>, Fireblocks <code>TYPED_MESSAGE</code>(정책이 허용한 vault — 서명만, 그 vault 자금은 안 움직임)</td></tr>
+          <tr><th>제출</th><td>키 없는 공개 번들러, paymaster 없음</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <h3>낱말</h3>
+    <p class="small">설명 문서 <a href="../guides/erc4337.html">ERC-4337 동작 원리</a>와 같은 말입니다.</p>
+    <ul>
+      <li>userOp: 스마트 계정이 할 일을 적고 주인이 서명한 데이터(체인 거래가 아님)</li>
+      <li>번들러: userOp를 모아 EntryPoint <code>handleOps</code>를 부르는 체인 거래(바깥 거래)로 올리는 쪽</li>
+      <li>예치금·선입금: 계정이 EntryPoint에 맡겨 둔 가스 돈이 예치금, 모자랄 때 검증 단계에서 계정이 EntryPoint로 보내는 돈이 선입금</li>
+      <li>가드·모듈 가드: Safe가 실행 앞뒤에 부르는 검사 컨트랙트(거래 가드는 <code>execTransaction</code>, 모듈 가드는 모듈 실행)</li>
+    </ul>
+    <h3>서명 요청 모양</h3>
     <p class="small">그림의 서명 단계에서 보낸 요청입니다. 칸 이름만 적었습니다.</p>
     <div class="scroll">
       <table>
@@ -139,8 +195,8 @@ ul.obs { font-size: .92rem; color: var(--muted); }
     </div>
   </section>
 
-  <section>
-    <h2>결과</h2>
+  <section id="t-basic">
+    <h2>11-02 — 두 이동을 userOp 하나로</h2>
     <h3>기본 흐름(두 이동을 userOp 하나로)</h3>
     <p class="small">그림 1</p>
     <div class="diagram"><svg viewBox="0 0 1070 942" role="img" aria-label="seq-basic"><defs><marker id="ah-seq-basic" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" class="ahd"/></marker><marker id="ax-seq-basic" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M1,1L9,9M9,1L1,9" class="axd"/></marker></defs><rect class="z-off" x="4" y="4" width="602" height="934" rx="8"/><text class="t-zone off" x="305" y="26" text-anchor="middle">체인 밖</text><rect class="z-on" x="614" y="4" width="452" height="934" rx="8"/><text class="t-zone on" x="840" y="26" text-anchor="middle">체인 위</text><g transform="translate(0,38)"><rect class="g-val" x="14" y="186" width="1042" height="248" rx="6"/><text class="t-grp" x="22" y="202">서명 — 두 벤더 중 하나</text><rect class="pt" x="19" y="14" width="132" height="32" rx="6"/><text class="t-pt" x="85" y="35" text-anchor="middle">시험 코드</text><rect class="pt" x="19" y="864" width="132" height="32" rx="6"/><text class="t-pt" x="85" y="885" text-anchor="middle">시험 코드</text><line class="life" x1="85" y1="46" x2="85" y2="864"/><rect class="pt" x="169" y="14" width="132" height="32" rx="6"/><text class="t-pt" x="235" y="35" text-anchor="middle">Dfns API</text><rect class="pt" x="169" y="864" width="132" height="32" rx="6"/><text class="t-pt" x="235" y="885" text-anchor="middle">Dfns API</text><line class="life" x1="235" y1="46" x2="235" y2="864"/><rect class="pt" x="319" y="14" width="132" height="32" rx="6"/><text class="t-pt" x="385" y="35" text-anchor="middle">Fireblocks API</text><rect class="pt" x="319" y="864" width="132" height="32" rx="6"/><text class="t-pt" x="385" y="885" text-anchor="middle">Fireblocks API</text><line class="life" x1="385" y1="46" x2="385" y2="864"/><rect class="pt" x="469" y="14" width="132" height="32" rx="6"/><text class="t-pt" x="535" y="35" text-anchor="middle">번들러</text><rect class="pt" x="469" y="864" width="132" height="32" rx="6"/><text class="t-pt" x="535" y="885" text-anchor="middle">번들러</text><line class="life" x1="535" y1="46" x2="535" y2="864"/><rect class="pt" x="619" y="14" width="132" height="32" rx="6"/><text class="t-pt" x="685" y="35" text-anchor="middle">EntryPoint</text><rect class="pt" x="619" y="864" width="132" height="32" rx="6"/><text class="t-pt" x="685" y="885" text-anchor="middle">EntryPoint</text><line class="life" x1="685" y1="46" x2="685" y2="864"/><rect class="pt" x="769" y="14" width="132" height="32" rx="6"/><text class="t-pt" x="835" y="35" text-anchor="middle">스마트 계정</text><rect class="pt" x="769" y="864" width="132" height="32" rx="6"/><text class="t-pt" x="835" y="885" text-anchor="middle">스마트 계정</text><line class="life" x1="835" y1="46" x2="835" y2="864"/><rect class="pt" x="919" y="14" width="132" height="32" rx="6"/><text class="t-pt" x="985" y="35" text-anchor="middle">토큰</text><rect class="pt" x="919" y="864" width="132" height="32" rx="6"/><text class="t-pt" x="985" y="885" text-anchor="middle">토큰</text><line class="life" x1="985" y1="46" x2="985" y2="864"/><text class="t-md" x="125" y="70">① userOp 작성</text><text class="t-md" x="125" y="86">callData = executeBatch(USDC·TKRW)</text><text class="t-md" x="125" y="102">첫 userOp면 팩토리 정보 넣음</text><path class="msg" d="M89,60 h28 v18 h-28" marker-end="url(#ah-seq-basic)"/><text class="t-md" x="310" y="132" text-anchor="middle">② 가스 추정</text><text class="t-md" x="310" y="148" text-anchor="middle">임시 서명을 붙여서</text><line class="msg" x1="89" y1="156" x2="531" y2="156" marker-end="url(#ah-seq-basic)"/><text class="t-md" x="160" y="230" text-anchor="middle">③ POST /keys/{keyId}/signatures</text><text class="t-md" x="160" y="246" text-anchor="middle">kind Hash(userOpHash)</text><line class="msg" x1="89" y1="254" x2="231" y2="254" marker-end="url(#ah-seq-basic)"/><text class="t-md" x="160" y="284" text-anchor="middle">서명 r·s·recid</text><line class="msg dash" x1="231" y1="292" x2="89" y2="292" marker-end="url(#ah-seq-basic)"/><text class="t-md" x="235" y="322" text-anchor="middle">④ POST /v1/transactions</text><text class="t-md" x="235" y="338" text-anchor="middle">operation TYPED_MESSAGE(EIP712)</text><line class="msg" x1="89" y1="346" x2="381" y2="346" marker-end="url(#ah-seq-basic)"/><text class="t-md" x="235" y="376" text-anchor="middle">GET /v1/transactions/{txId}</text><text class="t-md" x="235" y="392" text-anchor="middle">→ signedMessages</text><line class="msg dash" x1="381" y1="400" x2="89" y2="400" marker-end="url(#ah-seq-basic)"/><text class="t-md" x="310" y="460" text-anchor="middle">⑤ eth_sendUserOperation</text><line class="msg" x1="89" y1="468" x2="531" y2="468" marker-end="url(#ah-seq-basic)"/><text class="t-md" x="610" y="498" text-anchor="middle">⑥ handleOps 거래(바깥 거래)</text><line class="msg cross" x1="539" y1="506" x2="681" y2="506" marker-end="url(#ah-seq-basic)"/><text class="t-md" x="760" y="536" text-anchor="middle">⑦ 계정 생성(첫 userOp)</text><text class="t-md" x="760" y="552" text-anchor="middle">서명 확인 → 통과</text><line class="msg" x1="689" y1="560" x2="831" y2="560" marker-end="url(#ah-seq-basic)"/><text class="t-md" x="910" y="590" text-anchor="middle">⑧ USDC·TKRW transfer</text><line class="msg" x1="839" y1="598" x2="981" y2="598" marker-end="url(#ah-seq-basic)"/><text class="t-md" x="725" y="628">⑨ UserOperationEvent</text><text class="t-md" x="725" y="644">success=true</text><path class="msg" d="M689,618 h28 v18 h-28" marker-end="url(#ah-seq-basic)"/><text class="t-md" x="310" y="674" text-anchor="middle">⑩ eth_getUserOperationReceipt</text><text class="t-md" x="310" y="690" text-anchor="middle">success·txHash</text><line class="msg" x1="89" y1="698" x2="531" y2="698" marker-end="url(#ah-seq-basic)"/><text class="t-md" x="160" y="728" text-anchor="middle">⑪ 웹훅 address_watch.blockchain_event.…</text><text class="t-md" x="160" y="744" text-anchor="middle">(웹훅 사건 목록으로 확인)</text><line class="msg dash" x1="231" y1="752" x2="89" y2="752" marker-end="url(#ah-seq-basic)"/><text class="t-md" x="160" y="782" text-anchor="middle">⑫ 주소 감시 자산·이력 조회</text><line class="msg" x1="89" y1="790" x2="231" y2="790" marker-end="url(#ah-seq-basic)"/><text class="t-md" x="235" y="820" text-anchor="middle">⑬ 받는 vault의 들어온 거래 목록</text><line class="msg" x1="89" y1="828" x2="381" y2="828" marker-end="url(#ah-seq-basic)"/></g></svg></div>
@@ -161,56 +217,8 @@ ul.obs { font-size: .92rem; color: var(--muted); }
     </div>
   </section>
 
-  <section>
-    <h2>벤더별 기능 — 4337에 쓰이는 것</h2>
-    <p class="small">"쓸 수 없음"은 이 workspace·설정에서인지를 함께 적었습니다.</p>
-    <h3>Dfns</h3>
-    <div class="scroll">
-      <table>
-        <thead><tr><th>기능</th><th>판정</th><th>관찰</th></tr></thead>
-        <tbody>
-          <tr><td>해시 서명</td><td class="ok">쓸 수 있음</td><td><code>Hash</code>, <code>network</code> 없이 서명됨</td></tr>
-          <tr><td>EIP-712 서명</td><td class="ok">쓸 수 있음</td><td><code>network</code>를 넣어야 서명됨(없으면 400)</td></tr>
-          <tr><td><code>handleOps</code> 직접 보내기</td><td class="ok">쓸 수 있음</td><td>Dfns 지갑이 보낸 거래가 Dfns 상태 <code>Confirmed</code><br>Dfns 지갑 이력에 EntryPoint가 돌려준 가스가 들어온 이동으로 남음</td></tr>
-          <tr><td>서명 정책 — 금액 한도·받는 주소 허용 목록</td><td class="no">userOp 서명을 가르지 못함</td><td>시험 지갑에만 건 정책(Block)에서 <code>Eip712</code> 서명은 한도 아래·위, 허용·허용 밖 주소 모두 412로 막힘<br>사유: 서명 요청에서는 금액·받는 주소를 뽑지 못함<br>같은 정책에서 Transfer API 송금은 규칙대로 나가거나 막힘<br>늘 걸리는 규칙은 키 서명 요청에도 걸림<br>승인 대기(<code>RequestApproval</code>)는 시험 안 함</td></tr>
-          <tr><td>스마트 계정 주소 감시</td><td class="ok">쓸 수 있음</td><td>주소 감시 <code>Active</code><br>잔고가 체인 값과 같음<br>이력에 userOp 안의 이동이 보임<br>웹훅 <code>address_watch.blockchain_event.transfer.confirmed</code> 옴<br>Base Sepolia 세 번: 블록 뒤 20~45초에 받음(같은 블록의 지갑 웹훅은 42~51초)<br>사건 시각은 블록 뒤 3~4초, 늦은 것은 사건 뒤 보내기까지<br>주소 감시 이력의 시각은 블록 시각 하나뿐<br>주소 감시의 <code>blockchain-events</code> 조회는 빈 목록</td></tr>
-          <tr><td>벤더 기록에 남는 것</td><td class="ok">서명 요청과 받는 지갑 이력</td><td>서명 요청과 서명 웹훅<br>받는 Dfns 지갑 이력에 이동마다 한 줄(보낸 주소 = 스마트 계정)<br>스마트 계정은 Dfns 지갑이 아니라 지갑 이력에 없음</td></tr>
-          <tr><td>벤더 송금 API로 스마트 계정 다루기</td><td>확인 안 됨</td><td>스마트 계정에서 보내는 송금 요청은 시험하지 않음</td></tr>
-          <tr><td>온프렘</td><td>확인 안 됨</td><td>SaaS sandbox만 시험함</td></tr>
-        </tbody>
-      </table>
-    </div>
-    <h3>Fireblocks</h3>
-    <div class="scroll">
-      <table>
-        <thead><tr><th>기능</th><th>판정</th><th>관찰</th></tr></thead>
-        <tbody>
-          <tr><td>해시 서명(<code>RAW</code>)</td><td class="no">쓸 수 없음 — 이 workspace 정책에서</td><td><code>BLOCKED_BY_POLICY</code></td></tr>
-          <tr><td>EIP-712 서명(<code>TYPED_MESSAGE</code>)</td><td class="ok">쓸 수 있음 — 정책이 허용한 vault에서</td><td>허용된 vault에서 <code>COMPLETED</code>, 서명이 그 vault 주소로 복원됨<br>허용 안 된 vault에서는 막힘</td></tr>
-          <tr><td>서명 정책 — EIP-712 안 값으로 거르기</td><td>확인 안 됨 — 문서만 봄</td><td><code>TYPED_MESSAGE</code> 규칙은 받는 쪽 제한이 없음<br>메시지 안 금액·받는 주소로 거르는 칸은 문서에 없음<br>공유 workspace라 정책을 바꾸는 시험은 안 함</td></tr>
-          <tr><td>막힌 정책</td><td>이 workspace 설정</td><td><code>RAW_SIGNING</code> 규칙이 없음<br><code>TYPED_MESSAGE</code> 규칙은 vault 둘에만 있음</td></tr>
-          <tr><td>스마트 계정 주소 감시</td><td>확인 안 됨</td><td>스마트 계정 주소를 감시하는 API를 찾지 못함<br>받는 vault 쪽에는 USDC가 들어온 거래로 보임</td></tr>
-          <tr><td>벤더 기록에 남는 것</td><td>서명 거래와 받는 vault의 들어온 거래</td><td><code>TYPED_MESSAGE</code> 거래만 남음<br>받는 vault에 USDC가 출발 <code>UNKNOWN</code>으로 들어옴, 시험 토큰은 없음</td></tr>
-          <tr><td>벤더 송금 API로 스마트 계정 다루기</td><td>확인 안 됨</td><td>스마트 계정에서 보내는 송금 요청은 시험하지 않음</td></tr>
-          <tr><td>온프렘</td><td>확인 안 됨</td><td>테스트넷 workspace만 시험함</td></tr>
-        </tbody>
-      </table>
-    </div>
-  </section>
-
-  <section>
-    <h2>11-03 시험 — Safe 계정</h2>
-    <div class="scroll">
-      <table>
-        <tbody>
-          <tr><th>체인</th><td>Base Sepolia</td></tr>
-          <tr><th>계정</th><td>Safe + Safe4337Module(EntryPoint v0.7), 주인 1명<br>처음 주인은 Dfns 키</td></tr>
-          <tr><th>서명</th><td>EIP-712만(해시 서명 안 씀)<br>Dfns <code>Eip712</code>, Fireblocks <code>TYPED_MESSAGE</code>(정책이 허용한 vault — 서명만, 그 vault 자금은 안 움직임)</td></tr>
-          <tr><th>제출</th><td>키 없는 공개 번들러, paymaster 없음</td></tr>
-        </tbody>
-      </table>
-    </div>
-    <h3>주인 키 교체</h3>
+  <section id="t-owner">
+    <h2>11-03 — 주인 키 교체</h2>
     <p class="small">그림 3</p>
     <div class="diagram"><svg viewBox="0 0 1070 1190" role="img" aria-label="seq-owner"><defs><marker id="ah-seq-owner" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" class="ahd"/></marker><marker id="ax-seq-owner" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M1,1L9,9M9,1L1,9" class="axd"/></marker></defs><rect class="z-off" x="4" y="4" width="602" height="1182" rx="8"/><text class="t-zone off" x="305" y="26" text-anchor="middle">체인 밖</text><rect class="z-on" x="614" y="4" width="452" height="1182" rx="8"/><text class="t-zone on" x="840" y="26" text-anchor="middle">체인 위</text><g transform="translate(0,38)"><rect class="g-val" x="14" y="70" width="1042" height="238" rx="6"/><text class="t-grp" x="22" y="86">보내기 — Dfns 서명(주인 = Dfns 키)</text><rect class="g-val" x="14" y="334" width="1042" height="262" rx="6"/><text class="t-grp" x="22" y="350">주인 교체 — Dfns 서명</text><rect class="g-val" x="14" y="622" width="1042" height="254" rx="6"/><text class="t-grp" x="22" y="638">보내기 — Fireblocks 서명(새 주인)</text><rect class="g-val" x="14" y="902" width="1042" height="178" rx="6"/><text class="t-grp" x="22" y="918">보내기 — 옛 주인 Dfns 서명</text><rect class="pt" x="19" y="14" width="132" height="32" rx="6"/><text class="t-pt" x="85" y="35" text-anchor="middle">시험 코드</text><rect class="pt" x="19" y="1112" width="132" height="32" rx="6"/><text class="t-pt" x="85" y="1133" text-anchor="middle">시험 코드</text><line class="life" x1="85" y1="46" x2="85" y2="1112"/><rect class="pt" x="169" y="14" width="132" height="32" rx="6"/><text class="t-pt" x="235" y="35" text-anchor="middle">Dfns API</text><rect class="pt" x="169" y="1112" width="132" height="32" rx="6"/><text class="t-pt" x="235" y="1133" text-anchor="middle">Dfns API</text><line class="life" x1="235" y1="46" x2="235" y2="1112"/><rect class="pt" x="319" y="14" width="132" height="32" rx="6"/><text class="t-pt" x="385" y="35" text-anchor="middle">Fireblocks API</text><rect class="pt" x="319" y="1112" width="132" height="32" rx="6"/><text class="t-pt" x="385" y="1133" text-anchor="middle">Fireblocks API</text><line class="life" x1="385" y1="46" x2="385" y2="1112"/><rect class="pt" x="469" y="14" width="132" height="32" rx="6"/><text class="t-pt" x="535" y="35" text-anchor="middle">번들러</text><rect class="pt" x="469" y="1112" width="132" height="32" rx="6"/><text class="t-pt" x="535" y="1133" text-anchor="middle">번들러</text><line class="life" x1="535" y1="46" x2="535" y2="1112"/><rect class="pt" x="619" y="14" width="132" height="32" rx="6"/><text class="t-pt" x="685" y="35" text-anchor="middle">EntryPoint</text><rect class="pt" x="619" y="1112" width="132" height="32" rx="6"/><text class="t-pt" x="685" y="1133" text-anchor="middle">EntryPoint</text><line class="life" x1="685" y1="46" x2="685" y2="1112"/><rect class="pt" x="769" y="14" width="132" height="32" rx="6"/><text class="t-pt" x="835" y="35" text-anchor="middle">Safe</text><rect class="pt" x="769" y="1112" width="132" height="32" rx="6"/><text class="t-pt" x="835" y="1133" text-anchor="middle">Safe</text><line class="life" x1="835" y1="46" x2="835" y2="1112"/><rect class="pt" x="919" y="14" width="132" height="32" rx="6"/><text class="t-pt" x="985" y="35" text-anchor="middle">토큰</text><rect class="pt" x="919" y="1112" width="132" height="32" rx="6"/><text class="t-pt" x="985" y="1133" text-anchor="middle">토큰</text><line class="life" x1="985" y1="46" x2="985" y2="1112"/><text class="t-md" x="160" y="114" text-anchor="middle">① SafeOp Eip712 서명</text><line class="msg" x1="89" y1="122" x2="231" y2="122" marker-end="url(#ah-seq-owner)"/><text class="t-md" x="310" y="152" text-anchor="middle">② eth_sendUserOperation</text><line class="msg" x1="89" y1="160" x2="531" y2="160" marker-end="url(#ah-seq-owner)"/><text class="t-md" x="610" y="190" text-anchor="middle">③ handleOps</text><line class="msg cross" x1="539" y1="198" x2="681" y2="198" marker-end="url(#ah-seq-owner)"/><text class="t-md" x="760" y="228" text-anchor="middle">④ 계정 생성 + 서명 확인</text><line class="msg" x1="689" y1="236" x2="831" y2="236" marker-end="url(#ah-seq-owner)"/><text class="t-md" x="910" y="266" text-anchor="middle">⑤ USDC 0.01 → 받는 vault</text><line class="msg" x1="839" y1="274" x2="981" y2="274" marker-end="url(#ah-seq-owner)"/><text class="t-md" x="160" y="378" text-anchor="middle">⑥ SafeOp Eip712 서명</text><line class="msg" x1="89" y1="386" x2="231" y2="386" marker-end="url(#ah-seq-owner)"/><text class="t-md" x="310" y="416" text-anchor="middle">⑦ eth_sendUserOperation</text><line class="msg" x1="89" y1="424" x2="531" y2="424" marker-end="url(#ah-seq-owner)"/><text class="t-md" x="610" y="454" text-anchor="middle">⑧ handleOps</text><line class="msg cross" x1="539" y1="462" x2="681" y2="462" marker-end="url(#ah-seq-owner)"/><text class="t-md" x="760" y="492" text-anchor="middle">⑨ swapOwner</text><text class="t-md" x="760" y="508" text-anchor="middle">Dfns 키 → Fireblocks 키</text><line class="msg" x1="689" y1="516" x2="831" y2="516" marker-end="url(#ah-seq-owner)"/><text class="t-md" x="875" y="546">⑩ 주인 목록만 바뀜</text><text class="t-md" x="875" y="562">주소·코드 길이 그대로</text><path class="msg" d="M839,536 h28 v18 h-28" marker-end="url(#ah-seq-owner)"/><text class="t-md" x="235" y="666" text-anchor="middle">⑪ TYPED_MESSAGE EIP712</text><text class="t-md" x="235" y="682" text-anchor="middle">→ signedMessages</text><line class="msg" x1="89" y1="690" x2="381" y2="690" marker-end="url(#ah-seq-owner)"/><text class="t-md" x="310" y="720" text-anchor="middle">⑫ eth_sendUserOperation</text><line class="msg" x1="89" y1="728" x2="531" y2="728" marker-end="url(#ah-seq-owner)"/><text class="t-md" x="610" y="758" text-anchor="middle">⑬ handleOps</text><line class="msg cross" x1="539" y1="766" x2="681" y2="766" marker-end="url(#ah-seq-owner)"/><text class="t-md" x="760" y="796" text-anchor="middle">⑭ 서명 확인(새 주인)</text><line class="msg" x1="689" y1="804" x2="831" y2="804" marker-end="url(#ah-seq-owner)"/><text class="t-md" x="910" y="834" text-anchor="middle">⑮ USDC 0.01 → 받는 vault</text><line class="msg" x1="839" y1="842" x2="981" y2="842" marker-end="url(#ah-seq-owner)"/><text class="t-md" x="160" y="946" text-anchor="middle">⑯ SafeOp Eip712 서명</text><line class="msg" x1="89" y1="954" x2="231" y2="954" marker-end="url(#ah-seq-owner)"/><text class="t-md" x="310" y="984" text-anchor="middle">⑰ eth_sendUserOperation</text><line class="msg" x1="89" y1="992" x2="531" y2="992" marker-end="url(#ah-seq-owner)"/><text class="t-md" x="310" y="1022" text-anchor="middle">거절 AA24 signature error</text><text class="t-md" x="310" y="1038" text-anchor="middle">체인에 안 나감</text><line class="msg bad" x1="531" y1="1046" x2="89" y2="1046" marker-end="url(#ax-seq-owner)"/></g></svg></div>
     <ul class="obs"><li>같은 Safe 주소에서 주인이 Dfns 키에서 Fireblocks 키로 바뀜</li><li>새 주인 서명은 실행되고 옛 주인 서명은 번들러가 거절</li></ul>
@@ -225,7 +233,10 @@ ul.obs { font-size: .92rem; color: var(--muted); }
         </tbody>
       </table>
     </div>
-    <h3>nonce 키 나란히</h3>
+  </section>
+
+  <section id="t-nonce">
+    <h2>11-03 — nonce 키 나란히</h2>
     <p class="small">그림 4</p>
     <div class="diagram"><svg viewBox="0 0 920 762" role="img" aria-label="seq-nonce"><defs><marker id="ah-seq-nonce" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" class="ahd"/></marker><marker id="ax-seq-nonce" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M1,1L9,9M9,1L1,9" class="axd"/></marker></defs><rect class="z-off" x="4" y="4" width="452" height="754" rx="8"/><text class="t-zone off" x="230" y="26" text-anchor="middle">체인 밖</text><rect class="z-on" x="464" y="4" width="452" height="754" rx="8"/><text class="t-zone on" x="690" y="26" text-anchor="middle">체인 위</text><g transform="translate(0,38)"><rect class="g-val" x="14" y="70" width="892" height="324" rx="6"/><text class="t-grp" x="22" y="86">키가 다른 5개</text><rect class="g-val" x="14" y="420" width="892" height="232" rx="6"/><text class="t-grp" x="22" y="436">키가 다른 16개 + 한 키 순번 0~7</text><rect class="pt" x="19" y="14" width="132" height="32" rx="6"/><text class="t-pt" x="85" y="35" text-anchor="middle">시험 코드</text><rect class="pt" x="19" y="684" width="132" height="32" rx="6"/><text class="t-pt" x="85" y="705" text-anchor="middle">시험 코드</text><line class="life" x1="85" y1="46" x2="85" y2="684"/><rect class="pt" x="169" y="14" width="132" height="32" rx="6"/><text class="t-pt" x="235" y="35" text-anchor="middle">Dfns API</text><rect class="pt" x="169" y="684" width="132" height="32" rx="6"/><text class="t-pt" x="235" y="705" text-anchor="middle">Dfns API</text><line class="life" x1="235" y1="46" x2="235" y2="684"/><rect class="pt" x="319" y="14" width="132" height="32" rx="6"/><text class="t-pt" x="385" y="35" text-anchor="middle">번들러</text><rect class="pt" x="319" y="684" width="132" height="32" rx="6"/><text class="t-pt" x="385" y="705" text-anchor="middle">번들러</text><line class="life" x1="385" y1="46" x2="385" y2="684"/><rect class="pt" x="469" y="14" width="132" height="32" rx="6"/><text class="t-pt" x="535" y="35" text-anchor="middle">EntryPoint</text><rect class="pt" x="469" y="684" width="132" height="32" rx="6"/><text class="t-pt" x="535" y="705" text-anchor="middle">EntryPoint</text><line class="life" x1="535" y1="46" x2="535" y2="684"/><rect class="pt" x="619" y="14" width="132" height="32" rx="6"/><text class="t-pt" x="685" y="35" text-anchor="middle">Safe</text><rect class="pt" x="619" y="684" width="132" height="32" rx="6"/><text class="t-pt" x="685" y="705" text-anchor="middle">Safe</text><line class="life" x1="685" y1="46" x2="685" y2="684"/><rect class="pt" x="769" y="14" width="132" height="32" rx="6"/><text class="t-pt" x="835" y="35" text-anchor="middle">토큰</text><rect class="pt" x="769" y="684" width="132" height="32" rx="6"/><text class="t-pt" x="835" y="705" text-anchor="middle">토큰</text><line class="life" x1="835" y1="46" x2="835" y2="684"/><text class="t-md" x="160" y="114" text-anchor="middle">① userOp마다 Eip712 서명 — 미리</text><text class="t-md" x="160" y="130" text-anchor="middle">서로 다른 키 5개(k0~k4), 각 순번 0</text><line class="msg" x1="89" y1="138" x2="231" y2="138" marker-end="url(#ah-seq-nonce)"/><text class="t-md" x="235" y="168" text-anchor="middle">② 5개를 동시에</text><text class="t-md" x="235" y="184" text-anchor="middle">eth_sendUserOperation</text><line class="msg" x1="89" y1="192" x2="381" y2="192" marker-end="url(#ah-seq-nonce)"/><text class="t-md" x="235" y="222" text-anchor="middle">모두 받음</text><line class="msg dash" x1="381" y1="230" x2="89" y2="230" marker-end="url(#ah-seq-nonce)"/><text class="t-md" x="460" y="260" text-anchor="middle">③ 바깥 거래 3개 · 블록 2개</text><line class="msg cross" x1="389" y1="268" x2="531" y2="268" marker-end="url(#ah-seq-nonce)"/><text class="t-md" x="610" y="298" text-anchor="middle">④ 실행 순서 k0·k4·k2·k1·k3</text><text class="t-md" x="610" y="314" text-anchor="middle">보낸 순서와 다름</text><line class="msg" x1="539" y1="322" x2="681" y2="322" marker-end="url(#ah-seq-nonce)"/><text class="t-md" x="760" y="352" text-anchor="middle">⑤ USDC 1~5단위</text><line class="msg" x1="689" y1="360" x2="831" y2="360" marker-end="url(#ah-seq-nonce)"/><text class="t-md" x="235" y="464" text-anchor="middle">⑥ 24개를 동시에</text><text class="t-md" x="235" y="480" text-anchor="middle">eth_sendUserOperation</text><line class="msg" x1="89" y1="488" x2="381" y2="488" marker-end="url(#ah-seq-nonce)"/><text class="t-md" x="235" y="518" text-anchor="middle">같은 키 순번 1~7 거절</text><text class="t-md" x="235" y="534" text-anchor="middle">AA25 invalid account nonce</text><line class="msg bad" x1="381" y1="542" x2="89" y2="542" marker-end="url(#ax-seq-nonce)"/><text class="t-md" x="460" y="572" text-anchor="middle">⑦ 17개 · 바깥 거래 3개 · 한 블록</text><line class="msg cross" x1="389" y1="580" x2="531" y2="580" marker-end="url(#ah-seq-nonce)"/><text class="t-md" x="610" y="610" text-anchor="middle">⑧ 17개 모두 success=true</text><line class="msg" x1="539" y1="618" x2="681" y2="618" marker-end="url(#ah-seq-nonce)"/></g></svg></div>
     <ul class="obs"><li>키가 다르면 동시에 내도 모두 실행됨(순서는 보낸 순서와 다름)</li><li>같은 키 다음 순번을 동시에 내면 거절</li></ul>
@@ -241,10 +252,13 @@ ul.obs { font-size: .92rem; color: var(--muted); }
         </tbody>
       </table>
     </div>
-    <h3>스마트 계정이 보낸 입금의 보낸 주소</h3>
+  </section>
+
+  <section id="t-from">
+    <h2>11-03 — 스마트 계정이 보낸 입금의 보낸 주소</h2>
     <p class="small">그림 5</p>
     <div class="diagram"><svg viewBox="0 0 1070 564" role="img" aria-label="seq-from"><defs><marker id="ah-seq-from" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" class="ahd"/></marker><marker id="ax-seq-from" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M1,1L9,9M9,1L1,9" class="axd"/></marker></defs><rect class="z-off" x="4" y="4" width="602" height="556" rx="8"/><text class="t-zone off" x="305" y="26" text-anchor="middle">체인 밖</text><rect class="z-on" x="614" y="4" width="452" height="556" rx="8"/><text class="t-zone on" x="840" y="26" text-anchor="middle">체인 위</text><g transform="translate(0,38)"><rect class="pt" x="19" y="14" width="132" height="32" rx="6"/><text class="t-pt" x="85" y="35" text-anchor="middle">시험 코드</text><rect class="pt" x="19" y="486" width="132" height="32" rx="6"/><text class="t-pt" x="85" y="507" text-anchor="middle">시험 코드</text><line class="life" x1="85" y1="46" x2="85" y2="486"/><rect class="pt" x="169" y="14" width="132" height="32" rx="6"/><text class="t-pt" x="235" y="35" text-anchor="middle">Dfns API</text><rect class="pt" x="169" y="486" width="132" height="32" rx="6"/><text class="t-pt" x="235" y="507" text-anchor="middle">Dfns API</text><line class="life" x1="235" y1="46" x2="235" y2="486"/><rect class="pt" x="319" y="14" width="132" height="32" rx="6"/><text class="t-pt" x="385" y="35" text-anchor="middle">Fireblocks API</text><rect class="pt" x="319" y="486" width="132" height="32" rx="6"/><text class="t-pt" x="385" y="507" text-anchor="middle">Fireblocks API</text><line class="life" x1="385" y1="46" x2="385" y2="486"/><rect class="pt" x="469" y="14" width="132" height="32" rx="6"/><text class="t-pt" x="535" y="35" text-anchor="middle">번들러</text><rect class="pt" x="469" y="486" width="132" height="32" rx="6"/><text class="t-pt" x="535" y="507" text-anchor="middle">번들러</text><line class="life" x1="535" y1="46" x2="535" y2="486"/><rect class="pt" x="619" y="14" width="132" height="32" rx="6"/><text class="t-pt" x="685" y="35" text-anchor="middle">EntryPoint</text><rect class="pt" x="619" y="486" width="132" height="32" rx="6"/><text class="t-pt" x="685" y="507" text-anchor="middle">EntryPoint</text><line class="life" x1="685" y1="46" x2="685" y2="486"/><rect class="pt" x="769" y="14" width="132" height="32" rx="6"/><text class="t-pt" x="835" y="35" text-anchor="middle">Safe</text><rect class="pt" x="769" y="486" width="132" height="32" rx="6"/><text class="t-pt" x="835" y="507" text-anchor="middle">Safe</text><line class="life" x1="835" y1="46" x2="835" y2="486"/><rect class="pt" x="919" y="14" width="132" height="32" rx="6"/><text class="t-pt" x="985" y="35" text-anchor="middle">토큰</text><rect class="pt" x="919" y="486" width="132" height="32" rx="6"/><text class="t-pt" x="985" y="507" text-anchor="middle">토큰</text><line class="life" x1="985" y1="46" x2="985" y2="486"/><text class="t-md" x="310" y="70" text-anchor="middle">① userOp 둘(Dfns 서명)</text><text class="t-md" x="310" y="86" text-anchor="middle">→ 받는 Dfns 지갑 · → 받는 vault</text><line class="msg" x1="89" y1="94" x2="531" y2="94" marker-end="url(#ah-seq-from)"/><text class="t-md" x="610" y="124" text-anchor="middle">② handleOps</text><text class="t-md" x="610" y="140" text-anchor="middle">바깥 거래 from = 번들러 EOA</text><line class="msg cross" x1="539" y1="148" x2="681" y2="148" marker-end="url(#ah-seq-from)"/><text class="t-md" x="760" y="178" text-anchor="middle">③ 서명 확인 → 실행</text><line class="msg" x1="689" y1="186" x2="831" y2="186" marker-end="url(#ah-seq-from)"/><text class="t-md" x="910" y="216" text-anchor="middle">④ USDC transfer</text><text class="t-md" x="910" y="232" text-anchor="middle">Transfer 로그 from = Safe</text><line class="msg" x1="839" y1="240" x2="981" y2="240" marker-end="url(#ah-seq-from)"/><text class="t-md" x="160" y="270" text-anchor="middle">⑤ 웹훅 wallet.blockchainevent.detected</text><text class="t-md" x="160" y="286" text-anchor="middle">from = Safe</text><line class="msg dash" x1="231" y1="294" x2="89" y2="294" marker-end="url(#ah-seq-from)"/><text class="t-md" x="160" y="324" text-anchor="middle">⑥ GET /wallets/{walletId}/history</text><text class="t-md" x="160" y="340" text-anchor="middle">from = Safe, Erc20Transfer In</text><line class="msg" x1="89" y1="348" x2="231" y2="348" marker-end="url(#ah-seq-from)"/><text class="t-md" x="235" y="378" text-anchor="middle">⑦ GET /v1/transactions?destId=…</text><text class="t-md" x="235" y="394" text-anchor="middle">sourceAddress = Safe, source UNKNOWN</text><line class="msg" x1="89" y1="402" x2="381" y2="402" marker-end="url(#ah-seq-from)"/><rect class="note" x="169" y="424" width="282" height="30" rx="4"/><text class="t-md" x="310" y="442" text-anchor="middle">두 벤더 기록 어디에도 번들러 EOA 없음</text></g></svg></div>
-    <ul class="obs"><li>두 벤더 모두 보낸 주소 = 스마트 계정(Fireblocks 출발은 <code>UNKNOWN</code>)</li><li>Fireblocks 웹훅 알림 목록엔 거래 id만, Dfns 웹훅은 수 분 늦게 옴</li></ul>
+    <ul class="obs"><li>두 벤더 모두 보낸 주소 = 스마트 계정(Fireblocks 출발은 <code>UNKNOWN</code>)</li><li>Fireblocks 웹훅 알림 목록엔 거래 id만, Dfns 웹훅은 수 분 늦게 옴(같은 날 뒤 시험에서는 1분 안 — <a href="#t-watch">주소 감시 웹훅</a>)</li></ul>
     <p class="small">바깥 거래의 from은 번들러 EOA, 토큰 Transfer의 from은 스마트 계정입니다.</p>
     <div class="scroll">
       <table>
@@ -255,7 +269,10 @@ ul.obs { font-size: .92rem; color: var(--muted); }
         </tbody>
       </table>
     </div>
-    <h3>그 밖에 본 것</h3>
+  </section>
+
+  <section id="t-misc">
+    <h2>11-03 — 그 밖에 본 것</h2>
     <ul>
       <li>주인 Dfns 지갑은 이 체인 ETH가 0이어도 서명만으로 됨</li>
       <li>Dfns <code>Eip712</code>는 message의 큰 수(2^53 이상)를 JSON 숫자로 주면 400 "overflow", 시험한 큰 수는 문자열로 주면 됨</li>
@@ -265,8 +282,27 @@ ul.obs { font-size: .92rem; color: var(--muted); }
     </ul>
   </section>
 
-  <section>
-    <h2>11-03 시험 — Dfns 서명 정책</h2>
+  <section id="t-watch">
+    <h2>11-03 — 주소 감시 웹훅 전달 시점</h2>
+    <p>Dfns SaaS sandbox, Base Sepolia. 스마트 계정(Safe)에서 같은 블록에 USDC 0.001씩 둘 — 하나는 주소 감시에 등록한 다른 Safe로, 하나는 Dfns 지갑으로. 세 번. 시각은 블록 시각 기준.</p>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>회</th><th>웹훅</th><th>사건 시각</th><th>보낸 시각</th><th>우리 수신</th></tr></thead>
+        <tbody>
+          <tr><td rowspan="2">1</td><td>주소 감시</td><td>+3.7초</td><td>+23초</td><td>+24.0초</td></tr>
+          <tr><td>지갑</td><td>+3.7초</td><td>+50초</td><td>+50.5초</td></tr>
+          <tr><td rowspan="2">2</td><td>주소 감시</td><td>+3.2초</td><td>+44초</td><td>+44.9초</td></tr>
+          <tr><td>지갑</td><td>+2.9초</td><td>+44초</td><td>+44.4초</td></tr>
+          <tr><td rowspan="2">3</td><td>주소 감시</td><td>+3.4초</td><td>+20초</td><td>+20.4초</td></tr>
+          <tr><td>지갑</td><td>+3.4초</td><td>+41초</td><td>+41.6초</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <ul class="obs"><li>여섯 건 모두 첫 전달에 응답 200</li><li>늦은 것은 사건이 생긴 뒤 보내기까지(약 17~47초), 보낸 뒤 수신까지는 1초 안</li><li>주소 감시 웹훅 종류는 <code>transfer.confirmed</code> 하나만 옴</li><li>주소 감시 이력의 시각은 블록 시각 하나뿐</li></ul>
+  </section>
+
+  <section id="t-policy">
+    <h2>11-03 — Dfns 서명 정책</h2>
     <p>Dfns SaaS sandbox, 시험 지갑 하나에만 정책을 걸고 끝난 뒤 지움. 서명은 Base Sepolia용 SafeOp(제출 안 함), 송금은 Ethereum Sepolia USDC.</p>
     <h3>정책 걸고 서명·송금</h3>
     <p class="small">그림 6</p>
@@ -274,8 +310,8 @@ ul.obs { font-size: .92rem; color: var(--muted); }
     <ul class="obs"><li>자산 단위 금액 한도·받는 주소 허용 목록 규칙 모두 userOp 서명은 늘 막힘(값을 못 뽑음), 송금은 규칙대로 갈림</li><li>USD 금액 한도는 서명·송금 모두 막힘(송금은 테스트넷 USDC 시세가 없어서)</li><li>대조: 정책 없으면 <code>Signed</code>, 늘 걸리는 규칙이면 412. 승인 대기는 시험 안 함</li></ul>
   </section>
 
-  <section>
-    <h2>11-03 시험 — Dfns 정책과 거래 서명·컨트랙트 호출</h2>
+  <section id="t-txpolicy">
+    <h2>11-03 — Dfns 정책과 거래 서명·컨트랙트 호출</h2>
     <p>Dfns SaaS sandbox, 시험 지갑 둘(같은 키의 Ethereum Sepolia·Base Sepolia)에만 정책을 하나씩 걸고(Block) 끝난 뒤 지움. 컨트랙트 호출은 주인이 Safe v1.4.1의 <code>execTransaction</code>을 직접 부르는 거래(안쪽은 USDC <code>transfer</code>).</p>
     <div class="scroll">
       <table>
@@ -292,27 +328,83 @@ ul.obs { font-size: .92rem; color: var(--muted); }
     <ul class="obs"><li>정책 없이는 거래 서명 <code>Signed</code>, <code>execTransaction</code> Broadcast <code>Confirmed</code></li><li>거래 서명은 <code>nonce</code>·가스 칸까지 다 채워야 받음</li></ul>
   </section>
 
-  <section>
-    <h2>11-03 시험 — Safe 가드</h2>
-    <p>Base Sepolia, Safe4337Module v0.3.0, 주인 Dfns 키. 가드 컨트랙트는 시험 전용(감사 없음): v1.4.1용은 모든 <code>execTransaction</code> 거부, v1.5.0용 모듈 가드는 EntryPoint로 가는 선납금 송금(빈 data)과 USDC <code>transfer</code>만 허용하고, <code>transfer</code>는 받는 주소 허용 목록·1회 한도를 검사하며 Safe 자신 호출·DelegateCall은 거부.</p>
+  <section id="t-guard">
+    <h2>11-03 — Safe 가드</h2>
+    <p>Base Sepolia, Safe4337Module v0.3.0, 주인 Dfns 키. 가드 컨트랙트는 시험 전용(감사 없음): v1.4.1용은 모든 <code>execTransaction</code> 거부, v1.5.0용 모듈 가드는 EntryPoint로 가는 선입금 송금(빈 data)과 USDC <code>transfer</code>만 허용하고, <code>transfer</code>는 받는 주소 허용 목록·1회 한도를 검사하며 Safe 자신 호출·DelegateCall은 거부.</p>
     <div class="scroll">
       <table>
         <thead><tr><th>시험</th><th>결과</th></tr></thead>
         <tbody>
           <tr><td>v1.4.1 거래 가드(모두 거부)</td><td>주인 <code>execTransaction</code>은 막힘(시뮬레이션)<br>userOp 송금은 실행됨 — 4337 경로는 거래 가드를 안 거침<br>가드 걸기·떼기도 userOp로 됨</td></tr>
           <tr><td>Safe v1.5.0 + Safe4337Module</td><td>계정 생성·송금 userOp 실행됨</td></tr>
-          <tr><td>v1.5.0 모듈 가드 — 허용 주소</td><td>실행됨(선납금 송금이 나는 때도, 예치금으로 내는 때도)</td></tr>
+          <tr><td>v1.5.0 모듈 가드 — 허용 주소</td><td>실행됨(선입금 송금이 나는 때도, 예치금으로 내는 때도)</td></tr>
           <tr><td>v1.5.0 모듈 가드 — 허용 밖 주소·한도 넘음</td><td>번들러 가스 추정에서 가드 사유로 거절<br>고정 가스로 그대로 내면 블록에 들어가 실패, 토큰은 그대로, 가스만 나감</td></tr>
           <tr><td>userOp로 규칙 떼기(<code>setModuleGuard(0)</code>·<code>setGuard(0)</code>·<code>disableModule</code>·DelegateCall)</td><td>모두 모듈 가드에 막힘</td></tr>
           <tr><td>주인 <code>execTransaction</code>으로 모듈 가드 떼기</td><td>시뮬레이션에서 성공 — 모듈 가드는 이 길을 막지 않음</td></tr>
-          <tr><td>Fireblocks Co-Signer 콜백(<code>TYPED_MESSAGE</code>)</td><td>시작 전에 막힘: 시험 vault의 서명자가 정책으로 다른 API user에 정해져 있음, 콜백 서버 없음</td></tr>
         </tbody>
       </table>
     </div>
   </section>
 
-  <section>
-    <h2>시험 안 한 것·남은 시험</h2>
+  <section id="t-cosigner">
+    <h2>11-03 — Fireblocks Co-Signer 콜백(막힘)</h2>
+    <p>Fireblocks 테스트넷 workspace. 읽기 API로 확인만 하고 설정은 바꾸지 않음.</p>
+    <ul>
+      <li>우리 API user는 Fireblocks 공용 Co-Signer와 짝지어져 있음</li>
+      <li>시험 vault의 <code>TYPED_MESSAGE</code> 서명자는 정책으로 다른 API user에 정해져 있음 — 우리 콜백에는 오지 않음</li>
+      <li>공용 Co-Signer가 닿을 공개 HTTPS 콜백 서버가 없음</li>
+    </ul>
+  </section>
+
+  <section id="vendors">
+    <h2>벤더별로 모아 보기</h2>
+    <p class="small">"쓸 수 없음"은 이 workspace·설정에서인지를 함께 적었습니다.</p>
+    <h3>Dfns</h3>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>기능</th><th>판정</th><th>관찰</th></tr></thead>
+        <tbody>
+          <tr><td>해시 서명</td><td class="ok">쓸 수 있음</td><td><code>Hash</code>, <code>network</code> 없이 서명됨</td></tr>
+          <tr><td>EIP-712 서명</td><td class="ok">쓸 수 있음</td><td><code>network</code>를 넣어야 서명됨(없으면 400)</td></tr>
+          <tr><td><code>handleOps</code> 직접 보내기</td><td class="ok">쓸 수 있음</td><td>Dfns 지갑이 보낸 거래가 Dfns 상태 <code>Confirmed</code><br>Dfns 지갑 이력에 EntryPoint가 돌려준 가스가 들어온 이동으로 남음</td></tr>
+          <tr><td>서명 정책 — 금액 한도·받는 주소 허용 목록</td><td class="no">userOp 서명을 가르지 못함</td><td>userOp·거래 서명은 늘 막힘, 토큰 <code>transfer</code>·컨트랙트 호출 Broadcast도 늘 막힘, Transfer API는 규칙대로 — <a href="#t-policy">서명 정책</a>·<a href="#t-txpolicy">거래 서명·컨트랙트 호출</a></td></tr>
+          <tr><td>스마트 계정 주소 감시</td><td class="ok">쓸 수 있음</td><td>주소 감시 <code>Active</code><br>잔고가 체인 값과 같음<br>이력에 userOp 안의 이동이 보임<br>웹훅 <code>address_watch.blockchain_event.transfer.confirmed</code> 옴 — 전달 시점은 <a href="#t-watch">주소 감시 웹훅</a><br>주소 감시의 <code>blockchain-events</code> 조회는 빈 목록</td></tr>
+          <tr><td>벤더 기록에 남는 것</td><td class="ok">서명 요청과 받는 지갑 이력</td><td>서명 요청과 서명 웹훅<br>받는 Dfns 지갑 이력에 이동마다 한 줄(보낸 주소 = 스마트 계정)<br>스마트 계정은 Dfns 지갑이 아니라 지갑 이력에 없음</td></tr>
+          <tr><td>벤더 송금 API로 스마트 계정 다루기</td><td>확인 안 됨</td><td>스마트 계정에서 보내는 송금 요청은 시험하지 않음</td></tr>
+          <tr><td>온프렘</td><td>확인 안 됨</td><td>SaaS sandbox만 시험함</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <h3>Fireblocks</h3>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>기능</th><th>판정</th><th>관찰</th></tr></thead>
+        <tbody>
+          <tr><td>해시 서명(<code>RAW</code>)</td><td class="no">쓸 수 없음 — 이 workspace 정책에서</td><td><code>BLOCKED_BY_POLICY</code></td></tr>
+          <tr><td>EIP-712 서명(<code>TYPED_MESSAGE</code>)</td><td class="ok">쓸 수 있음 — 정책이 허용한 vault에서</td><td>허용된 vault에서 <code>COMPLETED</code>, 서명이 그 vault 주소로 복원됨<br>허용 안 된 vault에서는 막힘</td></tr>
+          <tr><td>서명 정책 — EIP-712 안 값으로 거르기</td><td>확인 안 됨 — 시험 안 함</td><td>공유 workspace라 정책을 바꾸는 시험은 안 함<br>문서로 본 후보는 <a href="../design/aa-erc4337-prep.md">검토 메모</a> 4절</td></tr>
+          <tr><td>막힌 정책</td><td>이 workspace 설정</td><td><code>RAW_SIGNING</code> 규칙이 없음<br><code>TYPED_MESSAGE</code> 규칙은 vault 둘에만 있음</td></tr>
+          <tr><td>스마트 계정 주소 감시</td><td>확인 안 됨</td><td>스마트 계정 주소를 감시하는 API를 찾지 못함<br>받는 vault 쪽에는 USDC가 들어온 거래로 보임</td></tr>
+          <tr><td>벤더 기록에 남는 것</td><td>서명 거래와 받는 vault의 들어온 거래</td><td><code>TYPED_MESSAGE</code> 거래만 남음<br>받는 vault에 USDC가 출발 <code>UNKNOWN</code>으로 들어옴, 시험 토큰은 없음</td></tr>
+          <tr><td>벤더 송금 API로 스마트 계정 다루기</td><td>확인 안 됨</td><td>스마트 계정에서 보내는 송금 요청은 시험하지 않음</td></tr>
+          <tr><td>온프렘</td><td>확인 안 됨</td><td>테스트넷 workspace만 시험함</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="candidates">
+    <h2>서명 정책 후보 비교</h2>
+    <p>후보마다 좋은 점·단점·확인 전은 <a href="../design/aa-erc4337-prep.md">검토 메모</a> 4절에 있습니다. 이 문서의 관찰이 쓰인 곳:</p>
+    <ul>
+      <li>벤더 정책 — <a href="#t-policy">서명 정책</a>·<a href="#t-txpolicy">거래 서명·컨트랙트 호출</a></li>
+      <li>Fireblocks Co-Signer 콜백 — <a href="#t-cosigner">시험 막힘</a></li>
+      <li>계정 규칙(Safe 가드·모듈 가드) — <a href="#t-guard">Safe 가드</a></li>
+    </ul>
+  </section>
+
+  <section id="remaining">
+    <h2>남은 시험</h2>
     <ul>
       <li>SimpleAccount의 주인 교체(구현에 주인 변경 함수가 없고 <code>upgradeToAndCall</code>이 있음)</li>
       <li>같은 키 다음 순번을 앞 순번이 대기 중일 때 받는지</li>
@@ -323,10 +415,13 @@ ul.obs { font-size: .92rem; color: var(--muted); }
       <li>paymaster로 대납하는 4337</li>
       <li>Dfns 온프렘, 메인넷</li>
       <li>공개 번들러가 실패할 userOp를 Sepolia에서는 거절하고 Base Sepolia에서는 받은 차이(확인 안 됨)</li>
+      <li>Dfns 주소 감시의 누락·재전송</li>
+      <li>Fireblocks Co-Signer 콜백 본문(<code>TYPED_MESSAGE</code>) — 시작 전에 막힘</li>
+      <li>모듈 가드가 선입금 송금을 거부할 때, 다른 번들러</li>
     </ul>
   </section>
 
-  <section>
+  <section id="leftovers">
     <h2>시험 뒤 남은 자원</h2>
     <ul>
       <li>Dfns 주소 감시 셋(11-02 스마트 계정 두 주소, 11-03 Base Sepolia Safe 하나)</li>
@@ -337,7 +432,25 @@ ul.obs { font-size: .92rem; color: var(--muted); }
     </ul>
   </section>
 </main>
+</div>
 <script>
+(function () {
+  var toc = document.querySelector(".toc"), mq = window.matchMedia("(min-width: 1240px)");
+  if (!mq.matches) toc.open = false;
+  mq.addEventListener("change", function () { if (mq.matches) toc.open = true; });
+  var links = {}, secs = [], ticking = false;
+  toc.querySelectorAll("a[href^='#']").forEach(function (a) { links[a.getAttribute("href").slice(1)] = a; });
+  document.querySelectorAll("main section[id]").forEach(function (sec) { if (links[sec.id]) secs.push(sec); });
+  function mark() {
+    ticking = false;
+    var cur = secs[0];
+    secs.forEach(function (sec) { if (sec.getBoundingClientRect().top <= 120) cur = sec; });
+    Object.keys(links).forEach(function (k) { links[k].removeAttribute("aria-current"); });
+    if (cur) links[cur.id].setAttribute("aria-current", "true");
+  }
+  window.addEventListener("scroll", function () { if (!ticking) { ticking = true; requestAnimationFrame(mark); } }, { passive: true });
+  mark();
+})();
 (function () {
   var KEY = "erc4337-test-summary-theme", root = document.documentElement;
   function apply(t) {
