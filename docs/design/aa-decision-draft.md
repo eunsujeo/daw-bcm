@@ -106,7 +106,7 @@ userOp의 실제 동작(받는 주소·금액)은 `callData` 안에 있다(메�
 | 선택지 | 좋은 점 | 단점·트레이드오프 | 지금까지 근거 |
 |---|---|---|---|
 | EIP-712(Safe4337Module SafeOp — EntryPoint v0.7, SimpleAccount v0.8 — EntryPoint v0.8) | 서명 요청에 메시지 칸이 남아 벤더·콜백이 내용을 본다 | Dfns `Eip712`는 큰 수를 문자열로 넣어야 함 | 관찰: 두 벤더 모두 userOp 실행(11-02 R1·R4·R5, 11-03 R1~R3), 큰 수(11-03 R9), 콜백 본문에 EIP-712 내용(11-03 Co-Signer R9) |
-| 해시(raw) 서명 | 계정 구현과 관계없이 해시 하나만 서명 | 벤더·콜백이 내용을 볼 수 없다(추론). Fireblocks `RAW`는 이 workspace 정책에 막힘 — 정책 설정이 더 필요 | 관찰: Dfns `Hash`로 userOp 실행(11-02 R1), Fireblocks `RAW` 막힘(11-02 R2) |
+| 해시(raw) 서명 | 계정 구현과 관계없이 해시 하나만 서명 | 벤더·콜백이 내용을 볼 수 없다(추론). Fireblocks `RAW`는 이 workspace 정책에 막힘 — 정책 설정이 더 필요 | 관찰: Dfns `Hash`로 SimpleAccount(EntryPoint v0.8) userOp 실행(11-02 R3), Fireblocks `RAW` 막힘(11-02 R2) |
 
 - 추천: EIP-712. 이유 — 두 벤더 모두 관찰됐고 해시 서명보다 벤더 쪽 정보(메시지 칸)가 남는다. 확신 높음.
 - 결정 전 필요한 것: 온프렘 Dfns에서 `Eip712` 서명(확인 전).
