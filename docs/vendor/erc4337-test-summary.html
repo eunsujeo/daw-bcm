@@ -127,7 +127,7 @@ ul.obs { font-size: .92rem; color: var(--muted); }
     <summary>목차</summary>
     <nav class="toc-body" aria-label="목차">
       <div><b>개요</b><ol start="1"><li><a href="#glance">한눈에</a></li><li><a href="#setup">시험 환경과 낱말</a></li></ol></div>
-      <div><b>시험 결과</b><ol start="3"><li><a href="#t-basic">11-02 — 두 이동을 userOp 하나로</a></li><li><a href="#t-owner">11-03 — 주인 키 교체</a></li><li><a href="#t-nonce">11-03 — nonce 키 나란히</a></li><li><a href="#t-from">11-03 — 스마트 계정이 보낸 입금의 보낸 주소</a></li><li><a href="#t-misc">11-03 — 그 밖에 본 것</a></li><li><a href="#t-watch">11-03 — 주소 감시 웹훅 전달 시점</a></li><li><a href="#t-policy">11-03 — Dfns 서명 정책</a></li><li><a href="#t-txpolicy">11-03 — Dfns 정책과 거래 서명·컨트랙트 호출</a></li><li><a href="#t-guard">11-03 — Safe 가드</a></li><li><a href="#t-cosigner">11-03 — Fireblocks Co-Signer 콜백(막힘)</a></li><li><a href="#vendors">벤더별로 모아 보기</a></li></ol></div>
+      <div><b>시험 결과</b><ol start="3"><li><a href="#t-basic">11-02 — 두 이동을 userOp 하나로</a></li><li><a href="#t-owner">11-03 — 주인 키 교체</a></li><li><a href="#t-nonce">11-03 — nonce 키 나란히</a></li><li><a href="#t-from">11-03 — 스마트 계정이 보낸 입금의 보낸 주소</a></li><li><a href="#t-misc">11-03 — 그 밖에 본 것</a></li><li><a href="#t-watch">11-03 — 주소 감시 웹훅 전달 시점</a></li><li><a href="#t-policy">11-03 — Dfns 서명 정책</a></li><li><a href="#t-txpolicy">11-03 — Dfns 정책과 거래 서명·컨트랙트 호출</a></li><li><a href="#t-guard">11-03 — Safe 가드</a></li><li><a href="#t-cosigner">11-03 — Fireblocks Co-Signer 콜백</a></li><li><a href="#vendors">벤더별로 모아 보기</a></li></ol></div>
       <div><b>비교·남은 것</b><ol start="14"><li><a href="#candidates">서명 정책 후보 비교</a></li><li><a href="#remaining">남은 시험</a></li><li><a href="#leftovers">시험 뒤 남은 자원</a></li></ol></div>
     </nav>
   </details>
@@ -143,7 +143,7 @@ ul.obs { font-size: .92rem; color: var(--muted); }
       <li>Dfns 주소 감시 웹훅은 블록 뒤 20~45초에 받음 — <a href="#t-watch">주소 감시 웹훅</a></li>
       <li>Dfns 정책은 userOp 서명·거래 서명·컨트랙트 호출 안쪽의 금액·받는 주소를 못 읽고 늘 막음, 규칙대로 갈린 것은 Transfer API(금액·받는 주소)와 Broadcast 단순 ETH 송금(받는 주소) — <a href="#t-policy">서명 정책</a>·<a href="#t-txpolicy">거래 서명·컨트랙트 호출</a></li>
       <li>Safe v1.5.0 모듈 가드(시험 전용)가 userOp의 받는 주소·한도를 거르고 userOp로 규칙 떼기를 막음, v1.4.1 거래 가드는 userOp를 못 막음 — <a href="#t-guard">Safe 가드</a></li>
-      <li>Fireblocks Co-Signer 콜백 시험은 시작 전에 막힘 — <a href="#t-cosigner">Co-Signer 콜백</a></li>
+      <li>Fireblocks Co-Signer 콜백 본문에 SafeOp 전체(<code>callData</code> 포함)가 옴, 서명할 해시는 없음, Fireblocks 정책 칸은 안쪽 받는 주소·금액을 못 풂, 같은 메시지는 서명 캐시로 다시 서명됨 — <a href="#t-cosigner">Co-Signer 콜백</a></li>
     </ul>
   </section>
 
@@ -347,13 +347,21 @@ ul.obs { font-size: .92rem; color: var(--muted); }
   </section>
 
   <section id="t-cosigner">
-    <h2>11-03 — Fireblocks Co-Signer 콜백(막힘)</h2>
-    <p>Fireblocks 테스트넷 workspace. 읽기 API로 확인만 하고 설정은 바꾸지 않음.</p>
-    <ul>
-      <li>우리 API user는 Fireblocks 공용 Co-Signer와 짝지어져 있음</li>
-      <li>시험 vault의 <code>TYPED_MESSAGE</code> 서명자는 정책으로 다른 API user에 정해져 있음 — 우리 콜백에는 오지 않음</li>
-      <li>공용 Co-Signer가 닿을 공개 HTTPS 콜백 서버가 없음</li>
-    </ul>
+    <h2>11-03 — Fireblocks Co-Signer 콜백</h2>
+    <p>Fireblocks 테스트넷 workspace. 정책 규칙·콜백 등록은 사용자가 콘솔에서, 서명 요청은 시험 vault에서 SafeOp <code>TYPED_MESSAGE</code>(서명만, 체인에 내지 않음). 콜백 서버 로그는 사용자가 보고 붙여 줌.</p>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>시험</th><th>결과</th></tr></thead>
+        <tbody>
+          <tr><td>처음 — 시험 vault 서명자가 정책으로 다른 API user에 정해져 있음</td><td class="no">시작 전에 막힘</td></tr>
+          <tr><td>공용 Co-Signer에 콜백 등록(콘솔)</td><td>등록 요청은 됐으나 workspace owner 승인이 있어야 적용 — 승인 전에 취소<br>등록하려던 서버는 요청 검증 공개키가 공용 Co-Signer 키와 달랐음</td></tr>
+          <tr><td>규칙 추가(Platform Safe·Operation SafeOp·서명자 Initiator) 뒤 서명</td><td class="ok"><code>COMPLETED</code>, 약 4.5초(콜백 적용 전)</td></tr>
+          <tr><td>서명자를 콜백이 걸린 다른 API user로 바꾼 뒤 같은 메시지 다시 두 번</td><td>0.2~0.4초에 <code>COMPLETED</code>, 앞 서명과 같은 서명·같은 서명자 — 서명 캐시</td></tr>
+          <tr><td>같은 규칙에서 nonce만 바꾼 새 메시지(콜백 서버 배포 전)</td><td class="no"><code>FAILED</code> / <code>AUTHORIZATION_FAILED</code></td></tr>
+          <tr><td>콜백 서버 배포 뒤 새 메시지</td><td>콜백 본문에 SafeOp EIP-712 전체(<code>types</code>·<code>domain</code>·<code>message</code>, <code>callData</code> 포함)가 요청과 같게 옴, 서명할 해시 칸은 없음<br>Fireblocks가 붙인 정책 칸: 받는 쪽 = 토큰 컨트랙트(<code>executeUserOp</code>의 <code>to</code>), 금액 = uint256 최대 — 안쪽 <code>transfer</code>의 받는 주소·금액은 없음<br>서명 요청은 <code>FAILED</code> / <code>AUTHORIZATION_FAILED</code> — 콜백 서버가 승인 판단 뒤 DB 저장에서 실패하고 <code>requestId</code> 없이 거절 응답을 돌려줌</td></tr>
+        </tbody>
+      </table>
+    </div>
   </section>
 
   <section id="vendors">
@@ -398,7 +406,7 @@ ul.obs { font-size: .92rem; color: var(--muted); }
     <p>후보마다 좋은 점·단점·확인 전은 <a href="../design/aa-erc4337-prep.md">검토 메모</a> 4절에 있습니다. 이 문서의 관찰이 쓰인 곳:</p>
     <ul>
       <li>벤더 정책 — <a href="#t-policy">서명 정책</a>·<a href="#t-txpolicy">거래 서명·컨트랙트 호출</a></li>
-      <li>Fireblocks Co-Signer 콜백 — <a href="#t-cosigner">시험 막힘</a></li>
+      <li>Fireblocks Co-Signer 콜백 — <a href="#t-cosigner">Co-Signer 콜백</a></li>
       <li>계정 규칙(Safe 가드·모듈 가드) — <a href="#t-guard">Safe 가드</a></li>
     </ul>
   </section>
@@ -416,7 +424,7 @@ ul.obs { font-size: .92rem; color: var(--muted); }
       <li>Dfns 온프렘, 메인넷</li>
       <li>공개 번들러가 실패할 userOp를 Sepolia에서는 거절하고 Base Sepolia에서는 받은 차이(확인 안 됨)</li>
       <li>Dfns 주소 감시의 누락·재전송</li>
-      <li>Fireblocks Co-Signer 콜백 본문(<code>TYPED_MESSAGE</code>) — 시작 전에 막힘</li>
+      <li>Fireblocks Co-Signer 콜백의 승인·거절·<code>RETRY</code> 동작, 콜백이 <code>callData</code>를 풀어 거르는 것</li>
       <li>모듈 가드가 선입금 송금을 거부할 때, 다른 번들러</li>
     </ul>
   </section>

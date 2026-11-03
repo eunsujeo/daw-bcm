@@ -60,21 +60,22 @@
 - 영향: 막힌 송금을 돈을 보내지 않고 끝낼 방법. drop을 쓸 수 없으면 Fireblocks에서 막힌 거래를 푸는 방법은 가속뿐이고, 그때 원 송금은 결국 나간다. Dfns는 Cancel이 동작했다(DFNS-TX-24).
 - 발송 문안: [send/fireblocks-drop-2026-10-27.md](send/fireblocks-drop-2026-10-27.md) · 영문 [send/fireblocks-drop-2026-10-27.en.md](send/fireblocks-drop-2026-10-27.en.md)
 
-### FQ-28 (P2) Co-Signer 콜백 본문의 EIP-712 내용 · 상태: 미문의(2026-11-03)
+### FQ-28 (P2) Co-Signer 콜백 본문의 EIP-712 내용 · 상태: 시험으로 답(2026-11-03, 1회 관찰) — 계약 유지 여부만 남음
 
 > `TYPED_MESSAGE`(EIP-712) 서명 요청 때 API Co-Signer 콜백 본문의 `extraParameters.rawMessageData.messages[].content`에 생성 요청의 EIP-712 객체(`types`·`domain`·`primaryType`·`message`)가 바뀌지 않고 들어옵니까? 이 칸을 콜백 본문의 공식 계약으로 유지합니까?
 
 - 출처: [Approve transactions](https://developers.fireblocks.com/reference/approve-transactions)(`rawMessageData`는 `RAW`용으로만 적힘, 문서에 없는 칸을 기대하지 말라는 문구는 [Basic code example](https://developers.fireblocks.com/cosigners/callback-handler/basic-code-example))
 - 영향: 4337 userOp를 Fireblocks `TYPED_MESSAGE`로 서명할 때 콜백이 금액·받는 주소를 검사할 수 있는지 — 검토 메모 [aa-erc4337-prep.md](../../design/aa-erc4337-prep.md) 4.2절.
-- 직접 시험(시도, 본문 미확인): 처음엔 시작 전에 막힘(정책 서명자 지정·콜백 서버 없음) — [aa-guard-direct-test-2026-11-03.md](aa-guard-direct-test-2026-11-03.md) "Co-Signer 콜백 시험". 뒤에 정책 규칙은 더했으나 콜백 등록이 owner 승인 전에 취소됨. 그 사이 서명 1건은 `COMPLETED`(콜백 미적용은 추론, 서버 기록 미확인). 서명자를 기존 콜백 API user로 바꾼 새 메시지는 `AUTHORIZATION_FAILED`(사용자 관찰: 콜백 서버 미배포로 보임, 원인은 추론) — [cosigner-direct-test-2026-11-03.md](cosigner-direct-test-2026-11-03.md) R1·R4·R5·R8. 답 없음.
+- 직접 시험(답, 근거 ID 등록 전): 콜백 서버 배포 뒤 SafeOp `TYPED_MESSAGE`의 콜백 본문 `extraParameters.rawMessageData.messages[0].content`에 EIP-712 `types`·`domain`·`primaryType`·`message`가 요청과 같게 왔다(`callData` 포함) — [cosigner-direct-test-2026-11-03.md](cosigner-direct-test-2026-11-03.md) R9. 남은 질문: 이 칸을 공식 계약으로 유지하는지.
+- 앞선 시도: 처음엔 시작 전에 막힘(정책 서명자 지정·콜백 서버 없음) — [aa-guard-direct-test-2026-11-03.md](aa-guard-direct-test-2026-11-03.md) "Co-Signer 콜백 시험". 뒤에 정책 규칙은 더했으나 콜백 등록이 owner 승인 전에 취소됨. 그 사이 서명 1건은 `COMPLETED`(콜백 미적용은 추론, 서버 기록 미확인). 서명자를 기존 콜백 API user로 바꾼 새 메시지는 `AUTHORIZATION_FAILED`(사용자 관찰: 콜백 서버 미배포로 보임, 원인은 추론) — [cosigner-direct-test-2026-11-03.md](cosigner-direct-test-2026-11-03.md) R1·R4·R5·R8. 답 없음.
 
-### FQ-29 (P2) Co-Signer 콜백에서 받는 서명 해시 · 상태: 미문의(2026-11-03)
+### FQ-29 (P2) Co-Signer 콜백에서 받는 서명 해시 · 상태: 시험으로 일부 답(2026-11-03, 1회 관찰) — 해시는 안 옴, 보장 질문 남음
 
 > `TYPED_MESSAGE` 콜백에서 MPC가 실제로 서명할 해시(EIP-712 digest)를 받을 수 있습니까? 콜백이 승인한 내용과 실제 서명 대상이 같다고 보장합니까?
 
 - 출처: [Approve transactions](https://developers.fireblocks.com/reference/approve-transactions)(`rawTx.payload`는 따로 켜는 거래용 칸, EU 클라우드에선 안 옴)
 - 영향: FQ-28과 같음.
-- 직접 시험: 시도했으나 미확인(R8 실패 — 사용자 관찰: 콜백 서버 미배포로 보임, 원인은 추론) — [cosigner-direct-test-2026-11-03.md](cosigner-direct-test-2026-11-03.md) R8.
+- 직접 시험(일부 답, 근거 ID 등록 전): 콜백 본문에 서명할 해시(digest) 칸은 없었다 — [cosigner-direct-test-2026-11-03.md](cosigner-direct-test-2026-11-03.md) R9. 콜백이 받은 EIP-712 내용으로 해시를 직접 계산할 수는 있다(추론). 남은 질문: 콜백이 승인한 내용과 실제 서명 대상이 같다는 보장.
 
 ### FQ-30 (P2) 서명 캐시와 Co-Signer 콜백 · 상태: 미문의(2026-11-03)
 
