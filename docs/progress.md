@@ -45,6 +45,7 @@ leader·impl이 새로 시작할 때 먼저 읽는다. 결정 내용은 여기 �
 - 2026-11-03 AA 직접 시험 5(Safe 가드, Base Sepolia, 시험 전용 가드): v1.4.1 거래 가드는 userOp를 못 막음, v1.5.0 모듈 가드는 userOp의 받는 주소·한도를 거르고 userOp로 규칙 떼기를 막음(주인 `execTransaction`으로는 뗄 수 있음, 시뮬레이션) — 기록 `docs/vendor/questions/aa-guard-direct-test-2026-11-03.md`(근거 ID 등록 전). Fireblocks Co-Signer 콜백 시험은 정책 서명자 지정·콜백 서버 때문에 시작 전에 막힘 → FQ-28~31 미문의 등록.
 - 2026-11-03 Dfns 정책과 거래 서명·컨트랙트 호출 직접 시험: 거래 서명은 늘 막힘, Broadcast는 단순 ETH 송금만 받는 주소를 읽고 토큰 `transfer`·Safe `execTransaction`은 늘 막힘, Transfer API만 규칙대로 — 기록 `docs/vendor/questions/tx-policy-direct-test-2026-11-03.md`(근거 ID 등록 전). 검토 메모 3절에 벤더 정책 후보 표, Fireblocks `TYPED_MESSAGE` Message parameters(Early Access, 도움말 문서)로 1절 줄을 확인 전으로.
 - 2026-11-03 AA 검토 메모·직접 시험 정리본 정리: 메모 = 판단·후보·남은 결정(한눈 요약 → 배경·낱말 → 주제별 관찰 → 서명 정책 후보 → 남은 시험·질문), 정리본 = 시험별 관찰(옆 목차, 주소 감시 웹훅·Co-Signer 막힘 절). Fireblocks 콘솔 관찰: Typed message 정책은 Safe·SafeOp를 고를 수 있으나 Message parameters 칸은 Verifying Contract 하나뿐 — 금액·받는 주소는 못 거름.
+- 2026-11-03 Co-Signer 콜백 조사(읽기만): 공유 workspace에 콜백이 걸린 기존 Signer API user가 있음(정상 처리면 검사 없이 승인, 본문 전체를 로그·DB에 남김), 그 키는 우리에게 없음. 시험 안 = 정책 규칙 하나(Initiator 우리, Signer = 그 API user)로 본문 보기 — 검토 메모 4.2절. 자동 승인자(API key 승인자)도 Co-Signer 콜백 길(문서).
 
 ## 다음 할 일
 1. API 문서 송금 부분 사용자 리뷰 계속(openapi 출금·내부 이동·송금 조회·송금 운영, asyncapi TRANSFER·INTERNAL) → 수정은 모아서 한 브랜치.
@@ -57,6 +58,7 @@ leader·impl이 새로 시작할 때 먼저 읽는다. 결정 내용은 여기 �
 ## 기다리는 것·정할 것
 - AA 채택 범위 결정 — 검토 메모 [aa-erc4337-prep.md](design/aa-erc4337-prep.md).
 - vendor-tx-policy 결과 대기: 질문 안 DQ-46·FQ-32·FQ-33 등록 여부(보고서 `report-vendor-tx-policy.md`), FQ-33 안은 콘솔 관찰(SafeOp도 Verifying Contract뿐)에 맞게 좁힘.
+- Co-Signer 콜백 본문 시험 길 고르기 — 기존 콜백 API user 안(그 팀 동의·기록 접근 필요, 보고서 `report-cosigner-existing.md`) / 우리 콜백 서버 안(요청서 `cosigner-policy-change-request.md`).
 - Fireblocks Co-Signer 콜백 시험을 열지(공유 workspace 정책 규칙 추가·공개 콜백 서버 필요) — 사용자 확인. 질문 FQ-28~31(미문의).
 - Dfns AA 질문 3개(미문의, 급하지 않음) — DQ-43·DQ-44·DQ-45, 문안 [send/dfns-aa-2026-11-03.md](vendor/questions/send/dfns-aa-2026-11-03.md).
 - CORE와 협의: 확인 기한(= 미처리 확정을 불일치로 보는 시간), 503 재시도 정책.
