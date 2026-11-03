@@ -159,7 +159,7 @@ th { background: var(--accent-soft); font-weight: 500; white-space: nowrap; }
       <div>
         <span class="term">Authorization</span>
         <b>authorization = 설계도 적용 동의서</b>
-        <p>"내 주소에 이 컨트랙트의 코드를 쓴다"고 EOA 키가 서명한 데이터입니다. 체인 id, 위임할 주소, EOA의 nonce(그 주소가 보낸 거래 순번), 서명이 들어 있습니다.</p>
+        <p>"내 주소에 이 컨트랙트의 코드를 쓴다"고 EOA 키가 서명한 데이터입니다. 체인 id, 위임할 주소, EOA의 nonce(그 주소의 계정 순번), 서명이 들어 있습니다.</p>
       </div>
       <div>
         <span class="term">Set code transaction (type 4)</span>
@@ -196,7 +196,7 @@ th { background: var(--accent-soft); font-weight: 500; white-space: nowrap; }
     </div>
     <h3>자주 묻는 것</h3>
     <ul>
-      <li><b>authorization은 매번 내나요?</b> 아니요. 한 번 위임하면 남아 있습니다. 위임을 바꿀 때만 다시 냅니다.</li>
+      <li><b>authorization은 매번 내나요?</b> 아니요(<a href="#persist">위임은 풀 때까지 남는다</a>).</li>
       <li><b>그 뒤 호출은 어떤 거래인가요?</b> 보통 거래(type 2 등)로 내 주소를 부르면 됩니다. type 4 거래는 위임을 바꿀 때만 필요합니다.</li>
       <li><b>위임할 때 위임 대상 컨트랙트가 배포되나요?</b> 아니요. 위임은 대상 컨트랙트를 배포하지 않습니다.</li>
       <li><b>위임 코드는 어디에 데이터를 남기나요?</b> 내 EOA 주소의 저장 공간(storage)에 남깁니다. 위임 대상 컨트랙트에 남지 않습니다.</li>
@@ -324,7 +324,7 @@ th { background: var(--accent-soft); font-weight: 500; white-space: nowrap; }
         <tbody>
           <tr><td>위임 코드가 모든 자산을 옮길 수 있음</td><td>위임 코드는 그 주소의 모든 자산을 옮길 수 있습니다. 감사받고 널리 쓰이는 코드에만 위임합니다.</td></tr>
           <tr><td>서명 확인이 약한 코드</td><td>부른 쪽을 확인하지 않거나, 주인 서명에 받는 쪽·금액·가스·순번을 다 담지 않으면 남이 자산을 옮기거나 같은 서명을 다시 쓸 수 있습니다.</td></tr>
-          <tr><td>초기화 가로채기</td><td>위임할 때 생성자 같은 초기화 코드는 돌지 않습니다. 초기화를 따로 부르는 코드라면 그 입력을 EOA 키 서명으로 확인합니다. 확인하지 않으면 남이 먼저 불러 초기화할 수 있습니다.</td></tr>
+          <tr><td>초기화 가로채기</td><td>위임할 때 생성자 같은 초기화 코드는 돌지 않습니다. 초기화를 따로 부르는 코드라면 그 입력을 EOA 키 서명으로 확인합니다.</td></tr>
           <tr><td>storage 충돌</td><td>위임을 다른 코드로 바꿔도 storage는 남습니다. 새 코드가 옛 값을 다른 뜻으로 읽을 수 있습니다. 칸이 겹치지 않게 짠 코드(예: ERC-7201 방식)를 쓰거나 바꾸기 전에 정리합니다.</td></tr>
           <tr><td>피싱 위임</td><td>authorization 서명 한 번이면 주소 전체를 넘기게 됩니다. 지갑 화면에서 위임 대상 주소를 확인하지 않고 서명하면 안 됩니다.</td></tr>
           <tr><td>서명 재사용</td><td><code>nonce</code>가 같으면 같은 authorization을 누구나 다시 올릴 수 있습니다. <code>chain_id</code>가 <code>0</code>이면 다른 체인에서도 쓰입니다. 특정 체인용이면 체인 id를 넣습니다.</td></tr>

@@ -121,10 +121,10 @@ a { color: var(--accent); }
   </header>
 
   <nav class="toc" aria-label="목차">
-    <div><b>개념</b><ol start="1"><li><a href="#intro">먼저, 지금 지갑은 어떻게 움직이나</a></li><li><a href="#terms">등장하는 것 — 택배로 비유하면</a></li><li><a href="#entrypoint-bundler">EntryPoint와 번들러는 무엇이 다른가</a></li><li><a href="#account-vs-userop">무엇이 미리 적혀 있고, 무엇을 매번 내나</a></li><li><a href="#userop">userOp 안에 무엇이 있나</a></li></ol></div>
-    <div><b>흐름</b><ol start="6"><li><a href="#build">userOp는 누가 만드나</a></li><li><a href="#sign-submit">서명과 제출은 나뉘어 있다</a></li><li><a href="#flow">전체 흐름 — 두 토큰을 한 번에 보내기</a></li><li><a href="#fail">실패는 두 가지가 있다</a></li><li><a href="#hashes">userOpHash와 txHash</a></li></ol></div>
-    <div><b>세부</b><ol start="11"><li><a href="#nonce">nonce — 만들어지고 쓰이는 과정</a></li><li><a href="#gas">가스비는 누가 내나</a></li><li><a href="#gas-more">가스가 더 드는 곳</a></li><li><a href="#speedup">가속(수수료 올리기)</a></li><li><a href="#create">스마트 계정이 만들어지는 과정</a></li></ol></div>
-    <div><b>준비</b><ol start="16"><li><a href="#ready">이미 있는 것과 직접 정할 것</a></li><li><a href="#bundler-ways">번들러를 쓰는 법</a></li><li><a href="#relayer-eoa">그래도 키와 주소는 분리된다(배달원 EOA)</a></li></ol></div>
+    <div><b>개념</b><ol start="1"><li><a href="#intro">먼저, 지금 지갑은 어떻게 움직이나</a></li><li><a href="#terms">등장하는 것 — 택배로 비유하면</a></li><li><a href="#who">누가 만들고, 배포하고, 관리하나</a></li><li><a href="#entrypoint-bundler">EntryPoint와 번들러는 무엇이 다른가</a></li><li><a href="#account-vs-userop">무엇이 미리 적혀 있고, 무엇을 매번 내나</a></li><li><a href="#userop">userOp 안에 무엇이 있나</a></li></ol></div>
+    <div><b>흐름</b><ol start="7"><li><a href="#build">userOp는 누가 만드나</a></li><li><a href="#sign-submit">서명과 제출은 나뉘어 있다</a></li><li><a href="#flow">전체 흐름 — 두 토큰을 한 번에 보내기</a></li><li><a href="#fail">실패는 두 가지가 있다</a></li><li><a href="#hashes">userOpHash와 txHash</a></li></ol></div>
+    <div><b>세부</b><ol start="12"><li><a href="#nonce">nonce — 만들어지고 쓰이는 과정</a></li><li><a href="#gas">가스비는 누가 내나</a></li><li><a href="#gas-more">가스가 더 드는 곳</a></li><li><a href="#speedup">가속(수수료 올리기)</a></li><li><a href="#create">스마트 계정이 만들어지는 과정</a></li></ol></div>
+    <div><b>준비</b><ol start="17"><li><a href="#bundler-ways">번들러를 쓰는 법</a></li><li><a href="#relayer-eoa">그래도 키와 주소는 분리된다(배달원 EOA)</a></li></ol></div>
     <div><b>주의점·비교</b><ol start="19"><li><a href="#impls">계정 구현 표준</a></li><li><a href="#vs-eoa">EOA와 한눈에 비교</a></li><li><a href="#tradeoffs">4337이 주는 것과 치르는 값</a></li></ol></div>
   </nav>
 
@@ -176,6 +176,23 @@ a { color: var(--accent); }
         <p>가스비를 대신 내 주는 컨트랙트입니다. 쓰면 금고에 ETH가 없어도 됩니다. 쓰지 않아도 됩니다.</p>
       </div>
     </div>
+  </section>
+
+  <section id="who">
+    <h2>누가 만들고, 배포하고, 관리하나</h2>
+    <div class="scroll">
+      <table>
+        <thead><tr><th></th><th>코드는 누가 만드나</th><th>체인에 누가 배포하나<br>(체인 밖이면 누가 운영하나)</th><th>배포 뒤 누가 관리하나</th><th>우리가 할 일</th></tr></thead>
+        <tbody>
+          <tr><td>EntryPoint</td><td>ERC-4337 참조 구현 저장소(eth-infinitism/account-abstraction)</td><td>그 저장소 팀이 대부분의 EVM 체인에 배포<br>버전마다 정해진 주소(예: v0.8은 <code>0x4337084d9e255ff0702461cf8895ce9e3b5ff108</code>)</td><td>관리자·업그레이드 기능이 없음<br>새 버전은 새 주소에 따로 배포됨</td><td>쓸 버전을 고르고 그 주소를 부름</td></tr>
+          <tr><td>번들러</td><td>공개 구현이 여럿(예: eth-infinitism bundler, Alto, Rundler, Skandha)</td><td>번들러 서비스 회사가 운영하거나, 직접 운영</td><td>운영하는 쪽(서버, 바깥 거래용 EOA와 그 ETH)</td><td>서비스를 쓸지 직접 운영할지 정함(<a href="#bundler-ways">번들러를 쓰는 법</a>)</td></tr>
+          <tr><td>스마트 계정 — 구현·팩토리</td><td>계정 구현 제공자(예: SimpleAccount는 참조 구현 저장소, Safe, Kernel, Nexus, Coinbase Smart Wallet, Alchemy Modular Account)</td><td>제공자가 배포해 둔 것을 쓰거나, 공개 코드를 직접 배포</td><td>코드에 따라 다름(SimpleAccount 팩토리는 관리자 기능 없음)</td><td>어떤 구현을 쓸지 고름(<a href="#impls">계정 구현 표준</a>)</td></tr>
+          <tr><td>스마트 계정 — 계정 하나하나</td><td>프록시만 새로 생기고, 구현 코드를 빌려 실행함</td><td>첫 userOp 때 EntryPoint가 팩토리를 불러 만듦, 미리 따로 만들 수도 있음(<a href="#create">계정 생성 절</a>)</td><td>주인 키(주인 교체·업그레이드는 계정 코드가 허용하는 방식으로)</td><td>주인 키를 지키고 userOp에 서명함</td></tr>
+          <tr><td>paymaster</td><td>대납 서비스, 또는 직접(참조 구현 저장소에 기본 틀 <code>BasePaymaster</code>)</td><td>그 컨트랙트를 운영하는 쪽</td><td>운영하는 쪽(EntryPoint 예치금 넣기, <code>BasePaymaster</code>는 소유자만 예치금을 꺼냄)</td><td>대납을 쓸지, 서비스를 쓸지 직접 만들지 정함<br>직접 만들면 EntryPoint에 예치금을 넣어 둠</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="small">계정 구현·번들러·paymaster는 모두 같은 EntryPoint 버전을 지원해야 합니다.</p>
   </section>
 
   <section id="entrypoint-bundler">
@@ -239,6 +256,23 @@ a { color: var(--accent); }
     </div>
     <p>서명 대상은 지시서 내용(<code>signature</code> 칸 빼고) + EntryPoint 주소 + 체인 id를 합친 해시입니다. 이 해시를 <code>userOpHash</code>라고 부르고, 이후 결과를 찾을 때도 이 값을 씁니다.</p>
     <p class="small">해시 만드는 방식은 EntryPoint 버전마다 다릅니다. v0.8부터는 EIP-712 형식으로 만들고, 최신 명세의 선택 칸인 대납자 서명(<code>paymasterSignature</code>)도 해시에서 뺍니다.</p>
+    <h3>보내는 주소·받는 주소는 어디에</h3>
+    <ul>
+      <li>보내는 주소는 <code>sender</code> 칸(스마트 계정)입니다.</li>
+      <li>받는 주소·금액은 <code>callData</code> 안에 있습니다. 토큰이면 토큰 <code>transfer(받는 주소, 금액)</code> 호출이 인코딩되어 들어갑니다. <code>executeBatch</code>면 그런 호출이 여러 개입니다.</li>
+      <li>userOp에 받는 주소만 따로 두는 칸은 없습니다.</li>
+    </ul>
+    <p>"보낸 주소"는 셋을 가리킬 수 있습니다.</p>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>어디의 보낸 주소</th><th>값</th></tr></thead>
+        <tbody>
+          <tr><td>userOp의 <code>sender</code></td><td>스마트 계정</td></tr>
+          <tr><td>토큰 이동 기록 <code>Transfer</code>의 <code>from</code></td><td>스마트 계정</td></tr>
+          <tr><td>바깥 거래(<code>handleOps</code>)의 <code>from</code></td><td>번들러 EOA<br>탐색기에서 거래를 보낸 쪽으로 보임</td></tr>
+        </tbody>
+      </table>
+    </div>
   </section>
 
   <section id="build">
@@ -325,7 +359,7 @@ a { color: var(--accent); }
         <li>이 예처럼 <code>executeBatch</code>가 하나라도 실패하면 전체를 되돌리는 계정이면, 두 이동 중 하나만 실패해도 둘 다 되돌아갑니다.</li>
         <li>바깥 체인 거래는 <b>성공</b>으로 끝납니다. 가스비도 받아 갑니다.</li>
         <li>실패했다는 사실은 <code>UserOperationEvent</code>의 <code>success=false</code>로 나옵니다. 실패 반환 데이터가 있으면 그 이유가 <code>UserOperationRevertReason</code> 이벤트에도 남습니다. 이 이벤트가 없어도 실패일 수 있습니다.</li>
-        <li>검증 단계에서 만든 계정과 올라간 순번은 그대로 남습니다. 같은 지시서는 다시 낼 수 없습니다.</li>
+        <li>검증 단계에서 만든 계정은 남습니다. 순번은 <a href="#nonce">nonce 절</a>의 표대로입니다.</li>
       </ul>
     </div>
     <div class="diagram">
@@ -711,23 +745,6 @@ a { color: var(--accent); }
         </ul>
       </li>
     </ul>
-  </section>
-
-  <section id="ready">
-    <h2>이미 있는 것과 직접 정할 것</h2>
-    <p>이미 배포·공개되어 있는 것과, 쓰는 쪽이 정할 것이 나뉩니다.</p>
-    <div class="scroll">
-      <table>
-        <thead><tr><th></th><th>이미 있는 것</th><th>직접 정할 것</th></tr></thead>
-        <tbody>
-          <tr><td>EntryPoint</td><td>이미 배포되어 있음(<a href="#terms">등장하는 것</a>)</td><td>쓸 버전만 고름</td></tr>
-          <tr><td>스마트 계정</td><td>계정 구현(Safe, Kernel, SimpleAccount 등)과 그 팩토리가 공개·배포되어 있음</td><td>어떤 구현을 쓸지 고름<br>계정 하나하나는 팩토리로 만듦(<a href="#create">계정 생성 절</a>)</td></tr>
-          <tr><td>번들러</td><td>번들러 서비스<br>직접 돌릴 수 있는 공개 소프트웨어</td><td>어느 방법을 쓸지 정함(<a href="#bundler-ways">번들러를 쓰는 법</a>)</td></tr>
-          <tr><td>paymaster</td><td>대납 서비스가 운영하는 대납 컨트랙트</td><td>대납을 쓸지, 쓴다면 서비스를 쓸지 직접 만들지 정함<br>직접 만들면 EntryPoint에 예치금을 넣어 둬야 함</td></tr>
-        </tbody>
-      </table>
-    </div>
-    <p class="small">계정 구현·번들러·paymaster는 모두 같은 EntryPoint 버전을 지원해야 합니다.</p>
   </section>
 
   <section id="bundler-ways">
