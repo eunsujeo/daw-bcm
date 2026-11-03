@@ -30,10 +30,11 @@ leader·impl이 새로 시작할 때 먼저 읽는다. 결정 내용은 여기 �
 - 2026-11-03 설명 문서 정리(`erc4337.html`·`eip7702.html`): 절 순서 개념→흐름→세부→준비→주의점·비교, 사이드 목차(폰은 접는 목차), 반복은 링크, 확인 안 된 서술·이유 문장 뺌. 더한 것: 누가 만들고·배포하고·관리하나 표, 보내는·받는 주소, 바깥 거래와 거래 상태, userOpHash 쓰이는 곳, 전체 흐름 그림에 paymaster, 실패 그림 결과 표.
 
 - 2026-11-03 AA 준비 검토 메모 `docs/design/aa-erc4337-prep.md`(Dfns + ERC-4337로 간다면 준비할 것, 채택 결정 아님).
-- 2026-11-03 AA 직접 시험 정리본 `docs/vendor/aa-test-summary.html`(원 기록 `questions/aa-direct-test-2026-11-02.md`는 그대로, 1회 관찰).
+- 2026-11-03 4337 직접 시험 정리 `docs/vendor/erc4337-test-summary.html`(원 기록 `questions/aa-direct-test-2026-11-02.md`는 그대로, 1회 관찰).
 - 2026-11-03 설명 문서 색을 무채색으로(파랑 없음, `docs/vendor/diagrams` 팔레트).
 - 2026-11-03 내부 이동 요청을 같은 네트워크·같은 계정 쌍 묶음으로(`tid`·`network`·`from`·`to` + `transactions` 1~10개, 접수는 전부 또는 전무, 멱등·이벤트·조회는 이동마다) — openapi·asyncapi·`transfer.md` 2절·CORE 약속 문서. CORE 안내는 사용자.
 - 2026-11-03 ERC-4337 설명 계정 생성 절: 그림을 맨 앞에, 단계 ①~⑥과 소절 순서 맞춤, 그림에 nonce 소비·대납(점선).
+- 2026-11-03 직접 시험 정리본을 4337만으로 줄이고 이름을 `erc4337-test-summary.html`로(7702 결과는 원 기록에).
 
 ## 다음 할 일
 1. API 문서 송금 부분 사용자 리뷰 계속(openapi 출금·내부 이동·송금 조회·송금 운영, asyncapi TRANSFER·INTERNAL) → 수정은 모아서 한 브랜치.
