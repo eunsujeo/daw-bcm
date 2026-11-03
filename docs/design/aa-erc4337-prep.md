@@ -181,7 +181,7 @@
 
 ### 4.2 Fireblocks API Co-Signer 콜백
 
-문서 근거(2026-11-03 확인). 콜백 본문은 1회 봤고(R9), 승인 뒤 서명 완료·거절·`RETRY`는 시험하지 않음.
+문서 근거(2026-11-03 확인). 콜백 본문(R9)과 승인 → 서명 완료(R11)를 1회씩 봤고, 거절·무응답·`RETRY`는 시험하지 않음.
 - 관찰(11-03 Co-Signer)
   - 공용 Co-Signer 콜백은 콘솔에서 직접 등록을 요청할 수 있고, 적용에는 workspace owner 승인이 필요했다. 승인 전 읽기 API 응답에는 `callbackHandler` 항목이 없었다(R1).
   - 그 사이 SafeOp `TYPED_MESSAGE`는 우리 API user 서명으로 `COMPLETED`됐다(R4). 콜백을 거치지 않았다는 것은 추론이다 — 콜백 서버 기록은 보지 못함.
@@ -190,7 +190,8 @@
   - 서명자를 콜백이 걸린 다른 API user로 바꾼 새 메시지는 `FAILED`/`AUTHORIZATION_FAILED`(R8) — 사용자 관찰: 그 콜백 서버가 배포돼 있지 않은 것으로 보임, 그래서 닿지 못했다는 것은 추론.
   - 콜백 서버 배포 뒤: 콜백 본문 `extraParameters.rawMessageData`에 SafeOp EIP-712 `types`·`domain`·`message`가 요청과 같게 왔다(`callData` 포함). 서명할 해시 칸은 없었다(R9, 1회).
   - Fireblocks가 본문에 붙인 정책 칸은 SafeOp 겉만 풀었다 — `dst` = `executeUserOp`의 `to`(토큰 컨트랙트), `amount` = uint256 최대. 안쪽 `transfer`의 받는 주소·금액은 들어가지 않았다(R9).
-  - 이 요청도 `AUTHORIZATION_FAILED`였다 — 콜백 서버가 승인 판단 뒤 DB 저장에서 실패했고(사용자 로그 확인), 예외 처리로 `requestId` 없는 `REJECT`를 돌려줘 무효 응답이 된 것으로 본다(R10).
+  - 콜백 서버를 고친 뒤 새 메시지: 콜백이 `APPROVE`(요청 받은 뒤 약 0.08초)하고 서명 `COMPLETED`, 생성부터 약 9초. 서명은 SafeOp EIP-712 digest에 대해 시험 vault 주소로 복원됐고, 서명자 API user가 달라도 같은 vault 키였다(R11). 그 SafeOp의 Safe 주인은 Dfns 키라 이 서명은 그 Safe에서 쓸 수 없다 — 콜백 승인·서명 생성·로컬 복원까지만 확인.
+  - R9 요청은 `AUTHORIZATION_FAILED`였다 — 콜백 서버가 승인 판단 뒤 DB 저장에서 실패했고(사용자 로그 확인), 예외 처리로 `requestId` 없는 `REJECT`를 돌려줘 무효 응답이 된 것으로 본다(R10).
 - 조건
   - 콜백 서버는 요청 JWT를 공용 Co-Signer 공개키(공식 문서에 있음)로 검증해야 한다. 다른 Co-Signer용 키로 검증하는 서버를 등록하면 검증 실패로 `REJECT` → 그 API user의 서명 요청이 모두 `CANCELLED`될 수 있다(추론). 11-03에 등록하려던 서버의 로컬 요청 검증키 파일은 공용 Co-Signer 키와 해시가 달랐다(R2, 배포본은 확인 전).
   - 응답 서명키는 RSA 2048(문서: "Only RSA 2048 bit keys are supported"). 11-03에 등록하려던 공개키는 4096이었다(R2).
@@ -200,7 +201,7 @@
 
 | 좋은 점 | 단점·트레이드오프 | 확인 전 |
 |---|---|---|
-| 콜백 본문에 SafeOp 전체(`callData` 포함)가 왔다(11-03 Co-Signer R9) → 콜백이 `callData`를 풀어 받는 주소·금액을 TAP 밖에서 우리 코드로 검사할 수 있다(추론, 시험 전).<br>30초 안에 답이 없거나 잘못된 응답이면 `FAILED`(`AUTHORIZATION_FAILED`) — 자동 서명하지 않는다.<br>`REJECT`면 `CANCELLED`(`REJECTED_BY_USER`), 다른 서명자로 넘어가지 않는다.<br>공개키 인증 방식을 고르면 요청·응답 모두 JWT 서명(콜백 쪽 키 RSA 2048), 운영은 HTTPS. 인증서 방식은 JSON을 주고받는다.<br>테스트넷·Sandbox workspace는 Fireblocks 공용 Co-Signer에 우리 콜백을 붙여 시험할 수 있다. | 콜백 서버가 죽으면 그 API user의 서명이 모두 `FAILED`로 멈춘다. 이중화 권장 문구는 Co-Signer에만 있다.<br>응답 한 번 30초 제한, `RETRY`면 기본 3분 간격·20번·총 60분(Support로 총 48시간까지 조정).<br>enclave 장비(Intel SGX·AWS Nitro·Google Confidential Space) 운영, 2대 이상 권장. SGX가 가장 느리다.<br>콜백 키·인증서 교체가 까다롭다 — 새 값을 넣어도 기존 값이 유지되거나, 재등록·전체 재설치가 필요할 수 있다.<br>콜백 요청 서명 키는 Co-Signer 하나에 하나, 짝지은 API user 모두에 쓰인다.<br>이중화하려면 정책 규칙 서명자를 API user로만 채운다(콘솔 사용자와 섞을 수 없음).<br>서명 캐시(기본 켜짐)는 같은 메시지면 승인·서명을 건너뛸 수 있고, API로 낸 typed message에도 걸린다 — 관찰: 정책의 서명자를 바꾼 뒤에도 같은 SafeOp는 앞 서명이 돌아왔다(11-03 Co-Signer R7). | 본문 칸을 공식 계약으로 유지하는지 — 문서는 `extraParameters.rawMessageData`를 `RAW`용으로만 적는다(R9는 1회 관찰).<br>서명할 해시는 본문에 없었다(R9) — 콜백이 승인한 내용과 실제 서명 대상이 같다는 보장.<br>콜백이 `callData`를 풀어 거르는 것, 승인 뒤 서명 완료, `REJECT`·`RETRY` 동작(시험 전).<br>서명 캐시를 끄면 매번 콜백을 거치는지 — 콘솔에서 캐시 설정을 찾지 못함(문서: Support에 요청).<br>`RETRY`: 응답 객체 문서는 재시도, 구조 문서는 "retry면 실패"로 다르다.<br>요금 — 공식 원문을 찾지 못했다.<br>앞선 시도(R1~R8)는 본문을 보지 못했다 — 공용 Co-Signer 등록은 owner 승인 전에 취소(등록하려던 서버의 로컬 요청 검증 공개키 파일은 공용 Co-Signer 키와 해시가 달랐다, 배포본은 확인 전), 다른 API user 쪽은 콜백 서버 미배포로 보임(사용자 관찰). 본문은 R9에서 1회 봤다. 질문 [FQ-28~31](../vendor/questions/m5-policy.md). |
+| 콜백 본문에 SafeOp 전체(`callData` 포함)가 왔다(11-03 Co-Signer R9) → 콜백이 `callData`를 풀어 받는 주소·금액을 TAP 밖에서 우리 코드로 검사할 수 있다(추론, 시험 전).<br>30초 안에 답이 없거나 잘못된 응답이면 `FAILED`(`AUTHORIZATION_FAILED`) — 자동 서명하지 않는다.<br>`REJECT`면 `CANCELLED`(`REJECTED_BY_USER`), 다른 서명자로 넘어가지 않는다.<br>공개키 인증 방식을 고르면 요청·응답 모두 JWT 서명(콜백 쪽 키 RSA 2048), 운영은 HTTPS. 인증서 방식은 JSON을 주고받는다.<br>테스트넷·Sandbox workspace는 Fireblocks 공용 Co-Signer에 우리 콜백을 붙여 시험할 수 있다. | 콜백 서버가 죽으면 그 API user의 서명이 모두 `FAILED`로 멈춘다. 이중화 권장 문구는 Co-Signer에만 있다.<br>응답 한 번 30초 제한, `RETRY`면 기본 3분 간격·20번·총 60분(Support로 총 48시간까지 조정).<br>enclave 장비(Intel SGX·AWS Nitro·Google Confidential Space) 운영, 2대 이상 권장. SGX가 가장 느리다.<br>콜백 키·인증서 교체가 까다롭다 — 새 값을 넣어도 기존 값이 유지되거나, 재등록·전체 재설치가 필요할 수 있다.<br>콜백 요청 서명 키는 Co-Signer 하나에 하나, 짝지은 API user 모두에 쓰인다.<br>이중화하려면 정책 규칙 서명자를 API user로만 채운다(콘솔 사용자와 섞을 수 없음).<br>서명 캐시(기본 켜짐)는 같은 메시지면 승인·서명을 건너뛸 수 있고, API로 낸 typed message에도 걸린다 — 관찰: 정책의 서명자를 바꾼 뒤에도 같은 SafeOp는 앞 서명이 돌아왔다(11-03 Co-Signer R7). | 본문 칸을 공식 계약으로 유지하는지 — 문서는 `extraParameters.rawMessageData`를 `RAW`용으로만 적는다(R9는 1회 관찰).<br>서명할 해시는 본문에 없었다(R9) — 콜백이 승인한 내용과 실제 서명 대상이 같다는 보장.<br>콜백이 `callData`를 풀어 거르는 것, `REJECT`·무응답·`RETRY` 동작(시험 전).<br>서명 캐시를 끄면 매번 콜백을 거치는지 — 콘솔에서 캐시 설정을 찾지 못함(문서: Support에 요청).<br>`RETRY`: 응답 객체 문서는 재시도, 구조 문서는 "retry면 실패"로 다르다.<br>요금 — 공식 원문을 찾지 못했다.<br>앞선 시도(R1~R8)는 본문을 보지 못했다 — 공용 Co-Signer 등록은 owner 승인 전에 취소(등록하려던 서버의 로컬 요청 검증 공개키 파일은 공용 Co-Signer 키와 해시가 달랐다, 배포본은 확인 전), 다른 API user 쪽은 콜백 서버 미배포로 보임(사용자 관찰). 본문은 R9에서 1회 봤다. 질문 [FQ-28~31](../vendor/questions/m5-policy.md). |
 
 #### 기존 콜백 API user로 콜백 본문 보기(시험 안, 읽기만 2026-11-03)
 

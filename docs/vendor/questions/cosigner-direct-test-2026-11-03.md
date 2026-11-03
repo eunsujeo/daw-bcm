@@ -1,11 +1,11 @@
 # 기록 — 직접 시험: Fireblocks 공용 Co-Signer 콜백 등록과 SafeOp 서명 (2026-11-03)
 
-> 4337 userOp(SafeOp)를 Fireblocks `TYPED_MESSAGE`로 서명할 때 Co-Signer 콜백 본문에 무엇이 오는지 보려고 사용자 지시(2026-11-03, 테스트넷 workspace)로 impl 세션이 준비·실행했다. 콜백 등록과 정책 규칙 추가는 사용자가 콘솔에서 했고, impl은 읽기 API·파일 비교와 서명 요청 5건(처음 1건, 같은 메시지 다시 2건, 새 메시지 2건)만 했다. 콜백 서버 로그는 사용자가 보고 붙여 줬다.
-> 실행: 2026-11-03 07:3xZ~07:44Z, 08:00Z~08:04Z(T7~T9), 08:12Z(T10).
-> 환경: Fireblocks 테스트넷 workspace(공유), Fireblocks 공용 Co-Signer(SGX), Base Sepolia용 SafeOp(체인에 내지 않음). T1~T6은 우리 API user·공용 Co-Signer, T7~T10은 서명자를 다른 팀 PoC용 자체 Co-Signer(AWS Nitro)와 짝인 API user로 지정한 규칙. 메인넷은 보지 않았다.
+> 4337 userOp(SafeOp)를 Fireblocks `TYPED_MESSAGE`로 서명할 때 Co-Signer 콜백 본문에 무엇이 오는지 보려고 사용자 지시(2026-11-03, 테스트넷 workspace)로 impl 세션이 준비·실행했다. 콜백 등록과 정책 규칙 추가는 사용자가 콘솔에서 했고, impl은 읽기 API·파일 비교와 서명 요청 6건(처음 1건, 같은 메시지 다시 2건, 새 메시지 3건)만 했다. 콜백 서버 로그는 사용자가 보고 붙여 줬다.
+> 실행: 2026-11-03 07:3xZ~07:44Z, 08:00Z~08:04Z(T7~T9), 08:12Z(T10), 08:22Z(T11).
+> 환경: Fireblocks 테스트넷 workspace(공유), Fireblocks 공용 Co-Signer(SGX), Base Sepolia용 SafeOp(체인에 내지 않음). T1~T6은 우리 API user·공용 Co-Signer, T7~T11은 서명자를 다른 팀 PoC용 자체 Co-Signer(AWS Nitro)와 짝인 API user로 지정한 규칙. 메인넷은 보지 않았다.
 > 콜백 서버: 다른 팀의 기존 PoC 콜백 서버(저장소 밖, 코드만 읽음). 요청 JWT는 공개키 파일 하나로 검증하고(RS256), 정상 처리면 `action`·`requestId`를 서명해 돌려주며, 처리 중 예외면 `requestId` 없이 `REJECT`만 서명해 돌려준다.
 > 관찰은 이 workspace·이 시점의 1회 실행이며 벤더 보장이 아니다. 자금 이동 자동화의 근거로 쓰지 않는다.
-> 원 기록: `~/Workspace/aa-test/runs/20261103T07*`·`20261103T080*`(`cbtest2-pre`·`cbtest-2a`·`cbtest-2b`·`cbtest-3`)·`20261103T0812*`(`cbtest-4`)(`cbtest-*`·`cosigner-cb-check*`)·`state.json`(`CBTEST1`·`CBTEST2`), 시험 코드 `cbtest.py`. 저장소 밖이라 커밋하지 않는다. 비밀 값·개인키는 열지 않았다.
+> 원 기록: `~/Workspace/aa-test/runs/20261103T07*`·`20261103T080*`(`cbtest2-pre`·`cbtest-2a`·`cbtest-2b`·`cbtest-3`)·`20261103T0812*`(`cbtest-4`)·`20261103T0822*`(`cbtest-5`)(`cbtest-*`·`cosigner-cb-check*`)·`state.json`(`CBTEST1`·`CBTEST2`), 시험 코드 `cbtest.py`. 저장소 밖이라 커밋하지 않는다. 비밀 값·개인키는 열지 않았다.
 > 근거 ID는 아직 없다. 등록 전에는 이 기록을 설계의 확정 근거로 쓰지 않는다.
 
 ## 실행 차례
@@ -22,6 +22,7 @@
 | T8 | 시험 vault에서 T5와 같은 메시지(같은 nonce)로 `TYPED_MESSAGE` 2건을 잇달아 | R7 |
 | T9 | 시험 vault에서 nonce만 바꾼 새 메시지로 `TYPED_MESSAGE` 1건 | R8 |
 | T10 | (사용자) 콜백 서버 배포 뒤, 시험 vault에서 nonce를 또 바꾼 새 메시지로 `TYPED_MESSAGE` 1건. 사용자가 콜백 서버 로그를 보고 본문을 붙여 줌 | R9·R10 |
+| T11 | (사용자) 콜백 서버 DB 연결을 고친 뒤, 시험 vault에서 nonce를 또 바꾼 새 메시지로 `TYPED_MESSAGE` 1건. 서명을 SafeOp EIP-712 digest로 로컬 복원(체인 호출 없음). 사용자가 콜백 서버 로그 확인 | R11 |
 
 ## 결과
 
@@ -37,6 +38,7 @@
 | R8 | (새 메시지) `QUEUED` → `PENDING_SIGNATURE` → `FAILED` / `AUTHORIZATION_FAILED`. 생성 08:03:18.8Z, 마지막 갱신 08:03:27.2Z(`PENDING_SIGNATURE`를 본 08:03:26.8Z 뒤 1초 안팎). `signedBy`·`signedMessages` 비었음, `errorDescription` 없음. 사용자: 그 콜백 서버는 배포돼 있지 않은 것으로 보임. |
 | R9 | (콜백 본문, 사용자가 붙여 준 서버 로그) 08:12:09.8Z에 요청이 서버에 닿았다. 본문 `operation` `TYPED_MESSAGE`, `extraParameters.rawMessageData.messages[0]`에 EIP-712 `types`·`domain`·`primaryType`·`message`가 요청과 같게 들어 있었다(`callData` 포함). 서명할 해시(digest) 칸은 없었다. `requestId`는 txId와 같았다. Fireblocks가 붙인 칸: `securityEnrichment.typedMessageEnrichment`(`verifyingContractName` "Safe4337Module"), `destinations[0]…trustedEnrichment`(`primaryType` SafeOp, `destination` = `executeUserOp`의 `to`(USDC 컨트랙트), `decodedPayload`의 `callData`는 bytes 그대로), `policyEnrichment.policy`(`dst` = USDC 컨트랙트, `amount` = uint256 최대), `actionInfo`(시험 규칙). 변환본은 아래 "R9 콜백 본문 변환본". |
 | R10 | (결과) 서명 요청은 `QUEUED` → `PENDING_SIGNATURE` → `FAILED` / `AUTHORIZATION_FAILED`(생성 08:12:06.3Z, 마지막 갱신 08:12:12.2Z), `signedBy` 비었음. 서버 로그는 본문 뒤 "Auto-approving … operation=TYPED_MESSAGE"까지 있었고 "Response:" 줄은 없었다. 사용자가 이어서 본 로그: 그 다음 DB 저장에서 DB 연결 실패 예외가 났다. 서버 코드는 이 예외를 잡아 `requestId` 없이 `REJECT`만 서명해 돌려준다. |
+| R11 | (승인 → 서명 완료) `QUEUED` → `PENDING_SIGNATURE` → `COMPLETED`(생성 08:22:14.1Z, 마지막 갱신 08:22:23.3Z, 약 9초), `signedBy` = 규칙이 지정한 API user, `signedMessages` 있음(`MPC_ECDSA_SECP256K1`, `derivationPath` [44, 1, 106, 0, 0]). 콜백 서버 로그(사용자 확인): 08:22:17.264Z "Incoming request" → 08:22:17.343Z "Response: APPROVE for txId=… requestId=…". 로컬 계산: SafeOp EIP-712 digest가 `signedMessages[0].content`와 같았고, 서명이 시험 vault의 Base Sepolia 주소로 복원됐다. 공개키는 R4(우리 API user가 서명자)와 같았다. |
 
 ## 정리하지 않은 것
 - R4가 콜백 없이 자동 서명된 것이라는 판단은 추론이다(등록 승인 전이라는 사용자 관찰 R1·R5와 R1의 읽기 응답을 합친 것). 콜백 서버 기록으로는 확인하지 못했다(로그 연결 시간 초과).
@@ -44,7 +46,8 @@
 - R8의 `AUTHORIZATION_FAILED`는 문서상 Co-Signer가 유효한 응답을 받지 못한 경우다(무효 JSON·HTTP 오류·30초 무응답). 실패 원인은 확인하지 못했다(사용자 관찰: 그 콜백 서버가 배포돼 있지 않은 것으로 보임, 그래서 닿지 못했다는 것은 추론). 콜백 `REJECT`라면 `CANCELLED`/`REJECTED_BY_USER`였을 것이다.
 - R8의 본문은 보지 못했다(사용자 관찰: 그 콜백 서버가 배포돼 있지 않은 것으로 보임, 그래서 닿지 못했다는 것은 추론). 본문은 R9(서버 배포 뒤)에서 봤다.
 - R10: 콜백 서버의 DB 저장 실패(사용자 로그 확인) → 코드상 `requestId` 없는 `REJECT` 응답 → `AUTHORIZATION_FAILED`. 유효한 `REJECT`였다면 `CANCELLED`/`REJECTED_BY_USER`였을 것이므로(문서), 이 응답이 무효로 처리됐다고 본다(관찰한 상태와 코드가 맞음, 응답 본문은 보지 않음).
-- 승인(`APPROVE`) 뒤 서명 완료, `REJECT`·`RETRY` 동작은 시험하지 않았다.
+- `REJECT`·무응답·`RETRY` 동작은 시험하지 않았다(콜백 판단을 바꿀 수 없음).
+- R11의 서명은 시험 vault 키 서명이다. SafeOp의 `safe`(시험 2 Safe) 주인은 Dfns 키라 그 Safe에서 쓸 수 있는 서명이 아니다 — 서명 경로만 봤다.
 - R9의 enrichment는 SafeOp의 겉 칸만 풀었다. 안쪽 `transfer`의 받는 주소·금액은 Fireblocks 정책 칸에 들어가지 않았다(`dst`는 USDC 컨트랙트, `amount`는 uint256 최대). 콜백 서버는 본문의 `callData`를 풀어 받는 주소·금액을 검사할 수 있다(추론, 시험 전).
 - `RETRY`(FQ-31)는 보지 못했다. 본문은 1회 관찰이다.
 - R2의 요청 검증키가 배포본에서도 다른 채로 콜백이 적용되면, 콜백 서버가 공용 Co-Signer 요청을 검증하지 못해 `REJECT`할 것으로 본다(코드 읽기로 본 추론, 시험 안 함).
