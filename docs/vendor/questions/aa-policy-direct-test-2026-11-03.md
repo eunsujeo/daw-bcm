@@ -1,7 +1,7 @@
 # 기록 — 직접 시험: Dfns 정책이 4337 userOp의 EIP-712 서명을 금액·받는 주소로 막을 수 있나 (2026-11-03)
 
 > Dfns `Wallets:Sign` 정책의 금액 한도·받는 주소 허용 목록 규칙이 SafeOp EIP-712 서명 요청의 `callData` 안 USDC 금액·받는 주소를 보고 가르는지 보려고 사용자 지시(2026-11-03, Dfns SaaS sandbox 실호출 허가, 테스트넷만)로 impl 세션이 실행했다. 비교로 같은 정책에서 Transfer API 송금도 냈다.
-> 실행: 2026-11-03 05:16:23Z~05:19:25Z.
+> 실행: 2026-11-03 05:16:23Z~05:19:27Z(정책 시험), 05:19:55Z(시험 뒤 목록 읽기).
 > 환경: Dfns SaaS sandbox. 서명은 Base Sepolia(chainId 84532)용 SafeOp, 송금은 Ethereum Sepolia USDC(Circle 테스트넷). 온프렘 release·메인넷은 보지 않았다.
 > 지갑: 시험 지갑 `wa-01k3r-15gqi-…`(Ethereum Sepolia, 주소 `0x0d5b…e4e8`, 키 `key-01k3r-15get-…` — 이 키의 지갑은 이것 하나). 11-03 시험 2 Safe `0x4e4a…b708`의 주인이다. 받는 쪽은 우리 Dfns 받는 지갑 `0x3156…0bc7`, 허용 목록 밖 주소로는 Fireblocks 시험 vault 106 주소 `0x66Bf…d0e6`.
 > 정책: 단계마다 하나를 만들고(`activityKind` `Wallets:Sign`, `filters.walletId.in` = 위 시험 지갑 하나, 동작 `Block`) 그 단계가 끝나면 지웠다(`DELETE /v2/policies/{policyId}` → `Archived`). 시험 뒤 이 시험의 정책은 모두 `Archived`였다.
@@ -42,8 +42,8 @@
 Dfns(2026-11-03 읽음):
 - [Policies](https://docs.dfns.co/core-concepts/policies) "Available rules" 아래 경고: `TransactionAmountLimit`·`TransactionAmountLimitNominal`·`TransactionRecipientWhitelist`는 "only evaluate plain value transfers", 받는 주소·금액을 뽑을 수 없으면(서명 요청·swap·컨트랙트 호출·값 0 거래) "fail closed and trigger".
 - [Policies for signature requests](https://docs.dfns.co/guides/signing-policies): "DFNS policies don't introspect raw serialized signature payloads." EIP-712 typed data는 뽑을 칸이 없는 서명이라 정책을 엄격히 볼 지갑에만 범위를 걸라고 쓴다(지갑 태그 `walletTags.hasAny`).
-- [openapi](https://docs.dfns.co/openapi.yaml) `Wallets:Sign` 규칙 종류: `AlwaysTrigger`·`TransactionRecipientWhitelist`·`TransactionAmountLimit`·`TransactionAmountLimitNominal`·`TransactionAmountVelocity`·`TransactionCountVelocity`·KYT·Travel Rule 사전 검사. `Eip712`·`Hash` 서명만을 위한 규칙 종류는 없다. 필터는 `walletId`·`walletTags`뿐이다.
-- 서명 요청에만 해당하는 설정은 `ChainalysisTransactionPrescreening`의 `fallbackBehaviours.skipUnscreenableTransaction`(해시 서명처럼 검사할 수 없는 요청을 건너뜀) 하나다. Chainalysis 연동이 없어 시험하지 않았다.
+- [openapi](https://docs.dfns.co/openapi.yaml) `Wallets:Sign` 규칙 종류: `AlwaysTrigger`·`TransactionRecipientWhitelist`·`TransactionAmountLimit`·`TransactionAmountLimitNominal`·`TransactionAmountVelocity`·`TransactionCountVelocity`·KYT·Travel Rule 사전 검사. `Eip712`·`Hash` 서명만을 위한 규칙 종류는 없다. 필터는 `walletId`·`walletTags`·`keyId`·`keyStoreId`다. 이번에 시험한 범위는 `walletId`뿐이다.
+- KYT 사전 검사 규칙(Chainalysis·Elliptic·Global Ledger)에는 `fallbackBehaviours.skipUnscreenableTransaction`(해시 서명처럼 검사할 수 없는 요청을 건너뜀)이 있다. 금액 한도·받는 주소 규칙에는 이런 설정이 없다. KYT 연동이 없어 시험하지 않았다.
 - 승인 대기 중인 요청을 서비스 계정이 풀어 보고 승인·거절하는 방법이 [Build programmable approval policies](https://docs.dfns.co/solutions/build-programmable-approval-policies)에 있다(예시는 컨트랙트 호출의 `data`를 ABI로 풀어 봄). R7처럼 이 sandbox에서는 서비스 계정 승인자를 둘 수 없었다.
 
 Fireblocks(정책 변경 시험 안 함 — 공유 workspace, 2026-11-03 읽음):
@@ -55,6 +55,6 @@ Fireblocks(정책 변경 시험 안 함 — 공유 workspace, 2026-11-03 읽음)
 - `RequestApproval` 동작(승인 대기가 되는지, 승인 객체에 SafeOp가 어떻게 보이는지)은 사람 승인자가 필요해 보지 않았다(R7).
 - `TransactionAmountVelocity`·`TransactionCountVelocity`가 서명 요청에 어떻게 되는지는 시험하지 않았다.
 - `Hash` 서명, EntryPoint v0.8 userOp(`PackedUserOperation`) EIP-712는 시험하지 않았다(문서상 같은 fail closed).
-- 지갑 태그(`walletTags`) 범위는 시험하지 않았다(지갑 id 범위만).
+- 지갑 태그·키·키 저장소 범위(`walletTags`·`keyId`·`keyStoreId`)는 시험하지 않았다(지갑 id 범위만).
 - 온프렘 정책 엔진이 같은지는 보지 않았다.
 - Fireblocks `TYPED_MESSAGE` 규칙의 실제 동작은 시험하지 않았다(문서만).
