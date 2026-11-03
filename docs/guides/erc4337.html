@@ -183,6 +183,36 @@ th { background: var(--accent-soft); font-weight: 500; white-space: nowrap; }
   </section>
 
   <section>
+    <h2>EntryPoint와 번들러는 무엇이 다른가</h2>
+    <p>이름이 함께 나오지만 놓인 곳이 다릅니다. EntryPoint는 체인 위, 번들러는 체인 밖입니다.</p>
+    <div class="scroll">
+      <table>
+        <thead><tr><th></th><th>EntryPoint</th><th>번들러</th></tr></thead>
+        <tbody>
+          <tr><td>무엇인가</td><td>체인 위 컨트랙트</td><td>체인 밖 서버 프로그램</td></tr>
+          <tr><td>어디에 있나</td><td>체인에 배포된 공용 코드<br>버전마다 하나, 많은 체인에 같은 주소</td><td>누군가의 서버에서 돎<br>체인에 배포되는 것이 아님</td></tr>
+          <tr><td>쓰려면</td><td>주소만 알면 됨<br>새로 배포하지 않음</td><td>그 서버의 RPC 주소로 <code>eth_sendUserOperation</code>을 보냄</td></tr>
+          <tr><td>하는 일</td><td>userOp를 검증·실행하고 가스비를 정산함</td><td>userOp를 받아 시뮬레이션하고, 모아서 <code>handleOps</code> 거래로 올림</td></tr>
+          <tr><td>멈추면</td><td>체인이 도는 한 늘 있음</td><td>그 서버로는 제출이 막힘<br>다른 번들러로 보내면 됨</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>번들러를 쓰는 법 셋</h3>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>방법</th><th>필요한 것</th><th>알아 둘 것</th></tr></thead>
+        <tbody>
+          <tr><td>외부 서비스</td><td>가입·API 키<br>보통 유료</td><td>그 회사가 멈추거나 막으면 그 경로로는 제출이 막힘<br>다른 번들러를 함께 준비해 두면 이어서 보낼 수 있음</td></tr>
+          <tr><td>공개 소프트웨어 직접 운영</td><td>번들러 프로그램<br>체인 노드<br>가스를 낼 ETH가 든 EOA</td><td>서버 운영과 ETH 채우기를 직접 함<br>바깥 거래 가스를 먼저 내고 EntryPoint에서 돌려받음</td></tr>
+          <tr><td>자기 EOA로 <code>handleOps</code> 직접 보내기</td><td>ETH가 든 EOA<br>체인 노드 RPC</td><td>자기 userOp만 올릴 때 쓸 수 있음(번들러 프로그램 없음)<br>바깥 거래의 가스 한도·수수료·nonce·재전송을 직접 관리<br>시뮬레이션·대기열 규칙 검사가 없으니, 보내기 전에 직접 시뮬레이션함<br>검증에서 실패하면 바깥 거래 전체가 되돌려지고 그 가스는 자기 EOA가 냄</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="small">EntryPoint v0.9는 <code>handleOps</code>를 위임 코드가 없는 EOA가 직접 부른 거래만 받습니다. 다른 컨트랙트를 거치거나, EIP-7702 위임 코드가 있는 EOA로 부르면 거절됩니다.</p>
+  </section>
+
+  <section>
     <h2>무엇이 미리 적혀 있고, 무엇을 매번 내나</h2>
     <p>스마트 계정과 userOp는 "규칙"과 "요청"으로 나뉩니다.</p>
     <div class="scroll">
@@ -330,6 +360,181 @@ th { background: var(--accent-soft); font-weight: 500; white-space: nowrap; }
   </section>
 
   <section>
+    <h2>가스비는 누가 내나</h2>
+    <p>번들러가 먼저 내고, EntryPoint가 계정이나 대납자에게서 받아 번들러에게 돌려줍니다.</p>
+    <ol class="steps">
+      <li><div><b><span class="where on">체인 위</span>번들러가 먼저 냅니다.</b><p>번들러의 EOA가 <code>handleOps</code> 거래를 보내므로, 바깥 거래 가스는 그 EOA의 ETH에서 나갑니다.</p></div></li>
+      <li><div><b><span class="where on">체인 위</span>EntryPoint가 검증 때 미리 받아 둡니다.</b><p>대납자가 없으면 계정의 EntryPoint 예치금에서 받습니다. 모자라면 계정이 <code>validateUserOp</code>에서 자기 잔고로 모자란 만큼을 보냅니다.</p><p>대납자가 있으면 대납자의 EntryPoint 예치금에서 받습니다.</p></div></li>
+      <li><div><b><span class="where on">체인 위</span>실행 뒤 비용을 정산합니다.</b><p>쓴 가스에 번들러 몫의 고정 가스(<code>preVerificationGas</code>)와, 쓰지 않은 실행 가스가 많을 때 붙는 벌금을 더해 받습니다.</p><p>가스 단가는 <code>maxFeePerGas</code>와 (<code>maxPriorityFeePerGas</code> + 그 블록의 기본료) 중 작은 쪽입니다. 남은 돈은 낸 쪽의 예치금으로 돌아갑니다.</p></div></li>
+      <li><div><b><span class="where on">체인 위</span>모은 돈을 번들러에게 줍니다.</b><p>거래 안의 모든 userOp가 끝나면, 번들러가 <code>handleOps</code>에 적은 받을 주소(<code>beneficiary</code>)로 보냅니다.</p></div></li>
+    </ol>
+    <ul>
+      <li>최종 부담은 계정 또는 대납자입니다.</li>
+      <li>번들러는 받은 돈과 바깥 거래 가스의 차이만큼 남기거나 손해 봅니다.</li>
+    </ul>
+
+    <h3>예외</h3>
+    <ul>
+      <li>수수료 0인 userOp를 번들러가 받아 올리는 경우
+        <ul>
+          <li>EntryPoint가 받는 돈이 0이라, 바깥 거래 가스는 번들러가 떠안습니다.</li>
+          <li>표준 동작이 아닙니다. 명세의 대기열 규칙은 다음 블록 기본료 이상의 수수료를 요구하므로, 보통의 번들러는 거절합니다.</li>
+          <li>번들러 운영자가 따로 받기로 정했을 때만 됩니다(운영자 정책).</li>
+        </ul>
+      </li>
+      <li>자기 EOA로 <code>handleOps</code>를 직접 보내는 경우
+        <ul>
+          <li>바깥 거래 가스를 자기 EOA가 냅니다.</li>
+          <li>받을 주소를 자기 EOA로 적으면 userOp가 낸 만큼 돌려받습니다. userOp 수수료가 0이면 자기 EOA가 사실상 대납한 셈입니다.</li>
+        </ul>
+      </li>
+    </ul>
+
+    <div class="scroll">
+      <table>
+        <thead><tr><th>경우</th><th>먼저 내는 쪽</th><th>EntryPoint가 받는 곳</th><th>최종 부담</th></tr></thead>
+        <tbody>
+          <tr><td>보통(대납 없음)</td><td>번들러 EOA</td><td>계정 예치금·잔고</td><td>계정</td></tr>
+          <tr><td>대납</td><td>번들러 EOA</td><td>대납자 예치금</td><td>대납자</td></tr>
+          <tr><td>수수료 0을 번들러가 받음</td><td>번들러 EOA</td><td>받는 돈 0</td><td>번들러</td></tr>
+          <tr><td>자기 EOA로 <code>handleOps</code></td><td>자기 EOA</td><td>계정 또는 대납자(받을 주소는 자기 EOA)</td><td>계정 또는 대납자<br>userOp 수수료가 0이면 자기 EOA</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <h2>스마트 계정이 만들어지는 과정</h2>
+    <p>스마트 계정은 주소가 먼저 정해지고, 코드는 나중에 올라갑니다.</p>
+
+    <h3>주소를 미리 계산한다</h3>
+    <ul>
+      <li>팩토리는 CREATE2로 계정을 만듭니다. CREATE2 주소는 세 가지로 정해집니다.
+        <ul>
+          <li>만드는 쪽 주소: 팩토리 주소</li>
+          <li><code>salt</code>: 같은 주인으로 계정을 여러 개 만들 때 고르는 번호</li>
+          <li>만들 코드: 계정 코드와 초기화 값의 해시. 초기화 값에 처음 주인이 들어갑니다.</li>
+        </ul>
+      </li>
+      <li>세 가지가 같으면 주소도 같습니다. 하나라도 다르면 다른 주소가 됩니다.</li>
+      <li>초기화 값 전체를 <code>salt</code>에 섞는 구현도 있습니다(Safe: 주인·서명 기준 수·모듈 설정 등). 어느 쪽이든 처음 주인을 포함한 초기화 값 전체가 주소를 정합니다.</li>
+      <li>배포 전에 주소를 아는 방법은 둘입니다.
+        <ul>
+          <li>팩토리의 조회 함수를 부릅니다. 예: SimpleAccount 팩토리의 <code>getAddress(주인, salt)</code></li>
+          <li>EntryPoint의 <code>getSenderAddress(initCode)</code>를 부릅니다. 결과는 오류 값(<code>SenderAddressResult</code>)에 담겨 돌아옵니다.</li>
+        </ul>
+      </li>
+      <li>둘 다 읽기 호출(<code>eth_call</code>)입니다. 거래가 아니라 가스가 들지 않고, 체인에 아무것도 남지 않습니다.</li>
+    </ul>
+
+    <h3>배포 전에도 입금을 받는다</h3>
+    <ul>
+      <li>체인은 코드가 없는 주소에도 잔고를 쌓습니다. 그 주소로 토큰·ETH를 미리 보낼 수 있습니다.</li>
+      <li>그 상태로는 꺼낼 수 없습니다. 그 주소의 키가 없고, 꺼내는 코드도 아직 없습니다.</li>
+      <li>계정이 만들어지면 그때부터 계정 코드 규칙대로 꺼낼 수 있습니다.</li>
+      <li>미리 받은 ETH는 첫 userOp의 가스비(선입금)로 쓸 수 있습니다.</li>
+    </ul>
+
+    <h3>첫 userOp로 만든다</h3>
+    <ul>
+      <li>계정이 없으면 userOp의 <code>factory</code>·<code>factoryData</code>를 채웁니다.
+        <ul>
+          <li><code>factory</code>: 팩토리 주소</li>
+          <li><code>factoryData</code>: 팩토리에 보낼 호출. 예: <code>createAccount(주인, salt)</code></li>
+        </ul>
+      </li>
+      <li>EntryPoint는 검증 단계 맨 앞에서 계정을 만듭니다.
+        <ul>
+          <li>팩토리를 직접 부르지 않고 SenderCreator라는 작은 컨트랙트를 거칩니다. EntryPoint가 보낸 호출은 계정·대납자가 믿는 호출이라, 팩토리 호출과 섞이지 않게 나눕니다.</li>
+          <li>팩토리가 돌려준 주소가 <code>sender</code>와 같고 그 주소에 코드가 생겼는지 확인합니다. 아니면 그 userOp는 거절됩니다.</li>
+          <li>만들어지면 <code>AccountDeployed</code> 기록을 남기고, 바로 새 계정의 <code>validateUserOp</code>로 이어집니다.</li>
+        </ul>
+      </li>
+      <li>계정이 이미 있으면 <code>factory</code> 칸을 비웁니다.
+        <ul>
+          <li>채운 채 보내면 EntryPoint v0.7·v0.8은 그 userOp를 거절하고, v0.9는 무시하고 넘어갑니다.</li>
+        </ul>
+      </li>
+      <li>배포 가스는 그 userOp가 냅니다.
+        <ul>
+          <li>배포에 쓰는 가스는 검증 가스 한도(<code>verificationGasLimit</code>) 안에 들어갑니다.</li>
+          <li>비용은 계정의 EntryPoint 예치금이나, 계정이 <code>validateUserOp</code>에서 보내는 선입금으로 냅니다. 대납자가 있으면 대납자가 냅니다.</li>
+        </ul>
+      </li>
+    </ul>
+
+    <h3>userOp 전에 따로 만들 수도 있다</h3>
+    <ul>
+      <li>팩토리를 보통 거래로 직접 불러 미리 만들 수 있습니다. 단, 팩토리가 허용할 때만입니다.
+        <ul>
+          <li>최신 명세는 팩토리가 SenderCreator에서 온 호출만 받도록 정합니다. 참조 구현(SimpleAccount 팩토리)도 v0.8부터 그렇게 막습니다.</li>
+          <li>예전 팩토리나 Safe 팩토리처럼 아무나 부를 수 있는 팩토리도 있습니다.</li>
+        </ul>
+      </li>
+      <li>직접 부를 수 없는 팩토리라면, 할 일이 없는 userOp를 하나 보내 만듭니다. 번들러를 거쳐도 되고, 자기 EOA로 <code>handleOps</code>를 직접 불러도 됩니다.</li>
+      <li>어느 쪽이든 팩토리 주소와 팩토리에 넘기는 값(<code>salt</code>, 처음 주인을 포함한 초기화 값 전체)이 같으면 같은 주소에 만들어집니다.</li>
+    </ul>
+
+    <h3>프록시와 구현</h3>
+    <ul>
+      <li>계정 대부분은 두 부분으로 나뉩니다.
+        <ul>
+          <li>프록시: 계정마다 하나. 잔고와 저장값(주인 등)이 여기 있습니다. 코드는 아주 작습니다.</li>
+          <li>구현(implementation): 여러 계정이 함께 쓰는 실제 코드. 프록시가 이 코드를 빌려 실행합니다.</li>
+        </ul>
+      </li>
+      <li>팩토리가 만드는 것은 프록시뿐이라 배포 가스가 적게 듭니다.</li>
+      <li>구현 교체(업그레이드)와 주인 교체는 다른 일입니다.
+        <ul>
+          <li>구현 교체: 프록시가 가리키는 코드를 바꿉니다. 주소는 그대로입니다. 새 구현이 저장값을 같은 방식으로 읽고, 교체와 함께 부른 호출이 따로 바꾸지 않으면 주인·잔고도 그대로입니다. 예: SimpleAccount는 주인이 <code>upgradeToAndCall</code>로 바꿉니다.</li>
+          <li>주인 교체: 저장된 주인 값을 바꿉니다. 코드·잔고·주소는 그대로입니다.</li>
+        </ul>
+      </li>
+    </ul>
+
+    <h3>주소와 주인</h3>
+    <ul>
+      <li>주소는 처음 주인으로 계산됩니다. 만든 뒤 주인을 바꿔도 주소는 그대로입니다.</li>
+      <li>그래서 주인을 바꾼 뒤에는 새 주인으로 다시 계산하면 다른 주소가 나옵니다. 계정 주소는 따로 적어 둬야 합니다.</li>
+      <li>주인 교체 기능은 구현마다 다릅니다.
+        <ul>
+          <li>Safe: 주인을 더하고 빼고 바꾸는 함수가 있습니다(<code>addOwnerWithThreshold</code>·<code>removeOwner</code>·<code>swapOwner</code>).</li>
+          <li>SimpleAccount: 주인을 바꾸는 함수가 없습니다. 주인은 처음 초기화 때 한 번 정해집니다.</li>
+        </ul>
+      </li>
+    </ul>
+
+    <h3>한눈에 — 주소 계산부터 첫 실행까지</h3>
+    <div class="diagram">
+<svg viewBox="0 0 940 1044" role="img" aria-label="create"><defs><marker id="ah-create" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" class="ahd"/></marker></defs><rect class="z-off" x="4" y="4" width="392" height="1036" rx="8"/><rect class="z-on" x="404" y="4" width="532" height="1036" rx="8"/><text class="t-zone off" x="200" y="26" text-anchor="middle">체인 밖</text><text class="t-zone on" x="670" y="26" text-anchor="middle">체인 위</text><g transform="translate(0,38)"><rect class="g-val" x="136" y="62" width="798" height="96" rx="6"/><text class="t-grp" x="144" y="77">① 주소 미리 계산 — 아직 배포 전</text><rect class="g-val" x="10" y="170" width="924" height="116" rx="6"/><text class="t-grp" x="18" y="185">② 배포 전 입금</text><rect class="g-run" x="136" y="298" width="798" height="652" rx="6"/><text class="t-grp" x="144" y="313">③ 첫 userOp로 배포하고 바로 실행</text><rect class="pt" x="9.0" y="14" width="102" height="32" rx="6"/><text class="t-pt" x="60" y="35" text-anchor="middle">보내는 쪽</text><rect class="pt" x="9.0" y="966" width="102" height="32" rx="6"/><text class="t-pt" x="60" y="987" text-anchor="middle">보내는 쪽</text><line class="life" x1="60" y1="46" x2="60" y2="966"/><rect class="pt" x="124.0" y="14" width="102" height="32" rx="6"/><text class="t-pt" x="175" y="35" text-anchor="middle">지갑 프로그램</text><rect class="pt" x="124.0" y="966" width="102" height="32" rx="6"/><text class="t-pt" x="175" y="987" text-anchor="middle">지갑 프로그램</text><line class="life" x1="175" y1="46" x2="175" y2="966"/><rect class="pt" x="289.0" y="14" width="102" height="32" rx="6"/><text class="t-pt" x="340" y="35" text-anchor="middle">번들러</text><rect class="pt" x="289.0" y="966" width="102" height="32" rx="6"/><text class="t-pt" x="340" y="987" text-anchor="middle">번들러</text><line class="life" x1="340" y1="46" x2="340" y2="966"/><rect class="pt" x="424.0" y="14" width="112" height="32" rx="6"/><text class="t-pt" x="480" y="35" text-anchor="middle">EntryPoint</text><rect class="pt" x="424.0" y="966" width="112" height="32" rx="6"/><text class="t-pt" x="480" y="987" text-anchor="middle">EntryPoint</text><line class="life" x1="480" y1="46" x2="480" y2="966"/><rect class="pt" x="554.0" y="14" width="112" height="32" rx="6"/><text class="t-pt" x="610" y="35" text-anchor="middle">SenderCreator</text><rect class="pt" x="554.0" y="966" width="112" height="32" rx="6"/><text class="t-pt" x="610" y="987" text-anchor="middle">SenderCreator</text><line class="life" x1="610" y1="46" x2="610" y2="966"/><rect class="pt" x="689.0" y="14" width="102" height="32" rx="6"/><text class="t-pt" x="740" y="35" text-anchor="middle">팩토리</text><rect class="pt" x="689.0" y="966" width="102" height="32" rx="6"/><text class="t-pt" x="740" y="987" text-anchor="middle">팩토리</text><line class="life" x1="740" y1="46" x2="740" y2="966"/><rect class="pt" x="819.0" y="14" width="102" height="32" rx="6"/><text class="t-pt" x="870" y="35" text-anchor="middle">스마트 계정</text><rect class="pt" x="819.0" y="966" width="102" height="32" rx="6"/><text class="t-pt" x="870" y="987" text-anchor="middle">스마트 계정</text><line class="life" x1="870" y1="46" x2="870" y2="966"/><text class="t-md" x="457.5" y="104" text-anchor="middle">getAddress(주인, salt) — 읽기 호출(eth_call), 거래 아님</text><line class="msg" x1="179" y1="112" x2="736" y2="112" marker-end="url(#ah-create)"/><text class="t-md" x="457.5" y="138" text-anchor="middle">계정 주소(CREATE2로 계산한 값)</text><line class="msg dash" x1="736" y1="146" x2="179" y2="146" marker-end="url(#ah-create)"/><text class="t-cross" x="465.0" y="212" text-anchor="middle">체인 거래 — ETH 보내기(보통 거래)</text><line class="msg cross" x1="64" y1="220" x2="866" y2="220" marker-end="url(#ah-create)"/><rect class="note" x="700" y="234" width="226" height="44" rx="4"/><text class="t-md" x="813" y="252" text-anchor="middle">코드 없음 — 잔고만 쌓임</text><text class="t-md" x="813" y="270" text-anchor="middle">이 상태로는 꺼낼 수 없음</text><text class="t-md" x="215" y="340">userOp 작성</text><text class="t-md" x="215" y="356">sender = 그 주소</text><text class="t-md" x="215" y="372">factory 칸 채움</text><text class="t-md" x="215" y="388">주인 키 서명</text><path class="msg" d="M175,390 h30 v18 h-30" marker-end="url(#ah-create)"/><text class="t-md" x="257.5" y="430" text-anchor="middle">eth_sendUserOperation</text><line class="msg" x1="179" y1="438" x2="336" y2="438" marker-end="url(#ah-create)"/><text class="t-cross" x="410.0" y="476" text-anchor="middle">체인 거래(handleOps)</text><line class="msg cross" x1="344" y1="484" x2="476" y2="484" marker-end="url(#ah-create)"/><text class="t-md" x="545.0" y="522" text-anchor="middle">createSender(initCode)</text><line class="msg" x1="484" y1="530" x2="606" y2="530" marker-end="url(#ah-create)"/><text class="t-md" x="675.0" y="560" text-anchor="middle">factoryData 그대로 호출</text><text class="t-md" x="675.0" y="576" text-anchor="middle">(예: createAccount(주인, salt))</text><line class="msg" x1="614" y1="584" x2="736" y2="584" marker-end="url(#ah-create)"/><text class="t-md" x="805.0" y="616" text-anchor="middle">CREATE2로 프록시 배포</text><text class="t-md" x="805.0" y="632" text-anchor="middle">+ initialize(주인)</text><line class="msg" x1="744" y1="640" x2="866" y2="640" marker-end="url(#ah-create)"/><text class="t-md" x="675.0" y="674" text-anchor="middle">만든 주소</text><line class="msg dash" x1="736" y1="682" x2="614" y2="682" marker-end="url(#ah-create)"/><text class="t-md" x="545.0" y="710" text-anchor="middle">만든 주소</text><line class="msg dash" x1="606" y1="718" x2="484" y2="718" marker-end="url(#ah-create)"/><text class="t-md" x="520" y="748">sender와 같은지, 코드가 생겼는지 확인</text><text class="t-md" x="520" y="764">AccountDeployed 기록</text><path class="msg" d="M480,766 h30 v18 h-30" marker-end="url(#ah-create)"/><text class="t-md" x="675.0" y="806" text-anchor="middle">validateUserOp(userOp, userOpHash, 모자란 선입금)</text><line class="msg" x1="484" y1="814" x2="866" y2="814" marker-end="url(#ah-create)"/><text class="t-md" x="675.0" y="844" text-anchor="middle">서명 확인 → 선입금(미리 받은 ETH에서, 대납이면 생략)</text><line class="msg dash" x1="866" y1="852" x2="484" y2="852" marker-end="url(#ah-create)"/><text class="t-md" x="675.0" y="882" text-anchor="middle">callData 실행</text><line class="msg" x1="484" y1="890" x2="866" y2="890" marker-end="url(#ah-create)"/><text class="t-md" x="520" y="914">가스 정산·UserOperationEvent 기록</text><path class="msg" d="M480,916 h30 v18 h-30" marker-end="url(#ah-create)"/></g></svg>
+    </div>
+    <ol class="steps">
+      <li><div><b><span class="where off">체인 밖</span>주소를 계산합니다.</b><p>지갑 프로그램이 팩토리의 조회 함수를 읽기 호출로 불러 주소를 얻습니다. 체인 상태를 읽기만 하고, 체인에 아무것도 올라가지 않습니다.</p></div></li>
+      <li><div><b><span class="where off">체인 밖</span>→ <span class="where on">체인 위</span>그 주소로 입금합니다.</b><p>보내는 쪽이 보통 거래로 보냅니다. ETH는 그 주소로 바로 보내고, 토큰은 토큰 컨트랙트의 <code>transfer</code>에 그 주소를 받는 쪽으로 넣습니다(그림은 ETH만). 코드가 없어도 잔고는 쌓입니다. 이 상태로는 꺼낼 수 없습니다.</p></div></li>
+      <li><div><b><span class="where off">체인 밖</span>첫 userOp를 만들어 보냅니다.</b><p><code>sender</code>에 그 주소를 넣고 <code>factory</code>·<code>factoryData</code>를 채운 뒤, 주인 키가 서명해 번들러에 보냅니다.</p></div></li>
+      <li><div><b><span class="where off">체인 밖</span>→ <span class="where on">체인 위</span>번들러가 체인 거래를 보냅니다.</b><p>번들러가 <code>handleOps</code> 거래를 보냅니다.</p></div></li>
+      <li><div><b><span class="where on">체인 위</span>EntryPoint가 계정을 만듭니다.</b><p>SenderCreator를 거쳐 팩토리를 부르고, 팩토리가 CREATE2로 프록시를 배포하며 처음 주인을 초기화합니다. EntryPoint는 만든 주소가 <code>sender</code>와 같은지 확인합니다.</p></div></li>
+      <li><div><b><span class="where on">체인 위</span>검증하고 실행합니다.</b><p>새 계정의 <code>validateUserOp</code>가 서명을 확인하고 선입금을 보냅니다. 미리 받은 ETH로 낼 수 있습니다. 이어서 <code>callData</code>를 실행하고 가스를 정산합니다.</p></div></li>
+    </ol>
+
+    <h3>체인마다 따로</h3>
+    <ul>
+      <li>같은 팩토리 주소·같은 구현·같은 <code>salt</code>·같은 초기화 값 전체(처음 주인 포함)이면, 다른 체인에서도 같은 주소가 나올 수 있습니다.
+        <ul>
+          <li>그러려면 팩토리와 구현이 그 체인에도 같은 주소로 배포되어 있어야 합니다.</li>
+        </ul>
+      </li>
+      <li>배포는 체인마다 따로 합니다. 한 체인에서 만들어도 다른 체인의 그 주소에는 코드가 없습니다.</li>
+      <li>주인 교체도 체인마다 따로입니다.
+        <ul>
+          <li>한 체인에서 주인을 바꿔도 다른 체인에는 반영되지 않습니다.</li>
+          <li>다른 체인에서 나중에 만들면 처음 주인으로 만들어집니다. 주소가 처음 주인으로 정해지기 때문입니다.</li>
+        </ul>
+      </li>
+    </ul>
+  </section>
+
+  <section>
     <h2>userOpHash와 txHash</h2>
     <p>ERC-4337에서는 해시가 둘 나옵니다. 무엇을 가리키는지가 다릅니다.</p>
     <div class="scroll">
@@ -341,15 +546,75 @@ th { background: var(--accent-soft); font-weight: 500; white-space: nowrap; }
           <tr><td>체인에서 보이는 곳</td><td>그 거래 안의 <code>UserOperationEvent</code></td><td>거래 자체</td></tr>
           <tr><td>하나에 몇 개</td><td>userOp 하나에 하나</td><td>바깥 거래 하나에 userOp가 여럿 들어갈 수 있음</td></tr>
           <tr><td>다시 올라갈 때</td><td>그대로</td><td>같은 거래를 그대로 다시 보내면 그대로<br>수수료·묶음을 바꾼 새 거래로 다시 보내거나, 다른 번들러가 올리면 바뀜</td></tr>
-          <tr><td>가속할 때</td><td>같은 <code>nonce</code>로 수수료를 올린 새 userOp를 내므로 새 값이 됨</td><td>새 userOp가 들어간 거래의 해시가 됨</td></tr>
+          <tr><td>userOp를 교체해 가속할 때</td><td>같은 <code>nonce</code>로 수수료를 올린 새 userOp를 내므로 새 값이 됨</td><td>새 userOp가 들어간 거래의 해시가 됨</td></tr>
         </tbody>
       </table>
     </div>
     <ul>
       <li>내 작업은 <code>userOpHash</code>로 추적합니다.</li>
       <li><code>txHash</code>는 들어간 뒤 <code>eth_getUserOperationReceipt(userOpHash)</code>의 <code>receipt</code>에서 알게 됩니다. 들어가기 전에는 <code>null</code>이 돌아옵니다.</li>
-      <li>가속했다면 옛 <code>userOpHash</code>와 새 <code>userOpHash</code>를 함께 봅니다. 같은 <code>nonce</code>라 둘 중 하나만 들어갑니다.</li>
+      <li>userOp를 교체해 가속했다면 옛 <code>userOpHash</code>와 새 <code>userOpHash</code>를 함께 봅니다. 같은 <code>nonce</code>라 둘 중 하나만 들어갑니다. 바깥 거래만 바꾼 가속은 아래 절을 봅니다.</li>
     </ul>
+  </section>
+
+  <section>
+    <h2>가속(수수료 올리기)</h2>
+    <p>늦어지는 곳이 둘이라, 가속도 두 층으로 나뉩니다.</p>
+    <div class="scroll">
+      <table>
+        <thead><tr><th></th><th>바깥 거래가 늦을 때</th><th>userOp가 안 뽑힐 때</th></tr></thead>
+        <tbody>
+          <tr><td>무엇이 멈췄나</td><td>번들러가 보낸 <code>handleOps</code> 거래가 블록에 안 들어감</td><td>userOp가 번들러 대기열에 남아 묶음에 안 들어감</td></tr>
+          <tr><td>누가 하나</td><td>번들러</td><td>지갑 쪽(다시 서명은 주인 키)</td></tr>
+          <tr><td><code>userOpHash</code></td><td>그대로</td><td>새 값</td></tr>
+          <tr><td><code>txHash</code></td><td>바뀜</td><td>새 userOp가 들어간 거래의 해시</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>바깥 거래가 늦을 때 — 번들러의 일</h3>
+    <ul>
+      <li>번들러가 자기 <code>handleOps</code> 거래를 같은 EOA nonce로, 수수료를 올려 다시 보냅니다. 보통 거래를 교체하는 방식과 같습니다.</li>
+      <li>안의 userOp는 그대로라 <code>userOpHash</code>도 그대로입니다. <code>txHash</code>만 바뀝니다.</li>
+      <li>지갑 쪽은 할 일이 없습니다. 들어간 뒤 영수증에서 최종 <code>txHash</code>를 봅니다.</li>
+    </ul>
+
+    <h3>userOp가 안 뽑힐 때 — 지갑 쪽의 일</h3>
+    <ul>
+      <li>많은 번들러가 수수료가 높은 userOp부터 묶음에 넣습니다(번들러 정책). 수수료가 낮으면 대기열에 남습니다.</li>
+      <li>같은 <code>sender</code>·같은 <code>nonce</code>로 수수료를 올린 새 userOp를 만들어 다시 서명·제출합니다.
+        <ul>
+          <li>수수료는 해시에 들어가므로 새 <code>userOpHash</code>가 됩니다.</li>
+        </ul>
+      </li>
+      <li>번들러 대기열은 같은 <code>sender</code>·<code>nonce</code>의 옛 것을 새 것으로 바꿉니다. 조건이 있습니다.
+        <ul>
+          <li>명세: <code>maxPriorityFeePerGas</code>를 올리고, <code>maxFeePerGas</code>도 같은 만큼 올려야 합니다. 얼마 이상인지는 명세에 숫자가 없습니다.</li>
+          <li>참조 번들러는 두 값을 모두 10% 이상 올려야 받습니다. 번들러마다 다를 수 있습니다.</li>
+          <li>조건에 못 미치면 새 것은 거절되고 옛 것이 남습니다.</li>
+        </ul>
+      </li>
+      <li>대납을 쓰면 대납 정보도 새로 받습니다. 가스·수수료 칸이 바뀌었기 때문입니다. 대납자 서명을 쓰는 방식이면 그 서명도 새로 받습니다.</li>
+      <li>옛 것이 다른 번들러에 남아 있을 수 있습니다.
+        <ul>
+          <li>먼저 올라간 쪽 하나만 실행됩니다. 나머지는 <code>nonce</code>가 이미 쓰여 검증에서 거절됩니다.</li>
+        </ul>
+      </li>
+      <li>그래서 옛·새 <code>userOpHash</code>를 함께 지켜봅니다. 어느 쪽이 들어갔는지는 <code>UserOperationEvent</code>(영수증)로 확인합니다.</li>
+    </ul>
+
+    <h3>한눈에 — userOp 교체</h3>
+    <div class="diagram">
+<svg viewBox="0 0 800 928" role="img" aria-label="speed"><defs><marker id="ah-speed" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" class="ahd"/></marker></defs><rect class="z-off" x="4" y="4" width="412" height="920" rx="8"/><rect class="z-on" x="424" y="4" width="372" height="920" rx="8"/><text class="t-zone off" x="210" y="26" text-anchor="middle">체인 밖</text><text class="t-zone on" x="610" y="26" text-anchor="middle">체인 위</text><g transform="translate(0,38)"><rect class="g-val" x="14" y="62" width="380" height="200" rx="6"/><text class="t-grp" x="22" y="77">① 옛 userOp — 수수료가 낮아 안 뽑힘</text><rect class="g-run" x="14" y="274" width="380" height="268" rx="6"/><text class="t-grp" x="22" y="289">② 새 userOp — 같은 nonce, 수수료 올림</text><rect class="pt" x="39.0" y="14" width="102" height="32" rx="6"/><text class="t-pt" x="90" y="35" text-anchor="middle">지갑 프로그램</text><rect class="pt" x="39.0" y="850" width="102" height="32" rx="6"/><text class="t-pt" x="90" y="871" text-anchor="middle">지갑 프로그램</text><line class="life" x1="90" y1="46" x2="90" y2="850"/><rect class="pt" x="279.0" y="14" width="102" height="32" rx="6"/><text class="t-pt" x="330" y="35" text-anchor="middle">번들러</text><rect class="pt" x="279.0" y="850" width="102" height="32" rx="6"/><text class="t-pt" x="330" y="871" text-anchor="middle">번들러</text><line class="life" x1="330" y1="46" x2="330" y2="850"/><rect class="pt" x="474.0" y="14" width="112" height="32" rx="6"/><text class="t-pt" x="530" y="35" text-anchor="middle">EntryPoint</text><rect class="pt" x="474.0" y="850" width="112" height="32" rx="6"/><text class="t-pt" x="530" y="871" text-anchor="middle">EntryPoint</text><line class="life" x1="530" y1="46" x2="530" y2="850"/><rect class="pt" x="659.0" y="14" width="102" height="32" rx="6"/><text class="t-pt" x="710" y="35" text-anchor="middle">스마트 계정</text><rect class="pt" x="659.0" y="850" width="102" height="32" rx="6"/><text class="t-pt" x="710" y="871" text-anchor="middle">스마트 계정</text><line class="life" x1="710" y1="46" x2="710" y2="850"/><text class="t-md" x="130" y="102">옛 userOp 작성·서명</text><text class="t-md" x="130" y="118">(nonce 7, 수수료 낮음)</text><path class="msg" d="M90,120 h30 v18 h-30" marker-end="url(#ah-speed)"/><text class="t-md" x="210.0" y="164" text-anchor="middle">eth_sendUserOperation(옛 userOp)</text><line class="msg" x1="94" y1="172" x2="326" y2="172" marker-end="url(#ah-speed)"/><text class="t-md" x="210.0" y="196" text-anchor="middle">옛 userOpHash</text><line class="msg dash" x1="326" y1="204" x2="94" y2="204" marker-end="url(#ah-speed)"/><text class="t-md" x="290" y="226" text-anchor="end">대기열에 남음</text><path class="msg" d="M330,228 h-30 v18 h30" marker-end="url(#ah-speed)"/><text class="t-md" x="130" y="314">새 userOp 작성</text><text class="t-md" x="130" y="330">(nonce 7, 수수료 올림)</text><text class="t-md" x="130" y="346">대납이면 대납 정보 새로 받음</text><text class="t-md" x="130" y="362">주인 키 다시 서명</text><path class="msg" d="M90,364 h30 v18 h-30" marker-end="url(#ah-speed)"/><text class="t-md" x="210.0" y="408" text-anchor="middle">eth_sendUserOperation(새 userOp)</text><line class="msg" x1="94" y1="416" x2="326" y2="416" marker-end="url(#ah-speed)"/><text class="t-md" x="290" y="440" text-anchor="end">같은 sender·nonce →</text><text class="t-md" x="290" y="456" text-anchor="end">수수료가 기준 이상이면</text><text class="t-md" x="290" y="472" text-anchor="end">옛 것을 새 것으로 교체</text><path class="msg" d="M330,474 h-30 v18 h30" marker-end="url(#ah-speed)"/><text class="t-md" x="210.0" y="518" text-anchor="middle">새 userOpHash</text><line class="msg dash" x1="326" y1="526" x2="94" y2="526" marker-end="url(#ah-speed)"/><text class="t-cross" x="430.0" y="580" text-anchor="middle">체인 거래(handleOps)</text><line class="msg cross" x1="334" y1="588" x2="526" y2="588" marker-end="url(#ah-speed)"/><text class="t-md" x="620.0" y="616" text-anchor="middle">validateUserOp</text><line class="msg" x1="534" y1="624" x2="706" y2="624" marker-end="url(#ah-speed)"/><text class="t-md" x="570" y="646">nonce 7 확인·사용</text><path class="msg" d="M530,648 h30 v18 h-30" marker-end="url(#ah-speed)"/><text class="t-md" x="620.0" y="694" text-anchor="middle">callData 실행</text><line class="msg" x1="534" y1="702" x2="706" y2="702" marker-end="url(#ah-speed)"/><text class="t-md" x="570" y="726">UserOperationEvent(새 userOpHash)</text><path class="msg" d="M530,728 h30 v18 h-30" marker-end="url(#ah-speed)"/><text class="t-md" x="210.0" y="782" text-anchor="middle">eth_getUserOperationReceipt(옛·새 해시)</text><line class="msg" x1="94" y1="790" x2="326" y2="790" marker-end="url(#ah-speed)"/><text class="t-md" x="210.0" y="818" text-anchor="middle">새 해시 = 영수증, 옛 해시 = null</text><line class="msg dash" x1="326" y1="826" x2="94" y2="826" marker-end="url(#ah-speed)"/></g></svg>
+    </div>
+    <ol class="steps">
+      <li><div><b><span class="where off">체인 밖</span>옛 userOp를 냅니다.</b><p><code>nonce</code> 7, 낮은 수수료로 서명해 번들러에 냅니다. 옛 <code>userOpHash</code>가 돌아오지만, 수수료가 낮아 대기열에 남습니다.</p></div></li>
+      <li><div><b><span class="where off">체인 밖</span>새 userOp를 냅니다.</b><p>같은 <code>nonce</code> 7로 수수료를 올려 다시 서명합니다. 대납이면 대납 정보도 새로 받습니다.</p></div></li>
+      <li><div><b><span class="where off">체인 밖</span>번들러가 교체합니다.</b><p>같은 <code>sender</code>·<code>nonce</code>이고 수수료가 기준 이상이면, 옛 것을 빼고 새 것을 넣습니다. 새 <code>userOpHash</code>가 돌아옵니다.</p></div></li>
+      <li><div><b><span class="where off">체인 밖</span>→ <span class="where on">체인 위</span>번들러가 체인 거래를 보냅니다.</b><p>새 userOp가 든 <code>handleOps</code> 거래를 보냅니다.</p></div></li>
+      <li><div><b><span class="where on">체인 위</span>새 userOp가 실행됩니다.</b><p>검증 단계에서 <code>nonce</code> 7을 확인하고 씁니다. 이어서 <code>callData</code>를 실행하고, 새 <code>userOpHash</code>로 <code>UserOperationEvent</code>가 남습니다.</p><p>검증을 통과하면 실행이 실패해도 <code>nonce</code>는 쓰인 것으로 남습니다.</p></div></li>
+      <li><div><b><span class="where off">체인 밖</span>옛·새 해시를 함께 확인합니다.</b><p>새 해시는 영수증이 나오고, 옛 해시는 <code>null</code>입니다. 옛 것은 이제 <code>nonce</code>가 쓰여 실행될 수 없습니다.</p></div></li>
+    </ol>
   </section>
 
   <section>
@@ -359,10 +624,10 @@ th { background: var(--accent-soft); font-weight: 500; white-space: nowrap; }
         <thead><tr><th>성질</th><th>내용</th></tr></thead>
         <tbody>
           <tr><td>묶음 실행</td><td>계정 코드의 <code>executeBatch</code> 같은 함수가 해 줍니다. 한 userOp 안의 호출은 함께 성공하거나 함께 실패합니다(보통의 구현 기준).</td></tr>
-          <tr><td>주소를 미리 앎</td><td>팩토리와 입력값으로 주소가 정해집니다(CREATE2). 배포 전에도 입금을 받을 수 있고, 첫 userOp 때 만들어집니다.</td></tr>
+          <tr><td>주소를 미리 앎</td><td>팩토리와 입력값으로 주소가 정해집니다(CREATE2). 배포 전에도 입금을 받을 수 있고, 보통 첫 userOp 때 만들어집니다(미리 따로 만들 수도 있음).</td></tr>
           <tr><td>nonce 두 칸</td><td>nonce는 "키 + 순번"입니다. 키가 다르면 서로 기다리지 않고 동시에 보낼 수 있고, 같은 키 안에서는 순서대로 처리됩니다.</td></tr>
           <tr><td>기능은 계정마다 다름</td><td>여러 서명, 한도, 주인 키 교체 같은 기능은 표준이 아니라 계정 구현(Safe, Kernel, SimpleAccount 등)이 정합니다.</td></tr>
-          <tr><td>가스가 조금 더 듦</td><td>검증 단계와 EntryPoint를 거치는 만큼, 같은 일을 EOA로 할 때보다 가스가 더 듭니다. 첫 userOp에는 계정 배포 비용도 붙습니다.</td></tr>
+          <tr><td>가스가 조금 더 듦</td><td>검증 단계와 EntryPoint를 거치는 만큼, 같은 일을 EOA로 할 때보다 가스가 더 듭니다. 아직 배포하지 않은 계정을 첫 userOp로 만들면 배포 비용도 붙습니다.</td></tr>
           <tr><td>EntryPoint 버전</td><td>v0.6부터 여러 버전이 있고, 버전마다 userOp 모양과 해시 방식이 조금씩 다릅니다. 계정·번들러·서명 쪽이 같은 버전을 써야 합니다.</td></tr>
           <tr><td>번들러는 여럿</td><td>공개 번들러 서비스도 있고 직접 돌릴 수도 있습니다. 번들러가 지시서를 안 올려 주면 다른 번들러에게 보내면 됩니다.</td></tr>
         </tbody>
@@ -386,6 +651,145 @@ th { background: var(--accent-soft); font-weight: 500; white-space: nowrap; }
       </table>
     </div>
     <p class="small"><a href="eip7702.html">EIP-7702</a>는 다른 방식입니다. 지금의 EOA 주소에 코드를 위임해서 같은 주소로 묶음 실행·대납을 쓰게 합니다. ERC-4337의 번들러·EntryPoint와 함께 쓸 수도 있고, 따로 쓸 수도 있습니다.</p>
+  </section>
+
+  <section>
+    <h2>가스가 왜 더 드나</h2>
+    <p>같은 토큰 이동을 EOA로 할 때보다 가스가 더 듭니다. 번들러 업체 수수료가 주된 이유는 아닙니다.</p>
+    <ul>
+      <li>늘어나는 가스는 호출·검증·장부 처리에서 생깁니다.</li>
+      <li>번들러가 받는 몫은 '가스비는 누가 내나' 절을 봅니다.</li>
+    </ul>
+    <h3>가스 양이 늘어나는 곳</h3>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>어디서</th><th>무엇이 더 드나</th></tr></thead>
+        <tbody>
+          <tr><td>호출 단계</td><td>번들러 → EntryPoint → 계정 → 토큰처럼 호출이 한 단계 이상 늘어남</td></tr>
+          <tr><td>서명 검증</td><td>EOA는 프로토콜이 거래 기본 비용 안에서 서명을 검증함<br>스마트 계정은 계정 코드가 <code>validateUserOp</code>에서 직접 검증하고, 그 가스를 따로 씀</td></tr>
+          <tr><td>EntryPoint 장부</td><td><code>nonce</code>와 예치금 값을 저장소에 씀<br>결과를 <code>UserOperationEvent</code>로 남김</td></tr>
+          <tr><td>userOp 데이터</td><td>서명·가스 칸 등 userOp 전체가 바깥 거래의 데이터로 들어감<br>이 몫과 번들러의 고정 비용은 <code>preVerificationGas</code>로 냄</td></tr>
+          <tr><td>계정 배포</td><td>아직 배포하지 않은 계정을 첫 userOp로 만들 때, 프록시 배포 비용이 한 번 붙음</td></tr>
+          <tr><td>대납</td><td>대납자의 검증(<code>validatePaymasterUserOp</code>)이 더해짐<br>대납자가 요청하면 실행 뒤 정리(<code>postOp</code>)도 불림</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <h3>줄이는 법</h3>
+    <ul>
+      <li>묶음 실행으로 여러 호출을 userOp 하나에 넣습니다. 검증·장부·고정 비용을 한 번만 내고 여러 호출이 나눠 씁니다.</li>
+      <li>번들러도 여러 userOp를 한 거래에 넣어 바깥 거래 기본 비용을 나눕니다.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>계정 구현 표준</h2>
+    <ul>
+      <li>ERC-4337은 계정이 지킬 인터페이스만 정합니다.
+        <ul>
+          <li>필수: <code>validateUserOp</code>(서명 확인·가스비 선입금)</li>
+          <li>무엇을 실행할지, 주인을 어떻게 바꿀지는 정하지 않습니다.</li>
+        </ul>
+      </li>
+      <li>그래서 계정 구현이 여럿 있습니다. 각자 공개 저장소에서 확인되는 것만 적습니다.</li>
+    </ul>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>구현</th><th>모양</th></tr></thead>
+        <tbody>
+          <tr><td>SimpleAccount</td><td>ERC-4337 참조 구현. 주인 하나</td></tr>
+          <tr><td>Safe + 4337 모듈</td><td>여러 서명 지갑 Safe에 4337 모듈을 붙임</td></tr>
+          <tr><td>Kernel</td><td>모듈형 계정. ERC-7579를 구현</td></tr>
+          <tr><td>Nexus</td><td>모듈형 계정. ERC-7579를 구현</td></tr>
+          <tr><td>Coinbase Smart Wallet</td><td>주인 여럿, 패스키 주인 지원</td></tr>
+          <tr><td>Alchemy Modular Account</td><td>모듈형 계정. ERC-6900을 구현</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>모듈 표준 둘</h3>
+    <p>계정 기능을 모듈로 떼어 붙이는 방식도 표준이 둘로 나뉘어 있습니다. 둘 다 아직 초안(Draft)입니다.</p>
+    <div class="scroll">
+      <table>
+        <thead><tr><th></th><th>ERC-6900</th><th>ERC-7579</th></tr></thead>
+        <tbody>
+          <tr><td>이름</td><td>Modular Smart Contract Accounts</td><td>Minimal Modular Smart Accounts</td></tr>
+          <tr><td>명세의 저자</td><td>Adam Egyed, Fangting Liu, Jay Paik, Yoav Weiss, Huawei Gu, Daniel Lim, Ruben Koch, David Philipson, Howy Ho, Nikita Belenkov, zer0dot, David Kim</td><td>zeroknots, Konrad Kopp, Taek Lee, Fil Makarov, Elim Poon, Lyu Min</td></tr>
+          <tr><td>모듈 종류</td><td>검증 모듈(서명 방식)<br>검증 훅 모듈(검증 전 권한 검사)<br>실행 모듈(계정에 실행 함수를 더함)<br>실행 훅(실행 전후 검사)</td><td>검증자(Validation, 1): 서명 방식<br>실행기(Execution, 2): 계정 대신 실행<br>fallback(3): 계정에 없는 함수 처리<br>훅(Hooks, 4): 실행 전후 검사</td></tr>
+          <tr><td>성격</td><td>모듈이 설치할 함수·훅을 목록(manifest)으로 밝힘</td><td>계정·모듈이 지킬 최소한만 정함</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <ul>
+      <li>검증자(검증 모듈)를 바꾸면 서명 방식이나 서명자가 바뀝니다. 주소는 그대로입니다.</li>
+      <li>표준이 나뉘어 있어, 한 표준의 모듈이 다른 표준의 계정에 그대로 붙지는 않습니다.</li>
+      <li>그래서 고를 때 따져 볼 것:
+        <ul>
+          <li>계정 구현 하나에 얼마나 묶이는지(나중에 구현을 바꾸기 쉬운지)</li>
+          <li>모듈 표준 하나에 얼마나 묶이는지(쓰려는 모듈이 그 표준에 있는지)</li>
+        </ul>
+      </li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>4337을 쓰는 이유와 치르는 값</h2>
+    <h3>스마트 계정(컨트랙트 계정)만 주는 것</h3>
+    <ul>
+      <li>아래는 컨트랙트 계정이라서 생기는 성질이고, 기능은 구현마다 다릅니다.
+        <ul>
+          <li>ERC-4337은 그런 계정을 userOp·번들러·EntryPoint로 움직이는 표준 경로입니다.</li>
+          <li>4337 없이 직접 부르는 컨트랙트 지갑도 같은 성질을 가질 수 있습니다.</li>
+        </ul>
+      </li>
+      <li>주소를 그대로 두고 키를 바꿀 수 있습니다.
+        <ul>
+          <li>서명자 교체, 키 유출 대응, 양자 내성(PQC) 같은 새 서명 방식으로 옮기기</li>
+        </ul>
+      </li>
+      <li>체인 위에서 강제되는 규칙을 둘 수 있습니다.
+        <ul>
+          <li>여러 서명, 한도, 허용 주소</li>
+          <li>체인 밖 서버를 우회해도 계정 코드가 막습니다.</li>
+        </ul>
+      </li>
+      <li>EIP-7702와 다른 점
+        <ul>
+          <li>7702 위임 코드로도 한도·허용 주소·다른 서명자 확인을 둘 수 있습니다.</li>
+          <li>하지만 원래 EOA 키가 늘 살아 있습니다. 그 키로 직접 거래를 보내거나 위임을 바꾸면 규칙을 우회할 수 있고, 키를 없애는 교체도 할 수 없습니다.</li>
+        </ul>
+      </li>
+      <li>서명자를 가리지 않습니다.
+        <ul>
+          <li><code>userOpHash</code>에 서명만 할 수 있으면 어느 키 관리 방식이든 됩니다. 계정 코드가 그 서명 방식을 검증할 수 있어야 합니다.</li>
+        </ul>
+      </li>
+    </ul>
+    <h3>다른 방법(EIP-7702 등)으로도 되는 것</h3>
+    <ul>
+      <li>묶음 실행</li>
+      <li>가스 대납</li>
+    </ul>
+    <h3>치르는 값</h3>
+    <ul>
+      <li>체인 밖 일이 늘어납니다.
+        <ul>
+          <li>userOp 작성, 번들러 준비, 결과 확인(<code>userOpHash</code> 추적·<code>success</code> 확인)</li>
+          <li>입금 감지: 스마트 계정이 보내는 이동은 번들러 거래 안의 내부 호출입니다. 바깥 거래의 받는 주소·금액만 보면 놓칩니다. 토큰은 <code>Transfer</code> 이벤트로, ETH는 내부 호출 추적으로 봅니다.</li>
+        </ul>
+      </li>
+      <li>가스가 더 듭니다(위 절).</li>
+      <li>팩토리로 새 컨트랙트 계정을 만들면 주소마다 배포 비용이 한 번 듭니다.</li>
+      <li>계정 구현을 골라야 하고, 그 코드의 보안 위험을 떠안습니다.
+        <ul>
+          <li>돈을 지키는 것이 계정 코드라, 코드에 결함이 있으면 자산이 위험합니다. 외부 감사를 받은 구현을 고릅니다.</li>
+        </ul>
+      </li>
+    </ul>
+    <h3>섞어 쓰기</h3>
+    <ul>
+      <li>자산이 오래 머무는 계정만 스마트 계정으로 둡니다. 키 교체·규칙의 이점이 큰 곳입니다.</li>
+      <li>잠깐 거쳐 가는 많은 주소는 EOA로 둡니다. 배포 비용과 가스 증가를 주소마다 내지 않습니다.</li>
+    </ul>
   </section>
 </main>
 <script>
