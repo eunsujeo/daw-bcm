@@ -657,7 +657,8 @@ th { background: var(--accent-soft); font-weight: 500; white-space: nowrap; }
     <h2>가스가 왜 더 드나</h2>
     <p>같은 토큰 이동을 EOA로 할 때보다 가스가 더 듭니다. 번들러 업체 수수료가 주된 이유는 아닙니다.</p>
     <ul>
-      <li>번들러의 몫은 쓴 가스 양이 아니라 가스 단가(우선 수수료)에 붙습니다. 늘어나는 것은 가스 양 쪽입니다.</li>
+      <li>늘어나는 가스는 호출·검증·장부 처리에서 생깁니다.</li>
+      <li>번들러가 받는 몫은 '가스비는 누가 내나' 절을 봅니다.</li>
     </ul>
     <h3>가스 양이 늘어나는 곳</h3>
     <div class="scroll">
@@ -668,8 +669,8 @@ th { background: var(--accent-soft); font-weight: 500; white-space: nowrap; }
           <tr><td>서명 검증</td><td>EOA는 프로토콜이 거래 기본 비용 안에서 서명을 검증함<br>스마트 계정은 계정 코드가 <code>validateUserOp</code>에서 직접 검증하고, 그 가스를 따로 씀</td></tr>
           <tr><td>EntryPoint 장부</td><td><code>nonce</code>와 예치금 값을 저장소에 씀<br>결과를 <code>UserOperationEvent</code>로 남김</td></tr>
           <tr><td>userOp 데이터</td><td>서명·가스 칸 등 userOp 전체가 바깥 거래의 데이터로 들어감<br>이 몫과 번들러의 고정 비용은 <code>preVerificationGas</code>로 냄</td></tr>
-          <tr><td>첫 userOp</td><td>계정(프록시) 배포 비용이 한 번 붙음</td></tr>
-          <tr><td>대납</td><td>대납자의 검증(<code>validatePaymasterUserOp</code>)과 실행 뒤 정리(<code>postOp</code>)가 더해짐</td></tr>
+          <tr><td>계정 배포</td><td>아직 배포하지 않은 계정을 첫 userOp로 만들 때, 프록시 배포 비용이 한 번 붙음</td></tr>
+          <tr><td>대납</td><td>대납자의 검증(<code>validatePaymasterUserOp</code>)이 더해짐<br>대납자가 요청하면 실행 뒤 정리(<code>postOp</code>)도 불림</td></tr>
         </tbody>
       </table>
     </div>
@@ -732,18 +733,29 @@ th { background: var(--accent-soft); font-weight: 500; white-space: nowrap; }
 
   <section>
     <h2>4337을 쓰는 이유와 치르는 값</h2>
-    <h3>4337 스마트 계정만 주는 것</h3>
+    <h3>스마트 계정(컨트랙트 계정)만 주는 것</h3>
     <ul>
+      <li>아래는 컨트랙트 계정이라서 생기는 성질이고, 기능은 구현마다 다릅니다.
+        <ul>
+          <li>ERC-4337은 그런 계정을 userOp·번들러·EntryPoint로 움직이는 표준 경로입니다.</li>
+          <li>4337 없이 직접 부르는 컨트랙트 지갑도 같은 성질을 가질 수 있습니다.</li>
+        </ul>
+      </li>
       <li>주소를 그대로 두고 키를 바꿀 수 있습니다.
         <ul>
           <li>서명자 교체, 키 유출 대응, 양자 내성(PQC) 같은 새 서명 방식으로 옮기기</li>
-          <li>EIP-7702는 원래 EOA 키가 늘 살아 있어 이 일을 대신하지 못합니다.</li>
         </ul>
       </li>
       <li>체인 위에서 강제되는 규칙을 둘 수 있습니다.
         <ul>
           <li>여러 서명, 한도, 허용 주소</li>
           <li>체인 밖 서버를 우회해도 계정 코드가 막습니다.</li>
+        </ul>
+      </li>
+      <li>EIP-7702와 다른 점
+        <ul>
+          <li>7702 위임 코드로도 한도·허용 주소·다른 서명자 확인을 둘 수 있습니다.</li>
+          <li>하지만 원래 EOA 키가 늘 살아 있습니다. 그 키로 직접 거래를 보내거나 위임을 바꾸면 규칙을 우회할 수 있고, 키를 없애는 교체도 할 수 없습니다.</li>
         </ul>
       </li>
       <li>서명자를 가리지 않습니다.
@@ -766,7 +778,7 @@ th { background: var(--accent-soft); font-weight: 500; white-space: nowrap; }
         </ul>
       </li>
       <li>가스가 더 듭니다(위 절).</li>
-      <li>주소마다 계정 배포 비용이 한 번 듭니다.</li>
+      <li>팩토리로 새 컨트랙트 계정을 만들면 주소마다 배포 비용이 한 번 듭니다.</li>
       <li>계정 구현을 골라야 하고, 그 코드의 보안 위험을 떠안습니다.
         <ul>
           <li>돈을 지키는 것이 계정 코드라, 코드에 결함이 있으면 자산이 위험합니다. 외부 감사를 받은 구현을 고릅니다.</li>
