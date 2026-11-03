@@ -42,6 +42,7 @@ leader·impl이 새로 시작할 때 먼저 읽는다. 결정 내용은 여기 �
 - 2026-11-03 Dfns AA 질문 3개를 원장에 미문의로(DQ-43 주소 감시 개수·한도, DQ-44 주소 감시 웹훅 전달 시점, DQ-45 서비스 계정 승인자), 문안 `questions/send/dfns-aa-2026-11-03.md`·영문, DQ-11에 SaaS 대납 관찰 한 줄.
 - 2026-11-03 AA 직접 시험 4(Dfns 주소 감시 웹훅 전달 시점, Base Sepolia 3회): 주소 감시·지갑 웹훅 모두 사건은 블록 뒤 3~4초, 보냄은 블록 뒤 20~50초 — 기록 `docs/vendor/questions/aa-watch-direct-test-2026-11-03.md`(근거 ID 등록 전). DQ-44를 웹훅 전달 시간 보장만으로 좁힘(문안 한·영). 검토 메모 3절에 Fireblocks Co-Signer 콜백 후보(문서 근거, 좋은 점·단점·확인 전 표). Fireblocks 질문 후보 FQ-28~31 안은 미등록(사용자 확인 대기).
 - 2026-11-03 검토 메모 3절 서명 정책에 계정 규칙 후보(문서·소스 근거, 시험 전): Safe v1.4.1 거래 가드는 userOp(모듈 실행)에 안 걸리고, 모듈 가드는 Safe v1.5.0부터 — 후보 표(거래 가드·모듈 가드·Allowance Module·Zodiac Roles v2·Delay·threshold 2, 비교 ERC-7579 hook)에 좋은 점·단점·확인 전, 6절 시험 8. 시험 후보는 보고서에 제안만.
+- 2026-11-03 AA 직접 시험 5(Safe 가드, Base Sepolia, 시험 전용 가드): v1.4.1 거래 가드는 userOp를 못 막음, v1.5.0 모듈 가드는 userOp의 받는 주소·한도를 거르고 userOp로 규칙 떼기를 막음(주인 `execTransaction`으로는 뗄 수 있음, 시뮬레이션) — 기록 `docs/vendor/questions/aa-guard-direct-test-2026-11-03.md`(근거 ID 등록 전). Fireblocks Co-Signer 콜백 시험은 정책 서명자 지정·콜백 서버 때문에 시작 전에 막힘 → FQ-28~31 미문의 등록.
 
 ## 다음 할 일
 1. API 문서 송금 부분 사용자 리뷰 계속(openapi 출금·내부 이동·송금 조회·송금 운영, asyncapi TRANSFER·INTERNAL) → 수정은 모아서 한 브랜치.
@@ -53,8 +54,7 @@ leader·impl이 새로 시작할 때 먼저 읽는다. 결정 내용은 여기 �
 
 ## 기다리는 것·정할 것
 - AA 채택 범위 결정 — 검토 메모 [aa-erc4337-prep.md](design/aa-erc4337-prep.md).
-- Safe 계정 규칙 시험 여부(후보 1~6, 보고서 `report-safe-guard-research.md`) — 사용자 확인.
-- Fireblocks Co-Signer 콜백 질문 후보(FQ-28~31 안) 등록 여부, 공용 Co-Signer로 `TYPED_MESSAGE` 콜백 본문 시험 여부 — 사용자 확인.
+- Fireblocks Co-Signer 콜백 시험을 열지(공유 workspace 정책 규칙 추가·공개 콜백 서버 필요) — 사용자 확인. 질문 FQ-28~31(미문의).
 - Dfns AA 질문 3개(미문의, 급하지 않음) — DQ-43·DQ-44·DQ-45, 문안 [send/dfns-aa-2026-11-03.md](vendor/questions/send/dfns-aa-2026-11-03.md).
 - CORE와 협의: 확인 기한(= 미처리 확정을 불일치로 보는 시간), 503 재시도 정책.
 - CORE 안내 문서(Claude Doc "BCM 계약 변경 안내")에 넣을 것: ack 방식, 사람 닫기 없앰(`closedBy`·`OPERATOR_CLOSED`), 출금 Pool 문구, FAILED 상태 추가(DROPPED 뜻 좁힘), 고른 출금 주소의 잔고가 모자라면 채워질 때까지 REQUESTED로 기다림(`from`은 접수 때 정해져 바뀌지 않음), `tid`로 송금 조회 API 추가(`GET /transactions?tid=`), 내부 이동 요청이 같은 네트워크 묶음으로 바뀜(`network`·`from`·`to` 하나 + 이동 목록 1~10개).
