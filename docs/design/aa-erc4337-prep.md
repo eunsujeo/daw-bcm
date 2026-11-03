@@ -15,7 +15,10 @@
 - 계정 구현
   - Safe(주인 교체·여러 서명) · Kernel·Nexus(ERC-7579) 등
   - 볼 것: 감사 여부, 주인 교체 지원
-  - 관찰: 시험에 쓴 SimpleAccount v0.8 구현에는 주인 변경 함수가 없고 `upgradeToAndCall`만 있다. Simple7702Account에도 없다(R14). 주인 교체 자체는 시험 전.
+  - 관찰: 시험에 쓴 SimpleAccount v0.8 구현 코드에서 `transferOwnership`·`changeOwner`·`setOwner` 선택자는 찾지 못했고 `upgradeToAndCall`·`initialize`는 찾았다(R14).
+  - 관찰: Simple7702Account 코드에서는 그 세 선택자를 찾지 못했다(R14).
+  - 확인 전: 이 구현들로 주인을 바꿀 수 있는지.
+  - 시험 전: 주인 교체 실행.
 - 팩토리: 구현 쪽 배포본 / 자체 배포
 - EntryPoint 버전: v0.7 / v0.8
   - 관찰: 시험은 v0.8로 했다. `getUserOpHash`와 로컬 EIP-712 해시가 같았다(R3).
@@ -24,7 +27,8 @@
   - 관찰: 같은 서명된 userOp를 Dfns 지갑이 `handleOps`로 직접 보낼 수 있었다(R4).
 - 가스: 계정이 직접 / paymaster(외부·자체)
   - 나중 법정화폐 가스 대납 계획과 맞춘다.
-  - 관찰: 시험에서는 paymaster 없이 계정이 가스를 냈다(R3).
+  - 관찰: Sepolia 성공 시험에서는 paymaster 없이 계정이 가스를 냈다(R3).
+  - 관찰: Base Sepolia에서는 영수증에 userOp 가스 비용이 있었지만 계정 ETH 잔고 차이는 0이었다(R13). 까닭은 확인 전.
 - nonce
   - 제안: 송금마다 다른 nonce 키(순번 0)
   - 기대: 송금끼리 안 막힘, 같은 송금 두 번 실행을 체인이 막음, 가속은 같은 키·순번으로 교체
@@ -59,7 +63,8 @@
   - 직접이면 그 EOA의 nonce·가스·재전송도 BCM이 맡는다.
 - 추적기: userOpHash → 영수증 → success, 가속 교체, reorg
 - 계정 배포 관리: 주소 미리 계산, 첫 userOp에 팩토리 정보
-  - 관찰: 첫 userOp 하나로 계정 생성과 두 이동이 함께 됐다(R3·R13).
+  - 관찰: 첫 userOp 하나로 계정 생성과 두 이동이 함께 됐다(R3).
+  - 관찰: 첫 userOp 하나로 계정 생성과 토큰 배포가 함께 됐다(R13).
 - 입금 감지 연결
 - BCM 원장·수수료 기록: paymaster·EntryPoint 예치금으로 낸 가스
   - 관찰: 실패한 userOp도 계정 ETH는 가스만큼 줄었다(R4).
