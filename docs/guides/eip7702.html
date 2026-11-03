@@ -153,13 +153,13 @@ th { background: var(--accent-soft); font-weight: 500; white-space: nowrap; }
       </div>
       <div>
         <span class="term">Delegate contract</span>
-        <b>위임 대상 컨트랙트 = 공용 설계도</b>
-        <p>이미 체인에 배포된 컨트랙트입니다. 이 코드를 빌려 와 내 주소에서 실행합니다. 여러 주소가 같은 설계도를 함께 씁니다.</p>
+        <b>위임 대상 컨트랙트 = 빌려 쓰는 설계도</b>
+        <p>위임으로 가리키는 주소의 컨트랙트입니다. 이 코드를 빌려 와 내 주소에서 실행합니다. 여러 주소가 같은 설계도를 가리킬 수 있습니다.</p>
       </div>
       <div>
         <span class="term">Authorization</span>
         <b>authorization = 설계도 적용 동의서</b>
-        <p>"내 주소에 이 컨트랙트의 코드를 쓴다"고 EOA 키가 서명한 데이터입니다. 체인 id, 위임할 주소, EOA의 nonce, 서명이 들어 있습니다.</p>
+        <p>"내 주소에 이 컨트랙트의 코드를 쓴다"고 EOA 키가 서명한 데이터입니다. 체인 id, 위임할 주소, EOA의 nonce(그 주소가 보낸 거래 순번), 서명이 들어 있습니다.</p>
       </div>
       <div>
         <span class="term">Set code transaction (type 4)</span>
@@ -186,7 +186,7 @@ th { background: var(--accent-soft); font-weight: 500; white-space: nowrap; }
       <table>
         <thead><tr><th></th><th>위임(한 번)</th><th>호출(일할 때마다 새로)</th></tr></thead>
         <tbody>
-          <tr><td>무엇인가</td><td>EOA 주소에 남는 위임 표시<br>코드 자체는 이미 배포된 위임 대상 컨트랙트에 있음</td><td>내 주소를 부르는 체인 거래</td></tr>
+          <tr><td>무엇인가</td><td>EOA 주소에 남는 위임 표시<br>코드 자체는 위임 대상 주소에 있음</td><td>내 주소를 부르는 체인 거래</td></tr>
           <tr><td>어떻게 하나</td><td>authorization을 담은 type 4 거래</td><td>내 주소를 받는 쪽(<code>to</code>)으로 한 보통 거래<br>처음엔 위임 설정과 같은 거래에서 해도 됨</td></tr>
           <tr><td>담긴 것</td><td>위임 대상 주소<br>그 코드가 정한 규칙(묶음 실행, 서명 확인 방식 등)</td><td>이번에 할 일(누구에게 무엇을 얼마)<br>가스 값<br>대납이면 위임 코드가 요구하는 주인 서명과 순번</td></tr>
           <tr><td>언제 바뀌나</td><td>새 authorization을 내서 바꾸거나 풀 때까지 그대로</td><td>매번 다름</td></tr>
@@ -198,7 +198,7 @@ th { background: var(--accent-soft); font-weight: 500; white-space: nowrap; }
     <ul>
       <li><b>authorization은 매번 내나요?</b> 아니요. 한 번 위임하면 남아 있습니다. 위임을 바꿀 때만 다시 냅니다.</li>
       <li><b>그 뒤 호출은 어떤 거래인가요?</b> 보통 거래(type 2 등)로 내 주소를 부르면 됩니다. type 4 거래는 위임을 바꿀 때만 필요합니다.</li>
-      <li><b>위임 대상 컨트랙트도 내가 배포하나요?</b> 위임은 이미 배포된 컨트랙트 주소를 가리킬 뿐입니다. 위임할 때 배포하지 않습니다.</li>
+      <li><b>위임할 때 위임 대상 컨트랙트가 배포되나요?</b> 아니요. 위임은 대상 컨트랙트를 배포하지 않습니다.</li>
       <li><b>위임 코드는 어디에 데이터를 남기나요?</b> 내 EOA 주소의 저장 공간(storage)에 남깁니다. 위임 대상 컨트랙트에 남지 않습니다.</li>
     </ul>
   </section>
@@ -247,7 +247,7 @@ th { background: var(--accent-soft); font-weight: 500; white-space: nowrap; }
         <li>어떻게 처리할지는 위임 코드가 정합니다.</li>
         <li>하나라도 실패하면 거래 전체를 되돌리는(<code>revert</code>) 코드라면 두 이동 모두 안 일어납니다.</li>
         <li>이때 거래 상태가 <b>실패(status 0)</b>로 보입니다. 가스는 냅니다.</li>
-        <li>ERC-4337에서는 바깥 거래가 성공이고 안의 결과(<code>UserOperationEvent</code>)만 실패로 나옵니다. 7702 단독으로 쓰면 그런 구분이 없습니다.</li>
+        <li>결과 보는 법이 ERC-4337과 다릅니다(<a href="#vs4337">비교 절</a>).</li>
         <li>실패해도 같은 거래에서 적용된 위임과 올라간 nonce는 남습니다.</li>
       </ul>
     </div>
@@ -296,7 +296,6 @@ th { background: var(--accent-soft); font-weight: 500; white-space: nowrap; }
       <li>위임 표시는 거래가 끝나도 남습니다.</li>
       <li>새 authorization으로 다른 주소에 위임하거나, <code>0</code> 주소로 위임해 풀 때까지 그대로입니다.</li>
       <li>풀면 코드 자리가 비어, 처음의 보통 EOA로 돌아갑니다. 위임 코드가 쓴 storage는 지워지지 않고 남습니다.</li>
-      <li>거래의 실행이 실패해도 위임은 남습니다(<a href="#fail">실패 절</a>).</li>
     </ul>
   </section>
 
@@ -323,10 +322,10 @@ th { background: var(--accent-soft); font-weight: 500; white-space: nowrap; }
       <table>
         <thead><tr><th>위험</th><th>내용</th></tr></thead>
         <tbody>
-          <tr><td>위임 코드가 전권을 가짐</td><td>위임 코드는 내 주소에서 실행되므로 그 주소의 모든 자산을 옮길 수 있습니다. 감사받고 널리 쓰이는 코드에만 위임합니다.</td></tr>
+          <tr><td>위임 코드가 모든 자산을 옮길 수 있음</td><td>위임 코드는 그 주소의 모든 자산을 옮길 수 있습니다. 감사받고 널리 쓰이는 코드에만 위임합니다.</td></tr>
           <tr><td>서명 확인이 약한 코드</td><td>부른 쪽을 확인하지 않거나, 주인 서명에 받는 쪽·금액·가스·순번을 다 담지 않으면 남이 자산을 옮기거나 같은 서명을 다시 쓸 수 있습니다.</td></tr>
-          <tr><td>초기화 가로채기</td><td>위임할 때 생성자 같은 초기화 코드는 돌지 않습니다. 초기화를 따로 부르는 코드라면 그 입력을 EOA 키 서명으로 확인해야, 남이 먼저 불러 차지하지 못합니다.</td></tr>
-          <tr><td>storage 충돌</td><td>위임을 다른 코드로 바꿔도 storage는 남습니다. 새 코드가 옛 값을 다른 뜻으로 읽을 수 있으므로, 칸이 겹치지 않게 짠 코드(예: ERC-7201 방식)를 쓰거나 바꾸기 전에 정리합니다.</td></tr>
+          <tr><td>초기화 가로채기</td><td>위임할 때 생성자 같은 초기화 코드는 돌지 않습니다. 초기화를 따로 부르는 코드라면 그 입력을 EOA 키 서명으로 확인합니다. 확인하지 않으면 남이 먼저 불러 초기화할 수 있습니다.</td></tr>
+          <tr><td>storage 충돌</td><td>위임을 다른 코드로 바꿔도 storage는 남습니다. 새 코드가 옛 값을 다른 뜻으로 읽을 수 있습니다. 칸이 겹치지 않게 짠 코드(예: ERC-7201 방식)를 쓰거나 바꾸기 전에 정리합니다.</td></tr>
           <tr><td>피싱 위임</td><td>authorization 서명 한 번이면 주소 전체를 넘기게 됩니다. 지갑 화면에서 위임 대상 주소를 확인하지 않고 서명하면 안 됩니다.</td></tr>
           <tr><td>서명 재사용</td><td><code>nonce</code>가 같으면 같은 authorization을 누구나 다시 올릴 수 있습니다. <code>chain_id</code>가 <code>0</code>이면 다른 체인에서도 쓰입니다. 특정 체인용이면 체인 id를 넣습니다.</td></tr>
           <tr><td><code>tx.origin</code> 가정이 깨짐</td><td>위임한 EOA도 코드가 있는 채로 거래를 보낼 수 있습니다. "<code>msg.sender == tx.origin</code>이면 사람"처럼 판단하던 컨트랙트는 틀릴 수 있습니다.</td></tr>
