@@ -624,10 +624,10 @@ th { background: var(--accent-soft); font-weight: 500; white-space: nowrap; }
         <thead><tr><th>성질</th><th>내용</th></tr></thead>
         <tbody>
           <tr><td>묶음 실행</td><td>계정 코드의 <code>executeBatch</code> 같은 함수가 해 줍니다. 한 userOp 안의 호출은 함께 성공하거나 함께 실패합니다(보통의 구현 기준).</td></tr>
-          <tr><td>주소를 미리 앎</td><td>팩토리와 입력값으로 주소가 정해집니다(CREATE2). 배포 전에도 입금을 받을 수 있고, 첫 userOp 때 만들어집니다.</td></tr>
+          <tr><td>주소를 미리 앎</td><td>팩토리와 입력값으로 주소가 정해집니다(CREATE2). 배포 전에도 입금을 받을 수 있고, 보통 첫 userOp 때 만들어집니다(미리 따로 만들 수도 있음).</td></tr>
           <tr><td>nonce 두 칸</td><td>nonce는 "키 + 순번"입니다. 키가 다르면 서로 기다리지 않고 동시에 보낼 수 있고, 같은 키 안에서는 순서대로 처리됩니다.</td></tr>
           <tr><td>기능은 계정마다 다름</td><td>여러 서명, 한도, 주인 키 교체 같은 기능은 표준이 아니라 계정 구현(Safe, Kernel, SimpleAccount 등)이 정합니다.</td></tr>
-          <tr><td>가스가 조금 더 듦</td><td>검증 단계와 EntryPoint를 거치는 만큼, 같은 일을 EOA로 할 때보다 가스가 더 듭니다. 첫 userOp에는 계정 배포 비용도 붙습니다.</td></tr>
+          <tr><td>가스가 조금 더 듦</td><td>검증 단계와 EntryPoint를 거치는 만큼, 같은 일을 EOA로 할 때보다 가스가 더 듭니다. 아직 배포하지 않은 계정을 첫 userOp로 만들면 배포 비용도 붙습니다.</td></tr>
           <tr><td>EntryPoint 버전</td><td>v0.6부터 여러 버전이 있고, 버전마다 userOp 모양과 해시 방식이 조금씩 다릅니다. 계정·번들러·서명 쪽이 같은 버전을 써야 합니다.</td></tr>
           <tr><td>번들러는 여럿</td><td>공개 번들러 서비스도 있고 직접 돌릴 수도 있습니다. 번들러가 지시서를 안 올려 주면 다른 번들러에게 보내면 됩니다.</td></tr>
         </tbody>
