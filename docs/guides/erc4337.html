@@ -183,6 +183,36 @@ th { background: var(--accent-soft); font-weight: 500; white-space: nowrap; }
   </section>
 
   <section>
+    <h2>EntryPoint와 번들러는 무엇이 다른가</h2>
+    <p>이름이 함께 나오지만 놓인 곳이 다릅니다. EntryPoint는 체인 위, 번들러는 체인 밖입니다.</p>
+    <div class="scroll">
+      <table>
+        <thead><tr><th></th><th>EntryPoint</th><th>번들러</th></tr></thead>
+        <tbody>
+          <tr><td>무엇인가</td><td>체인 위 컨트랙트</td><td>체인 밖 서버 프로그램</td></tr>
+          <tr><td>어디에 있나</td><td>체인에 배포된 공용 코드<br>버전마다 하나, 많은 체인에 같은 주소</td><td>누군가의 서버에서 돎<br>체인에 배포되는 것이 아님</td></tr>
+          <tr><td>쓰려면</td><td>주소만 알면 됨<br>새로 배포하지 않음</td><td>그 서버의 RPC 주소로 <code>eth_sendUserOperation</code>을 보냄</td></tr>
+          <tr><td>하는 일</td><td>userOp를 검증·실행하고 가스비를 정산함</td><td>userOp를 받아 시뮬레이션하고, 모아서 <code>handleOps</code> 거래로 올림</td></tr>
+          <tr><td>멈추면</td><td>체인이 도는 한 늘 있음</td><td>그 서버로는 제출이 막힘<br>다른 번들러로 보내면 됨</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>번들러를 쓰는 법 셋</h3>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>방법</th><th>필요한 것</th><th>알아 둘 것</th></tr></thead>
+        <tbody>
+          <tr><td>외부 서비스</td><td>가입·API 키<br>보통 유료</td><td>그 회사가 멈추거나 막으면 그 경로로는 제출이 막힘<br>다른 번들러를 함께 준비해 두면 이어서 보낼 수 있음</td></tr>
+          <tr><td>공개 소프트웨어 직접 운영</td><td>번들러 프로그램<br>체인 노드<br>가스를 낼 ETH가 든 EOA</td><td>서버 운영과 ETH 채우기를 직접 함<br>바깥 거래 가스를 먼저 내고 EntryPoint에서 돌려받음</td></tr>
+          <tr><td>자기 EOA로 <code>handleOps</code> 직접 보내기</td><td>ETH가 든 EOA<br>체인 노드 RPC</td><td>자기 userOp만 올릴 때 쓸 수 있음(번들러 프로그램 없음)<br>바깥 거래의 가스 한도·수수료·nonce·재전송을 직접 관리<br>시뮬레이션·대기열 규칙 검사가 없으니, 보내기 전에 직접 시뮬레이션함<br>검증에서 실패하면 바깥 거래 전체가 되돌려지고 그 가스는 자기 EOA가 냄</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="small">EntryPoint v0.9는 <code>handleOps</code>를 EOA가 직접 부른 거래만 받습니다. 다른 컨트랙트를 거쳐 부르면 거절됩니다.</p>
+  </section>
+
+  <section>
     <h2>무엇이 미리 적혀 있고, 무엇을 매번 내나</h2>
     <p>스마트 계정과 userOp는 "규칙"과 "요청"으로 나뉩니다.</p>
     <div class="scroll">
@@ -326,6 +356,50 @@ th { background: var(--accent-soft); font-weight: 500; white-space: nowrap; }
         <li>그 거래 안의 <code>UserOperationEvent</code>에서 내 <code>userOpHash</code>를 찾아 <code>success</code>를 봅니다.</li>
         <li>번들러의 <code>eth_getUserOperationReceipt</code>가 같은 정보를 정리해서 줍니다.</li>
       </ul>
+    </div>
+  </section>
+
+  <section>
+    <h2>가스비는 누가 내나</h2>
+    <p>번들러가 먼저 내고, EntryPoint가 계정이나 대납자에게서 받아 번들러에게 돌려줍니다.</p>
+    <ol class="steps">
+      <li><div><b><span class="where on">체인 위</span>번들러가 먼저 냅니다.</b><p>번들러의 EOA가 <code>handleOps</code> 거래를 보내므로, 바깥 거래 가스는 그 EOA의 ETH에서 나갑니다.</p></div></li>
+      <li><div><b><span class="where on">체인 위</span>EntryPoint가 검증 때 미리 받아 둡니다.</b><p>대납자가 없으면 계정의 EntryPoint 예치금에서 받습니다. 모자라면 계정이 <code>validateUserOp</code>에서 자기 잔고로 모자란 만큼을 보냅니다.</p><p>대납자가 있으면 대납자의 EntryPoint 예치금에서 받습니다.</p></div></li>
+      <li><div><b><span class="where on">체인 위</span>실행 뒤 쓴 만큼만 정산합니다.</b><p>가스 단가는 <code>maxFeePerGas</code>와 (<code>maxPriorityFeePerGas</code> + 그 블록의 기본료) 중 작은 쪽입니다. 남은 돈은 낸 쪽의 예치금으로 돌아갑니다.</p></div></li>
+      <li><div><b><span class="where on">체인 위</span>모은 돈을 번들러에게 줍니다.</b><p>거래 안의 모든 userOp가 끝나면, 번들러가 <code>handleOps</code>에 적은 받을 주소(<code>beneficiary</code>)로 보냅니다.</p></div></li>
+    </ol>
+    <ul>
+      <li>최종 부담은 계정 또는 대납자입니다.</li>
+      <li>번들러는 받은 돈과 바깥 거래 가스의 차이만큼 남기거나 손해 봅니다.</li>
+    </ul>
+
+    <h3>예외</h3>
+    <ul>
+      <li>수수료 0인 userOp를 번들러가 받아 올리는 경우
+        <ul>
+          <li>EntryPoint가 받는 돈이 0이라, 바깥 거래 가스는 번들러가 떠안습니다.</li>
+          <li>표준 동작이 아닙니다. 명세의 대기열 규칙은 다음 블록 기본료 이상의 수수료를 요구하므로, 보통의 번들러는 거절합니다.</li>
+          <li>번들러 운영자가 따로 받기로 정했을 때만 됩니다(운영자 정책).</li>
+        </ul>
+      </li>
+      <li>자기 EOA로 <code>handleOps</code>를 직접 보내는 경우
+        <ul>
+          <li>바깥 거래 가스를 자기 EOA가 냅니다.</li>
+          <li>받을 주소를 자기 EOA로 적으면 userOp가 낸 만큼 돌려받습니다. userOp 수수료가 0이면 자기 EOA가 사실상 대납한 셈입니다.</li>
+        </ul>
+      </li>
+    </ul>
+
+    <div class="scroll">
+      <table>
+        <thead><tr><th>경우</th><th>먼저 내는 쪽</th><th>EntryPoint가 받는 곳</th><th>최종 부담</th></tr></thead>
+        <tbody>
+          <tr><td>보통(대납 없음)</td><td>번들러 EOA</td><td>계정 예치금·잔고</td><td>계정</td></tr>
+          <tr><td>대납</td><td>번들러 EOA</td><td>대납자 예치금</td><td>대납자</td></tr>
+          <tr><td>수수료 0을 번들러가 받음</td><td>번들러 EOA</td><td>받는 돈 0</td><td>번들러</td></tr>
+          <tr><td>자기 EOA로 <code>handleOps</code></td><td>자기 EOA</td><td>계정 또는 대납자(받을 주소는 자기 EOA)</td><td>계정 또는 대납자<br>userOp 수수료가 0이면 자기 EOA</td></tr>
+        </tbody>
+      </table>
     </div>
   </section>
 
@@ -481,6 +555,66 @@ th { background: var(--accent-soft); font-weight: 500; white-space: nowrap; }
       <li><code>txHash</code>는 들어간 뒤 <code>eth_getUserOperationReceipt(userOpHash)</code>의 <code>receipt</code>에서 알게 됩니다. 들어가기 전에는 <code>null</code>이 돌아옵니다.</li>
       <li>가속했다면 옛 <code>userOpHash</code>와 새 <code>userOpHash</code>를 함께 봅니다. 같은 <code>nonce</code>라 둘 중 하나만 들어갑니다.</li>
     </ul>
+  </section>
+
+  <section>
+    <h2>가속(수수료 올리기)</h2>
+    <p>늦어지는 곳이 둘이라, 가속도 두 층으로 나뉩니다.</p>
+    <div class="scroll">
+      <table>
+        <thead><tr><th></th><th>바깥 거래가 늦을 때</th><th>userOp가 안 뽑힐 때</th></tr></thead>
+        <tbody>
+          <tr><td>무엇이 멈췄나</td><td>번들러가 보낸 <code>handleOps</code> 거래가 블록에 안 들어감</td><td>userOp가 번들러 대기열에 남아 묶음에 안 들어감</td></tr>
+          <tr><td>누가 하나</td><td>번들러</td><td>지갑 쪽(다시 서명은 주인 키)</td></tr>
+          <tr><td><code>userOpHash</code></td><td>그대로</td><td>새 값</td></tr>
+          <tr><td><code>txHash</code></td><td>바뀜</td><td>새 userOp가 들어간 거래의 해시</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>바깥 거래가 늦을 때 — 번들러의 일</h3>
+    <ul>
+      <li>번들러가 자기 <code>handleOps</code> 거래를 같은 EOA nonce로, 수수료를 올려 다시 보냅니다. 보통 거래를 교체하는 방식과 같습니다.</li>
+      <li>안의 userOp는 그대로라 <code>userOpHash</code>도 그대로입니다. <code>txHash</code>만 바뀝니다.</li>
+      <li>지갑 쪽은 할 일이 없습니다. 들어간 뒤 영수증에서 최종 <code>txHash</code>를 봅니다.</li>
+    </ul>
+
+    <h3>userOp가 안 뽑힐 때 — 지갑 쪽의 일</h3>
+    <ul>
+      <li>많은 번들러가 수수료가 높은 userOp부터 묶음에 넣습니다(번들러 정책). 수수료가 낮으면 대기열에 남습니다.</li>
+      <li>같은 <code>sender</code>·같은 <code>nonce</code>로 수수료를 올린 새 userOp를 만들어 다시 서명·제출합니다.
+        <ul>
+          <li>수수료는 해시에 들어가므로 새 <code>userOpHash</code>가 됩니다.</li>
+        </ul>
+      </li>
+      <li>번들러 대기열은 같은 <code>sender</code>·<code>nonce</code>의 옛 것을 새 것으로 바꿉니다. 조건이 있습니다.
+        <ul>
+          <li>명세: <code>maxPriorityFeePerGas</code>를 올리고, <code>maxFeePerGas</code>도 같은 만큼 올려야 합니다. 얼마 이상인지는 명세에 숫자가 없습니다.</li>
+          <li>참조 번들러는 두 값을 모두 10% 이상 올려야 받습니다. 번들러마다 다를 수 있습니다.</li>
+          <li>조건에 못 미치면 새 것은 거절되고 옛 것이 남습니다.</li>
+        </ul>
+      </li>
+      <li>대납을 쓰면 대납 정보도 새로 받습니다. 가스·수수료 칸이 바뀌었기 때문입니다. 대납자 서명을 쓰는 방식이면 그 서명도 새로 받습니다.</li>
+      <li>옛 것이 다른 번들러에 남아 있을 수 있습니다.
+        <ul>
+          <li>먼저 올라간 쪽 하나만 실행됩니다. 나머지는 <code>nonce</code>가 이미 쓰여 검증에서 거절됩니다.</li>
+        </ul>
+      </li>
+      <li>그래서 옛·새 <code>userOpHash</code>를 함께 지켜봅니다. 어느 쪽이 들어갔는지는 <code>UserOperationEvent</code>(영수증)로 확인합니다.</li>
+    </ul>
+
+    <h3>한눈에 — userOp 교체</h3>
+    <div class="diagram">
+<svg viewBox="0 0 800 878" role="img" aria-label="speed"><defs><marker id="ah-speed" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" class="ahd"/></marker></defs><rect class="z-off" x="4" y="4" width="412" height="870" rx="8"/><rect class="z-on" x="424" y="4" width="372" height="870" rx="8"/><text class="t-zone off" x="210" y="26" text-anchor="middle">체인 밖</text><text class="t-zone on" x="610" y="26" text-anchor="middle">체인 위</text><g transform="translate(0,38)"><rect class="g-val" x="14" y="62" width="380" height="200" rx="6"/><text class="t-grp" x="22" y="77">① 옛 userOp — 수수료가 낮아 안 뽑힘</text><rect class="g-run" x="14" y="274" width="380" height="268" rx="6"/><text class="t-grp" x="22" y="289">② 새 userOp — 같은 nonce, 수수료 올림</text><rect class="pt" x="39.0" y="14" width="102" height="32" rx="6"/><text class="t-pt" x="90" y="35" text-anchor="middle">지갑 프로그램</text><rect class="pt" x="39.0" y="800" width="102" height="32" rx="6"/><text class="t-pt" x="90" y="821" text-anchor="middle">지갑 프로그램</text><line class="life" x1="90" y1="46" x2="90" y2="800"/><rect class="pt" x="279.0" y="14" width="102" height="32" rx="6"/><text class="t-pt" x="330" y="35" text-anchor="middle">번들러</text><rect class="pt" x="279.0" y="800" width="102" height="32" rx="6"/><text class="t-pt" x="330" y="821" text-anchor="middle">번들러</text><line class="life" x1="330" y1="46" x2="330" y2="800"/><rect class="pt" x="474.0" y="14" width="112" height="32" rx="6"/><text class="t-pt" x="530" y="35" text-anchor="middle">EntryPoint</text><rect class="pt" x="474.0" y="800" width="112" height="32" rx="6"/><text class="t-pt" x="530" y="821" text-anchor="middle">EntryPoint</text><line class="life" x1="530" y1="46" x2="530" y2="800"/><rect class="pt" x="659.0" y="14" width="102" height="32" rx="6"/><text class="t-pt" x="710" y="35" text-anchor="middle">스마트 계정</text><rect class="pt" x="659.0" y="800" width="102" height="32" rx="6"/><text class="t-pt" x="710" y="821" text-anchor="middle">스마트 계정</text><line class="life" x1="710" y1="46" x2="710" y2="800"/><text class="t-md" x="130" y="102">옛 userOp 작성·서명</text><text class="t-md" x="130" y="118">(nonce 7, 수수료 낮음)</text><path class="msg" d="M90,120 h30 v18 h-30" marker-end="url(#ah-speed)"/><text class="t-md" x="210.0" y="164" text-anchor="middle">eth_sendUserOperation(옛 userOp)</text><line class="msg" x1="94" y1="172" x2="326" y2="172" marker-end="url(#ah-speed)"/><text class="t-md" x="210.0" y="196" text-anchor="middle">옛 userOpHash</text><line class="msg dash" x1="326" y1="204" x2="94" y2="204" marker-end="url(#ah-speed)"/><text class="t-md" x="290" y="226" text-anchor="end">대기열에 남음</text><path class="msg" d="M330,228 h-30 v18 h30" marker-end="url(#ah-speed)"/><text class="t-md" x="130" y="314">새 userOp 작성</text><text class="t-md" x="130" y="330">(nonce 7, 수수료 올림)</text><text class="t-md" x="130" y="346">대납이면 대납 정보 새로 받음</text><text class="t-md" x="130" y="362">주인 키 다시 서명</text><path class="msg" d="M90,364 h30 v18 h-30" marker-end="url(#ah-speed)"/><text class="t-md" x="210.0" y="408" text-anchor="middle">eth_sendUserOperation(새 userOp)</text><line class="msg" x1="94" y1="416" x2="326" y2="416" marker-end="url(#ah-speed)"/><text class="t-md" x="290" y="440" text-anchor="end">같은 sender·nonce →</text><text class="t-md" x="290" y="456" text-anchor="end">수수료가 기준 이상이면</text><text class="t-md" x="290" y="472" text-anchor="end">옛 것을 새 것으로 교체</text><path class="msg" d="M330,474 h-30 v18 h30" marker-end="url(#ah-speed)"/><text class="t-md" x="210.0" y="518" text-anchor="middle">새 userOpHash</text><line class="msg dash" x1="326" y1="526" x2="94" y2="526" marker-end="url(#ah-speed)"/><text class="t-cross" x="430.0" y="580" text-anchor="middle">체인 거래(handleOps)</text><line class="msg cross" x1="334" y1="588" x2="526" y2="588" marker-end="url(#ah-speed)"/><text class="t-md" x="620.0" y="620" text-anchor="middle">validateUserOp → callData 실행</text><line class="msg" x1="534" y1="628" x2="706" y2="628" marker-end="url(#ah-speed)"/><text class="t-md" x="570" y="656">nonce 7 사용됨</text><text class="t-md" x="570" y="672">UserOperationEvent(새 userOpHash)</text><path class="msg" d="M530,674 h30 v18 h-30" marker-end="url(#ah-speed)"/><text class="t-md" x="210.0" y="728" text-anchor="middle">eth_getUserOperationReceipt(옛·새 해시)</text><line class="msg" x1="94" y1="736" x2="326" y2="736" marker-end="url(#ah-speed)"/><text class="t-md" x="210.0" y="768" text-anchor="middle">새 해시 = 영수증, 옛 해시 = null</text><line class="msg dash" x1="326" y1="776" x2="94" y2="776" marker-end="url(#ah-speed)"/></g></svg>
+    </div>
+    <ol class="steps">
+      <li><div><b><span class="where off">체인 밖</span>옛 userOp를 냅니다.</b><p><code>nonce</code> 7, 낮은 수수료로 서명해 번들러에 냅니다. 옛 <code>userOpHash</code>가 돌아오지만, 수수료가 낮아 대기열에 남습니다.</p></div></li>
+      <li><div><b><span class="where off">체인 밖</span>새 userOp를 냅니다.</b><p>같은 <code>nonce</code> 7로 수수료를 올려 다시 서명합니다. 대납이면 대납 정보도 새로 받습니다.</p></div></li>
+      <li><div><b><span class="where off">체인 밖</span>번들러가 교체합니다.</b><p>같은 <code>sender</code>·<code>nonce</code>이고 수수료가 기준 이상이면, 옛 것을 빼고 새 것을 넣습니다. 새 <code>userOpHash</code>가 돌아옵니다.</p></div></li>
+      <li><div><b><span class="where off">체인 밖</span>→ <span class="where on">체인 위</span>번들러가 체인 거래를 보냅니다.</b><p>새 userOp가 든 <code>handleOps</code> 거래를 보냅니다.</p></div></li>
+      <li><div><b><span class="where on">체인 위</span>새 userOp가 실행됩니다.</b><p>검증·실행 뒤 <code>nonce</code> 7이 쓰이고, 새 <code>userOpHash</code>로 <code>UserOperationEvent</code>가 남습니다.</p></div></li>
+      <li><div><b><span class="where off">체인 밖</span>옛·새 해시를 함께 확인합니다.</b><p>새 해시는 영수증이 나오고, 옛 해시는 <code>null</code>입니다. 옛 것은 이제 <code>nonce</code>가 쓰여 실행될 수 없습니다.</p></div></li>
+    </ol>
   </section>
 
   <section>
