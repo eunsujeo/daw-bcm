@@ -195,7 +195,7 @@
   - 콘솔 Typed message 규칙의 Signer는 Initiator·Users 중에서 고른다. Request approval의 승인자로는 사용자·API key·그룹을 고를 수 있고, Threshold·"Transaction initiator can approve"가 있다.
   - 화이트리스트(Contract·External)에 주소를 더할 수 있다. 서명 캐시 설정은 콘솔에서 찾지 못했다(사용자 확인).
 - 관찰(그 PoC 콜백 서버 코드, 저장소 밖에서 읽기만 — 배포본과 같은지는 확인 전)
-  - 서명 요청은 `operation`과 관계없이 늘 `APPROVE`한다.
+  - 서명 요청은 `operation`별 검사 없이, 정상 처리되면 `APPROVE`한다. 처리 중 예외(JWT 확인 실패·저장 실패 등)면 `REJECT`한다.
   - 요청 본문 전체를 로그(stdout)와 DB 표 한 줄(`raw_payload` 칸)에 남기고, PoC 관리 화면에서 본문을 볼 수 있다.
   - 그 저장소의 Fireblocks API 키는 우리 API user의 것이다. 기존 콜백 API user의 키·비밀은 없다.
 - 시험 안: 정책 규칙 하나만 더한다 — Typed message, Initiator = 우리 API user, Source = 시험 vault, Blockchain type EVM, Platform Safe·Operation SafeOp(또는 비움), Allow, Signer = Users[기존 콜백 API user]. 그 뒤 SafeOp `TYPED_MESSAGE` 하나를 낸다 → 콜백 서버를 바꾸지 않고 본문이 그 서버 기록에 남는다(추론).
@@ -206,7 +206,7 @@
 
 | 좋은 점 | 단점·트레이드오프 | 확인 전 |
 |---|---|---|
-| 콜백 서버·Co-Signer를 새로 두지 않고 규칙 하나로 `TYPED_MESSAGE` 콜백 본문을 볼 수 있다(추론).<br>본문 전체가 로그·DB에 남는다(코드). | 다른 팀이 운영하는 Co-Signer·콜백 서버를 거친다 — 그 팀 동의가 필요하다.<br>그 콜백은 늘 승인한다 — 시험 규칙이 걸린 동안 시험 vault의 SafeOp 서명은 검사 없이 나간다.<br>기록을 보려면 그 팀의 DB·로그·관리 화면 접근이 필요하다.<br>본문만 볼 수 있고 승인·거절·무응답·`RETRY` 동작은 볼 수 없다(콜백을 못 바꿈). | 배포된 콜백 서버가 읽은 코드와 같은지(이미지 태그 `latest`).<br>우리가 그 기록을 볼 수 있는지(DB 연결 정보는 저장소 밖 파일에 있으나 배포 설정과 다름, 접속 시험 안 함).<br>Signer = Users로 정한 API user의 Co-Signer가 시험 vault 키로 서명하는지(시험 전). |
+| 콜백 서버·Co-Signer를 새로 두지 않고 규칙 하나로 `TYPED_MESSAGE` 콜백 본문을 볼 수 있다(추론).<br>본문 전체가 로그·DB에 남는다(코드). | 다른 팀이 운영하는 Co-Signer·콜백 서버를 거친다 — 그 팀 동의가 필요하다.<br>그 콜백은 정상 처리되면 검사 없이 승인한다 — 시험 규칙이 걸린 동안 시험 vault의 SafeOp 서명은 검사 없이 나간다.<br>기록을 보려면 그 팀의 DB·로그·관리 화면 접근이 필요하다.<br>정상 승인 경로(본문·`APPROVE` 응답 기록·뒤의 서명 결과)만 볼 수 있다 — 거절·무응답·`RETRY`를 골라 시험하는 것은 콜백을 바꾸지 않고는 어렵다. | 배포된 콜백 서버가 읽은 코드와 같은지(이미지 태그 `latest`).<br>우리가 그 기록을 볼 수 있는지(DB 연결 정보는 저장소 밖 파일에 있으나 배포 설정과 다름, 접속 시험 안 함).<br>Signer = Users로 정한 API user의 Co-Signer가 시험 vault 키로 서명하는지(시험 전). |
 
 ### 4.3 계정 규칙(체인 위, Safe 가드·모듈)
 
