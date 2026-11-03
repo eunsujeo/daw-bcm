@@ -65,8 +65,8 @@
 > `TYPED_MESSAGE`(EIP-712) 서명 요청 때 API Co-Signer 콜백 본문의 `extraParameters.rawMessageData.messages[].content`에 생성 요청의 EIP-712 객체(`types`·`domain`·`primaryType`·`message`)가 바뀌지 않고 들어옵니까? 이 칸을 콜백 본문의 공식 계약으로 유지합니까?
 
 - 출처: [Approve transactions](https://developers.fireblocks.com/reference/approve-transactions)(`rawMessageData`는 `RAW`용으로만 적힘, 문서에 없는 칸을 기대하지 말라는 문구는 [Basic code example](https://developers.fireblocks.com/cosigners/callback-handler/basic-code-example))
-- 영향: 4337 userOp를 Fireblocks `TYPED_MESSAGE`로 서명할 때 콜백이 금액·받는 주소를 검사할 수 있는지 — 검토 메모 [aa-erc4337-prep.md](../../design/aa-erc4337-prep.md) 3절 Co-Signer 후보.
-- 직접 시험: 시작 전에 막힘(정책 서명자 지정·콜백 서버 없음) — [aa-guard-direct-test-2026-11-03.md](aa-guard-direct-test-2026-11-03.md) "Co-Signer 콜백 시험".
+- 영향: 4337 userOp를 Fireblocks `TYPED_MESSAGE`로 서명할 때 콜백이 금액·받는 주소를 검사할 수 있는지 — 검토 메모 [aa-erc4337-prep.md](../../design/aa-erc4337-prep.md) 4.2절.
+- 직접 시험: 처음엔 시작 전에 막힘(정책 서명자 지정·콜백 서버 없음) — [aa-guard-direct-test-2026-11-03.md](aa-guard-direct-test-2026-11-03.md) "Co-Signer 콜백 시험". 뒤에 정책 규칙은 더했으나 콜백 등록이 owner 승인 전에 취소돼 콜백 없이 서명됨, 본문은 보지 못함 — [cosigner-direct-test-2026-11-03.md](cosigner-direct-test-2026-11-03.md) R1·R4·R5. 답 없음.
 
 ### FQ-29 (P2) Co-Signer 콜백에서 받는 서명 해시 · 상태: 미문의(2026-11-03)
 
