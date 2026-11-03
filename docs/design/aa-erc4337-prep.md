@@ -185,7 +185,28 @@
 
 | 좋은 점 | 단점·트레이드오프 | 확인 전 |
 |---|---|---|
-| 콜백이 EIP-712 내용을 받고 그것이 실제 서명 대상과 같다고 확인되면, 금액·받는 주소를 TAP 밖에서 우리 코드로 검사할 수 있다(확인 전 칸).<br>30초 안에 답이 없거나 잘못된 응답이면 `FAILED`(`AUTHORIZATION_FAILED`) — 자동 서명하지 않는다.<br>`REJECT`면 `CANCELLED`(`REJECTED_BY_USER`), 다른 서명자로 넘어가지 않는다.<br>공개키 인증 방식을 고르면 요청·응답 모두 JWT 서명(콜백 쪽 키 RSA 2048), 운영은 HTTPS. 인증서 방식은 JSON을 주고받는다.<br>테스트넷·Sandbox workspace는 Fireblocks 공용 Co-Signer에 우리 콜백을 붙여 시험할 수 있다. | 콜백 서버가 죽으면 그 API user의 서명이 모두 `FAILED`로 멈춘다. 이중화 권장 문구는 Co-Signer에만 있다.<br>응답 한 번 30초 제한, `RETRY`면 기본 3분 간격·20번·총 60분(Support로 총 48시간까지 조정).<br>enclave 장비(Intel SGX·AWS Nitro·Google Confidential Space) 운영, 2대 이상 권장. SGX가 가장 느리다.<br>콜백 키·인증서 교체가 까다롭다 — 새 값을 넣어도 기존 값이 유지되거나, 재등록·전체 재설치가 필요할 수 있다.<br>콜백 요청 서명 키는 Co-Signer 하나에 하나, 짝지은 API user 모두에 쓰인다.<br>이중화하려면 정책 규칙 서명자를 API user로만 채운다(콘솔 사용자와 섞을 수 없음).<br>서명 캐시(기본 켜짐)는 같은 메시지면 승인·서명을 건너뛸 수 있고, API로 낸 typed message에도 걸린다. | `TYPED_MESSAGE` 콜백 본문에 EIP-712 내용(`types`·`domain`·`message`)이 오는지 — 문서는 `extraParameters.rawMessageData`를 `RAW`용으로만 적는다.<br>서명할 해시를 받을 수 있는지 — `rawTx`는 따로 켜는 거래용 칸, EU 클라우드에선 안 온다.<br>서명 캐시를 끄면 매번 콜백을 거치는지.<br>`RETRY`: 응답 객체 문서는 재시도, 구조 문서는 "retry면 실패"로 다르다.<br>요금 — 공식 원문을 찾지 못했다.<br>시험은 시작 전에 막혔다 — 시험 vault의 `TYPED_MESSAGE` 서명자가 정책으로 다른 API user에 정해져 있고(바꾸려면 공유 workspace 정책 변경), 공용 Co-Signer가 닿을 콜백 서버가 없다(11-03 가드 기록). 질문 [FQ-28~31](../vendor/questions/m5-policy.md). |
+| 콜백이 EIP-712 내용을 받고 그것이 실제 서명 대상과 같다고 확인되면, 금액·받는 주소를 TAP 밖에서 우리 코드로 검사할 수 있다(확인 전 칸).<br>30초 안에 답이 없거나 잘못된 응답이면 `FAILED`(`AUTHORIZATION_FAILED`) — 자동 서명하지 않는다.<br>`REJECT`면 `CANCELLED`(`REJECTED_BY_USER`), 다른 서명자로 넘어가지 않는다.<br>공개키 인증 방식을 고르면 요청·응답 모두 JWT 서명(콜백 쪽 키 RSA 2048), 운영은 HTTPS. 인증서 방식은 JSON을 주고받는다.<br>테스트넷·Sandbox workspace는 Fireblocks 공용 Co-Signer에 우리 콜백을 붙여 시험할 수 있다. | 콜백 서버가 죽으면 그 API user의 서명이 모두 `FAILED`로 멈춘다. 이중화 권장 문구는 Co-Signer에만 있다.<br>응답 한 번 30초 제한, `RETRY`면 기본 3분 간격·20번·총 60분(Support로 총 48시간까지 조정).<br>enclave 장비(Intel SGX·AWS Nitro·Google Confidential Space) 운영, 2대 이상 권장. SGX가 가장 느리다.<br>콜백 키·인증서 교체가 까다롭다 — 새 값을 넣어도 기존 값이 유지되거나, 재등록·전체 재설치가 필요할 수 있다.<br>콜백 요청 서명 키는 Co-Signer 하나에 하나, 짝지은 API user 모두에 쓰인다.<br>이중화하려면 정책 규칙 서명자를 API user로만 채운다(콘솔 사용자와 섞을 수 없음).<br>서명 캐시(기본 켜짐)는 같은 메시지면 승인·서명을 건너뛸 수 있고, API로 낸 typed message에도 걸린다. | `TYPED_MESSAGE` 콜백 본문에 EIP-712 내용(`types`·`domain`·`message`)이 오는지 — 문서는 `extraParameters.rawMessageData`를 `RAW`용으로만 적는다.<br>서명할 해시를 받을 수 있는지 — `rawTx`는 따로 켜는 거래용 칸, EU 클라우드에선 안 온다.<br>서명 캐시를 끄면 매번 콜백을 거치는지 — 콘솔에서 캐시 설정을 찾지 못함(문서: Support에 요청).<br>`RETRY`: 응답 객체 문서는 재시도, 구조 문서는 "retry면 실패"로 다르다.<br>요금 — 공식 원문을 찾지 못했다.<br>시험은 시작 전에 막혔다 — 시험 vault의 `TYPED_MESSAGE` 서명자가 정책으로 다른 API user에 정해져 있고(바꾸려면 공유 workspace 정책 변경), 공용 Co-Signer가 닿을 콜백 서버가 없다(11-03 가드 기록). 질문 [FQ-28~31](../vendor/questions/m5-policy.md). |
+
+#### 기존 콜백 API user로 콜백 본문 보기(시험 안, 읽기만 2026-11-03)
+
+- 관찰(읽기 API·콘솔 화면, 설정 변경 없음)
+  - 공유 workspace에 콜백이 이미 걸린 Signer API user가 있다(이하 "기존 콜백 API user"). [Customer] PoC용 AWS Nitro Co-Signer와 짝이고, 콜백 URL은 그 PoC 콜백 서버(내부망 ALB)다.
+  - 우리 API user는 Fireblocks 공용 Co-Signer와 짝이고 콜백이 없다.
+  - 콘솔 Typed message 규칙의 Signer는 Initiator·Users 중에서 고른다. Request approval의 승인자로는 사용자·API key·그룹을 고를 수 있고, Threshold·"Transaction initiator can approve"가 있다.
+  - 화이트리스트(Contract·External)에 주소를 더할 수 있다. 서명 캐시 설정은 콘솔에서 찾지 못했다(사용자 확인).
+- 관찰(그 PoC 콜백 서버 코드, 저장소 밖에서 읽기만 — 배포본과 같은지는 확인 전)
+  - 서명 요청은 `operation`별 검사 없이, 정상 처리되면 `APPROVE`한다. 처리 중 예외(JWT 확인 실패·저장 실패 등)면 `REJECT`한다.
+  - 요청 본문 전체를 로그(stdout)와 DB 표 한 줄(`raw_payload` 칸)에 남기고, PoC 관리 화면에서 본문을 볼 수 있다.
+  - 그 저장소의 Fireblocks API 키는 우리 API user의 것이다. 기존 콜백 API user의 키·비밀은 없다.
+- 시험 안: 정책 규칙 하나만 더한다 — Typed message, Initiator = 우리 API user, Source = 시험 vault, Blockchain type EVM, Platform Safe·Operation SafeOp(또는 비움), Allow, Signer = Users[기존 콜백 API user]. 그 뒤 SafeOp `TYPED_MESSAGE` 하나를 낸다 → 콜백 서버를 바꾸지 않고 본문이 그 서버 기록에 남는다(추론).
+  - 기존 콜백 API user를 Initiator로 쓰는 안은 그 키가 없어 할 수 없다.
+- 자동 승인자(Request approval에 API key 승인자)
+  - 문서: 승인 요청은 Non-Signing Admin·Approver API user의 Co-Signer 콜백으로 온다 — 서명 요청과 같은 길이다("whenever a signing request (for Signer or Admin API users) or an approval request (for Non-Signing Admin or Approver API users) is triggered" — [Co-Signer architecture](https://developers.fireblocks.com/cosigners/overview/cosigner-architecture-overview)). 콜백이 없으면 Co-Signer가 모두 승인한다.
+  - 공식 OpenAPI(2026-11-03)에는 거래를 승인하는 REST 엔드포인트가 없다 → API key 승인자도 Co-Signer 콜백으로만 판단한다(추론).
+
+| 좋은 점 | 단점·트레이드오프 | 확인 전 |
+|---|---|---|
+| 콜백 서버·Co-Signer를 새로 두지 않고 규칙 하나로 `TYPED_MESSAGE` 콜백 본문을 볼 수 있다(추론).<br>본문 전체가 로그·DB에 남는다(코드). | 다른 팀이 운영하는 Co-Signer·콜백 서버를 거친다 — 그 팀 동의가 필요하다.<br>그 콜백은 정상 처리되면 검사 없이 승인한다 — 시험 규칙이 걸린 동안 시험 vault의 SafeOp 서명은 검사 없이 나간다.<br>기록을 보려면 그 팀의 DB·로그·관리 화면 접근이 필요하다.<br>정상 승인 경로(본문·`APPROVE` 응답 기록·뒤의 서명 결과)만 볼 수 있다 — 거절·무응답·`RETRY`를 골라 시험하는 것은 콜백을 바꾸지 않고는 어렵다. | 배포된 콜백 서버가 읽은 코드와 같은지(이미지 태그 `latest`).<br>우리가 그 기록을 볼 수 있는지(DB 연결 정보는 저장소 밖 파일에 있으나 배포 설정과 다름, 접속 시험 안 함).<br>Signer = Users로 정한 API user의 Co-Signer가 시험 vault 키로 서명하는지(시험 전). |
 
 ### 4.3 계정 규칙(체인 위, Safe 가드·모듈)
 
@@ -290,7 +311,7 @@ flowchart LR
 3. 주소 감시의 누락·재전송(3.5)
 4. 여러 계정의 userOp가 바깥 거래 하나에 섞일 때, A용 서명을 B에 못 쓰는지(5절 표)
 5. Dfns 정책의 승인 대기 경로(4.1)
-6. Fireblocks Co-Signer 콜백에 `TYPED_MESSAGE` 내용이 오나 — 시험 막힘(4.2)
+6. Fireblocks Co-Signer 콜백에 `TYPED_MESSAGE` 내용이 오나 — 시험 막힘(4.2). 기존 콜백 API user를 서명자로 두는 안(4.2)은 그 팀 동의·기록 접근이 필요
 7. 모듈 가드가 선입금 송금을 거부할 때, 다른 번들러(4.3)
 
 질문(미문의)
