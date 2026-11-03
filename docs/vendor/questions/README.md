@@ -64,7 +64,7 @@
 
 **Slack 답장**: [send/dfns-reply-runbook-2026-09-29.md](send/dfns-reply-runbook-2026-09-29.md) · 영문 [send/dfns-reply-runbook-2026-09-29.en.md](send/dfns-reply-runbook-2026-09-29.en.md) — DQ-30 runbook 중간 회신(계약·evaluation agreement 전 공유 제한)에 대한 답장: 일부(목차·가린 발췌)로 충분하다고 답하고 발췌 주제 2개(업그레이드, DR)를 요청.
 
-**AA 질문(2026-11-03, DQ-43·DQ-44·DQ-45)**: [send/dfns-aa-2026-11-03.md](send/dfns-aa-2026-11-03.md) · 영문 [send/dfns-aa-2026-11-03.en.md](send/dfns-aa-2026-11-03.en.md) — 보내지 않음(나중에, 급하지 않음). 주소 감시 개수·한도, 주소 감시 웹훅 전달 시점, 서비스 계정을 정책 승인자로. 온프렘 지원과 SaaS 시험으로 확인한 동작은 묻지 않는다.
+**AA 질문(2026-11-03, DQ-43·DQ-44·DQ-45)**: [send/dfns-aa-2026-11-03.md](send/dfns-aa-2026-11-03.md) · 영문 [send/dfns-aa-2026-11-03.en.md](send/dfns-aa-2026-11-03.en.md) — 보내지 않음(나중에, 급하지 않음). 주소 감시 개수·한도, 웹훅 전달 시간 보장, 서비스 계정을 정책 승인자로. 온프렘 지원과 SaaS 시험으로 확인한 동작은 묻지 않는다.
 
 **ECDSA pre-signature 문의(2026-10-06, DQ-36)**: [send/dfns-presignature-2026-10-06.md](send/dfns-presignature-2026-10-06.md) · 영문 [send/dfns-presignature-2026-10-06.en.md](send/dfns-presignature-2026-10-06.en.md) — 보류(M3 설계 때 판단, 2026-10-06 사용자 결정), 보내지 않음. 온프렘 기본 사용 여부·validation gate를 켰을 때 서명 지연·키 재사용(signingKey.id) 키에서 사용 가능 여부 세 가지.
 
@@ -73,6 +73,8 @@
 **직접 시험 기록 — 계정 추상화 2(2026-11-03)**: [aa-direct-test-2026-11-03.md](aa-direct-test-2026-11-03.md) — Fireblocks 테스트넷·Dfns SaaS sandbox, Base Sepolia, USDC. Safe + Safe4337Module(EntryPoint v0.7)에서 EIP-712 서명만으로, 같은 주소의 주인을 Dfns 키에서 Fireblocks 키로 바꿨고 옛 주인 서명은 거절됐다. 한 계정에서 nonce 키가 다른 userOp를 동시에 내면 모두 실행됐고, 같은 키 다음 순번을 동시에 내면 거절됐다. 스마트 계정이 보낸 입금의 보낸 주소는 두 벤더 모두 스마트 계정(Fireblocks `source.type`은 `UNKNOWN`)이었다. 1회 관찰이다. 근거 ID 없음(등록 전).
 
 **직접 시험 기록 — 계정 추상화 3, Dfns 서명 정책(2026-11-03)**: [aa-policy-direct-test-2026-11-03.md](aa-policy-direct-test-2026-11-03.md) — Dfns SaaS sandbox. 시험 지갑에만 건 `Wallets:Sign` 정책(Block)에서 SafeOp `Eip712` 서명은 금액 한도·받는 주소 허용 목록 규칙 모두 금액·주소와 관계없이 막혔다("Cannot evaluate the amount on a signature request."·"Recipient address cannot be inferred from a signature request."). 같은 정책에서 Transfer API 송금은 한도 아래·허용 주소면 나갔고 한도 위·허용 밖이면 막혔다. 승인 대기는 서비스 계정 승인자를 둘 수 없어 보지 않았다. Fireblocks는 문서만 봤다. 1회 관찰이다. 근거 ID 없음(등록 전).
+
+**직접 시험 기록 — 계정 추상화 4, Dfns 주소 감시 웹훅 전달 시점(2026-11-03)**: [aa-watch-direct-test-2026-11-03.md](aa-watch-direct-test-2026-11-03.md) — Dfns SaaS sandbox, Base Sepolia, USDC. 스마트 계정에서 주소 감시 주소와 Dfns 지갑으로 같은 블록에 보낸 입금 3회에서, 주소 감시·지갑 웹훅 모두 사건 시각은 블록 뒤 약 3~4초, 보낸 시각은 블록 뒤 20~50초였고 우리 수신은 보낸 뒤 1초 안이었다. 주소 감시 이력에는 블록 시각만 있다. 3회 관찰이다. 근거 ID 없음(등록 전).
 
 **직접 시험 기록 — nonce 배정(2026-10-27)**: [nonce-direct-test-2026-10-27.md](nonce-direct-test-2026-10-27.md) — Fireblocks 테스트넷·Dfns SaaS sandbox, USDC 0.01. 두 벤더 모두 동시 제출에 nonce를 빈칸 없이 붙이고(순서는 요청 순서와 다름), 앞 거래가 막혀도 뒤 거래를 바로 전파해 함께 막히며, 전파 전 실패는 nonce를 쓰지 않았다. Dfns의 txHash 있는 Failed가 revert가 아니라 같은 nonce 거래에 밀려난 경우가 있었다(DQ-04 회신과 다름). 취소: Dfns Cancel은 동작해 뒤 전송도 함께 풀렸고, Fireblocks drop은 API·콘솔 모두 INVALID_FEE로 실패(FQ-27 문의 2026-10-27 보냄). FB-TX-41·FB-TX-42·FB-TX-43·FB-TX-44·DFNS-TX-20·DFNS-TX-21·DFNS-TX-22·DFNS-TX-23·DFNS-TX-24로 등록(kind direct-test — 운영 코드 인용·환경별 자산 근거 사용 불가).
 
