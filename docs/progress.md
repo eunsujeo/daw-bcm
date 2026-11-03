@@ -3,7 +3,7 @@
 leader·impl이 새로 시작할 때 먼저 읽는다. 결정 내용은 여기 옮기지 않고 정본 문서를 가리킨다.
 
 ## 지금 단계
-- transfer.md 리뷰 끝(2026-11-02). 사용자가 API 문서 송금 부분(openapi 출금·내부 이동·송금 조회·송금 운영, asyncapi TRANSFER·INTERNAL)을 리뷰하는 중. 내부 이동 한 건 요청으로 되돌림·tid로 송금 조회 추가 끝(2026-11-02).
+- 2026-11-03: 사용자가 API 문서 송금 부분(openapi 출금·내부 이동·송금 조회·송금 운영, asyncapi TRANSFER·INTERNAL)을 리뷰하는 중. 내부 이동 묶음 요청(같은 네트워크·같은 계정 쌍, 이동 1~10개) 반영 끝. AA 채택 범위 검토 중 — 메모 [aa-erc4337-prep.md](design/aa-erc4337-prep.md), 직접 시험 둘(11-02·11-03).
 
 ## 끝난 것
 - S0~S2c: 시퀀스 문서 `common`·`account`·`ledger`·`transfer`·`deposit`·`events`(`docs/design/sequences/`).
@@ -35,6 +35,7 @@ leader·impl이 새로 시작할 때 먼저 읽는다. 결정 내용은 여기 �
 - 2026-11-03 내부 이동 요청을 같은 네트워크·같은 계정 쌍 묶음으로(`tid`·`network`·`from`·`to` + `transactions` 1~10개, 접수는 전부 또는 전무, 멱등·이벤트·조회는 이동마다) — openapi·asyncapi·`transfer.md` 2절·CORE 약속 문서. CORE 안내는 사용자.
 - 2026-11-03 ERC-4337 설명 계정 생성 절: 그림을 맨 앞에, 단계 ①~⑥과 소절 순서 맞춤, 그림에 nonce 소비·대납(점선).
 - 2026-11-03 직접 시험 정리본을 4337만으로 줄이고 이름을 `erc4337-test-summary.html`로(7702 결과는 원 기록에).
+- 2026-11-03 AA 직접 시험 2(Safe + Safe4337Module, Base Sepolia): 같은 주소에서 주인 키 Dfns → Fireblocks 교체, nonce 키 병렬 제출, 스마트 계정이 보낸 입금의 보낸 주소 — 기록 `docs/vendor/questions/aa-direct-test-2026-11-03.md`(근거 ID 등록 전), 정리본·검토 메모 반영(서명 경로 EIP-712, 고객 지갑을 AA로 할 때의 모양 절).
 
 ## 다음 할 일
 1. API 문서 송금 부분 사용자 리뷰 계속(openapi 출금·내부 이동·송금 조회·송금 운영, asyncapi TRANSFER·INTERNAL) → 수정은 모아서 한 브랜치.
