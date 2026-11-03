@@ -1,7 +1,7 @@
 # 기록 — 직접 시험: 한 거래 안 여러 토큰 이동의 웹훅·조회와 순서 칸 (Dfns·Fireblocks, 2026-11-04)
 
 > 하나의 txHash에 토큰 이동이 여럿일 때 두 벤더의 웹훅·조회 API가 몇 건으로, 어떤 차례로, 어떤 순번 칸과 함께 나오는지 보려고 사용자 지시(2026-11-04, 두 벤더 SaaS 실호출 허가, 테스트넷만, 우리 시험 주소·vault만)로 impl 세션이 실행했다. 앞선 같은 주제 시험은 Dfns [묶음 G](dfns-direct-test-2026-10-10-g.md)·Fireblocks [묶음 J](fb-direct-test-2026-10-11-j.md)(Ethereum Sepolia, EOA가 Multicall3로 보냄).
-> 실행: 2026-11-03 23:33:20Z~23:44:59Z(KST 11-04 08:33~08:45). 조회 두 번 — r1 23:34:46Z, r2 23:44:44Z. Worker 저장본은 r2 뒤 내려받음.
+> 실행: 2026-11-03 23:33:20Z~23:45:30Z(KST 11-04 08:33~08:45). 조회 두 번 — r1 23:34:46Z~, r2 23:44:44Z~23:45:30Z(마지막은 Fireblocks 알림 목록). Worker 저장본은 r2 뒤 내려받음.
 > 환경: Base Sepolia(chainId 84532). Dfns SaaS sandbox, Fireblocks 테스트넷 workspace(API 환경 US). 온프렘 release·메인넷은 보지 않았다.
 > 보내는 쪽 셋:
 > - B1: 시험 2 Safe `0x4e4a…b708`(Safe v1.4.1 + Safe4337Module, 주인 = Dfns 시험 키) — userOp 하나에서 MultiSendCallOnly v1.4.1 `0x9641…02e2`를 delegatecall해 이동 8건. Dfns `Eip712` 서명, 공개 번들러 `https://public.pimlico.io/v2/84532/rpc`, paymaster 없음.
@@ -48,7 +48,7 @@
 | 벤더 | 경우 | 이동마다 건 | 순번 칸 | 벤더 값만으로 한 에셋 이동 순서 복원 |
 |---|---|---|---|---|
 | Dfns | 받는 쪽·보낸 쪽(이력·웹훅) | 예(R2·R4·R8) | `index` = logIndex, `blockNumber`, `txHash` | 예(관찰) — 받은 차례·목록 차례로는 안 됨(R3·R8), `blockNumber`·`index`로 정렬해야 함 |
-| Fireblocks | 바깥에서 vault로 들어옴(B1·B3) | 예(R5) | `blockchainIndex` = logIndex(문서 FB-TX-10), `blockInfo.blockHeight`, `index` | 예(관찰) — 목록은 역순(R9), `blockHeight`·`blockchainIndex`로 정렬해야 함 |
+| Fireblocks | 바깥에서 vault로 들어옴(B1·B3, USDC 5건 — 미등록 TKRW는 기록 없음 R10) | 예(R5) | `blockchainIndex` = logIndex(문서 FB-TX-10), `blockInfo.blockHeight`, `index` | 예(관찰) — 목록은 역순(R9), `blockHeight`·`blockchainIndex`로 정렬해야 함 |
 | Fireblocks | vault가 컨트랙트로 보냄(B2) | 아니오 — `CONTRACT_CALL` 하나 + `networkRecords`(R6) | 없음 | 아니오 — 금액·받는 주소로만 구별, 같은 금액·같은 주소면 못 가림 |
 
 ## 정리하지 않은 것
@@ -56,5 +56,5 @@
 - Fireblocks에 등록된 다른 에셋(예: 다른 테스트 토큰)이 한 거래에 섞인 경우는 보지 못했다(TKRW는 미등록, R10).
 - Fireblocks vault가 `CONTRACT_CALL`로 같은 workspace의 다른 vault에 보낸 경우 받는 vault 쪽 기록이 영영 따로 생기지 않는지는 r2(블록 뒤 약 11분)까지만 봤다(R6).
 - vault가 보낸 다른 경로(Fireblocks `destinations` 여러 개 송금)는 보지 않았다.
-- 여러 블록에 걸친 순서(서로 다른 거래 사이)는 `blockNumber`와 블록 안 거래 위치가 필요하다 — Dfns·Fireblocks 응답에 블록 안 거래 위치(transactionIndex) 칸은 보지 못했다. 같은 블록의 다른 거래 사이 순서는 logIndex로 가린다(logIndex는 블록 단위).
+- 서로 다른 거래 사이 토큰 이동 순서: logIndex는 블록 단위라 블록 번호·logIndex로 정렬된다(transactionIndex는 필요 없음). 두 벤더 응답에 transactionIndex 칸은 없었다. 이번에는 세 거래가 서로 다른 블록이라 같은 블록의 두 거래는 보지 않았다.
 - 시험 뒤 남은 것: 시험 2 Safe(TKRW 0.7, USDC 0.002035), Dfns·Fireblocks 시험 주소의 받은 시험 금액. Multicall3 허용량은 0으로 끝났다.
