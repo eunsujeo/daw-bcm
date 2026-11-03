@@ -56,7 +56,7 @@
   - 관찰: Dfns 주소 감시는 스마트 계정 주소의 잔고·이력(userOp 안 이동 포함)을 보였고 웹훅이 왔다. `blockchain-events` 조회는 빈 목록이었다(11-02 R10).
   - 관찰: Fireblocks에서는 스마트 계정 주소를 감시하는 API를 찾지 못했다. 받는 vault 쪽에는 `UNKNOWN` 출발 거래로 나왔다(11-02 R12).
 - 입금 판단의 보낸 주소
-  - 관찰: 스마트 계정이 보낸 토큰 입금에서 벤더의 보낸 주소는 토큰 Transfer의 from(스마트 계정)이었고, 바깥 거래 from(번들러 EOA)이 아니었다 — Dfns 지갑 이력 `from`, Fireblocks `sourceAddress`(11-03 R10·R11).
+  - 관찰: 스마트 계정이 보낸 토큰 입금에서 벤더의 보낸 주소는 토큰 Transfer의 from(스마트 계정)이었고, 바깥 거래 from(번들러 EOA)이 아니었다 — Dfns 지갑 이력·웹훅 `from`, Fireblocks `sourceAddress`(11-03 R10~R12).
   - 관찰: Fireblocks `source.type`은 `UNKNOWN`(`name` "External")이었다(11-03 R11).
   - 그래서 BCM 스마트 계정끼리 이동이면 [deposit.md](sequences/deposit.md) 3.2절 5번(보낸 주소도 BCM)은 `sourceAddress`·`from`으로 가려야 한다. Fireblocks `source.type`으로는 BCM 주소인지 알 수 없다.
   - 바깥 거래 from은 입금 판단에 쓰지 않는다.

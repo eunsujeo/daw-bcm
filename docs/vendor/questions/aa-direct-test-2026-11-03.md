@@ -1,7 +1,7 @@
 # 기록 — 직접 시험: Safe 4337 주인 키 교체·nonce 키 병렬·입금의 보낸 주소 (Fireblocks·Dfns, 2026-11-03)
 
 > 같은 스마트 계정 주소에서 주인 키를 Dfns 키에서 Fireblocks 키로 바꿀 수 있는지, 한 계정에서 nonce 키가 다른 userOp를 나란히 보낼 수 있는지, 스마트 계정이 보낸 토큰 입금의 보낸 주소가 벤더 기록에 어떻게 잡히는지 보려고 사용자 지시(2026-11-03, 벤더 sandbox 실호출 허가)로 impl 세션이 실행했다.
-> 실행: 2026-11-03 04:43:50Z~04:51:34Z, 시험 3은 04:53:05Z~(웹훅 읽기 시각은 R12).
+> 실행: 2026-11-03 04:43:50Z~04:51:34Z, 시험 3은 04:53:05Z~05:01:35Z.
 > 환경: Base Sepolia(chainId 84532). Fireblocks 테스트넷 workspace(API 환경 US). Dfns SaaS sandbox. 온프렘 release·메인넷은 보지 않았다.
 > 계약(Safe 배포 기록의 주소, 두 테스트넷 모두 코드 있음을 `eth_getCode`로 확인): EntryPoint v0.7 `0x0000000071727De22E5E9d8BAf0edAc6f37da032`, Safe4337Module v0.3.0 `0x75cf11467937ce3F2f357CE24ffc3DBF8fD5c226`(`SUPPORTED_ENTRYPOINT()` = EntryPoint v0.7), SafeModuleSetup `0x2dd68b007B46fBe91B9A7c3EDa5A7a1063cB5b47`, SafeProxyFactory v1.4.1 `0x4e1DCf7AD4e460CfD30791CCC4F9c8a4f820ec67`, SafeL2 v1.4.1 `0x29fcB43b46531BcA003ddC8FCB67FFE91900C762`.
 > 계정: Safe(주인 1명·문턱 1, Safe4337Module을 모듈·fallback handler로). 시험 1 Safe `0xb170…5a50`(처음 주인 = Dfns 시험 지갑 `0x0d5b…e4e8`의 키), 시험 2 Safe `0x4e4a…b708`(주인 = 같은 Dfns 키).
@@ -47,7 +47,7 @@
 | R9 | (Dfns 큰 수) `Eip712` message의 uint를 JSON 숫자로 주면 2^53−1·2^32는 `Signed`, 2^53·2^53+1·2^63·2^64는 400 "overflow"였다. 같은 값을 10진 문자열로 주면 `Signed`였다. nonce 키가 0이 아니면 nonce는 2^64 이상이라 문자열로 넣어 서명했다(T8~T10). |
 | R10 | (보낸 주소 — Dfns) 바깥 거래 `0x2f32…bfea`의 from은 번들러 EOA `0x4337…001d`, to는 EntryPoint였다. USDC Transfer 로그(logIndex 7)의 from은 Safe `0x4e4a…b708`이었다. 받는 Dfns 지갑 이력 한 줄: `kind` `Erc20Transfer`, `direction` `In`, `status` `Confirmed`, `from` = Safe 주소, `to` = 받는 지갑, `value` "1000", `index` "7", `txHash` = 바깥 거래, `blockNumber`, `fee` "953718029314". 번들러 EOA는 이 줄의 어느 칸에도 없었다. |
 | R11 | (보낸 주소 — Fireblocks) 바깥 거래 `0x25fd…bee6`의 from은 번들러 EOA `0x4337…aaa1`(R10과 다른 EOA), USDC Transfer 로그(logIndex 21)의 from은 Safe였다. vault 106의 들어온 거래: `operation` `TRANSFER`, `status` `COMPLETED`, `source` = {`type` `UNKNOWN`, `name` "External", `id`·`subType` 빈 값}, `sourceAddress` = Safe 주소, `destination` = vault 106, `destinationAddress` = vault 106 주소, `amount` 0.002, `blockchainIndex` "21", `blockchainInfo.evmTransferType` `TOKEN`, `assetType` `ERC20`, `signedBy`·`createdBy` 빈 값, `networkFee` 있음. 번들러 EOA는 응답 어디에도 없었다. 단건 조회도 같았다. |
-| R12 | (웹훅) Fireblocks 알림 목록에 R11 거래의 `transaction.created`·`transaction.status.updated`가 있었다. 목록·상세 응답에는 `id`·`eventType`·`resourceId`(거래 id)·`status`·시각만 있고 본문은 없었다. Dfns 웹훅 사건 목록은 04:55Z까지 04:52Z 이후 사건이 하나도 없었다(시험 3의 서명 사건 포함) — WEBHOOK_RECHECK |
+| R12 | (웹훅) Fireblocks 알림 목록에 R11 거래의 `transaction.created`·`transaction.status.updated`가 있었다. 목록·상세 응답에는 `id`·`eventType`·`resourceId`(거래 id)·`status`·시각만 있고 본문은 없었다. Dfns 웹훅 `wallet.blockchainevent.detected`(사건 시각 04:53:20Z, 보낸 시각 05:00:34Z, 응답 200, 1회)가 왔다. `blockchainEvent`의 `from` = Safe 주소, `to` = 받는 지갑, `kind` `Erc20Transfer`, `direction` `In`, `index` "7" 등 칸은 R10의 지갑 이력 줄과 같았고, 번들러 EOA는 없었다. 그 전 04:49Z 서명 사건들도 04:55Z 넘어 보내져, 이 시험 동안 Dfns 웹훅 전달은 수 분씩 늦었다. |
 | R13 | (주인 EOA) 주인 Dfns 지갑 `0x0d5b…e4e8`의 Base Sepolia ETH 잔고는 0이었다. 그 키로 서명한 userOp가 실행됐다(R1·R2). |
 
 ## 정리하지 않은 것

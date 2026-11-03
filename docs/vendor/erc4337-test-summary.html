@@ -188,7 +188,7 @@ td b { font-weight: 700; }
       <table>
         <thead><tr><th>벤더</th><th>보낸 주소 칸</th><th>그 밖의 칸</th></tr></thead>
         <tbody>
-          <tr><td><b>Dfns</b> 지갑 이력</td><td class="ok"><code>from</code> = 스마트 계정</td><td><code>Erc20Transfer</code> <code>In</code>, <code>index</code> = 로그 번호<br>번들러 EOA는 어디에도 없음</td></tr>
+          <tr><td><b>Dfns</b> 지갑 이력·웹훅</td><td class="ok"><code>from</code> = 스마트 계정</td><td><code>Erc20Transfer</code> <code>In</code>, <code>index</code> = 로그 번호<br>웹훅 <code>wallet.blockchainevent.detected</code>도 같은 칸<br>번들러 EOA는 어디에도 없음<br>이 시험 동안 웹훅이 수 분 늦게 옴</td></tr>
           <tr><td><b>Fireblocks</b> 들어온 거래</td><td class="ok"><code>sourceAddress</code> = 스마트 계정</td><td><code>source.type</code> <code>UNKNOWN</code>(이름 "External")<br>번들러 EOA는 어디에도 없음<br>웹훅 알림 목록에 거래 id만 남음</td></tr>
         </tbody>
       </table>
