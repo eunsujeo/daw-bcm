@@ -51,6 +51,7 @@ leader·impl이 새로 시작할 때 먼저 읽는다. 결정 내용은 여기 �
 - 2026-11-03 Co-Signer 콜백 본문 확인(T10, 콜백 서버 배포 뒤): 본문에 SafeOp EIP-712 전체(`callData` 포함)가 옴(FQ-28 답), 서명할 해시는 없음(FQ-29 일부 답), Fireblocks 정책 칸은 안쪽 받는 주소·금액을 못 풂. 서명 요청은 `AUTHORIZATION_FAILED`(콜백 서버 DB 저장 실패 → `requestId` 없는 `REJECT`, 사용자 로그 확인) — 메모 4.2에 "저장 실패에도 `requestId` 담은 유효 응답" 조건. 남은 것: `REJECT`·무응답·`RETRY`, 콜백이 `callData`를 풀어 거르는 것. 기록·메모 4.1·4.2·정리본 반영.
 - 2026-11-03 Co-Signer 콜백 승인 → 서명 완료(T11): 콜백 서버를 고친 뒤 새 SafeOp가 콜백 `APPROVE` → `COMPLETED`(약 9초), 서명은 SafeOp digest에 대해 시험 vault 주소로 복원(로컬 계산). 정책 3번 규칙은 사용자 결정 대기.
 - 2026-11-03 AA 결정 초안 `docs/design/aa-decision-draft.md`(결정 전, 확정 아님): 범위(EVM만)·시기·주소·검사 위치·계정 구현·결과 확인·서명·CORE 영향, 정할 것마다 선택지·근거·추천·결정 전 필요한 것.
+- 2026-11-04 한 거래 안 여러 토큰 이동 직접 시험(Base Sepolia, Safe userOp 묶음·벤더 지갑 Multicall3 묶음): Dfns는 이동마다 이력 줄·웹훅(`index` = logIndex, 도착·목록 차례는 logIndex 차례 아님), Fireblocks는 바깥에서 들어온 USDC 이동마다 거래(`blockchainIndex` = logIndex, 목록 역순), vault가 `CONTRACT_CALL`로 보낸 묶음은 `networkRecords`만(순번 칸 없음) — 기록 `docs/vendor/questions/batch-tx-events-direct-test-2026-11-04.md`(근거 ID 등록 전).
 
 ## 다음 할 일
 1. API 문서 송금 부분 사용자 리뷰 계속(openapi 출금·내부 이동·송금 조회·송금 운영, asyncapi TRANSFER·INTERNAL) → 수정은 모아서 한 브랜치.
