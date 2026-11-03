@@ -76,6 +76,8 @@
 
 **직접 시험 기록 — 계정 추상화 4, Dfns 주소 감시 웹훅 전달 시점(2026-11-03)**: [aa-watch-direct-test-2026-11-03.md](aa-watch-direct-test-2026-11-03.md) — Dfns SaaS sandbox, Base Sepolia, USDC. 스마트 계정에서 주소 감시 주소와 Dfns 지갑으로 같은 블록에 보낸 입금 3회에서, 주소 감시·지갑 웹훅 모두 사건 시각은 블록 뒤 약 3~4초, 보낸 시각은 블록 뒤 20~50초였고 우리 수신은 보낸 뒤 1초 안이었다. 주소 감시 이력에는 블록 시각만 있다. 3회 관찰이다. 근거 ID 없음(등록 전).
 
+**직접 시험 기록 — Fireblocks 공용 Co-Signer 콜백 등록과 SafeOp 서명(2026-11-03)**: [cosigner-direct-test-2026-11-03.md](cosigner-direct-test-2026-11-03.md) — Fireblocks 테스트넷 workspace. 공용 Co-Signer 콜백은 콘솔에서 등록을 요청할 수 있고 적용에는 workspace owner 승인이 필요했다. 승인 전 SafeOp `TYPED_MESSAGE`는 `COMPLETED`(콜백을 거치지 않았다는 것은 추론, 콜백 서버 기록 미확인). 등록하려던 콜백 서버의 로컬 요청 검증키 파일이 공용 Co-Signer 키와 달라 적용 전에 멈췄다. 콜백 본문은 보지 못했다(FQ-28~31 그대로). 1회 관찰이다. 근거 ID 없음(등록 전).
+
 **직접 시험 기록 — Dfns 정책과 거래 서명·컨트랙트 호출(2026-11-03)**: [tx-policy-direct-test-2026-11-03.md](tx-policy-direct-test-2026-11-03.md) — Dfns SaaS sandbox, Base Sepolia·Ethereum Sepolia. 받는 주소 허용 목록·자산 단위 금액 한도(Block)에서 거래 서명(`kind` `Transaction`)은 늘 막혔고, Broadcast는 단순 ETH 송금만 받는 주소를 읽고 토큰 `transfer` 직접 호출·Safe `execTransaction`은 늘 막혔다. Transfer API는 규칙대로 갈렸다. 1회 관찰이다. 근거 ID 없음(등록 전).
 
 **직접 시험 기록 — 계정 추상화 5, Safe 가드·모듈 가드(2026-11-03)**: [aa-guard-direct-test-2026-11-03.md](aa-guard-direct-test-2026-11-03.md) — Base Sepolia, Safe4337Module v0.3.0, 시험 전용 가드 컨트랙트. Safe v1.4.1 거래 가드는 주인 `execTransaction`을 막았지만(시뮬레이션) userOp는 막지 못했다. Safe v1.5.0 모듈 가드는 userOp의 받는 주소·한도를 걸렀고(번들러 추정에서 거절, 그대로 내면 userOp 실패·가스만 씀), userOp로 규칙을 떼는 것도 막았다. 주인 `execTransaction`으로 떼는 것은 막지 않았다(시뮬레이션). Fireblocks Co-Signer 콜백 시험은 정책 서명자 지정·콜백 서버 때문에 시작 전에 막혔다(FQ-28~31 미문의). 1회 관찰이다. 근거 ID 없음(등록 전).
