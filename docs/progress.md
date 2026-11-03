@@ -25,6 +25,8 @@ leader·impl이 새로 시작할 때 먼저 읽는다. 결정 내용은 여기 �
 - 2026-11-03 ERC-4337 설명에 절 넷 추가(이미 있는 것과 직접 정할 것, userOp 만드는 순서, 서명과 제출, userOpHash와 txHash), 그림에 체인 밖·위 영역.
 - 2026-11-03 ERC-4337 설명에 절 일곱 추가(스마트 계정이 만들어지는 과정, EntryPoint와 번들러, 가스비는 누가 내나, 가속, 가스가 왜 더 드나, 계정 구현 표준, 4337을 쓰는 이유와 치르는 값), 그림 둘.
 
+- 2026-11-03 AA 준비 검토 메모 `docs/design/aa-erc4337-prep.md`(Dfns + ERC-4337로 간다면 준비할 것, 채택 결정 아님).
+
 ## 다음 할 일
 1. API 문서 송금 부분 사용자 리뷰 계속(openapi 출금·내부 이동·송금 조회·송금 운영, asyncapi TRANSFER·INTERNAL) → 수정은 모아서 한 브랜치.
 2. 사용자 리뷰: `deposit.md`·`events.md`·`account.md`(읽을 순서는 leader가 안내).
