@@ -53,6 +53,7 @@ leader·impl이 새로 시작할 때 먼저 읽는다. 결정 내용은 여기 �
 - 2026-11-03 AA 결정 초안 `docs/design/aa-decision-draft.md`(결정 전, 확정 아님): 범위(EVM만)·시기·주소·검사 위치·계정 구현·결과 확인·서명·CORE 영향, 정할 것마다 선택지·근거·추천·결정 전 필요한 것.
 - 2026-11-04 한 거래 안 여러 토큰 이동 직접 시험(Base Sepolia, Safe userOp 묶음·벤더 지갑 Multicall3 묶음): Dfns는 이동마다 이력 줄·웹훅(`index` = logIndex, 도착·목록 차례는 logIndex 차례 아님), Fireblocks는 바깥에서 들어온 USDC 이동마다 거래(`blockchainIndex` = logIndex, 목록 역순), vault가 `CONTRACT_CALL`로 보낸 묶음은 `networkRecords`만(순번 칸 없음) — 기록 `docs/vendor/questions/batch-tx-events-direct-test-2026-11-04.md`(근거 ID 등록 전).
 - 2026-11-04 AA 결정 초안 7절 정함(사용자): CORE 계약 칸 그대로(userOpHash 안 줌), AA를 쓰면 CORE에 알릴 것 둘 — `txHash`가 송금끼리 같을 수 있음, 실패는 BCM이 안쪽 결과(userOp success)로 판단.
+- 2026-11-04 Dfns AA 질문 문안(한·영)·원장 DQ-43·DQ-45에서 요금제 내용 뺌(사용자 지시).
 
 ## 다음 할 일
 1. API 문서 송금 부분 사용자 리뷰 계속(openapi 출금·내부 이동·송금 조회·송금 운영, asyncapi TRANSFER·INTERNAL) → 수정은 모아서 한 브랜치.
