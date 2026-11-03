@@ -30,6 +30,7 @@ leader·impl이 새로 시작할 때 먼저 읽는다. 결정 내용은 여기 �
 - 2026-11-03 설명 문서 정리(`erc4337.html`·`eip7702.html`): 절 순서 개념→흐름→세부→준비→주의점·비교, 사이드 목차(폰은 접는 목차), 반복은 링크, 확인 안 된 서술·이유 문장 뺌. 더한 것: 누가 만들고·배포하고·관리하나 표, 보내는·받는 주소, 바깥 거래와 거래 상태, userOpHash 쓰이는 곳, 전체 흐름 그림에 paymaster, 실패 그림 결과 표.
 
 - 2026-11-03 AA 준비 검토 메모 `docs/design/aa-erc4337-prep.md`(Dfns + ERC-4337로 간다면 준비할 것, 채택 결정 아님).
+- 2026-11-03 AA 직접 시험 정리본 `docs/vendor/aa-test-summary.html`(원 기록 `questions/aa-direct-test-2026-11-02.md`는 그대로, 1회 관찰).
 
 ## 다음 할 일
 1. API 문서 송금 부분 사용자 리뷰 계속(openapi 출금·내부 이동·송금 조회·송금 운영, asyncapi TRANSFER·INTERNAL) → 수정은 모아서 한 브랜치.
