@@ -34,6 +34,7 @@ leader·impl이 새로 시작할 때 먼저 읽는다. 결정 내용은 여기 �
 6. 나중: 같은 네트워크 여러 자산 이동을 컨트랙트로 묶어 한 거래로(함께 성공·실패) — 컨트랙트 배포·토큰 권한·벤더 시험 필요, sweep 묶음과 함께.
 
 ## 기다리는 것·정할 것
+- AA 채택 범위 결정 — 검토 메모 [aa-erc4337-prep.md](design/aa-erc4337-prep.md).
 - CORE와 협의: 확인 기한(= 미처리 확정을 불일치로 보는 시간), 503 재시도 정책.
 - CORE 안내 문서(Claude Doc "BCM 계약 변경 안내")에 넣을 것: ack 방식, 사람 닫기 없앰(`closedBy`·`OPERATOR_CLOSED`), 출금 Pool 문구, FAILED 상태 추가(DROPPED 뜻 좁힘), 고른 출금 주소의 잔고가 모자라면 채워질 때까지 REQUESTED로 기다림(`from`은 접수 때 정해져 바뀌지 않음), `tid`로 송금 조회 API 추가(`GET /transactions?tid=`).
 - 정하지 않음: 벤더 시험 자원 정리, 회수 중 503이 길 때 경보 기준, 운영 Fireblocks 쓰기 한도, 끝날 길 없는 송금 보류 처리(운영 설계).

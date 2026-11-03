@@ -4,7 +4,7 @@
 |---|---|
 | `api/` | DAW-CORE 계약 — `openapi.yaml`(API)·`asyncapi.yaml`(이벤트). 옛 프로젝트의 최종 모양 그대로 가져왔다(2026-10-27). 나중 목록 기능의 경로도 들어 있다 |
 | `progress.md` | 진행 기록 — 지금 단계·다음 할 일(leader·impl이 먼저 읽음) |
-| `design/` | `architecture.md`(모듈 구조) · `sequences/`(시퀀스 다이어그램 — `common`·`account`·`ledger`…, F 단계 전에 먼저 씀) · `daw-core-agreements.md`(CORE와 약속한 것) · `fb-direct-tests.md`(Fireblocks 직접 시험 기록) |
+| `design/` | `architecture.md`(모듈 구조) · `sequences/`(시퀀스 다이어그램 — `common`·`account`·`ledger`…, F 단계 전에 먼저 씀) · `daw-core-agreements.md`(CORE와 약속한 것) · `fb-direct-tests.md`(Fireblocks 직접 시험 기록) · `aa-erc4337-prep.md`(Dfns + ERC-4337로 간다면 준비할 것 — 검토 메모, 채택 결정 아님) |
 | `vendor/` | `evidence.yaml`(벤더 근거 ID) · `questions/`(벤더 문의·회신·직접 시험 기록, `send/`는 보낸 문안) · `source/`(벤더 자료 변환본 — 원본 PDF는 커밋하지 않는다) · `diagrams/`(Dfns 온프렘 인프라·배포·서명, 지갑·키 모델 그림 — 옛 프로젝트에서 그대로 옮김, `tools/` 생성기·`confluence/` 변환본) |
 | `guides/` | 일반 동작 설명 — 이 프로젝트와 무관한 기술 원리. `erc4337.html`(ERC-4337 동작 원리) · `eip7702.html`(EIP-7702 동작 원리) |
 | `carry/` | 옛 프로젝트에서 넘긴 정리본 — 원칙·지금 유효한 결정 목록·예외 처리 체크리스트·벤더 공통 계약 시험 시나리오·조사 기록 |
