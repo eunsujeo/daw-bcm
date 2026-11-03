@@ -39,6 +39,7 @@ leader·impl이 새로 시작할 때 먼저 읽는다. 결정 내용은 여기 �
 - 2026-11-03 AA 직접 시험 3(Dfns 서명 정책): 시험 지갑에만 건 정책에서 금액 한도·받는 주소 허용 목록 규칙은 SafeOp `Eip712` 서명을 금액·주소와 관계없이 늘 막음(값을 못 뽑음), Transfer API는 규칙대로 — 기록 `docs/vendor/questions/aa-policy-direct-test-2026-11-03.md`(근거 ID 등록 전), 검토 메모 3절·정리본·FQ-09 반영. Fireblocks는 문서만.
 - 2026-11-03 4337 직접 시험 정리본에 시험마다 시퀀스 그림 여섯(11-02 기본·실패, 11-03 주인 교체·nonce 키·보낸 주소, Dfns 서명 정책)과 서명 요청 모양 표.
 - 2026-11-03 ERC-4337 설명에 "userOp는 데이터, 함수는 따로"(그림·표)와 `signature` 칸 채우는 순서 소절, 서명과 제출 절 표현 고침(서명 값은 `handleOps` 거래 입력 데이터로 올라감).
+- 2026-11-03 Dfns AA 질문 3개를 원장에 미문의로(DQ-43 주소 감시 개수·한도, DQ-44 주소 감시 웹훅 전달 시점, DQ-45 서비스 계정 승인자), 문안 `questions/send/dfns-aa-2026-11-03.md`·영문, DQ-11에 SaaS 대납 관찰 한 줄.
 
 ## 다음 할 일
 1. API 문서 송금 부분 사용자 리뷰 계속(openapi 출금·내부 이동·송금 조회·송금 운영, asyncapi TRANSFER·INTERNAL) → 수정은 모아서 한 브랜치.
@@ -50,6 +51,7 @@ leader·impl이 새로 시작할 때 먼저 읽는다. 결정 내용은 여기 �
 
 ## 기다리는 것·정할 것
 - AA 채택 범위 결정 — 검토 메모 [aa-erc4337-prep.md](design/aa-erc4337-prep.md).
+- Dfns AA 질문 3개(미문의, 급하지 않음) — DQ-43·DQ-44·DQ-45, 문안 [send/dfns-aa-2026-11-03.md](vendor/questions/send/dfns-aa-2026-11-03.md).
 - CORE와 협의: 확인 기한(= 미처리 확정을 불일치로 보는 시간), 503 재시도 정책.
 - CORE 안내 문서(Claude Doc "BCM 계약 변경 안내")에 넣을 것: ack 방식, 사람 닫기 없앰(`closedBy`·`OPERATOR_CLOSED`), 출금 Pool 문구, FAILED 상태 추가(DROPPED 뜻 좁힘), 고른 출금 주소의 잔고가 모자라면 채워질 때까지 REQUESTED로 기다림(`from`은 접수 때 정해져 바뀌지 않음), `tid`로 송금 조회 API 추가(`GET /transactions?tid=`), 내부 이동 요청이 같은 네트워크 묶음으로 바뀜(`network`·`from`·`to` 하나 + 이동 목록 1~10개).
 - 정하지 않음: 벤더 시험 자원 정리, 회수 중 503이 길 때 경보 기준, 운영 Fireblocks 쓰기 한도, 끝날 길 없는 송금 보류 처리(운영 설계).
