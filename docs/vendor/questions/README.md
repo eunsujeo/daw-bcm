@@ -16,9 +16,9 @@
 | SDK | [sdk.md](sdk.md) | DQ-01, DQ-02 | FQ-01, FQ-03 | 0 |
 | Dfns 온프렘(AWS-Native)·자체 노드 | [onprem.md](onprem.md) | DQ-10, DQ-21, DQ-22, DQ-23, DQ-24, DQ-25, DQ-26, DQ-27, DQ-28, DQ-30, DQ-31, DQ-32, DQ-34, DQ-35, DQ-36, DQ-37, DQ-40 | — | 5 |
 | 배포·운영 | [operations.md](operations.md) | DQ-11, DQ-12 | FQ-05, FQ-11 | 0 |
-| 후속(M5): 정책·서명·가스 | [m5-policy.md](m5-policy.md) | DQ-42, DQ-45 | FQ-08, FQ-09, FQ-10, FQ-25, FQ-26, FQ-27 | 0 |
+| 후속(M5): 정책·서명·가스 | [m5-policy.md](m5-policy.md) | DQ-42, DQ-45 | FQ-08, FQ-09, FQ-10, FQ-25, FQ-26, FQ-27, FQ-28, FQ-29, FQ-30, FQ-31 | 0 |
 
-합계 Dfns 43건, Fireblocks 26건, P0 25건. 1차 운영 대상이 Dfns 온프렘이므로(ADR-0007) Dfns P0와 온프렘 문의를 먼저 보낸다.
+합계 Dfns 43건, Fireblocks 30건, P0 25건. 1차 운영 대상이 Dfns 온프렘이므로(ADR-0007) Dfns P0와 온프렘 문의를 먼저 보낸다.
 
 **직접 시험 먼저(2026-10-06 사용자 결정)**: API로 관찰할 수 있는 동작은 벤더에 묻기 전에 impl 계약 테스트로 확인한다(실행은 사용자 지시). 관찰은 지금 동작일 뿐 보장이 아니므로, 보장·정책·일정은 계속 벤더 답이 필요하다. Fireblocks 미문의 질문 가운데 시험 대상은 FQ-06·FQ-12·FQ-14·FQ-17(남은 것) — FQ-07은 종결(2026-10-22 사용자 결정, 거래 생성에 `Idempotency-Key`를 쓰지 않음 — [submission.md](submission.md) FQ-07)·FQ-18이다. 시험은 고른 조건에서 받은 응답만 확인하고, 공식 제약·우선순위·보장은 질문마다 벤더 답이 필요한 항목으로 남는다 — 각 질문의 "직접 시험" 줄에 시험 항목과 벤더 답이 필요한 항목을 나눠 적었다. 나머지(FQ-01·02·03·05·08·09·10·11·13·15·16·19와, 2026-10-11에 더한 FQ-20~23)는 보장·정책·일정이거나 실패 상황을 일부러 만들기 어려워 벤더 답이 필요하다. FQ-04는 공개 문서로 답이 나와 묻지 않는다(webhooks.md). 관찰을 설계 근거로 쓰려면 비밀을 뺀 요청·응답, 시각, 환경, 조건을 남기고 사용자 승인 뒤 evidence로 등록한다. 그 전에는 설계·자동화 근거로 쓰지 않는다.
 
@@ -75,6 +75,8 @@
 **직접 시험 기록 — 계정 추상화 3, Dfns 서명 정책(2026-11-03)**: [aa-policy-direct-test-2026-11-03.md](aa-policy-direct-test-2026-11-03.md) — Dfns SaaS sandbox. 시험 지갑에만 건 `Wallets:Sign` 정책(Block)에서 SafeOp `Eip712` 서명은 금액 한도·받는 주소 허용 목록 규칙 모두 금액·주소와 관계없이 막혔다("Cannot evaluate the amount on a signature request."·"Recipient address cannot be inferred from a signature request."). 같은 정책에서 Transfer API 송금은 한도 아래·허용 주소면 나갔고 한도 위·허용 밖이면 막혔다. 승인 대기는 서비스 계정 승인자를 둘 수 없어 보지 않았다. Fireblocks는 문서만 봤다. 1회 관찰이다. 근거 ID 없음(등록 전).
 
 **직접 시험 기록 — 계정 추상화 4, Dfns 주소 감시 웹훅 전달 시점(2026-11-03)**: [aa-watch-direct-test-2026-11-03.md](aa-watch-direct-test-2026-11-03.md) — Dfns SaaS sandbox, Base Sepolia, USDC. 스마트 계정에서 주소 감시 주소와 Dfns 지갑으로 같은 블록에 보낸 입금 3회에서, 주소 감시·지갑 웹훅 모두 사건 시각은 블록 뒤 약 3~4초, 보낸 시각은 블록 뒤 20~50초였고 우리 수신은 보낸 뒤 1초 안이었다. 주소 감시 이력에는 블록 시각만 있다. 3회 관찰이다. 근거 ID 없음(등록 전).
+
+**직접 시험 기록 — 계정 추상화 5, Safe 가드·모듈 가드(2026-11-03)**: [aa-guard-direct-test-2026-11-03.md](aa-guard-direct-test-2026-11-03.md) — Base Sepolia, Safe4337Module v0.3.0, 시험 전용 가드 컨트랙트. Safe v1.4.1 거래 가드는 주인 `execTransaction`을 막았지만(시뮬레이션) userOp는 막지 못했다. Safe v1.5.0 모듈 가드는 userOp의 받는 주소·한도를 걸렀고(번들러 추정에서 거절, 그대로 내면 userOp 실패·가스만 씀), userOp로 규칙을 떼는 것도 막았다. 주인 `execTransaction`으로 떼는 것은 막지 않았다(시뮬레이션). Fireblocks Co-Signer 콜백 시험은 정책 서명자 지정·콜백 서버 때문에 시작 전에 막혔다(FQ-28~31 미문의). 1회 관찰이다. 근거 ID 없음(등록 전).
 
 **직접 시험 기록 — nonce 배정(2026-10-27)**: [nonce-direct-test-2026-10-27.md](nonce-direct-test-2026-10-27.md) — Fireblocks 테스트넷·Dfns SaaS sandbox, USDC 0.01. 두 벤더 모두 동시 제출에 nonce를 빈칸 없이 붙이고(순서는 요청 순서와 다름), 앞 거래가 막혀도 뒤 거래를 바로 전파해 함께 막히며, 전파 전 실패는 nonce를 쓰지 않았다. Dfns의 txHash 있는 Failed가 revert가 아니라 같은 nonce 거래에 밀려난 경우가 있었다(DQ-04 회신과 다름). 취소: Dfns Cancel은 동작해 뒤 전송도 함께 풀렸고, Fireblocks drop은 API·콘솔 모두 INVALID_FEE로 실패(FQ-27 문의 2026-10-27 보냄). FB-TX-41·FB-TX-42·FB-TX-43·FB-TX-44·DFNS-TX-20·DFNS-TX-21·DFNS-TX-22·DFNS-TX-23·DFNS-TX-24로 등록(kind direct-test — 운영 코드 인용·환경별 자산 근거 사용 불가).
 
