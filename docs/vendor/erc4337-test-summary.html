@@ -76,8 +76,8 @@ td b { font-weight: 700; }
     <div class="theme">화면 <button type="button" data-t="auto">자동</button><button type="button" data-t="light">라이트</button><button type="button" data-t="dark">다크</button></div>
     <span class="eyebrow">벤더 직접 시험 정리</span>
     <h1>ERC-4337 직접 시험</h1>
-    <p class="once">2026-11-02·11-03에 한 번씩 실행한 관찰입니다. 벤더 보장이 아닙니다.</p>
-    <p class="lead">원 기록: <a href="questions/aa-direct-test-2026-11-02.md">11-02</a> · <a href="questions/aa-direct-test-2026-11-03.md">11-03</a> · 동작 원리: <a href="../guides/erc4337.html">ERC-4337</a></p>
+    <p class="once">2026-11-02·11-03에 실행한 관찰입니다(시험마다 한 번). 벤더 보장이 아닙니다.</p>
+    <p class="lead">원 기록: <a href="questions/aa-direct-test-2026-11-02.md">11-02</a> · <a href="questions/aa-direct-test-2026-11-03.md">11-03</a> · <a href="questions/aa-policy-direct-test-2026-11-03.md">11-03 Dfns 정책</a> · 동작 원리: <a href="../guides/erc4337.html">ERC-4337</a></p>
     <p class="small">같은 날 한 EIP-7702 시험의 결과는 원 기록에 그대로 있습니다.</p>
   </header>
 
@@ -121,6 +121,7 @@ td b { font-weight: 700; }
           <tr><td>해시 서명</td><td class="ok">쓸 수 있음</td><td><code>Hash</code>, <code>network</code> 없이 서명됨</td></tr>
           <tr><td>EIP-712 서명</td><td class="ok">쓸 수 있음</td><td><code>network</code>를 넣어야 서명됨(없으면 400)</td></tr>
           <tr><td><code>handleOps</code> 직접 보내기</td><td class="ok">쓸 수 있음</td><td>Dfns 지갑이 보낸 거래가 Dfns 상태 <code>Confirmed</code><br>Dfns 지갑 이력에 EntryPoint가 돌려준 가스가 들어온 이동으로 남음</td></tr>
+          <tr><td>서명 정책 — 금액 한도·받는 주소 허용 목록</td><td class="no">userOp 서명을 가르지 못함</td><td>시험 지갑에만 건 정책(Block)에서 <code>Eip712</code> 서명은 한도 아래·위, 허용·허용 밖 주소 모두 412로 막힘<br>사유: 서명 요청에서는 금액·받는 주소를 뽑지 못함<br>같은 정책에서 Transfer API 송금은 규칙대로 나가거나 막힘<br>늘 걸리는 규칙은 키 서명 요청에도 걸림<br>승인 대기(<code>RequestApproval</code>)는 시험 안 함</td></tr>
           <tr><td>스마트 계정 주소 감시</td><td class="ok">쓸 수 있음</td><td>주소 감시 <code>Active</code><br>잔고가 체인 값과 같음<br>이력에 userOp 안의 이동이 보임<br>웹훅 <code>address_watch.blockchain_event.transfer.confirmed</code> 옴<br>주소 감시의 <code>blockchain-events</code> 조회는 빈 목록</td></tr>
           <tr><td>벤더 기록에 남는 것</td><td class="ok">서명 요청과 받는 지갑 이력</td><td>서명 요청과 서명 웹훅<br>받는 Dfns 지갑 이력에 이동마다 한 줄(보낸 주소 = 스마트 계정)<br>스마트 계정은 Dfns 지갑이 아니라 지갑 이력에 없음</td></tr>
           <tr><td>벤더 송금 API로 스마트 계정 다루기</td><td>확인 안 됨</td><td>스마트 계정에서 보내는 송금 요청은 시험하지 않음</td></tr>
@@ -135,6 +136,7 @@ td b { font-weight: 700; }
         <tbody>
           <tr><td>해시 서명(<code>RAW</code>)</td><td class="no">쓸 수 없음 — 이 workspace 정책에서</td><td><code>BLOCKED_BY_POLICY</code></td></tr>
           <tr><td>EIP-712 서명(<code>TYPED_MESSAGE</code>)</td><td class="ok">쓸 수 있음 — 정책이 허용한 vault에서</td><td>허용된 vault에서 <code>COMPLETED</code>, 서명이 그 vault 주소로 복원됨<br>허용 안 된 vault에서는 막힘</td></tr>
+          <tr><td>서명 정책 — EIP-712 안 값으로 거르기</td><td>확인 안 됨 — 문서만 봄</td><td><code>TYPED_MESSAGE</code> 규칙은 받는 쪽 제한이 없음<br>메시지 안 금액·받는 주소로 거르는 칸은 문서에 없음<br>공유 workspace라 정책을 바꾸는 시험은 안 함</td></tr>
           <tr><td>막힌 정책</td><td>이 workspace 설정</td><td><code>RAW_SIGNING</code> 규칙이 없음<br><code>TYPED_MESSAGE</code> 규칙은 vault 둘에만 있음</td></tr>
           <tr><td>스마트 계정 주소 감시</td><td>확인 안 됨</td><td>스마트 계정 주소를 감시하는 API를 찾지 못함<br>받는 vault 쪽에는 USDC가 들어온 거래로 보임</td></tr>
           <tr><td>벤더 기록에 남는 것</td><td>서명 거래와 받는 vault의 들어온 거래</td><td><code>TYPED_MESSAGE</code> 거래만 남음<br>받는 vault에 USDC가 출발 <code>UNKNOWN</code>으로 들어옴, 시험 토큰은 없음</td></tr>
@@ -211,6 +213,7 @@ td b { font-weight: 700; }
       <li>번들러의 계정별 대기 개수 한도</li>
       <li>여러 계정의 userOp가 바깥 거래 하나에 섞이는 경우</li>
       <li>Fireblocks 정책(<code>RAW</code> 서명 규칙)을 설정한 뒤의 시험</li>
+      <li>Dfns 정책의 승인 대기(<code>RequestApproval</code>) — 서비스 계정을 승인자로 둘 수 없었음</li>
       <li>paymaster로 대납하는 4337</li>
       <li>Dfns 온프렘, 메인넷</li>
       <li>공개 번들러가 실패할 userOp를 Sepolia에서는 거절하고 Base Sepolia에서는 받은 차이(확인 안 됨)</li>

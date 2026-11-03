@@ -6,7 +6,8 @@
 - 관찰 출처: 직접 시험 기록 둘의 R 번호
   - 11-02: [aa-direct-test-2026-11-02.md](../vendor/questions/aa-direct-test-2026-11-02.md)(SimpleAccount, EntryPoint v0.8)
   - 11-03: [aa-direct-test-2026-11-03.md](../vendor/questions/aa-direct-test-2026-11-03.md)(Safe + Safe4337Module, EntryPoint v0.7, Base Sepolia)
-  - 두 기록 모두 근거 ID 등록 전이라 설계의 확정 근거가 아니다.
+  - 11-03 정책: [aa-policy-direct-test-2026-11-03.md](../vendor/questions/aa-policy-direct-test-2026-11-03.md)(Dfns `Wallets:Sign` 정책과 `Eip712` 서명)
+  - 세 기록 모두 근거 ID 등록 전이라 설계의 확정 근거가 아니다.
 - 표시: **관찰**(위 기록에 있음) · **시험 전**(아직 보지 않음) · **확인 전**(문서·회신 근거가 저장소에 없음)
 
 ## 1. 먼저 정할 것
@@ -28,7 +29,8 @@
   - 관찰: Dfns `Eip712`로 userOp가 실행됐다(11-02 R1·R4, 11-03 R1·R2).
   - 관찰: Fireblocks `TYPED_MESSAGE` `EIP712`로 userOp가 실행됐다(11-02 R5, 11-03 R3). 정책이 허용한 vault만 된다(11-02 R2).
   - 관찰: Fireblocks `RAW`는 이 workspace 정책에 막혔다(11-02 R2).
-  - 한계: EIP-712여도 실제 동작(받는 주소·금액)은 `callData` 바이트 안에 있다 → 벤더 정책이 금액·받는 주소를 읽기 어렵다. 확인 전.
+  - 문서: Fireblocks `TYPED_MESSAGE` 규칙은 받는 쪽 제한을 두지 않고, EIP-712 메시지 안 값으로 거르는 칸은 문서에 없다(11-03 정책 기록 "문서 조사"). 정책 변경 시험은 하지 않았다.
+  - 한계: EIP-712여도 실제 동작(받는 주소·금액)은 `callData` 바이트 안에 있다 → Dfns 정책은 금액·받는 주소로 가르지 못했다(3절 "서명 정책").
 - 팩토리: 구현 쪽 배포본 / 자체 배포
 - EntryPoint 버전: v0.7 / v0.8
   - 관찰: Safe4337Module v0.3.0의 `SUPPORTED_ENTRYPOINT()`는 v0.7이다(11-03 기록 머리).
@@ -108,8 +110,12 @@ flowchart LR
   - 관찰: `Eip712`는 `network`를 넣어야 서명됐다(11-02 R1).
   - 관찰: `Eip712` message의 uint를 JSON 숫자로 주면 2^53 이상에서 400 "overflow", 10진 문자열(2^53·2^64)이면 서명됐다. nonce 키를 쓰면 nonce는 2^64 이상이다(11-03 R9).
   - 관찰: userOp 서명 요청에 웹훅 `wallet.signature.requested`·`wallet.signature.signed`가 왔다(11-02 R1). Dfns에는 서명 요청만 남고 체인 거래는 Dfns 거래가 아니다(11-02 R3).
-- 서명 정책
-  - EIP-712여도 `callData` 안의 금액·받는 주소를 Dfns 정책이 보는지 확인 전.
+- 서명 정책 — 금액·받는 주소 규칙은 userOp 서명을 가르지 못한다
+  - 관찰: 금액 한도(`TransactionAmountLimitNominal`)·받는 주소 허용 목록 규칙(Block)에서 SafeOp `Eip712` 서명은 금액·주소와 관계없이 모두 막혔다(11-03 정책 R2·R4). 같은 정책에서 Transfer API는 규칙대로 갈렸다(11-03 정책 R3·R5).
+  - 관찰: 지갑 id로 건 정책이 키 서명 요청에도 걸렸다(11-03 정책 R1).
+  - 문서: 이 규칙들은 값 이동만 보고, 서명 요청은 값을 뽑지 못해 늘 걸린다(fail closed). `Eip712`·`Hash` 서명만을 위한 규칙 종류는 없다.
+  - 그래서 주인 키 지갑에 금액·받는 주소 규칙을 걸면 모든 userOp 서명이 막히거나(Block) 모두 승인 대기가 된다(`RequestApproval`, 시험 전).
+  - 정할 것 — 금액·받는 주소 통제를 둘 곳: BCM의 userOp 작성기, 계정 규칙(체인 위), 승인 대기 요청을 풀어 보는 자동 승인자(서비스 계정 승인자는 이 sandbox에서 켜져 있지 않음 — 11-03 정책 R7).
 - 스마트 계정 주소마다 주소 감시 등록
   - 관찰: 감시 둘 다 `Active`(11-02 R10).
   - 확인 전: 주소 감시가 지갑 수 한도에 들어가는지.
@@ -153,6 +159,7 @@ flowchart LR
 3. 스마트 계정이 보낸 입금의 보낸 주소 — 관찰(11-03 R10·R11)
 4. Dfns 주소 감시의 입금 감지 지연·누락 — 시험 전(감지 자체는 11-02 R10)
 5. 실패·가속(교체) — 실패는 관찰(11-02 R4·R5·R13), 가속은 시험 전
+6. Dfns 정책이 userOp 서명의 금액·받는 주소를 보나 — 관찰(11-03 정책 R2·R4: 못 보고 늘 걸림). 승인 대기 경로는 시험 전
 
 ## 7. 추천 순서
 
