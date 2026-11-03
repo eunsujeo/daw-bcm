@@ -103,8 +103,8 @@ ul.obs { font-size: .92rem; color: var(--muted); }
     <div class="theme">화면 <button type="button" data-t="auto">자동</button><button type="button" data-t="light">라이트</button><button type="button" data-t="dark">다크</button></div>
     <span class="eyebrow">벤더 직접 시험 정리</span>
     <h1>ERC-4337 직접 시험</h1>
-    <p class="once">2026-11-02·11-03에 실행한 관찰입니다(시험마다 한 번). 벤더 보장이 아닙니다.</p>
-    <p class="lead">원 기록: <a href="questions/aa-direct-test-2026-11-02.md">11-02</a> · <a href="questions/aa-direct-test-2026-11-03.md">11-03</a> · <a href="questions/aa-policy-direct-test-2026-11-03.md">11-03 Dfns 정책</a> · 동작 원리: <a href="../guides/erc4337.html">ERC-4337</a></p>
+    <p class="once">2026-11-02·11-03에 실행한 관찰입니다(주소 감시 웹훅 시점은 세 번, 나머지는 시험마다 한 번). 벤더 보장이 아닙니다.</p>
+    <p class="lead">원 기록: <a href="questions/aa-direct-test-2026-11-02.md">11-02</a> · <a href="questions/aa-direct-test-2026-11-03.md">11-03</a> · <a href="questions/aa-policy-direct-test-2026-11-03.md">11-03 Dfns 정책</a> · <a href="questions/aa-watch-direct-test-2026-11-03.md">11-03 주소 감시 웹훅</a> · 동작 원리: <a href="../guides/erc4337.html">ERC-4337</a></p>
     <p class="small">같은 날 한 EIP-7702 시험의 결과는 원 기록에 그대로 있습니다.</p>
   </header>
 
@@ -173,7 +173,7 @@ ul.obs { font-size: .92rem; color: var(--muted); }
           <tr><td>EIP-712 서명</td><td class="ok">쓸 수 있음</td><td><code>network</code>를 넣어야 서명됨(없으면 400)</td></tr>
           <tr><td><code>handleOps</code> 직접 보내기</td><td class="ok">쓸 수 있음</td><td>Dfns 지갑이 보낸 거래가 Dfns 상태 <code>Confirmed</code><br>Dfns 지갑 이력에 EntryPoint가 돌려준 가스가 들어온 이동으로 남음</td></tr>
           <tr><td>서명 정책 — 금액 한도·받는 주소 허용 목록</td><td class="no">userOp 서명을 가르지 못함</td><td>시험 지갑에만 건 정책(Block)에서 <code>Eip712</code> 서명은 한도 아래·위, 허용·허용 밖 주소 모두 412로 막힘<br>사유: 서명 요청에서는 금액·받는 주소를 뽑지 못함<br>같은 정책에서 Transfer API 송금은 규칙대로 나가거나 막힘<br>늘 걸리는 규칙은 키 서명 요청에도 걸림<br>승인 대기(<code>RequestApproval</code>)는 시험 안 함</td></tr>
-          <tr><td>스마트 계정 주소 감시</td><td class="ok">쓸 수 있음</td><td>주소 감시 <code>Active</code><br>잔고가 체인 값과 같음<br>이력에 userOp 안의 이동이 보임<br>웹훅 <code>address_watch.blockchain_event.transfer.confirmed</code> 옴<br>주소 감시의 <code>blockchain-events</code> 조회는 빈 목록</td></tr>
+          <tr><td>스마트 계정 주소 감시</td><td class="ok">쓸 수 있음</td><td>주소 감시 <code>Active</code><br>잔고가 체인 값과 같음<br>이력에 userOp 안의 이동이 보임<br>웹훅 <code>address_watch.blockchain_event.transfer.confirmed</code> 옴<br>Base Sepolia 세 번: 블록 뒤 20~45초에 받음(같은 블록의 지갑 웹훅은 42~51초)<br>사건 시각은 블록 뒤 3~4초, 늦은 것은 사건 뒤 보내기까지<br>주소 감시 이력의 시각은 블록 시각 하나뿐<br>주소 감시의 <code>blockchain-events</code> 조회는 빈 목록</td></tr>
           <tr><td>벤더 기록에 남는 것</td><td class="ok">서명 요청과 받는 지갑 이력</td><td>서명 요청과 서명 웹훅<br>받는 Dfns 지갑 이력에 이동마다 한 줄(보낸 주소 = 스마트 계정)<br>스마트 계정은 Dfns 지갑이 아니라 지갑 이력에 없음</td></tr>
           <tr><td>벤더 송금 API로 스마트 계정 다루기</td><td>확인 안 됨</td><td>스마트 계정에서 보내는 송금 요청은 시험하지 않음</td></tr>
           <tr><td>온프렘</td><td>확인 안 됨</td><td>SaaS sandbox만 시험함</td></tr>
@@ -292,7 +292,7 @@ ul.obs { font-size: .92rem; color: var(--muted); }
   <section>
     <h2>시험 뒤 남은 자원</h2>
     <ul>
-      <li>Dfns 주소 감시 둘(스마트 계정 두 주소)</li>
+      <li>Dfns 주소 감시 셋(11-02 스마트 계정 두 주소, 11-03 Base Sepolia Safe 하나)</li>
       <li>스마트 계정 둘(두 체인)의 남은 시험 자금</li>
       <li>11-03 Safe 둘(Base Sepolia, 하나는 주인이 Fireblocks 키)의 남은 시험 자금</li>
     </ul>

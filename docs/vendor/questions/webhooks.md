@@ -92,12 +92,12 @@
 - 문안: [send/internal-move-2026-10-13.md](send/internal-move-2026-10-13.md) Dfns 본문 — 준비됨, 보내지 않음.
 - 결정(2026-10-13 사용자 — 실측대로 설계·구현, Dfns 질문을 함께 검토해 정리): 보내지 않는다. 실측(묶음 O R4, DFNS-HIST-07)대로 — 어긋나면 받는 쪽이 보류될 뿐이고(안전한 쪽), 잘못 맞으려면 txHash·번호·주소·금액이 모두 같아야 한다. M3-B 단계 2 관문을 실측·위험 수용으로 바꾸는 결정(계획 R1)이 필요하다.
 
-### DQ-44 (P2) 주소 감시 웹훅 전달 시점 · 상태: 미문의(2026-11-03, 나중에 보냄 — 급하지 않음)
+### DQ-44 (P2) 웹훅 전달 시간 보장 · 상태: 미문의(2026-11-03, 나중에 보냄 — 급하지 않음)
 
-> `address_watch.blockchain_event` 웹훅을 포함해 웹훅의 예상·보장 전달 시간이 있습니까? 주소 감시 사건도 지갑 사건과 같은 confirmation delay를 따릅니까?
+> `address_watch.blockchain_event` 웹훅을 포함해 웹훅 전달 시간에 보장(SLA)이나 목표가 있습니까?
 
 - 영향: AA를 쓰면 스마트 계정 입금을 주소 감시 웹훅으로 알아챈다 — 검토 메모 [aa-erc4337-prep.md](../../design/aa-erc4337-prep.md) 6절 4번.
-- 직접 시험(SaaS, 근거 ID 등록 전): Dfns 지갑으로 들어온 USDC의 `wallet.blockchainevent.detected`가 사건 시각 04:53:20Z, 보낸 시각 05:00:34Z(약 7분)였고 같은 시험의 다른 웹훅도 수 분 늦었다 — [aa-direct-test-2026-11-03.md](aa-direct-test-2026-11-03.md) R12. 주소 감시 웹훅이 온 것은 [aa-direct-test-2026-11-02.md](aa-direct-test-2026-11-02.md) R10, 그 지연은 재지 않았다. 1회 관찰.
+- 직접 시험(SaaS, 근거 ID 등록 전): Base Sepolia 3회에서 주소 감시·지갑 웹훅 모두 사건 시각은 블록 뒤 약 3~4초, 보낸 시각은 블록 뒤 20~50초였고 우리 수신은 보낸 뒤 1초 안이었다 — 늦은 것은 사건 뒤 보내기까지(약 17~47초) — [aa-watch-direct-test-2026-11-03.md](aa-watch-direct-test-2026-11-03.md) R3·R4. 앞선 시험 3에서는 지갑 웹훅이 사건 뒤 약 7분에 보내졌다 — [aa-direct-test-2026-11-03.md](aa-direct-test-2026-11-03.md) R12. 그래서 주소 감시 사건이 지갑 사건과 같은 때 생기는지는 묻지 않고, 전달 시간 보장만 묻는다.
 - 문안: [send/dfns-aa-2026-11-03.md](send/dfns-aa-2026-11-03.md) · 영문 [send/dfns-aa-2026-11-03.en.md](send/dfns-aa-2026-11-03.en.md) 2번.
 
 ## Fireblocks

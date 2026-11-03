@@ -7,7 +7,8 @@
   - 11-02: [aa-direct-test-2026-11-02.md](../vendor/questions/aa-direct-test-2026-11-02.md)(SimpleAccount, EntryPoint v0.8)
   - 11-03: [aa-direct-test-2026-11-03.md](../vendor/questions/aa-direct-test-2026-11-03.md)(Safe + Safe4337Module, EntryPoint v0.7, Base Sepolia)
   - 11-03 정책: [aa-policy-direct-test-2026-11-03.md](../vendor/questions/aa-policy-direct-test-2026-11-03.md)(Dfns `Wallets:Sign` 정책과 `Eip712` 서명)
-  - 세 기록 모두 근거 ID 등록 전이라 설계의 확정 근거가 아니다.
+  - 11-03 주소 감시: [aa-watch-direct-test-2026-11-03.md](../vendor/questions/aa-watch-direct-test-2026-11-03.md)(Dfns 주소 감시 웹훅 전달 시점)
+  - 네 기록 모두 근거 ID 등록 전이라 설계의 확정 근거가 아니다.
 - 표시: **관찰**(위 기록에 있음) · **시험 전**(아직 보지 않음) · **확인 전**(문서·회신 근거가 저장소에 없음)
 
 ## 1. 먼저 정할 것
@@ -57,6 +58,8 @@
   - 지금 결정 "체인 RPC는 부르지 않는다"([carry-decisions.md](../carry/carry-decisions.md) 7절)와 부딪힌다 → AA 범위 결정 때 함께 고친다.
 - 입금 감지: Dfns 주소 감시 / 체인 직접 읽기
   - 관찰: Dfns 주소 감시는 스마트 계정 주소의 잔고·이력(userOp 안 이동 포함)을 보였고 웹훅이 왔다. `blockchain-events` 조회는 빈 목록이었다(11-02 R10).
+  - 관찰: Base Sepolia 3회에서 주소 감시 웹훅(`transfer.confirmed`)은 블록 뒤 20~45초에 받았다. 같은 블록의 지갑 웹훅은 42~51초. 사건 시각은 둘 다 블록 뒤 약 3~4초였고, 늦은 것은 사건 뒤 보내기까지였다(11-03 주소 감시 R3·R4).
+  - 관찰: 주소 감시 이력의 시각은 블록 시각(`timestamp`) 하나뿐이다(11-03 주소 감시 R5).
   - 관찰: Fireblocks에서는 스마트 계정 주소를 감시하는 API를 찾지 못했다. 받는 vault 쪽에는 `UNKNOWN` 출발 거래로 나왔다(11-02 R12).
 - 입금 판단의 보낸 주소
   - 관찰: 스마트 계정이 보낸 토큰 입금에서 벤더의 보낸 주소는 토큰 Transfer의 from(스마트 계정)이었고, 바깥 거래 from(번들러 EOA)이 아니었다 — Dfns 지갑 이력·웹훅 `from`, Fireblocks `sourceAddress`(11-03 R10~R12).
@@ -115,7 +118,15 @@ flowchart LR
   - 관찰: 지갑 id로 건 정책이 키 서명 요청에도 걸렸다(11-03 정책 R1).
   - 문서: 이 규칙들은 값 이동만 보고, 서명 요청은 값을 뽑지 못해 늘 걸린다(fail closed). `Eip712`·`Hash` 서명만을 위한 규칙 종류는 없다.
   - 그래서 주인 키 지갑에 금액·받는 주소 규칙을 걸면 모든 userOp 서명이 막히거나(Block) 모두 승인 대기가 된다(`RequestApproval`, 시험 전).
-  - 정할 것 — 금액·받는 주소 통제를 둘 곳: BCM의 userOp 작성기, 계정 규칙(체인 위), 승인 대기 요청을 풀어 보는 자동 승인자(서비스 계정 승인자는 이 sandbox에서 켜져 있지 않음 — 11-03 정책 R7).
+  - 정할 것 — 금액·받는 주소 통제를 둘 곳: BCM의 userOp 작성기, 계정 규칙(체인 위), 승인 대기 요청을 풀어 보는 자동 승인자(서비스 계정 승인자는 이 sandbox에서 켜져 있지 않음 — 11-03 정책 R7), Fireblocks Co-Signer 콜백(아래).
+- 후보: Fireblocks API Co-Signer 콜백(문서 근거, 2026-11-03 확인, 시험 전)
+  - 동작: Co-Signer와 짝지은 API user의 서명·승인 요청마다 우리 콜백 서버에 묻고, 승인해야 서명한다. 콜백 본문 `operation` 값에 `TYPED_MESSAGE`·`RAW`가 있다.
+  - 문서: [Approve transactions](https://developers.fireblocks.com/reference/approve-transactions) · [Response object](https://developers.fireblocks.com/reference/response-object) · [Co-Signer architecture](https://developers.fireblocks.com/cosigners/overview/cosigner-architecture-overview) · [Secure communication](https://developers.fireblocks.com/reference/cosigner-callbackhandler-secure-communication-authentication) · [Caching signatures](https://developers.fireblocks.com/reference/caching-signatures) · [High availability](https://developers.fireblocks.com/cosigners/operations/multiple-cosigners-high-availability) · [Operate](https://developers.fireblocks.com/cosigners/operations/api-cosigner-operate) · [Communal Co-Signer](https://developers.fireblocks.com/cosigners/overview/use-communal-cosigner)
+
+| 좋은 점 | 단점·트레이드오프 | 확인 전 |
+|---|---|---|
+| 금액·받는 주소를 TAP 밖에서 우리 코드로 검사한다.<br>30초 안에 답이 없거나 잘못된 응답이면 `FAILED`(`AUTHORIZATION_FAILED`) — 자동 서명하지 않는다.<br>`REJECT`면 `CANCELLED`(`REJECTED_BY_USER`), 다른 서명자로 넘어가지 않는다.<br>요청·응답 모두 JWT 서명(콜백 쪽 키 RSA 2048), 운영은 HTTPS.<br>테스트넷·Sandbox workspace는 Fireblocks 공용 Co-Signer에 우리 콜백을 붙여 시험할 수 있다. | 콜백 서버가 죽으면 그 API user의 서명이 모두 `FAILED`로 멈춘다. 이중화 권장 문구는 Co-Signer에만 있다.<br>응답 한 번 30초 제한, `RETRY`면 기본 3분 간격(최대 60분).<br>enclave 장비(Intel SGX·AWS Nitro·Google Confidential Space) 운영, 2대 이상 권장. SGX가 가장 느리다.<br>콜백 키·인증서 교체가 까다롭다 — 새 값을 넣어도 기존 값이 유지되거나, 재등록·전체 재설치가 필요할 수 있다.<br>콜백 요청 서명 키는 Co-Signer 하나에 하나, 짝지은 API user 모두에 쓰인다.<br>이중화하려면 정책 규칙 서명자를 API user로만 채운다(콘솔 사용자와 섞을 수 없음).<br>서명 캐시(기본 켜짐)는 같은 메시지면 승인·서명을 건너뛸 수 있고, API로 낸 typed message에도 걸린다. | `TYPED_MESSAGE` 콜백 본문에 EIP-712 내용(`types`·`domain`·`message`)이 오는지 — 문서는 `extraParameters.rawMessageData`를 `RAW`용으로만 적는다.<br>서명할 해시를 받을 수 있는지 — `rawTx`는 따로 켜는 거래용 칸, EU 클라우드에선 안 온다.<br>서명 캐시를 끄면 매번 콜백을 거치는지.<br>`RETRY`: 응답 객체 문서는 재시도, 구조 문서는 "retry면 실패"로 다르다.<br>요금 — 공식 원문을 찾지 못했다. |
+
 - 스마트 계정 주소마다 주소 감시 등록
   - 관찰: 감시 둘 다 `Active`(11-02 R10).
   - 확인 전: 주소 감시가 지갑 수 한도에 들어가는지.
@@ -157,15 +168,16 @@ flowchart LR
 1. 같은 주소에서 주인 키 교체(Safe, Dfns 키 → Fireblocks 키) — 관찰(11-03 R1~R4)
 2. 송금마다 다른 nonce 키로 병렬 제출 — 관찰(11-03 R6·R8). 같은 키 다음 순번을 앞 순번 대기 중에 받는지, 번들러 개수 한도는 못 봄
 3. 스마트 계정이 보낸 입금의 보낸 주소 — 관찰(11-03 R10·R11)
-4. Dfns 주소 감시의 입금 감지 지연·누락 — 시험 전(감지 자체는 11-02 R10)
+4. Dfns 주소 감시의 입금 감지 지연·누락 — 지연은 관찰(11-03 주소 감시 R3: 블록 뒤 20~45초, 3회), 누락·재전송은 시험 전
 5. 실패·가속(교체) — 실패는 관찰(11-02 R4·R5·R13), 가속은 시험 전
 6. Dfns 정책이 userOp 서명의 금액·받는 주소를 보나 — 관찰(11-03 정책 R2·R4: 못 보고 늘 걸림). 승인 대기 경로는 시험 전
+7. Fireblocks Co-Signer 콜백에 `TYPED_MESSAGE` 내용이 오나 — 시험 전(공용 Co-Signer로 볼 수 있음, 3절)
 
 ## 7. 추천 순서
 
 1. Dfns 질문(미문의, 급하지 않음)
    - 주소 감시 개수·한도 — [DQ-43](../vendor/questions/wallet.md)
-   - 주소 감시 웹훅 전달 시점 — [DQ-44](../vendor/questions/webhooks.md)
+   - 웹훅 전달 시간 보장 — [DQ-44](../vendor/questions/webhooks.md)
    - 서비스 계정을 정책 승인자로 — [DQ-45](../vendor/questions/m5-policy.md)
 2. AA 범위 결정(체인 RPC를 부르지 않는다는 결정 수정 포함)
 3. 송금·입금 설계 수정 → 표 설계
