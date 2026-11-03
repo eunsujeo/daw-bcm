@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="ko" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>계정 추상화 직접 시험</title>
+<!-- 직접 시험 기록 questions/aa-direct-test-2026-11-02.md의 정리본. 손으로 고치는 HTML이다(생성기 없음). -->
+<style>
+:root {
+  --bg: #f7f7f5; --surface: #ffffff; --fg: #1d1d1f; --muted: #5b5b61; --rule: #dcdcdf; --soft: #efefed;
+  --ok: #4f7a45; --ok-soft: #eef4ea; --no: #9a5f2a; --no-soft: #fdf1e7;
+  --font-body: -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #161618; --surface: #1f1f22; --fg: #ececef; --muted: #a4a4ab; --rule: #3a3a40; --soft: #2a2a2e;
+    --ok: #86b46f; --ok-soft: #1d2a1b; --no: #d99456; --no-soft: #2e2116;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #161618; --surface: #1f1f22; --fg: #ececef; --muted: #a4a4ab; --rule: #3a3a40; --soft: #2a2a2e;
+  --ok: #86b46f; --ok-soft: #1d2a1b; --no: #d99456; --no-soft: #2e2116;
+  color-scheme: dark;
+}
+body {
+  margin: 0;
+  background: var(--bg); color: var(--fg);
+  font-family: var(--font-body); font-size: 16px; line-height: 1.7;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 40px 80px;
+}
+main { max-width: 960px; margin: 0 auto; display: grid; gap: 44px; }
+header { display: grid; gap: 10px; }
+section { display: grid; gap: 12px; min-width: 0; }
+h1, h2, h3 { line-height: 1.35; margin: 0; }
+h1 { font-size: 1.9rem; }
+h2 { font-size: 1.35rem; padding-bottom: 6px; border-bottom: 1px solid var(--rule); }
+h3 { font-size: 1.05rem; }
+p, ul { margin: 0; }
+ul { padding-left: 1.3em; display: grid; gap: 4px; }
+.lead { color: var(--muted); }
+.eyebrow { font-size: .78rem; letter-spacing: .08em; color: var(--muted); font-weight: 600; }
+.once { background: var(--no-soft); border-radius: 8px; padding: 10px 14px; }
+code { font-family: var(--font-mono); font-size: .86em; background: var(--soft); padding: 1px 5px; border-radius: 4px; }
+a { color: var(--fg); text-decoration: underline; text-underline-offset: 2px; }
+.scroll { overflow-x: auto; min-width: 0; }
+table { border-collapse: collapse; width: 100%; font-size: .92rem; background: var(--surface); }
+th, td { text-align: left; vertical-align: top; padding: 8px 10px; border: 1px solid var(--rule); }
+th { background: var(--soft); font-weight: 600; }
+thead th { white-space: nowrap; }
+td { overflow-wrap: anywhere; }
+td.ok { background: var(--ok-soft); }
+td.no { background: var(--no-soft); }
+td b { font-weight: 700; }
+.small { font-size: .9rem; color: var(--muted); }
+.theme { justify-self: end; font-size: .85rem; color: var(--muted); }
+.theme button { font: inherit; margin-left: 4px; padding: 2px 10px; border: 1px solid var(--rule); border-radius: 6px; background: var(--surface); color: var(--fg); cursor: pointer; }
+.theme button[aria-pressed="true"] { background: var(--fg); color: var(--bg); }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="theme">화면 <button type="button" data-t="auto">자동</button><button type="button" data-t="light">라이트</button><button type="button" data-t="dark">다크</button></div>
+    <span class="eyebrow">벤더 직접 시험 정리</span>
+    <h1>계정 추상화 직접 시험</h1>
+    <p class="once">2026-11-02에 한 번 실행한 관찰입니다. 벤더 보장이 아닙니다.</p>
+    <p class="lead">원 기록: <a href="questions/aa-direct-test-2026-11-02.md">aa-direct-test-2026-11-02.md</a> · 동작 원리: <a href="../guides/erc4337.html">ERC-4337</a> · <a href="../guides/eip7702.html">EIP-7702</a></p>
+  </header>
+
+  <section>
+    <h2>무엇을 어디서 시험했나</h2>
+    <div class="scroll">
+      <table>
+        <tbody>
+          <tr><th>체인</th><td>Ethereum Sepolia<br>Base Sepolia(스마트 계정 생성과 성공·실패 묶음만)</td></tr>
+          <tr><th>벤더 환경</th><td>Fireblocks 테스트넷 workspace<br>Dfns SaaS sandbox<br>온프렘·메인넷은 보지 않음</td></tr>
+          <tr><th>방식</th><td>4337 SimpleAccount: 벤더 키가 계정 주인, 공개 번들러로 제출<br>7702 Dfns 대납: Dfns <code>UserOperations</code> + 기존 대납자<br>7702 type 4: Dfns가 위임 서명 후 type 4 거래를 보냄</td></tr>
+          <tr><th>공통으로 쓴 것</th><td>EntryPoint v0.8, SimpleAccountFactory v0.8, Simple7702Account v0.8<br>키 없는 공개 번들러 엔드포인트<br>paymaster는 쓰지 않음(스마트 계정이 가스를 냄)<br>토큰: USDC, 시험 토큰 TKRW(KRWK 대신)</td></tr>
+          <tr><th>Dfns에서 쓴 기능</th><td>서명 만들기(<code>Hash</code>·<code>Eip191</code>·<code>Eip712</code>·<code>Eip7702</code>)<br>서명하고 보내기(<code>UserOperations</code>, type 4, type 2)<br>주소 감시<br>지갑 이력·자산 조회<br>웹훅 사건 조회</td></tr>
+          <tr><th>Fireblocks에서 쓴 기능</th><td>서명(<code>RAW</code>, <code>TYPED_MESSAGE</code>)<br>정책 읽기(바꾸지 않음)<br>Gasless 송금(<code>useGasless</code>)<br>들어온 거래 목록</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <h2>결과</h2>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>벤더 · 방식</th><th>서명</th><th>두 이동 한 번에</th><th>하나 실패 시</th><th>벤더 기록·조회·웹훅</th><th>막힌 곳</th></tr></thead>
+        <tbody>
+          <tr><td><b>Dfns · 4337</b></td>
+            <td class="ok"><code>Hash</code>로 userOp 서명됨<br><code>Eip712</code>로도 서명됨</td>
+            <td class="ok">됨(계정 생성과 함께)<br>두 체인 모두</td>
+            <td class="ok">userOp <code>success=false</code><br>둘 다 안 움직임<br>바깥 거래는 status 1</td>
+            <td>Dfns에는 서명 요청만 남음<br>서명 웹훅(<code>wallet.signature.requested</code>·<code>signed</code>) 옴<br>스마트 계정 이동은 주소 감시로 보임</td>
+            <td class="no">Sepolia 공개 번들러가 실패할 userOp를 받지 않음 → Dfns 지갑이 <code>handleOps</code>를 직접 보냄<br>Base Sepolia에서는 번들러가 받음<br>가스 추정에 복원되는 임시 서명이 필요했음</td></tr>
+          <tr><td><b>Fireblocks · 4337</b></td>
+            <td class="ok"><code>TYPED_MESSAGE</code> EIP-712로 서명됨(정책이 허용한 vault만)</td>
+            <td class="ok">됨<br>두 체인 모두</td>
+            <td class="ok">Dfns · 4337과 같음</td>
+            <td>Fireblocks에는 <code>TYPED_MESSAGE</code> 거래만 남음<br>받는 vault에 USDC가 출발 <code>UNKNOWN</code>인 들어온 거래로 보임<br>시험 토큰 이동은 목록에 없음(workspace 자산 아님)</td>
+            <td class="no"><code>RAW</code> 서명은 정책에 막힘<br>Sepolia 번들러 거절은 Dfns와 같음</td></tr>
+          <tr><td><b>Dfns · 7702 대납</b></td>
+            <td class="ok">Dfns가 처리(<code>UserOperations</code> 요청만 냄)</td>
+            <td class="ok">됨, type 4 거래 하나<br>보낸 지갑 ETH는 0 그대로</td>
+            <td class="ok">체인에 보내기 전 <code>Failed</code>(<code>reason</code> balance)<br>아무것도 안 움직임</td>
+            <td>보낸·받는 Dfns 지갑 이력에 이동마다 한 줄<br>웹훅 <code>wallet.blockchainevent.detected</code> 옴</td>
+            <td class="no">위임 대상 주소가 Fee Sponsor 문서의 계약 주소와 달랐음<br>체인에 나간 실패 묶음은 이 경로에서 보지 못함</td></tr>
+          <tr><td><b>Dfns · 7702 type 4</b></td>
+            <td class="ok"><code>Eip7702</code> 위임 서명됨</td>
+            <td class="ok">됨(위임과 두 이동이 한 거래)</td>
+            <td class="ok">type 2 실패 묶음: status 0, Dfns <code>Failed</code>(<code>reason</code> execution reverted)<br>둘 다 안 움직임</td>
+            <td>지갑 이력에 이동마다 한 줄</td>
+            <td>막힌 곳 없음<br><code>Eip191</code>·<code>Eip712</code>·<code>Eip7702</code> 서명은 <code>network</code> 칸이 있어야 됨</td></tr>
+          <tr><td><b>Fireblocks · 7702</b></td>
+            <td class="no">7702 위임 해시 <code>RAW</code> 서명이 정책에 막힘</td>
+            <td class="no">시험 못 함(Gasless 설정 없음)</td>
+            <td class="no">시험 못 함(Gasless 설정 없음)</td>
+            <td>시험 못 함(거래가 만들어지지 않음)</td>
+            <td class="no">Gasless 송금이 400 code 1455 "Missing Gasless configuration"<br>vault 주소 코드는 비어 있는 그대로</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <h2>벤더별 기능</h2>
+    <p class="small">"쓸 수 없음"은 이 workspace·설정에서인지, 문서에 없는지를 함께 적었습니다.</p>
+    <h3>Dfns</h3>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>기능</th><th>판정</th><th>관찰</th></tr></thead>
+        <tbody>
+          <tr><td>해시 서명</td><td class="ok">쓸 수 있음</td><td><code>Hash</code>, <code>network</code> 없이 서명됨</td></tr>
+          <tr><td>EIP-712 서명</td><td class="ok">쓸 수 있음</td><td><code>network</code>를 넣어야 서명됨(없으면 400)</td></tr>
+          <tr><td>7702 위임 서명</td><td class="ok">쓸 수 있음</td><td><code>Eip7702</code>, <code>network</code>를 넣어야 서명됨</td></tr>
+          <tr><td>type 4 거래</td><td class="ok">쓸 수 있음</td><td>서명하고 보내기에 <code>type</code> 4·<code>authorizationList</code>를 넣어 보냄</td></tr>
+          <tr><td>대납(Fee Sponsor)</td><td class="ok">쓸 수 있음</td><td>ETH 0인 지갑에서 <code>UserOperations</code> + 기존 대납자로 보냄</td></tr>
+          <tr><td>묶음 실행</td><td class="ok">쓸 수 있음</td><td>4337 <code>executeBatch</code>, 7702 대납, 7702 type 4 모두 두 이동이 한 거래</td></tr>
+          <tr><td>스마트 계정 주소 감시</td><td class="ok">쓸 수 있음</td><td>주소 감시 <code>Active</code><br>잔고가 체인 값과 같음<br>이력에 userOp 안의 이동이 보임<br>웹훅 <code>address_watch.blockchain_event.transfer.confirmed</code> 옴<br>주소 감시의 <code>blockchain-events</code> 조회는 빈 목록</td></tr>
+          <tr><td>벤더 송금 API로 스마트 계정 다루기</td><td>확인 안 됨</td><td>스마트 계정은 Dfns 지갑이 아니라 지갑 이력에 없음<br>Dfns 지갑이 <code>handleOps</code> 거래를 보내는 것은 됨</td></tr>
+          <tr><td>온프렘</td><td>확인 안 됨</td><td>SaaS sandbox만 시험함</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <h3>Fireblocks</h3>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>기능</th><th>판정</th><th>관찰</th></tr></thead>
+        <tbody>
+          <tr><td>해시 서명(<code>RAW</code>)</td><td class="no">쓸 수 없음 — 이 workspace 정책에서</td><td>정책에 <code>RAW_SIGNING</code> 규칙이 없어 <code>BLOCKED_BY_POLICY</code></td></tr>
+          <tr><td>EIP-712 서명(<code>TYPED_MESSAGE</code>)</td><td class="ok">쓸 수 있음 — 정책이 허용한 vault에서</td><td>허용된 vault에서 <code>COMPLETED</code>, 서명이 그 vault 주소로 복원됨<br>허용 안 된 vault에서는 막힘</td></tr>
+          <tr><td>7702 위임 서명</td><td class="no">쓸 수 없음 — 이 workspace 정책에서</td><td>위임 해시 <code>RAW</code> 서명이 막힘</td></tr>
+          <tr><td>type 4 거래</td><td class="no">쓸 수 없음 — 문서에 없음</td><td>거래 생성 요청 칸(OpenAPI 1.6.2)에 <code>authorizationList</code> 같은 7702 칸이 없음</td></tr>
+          <tr><td>대납(Gasless)</td><td class="no">쓸 수 없음 — 이 workspace 설정에서</td><td>400 code 1455 "Missing Gasless configuration"<br>정책에는 7702 업그레이드 규칙과 Gasless 규칙이 있음</td></tr>
+          <tr><td>묶음 실행</td><td class="ok">쓸 수 있음 — 4337 계정 주인으로</td><td>Fireblocks 키가 주인인 SimpleAccount에서 두 이동이 한 거래</td></tr>
+          <tr><td>스마트 계정 주소 감시</td><td>확인 안 됨</td><td>스마트 계정 주소를 감시하는 API를 찾지 못함<br>받는 vault 쪽에는 USDC가 들어온 거래로 보임</td></tr>
+          <tr><td>벤더 송금 API로 스마트 계정 다루기</td><td>확인 안 됨</td><td>Fireblocks에는 서명(<code>TYPED_MESSAGE</code>) 거래만 남음</td></tr>
+          <tr><td>온프렘</td><td>확인 안 됨</td><td>테스트넷 workspace만 시험함</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <h2>시험 안 한 것·남은 시험</h2>
+    <ul>
+      <li>4337 계정의 주인 키 교체(벤더를 바꿔도 주소 유지)
+        <ul>
+          <li>SimpleAccount v0.8 구현에는 주인 변경 함수가 없고 <code>upgradeToAndCall</code>이 있음</li>
+          <li>Simple7702Account에는 주인 변경 함수가 없음</li>
+        </ul>
+      </li>
+      <li>nonce 키 여러 개로 나란히 보내기</li>
+      <li>번들러의 계정별 동시 대기 제한</li>
+      <li>Fireblocks 정책(<code>RAW</code> 서명 규칙)과 Gasless 설정을 한 뒤의 시험</li>
+      <li>paymaster로 대납하는 4337</li>
+      <li>Dfns 온프렘, 메인넷</li>
+      <li>공개 번들러가 실패할 userOp를 Sepolia에서는 거절하고 Base Sepolia에서는 받은 차이(확인 안 됨)</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>시험 뒤 남은 자원</h2>
+    <ul>
+      <li>7702 위임된 Dfns HD 시험 지갑 둘</li>
+      <li>Dfns 주소 감시 둘</li>
+      <li>스마트 계정 둘(두 체인)의 남은 시험 자금</li>
+    </ul>
+  </section>
+</main>
+<script>
+(function () {
+  var KEY = "aa-test-summary-theme", root = document.documentElement;
+  function apply(t) {
+    if (t === "light" || t === "dark") root.setAttribute("data-theme", t); else root.removeAttribute("data-theme");
+    document.querySelectorAll(".theme button").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.t === (t || "auto"))); });
+  }
+  var saved = "light";
+  try { saved = localStorage.getItem(KEY) || "light"; } catch (e) {}
+  apply(saved);
+  document.querySelectorAll(".theme button").forEach(function (b) {
+    b.addEventListener("click", function () {
+      apply(b.dataset.t);
+      try { localStorage.setItem(KEY, b.dataset.t); } catch (e) {}
+    });
+  });
+})();
+</script>
+</body>
+</html>
