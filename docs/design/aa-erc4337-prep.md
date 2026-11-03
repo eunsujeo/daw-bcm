@@ -118,7 +118,7 @@ flowchart LR
   - 관찰: 지갑 id로 건 정책이 키 서명 요청에도 걸렸다(11-03 정책 R1).
   - 문서: 이 규칙들은 값 이동만 보고, 서명 요청은 값을 뽑지 못해 늘 걸린다(fail closed). `Eip712`·`Hash` 서명만을 위한 규칙 종류는 없다.
   - 그래서 주인 키 지갑에 금액·받는 주소 규칙을 걸면 모든 userOp 서명이 막히거나(Block) 모두 승인 대기가 된다(`RequestApproval`, 시험 전).
-  - 정할 것 — 금액·받는 주소 통제를 둘 곳: BCM의 userOp 작성기, 계정 규칙(체인 위), 승인 대기 요청을 풀어 보는 자동 승인자(서비스 계정 승인자는 이 sandbox에서 켜져 있지 않음 — 11-03 정책 R7), Fireblocks Co-Signer 콜백(아래).
+  - 정할 것 — 금액·받는 주소 통제를 둘 곳: BCM의 userOp 작성기, 계정 규칙(체인 위, 아래), 승인 대기 요청을 풀어 보는 자동 승인자(서비스 계정 승인자는 이 sandbox에서 켜져 있지 않음 — 11-03 정책 R7), Fireblocks Co-Signer 콜백(아래).
 - 후보: Fireblocks API Co-Signer 콜백(문서 근거, 2026-11-03 확인, 시험 전)
   - 동작: Co-Signer와 짝지은 API user의 서명·승인 요청마다 우리 콜백 서버에 묻고, 승인해야 서명한다. 콜백 본문 `operation` 값에 `TYPED_MESSAGE`·`RAW`가 있다.
   - 문서: [Approve transactions](https://developers.fireblocks.com/reference/approve-transactions) · [Response object](https://developers.fireblocks.com/reference/response-object) · [Co-Signer architecture](https://developers.fireblocks.com/cosigners/overview/cosigner-architecture-overview) · [Secure communication](https://developers.fireblocks.com/reference/cosigner-callbackhandler-secure-communication-authentication) · [Caching signatures](https://developers.fireblocks.com/reference/caching-signatures) · [High availability](https://developers.fireblocks.com/cosigners/operations/multiple-cosigners-high-availability) · [Operate](https://developers.fireblocks.com/cosigners/operations/api-cosigner-operate) · [Communal Co-Signer](https://developers.fireblocks.com/cosigners/overview/use-communal-cosigner)
@@ -126,6 +126,23 @@ flowchart LR
 | 좋은 점 | 단점·트레이드오프 | 확인 전 |
 |---|---|---|
 | 콜백이 EIP-712 내용을 받고 그것이 실제 서명 대상과 같다고 확인되면, 금액·받는 주소를 TAP 밖에서 우리 코드로 검사할 수 있다(확인 전 칸).<br>30초 안에 답이 없거나 잘못된 응답이면 `FAILED`(`AUTHORIZATION_FAILED`) — 자동 서명하지 않는다.<br>`REJECT`면 `CANCELLED`(`REJECTED_BY_USER`), 다른 서명자로 넘어가지 않는다.<br>공개키 인증 방식을 고르면 요청·응답 모두 JWT 서명(콜백 쪽 키 RSA 2048), 운영은 HTTPS. 인증서 방식은 JSON을 주고받는다.<br>테스트넷·Sandbox workspace는 Fireblocks 공용 Co-Signer에 우리 콜백을 붙여 시험할 수 있다. | 콜백 서버가 죽으면 그 API user의 서명이 모두 `FAILED`로 멈춘다. 이중화 권장 문구는 Co-Signer에만 있다.<br>응답 한 번 30초 제한, `RETRY`면 기본 3분 간격·20번·총 60분(Support로 총 48시간까지 조정).<br>enclave 장비(Intel SGX·AWS Nitro·Google Confidential Space) 운영, 2대 이상 권장. SGX가 가장 느리다.<br>콜백 키·인증서 교체가 까다롭다 — 새 값을 넣어도 기존 값이 유지되거나, 재등록·전체 재설치가 필요할 수 있다.<br>콜백 요청 서명 키는 Co-Signer 하나에 하나, 짝지은 API user 모두에 쓰인다.<br>이중화하려면 정책 규칙 서명자를 API user로만 채운다(콘솔 사용자와 섞을 수 없음).<br>서명 캐시(기본 켜짐)는 같은 메시지면 승인·서명을 건너뛸 수 있고, API로 낸 typed message에도 걸린다. | `TYPED_MESSAGE` 콜백 본문에 EIP-712 내용(`types`·`domain`·`message`)이 오는지 — 문서는 `extraParameters.rawMessageData`를 `RAW`용으로만 적는다.<br>서명할 해시를 받을 수 있는지 — `rawTx`는 따로 켜는 거래용 칸, EU 클라우드에선 안 온다.<br>서명 캐시를 끄면 매번 콜백을 거치는지.<br>`RETRY`: 응답 객체 문서는 재시도, 구조 문서는 "retry면 실패"로 다르다.<br>요금 — 공식 원문을 찾지 못했다. |
+
+- 후보: 계정 규칙(체인 위, Safe 가드·모듈)(문서·소스 근거, 2026-11-03 확인, 시험 전)
+  - userOp 경로(Safe4337Module v0.3.0): EntryPoint → Safe 폴백 → 모듈 `validateUserOp`(주인 threshold 서명 확인, 선납금은 `execTransactionFromModule`) → `executeUserOp`·`executeUserOpWithErrorString` → Safe `execTransactionFromModule(ReturnData)`. `operation`은 userOp가 정한다(Call·DelegateCall).
+  - 거래 가드(`setGuard`)는 `execTransaction`만 검사한다. 모듈 실행을 검사하는 모듈 가드(`setModuleGuard`, `checkModuleTransaction`·`checkAfterModuleExecution`)는 Safe v1.5.0에서 생겼다. v1.4.1 `ModuleManager`에는 가드가 없다.
+  - 규칙 변경(`setGuard`·`setModuleGuard`·`enableModule`·`disableModule`·`changeThreshold`·주인 변경)은 Safe 자신의 호출만 받는다(`authorized`). 모듈 실행으로 Safe 자신을 부르면 통과한다(추론) → 주인 threshold 서명 userOp로 규칙을 뗄 수 있다(추론).
+  - Safe4337Module 지원: "Safe 1.4.1 or newer", v0.3.0은 EntryPoint v0.7. v1.5.0과 함께 쓴다는 공식 언급은 찾지 못했다.
+  - 문서·소스: [Safe v1.5.0 ModuleManager](https://github.com/safe-global/safe-smart-account/blob/v1.5.0/contracts/base/ModuleManager.sol) · [CHANGELOG](https://github.com/safe-global/safe-smart-account/blob/v1.5.0/CHANGELOG.md) · [Safe4337Module v0.3.0](https://github.com/safe-global/safe-modules/blob/4337/v0.3.0/modules/4337/contracts/Safe4337Module.sol) · [Allowance Module v1.0.0](https://github.com/safe-global/safe-modules/blob/allowances/v1.0.0/modules/allowances/README.md) · [Zodiac Roles v2](https://github.com/zodiaceco/zodiac-modifier-roles-v2) · [Zodiac Delay](https://github.com/gnosisguild/zodiac-modifier-delay) · [ERC-7562](https://eips.ethereum.org/EIPS/eip-7562) · [ERC-7579](https://eips.ethereum.org/EIPS/eip-7579)
+
+| 후보 | 좋은 점 | 단점·트레이드오프 | 확인 전 |
+|---|---|---|---|
+| 거래 가드 (`setGuard`, v1.3.0~) | Safe 코어 기능.<br>`execTransaction`의 `to`·`value`·`data`·`operation`을 모두 본다. | userOp 경로(모듈 실행)에 걸리지 않는다.<br>잘못된 가드는 Safe 실행을 막는다("a broken guard can cause a denial of service").<br>실행마다 외부 호출 2번(가스 수치는 찾지 못함).<br>Safe 예제 가드는 운영용이 아니다. | 모듈 경로가 가드를 거치지 않으므로 복구 길이 되지만 우회로이기도 하다(추론). |
+| 모듈 가드 (`setModuleGuard`, v1.5.0) | userOp 실행과 선납금 송금 모두 `execTransactionFromModule(ReturnData)`를 지난다 → userOp를 체인 위에서 거르는 Safe 코어 수단.<br>`to`·`value`·`data`·`operation`·`module`을 받는다. | v1.5.0에만 있다 — v1.4.1 Safe는 `SafeMigration`을 쓰는 주인 서명 delegatecall 거래로 올려야 한다.<br>잘못된 모듈 가드는 모듈 실행을 막는다.<br>선납금 송금이 검증 단계(`validateUserOp`)에서 돌므로 가드도 검증 단계에서 돈다 — ERC-7562 저장소 규칙에 걸리면 번들러가 거부할 수 있다(추론).<br>받는 주소 허용 목록·한도 가드의 공식·감사 구현은 찾지 못했다 — 직접 만들면 감사 밖.<br>서명 검증에는 걸리지 않는다 — 거부는 실행 단계 revert라 가스는 쓰인다(추론). | Safe4337Module v0.3.0 × Safe v1.5.0이 동작하는지.<br>가드 저장소 모양이 ERC-7562를 지키는지, paymaster로 선납금이 0이면 피하는지.<br>`to` = Safe 자신·`DelegateCall`을 막아 4337 경로의 규칙 변경을 막을 수 있는지. |
+| Allowance Module (safe-modules allowances v1.0.0) | 공식, 감사(G0·Ackee·Certora, "All findings were addressed.").<br>Safe·토큰·위임자별 한도, 분 단위 자동 재충전. | 위임자에게 쓸 권리를 더 주는 장치 — 주인 서명 userOp는 이 모듈을 거치지 않는다(추론).<br>받는 주소 제한이 없다.<br>재충전 간격 최대 2^16분(약 45일), 위임자당 송금 최대 65536번, 재충전은 마지막 리셋부터 센다.<br>`setAllowance`는 쓴 양(`spent`)을 바꾸지 않는다. | 4337 Safe를 금고 Safe의 위임자로 두는 2단 구성이 동작하는지(공식 설명 없음). |
+| Zodiac Roles Modifier v2 | 함수 인자 조건(`EqualTo`·`Or`)으로 ERC-20 받는 주소 제한, `WithinAllowance` 한도(`period`·`refill`·`maxRefill`).<br>감사 4건(G0·Omniscia), Base·Base Sepolia 배포. | 역할 멤버(모듈)의 호출만 제한한다 — 주인 `execTransaction`·Safe4337Module 경로는 거치지 않는다(추론) → 금고 Safe와 4337 Safe를 나누는 2단 구성, 주소·운영이 는다(추론).<br>다음 판 v3는 운영판 전.<br>가스 수치는 찾지 못했다. | 4337 Safe를 멤버로 둔 구성의 공식 예는 찾지 못했다. |
+| Zodiac Delay Modifier (규칙 변경 지연) | 감사(G0, 2021-09), 쿨다운·만료, 누구나 `executeNextTx`로 실행. | 모듈이 낸 거래만 늦춘다 — 주인 `execTransaction`·4337 경로는 지연 없음(추론) → 직접 변경을 가드로 막아야 하고, 그 가드가 다시 잠김 위험이 된다(추론).<br>거래는 차례대로 실행 — 앞이 막히면 뒤가 기다린다.<br>owner가 nonce를 올려 거래를 건너뛸 수 있다.<br>규칙 변경이 쿨다운만큼 느려진다. | Delay + 가드로 Safe 설정 변경만 늦추는 공식 예는 찾지 못했다. |
+| threshold 2 이상 | 4337 경로도 같은 `checkSignatures`를 쓴다 → 주인 키 하나로는 규칙을 떼지 못한다(추론). | 모든 userOp에 서명 둘 — 서명 경로·지연이 는다(추론). | 주인 키 하나가 뚫렸을 때의 구성을 설명한 공식 문서는 찾지 못했다. |
+| (비교) ERC-7579 hook (Kernel·Nexus) | 명세: hook을 쓰면 `execute`·`executeFromExecutor` 모두에서 불러야 한다(MUST). Nexus v1.2.0은 `executeUserOp`·`uninstallModule`·`upgradeToAndCall`에도 건다. | hook은 선택 사항(OPTIONAL), 모듈 설치·제거 hook은 권장뿐 — 구현마다 다르다.<br>Kernel v3.3은 hook이 검증기·실행기마다 따로 붙는다.<br>ERC-7579는 Draft. 지금 시험한 Safe 구성에서 계정 종류를 바꾸는 일이다. | Safe7579 어댑터는 이번 조사 범위 밖. |
 
 - 스마트 계정 주소마다 주소 감시 등록
   - 관찰: 감시 둘 다 `Active`(11-02 R10).
@@ -172,6 +189,7 @@ flowchart LR
 5. 실패·가속(교체) — 실패는 관찰(11-02 R4·R5·R13), 가속은 시험 전
 6. Dfns 정책이 userOp 서명의 금액·받는 주소를 보나 — 관찰(11-03 정책 R2·R4: 못 보고 늘 걸림). 승인 대기 경로는 시험 전
 7. Fireblocks Co-Signer 콜백에 `TYPED_MESSAGE` 내용이 오나 — 시험 전(공용 Co-Signer로 볼 수 있음, 3절)
+8. Safe 모듈 가드로 userOp의 받는 주소·한도를 거르나 — 시험 전(Safe v1.5.0 필요, 3절)
 
 ## 7. 추천 순서
 
