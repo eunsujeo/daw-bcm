@@ -47,6 +47,7 @@ leader·impl이 새로 시작할 때 먼저 읽는다. 결정 내용은 여기 �
 - 2026-11-03 AA 검토 메모·직접 시험 정리본 정리: 메모 = 판단·후보·남은 결정(한눈 요약 → 배경·낱말 → 주제별 관찰 → 서명 정책 후보 → 남은 시험·질문), 정리본 = 시험별 관찰(옆 목차, 주소 감시 웹훅·Co-Signer 막힘 절). Fireblocks 콘솔 관찰: Typed message 정책은 Safe·SafeOp를 고를 수 있으나 Message parameters 칸은 Verifying Contract 하나뿐 — 금액·받는 주소는 못 거름.
 - 2026-11-03 Co-Signer 콜백 조사(읽기만): 공유 workspace에 콜백이 걸린 기존 Signer API user가 있음(정상 처리면 검사 없이 승인, 본문 전체를 로그·DB에 남김), 그 키는 우리에게 없음. 시험 안 = 정책 규칙 하나(Initiator 우리, Signer = 그 API user)로 본문 보기 — 검토 메모 4.2절. 자동 승인자(API key 승인자)도 Co-Signer 콜백 길(문서).
 - 2026-11-03 Co-Signer 콜백 직접 시험(적용 전 멈춤): 공용 Co-Signer 콜백은 콘솔 등록 + workspace owner 승인으로 적용, 승인 전 SafeOp `TYPED_MESSAGE` 1건은 `COMPLETED`(콜백 미적용은 추론, 서버 기록 미확인). 등록하려던 콜백 서버의 로컬 요청 검증키 파일이 공용 Co-Signer 키와 다르고 응답 공개키가 RSA 4096이라 사용자가 등록 요청 취소 — 기록 `docs/vendor/questions/cosigner-direct-test-2026-11-03.md`(근거 ID 등록 전), 메모 4.2절.
+- 2026-11-03 Co-Signer 콜백 직접 시험 이어서(T7~T9): 같은 SafeOp는 정책 서명자를 바꾼 뒤에도 서명 캐시로 앞 서명이 돌아옴(FQ-30 일부 답), 서명자를 콜백이 걸린 다른 API user로 바꾼 새 메시지는 `AUTHORIZATION_FAILED`(사용자 관찰: 콜백 서버 미배포로 보임, 원인은 추론). 콜백 본문(FQ-28·29)은 미확인. 메모 4.2에 "오류 응답에도 `requestId`" 조건.
 
 ## 다음 할 일
 1. API 문서 송금 부분 사용자 리뷰 계속(openapi 출금·내부 이동·송금 조회·송금 운영, asyncapi TRANSFER·INTERNAL) → 수정은 모아서 한 브랜치.
@@ -59,7 +60,7 @@ leader·impl이 새로 시작할 때 먼저 읽는다. 결정 내용은 여기 �
 ## 기다리는 것·정할 것
 - AA 채택 범위 결정 — 검토 메모 [aa-erc4337-prep.md](design/aa-erc4337-prep.md).
 - vendor-tx-policy 결과 대기: 질문 안 DQ-46·FQ-32·FQ-33 등록 여부(보고서 `report-vendor-tx-policy.md`), FQ-33 안은 콘솔 관찰(SafeOp도 Verifying Contract뿐)에 맞게 좁힘.
-- Co-Signer 콜백 다음 시험(가: 기존 서버가 공용 Co-Signer 키로도 검증 / 나: 공용 Co-Signer 전용 서버, 응답키 RSA 2048) — 사용자 결정 대기. 정책 3번 규칙(시험용)은 결정 뒤 지움.
+- Co-Signer 콜백 재시험 — 사용자 결정 대기(콜백 서버 배포 또는 공용 Co-Signer 전용 서버, 응답키 RSA 2048·오류 응답에도 `requestId`). 정책 3번 규칙(시험용)은 결정 뒤 지움.
 - Co-Signer 콜백 본문 시험 길 고르기 — 기존 콜백 API user 안(그 팀 동의·기록 접근 필요, 보고서 `report-cosigner-existing.md`) / 우리 콜백 서버 안(요청서 `cosigner-policy-change-request.md`).
 - Fireblocks Co-Signer 콜백 시험을 열지(공유 workspace 정책 규칙 추가·공개 콜백 서버 필요) — 사용자 확인. 질문 FQ-28~31(미문의).
 - Dfns AA 질문 3개(미문의, 급하지 않음) — DQ-43·DQ-44·DQ-45, 문안 [send/dfns-aa-2026-11-03.md](vendor/questions/send/dfns-aa-2026-11-03.md).
