@@ -76,13 +76,13 @@ td b { font-weight: 700; }
     <div class="theme">화면 <button type="button" data-t="auto">자동</button><button type="button" data-t="light">라이트</button><button type="button" data-t="dark">다크</button></div>
     <span class="eyebrow">벤더 직접 시험 정리</span>
     <h1>ERC-4337 직접 시험</h1>
-    <p class="once">2026-11-02에 한 번 실행한 관찰입니다. 벤더 보장이 아닙니다.</p>
-    <p class="lead">원 기록: <a href="questions/aa-direct-test-2026-11-02.md">aa-direct-test-2026-11-02.md</a> · 동작 원리: <a href="../guides/erc4337.html">ERC-4337</a></p>
+    <p class="once">2026-11-02·11-03에 한 번씩 실행한 관찰입니다. 벤더 보장이 아닙니다.</p>
+    <p class="lead">원 기록: <a href="questions/aa-direct-test-2026-11-02.md">11-02</a> · <a href="questions/aa-direct-test-2026-11-03.md">11-03</a> · 동작 원리: <a href="../guides/erc4337.html">ERC-4337</a></p>
     <p class="small">같은 날 한 EIP-7702 시험의 결과는 원 기록에 그대로 있습니다.</p>
   </header>
 
   <section>
-    <h2>무엇을 어디서 시험했나</h2>
+    <h2>무엇을 어디서 시험했나 — 11-02</h2>
     <div class="scroll">
       <table>
         <tbody>
@@ -146,15 +146,69 @@ td b { font-weight: 700; }
   </section>
 
   <section>
+    <h2>11-03 시험 — Safe 계정</h2>
+    <div class="scroll">
+      <table>
+        <tbody>
+          <tr><th>체인</th><td>Base Sepolia</td></tr>
+          <tr><th>계정</th><td>Safe + Safe4337Module(EntryPoint v0.7), 주인 1명<br>처음 주인은 Dfns 키</td></tr>
+          <tr><th>서명</th><td>EIP-712만(해시 서명 안 씀)<br>Dfns <code>Eip712</code>, Fireblocks <code>TYPED_MESSAGE</code>(정책이 허용한 vault — 서명만, 그 vault 자금은 안 움직임)</td></tr>
+          <tr><th>제출</th><td>키 없는 공개 번들러, paymaster 없음</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <h3>주인 키 교체</h3>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>단계</th><th>결과</th></tr></thead>
+        <tbody>
+          <tr><td>계정 생성 + USDC 이동(Dfns 서명)</td><td class="ok">됨, userOp 하나로</td></tr>
+          <tr><td>주인을 Fireblocks 키로 바꾸기(Dfns 서명)</td><td class="ok">됨<br>주소·코드 그대로, 주인 목록만 바뀜</td></tr>
+          <tr><td>새 주인으로 USDC 이동(Fireblocks 서명)</td><td class="ok">됨</td></tr>
+          <tr><td>옛 주인으로 USDC 이동(Dfns 서명)</td><td class="no">번들러가 거절(<code>AA24 signature error</code>), 안 움직임</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <h3>nonce 키 나란히</h3>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>보낸 방식</th><th>결과</th></tr></thead>
+        <tbody>
+          <tr><td>키가 다른 5개를 동시에</td><td class="ok">모두 받고 실행됨<br>들어간 순서는 보낸 순서와 다름</td></tr>
+          <tr><td>키가 다른 16개 + 한 키의 순번 0~7을 동시에</td><td>키가 다른 16개와 순번 0은 실행됨(바깥 거래 3개, 한 블록)<br>같은 키 순번 1~7은 거절(<code>AA25 invalid account nonce</code>)</td></tr>
+          <tr><td>같은 키 순번을 앞 응답 받자마자 하나씩</td><td class="ok">모두 받고 순서대로 실행됨<br>앞 순번이 이미 블록에 들어갔는지는 가리지 못함</td></tr>
+          <tr><td>계정 구현이 nonce 키를 막나</td><td class="ok">막지 않음</td></tr>
+          <tr><td>한 계정 대기 개수 한도</td><td>17개까지 거절 없음, 한도는 못 봄</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <h3>스마트 계정이 보낸 입금의 보낸 주소</h3>
+    <p class="small">바깥 거래의 from은 번들러 EOA, 토큰 Transfer의 from은 스마트 계정입니다.</p>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>벤더</th><th>보낸 주소 칸</th><th>그 밖의 칸</th></tr></thead>
+        <tbody>
+          <tr><td><b>Dfns</b> 지갑 이력</td><td class="ok"><code>from</code> = 스마트 계정</td><td><code>Erc20Transfer</code> <code>In</code>, <code>index</code> = 로그 번호<br>번들러 EOA는 어디에도 없음</td></tr>
+          <tr><td><b>Fireblocks</b> 들어온 거래</td><td class="ok"><code>sourceAddress</code> = 스마트 계정</td><td><code>source.type</code> <code>UNKNOWN</code>(이름 "External")<br>번들러 EOA는 어디에도 없음<br>웹훅 알림 목록에 거래 id만 남음</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <h3>그 밖에 본 것</h3>
+    <ul>
+      <li>주인 Dfns 지갑은 이 체인 ETH가 0이어도 서명만으로 됨</li>
+      <li>Dfns <code>Eip712</code>는 message의 큰 수(2^53 이상)를 JSON 숫자로 주면 400 "overflow", 문자열이면 됨</li>
+      <li>EntryPoint에 계정 예치금이 남아 있어, 어떤 userOp 앞뒤로 계정 ETH 잔고가 그대로였음</li>
+      <li>공개 번들러를 짧은 시간에 많이 부르면 요청 한도에 걸림</li>
+    </ul>
+  </section>
+
+  <section>
     <h2>시험 안 한 것·남은 시험</h2>
     <ul>
-      <li>계정의 주인 키 교체(벤더를 바꿔도 주소 유지)
-        <ul>
-          <li>SimpleAccount v0.8 구현에는 주인 변경 함수가 없고 <code>upgradeToAndCall</code>이 있음</li>
-        </ul>
-      </li>
-      <li>nonce 키 여러 개로 나란히 보내기</li>
-      <li>번들러의 계정별 동시 대기 제한</li>
+      <li>SimpleAccount의 주인 교체(구현에 주인 변경 함수가 없고 <code>upgradeToAndCall</code>이 있음)</li>
+      <li>같은 키 다음 순번을 앞 순번이 대기 중일 때 받는지</li>
+      <li>번들러의 계정별 대기 개수 한도</li>
+      <li>여러 계정의 userOp가 바깥 거래 하나에 섞이는 경우</li>
       <li>Fireblocks 정책(<code>RAW</code> 서명 규칙)을 설정한 뒤의 시험</li>
       <li>paymaster로 대납하는 4337</li>
       <li>Dfns 온프렘, 메인넷</li>
@@ -167,6 +221,7 @@ td b { font-weight: 700; }
     <ul>
       <li>Dfns 주소 감시 둘(스마트 계정 두 주소)</li>
       <li>스마트 계정 둘(두 체인)의 남은 시험 자금</li>
+      <li>11-03 Safe 둘(Base Sepolia, 하나는 주인이 Fireblocks 키)의 남은 시험 자금</li>
     </ul>
   </section>
 </main>
