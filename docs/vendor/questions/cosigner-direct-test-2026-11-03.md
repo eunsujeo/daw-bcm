@@ -53,7 +53,7 @@
 
 ## R9 콜백 본문 변환본
 
-사용자가 콜백 서버 로그에서 붙여 준 본문을 요약한 것이다. 원문은 저장소에 넣지 않는다. tenantId·JWT·`players`·API user id·서명 값은 뺐고, 주소는 줄였다. 칸 이름과 구조는 원문 그대로다.
+사용자가 콜백 서버 로그에서 붙여 준 본문을 요약한 것이다. 원문은 저장소에 넣지 않는다. tenantId·JWT·`players`·API user id·서명 값은 뺐고, 주소는 줄였다. 칸 이름과 중첩은 원문을 따르되, `types`는 칸 이름 목록으로 줄였고(원문은 `{name, type}` 객체 배열) `message`의 가스 칸, `decodedPayload` 내용, `signedEnrichment` 등 일부 칸은 생략했다.
 
 ```json
 {
