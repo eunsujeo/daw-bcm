@@ -359,7 +359,7 @@ ul.obs { font-size: .92rem; color: var(--muted); }
           <tr><td>서명자를 콜백이 걸린 다른 API user로 바꾼 뒤 같은 메시지 다시 두 번</td><td>0.2~0.4초에 <code>COMPLETED</code>, 앞 서명과 같은 서명·같은 서명자 — 서명 캐시</td></tr>
           <tr><td>같은 규칙에서 nonce만 바꾼 새 메시지(콜백 서버 배포 전)</td><td class="no"><code>FAILED</code> / <code>AUTHORIZATION_FAILED</code></td></tr>
           <tr><td>콜백 서버 배포 뒤 새 메시지</td><td>콜백 본문에 SafeOp EIP-712 전체(<code>types</code>·<code>domain</code>·<code>message</code>, <code>callData</code> 포함)가 요청과 같게 옴, 서명할 해시 칸은 없음<br>Fireblocks가 붙인 정책 칸: 받는 쪽 = 토큰 컨트랙트(<code>executeUserOp</code>의 <code>to</code>), 금액 = uint256 최대 — 안쪽 <code>transfer</code>의 받는 주소·금액은 없음<br>서명 요청은 <code>FAILED</code> / <code>AUTHORIZATION_FAILED</code> — 콜백 서버가 승인 판단 뒤 DB 저장에서 실패하고 <code>requestId</code> 없이 거절 응답을 돌려줌</td></tr>
-          <tr><td>콜백 서버를 고친 뒤 새 메시지</td><td class="ok">콜백이 승인하고 서명 <code>COMPLETED</code>(약 9초), 서명자 = 규칙이 지정한 API user<br>서명은 SafeOp EIP-712 digest에 대해 시험 vault 주소로 복원됨, 서명자 API user가 달라도 같은 vault 키</td></tr>
+          <tr><td>콜백 서버를 고친 뒤 새 메시지</td><td class="ok">콜백이 승인하고 서명 <code>COMPLETED</code>(약 9초), 서명자 = 규칙이 지정한 API user<br>서명은 SafeOp EIP-712 digest에 대해 시험 vault 주소로 복원됨, 서명자 API user가 달라도 같은 vault 키<br>그 SafeOp의 Safe 주인은 Dfns 키라 이 서명은 그 Safe에서 쓸 수 없음 — 콜백 승인·서명 생성·로컬 복원까지만 확인</td></tr>
         </tbody>
       </table>
     </div>

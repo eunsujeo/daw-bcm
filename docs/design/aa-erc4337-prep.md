@@ -190,7 +190,7 @@
   - 서명자를 콜백이 걸린 다른 API user로 바꾼 새 메시지는 `FAILED`/`AUTHORIZATION_FAILED`(R8) — 사용자 관찰: 그 콜백 서버가 배포돼 있지 않은 것으로 보임, 그래서 닿지 못했다는 것은 추론.
   - 콜백 서버 배포 뒤: 콜백 본문 `extraParameters.rawMessageData`에 SafeOp EIP-712 `types`·`domain`·`message`가 요청과 같게 왔다(`callData` 포함). 서명할 해시 칸은 없었다(R9, 1회).
   - Fireblocks가 본문에 붙인 정책 칸은 SafeOp 겉만 풀었다 — `dst` = `executeUserOp`의 `to`(토큰 컨트랙트), `amount` = uint256 최대. 안쪽 `transfer`의 받는 주소·금액은 들어가지 않았다(R9).
-  - 콜백 서버를 고친 뒤 새 메시지: 콜백이 `APPROVE`(요청 받은 뒤 약 0.08초)하고 서명 `COMPLETED`, 생성부터 약 9초. 서명은 SafeOp EIP-712 digest에 대해 시험 vault 주소로 복원됐고, 서명자 API user가 달라도 같은 vault 키였다(R11).
+  - 콜백 서버를 고친 뒤 새 메시지: 콜백이 `APPROVE`(요청 받은 뒤 약 0.08초)하고 서명 `COMPLETED`, 생성부터 약 9초. 서명은 SafeOp EIP-712 digest에 대해 시험 vault 주소로 복원됐고, 서명자 API user가 달라도 같은 vault 키였다(R11). 그 SafeOp의 Safe 주인은 Dfns 키라 이 서명은 그 Safe에서 쓸 수 없다 — 콜백 승인·서명 생성·로컬 복원까지만 확인.
   - R9 요청은 `AUTHORIZATION_FAILED`였다 — 콜백 서버가 승인 판단 뒤 DB 저장에서 실패했고(사용자 로그 확인), 예외 처리로 `requestId` 없는 `REJECT`를 돌려줘 무효 응답이 된 것으로 본다(R10).
 - 조건
   - 콜백 서버는 요청 JWT를 공용 Co-Signer 공개키(공식 문서에 있음)로 검증해야 한다. 다른 Co-Signer용 키로 검증하는 서버를 등록하면 검증 실패로 `REJECT` → 그 API user의 서명 요청이 모두 `CANCELLED`될 수 있다(추론). 11-03에 등록하려던 서버의 로컬 요청 검증키 파일은 공용 Co-Signer 키와 해시가 달랐다(R2, 배포본은 확인 전).
