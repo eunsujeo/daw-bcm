@@ -182,12 +182,12 @@
 
 문서 근거(2026-11-03 확인). 콜백 본문 시험은 콜백이 적용되기 전에 멈춤.
 - 관찰(11-03 Co-Signer)
-  - 공용 Co-Signer 콜백은 콘솔에서 직접 등록을 요청할 수 있고, 적용에는 workspace owner 승인이 필요했다. 승인 전에는 읽기 API `callbackHandler`가 null이었다(R1).
-  - 그 사이 SafeOp `TYPED_MESSAGE`는 콜백 없이 우리 API user 서명으로 `COMPLETED`됐다(R4).
+  - 공용 Co-Signer 콜백은 콘솔에서 직접 등록을 요청할 수 있고, 적용에는 workspace owner 승인이 필요했다. 승인 전 읽기 API 응답에는 `callbackHandler` 항목이 없었다(R1).
+  - 그 사이 SafeOp `TYPED_MESSAGE`는 우리 API user 서명으로 `COMPLETED`됐다(R4). 콜백을 거치지 않았다는 것은 추론이다 — 콜백 서버 기록은 보지 못함.
   - 정책에 Platform Safe·Operation SafeOp·서명자 Initiator 규칙을 둘 수 있었다(R3).
 - 조건
-  - 콜백 서버는 요청 JWT를 공용 Co-Signer 공개키(공식 문서에 있음)로 검증해야 한다. 다른 Co-Signer용 키로 검증하는 서버를 등록하면 검증 실패로 `REJECT` → 그 API user의 서명 요청이 모두 `CANCELLED`될 수 있다(R2, 추론).
-  - 응답 서명키는 RSA 2048(문서: "Only RSA 2048 bit keys are supported"). 11-03에 등록하려던 키는 4096이었다(R2).
+  - 콜백 서버는 요청 JWT를 공용 Co-Signer 공개키(공식 문서에 있음)로 검증해야 한다. 다른 Co-Signer용 키로 검증하는 서버를 등록하면 검증 실패로 `REJECT` → 그 API user의 서명 요청이 모두 `CANCELLED`될 수 있다(추론). 11-03에 등록하려던 서버의 로컬 요청 검증키 파일은 공용 Co-Signer 키와 해시가 달랐다(R2, 배포본은 확인 전).
+  - 응답 서명키는 RSA 2048(문서: "Only RSA 2048 bit keys are supported"). 11-03에 등록하려던 공개키는 4096이었다(R2).
 - 동작: Co-Signer와 짝지은 API user의 서명·승인 요청마다 우리 콜백 서버에 묻고, 승인해야 서명한다. 콜백 본문 `operation` 값에 `TYPED_MESSAGE`·`RAW`가 있다.
 - 문서: [Approve transactions](https://developers.fireblocks.com/reference/approve-transactions) · [Response object](https://developers.fireblocks.com/reference/response-object) · [Co-Signer architecture](https://developers.fireblocks.com/cosigners/overview/cosigner-architecture-overview) · [Secure communication](https://developers.fireblocks.com/reference/cosigner-callbackhandler-secure-communication-authentication) · [Caching signatures](https://developers.fireblocks.com/reference/caching-signatures) · [High availability](https://developers.fireblocks.com/cosigners/operations/multiple-cosigners-high-availability) · [Operate](https://developers.fireblocks.com/cosigners/operations/api-cosigner-operate) · [Communal Co-Signer](https://developers.fireblocks.com/cosigners/overview/use-communal-cosigner)
 
