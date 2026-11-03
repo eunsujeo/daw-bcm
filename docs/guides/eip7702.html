@@ -7,36 +7,36 @@
 <!-- 일반 동작 설명(이 프로젝트와 무관). 손으로 고치는 HTML이다. 시퀀스 그림은 미리 그린 SVG. -->
 <style>
 :root {
-  --bg: #f7f8fa;
+  --bg: #f7f7f5;
   --surface: #ffffff;
-  --fg: #1c2330;
-  --muted: #5a6578;
-  --line: #dde2ea;
-  --accent: #2f5fd0;
-  --accent-soft: #e6edfb;
-  --ok: #1d7a4c;
-  --ok-soft: #e3f3ea;
-  --bad: #b23a2e;
-  --bad-soft: #f9e6e3;
-  --zone-off: #f1f3f7;
-  --zone-on: #eef6f1;
-  --zone-off-fg: #5a6578;
-  --zone-on-fg: #1d7a4c;
+  --fg: #1d1d1f;
+  --muted: #5b5b61;
+  --line: #dcdcdf;
+  --accent: #3d3d45;
+  --accent-soft: #efefed;
+  --ok: #4f7a45;
+  --ok-soft: #eef4ea;
+  --bad: #a0524a;
+  --bad-soft: #f6ebe9;
+  --zone-off: #f0f0ee;
+  --zone-on: #eef4ea;
+  --zone-off-fg: #5b5b61;
+  --zone-on-fg: #4f7a45;
   --font-body: -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #12161d; --surface: #1a2029; --fg: #e4e8ef; --muted: #9aa5b7; --line: #2c3441;
-    --accent: #7ea2f5; --accent-soft: #1f2a42; --ok: #6cc797; --ok-soft: #17301f; --bad: #f08a7e; --bad-soft: #3a1e1b;
-    --zone-off: #161b23; --zone-on: #14231b; --zone-off-fg: #9aa5b7; --zone-on-fg: #6cc797;
+    --bg: #161618; --surface: #1f1f22; --fg: #ececef; --muted: #a4a4ab; --line: #3a3a40;
+  --accent: #cfcfd6; --accent-soft: #2a2a2e; --ok: #86b46f; --ok-soft: #1d2a1b; --bad: #d98b7f; --bad-soft: #33201d;
+    --zone-off: #1b1b1e; --zone-on: #1a2419; --zone-off-fg: #a4a4ab; --zone-on-fg: #86b46f;
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
-  --bg: #12161d; --surface: #1a2029; --fg: #e4e8ef; --muted: #9aa5b7; --line: #2c3441;
-  --accent: #7ea2f5; --accent-soft: #1f2a42; --ok: #6cc797; --ok-soft: #17301f; --bad: #f08a7e; --bad-soft: #3a1e1b;
-    --zone-off: #161b23; --zone-on: #14231b; --zone-off-fg: #9aa5b7; --zone-on-fg: #6cc797;
+  --bg: #161618; --surface: #1f1f22; --fg: #ececef; --muted: #a4a4ab; --line: #3a3a40;
+  --accent: #cfcfd6; --accent-soft: #2a2a2e; --ok: #86b46f; --ok-soft: #1d2a1b; --bad: #d98b7f; --bad-soft: #33201d;
+    --zone-off: #1b1b1e; --zone-on: #1a2419; --zone-off-fg: #a4a4ab; --zone-on-fg: #86b46f;
   color-scheme: dark;
 }
 body {
@@ -56,16 +56,16 @@ h3 { font-size: 1.08rem; font-weight: 700; }
 p, ul, ol { margin: 0; }
 ul, ol { padding-left: 1.3em; display: grid; gap: 4px; }
 .lead { color: var(--muted); font-size: 1.05rem; }
-.eyebrow { font-size: .78rem; letter-spacing: .08em; color: var(--accent); font-weight: 500; }
+.eyebrow { font-size: .78rem; letter-spacing: .08em; color: var(--muted); font-weight: 600; }
 code { font-family: var(--font-mono); font-size: .88em; background: var(--accent-soft); color: var(--fg); padding: 1px 5px; border-radius: 4px; }
 .scroll { overflow-x: auto; min-width: 0; }
 table { border-collapse: collapse; width: 100%; font-size: .94rem; background: var(--surface); }
 th, td { text-align: left; vertical-align: top; padding: 9px 12px; border: 1px solid var(--line); }
-th { background: var(--accent-soft); font-weight: 500; white-space: nowrap; }
+th { background: var(--accent-soft); font-weight: 600; white-space: nowrap; }
 .analogy { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
 .analogy div { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; display: grid; gap: 4px; align-content: start; min-width: 0; }
 .analogy b { font-size: 1rem; }
-.analogy .term { font-family: var(--font-mono); font-size: .82rem; color: var(--accent); }
+.analogy .term { font-family: var(--font-mono); font-size: .82rem; color: var(--muted); }
 .analogy p { color: var(--muted); font-size: .92rem; line-height: 1.6; }
 .diagram { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 16px; overflow-x: auto; }
 .diagram svg { display: block; width: 100%; height: auto; }
@@ -89,7 +89,7 @@ th { background: var(--accent-soft); font-weight: 500; white-space: nowrap; }
 .diagram .t-zone.off { fill: var(--zone-off-fg); }
 .diagram .t-zone.on { fill: var(--zone-on-fg); }
 .diagram .msg.cross { stroke: var(--accent); stroke-width: 2.4; }
-.diagram .t-cross { font-size: 12.5px; font-weight: 700; fill: var(--accent); }
+.diagram .t-cross { font-size: 12.5px; font-weight: 700; }
 .where { display: inline-block; font-size: .75rem; font-weight: 500; padding: 0 7px; margin-right: 6px; border-radius: 4px; vertical-align: 1px; }
 .where.off { background: var(--zone-off); color: var(--zone-off-fg); border: 1px solid var(--line); }
 .where.on { background: var(--zone-on); color: var(--zone-on-fg); border: 1px solid var(--ok); }
@@ -103,9 +103,10 @@ th { background: var(--accent-soft); font-weight: 500; white-space: nowrap; }
 .callout b.bad { color: var(--bad); }
 .steps { counter-reset: s; list-style: none; padding: 0; gap: 12px; }
 .steps li { counter-increment: s; display: grid; grid-template-columns: 2em 1fr; gap: 8px; }
-.steps li::before { content: counter(s); font-family: var(--font-mono); font-weight: 500; color: var(--accent); }
+.steps li::before { content: counter(s); font-family: var(--font-mono); font-weight: 600; color: var(--muted); }
 .steps li > div { min-width: 0; display: grid; gap: 4px; }
 .small { font-size: .9rem; color: var(--muted); }
+a { color: var(--fg); text-decoration: underline; text-underline-offset: 2px; }
 .page { max-width: 760px; margin: 0 auto; display: grid; gap: 32px; grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "toc" "main"; }
 .page > header { grid-area: head; display: grid; gap: 10px; min-width: 0; }
 .page > .toc { grid-area: toc; }
@@ -114,7 +115,7 @@ th { background: var(--accent-soft); font-weight: 500; white-space: nowrap; }
 .toc summary { cursor: pointer; font-weight: 700; }
 .toc-body { display: grid; gap: 8px; margin-top: 8px; }
 .toc ol { gap: 0; }
-.toc a { text-decoration: none; }
+.toc a { color: var(--muted); text-decoration: none; }
 .toc a[aria-current="true"] { color: var(--fg); font-weight: 700; }
 @media (min-width: 1100px) {
   .page { max-width: 1040px; grid-template-columns: 240px minmax(0, 760px); column-gap: 40px; grid-template-areas: "toc head" "toc main"; }
