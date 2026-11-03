@@ -145,7 +145,7 @@ x-errorCodes:
     - code: ASSET_NOT_SUPPORTED
       status: 400
       meaning: 이 배포가 지원하지 않는 (네트워크, 자산) — `GET /assets`에 없는 조합
-      details: 주소 발급은 지원하지 않는 항목이 `networks` 배열의 몇 번째인지(0부터, 보낸 순서 그대로 — 중복을 합치기 전), 송금 요청은 없음
+      details: 주소 발급은 지원하지 않는 항목이 `networks` 배열의 몇 번째인지(0부터, 보낸 순서 그대로 — 중복을 합치기 전), 내부 이동은 `transactions`의 몇 번째인지(0부터, 없는 네트워크면 모든 이동), 출금은 없음
     - code: ACCOUNT_NOT_FOUND
       status: 404
       meaning: 경로의 계정이 없음(형식이 틀린 id 포함)
@@ -166,8 +166,8 @@ x-errorCodes:
     - code: IDEMPOTENCY_KEY_REUSED
       status: 409
       feature: transfer
-      meaning: '같은 멱등 키(송금 요청은 본문 `externalTxId`, 송금 운영 API는 헤더 `Idempotency-Key`)에 다른 내용'
-      details: '송금 요청이면 그 키로 이미 있는 송금(송금 운영 API는 없음)'
+      meaning: '같은 멱등 키(송금 요청은 본문 `externalTxId`, 송금 운영 API는 헤더 `Idempotency-Key`)에 다른 내용 — 내부 이동은 처음인 키와 이미 있는 키가 섞여도 같음'
+      details: '출금은 그 키로 이미 있는 송금, 내부 이동은 이미 있는 키의 이동마다 `[{index, txId}]`(송금 운영 API는 없음)'
     - code: SOURCE_NOT_ALLOWED
       status: 400
       feature: transfer
@@ -302,20 +302,37 @@ paths:
   /transactions/internal-transfers:
     post:
       tags: [내부 이동]
-      operationId: createInternalTransfer
-      summary: 내부 이동 요청 (멱등)
+      operationId: createInternalTransfers
+      summary: 내부 이동 요청 (묶음, 멱등)
       description: |
         - 고객용 옴니버스(`CUSTOMER_OMNIBUS`) ↔ 은행 운영 자금(`BANK_TREASURY`) 사이만 받습니다.
-        - 요청 하나가 이동 하나(네트워크 하나·자산 하나)입니다.
-        - 정산 하나의 이동들은 네트워크·자산마다 따로 요청하고 같은 `tid`를 싣습니다.
+        - 한 요청은 같은 네트워크·같은 보내는 계정·같은 받는 계정의 이동 1~10개입니다.
+          - `network`·`from`·`to`는 요청에 하나, 이동마다 `externalTxId`·`symbol`·`amount`입니다.
+          - 네트워크나 계정 쌍이 다르면 요청을 나누고 같은 `tid`를 싣습니다.
+        - 이동마다 송금 한 건입니다.
+          - 이동마다 `externalTxId`(멱등 키)와 `txId`가 있습니다.
+          - 이벤트(`INTERNAL`)와 송금 조회(`GET /transactions/{txId}`·`GET /transactions/external/{externalTxId}`·`GET /transactions?tid=`)는 이동마다입니다.
+        - 접수는 한 덩어리입니다. 전부 받거나 전부 거절하고, 거절하면 아무것도 남기지 않습니다.
+        - 지금은 이동마다 따로 체인 거래로 보냅니다. 접수 뒤에는 이동마다 따로 끝나고, 일부만 실패할 수 있습니다.
         - 실패한 이동은 새 `externalTxId`로 다시 요청합니다.
-        - 진행 상황은 이벤트(`INTERNAL`)와 송금 조회로 확인합니다. 그 `tid`의 송금은 `GET /transactions?tid=`로 한 번에 봅니다.
 
         **같은 `externalTxId`로 다시 보내면**
 
-        - 같은 내용이면 202, 같은 `txId`를 돌려줍니다.
+        - 모든 이동의 키가 처음이면 접수합니다.
+        - 모든 이동의 키가 이미 있고 내용이 같으면 202, 같은 `txId`들을 돌려줍니다.
           - "같은 내용"은 네트워크, 자산, 두 계정 id(문자 그대로), 금액(값으로 비교), `tid`가 모두 같은 것입니다.
-        - 다른 내용이거나, 출금에 이미 쓴 키면 409 `IDEMPOTENCY_KEY_REUSED`입니다. 출금과 내부 이동은 키를 함께 씁니다.
+        - 처음인 키와 이미 있는 키가 섞이거나, 내용이 다른 이동이 하나라도 있으면 요청 전체가 409 `IDEMPOTENCY_KEY_REUSED`입니다.
+          - 출금에 이미 쓴 키도 같습니다. 출금과 내부 이동은 키를 함께 씁니다.
+        - 송금 비상 정지 중
+          - 새 묶음은 503 `TRANSFERS_HALTED`입니다.
+          - 모든 이동이 이미 있고 같은 내용이면 202입니다.
+
+        **오류의 이동 위치**
+
+        - 형식 오류(400 `VALIDATION_FAILED`)는 `field`에 이동 위치(`transactions[2].amount`)를 싣습니다.
+        - 이동 단위 오류(금액 자릿수·자산·409)는 `details`의 `index`(0부터)에 이동 위치를 싣습니다.
+        - 계정·계정 쌍·벤더 오류(`SOURCE_NOT_ALLOWED`·`DESTINATION_NOT_ALLOWED`·`UNSUPPORTED_OPERATION`)는 요청에 하나라 위치가 없습니다.
+        - 이 배포에 없는 네트워크면 `ASSET_NOT_SUPPORTED`의 `details`에 모든 이동의 `index`를 싣습니다.
       parameters:
         - $ref: '#/components/parameters/RequestId'
       requestBody:
@@ -323,34 +340,44 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/CreateInternalTransferRequest'
+              $ref: '#/components/schemas/CreateInternalTransfersRequest'
             examples:
               toTreasury:
-                summary: 네팅 뒤 정산 — 옴니버스 → 운영 자금
+                summary: 네팅 뒤 정산 — 옴니버스 → 운영 자금, 자산 둘
                 value:
-                  externalTxId: itx-20261026-0001
+                  tid: tid-20261026-0002
                   network: ETHEREUM_SEPOLIA
-                  symbol: USDC
-                  amount: '1.5'
                   from: acc_01k71v4at0fh6sn2sz5regrjtt
                   to: acc_01k71v6ct0fh6sn2sz5regrjtt
-                  tid: tid-20261026-0002
-              toOmnibus:
-                summary: 네팅 뒤 정산 — 운영 자금 → 옴니버스(다른 네트워크)
+                  transactions:
+                    - externalTxId: itx-20261026-0001
+                      symbol: USDC
+                      amount: '1.5'
+                    - externalTxId: itx-20261026-0002
+                      symbol: KRWK
+                      amount: '2.0'
+              toOmnibusOtherNetwork:
+                summary: 같은 정산의 다른 네트워크 — 운영 자금 → 옴니버스, 요청을 나누고 같은 tid
                 value:
-                  externalTxId: itx-20261026-0002
+                  tid: tid-20261026-0002
                   network: BASE_SEPOLIA
-                  symbol: USDC
-                  amount: '20'
                   from: acc_01k71v6ct0fh6sn2sz5regrjtt
                   to: acc_01k71v4at0fh6sn2sz5regrjtt
-                  tid: tid-20261026-0002
+                  transactions:
+                    - externalTxId: itx-20261026-0003
+                      symbol: USDC
+                      amount: '20'
+                    - externalTxId: itx-20261026-0004
+                      symbol: KRWK
+                      amount: '5'
       x-errors:
         - code: VALIDATION_FAILED
-          when: '본문 형식(모르는 칸 포함), 키·금액 형식, 계정 id 길이, `tid`'
+          when: '본문 형식(모르는 칸 포함), 이동 수(1~10), 키·금액 형식, 계정 id 길이, `tid`, 한 요청 안의 같은 `externalTxId`·같은 `symbol` — `field`에 이동 위치'
         - code: AMOUNT_PRECISION_EXCEEDED
+          details: '`[{index, field, decimals}]`'
           when: '금액의 소수가 자산 자릿수보다 김(소수 끝의 0을 뗀 뒤)'
         - code: ASSET_NOT_SUPPORTED
+          details: '`[{index}]` — 네트워크가 없으면 모든 이동'
           when: '이 배포에 없는 네트워크이거나 고객 대상 자산이 아님'
         - code: SOURCE_NOT_ALLOWED
           reason: 'SOURCE_NOT_FOUND'
@@ -364,23 +391,27 @@ paths:
         - code: UNSUPPORTED_OPERATION
           when: '이 벤더가 그 송금을 하지 않음'
         - code: IDEMPOTENCY_KEY_REUSED
-          details: '`{txId}` — 그 키로 이미 있는 송금'
-          when: '같은 `externalTxId`에 다른 내용(다른 송금 요청에 쓴 키 포함)'
+          details: '`[{index, txId}]` — 이미 있는 키의 이동과 그 송금'
+          when: '처음인 키와 이미 있는 키가 섞임, 또는 같은 `externalTxId`에 다른 내용인 이동이 있음(출금에 쓴 키 포함)'
         - code: TRANSFERS_HALTED
-          when: '송금 비상 정지 중의 새 요청 — 아무것도 남기지 않습니다. 같은 키로 나중에 다시 보냅니다'
+          when: '송금 비상 정지 중의 새 묶음 — 아무것도 남기지 않습니다. 같은 키로 나중에 다시 보냅니다'
       responses:
         '202':
-          description: 받아 저장했다(내부 이동 한 건).
+          description: 받아 저장했다(또는 모두 이미 있는 같은 내용).
           headers:
             X-Request-Id:
               $ref: '#/components/headers/RequestId'
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/TransferAcceptedBody'
+                $ref: '#/components/schemas/InternalTransfersAcceptedBody'
               example:
                 data:
-                  txId: trf_01k7c3m9x2a4b6c8d0e2f4g6h8
+                  transactions:
+                    - externalTxId: itx-20261026-0001
+                      txId: trf_01k7c3m9x2a4b6c8d0e2f4g6h8
+                    - externalTxId: itx-20261026-0002
+                      txId: trf_01k7c3m9y4b6c8d0e2f4g6h8j0
                 meta:
                   requestId: req-20261026-0001
         '400':
@@ -393,21 +424,57 @@ paths:
               schema:
                 oneOf:
                   - $ref: '#/components/schemas/ValidationFailedBody'
-                  - $ref: '#/components/schemas/AmountPrecisionExceededBody'
+                  - $ref: '#/components/schemas/ItemsAmountPrecisionExceededBody'
                   - $ref: '#/components/schemas/UnsupportedOperationBody'
-                  - $ref: '#/components/schemas/TransferAssetNotSupportedBody'
+                  - $ref: '#/components/schemas/AssetNotSupportedBody'
                   - $ref: '#/components/schemas/SourceNotAllowedBody'
                   - $ref: '#/components/schemas/DestinationNotAllowedBody'
+              examples:
+                precision:
+                  summary: 이동 단위 오류 — 금액 자릿수
+                  value:
+                    error:
+                      code: AMOUNT_PRECISION_EXCEEDED
+                      message: amount has more decimals than the asset allows
+                      details:
+                        - index: 0
+                          field: transactions[0].amount
+                          decimals: 6
+                        - index: 1
+                          field: transactions[1].amount
+                          decimals: 6
+                    meta:
+                      requestId: req-20261026-0002
+                pair:
+                  summary: 요청 단위 오류 — 계정 쌍
+                  value:
+                    error:
+                      code: DESTINATION_NOT_ALLOWED
+                      message: only omnibus and treasury accounts can be paired
+                      details:
+                        reason: PAIR_NOT_ALLOWED
+                    meta:
+                      requestId: req-20261026-0003
+        '409':
+          description: '`IDEMPOTENCY_KEY_REUSED`'
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ItemsIdempotencyKeyReusedBody'
               example:
                 error:
-                  code: DESTINATION_NOT_ALLOWED
-                  message: only omnibus and treasury accounts can be paired
+                  code: IDEMPOTENCY_KEY_REUSED
+                  message: transaction keys were used with other content
                   details:
-                    reason: PAIR_NOT_ALLOWED
+                    - index: 0
+                      txId: trf_01k7c3m9x2a4b6c8d0e2f4g6h8
+                    - index: 1
+                      txId: trf_01k7c3m9y4b6c8d0e2f4g6h8j0
                 meta:
-                  requestId: req-20261026-0002
-        '409':
-          $ref: '#/components/responses/IdempotencyKeyReused'
+                  requestId: req-20261026-0004
         '415':
           $ref: '#/components/responses/UnsupportedMediaType'
         '500':
@@ -2713,7 +2780,7 @@ components:
         meta:
           $ref: '#/components/schemas/Meta'
     TransferAssetNotSupportedBody:
-      description: 송금 요청의 (네트워크, 자산)이 이 배포의 고객 대상 자산이 아니다 — 요청에 자산이 하나라 `details`가 없다(주소 발급은 `AssetNotSupportedBody`)
+      description: 출금 요청의 (네트워크, 자산)이 이 배포의 고객 대상 자산이 아니다 — 요청에 자산이 하나라 `details`가 없다(주소 발급·내부 이동은 `AssetNotSupportedBody`)
       type: object
       required: [error, meta]
       additionalProperties: false
@@ -3007,30 +3074,28 @@ components:
           maxLength: 64
           not:
             pattern: '[ \t\n\x0B\f\r]'
-    CreateInternalTransferRequest:
+    CreateInternalTransfersRequest:
       type: object
-      required: [externalTxId, network, symbol, amount, from, to, tid]
+      required: [tid, network, from, to, transactions]
       additionalProperties: false
       properties:
-        externalTxId:
-          description: 멱등 키 — 출금 요청과 같은 규칙, 같은 키 공간
+        tid:
+          description: |
+            거래 묶음 id입니다.
+            - 형식은 출금 요청과 같습니다.
+            - 모든 이동의 이벤트에 실립니다.
+            - 멱등 키가 아닙니다.
           type: string
-          pattern: '^[A-Za-z0-9_.:-]{1,128}$'
+          minLength: 1
+          maxLength: 64
           not:
-            enum: ['.', '..']
+            pattern: '[ \t\n\x0B\f\r]'
         network:
-          description: 네트워크
+          description: 네트워크 — 모든 이동이 같다
           $ref: '#/components/schemas/NetworkId'
-        symbol:
-          description: 자산 기호
-          $ref: '#/components/schemas/AssetSymbol'
-        amount:
-          description: 실제 값의 양수 소수 문자열 — 출금 요청과 같은 규칙
-          type: string
-          pattern: '^(0|[1-9][0-9]{0,17})(\.[0-9]{1,18})?$'
         from:
           description: |
-            출발 계정 id입니다.
+            출발 계정 id입니다. 모든 이동이 같습니다.
             - 비었거나 UTF-16 36단위를 넘으면 400 `VALIDATION_FAILED`입니다.
             - 그 밖에 형식이 틀린 id는 없는 계정으로 거절합니다.
           type: string
@@ -3039,16 +3104,35 @@ components:
           description: 받는 계정 id — `from`과 같은 규칙
           type: string
           minLength: 1
-        tid:
+        transactions:
           description: |
-            거래 묶음 id입니다.
-            - 형식은 출금 요청과 같습니다.
-            - 멱등 키가 아닙니다.
+            이동 목록입니다.
+            - 1~10개입니다.
+            - 이동마다 송금 한 건입니다.
+            - 한 요청 안에 같은 `externalTxId`나 같은 `symbol`이 둘이면 400 `VALIDATION_FAILED`입니다.
+          type: array
+          minItems: 1
+          maxItems: 10
+          items:
+            $ref: '#/components/schemas/InternalTransferItem'
+    InternalTransferItem:
+      type: object
+      required: [externalTxId, symbol, amount]
+      additionalProperties: false
+      properties:
+        externalTxId:
+          description: 이동의 멱등 키 — 출금 요청과 같은 규칙, 같은 키 공간
           type: string
-          minLength: 1
-          maxLength: 64
+          pattern: '^[A-Za-z0-9_.:-]{1,128}$'
           not:
-            pattern: '[ \t\n\x0B\f\r]'
+            enum: ['.', '..']
+        symbol:
+          description: 자산 기호
+          $ref: '#/components/schemas/AssetSymbol'
+        amount:
+          description: 실제 값의 양수 소수 문자열 — 출금 요청과 같은 규칙
+          type: string
+          pattern: '^(0|[1-9][0-9]{0,17})(\.[0-9]{1,18})?$'
     TransferTo:
       description: 받는 곳 하나 — 주소만
       type: object
@@ -3547,6 +3631,106 @@ components:
       properties:
         data:
           $ref: '#/components/schemas/AdminTransfer'
+        meta:
+          $ref: '#/components/schemas/Meta'
+    InternalTransfersAcceptedBody:
+      type: object
+      required: [data, meta]
+      additionalProperties: false
+      properties:
+        data:
+          type: object
+          required: [transactions]
+          additionalProperties: false
+          properties:
+            transactions:
+              description: 요청 순서대로 이동마다 키와 송금 id
+              type: array
+              minItems: 1
+              maxItems: 10
+              items:
+                type: object
+                required: [externalTxId, txId]
+                additionalProperties: false
+                properties:
+                  externalTxId:
+                    description: 요청한 이동의 멱등 키
+                    type: string
+                  txId:
+                    description: BCM 송금 id(`trf_…`) — 같은 `externalTxId`의 재요청도 같은 값
+                    $ref: '#/components/schemas/TxId'
+        meta:
+          $ref: '#/components/schemas/Meta'
+    ItemsAmountPrecisionExceededBody:
+      description: 내부 이동 요청에서 금액의 소수가 그 자산의 자릿수보다 긴 이동(소수 끝의 0을 뗀 뒤) — 반올림하지 않고 아무것도 남기지 않는다
+      type: object
+      required: [error, meta]
+      additionalProperties: false
+      properties:
+        error:
+          type: object
+          required: [code, message, details]
+          additionalProperties: false
+          properties:
+            code:
+              const: AMOUNT_PRECISION_EXCEEDED
+            message:
+              $ref: '#/components/schemas/ErrorMessage'
+            retryAfterSeconds:
+              $ref: '#/components/schemas/RetryAfterSeconds'
+            details:
+              type: array
+              minItems: 1
+              items:
+                type: object
+                required: [index, field, decimals]
+                additionalProperties: false
+                properties:
+                  index:
+                    description: 이동 위치(`transactions`의 0부터)
+                    type: integer
+                    minimum: 0
+                  field:
+                    description: 금액 필드(`amount`)
+                    type: string
+                  decimals:
+                    description: 그 자산의 자릿수 — 소수는 이 자릿수까지
+                    type: integer
+                    minimum: 0
+        meta:
+          $ref: '#/components/schemas/Meta'
+    ItemsIdempotencyKeyReusedBody:
+      description: 내부 이동 요청에서 이미 있는 키의 이동(처음인 키와 섞임 또는 다른 내용) — 아무것도 남기지 않는다
+      type: object
+      required: [error, meta]
+      additionalProperties: false
+      properties:
+        error:
+          type: object
+          required: [code, message, details]
+          additionalProperties: false
+          properties:
+            code:
+              const: IDEMPOTENCY_KEY_REUSED
+            message:
+              $ref: '#/components/schemas/ErrorMessage'
+            retryAfterSeconds:
+              $ref: '#/components/schemas/RetryAfterSeconds'
+            details:
+              type: array
+              minItems: 1
+              items:
+                type: object
+                required: [index, txId]
+                additionalProperties: false
+                properties:
+                  index:
+                    description: 이동 위치(`transactions`의 0부터)
+                    type: integer
+                    minimum: 0
+                  txId:
+                    description: 그 키로 이미 있는 송금
+                    $ref: '#/components/schemas/TxId'
         meta:
           $ref: '#/components/schemas/Meta'
     TransferAcceptedBody:
