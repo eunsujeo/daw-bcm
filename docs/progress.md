@@ -50,6 +50,7 @@ leader·impl이 새로 시작할 때 먼저 읽는다. 결정 내용은 여기 �
 - 2026-11-03 Co-Signer 콜백 직접 시험 이어서(T7~T9): 같은 SafeOp는 정책 서명자를 바꾼 뒤에도 서명 캐시로 앞 서명이 돌아옴(FQ-30 일부 답), 서명자를 콜백이 걸린 다른 API user로 바꾼 새 메시지는 `AUTHORIZATION_FAILED`(사용자 관찰: 콜백 서버 미배포로 보임, 원인은 추론). 콜백 본문(FQ-28·29)은 미확인. 메모 4.2에 "오류 응답에도 `requestId`" 조건.
 - 2026-11-03 Co-Signer 콜백 본문 확인(T10, 콜백 서버 배포 뒤): 본문에 SafeOp EIP-712 전체(`callData` 포함)가 옴(FQ-28 답), 서명할 해시는 없음(FQ-29 일부 답), Fireblocks 정책 칸은 안쪽 받는 주소·금액을 못 풂. 서명 요청은 `AUTHORIZATION_FAILED`(콜백 서버 DB 저장 실패 → `requestId` 없는 `REJECT`, 사용자 로그 확인) — 메모 4.2에 "저장 실패에도 `requestId` 담은 유효 응답" 조건. 남은 것: `REJECT`·무응답·`RETRY`, 콜백이 `callData`를 풀어 거르는 것. 기록·메모 4.1·4.2·정리본 반영.
 - 2026-11-03 Co-Signer 콜백 승인 → 서명 완료(T11): 콜백 서버를 고친 뒤 새 SafeOp가 콜백 `APPROVE` → `COMPLETED`(약 9초), 서명은 SafeOp digest에 대해 시험 vault 주소로 복원(로컬 계산). 정책 3번 규칙은 사용자 결정 대기.
+- 2026-11-03 AA 결정 초안 `docs/design/aa-decision-draft.md`(결정 전, 확정 아님): 범위(EVM만)·시기·주소·검사 위치·계정 구현·결과 확인·서명·CORE 영향, 정할 것마다 선택지·근거·추천·결정 전 필요한 것.
 
 ## 다음 할 일
 1. API 문서 송금 부분 사용자 리뷰 계속(openapi 출금·내부 이동·송금 조회·송금 운영, asyncapi TRANSFER·INTERNAL) → 수정은 모아서 한 브랜치.
@@ -60,7 +61,7 @@ leader·impl이 새로 시작할 때 먼저 읽는다. 결정 내용은 여기 �
 6. 나중: 같은 네트워크 여러 자산 이동을 컨트랙트로 묶어 한 거래로(함께 성공·실패) — 컨트랙트 배포·토큰 권한·벤더 시험 필요, sweep 묶음과 함께. AA면 같은 내부 이동 요청을 userOp 하나로 실행해 함께 성공·실패 — 계약 그대로.
 
 ## 기다리는 것·정할 것
-- AA 채택 범위 결정 — 검토 메모 [aa-erc4337-prep.md](design/aa-erc4337-prep.md).
+- AA 채택 범위 결정 — 결정 초안 [aa-decision-draft.md](design/aa-decision-draft.md)(정할 것·추천·결정 전 필요한 것), 검토 메모 [aa-erc4337-prep.md](design/aa-erc4337-prep.md). 지금 할 일 없음(사용자: AA는 EVM만 가능, 나중에 결정).
 - vendor-tx-policy 결과 대기: 질문 안 DQ-46·FQ-32·FQ-33 등록 여부(보고서 `report-vendor-tx-policy.md`), FQ-33 안은 콘솔 관찰(SafeOp도 Verifying Contract뿐)에 맞게 좁힘.
 - Co-Signer 콜백 재시험 — 사용자 결정 대기(콜백 서버 배포 또는 공용 Co-Signer 전용 서버, 응답키 RSA 2048·오류 응답에도 `requestId`). 정책 3번 규칙(시험용)은 결정 뒤 지움.
 - Co-Signer 콜백 본문 시험 길 고르기 — 기존 콜백 API user 안(그 팀 동의·기록 접근 필요, 보고서 `report-cosigner-existing.md`) / 우리 콜백 서버 안(요청서 `cosigner-policy-change-request.md`).
