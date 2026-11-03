@@ -162,7 +162,11 @@
 - 문서(Fireblocks, 2026-11-03 확인, 시험 전 — 공유 workspace라 정책을 바꾸는 시험은 하지 않음)
   - `CONTRACT_CALL` 규칙은 대상 컨트랙트(허용 목록)·함수로 거른다. 함수 인자(받는 주소·토큰 수량)로 거르는 칸은 문서에서 찾지 못했다([Configure Policies](https://developers.fireblocks.com/reference/configure-transaction-authorization-policy)).
   - `TYPED_MESSAGE` 규칙에 칸 단위 거르기(Message parameters)가 있다 — "choose a specific parameter from the message type and set the value it must match". Early Access, 플랫폼 preset은 Hyperliquid·OpenSea·Blur(mainnet), "Support for additional platforms, including Safe, is planned." Blockchain type을 EVM으로 고르면 Platform 칸이 생기고, 플랫폼을 고르면 그 플랫폼의 operation·destination 칸이 나온다([Typed Message policy rules](https://support.fireblocks.io/hc/en-us/articles/27421604639900-Typed-Message-policy-rules), 사본 2026-05-19).
-  - 확인 전: userOp 메시지 안 값으로 거를 수 있는지(아래 표).
+- 관찰(Fireblocks 콘솔 화면, 2026-11-03 사용자 — 규칙은 만들지 않음)
+  - Typed message 규칙의 Platform 목록에 Any·OpenSea·Blur·Safe·Hyperliquid가 있다. Safe를 고르면 Operation에 SafeTx·SafeOp·SafeMessage가 있다 — 위 문서의 "Safe … is planned"와 다르다.
+  - "Add message parameters"는 Platform을 고른 뒤에만 보인다.
+  - Message parameters 창에 보인 칸은 Verifying Contract(EIP-712 domain의 `verifyingContract`) 하나이고, 값은 화이트리스트 컨트랙트·외부 주소에서 고른다.
+- 확인 전: SafeOp를 고른 뒤 다른 칸(`callData` 안의 받는 주소·금액 등)이 있는지, 테스트넷에서 이 규칙이 서명 요청을 가르는지(아래 표).
 
 | 후보 | 좋은 점 | 단점·트레이드오프 | 확인 전 |
 |---|---|---|---|
@@ -170,7 +174,7 @@
 | Dfns 거래 서명·Broadcast + 같은 규칙 | 관찰: Broadcast 단순 ETH 송금은 받는 주소를 읽었다(11-03 거래 정책 R3). | 관찰: 거래 서명은 늘 막힘, Broadcast 토큰 `transfer`·컨트랙트 호출은 늘 막힘(11-03 거래 정책 R2~R4) → 4337·Safe 경로에 걸면 모든 요청이 막히거나 승인 대기가 된다(승인 대기는 시험 전). | `FunctionCall`·`UserOperations` 경로.<br>승인 대기 경로. |
 | Dfns 규칙 + 지갑 태그로 범위 좁히기 | 스마트 계정 주인 키 지갑만 정책에서 뺄 수 있다(문서). | 빠진 지갑은 벤더 쪽 금액·주소 제한이 없다 → BCM·체인 위 규칙에만 기댄다. | 시험 안 함(문서에 있음). |
 | Fireblocks `CONTRACT_CALL`(대상 + 함수) | 대상 컨트랙트·함수 이름으로 거른다(문서). | 인자(받는 주소·수량) 조건을 찾지 못했다.<br>4337 userOp 서명(`TYPED_MESSAGE`)에는 해당 없음 — 주인이 `execTransaction`을 직접 보낼 때만. | 중첩 calldata(Safe `data`) 안 함수까지 보는지. |
-| Fireblocks `TYPED_MESSAGE` + Message parameters | 메시지 칸 값으로 거른다(문서, EA). | Early Access, Safe preset은 계획만, mainnet 플랫폼 위주. | 우리 workspace·테스트넷에서 쓸 수 있는지.<br>Message parameters가 Platform을 골라야 쓰이는지, 플랫폼 없는 임의 EIP-712(SafeOp)에도 쓰이는지 — 문서에 없음.<br>고를 수 있는 칸, 같음 말고 다른 비교.<br>`callData` bytes 안(받는 주소·금액)까지 보는지 — (추론) "칸 = 값" 비교로는 어렵다. |
+| Fireblocks `TYPED_MESSAGE` + Message parameters | 메시지 칸 값으로 거른다(문서, EA).<br>관찰(콘솔): Platform Safe·Operation SafeOp가 있고, Verifying Contract를 화이트리스트 주소로 제한할 수 있다. | Early Access.<br>Platform을 골라야 쓸 수 있다(콘솔).<br>지금 보이는 칸은 Verifying Contract 하나 — SafeOp라면 Safe4337Module 주소만 허용·차단할 뿐, 안쪽 받는 주소·금액은 못 거른다(추론). | SafeOp를 고른 뒤 다른 칸(`callData` 등)이 있는지 — 사용자 확인 중.<br>테스트넷 workspace에서 이 규칙이 서명 요청을 실제로 가르는지(시험 전).<br>같음 말고 다른 비교. |
 
 ### 4.2 Fireblocks API Co-Signer 콜백
 
