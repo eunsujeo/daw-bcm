@@ -63,7 +63,7 @@ table { border-collapse: collapse; width: 100%; font-size: .94rem; background: v
 th, td { text-align: left; vertical-align: top; padding: 9px 12px; border: 1px solid var(--line); }
 th { background: var(--accent-soft); font-weight: 500; white-space: nowrap; }
 .analogy { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
-.analogy div { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; display: grid; gap: 4px; min-width: 0; }
+.analogy div { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; display: grid; gap: 4px; align-content: start; min-width: 0; }
 .analogy b { font-size: 1rem; }
 .analogy .term { font-family: var(--font-mono); font-size: .82rem; color: var(--accent); }
 .analogy p { color: var(--muted); font-size: .92rem; line-height: 1.6; }
@@ -82,6 +82,7 @@ th { background: var(--accent-soft); font-weight: 500; white-space: nowrap; }
 .diagram .axd { stroke: var(--bad); stroke-width: 2; fill: none; }
 .diagram .note { fill: var(--surface); stroke: var(--muted); stroke-width: 1; }
 .diagram .g-val { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1; stroke-dasharray: 3 3; }
+.diagram .g-opt { fill: none; stroke: var(--muted); stroke-width: 1.2; stroke-dasharray: 6 4; }
 .diagram .g-run { fill: var(--ok-soft); stroke: var(--ok); stroke-width: 1; stroke-dasharray: 3 3; }
 .diagram .z-off { fill: var(--zone-off); stroke: var(--line); stroke-width: 1; }
 .diagram .z-on { fill: var(--zone-on); stroke: var(--ok); stroke-width: 1; stroke-opacity: .5; }
@@ -107,27 +108,43 @@ th { background: var(--accent-soft); font-weight: 500; white-space: nowrap; }
 .steps li > div { min-width: 0; display: grid; gap: 4px; }
 .small { font-size: .9rem; color: var(--muted); }
 a { color: var(--accent); }
-.toc { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; display: grid; gap: 8px; font-size: .94rem; }
+.page { max-width: 760px; margin: 0 auto; display: grid; gap: 32px; grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "toc" "main"; }
+.page > header { grid-area: head; display: grid; gap: 10px; min-width: 0; }
+.page > .toc { grid-area: toc; }
+.page > main { grid-area: main; max-width: none; margin: 0; min-width: 0; }
+.toc { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; font-size: .94rem; min-width: 0; }
+.toc summary { cursor: pointer; font-weight: 700; }
+.toc-body { display: grid; gap: 8px; margin-top: 8px; }
 .toc ol { gap: 0; }
+.toc a { text-decoration: none; }
+.toc a[aria-current="true"] { color: var(--fg); font-weight: 700; }
+@media (min-width: 1100px) {
+  .page { max-width: 1040px; grid-template-columns: 240px minmax(0, 760px); column-gap: 40px; grid-template-areas: "toc head" "toc main"; }
+  .page > .toc { position: sticky; top: 24px; align-self: start; max-height: calc(100vh - 48px); overflow-y: auto; }
+  .toc summary { display: none; }
+  .toc-body { margin-top: 0; }
+}
 </style>
 </head>
 <body>
-<main>
-  <header style="display:grid;gap:10px">
+<div class="page">
+  <header>
     <div class="theme">화면 <button type="button" data-t="auto">자동</button><button type="button" data-t="light">라이트</button><button type="button" data-t="dark">다크</button></div>
     <span class="eyebrow">이더리움 계정 추상화</span>
     <h1>ERC-4337 동작 원리</h1>
     <p class="lead">체인 규칙은 그대로 두고, 컨트랙트만으로 "코드로 움직이는 지갑"을 만드는 표준입니다. 이 문서는 특정 프로젝트와 관계없이 일반적인 동작을 설명합니다.</p>
   </header>
-
-  <nav class="toc" aria-label="목차">
-    <div><b>개념</b><ol start="1"><li><a href="#intro">먼저, 지금 지갑은 어떻게 움직이나</a></li><li><a href="#terms">등장하는 것 — 택배로 비유하면</a></li><li><a href="#who">누가 만들고, 배포하고, 관리하나</a></li><li><a href="#entrypoint-bundler">EntryPoint와 번들러는 무엇이 다른가</a></li><li><a href="#account-vs-userop">무엇이 미리 적혀 있고, 무엇을 매번 내나</a></li><li><a href="#userop">userOp 안에 무엇이 있나</a></li></ol></div>
-    <div><b>흐름</b><ol start="7"><li><a href="#build">userOp는 누가 만드나</a></li><li><a href="#sign-submit">서명과 제출은 나뉘어 있다</a></li><li><a href="#flow">전체 흐름 — 두 토큰을 한 번에 보내기</a></li><li><a href="#fail">실패는 두 가지가 있다</a></li><li><a href="#hashes">userOpHash와 txHash</a></li></ol></div>
-    <div><b>세부</b><ol start="12"><li><a href="#nonce">nonce — 만들어지고 쓰이는 과정</a></li><li><a href="#gas">가스비는 누가 내나</a></li><li><a href="#gas-more">가스가 더 드는 곳</a></li><li><a href="#speedup">가속(수수료 올리기)</a></li><li><a href="#create">스마트 계정이 만들어지는 과정</a></li></ol></div>
-    <div><b>준비</b><ol start="17"><li><a href="#bundler-ways">번들러를 쓰는 법</a></li><li><a href="#relayer-eoa">그래도 키와 주소는 분리된다(배달원 EOA)</a></li></ol></div>
-    <div><b>주의점·비교</b><ol start="19"><li><a href="#impls">계정 구현 표준</a></li><li><a href="#vs-eoa">EOA와 한눈에 비교</a></li><li><a href="#tradeoffs">4337이 주는 것과 치르는 값</a></li></ol></div>
-  </nav>
-
+  <details class="toc" open>
+    <summary>목차</summary>
+    <nav class="toc-body" aria-label="목차">
+      <div><b>개념</b><ol start="1"><li><a href="#intro">먼저, 지금 지갑은 어떻게 움직이나</a></li><li><a href="#terms">등장하는 것 — 택배로 비유하면</a></li><li><a href="#who">누가 만들고, 배포하고, 관리하나</a></li><li><a href="#entrypoint-bundler">EntryPoint와 번들러는 무엇이 다른가</a></li><li><a href="#account-vs-userop">무엇이 미리 적혀 있고, 무엇을 매번 내나</a></li><li><a href="#userop">userOp 안에 무엇이 있나</a></li></ol></div>
+      <div><b>흐름</b><ol start="7"><li><a href="#build">userOp는 누가 만드나</a></li><li><a href="#sign-submit">서명과 제출은 나뉘어 있다</a></li><li><a href="#flow">전체 흐름 — 두 토큰을 한 번에 보내기</a></li><li><a href="#fail">실패는 두 가지가 있다</a></li><li><a href="#hashes">userOpHash와 txHash</a></li></ol></div>
+      <div><b>세부</b><ol start="12"><li><a href="#nonce">nonce — 만들어지고 쓰이는 과정</a></li><li><a href="#gas">가스비는 누가 내나</a></li><li><a href="#gas-more">가스가 더 드는 곳</a></li><li><a href="#speedup">가속(수수료 올리기)</a></li><li><a href="#create">스마트 계정이 만들어지는 과정</a></li></ol></div>
+      <div><b>준비</b><ol start="17"><li><a href="#bundler-ways">번들러를 쓰는 법</a></li><li><a href="#relayer-eoa">그래도 키와 주소는 분리된다(배달원 EOA)</a></li></ol></div>
+      <div><b>주의점·비교</b><ol start="19"><li><a href="#impls">계정 구현 표준</a></li><li><a href="#vs-eoa">EOA와 한눈에 비교</a></li><li><a href="#tradeoffs">4337이 주는 것과 치르는 값</a></li></ol></div>
+    </nav>
+  </details>
+<main>
   <section id="intro">
     <h2>먼저, 지금 지갑은 어떻게 움직이나</h2>
     <p>보통의 이더리움 주소(EOA)는 키 하나에 묶여 있습니다.</p>
@@ -186,8 +203,9 @@ a { color: var(--accent); }
         <tbody>
           <tr><td>EntryPoint</td><td>ERC-4337 참조 구현 저장소(eth-infinitism/account-abstraction)</td><td>그 저장소 팀이 대부분의 EVM 체인에 배포<br>버전마다 정해진 주소(예: v0.8은 <code>0x4337084d9e255ff0702461cf8895ce9e3b5ff108</code>)</td><td>관리자·업그레이드 기능이 없음<br>새 버전은 새 주소에 따로 배포됨</td><td>쓸 버전을 고르고 그 주소를 부름</td></tr>
           <tr><td>번들러</td><td>공개 구현이 여럿(예: eth-infinitism bundler, Alto, Rundler, Skandha)</td><td>번들러 서비스 회사가 운영하거나, 직접 운영</td><td>운영하는 쪽(서버, 바깥 거래용 EOA와 그 ETH)</td><td>서비스를 쓸지 직접 운영할지 정함(<a href="#bundler-ways">번들러를 쓰는 법</a>)</td></tr>
-          <tr><td>스마트 계정 — 구현·팩토리</td><td>계정 구현 제공자(예: SimpleAccount는 참조 구현 저장소, Safe, Kernel, Nexus, Coinbase Smart Wallet, Alchemy Modular Account)</td><td>제공자가 배포해 둔 것을 쓰거나, 공개 코드를 직접 배포</td><td>코드에 따라 다름(SimpleAccount 팩토리는 관리자 기능 없음)</td><td>어떤 구현을 쓸지 고름(<a href="#impls">계정 구현 표준</a>)</td></tr>
-          <tr><td>스마트 계정 — 계정 하나하나</td><td>프록시만 새로 생기고, 구현 코드를 빌려 실행함</td><td>첫 userOp 때 EntryPoint가 팩토리를 불러 만듦, 미리 따로 만들 수도 있음(<a href="#create">계정 생성 절</a>)</td><td>주인 키(주인 교체·업그레이드는 계정 코드가 허용하는 방식으로)</td><td>주인 키를 지키고 userOp에 서명함</td></tr>
+          <tr><td>스마트 계정 — 구현</td><td>계정 구현 제공자(예: SimpleAccount는 참조 구현 저장소, Safe, Kernel, Nexus, Coinbase Smart Wallet, Alchemy Modular Account)</td><td>제공자가 배포해 둔 것을 쓰거나, 공개 코드를 직접 배포<br>SimpleAccount는 팩토리를 배포할 때 구현도 함께 배포됨</td><td>구현에 따라 다름</td><td>어떤 구현을 쓸지 고름(<a href="#impls">계정 구현 표준</a>)</td></tr>
+          <tr><td>스마트 계정 — 팩토리</td><td>계정 구현 제공자</td><td>제공자가 배포해 둔 것을 쓰거나, 공개 코드를 직접 배포</td><td>코드에 따라 다름(SimpleAccount 팩토리는 관리자 기능 없음)</td><td>고른 구현의 팩토리 주소를 <code>factory</code> 칸에 씀</td></tr>
+          <tr><td>스마트 계정 — 계정 하나하나</td><td>고른 계정 구현의 코드<br>SimpleAccount 같은 프록시 방식이면 계정마다 프록시만 생김(<a href="#create">계정 생성 절</a>)</td><td>첫 userOp 때 EntryPoint가 팩토리를 불러 만듦, 미리 따로 만들 수도 있음(<a href="#create">계정 생성 절</a>)</td><td>주인 키(주인 교체·업그레이드는 계정 코드가 허용하는 방식으로)</td><td>주인 키를 지키고 userOp에 서명함</td></tr>
           <tr><td>paymaster</td><td>대납 서비스, 또는 직접(참조 구현 저장소에 기본 틀 <code>BasePaymaster</code>)</td><td>그 컨트랙트를 운영하는 쪽</td><td>운영하는 쪽(EntryPoint 예치금 넣기, <code>BasePaymaster</code>는 소유자만 예치금을 꺼냄)</td><td>대납을 쓸지, 서비스를 쓸지 직접 만들지 정함<br>직접 만들면 EntryPoint에 예치금을 넣어 둠</td></tr>
         </tbody>
       </table>
@@ -210,6 +228,16 @@ a { color: var(--accent); }
         </tbody>
       </table>
     </div>
+    <h3 id="outer-tx">바깥 거래와 거래 상태</h3>
+    <div class="diagram">
+<svg viewBox="0 0 700 196" role="img" aria-label="outer"><rect class="note" x="8" y="8" width="684" height="180" rx="8"/><text class="t-pt" x="28" y="36">바깥 거래 — 번들러가 보내는 handleOps 거래</text><text class="t-md" x="28" y="58">txHash 있음 · 거래 상태(status)는 이 거래에 하나</text><rect class="g-val" x="28" y="76" width="310" height="92" rx="6"/><text class="t-pt" x="46" y="102">userOp(우리 것)</text><text class="t-md" x="46" y="124">sender = 스마트 계정</text><text class="t-md" x="46" y="146">결과: UserOperationEvent의 success</text><rect class="g-val" x="362" y="76" width="310" height="92" rx="6"/><text class="t-pt" x="380" y="102">userOp(다른 계정 것)</text><text class="t-md" x="380" y="124">sender = 그 계정</text><text class="t-md" x="380" y="146">결과: UserOperationEvent의 success</text></svg>
+    </div>
+    <ul>
+      <li>바깥 거래: 번들러(또는 직접 보내는 EOA)가 보내는 <code>handleOps</code> 체인 거래입니다. <code>txHash</code>가 있고, 안에 userOp가 하나 이상 들어 있습니다.</li>
+      <li>거래 상태: 그 거래 영수증의 <code>status</code>입니다. 1은 성공, 0은 되돌려짐입니다. 탐색기에는 Success·Fail로 보입니다.</li>
+      <li>안쪽 userOp가 실행에서 실패해도 EntryPoint가 받아 처리해, 바깥 거래는 <code>status</code> 1입니다. 안쪽 결과는 <code>UserOperationEvent</code>의 <code>success</code>로 봅니다(<a href="#fail">실패 절</a>).</li>
+      <li>보통 EOA 송금은 안쪽이 없어, 거래 상태 하나로 판단합니다.</li>
+    </ul>
   </section>
 
   <section id="account-vs-userop">
@@ -259,10 +287,11 @@ a { color: var(--accent); }
     <h3>보내는 주소·받는 주소는 어디에</h3>
     <ul>
       <li>보내는 주소는 <code>sender</code> 칸(스마트 계정)입니다.</li>
-      <li>받는 주소·금액은 <code>callData</code> 안에 있습니다. 토큰이면 토큰 <code>transfer(받는 주소, 금액)</code> 호출이 인코딩되어 들어갑니다. <code>executeBatch</code>면 그런 호출이 여러 개입니다.</li>
+      <li>받는 주소·금액은 <code>callData</code> 안에 있습니다. <code>callData</code>에는 계정의 <code>execute</code>·<code>executeBatch</code> 입력이 들어가고, 그 안에 토큰 호출이 담깁니다.</li>
+      <li>스마트 계정이 자기 토큰을 보낼 때는 토큰 <code>transfer(받는 주소, 금액)</code> 호출입니다. <code>executeBatch</code>면 그런 호출이 여러 개입니다.</li>
       <li>userOp에 받는 주소만 따로 두는 칸은 없습니다.</li>
     </ul>
-    <p>"보낸 주소"는 셋을 가리킬 수 있습니다.</p>
+    <p>스마트 계정이 자기 토큰을 <code>transfer</code>로 보낼 때, "보낸 주소"는 셋을 가리킬 수 있습니다.</p>
     <div class="scroll">
       <table>
         <thead><tr><th>어디의 보낸 주소</th><th>값</th></tr></thead>
@@ -287,7 +316,7 @@ a { color: var(--accent); }
       <li><div><b>수수료 정하기</b><p><code>maxFeePerGas</code>·<code>maxPriorityFeePerGas</code>를 정합니다. 번들러가 받아 주는 값 이상이어야 합니다.</p></div></li>
       <li><div><b>(대납 시, 필요할 때) 최종 대납 정보 받기</b><p>가스·수수료가 정해진 userOp를 paymaster 서비스에 보내 최종 대납 정보(<code>pm_getPaymasterData</code>)를 받습니다. 방식에 따라 대납자 서명이 들어 있습니다.</p><p>임시 값이 이미 최종이라고 왔으면(<code>isFinal</code>) 이 단계는 건너뜁니다.</p><p>이 뒤로는 가스·수수료 칸을 바꾸지 않습니다. 바꾸면 대납 정보를 다시 받아야 합니다.</p></div></li>
       <li><div><b><code>userOpHash</code> 계산</b><p>계산 대상은 <a href="#userop">userOp 칸 절</a>에 있습니다.</p><p>EntryPoint의 <code>getUserOpHash</code>로 얻으면 버전 규칙이 저절로 맞습니다.</p></div></li>
-      <li><div><b>주인 키 서명</b><p>주인 키가 <code>userOpHash</code>에 서명하고, 그 값을 <code>signature</code> 칸에 넣습니다.</p><p>해시에 그대로 서명할지, 접두어를 붙여 서명할지는 계정 구현이 정합니다.</p></div></li>
+      <li><div><b>주인 키 서명</b><p>주인 키가 <code>userOpHash</code>에 서명하고, 그 값을 <code>signature</code> 칸에 넣습니다.</p><p>해시에 그대로 서명할지, 감싸서 서명할지는 계정 구현이 정합니다(<a href="#userophash-uses">userOpHash가 쓰이는 곳</a>).</p></div></li>
       <li><div><b>번들러에 보내기</b><p><code>eth_sendUserOperation(userOp, EntryPoint 주소)</code>로 보내면 <code>userOpHash</code>가 돌아옵니다.</p></div></li>
     </ol>
   </section>
@@ -309,7 +338,7 @@ a { color: var(--accent); }
       <li>서명이 두 번 있습니다.
         <ul>
           <li>주인 서명: "이 작업을 허락함". 계정 코드가 <code>validateUserOp</code>에서 검사합니다.</li>
-          <li>번들러 서명: 바깥 체인 거래를 보내는 서명. 체인이 검사하고, 거래 가스도 번들러 주소에서 먼저 나갑니다.</li>
+          <li>번들러 서명: 바깥 거래를 보내는 서명. 체인이 검사하고, 거래 가스도 번들러 주소에서 먼저 나갑니다.</li>
         </ul>
       </li>
       <li>같은 userOp를 여러 번 제출해도 실행은 한 번뿐입니다.
@@ -329,15 +358,15 @@ a { color: var(--accent); }
   <section id="flow">
     <h2>전체 흐름 — 두 토큰을 한 번에 보내기</h2>
     <div class="diagram">
-<svg viewBox="0 0 840 1208" role="img" aria-label="flow"><defs><marker id="ah-flow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" class="ahd"/></marker><marker id="ax-flow" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M1,1L9,9M9,1L1,9" class="axd"/></marker></defs><rect class="z-off" x="4" y="4" width="412" height="1200" rx="8"/><rect class="z-on" x="424" y="4" width="412" height="1200" rx="8"/><text class="t-zone off" x="210" y="26" text-anchor="middle">체인 밖</text><text class="t-zone on" x="630" y="26" text-anchor="middle">체인 위</text><g transform="translate(0,38)"><rect class="g-val" x="430" y="578" width="260" height="200" rx="6"/><text class="t-grp" x="438" y="593">① 검증 단계 — 거래 안의 모든 userOp</text><rect class="g-run" x="430" y="786" width="400" height="156" rx="6"/><text class="t-grp" x="438" y="801">② 실행 단계 — 검증이 모두 끝난 뒤 userOp마다</text><rect class="pt" x="22.0" y="14" width="96" height="32" rx="6"/><text class="t-pt" x="70" y="35" text-anchor="middle">주인 키</text><rect class="pt" x="22.0" y="1124" width="96" height="32" rx="6"/><text class="t-pt" x="70" y="1145" text-anchor="middle">주인 키</text><line class="life" x1="70" y1="46" x2="70" y2="1124"/><rect class="pt" x="162.0" y="14" width="96" height="32" rx="6"/><text class="t-pt" x="210" y="35" text-anchor="middle">지갑 프로그램</text><rect class="pt" x="162.0" y="1124" width="96" height="32" rx="6"/><text class="t-pt" x="210" y="1145" text-anchor="middle">지갑 프로그램</text><line class="life" x1="210" y1="46" x2="210" y2="1124"/><rect class="pt" x="302.0" y="14" width="96" height="32" rx="6"/><text class="t-pt" x="350" y="35" text-anchor="middle">번들러</text><rect class="pt" x="302.0" y="1124" width="96" height="32" rx="6"/><text class="t-pt" x="350" y="1145" text-anchor="middle">번들러</text><line class="life" x1="350" y1="46" x2="350" y2="1124"/><rect class="pt" x="442.0" y="14" width="96" height="32" rx="6"/><text class="t-pt" x="490" y="35" text-anchor="middle">EntryPoint</text><rect class="pt" x="442.0" y="1124" width="96" height="32" rx="6"/><text class="t-pt" x="490" y="1145" text-anchor="middle">EntryPoint</text><line class="life" x1="490" y1="46" x2="490" y2="1124"/><rect class="pt" x="582.0" y="14" width="96" height="32" rx="6"/><text class="t-pt" x="630" y="35" text-anchor="middle">스마트 계정</text><rect class="pt" x="582.0" y="1124" width="96" height="32" rx="6"/><text class="t-pt" x="630" y="1145" text-anchor="middle">스마트 계정</text><line class="life" x1="630" y1="46" x2="630" y2="1124"/><rect class="pt" x="719.0" y="14" width="102.0" height="32" rx="6"/><text class="t-pt" x="770" y="35" text-anchor="middle">토큰 컨트랙트</text><rect class="pt" x="719.0" y="1124" width="102.0" height="32" rx="6"/><text class="t-pt" x="770" y="1145" text-anchor="middle">토큰 컨트랙트</text><line class="life" x1="770" y1="46" x2="770" y2="1124"/><text class="t-md" x="350.0" y="74" text-anchor="middle">getNonce(sender, key) — 읽기 호출(eth_call), 거래 아님</text><line class="msg" x1="214" y1="82" x2="486" y2="82" marker-end="url(#ah-flow)"/><text class="t-md" x="350.0" y="108" text-anchor="middle">다음 nonce(키 + 순번)</text><line class="msg dash" x1="486" y1="116" x2="214" y2="116" marker-end="url(#ah-flow)"/><text class="t-md" x="250" y="146">userOp 작성</text><text class="t-md" x="250" y="162">nonce 칸에 넣음</text><text class="t-md" x="250" y="178">(callData = executeBatch)</text><text class="t-md" x="250" y="194">userOpHash 계산</text><text class="t-md" x="250" y="210">(nonce도 해시에 들어감)</text><path class="msg" d="M210,212 h30 v18 h-30" marker-end="url(#ah-flow)"/><text class="t-md" x="140.0" y="246" text-anchor="middle">userOpHash 서명 요청</text><line class="msg" x1="206" y1="254" x2="74" y2="254" marker-end="url(#ah-flow)"/><text class="t-md" x="140.0" y="284" text-anchor="middle">signature</text><line class="msg dash" x1="74" y1="292" x2="206" y2="292" marker-end="url(#ah-flow)"/><text class="t-md" x="280.0" y="322" text-anchor="middle">eth_sendUserOperation(userOp)</text><line class="msg" x1="214" y1="330" x2="346" y2="330" marker-end="url(#ah-flow)"/><text class="t-md" x="342" y="364" text-anchor="end">시뮬레이션</text><text class="t-md" x="342" y="380" text-anchor="end">(검증·nonce 확인,</text><text class="t-md" x="342" y="396" text-anchor="end">가스 회수 확인)</text><path class="msg" d="M350,398 h30 v18 h-30" marker-end="url(#ah-flow)"/><text class="t-md" x="280.0" y="432" text-anchor="middle">userOpHash</text><line class="msg dash" x1="346" y1="440" x2="214" y2="440" marker-end="url(#ah-flow)"/><rect class="note" x="252" y="470" width="156" height="28" rx="4"/><text class="t-md" x="330" y="489" text-anchor="middle">여러 userOp를 한 거래로</text><text class="t-cross" x="420.0" y="524" text-anchor="middle">체인 거래(handleOps) — 번들러 키로 서명</text><text class="t-md" x="420.0" y="540" text-anchor="middle">handleOps([userOp…], 수수료 받을 주소)</text><line class="msg cross" x1="354" y1="548" x2="486" y2="548" marker-end="url(#ah-flow)"/><text class="t-md" x="560.0" y="614" text-anchor="middle">validateUserOp(userOp, userOpHash)</text><line class="msg" x1="494" y1="622" x2="626" y2="622" marker-end="url(#ah-flow)"/><text class="t-md" x="670" y="656">서명 확인</text><path class="msg" d="M630,658 h30 v18 h-30" marker-end="url(#ah-flow)"/><text class="t-md" x="560.0" y="692" text-anchor="middle">가스비 선입금</text><line class="msg" x1="626" y1="700" x2="494" y2="700" marker-end="url(#ah-flow)"/><text class="t-md" x="530" y="730">nonce 확인 →</text><text class="t-md" x="530" y="746">순번 1 올림(소비)</text><path class="msg" d="M490,748 h30 v18 h-30" marker-end="url(#ah-flow)"/><text class="t-md" x="560.0" y="822" text-anchor="middle">callData 실행</text><line class="msg" x1="494" y1="830" x2="626" y2="830" marker-end="url(#ah-flow)"/><text class="t-md" x="700.0" y="860" text-anchor="middle">USDC transfer</text><line class="msg" x1="634" y1="868" x2="766" y2="868" marker-end="url(#ah-flow)"/><text class="t-md" x="700.0" y="898" text-anchor="middle">KRWK transfer</text><line class="msg" x1="634" y1="906" x2="766" y2="906" marker-end="url(#ah-flow)"/><text class="t-md" x="530" y="954">가스 정산·남은 선입금은 예치금으로</text><text class="t-md" x="530" y="970">UserOperationEvent(success=true)</text><path class="msg" d="M490,972 h30 v18 h-30" marker-end="url(#ah-flow)"/><text class="t-md" x="420.0" y="1006" text-anchor="middle">모든 userOp가 끝난 뒤 수수료 지급</text><line class="msg" x1="486" y1="1014" x2="354" y2="1014" marker-end="url(#ah-flow)"/><text class="t-md" x="280.0" y="1044" text-anchor="middle">eth_getUserOperationReceipt(userOpHash)</text><line class="msg" x1="214" y1="1052" x2="346" y2="1052" marker-end="url(#ah-flow)"/><text class="t-md" x="280.0" y="1082" text-anchor="middle">success=true, 체인 거래 해시</text><line class="msg dash" x1="346" y1="1090" x2="214" y2="1090" marker-end="url(#ah-flow)"/></g></svg>
+<svg viewBox="0 0 1104 1878" role="img" aria-label="flow"><defs><marker id="ah-flow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" class="ahd"/></marker><marker id="ax-flow" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M1,1L9,9M9,1L1,9" class="axd"/></marker></defs><rect class="z-off" x="4" y="4" width="552" height="1870" rx="8"/><text class="t-zone off" x="280" y="26" text-anchor="middle">체인 밖</text><rect class="z-on" x="564" y="4" width="536" height="1870" rx="8"/><text class="t-zone on" x="832" y="26" text-anchor="middle">체인 위</text><g transform="translate(0,38)"><rect class="g-run" x="570" y="1296" width="524" height="316" rx="6"/><text class="t-grp" x="578" y="1311">② 실행 단계 — 검증이 모두 끝난 뒤 userOp마다</text><rect class="g-opt" x="586" y="1446" width="494" height="60" rx="6"/><text class="t-grp" x="594" y="1461">대납 시 — context를 돌려준 paymaster만</text><rect class="g-val" x="570" y="940" width="524" height="334" rx="6"/><text class="t-grp" x="578" y="955">① 검증 단계 — 거래 안의 모든 userOp</text><rect class="g-opt" x="586" y="1152" width="494" height="114" rx="6"/><text class="t-grp" x="594" y="1167">대납 시</text><rect class="g-opt" x="150" y="444" width="398" height="98" rx="6"/><text class="t-grp" x="158" y="459">대납 시 — 임시 값이 최종(isFinal)이면 생략</text><rect class="g-opt" x="150" y="198" width="398" height="98" rx="6"/><text class="t-grp" x="158" y="213">대납 시</text><rect class="pt" x="12" y="14" width="96" height="32" rx="6"/><text class="t-pt" x="60" y="35" text-anchor="middle">주인 키</text><rect class="pt" x="12" y="1772" width="96" height="32" rx="6"/><text class="t-pt" x="60" y="1793" text-anchor="middle">주인 키</text><line class="life" x1="60" y1="46" x2="60" y2="1772"/><rect class="pt" x="143" y="14" width="104" height="32" rx="6"/><text class="t-pt" x="195" y="35" text-anchor="middle">지갑 프로그램</text><rect class="pt" x="143" y="1772" width="104" height="32" rx="6"/><text class="t-pt" x="195" y="1793" text-anchor="middle">지갑 프로그램</text><line class="life" x1="195" y1="46" x2="195" y2="1772"/><rect class="pt" x="280" y="14" width="120" height="32" rx="6"/><text class="t-pt" x="340" y="35" text-anchor="middle">paymaster 서비스</text><rect class="pt" x="280" y="1772" width="120" height="32" rx="6"/><text class="t-pt" x="340" y="1793" text-anchor="middle">paymaster 서비스</text><line class="life" x1="340" y1="46" x2="340" y2="1772"/><rect class="pt" x="432" y="14" width="96" height="32" rx="6"/><text class="t-pt" x="480" y="35" text-anchor="middle">번들러</text><rect class="pt" x="432" y="1772" width="96" height="32" rx="6"/><text class="t-pt" x="480" y="1793" text-anchor="middle">번들러</text><line class="life" x1="480" y1="46" x2="480" y2="1772"/><rect class="pt" x="583" y="14" width="104" height="32" rx="6"/><text class="t-pt" x="635" y="35" text-anchor="middle">EntryPoint</text><rect class="pt" x="583" y="1772" width="104" height="32" rx="6"/><text class="t-pt" x="635" y="1793" text-anchor="middle">EntryPoint</text><line class="life" x1="635" y1="46" x2="635" y2="1772"/><rect class="pt" x="727" y="14" width="96" height="32" rx="6"/><text class="t-pt" x="775" y="35" text-anchor="middle">스마트 계정</text><rect class="pt" x="727" y="1772" width="96" height="32" rx="6"/><text class="t-pt" x="775" y="1793" text-anchor="middle">스마트 계정</text><line class="life" x1="775" y1="46" x2="775" y2="1772"/><rect class="pt" x="862" y="14" width="96" height="32" rx="6"/><text class="t-pt" x="910" y="35" text-anchor="middle">Paymaster</text><rect class="pt" x="862" y="1772" width="96" height="32" rx="6"/><text class="t-pt" x="910" y="1793" text-anchor="middle">Paymaster</text><line class="life" x1="910" y1="46" x2="910" y2="1772"/><rect class="pt" x="993" y="14" width="104" height="32" rx="6"/><text class="t-pt" x="1045" y="35" text-anchor="middle">토큰 컨트랙트</text><rect class="pt" x="993" y="1772" width="104" height="32" rx="6"/><text class="t-pt" x="1045" y="1793" text-anchor="middle">토큰 컨트랙트</text><line class="life" x1="1045" y1="46" x2="1045" y2="1772"/><text class="t-md" x="415" y="60" text-anchor="middle">getNonce(sender, key) — 읽기 호출, 거래 아님</text><line class="msg" x1="199" y1="68" x2="631" y2="68" marker-end="url(#ah-flow)"/><text class="t-md" x="415" y="98" text-anchor="middle">다음 nonce</text><line class="msg dash" x1="631" y1="106" x2="199" y2="106" marker-end="url(#ah-flow)"/><text class="t-md" x="235" y="136">userOp 채움</text><text class="t-md" x="235" y="152">(callData = executeBatch)</text><path class="msg" d="M195,154 h30 v18 h-30" marker-end="url(#ah-flow)"/><text class="t-md" x="267.5" y="238" text-anchor="middle">pm_getPaymasterStubData</text><line class="msg" x1="199" y1="246" x2="336" y2="246" marker-end="url(#ah-flow)"/><text class="t-md" x="267.5" y="276" text-anchor="middle">임시 대납 정보</text><line class="msg dash" x1="336" y1="284" x2="199" y2="284" marker-end="url(#ah-flow)"/><text class="t-md" x="337.5" y="322" text-anchor="middle">eth_estimateUserOperationGas</text><line class="msg" x1="199" y1="330" x2="476" y2="330" marker-end="url(#ah-flow)"/><text class="t-md" x="337.5" y="360" text-anchor="middle">가스 한도</text><line class="msg dash" x1="476" y1="368" x2="199" y2="368" marker-end="url(#ah-flow)"/><text class="t-md" x="235" y="398">수수료 정함</text><path class="msg" d="M195,400 h30 v18 h-30" marker-end="url(#ah-flow)"/><text class="t-md" x="267.5" y="484" text-anchor="middle">pm_getPaymasterData</text><line class="msg" x1="199" y1="492" x2="336" y2="492" marker-end="url(#ah-flow)"/><text class="t-md" x="267.5" y="522" text-anchor="middle">최종 대납 정보(대납자 서명 포함 가능)</text><line class="msg dash" x1="336" y1="530" x2="199" y2="530" marker-end="url(#ah-flow)"/><text class="t-md" x="235" y="568">userOpHash 계산</text><path class="msg" d="M195,570 h30 v18 h-30" marker-end="url(#ah-flow)"/><text class="t-md" x="127.5" y="618" text-anchor="middle">userOpHash 서명 요청</text><line class="msg" x1="191" y1="626" x2="64" y2="626" marker-end="url(#ah-flow)"/><text class="t-md" x="127.5" y="656" text-anchor="middle">signature</text><line class="msg dash" x1="64" y1="664" x2="191" y2="664" marker-end="url(#ah-flow)"/><text class="t-md" x="337.5" y="694" text-anchor="middle">eth_sendUserOperation(userOp)</text><line class="msg" x1="199" y1="702" x2="476" y2="702" marker-end="url(#ah-flow)"/><text class="t-md" x="440" y="732" text-anchor="end">시뮬레이션</text><text class="t-md" x="440" y="748" text-anchor="end">(검증·nonce·대납자 확인)</text><path class="msg" d="M480,750 h-30 v18 h30" marker-end="url(#ah-flow)"/><text class="t-md" x="337.5" y="798" text-anchor="middle">userOpHash</text><line class="msg dash" x1="476" y1="806" x2="199" y2="806" marker-end="url(#ah-flow)"/><rect class="note" x="330" y="836" width="180" height="28" rx="4"/><text class="t-md" x="420" y="855" text-anchor="middle">여러 userOp를 한 거래로</text><text class="t-cross" x="557.5" y="890" text-anchor="middle">체인 거래(handleOps)</text><text class="t-md" x="557.5" y="906" text-anchor="middle">번들러 키로 서명</text><line class="msg cross" x1="484" y1="914" x2="631" y2="914" marker-end="url(#ah-flow)"/><text class="t-md" x="705" y="980" text-anchor="middle">validateUserOp</text><line class="msg" x1="639" y1="988" x2="771" y2="988" marker-end="url(#ah-flow)"/><text class="t-md" x="815" y="1018">서명 확인</text><path class="msg" d="M775,1020 h30 v18 h-30" marker-end="url(#ah-flow)"/><text class="t-md" x="705" y="1068" text-anchor="middle">가스비 선입금 — 대납 없을 때만</text><line class="msg" x1="771" y1="1076" x2="639" y2="1076" marker-end="url(#ah-flow)"/><text class="t-md" x="675" y="1106">nonce 확인 → 순번 1 올림</text><path class="msg" d="M635,1108 h30 v18 h-30" marker-end="url(#ah-flow)"/><text class="t-md" x="772.5" y="1192" text-anchor="middle">paymaster 예치금에서 가스비를 미리 뗌</text><text class="t-md" x="772.5" y="1208" text-anchor="middle">validatePaymasterUserOp</text><line class="msg" x1="639" y1="1216" x2="906" y2="1216" marker-end="url(#ah-flow)"/><text class="t-md" x="772.5" y="1246" text-anchor="middle">낼지 확인 결과(context)</text><line class="msg dash" x1="906" y1="1254" x2="639" y2="1254" marker-end="url(#ah-flow)"/><text class="t-md" x="705" y="1336" text-anchor="middle">callData 실행</text><line class="msg" x1="639" y1="1344" x2="771" y2="1344" marker-end="url(#ah-flow)"/><text class="t-md" x="910" y="1374" text-anchor="middle">USDC transfer</text><line class="msg" x1="779" y1="1382" x2="1041" y2="1382" marker-end="url(#ah-flow)"/><text class="t-md" x="910" y="1412" text-anchor="middle">KRWK transfer</text><line class="msg" x1="779" y1="1420" x2="1041" y2="1420" marker-end="url(#ah-flow)"/><text class="t-md" x="772.5" y="1486" text-anchor="middle">postOp(결과, 실제 가스비)</text><line class="msg" x1="639" y1="1494" x2="906" y2="1494" marker-end="url(#ah-flow)"/><text class="t-md" x="675" y="1532">실제 가스비만 남기고</text><text class="t-md" x="675" y="1548">남은 선입금은 낸 쪽 예치금으로</text><text class="t-md" x="675" y="1564">(계정 또는 paymaster)</text><text class="t-md" x="675" y="1580">UserOperationEvent(success=true)</text><path class="msg" d="M635,1582 h30 v18 h-30" marker-end="url(#ah-flow)"/><text class="t-md" x="557.5" y="1638" text-anchor="middle">모든 userOp가 끝난 뒤 수수료 지급</text><line class="msg" x1="631" y1="1646" x2="484" y2="1646" marker-end="url(#ah-flow)"/><text class="t-md" x="337.5" y="1676" text-anchor="middle">eth_getUserOperationReceipt(userOpHash)</text><line class="msg" x1="199" y1="1684" x2="476" y2="1684" marker-end="url(#ah-flow)"/><text class="t-md" x="337.5" y="1714" text-anchor="middle">success=true, 체인 거래 해시</text><line class="msg dash" x1="476" y1="1722" x2="199" y2="1722" marker-end="url(#ah-flow)"/></g></svg>
     </div>
     <ol class="steps">
-      <li><div><b><span class="where off">체인 밖</span>지시서를 만들고 서명합니다.</b><p><a href="#build">userOp는 누가 만드나</a>의 순서대로 합니다. 여기까지는 체인에 아무것도 올라가지 않습니다.</p></div></li>
-      <li><div><b><span class="where off">체인 밖</span>번들러에게 넘깁니다.</b><p>번들러는 먼저 시뮬레이션으로 "검증을 통과하는지, 내가 쓸 가스를 돌려받을 수 있는지"를 봅니다. <code>nonce</code>가 맞는지도 이 검증에 들어 있습니다. 통과하면 자기 대기열에 넣습니다.</p></div></li>
-      <li><div><b><span class="where off">체인 밖</span>→ <span class="where on">체인 위</span>번들러가 체인 거래를 보냅니다.</b><p>번들러의 일반 주소(EOA)가 <code>EntryPoint.handleOps</code>를 부르는 거래를 보냅니다. 이 거래 하나에 여러 사람의 userOp가 들어갈 수 있습니다.</p></div></li>
-      <li><div><b><span class="where on">체인 위</span>EntryPoint가 검증합니다.</b><p>계정이 아직 없으면 먼저 팩토리로 만듭니다. 그다음 계정의 <code>validateUserOp</code>를 불러 서명을 확인하고 가스비를 미리 받아 둡니다. 이어서 <code>nonce</code>를 확인하고 씁니다(<a href="#nonce">nonce 절</a>). 대납자가 있어도 계정 확인은 빠지지 않습니다. 대납자의 <code>validatePaymasterUserOp</code>를 더 불러 비용을 낼지 확인하고, 가스비는 대납자 예치금에서 받습니다. 거래 안의 모든 userOp를 이렇게 먼저 검증한 뒤 실행으로 넘어갑니다.</p></div></li>
-      <li><div><b><span class="where on">체인 위</span>EntryPoint가 실행시킵니다.</b><p>검증이 모두 끝나면 userOp마다 계정에게 <code>callData</code>를 실행시킵니다. 계정 코드가 두 토큰 이동을 차례로 합니다.</p></div></li>
-      <li><div><b><span class="where on">체인 위</span>정산하고 기록합니다.</b><p>쓴 가스만큼 받고 남은 선입금은 예치금으로 돌려준 뒤, 결과를 <code>UserOperationEvent</code>로 체인에 남깁니다. 거래 안의 모든 userOp가 끝나면 모은 수수료를 번들러에게 줍니다(<a href="#gas">가스비 절</a>).</p></div></li>
+      <li><div><b><span class="where off">체인 밖</span>지시서를 만들고 서명합니다.</b><p><a href="#build">userOp는 누가 만드나</a>의 순서대로 합니다.</p><p>대납 시: paymaster 서비스에서 임시 대납 정보(<code>pm_getPaymasterStubData</code>)를 받고, 가스·수수료를 정한 뒤 최종 대납 정보(<code>pm_getPaymasterData</code>)를 받습니다. 임시 값이 최종이면 두 번째는 생략합니다. 대납이 없으면 둘 다 빠집니다.</p><p>여기까지는 체인에 아무것도 올라가지 않습니다.</p></div></li>
+      <li><div><b><span class="where off">체인 밖</span>번들러에게 넘깁니다.</b><p>번들러는 먼저 검증을 시뮬레이션합니다. 서명·<code>nonce</code>·가스비를 돌려받을 수 있는지(대납 시 대납자 확인도)를 봅니다. 통과하면 자기 대기열에 넣습니다.</p></div></li>
+      <li><div><b><span class="where off">체인 밖</span>→ <span class="where on">체인 위</span>번들러가 체인 거래를 보냅니다.</b><p>번들러의 EOA가 <code>EntryPoint.handleOps</code>를 부르는 거래를 보냅니다. 이 거래 하나에 여러 사람의 userOp가 들어갈 수 있습니다.</p></div></li>
+      <li><div><b><span class="where on">체인 위</span>EntryPoint가 검증합니다.</b><p>계정이 아직 없으면 먼저 팩토리로 만듭니다. 계정의 <code>validateUserOp</code>를 불러 서명을 확인합니다. 대납이 없으면 계정이 모자란 가스비를 선입금으로 보냅니다. 이어서 <code>nonce</code>를 확인하고 씁니다(<a href="#nonce">nonce 절</a>).</p><p>대납 시: paymaster 예치금에서 가스비를 미리 떼고, Paymaster의 <code>validatePaymasterUserOp</code>를 불러 낼지 확인합니다. 대납이 없으면 빠집니다.</p><p>거래 안의 모든 userOp를 이렇게 먼저 검증한 뒤 실행으로 넘어갑니다.</p></div></li>
+      <li><div><b><span class="where on">체인 위</span>EntryPoint가 실행시킵니다.</b><p>userOp마다 계정에게 <code>callData</code>를 실행시킵니다. 계정 코드가 두 토큰 이동을 차례로 합니다.</p><p>대납 시: 검증 때 paymaster가 <code>context</code>를 돌려줬으면 실행 뒤 <code>postOp</code>를 부릅니다. 아니면 빠집니다.</p></div></li>
+      <li><div><b><span class="where on">체인 위</span>정산하고 기록합니다.</b><p>실제 가스비만 남기고, 남은 선입금은 낸 쪽(계정 또는 paymaster)의 EntryPoint 예치금으로 돌려줍니다. 결과를 <code>UserOperationEvent</code>로 남깁니다. 거래 안의 모든 userOp가 끝나면 모은 수수료를 번들러에게 줍니다(<a href="#gas">가스비 절</a>).</p></div></li>
     </ol>
   </section>
 
@@ -348,7 +377,7 @@ a { color: var(--accent); }
       <b class="bad">검증 단계에서 실패 (서명이 틀림, 가스비를 못 냄)</b>
       <ul>
         <li>그 userOp는 실행되지 않습니다.</li>
-        <li>EntryPoint는 바깥 체인 거래(<code>handleOps</code>) 전체를 되돌립니다(<code>FailedOp</code>).</li>
+        <li>EntryPoint는 바깥 거래(<code>handleOps</code>) 전체를 되돌립니다(<code>FailedOp</code>).</li>
         <li>번들러는 시뮬레이션으로 이런 지시서를 미리 걸러 냅니다. 걸러지면 체인에 올라가지 않습니다.</li>
       </ul>
     </div>
@@ -357,18 +386,29 @@ a { color: var(--accent); }
       <ul>
         <li>EntryPoint가 그 실패를 받아 처리하고, <b>계정 실행 호출 안의 변경만</b> 되돌립니다.</li>
         <li>이 예처럼 <code>executeBatch</code>가 하나라도 실패하면 전체를 되돌리는 계정이면, 두 이동 중 하나만 실패해도 둘 다 되돌아갑니다.</li>
-        <li>바깥 체인 거래는 <b>성공</b>으로 끝납니다. 가스비도 받아 갑니다.</li>
+        <li>바깥 거래는 <b>성공</b>으로 끝납니다. 가스비도 받아 갑니다.</li>
         <li>실패했다는 사실은 <code>UserOperationEvent</code>의 <code>success=false</code>로 나옵니다. 실패 반환 데이터가 있으면 그 이유가 <code>UserOperationRevertReason</code> 이벤트에도 남습니다. 이 이벤트가 없어도 실패일 수 있습니다.</li>
         <li>검증 단계에서 만든 계정은 남습니다. 순번은 <a href="#nonce">nonce 절</a>의 표대로입니다.</li>
       </ul>
     </div>
     <div class="diagram">
-<svg viewBox="0 0 740 552" role="img" aria-label="fail"><defs><marker id="ah-fail" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" class="ahd"/></marker><marker id="ax-fail" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M1,1L9,9M9,1L1,9" class="axd"/></marker></defs><rect class="z-off" x="4" y="4" width="160" height="544" rx="8"/><rect class="z-on" x="172" y="4" width="564" height="544" rx="8"/><text class="t-zone off" x="84" y="26" text-anchor="middle">체인 밖</text><text class="t-zone on" x="454" y="26" text-anchor="middle">체인 위</text><g transform="translate(0,38)"><rect class="pt" x="22.0" y="14" width="96" height="32" rx="6"/><text class="t-pt" x="70" y="35" text-anchor="middle">번들러</text><rect class="pt" x="22.0" y="468" width="96" height="32" rx="6"/><text class="t-pt" x="70" y="489" text-anchor="middle">번들러</text><line class="life" x1="70" y1="46" x2="70" y2="468"/><rect class="pt" x="222.0" y="14" width="96" height="32" rx="6"/><text class="t-pt" x="270" y="35" text-anchor="middle">EntryPoint</text><rect class="pt" x="222.0" y="468" width="96" height="32" rx="6"/><text class="t-pt" x="270" y="489" text-anchor="middle">EntryPoint</text><line class="life" x1="270" y1="46" x2="270" y2="468"/><rect class="pt" x="422.0" y="14" width="96" height="32" rx="6"/><text class="t-pt" x="470" y="35" text-anchor="middle">스마트 계정</text><rect class="pt" x="422.0" y="468" width="96" height="32" rx="6"/><text class="t-pt" x="470" y="489" text-anchor="middle">스마트 계정</text><line class="life" x1="470" y1="46" x2="470" y2="468"/><rect class="pt" x="619.0" y="14" width="102.0" height="32" rx="6"/><text class="t-pt" x="670" y="35" text-anchor="middle">토큰 컨트랙트</text><rect class="pt" x="619.0" y="468" width="102.0" height="32" rx="6"/><text class="t-pt" x="670" y="489" text-anchor="middle">토큰 컨트랙트</text><line class="life" x1="670" y1="46" x2="670" y2="468"/><text class="t-cross" x="170.0" y="70" text-anchor="middle">체인 거래(handleOps)</text><line class="msg cross" x1="74" y1="78" x2="266" y2="78" marker-end="url(#ah-fail)"/><text class="t-md" x="370.0" y="108" text-anchor="middle">validateUserOp → 통과</text><line class="msg" x1="274" y1="116" x2="466" y2="116" marker-end="url(#ah-fail)"/><text class="t-md" x="370.0" y="146" text-anchor="middle">callData 실행 (executeBatch)</text><line class="msg" x1="274" y1="154" x2="466" y2="154" marker-end="url(#ah-fail)"/><text class="t-md" x="570.0" y="184" text-anchor="middle">USDC transfer → 성공</text><line class="msg" x1="474" y1="192" x2="666" y2="192" marker-end="url(#ah-fail)"/><text class="t-md" x="570.0" y="222" text-anchor="middle">KRWK transfer → 잔고 부족</text><line class="msg" x1="474" y1="230" x2="666" y2="230" marker-end="url(#ah-fail)"/><text class="t-md" x="570.0" y="260" text-anchor="middle">revert</text><line class="msg bad" x1="666" y1="268" x2="474" y2="268" marker-end="url(#ax-fail)"/><text class="t-md" x="370.0" y="298" text-anchor="middle">revert (executeBatch라 USDC 이동도 취소)</text><line class="msg bad" x1="466" y1="306" x2="274" y2="306" marker-end="url(#ax-fail)"/><text class="t-md" x="310" y="340">실패를 받아 처리, 가스비는 받음</text><text class="t-md" x="310" y="356">UserOperationEvent(success=false)</text><path class="msg" d="M270,358 h30 v18 h-30" marker-end="url(#ah-fail)"/><rect class="note" x="190" y="392" width="260" height="46" rx="4"/><text class="t-md" x="320.0" y="411" text-anchor="middle">바깥 거래 상태 = 성공(status 1)</text><text class="t-md" x="320.0" y="429" text-anchor="middle">실제 결과 = 실패, 돈은 안 움직임</text></g></svg>
+<svg viewBox="0 0 740 606" role="img" aria-label="fail"><defs><marker id="ah-fail" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" class="ahd"/></marker><marker id="ax-fail" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M1,1L9,9M9,1L1,9" class="axd"/></marker></defs><rect class="z-off" x="4" y="4" width="160" height="598" rx="8"/><text class="t-zone off" x="84" y="26" text-anchor="middle">체인 밖</text><rect class="z-on" x="172" y="4" width="564" height="598" rx="8"/><text class="t-zone on" x="454" y="26" text-anchor="middle">체인 위</text><g transform="translate(0,38)"><rect class="pt" x="22" y="14" width="96" height="32" rx="6"/><text class="t-pt" x="70" y="35" text-anchor="middle">번들러</text><rect class="pt" x="22" y="500" width="96" height="32" rx="6"/><text class="t-pt" x="70" y="521" text-anchor="middle">번들러</text><line class="life" x1="70" y1="46" x2="70" y2="500"/><rect class="pt" x="222" y="14" width="96" height="32" rx="6"/><text class="t-pt" x="270" y="35" text-anchor="middle">EntryPoint</text><rect class="pt" x="222" y="500" width="96" height="32" rx="6"/><text class="t-pt" x="270" y="521" text-anchor="middle">EntryPoint</text><line class="life" x1="270" y1="46" x2="270" y2="500"/><rect class="pt" x="422" y="14" width="96" height="32" rx="6"/><text class="t-pt" x="470" y="35" text-anchor="middle">스마트 계정</text><rect class="pt" x="422" y="500" width="96" height="32" rx="6"/><text class="t-pt" x="470" y="521" text-anchor="middle">스마트 계정</text><line class="life" x1="470" y1="46" x2="470" y2="500"/><rect class="pt" x="619" y="14" width="102" height="32" rx="6"/><text class="t-pt" x="670" y="35" text-anchor="middle">토큰 컨트랙트</text><rect class="pt" x="619" y="500" width="102" height="32" rx="6"/><text class="t-pt" x="670" y="521" text-anchor="middle">토큰 컨트랙트</text><line class="life" x1="670" y1="46" x2="670" y2="500"/><text class="t-cross" x="170" y="60" text-anchor="middle">체인 거래(handleOps)</text><line class="msg cross" x1="74" y1="68" x2="266" y2="68" marker-end="url(#ah-fail)"/><text class="t-md" x="370" y="98" text-anchor="middle">validateUserOp → 통과</text><line class="msg" x1="274" y1="106" x2="466" y2="106" marker-end="url(#ah-fail)"/><text class="t-md" x="370" y="136" text-anchor="middle">callData 실행 (executeBatch)</text><line class="msg" x1="274" y1="144" x2="466" y2="144" marker-end="url(#ah-fail)"/><text class="t-md" x="570" y="174" text-anchor="middle">USDC transfer</text><text class="t-md" x="570" y="190" text-anchor="middle">처리됨(아직 확정 아님)</text><line class="msg" x1="474" y1="198" x2="666" y2="198" marker-end="url(#ah-fail)"/><text class="t-md" x="570" y="228" text-anchor="middle">KRWK transfer → 실패</text><line class="msg" x1="474" y1="236" x2="666" y2="236" marker-end="url(#ah-fail)"/><text class="t-md" x="570" y="266" text-anchor="middle">revert</text><line class="msg bad" x1="666" y1="274" x2="474" y2="274" marker-end="url(#ax-fail)"/><text class="t-md" x="370" y="304" text-anchor="middle">되돌림: USDC 이동도 취소</text><line class="msg bad" x1="466" y1="312" x2="274" y2="312" marker-end="url(#ax-fail)"/><text class="t-md" x="310" y="342">실패를 받아 처리, 가스비는 받음</text><text class="t-md" x="310" y="358">UserOperationEvent(success=false)</text><path class="msg" d="M270,360 h30 v18 h-30" marker-end="url(#ah-fail)"/><rect class="note" x="190" y="408" width="260" height="46" rx="4"/><text class="t-md" x="320" y="427" text-anchor="middle">바깥 거래 상태 = 성공(status 1)</text><text class="t-md" x="320" y="445" text-anchor="middle">최종 결과: 둘 다 안 움직임</text></g></svg>
     </div>
+    <p>결과(<code>executeBatch</code>가 실패를 그대로 전하는 계정 기준)</p>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>안의 두 이동</th><th><code>success</code></th><th>최종 결과</th></tr></thead>
+        <tbody>
+          <tr><td>둘 다 성공</td><td><code>true</code></td><td>둘 다 옮겨짐</td></tr>
+          <tr><td>하나라도 실패</td><td><code>false</code></td><td>둘 다 안 옮겨짐</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>"하나만 옮겨짐"은 최종 결과로 생기지 않습니다.</p>
     <div class="callout ok">
       <b class="ok">결과 확인</b>
       <ul>
-        <li>바깥 체인 거래의 상태(<code>status</code>)만 보면 안 됩니다.</li>
+        <li>바깥 거래의 상태(<code>status</code>)만 보면 안 됩니다.</li>
         <li>그 거래 안의 <code>UserOperationEvent</code>에서 내 <code>userOpHash</code>를 찾아 <code>success</code>를 봅니다.</li>
         <li>번들러의 <code>eth_getUserOperationReceipt</code>가 같은 정보를 정리해서 줍니다.</li>
       </ul>
@@ -395,6 +435,29 @@ a { color: var(--accent); }
       <li>내 작업은 <code>userOpHash</code>로 추적합니다.</li>
       <li><code>txHash</code>는 들어간 뒤 <code>eth_getUserOperationReceipt(userOpHash)</code>의 <code>receipt</code>에서 알게 됩니다. 들어가기 전에는 <code>null</code>이 돌아옵니다.</li>
       <li>가속했을 때 볼 해시는 <a href="#speedup">가속 절</a>에 있습니다.</li>
+    </ul>
+    <h3 id="userophash-uses">userOpHash가 쓰이는 곳</h3>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>어디서</th><th>어떻게</th></tr></thead>
+        <tbody>
+          <tr><td>서명</td><td>주인 키가 이 값(또는 계정 구현이 감싼 값)에 서명함</td></tr>
+          <tr><td><code>validateUserOp</code></td><td>EntryPoint가 이 값을 넘기고, 계정 코드가 서명을 확인함</td></tr>
+          <tr><td><code>eth_sendUserOperation</code></td><td>번들러가 응답으로 돌려줌</td></tr>
+          <tr><td><code>eth_getUserOperationReceipt</code><br><code>eth_getUserOperationByHash</code></td><td>이 값으로 결과·내용을 조회함</td></tr>
+          <tr><td><code>UserOperationEvent</code></td><td>체인 기록에 이 값이 들어 있음</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <ul>
+      <li>키가 실제로 서명하는 값은 계정 구현에 따라 <code>userOpHash</code>를 감싼 값일 수 있습니다.
+        <ul>
+          <li>EntryPoint v0.7용 SimpleAccount: <code>userOpHash</code>를 EIP-191 형식으로 감싼 값을 확인합니다.</li>
+          <li>EntryPoint v0.8부터의 SimpleAccount: <code>userOpHash</code> 자체가 EIP-712 값이고, 그대로 확인합니다.</li>
+        </ul>
+      </li>
+      <li>서명 기록에 남은 해시와 <code>userOpHash</code>가 다르게 보일 수 있습니다.</li>
+      <li>추적 번호는 <code>userOpHash</code>입니다. <code>signature</code>는 번호로 쓰지 않습니다.</li>
     </ul>
   </section>
 
@@ -903,7 +966,7 @@ a { color: var(--accent); }
       <li>체인 밖 일이 늘어납니다.
         <ul>
           <li>userOp 작성, 번들러 준비, 결과 확인(<code>userOpHash</code> 추적·<code>success</code> 확인)</li>
-          <li>입금 감지: 스마트 계정이 보내는 이동은 번들러 거래 안의 내부 호출입니다. 바깥 거래의 받는 주소·금액만 보면 놓칩니다. 토큰은 <code>Transfer</code> 이벤트로, ETH는 내부 호출 추적으로 봅니다.</li>
+          <li>입금 감지: 스마트 계정이 보내는 이동은 바깥 거래 안의 내부 호출입니다. 바깥 거래의 받는 주소·금액만 보면 놓칩니다. 토큰은 <code>Transfer</code> 이벤트로, ETH는 내부 호출 추적으로 봅니다.</li>
         </ul>
       </li>
       <li>가스가 더 듭니다(<a href="#gas-more">가스가 더 드는 곳</a>).</li>
@@ -921,7 +984,24 @@ a { color: var(--accent); }
     </ul>
   </section>
 </main>
+</div>
 <script>
+(function () {
+  var toc = document.querySelector(".toc"), mq = window.matchMedia("(min-width: 1100px)");
+  if (!mq.matches) toc.open = false;
+  mq.addEventListener("change", function () { if (mq.matches) toc.open = true; });
+  if (!("IntersectionObserver" in window)) return;
+  var links = {};
+  toc.querySelectorAll("a[href^='#']").forEach(function (a) { links[a.getAttribute("href").slice(1)] = a; });
+  var io = new IntersectionObserver(function (es) {
+    es.forEach(function (e) {
+      if (!e.isIntersecting || !links[e.target.id]) return;
+      Object.keys(links).forEach(function (k) { links[k].removeAttribute("aria-current"); });
+      links[e.target.id].setAttribute("aria-current", "true");
+    });
+  }, { rootMargin: "0px 0px -70% 0px" });
+  document.querySelectorAll("main section[id]").forEach(function (sec) { io.observe(sec); });
+})();
 (function () {
   var KEY = "erc4337-guide-theme", root = document.documentElement;
   function apply(t) {

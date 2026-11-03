@@ -63,7 +63,7 @@ table { border-collapse: collapse; width: 100%; font-size: .94rem; background: v
 th, td { text-align: left; vertical-align: top; padding: 9px 12px; border: 1px solid var(--line); }
 th { background: var(--accent-soft); font-weight: 500; white-space: nowrap; }
 .analogy { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
-.analogy div { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; display: grid; gap: 4px; min-width: 0; }
+.analogy div { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; display: grid; gap: 4px; align-content: start; min-width: 0; }
 .analogy b { font-size: 1rem; }
 .analogy .term { font-family: var(--font-mono); font-size: .82rem; color: var(--accent); }
 .analogy p { color: var(--muted); font-size: .92rem; line-height: 1.6; }
@@ -106,26 +106,42 @@ th { background: var(--accent-soft); font-weight: 500; white-space: nowrap; }
 .steps li::before { content: counter(s); font-family: var(--font-mono); font-weight: 500; color: var(--accent); }
 .steps li > div { min-width: 0; display: grid; gap: 4px; }
 .small { font-size: .9rem; color: var(--muted); }
-.toc { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; display: grid; gap: 8px; font-size: .94rem; }
+.page { max-width: 760px; margin: 0 auto; display: grid; gap: 32px; grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "toc" "main"; }
+.page > header { grid-area: head; display: grid; gap: 10px; min-width: 0; }
+.page > .toc { grid-area: toc; }
+.page > main { grid-area: main; max-width: none; margin: 0; min-width: 0; }
+.toc { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; font-size: .94rem; min-width: 0; }
+.toc summary { cursor: pointer; font-weight: 700; }
+.toc-body { display: grid; gap: 8px; margin-top: 8px; }
 .toc ol { gap: 0; }
+.toc a { text-decoration: none; }
+.toc a[aria-current="true"] { color: var(--fg); font-weight: 700; }
+@media (min-width: 1100px) {
+  .page { max-width: 1040px; grid-template-columns: 240px minmax(0, 760px); column-gap: 40px; grid-template-areas: "toc head" "toc main"; }
+  .page > .toc { position: sticky; top: 24px; align-self: start; max-height: calc(100vh - 48px); overflow-y: auto; }
+  .toc summary { display: none; }
+  .toc-body { margin-top: 0; }
+}
 </style>
 </head>
 <body>
-<main>
-  <header style="display:grid;gap:10px">
+<div class="page">
+  <header>
     <div class="theme">화면 <button type="button" data-t="auto">자동</button><button type="button" data-t="light">라이트</button><button type="button" data-t="dark">다크</button></div>
     <span class="eyebrow">이더리움 계정 추상화</span>
     <h1>EIP-7702 동작 원리</h1>
     <p class="lead">지금 쓰는 EOA 주소에 컨트랙트 코드를 붙여, 같은 주소로 묶음 실행과 대납을 쓰게 하는 체인 규칙입니다. 이 문서는 특정 프로젝트와 관계없이 일반적인 동작을 설명합니다.</p>
   </header>
-
-  <nav class="toc" aria-label="목차">
-    <div><b>개념</b><ol start="1"><li><a href="#intro">무엇인가</a></li><li><a href="#terms">등장하는 것 — 집으로 비유하면</a></li><li><a href="#delegation-vs-call">무엇이 미리 있고, 무엇을 매번 내나</a></li></ol></div>
-    <div><b>흐름</b><ol start="4"><li><a href="#self">흐름 (가) — 위임하면서 두 토큰을 한 번에 보내기</a></li><li><a href="#relay">흐름 (나) — 다른 사람이 가스를 내고 대신 보내기</a></li><li><a href="#fail">실패는 어떻게 보이나</a></li></ol></div>
-    <div><b>세부</b><ol start="7"><li><a href="#auth">authorization 안에 무엇이 있나</a></li><li><a href="#persist">위임은 풀 때까지 남는다</a></li></ol></div>
-    <div><b>주의점·비교</b><ol start="9"><li><a href="#key">원래 키는 계속 주인이다</a></li><li><a href="#risks">주의할 점</a></li><li><a href="#vs4337">ERC-4337과 비교</a></li></ol></div>
-  </nav>
-
+  <details class="toc" open>
+    <summary>목차</summary>
+    <nav class="toc-body" aria-label="목차">
+      <div><b>개념</b><ol start="1"><li><a href="#intro">무엇인가</a></li><li><a href="#terms">등장하는 것 — 집으로 비유하면</a></li><li><a href="#delegation-vs-call">무엇이 미리 있고, 무엇을 매번 내나</a></li></ol></div>
+      <div><b>흐름</b><ol start="4"><li><a href="#self">흐름 (가) — 위임하면서 두 토큰을 한 번에 보내기</a></li><li><a href="#relay">흐름 (나) — 다른 사람이 가스를 내고 대신 보내기</a></li><li><a href="#fail">실패는 어떻게 보이나</a></li></ol></div>
+      <div><b>세부</b><ol start="7"><li><a href="#auth">authorization 안에 무엇이 있나</a></li><li><a href="#persist">위임은 풀 때까지 남는다</a></li></ol></div>
+      <div><b>주의점·비교</b><ol start="9"><li><a href="#key">원래 키는 계속 주인이다</a></li><li><a href="#risks">주의할 점</a></li><li><a href="#vs4337">ERC-4337과 비교</a></li></ol></div>
+    </nav>
+  </details>
+<main>
   <section id="intro">
     <h2>무엇인가</h2>
     <p>보통의 이더리움 주소(EOA)는 키 하나에 묶여 있습니다.</p>
@@ -155,6 +171,7 @@ th { background: var(--accent-soft); font-weight: 500; white-space: nowrap; }
         <span class="term">Delegate contract</span>
         <b>위임 대상 컨트랙트 = 빌려 쓰는 설계도</b>
         <p>위임으로 가리키는 주소의 컨트랙트입니다. 이 코드를 빌려 와 내 주소에서 실행합니다. 여러 주소가 같은 설계도를 가리킬 수 있습니다.</p>
+        <p>위임 코드 제공자가 작성·배포한 것을 고르거나, 직접 작성·배포할 수 있습니다.</p>
       </div>
       <div>
         <span class="term">Authorization</span>
@@ -246,7 +263,7 @@ th { background: var(--accent-soft); font-weight: 500; white-space: nowrap; }
       <ul>
         <li>어떻게 처리할지는 위임 코드가 정합니다.</li>
         <li>하나라도 실패하면 거래 전체를 되돌리는(<code>revert</code>) 코드라면 두 이동 모두 안 일어납니다.</li>
-        <li>이때 거래 상태가 <b>실패(status 0)</b>로 보입니다. 가스는 냅니다.</li>
+        <li>이때 거래 상태(영수증의 <code>status</code>, 탐색기의 Success·Fail)가 <b>실패(status 0)</b>로 보입니다. 가스는 냅니다.</li>
         <li>결과 보는 법이 ERC-4337과 다릅니다(<a href="#vs4337">비교 절</a>).</li>
         <li>실패해도 같은 거래에서 적용된 위임과 올라간 nonce는 남습니다.</li>
       </ul>
@@ -362,7 +379,24 @@ th { background: var(--accent-soft); font-weight: 500; white-space: nowrap; }
     </ul>
   </section>
 </main>
+</div>
 <script>
+(function () {
+  var toc = document.querySelector(".toc"), mq = window.matchMedia("(min-width: 1100px)");
+  if (!mq.matches) toc.open = false;
+  mq.addEventListener("change", function () { if (mq.matches) toc.open = true; });
+  if (!("IntersectionObserver" in window)) return;
+  var links = {};
+  toc.querySelectorAll("a[href^='#']").forEach(function (a) { links[a.getAttribute("href").slice(1)] = a; });
+  var io = new IntersectionObserver(function (es) {
+    es.forEach(function (e) {
+      if (!e.isIntersecting || !links[e.target.id]) return;
+      Object.keys(links).forEach(function (k) { links[k].removeAttribute("aria-current"); });
+      links[e.target.id].setAttribute("aria-current", "true");
+    });
+  }, { rootMargin: "0px 0px -70% 0px" });
+  document.querySelectorAll("main section[id]").forEach(function (sec) { io.observe(sec); });
+})();
 (function () {
   var KEY = "eip7702-guide-theme", root = document.documentElement;
   function apply(t) {
