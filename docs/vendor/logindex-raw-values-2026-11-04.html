@@ -133,7 +133,7 @@ pre { margin: 0; font-family: var(--font-mono); font-size: .78rem; line-height: 
 <li>원 파일 경로는 <code>~/Workspace/aa-test/</code> 아래(저장소 밖).</li>
 </ul>
 </header>
-<nav class="toc" aria-label="목차"><details open><summary>목차</summary><div class="toc-body"><ol><li><a href="#batch">1. 한 거래 여러 이동(batch-tx-events)</a></li><li><a href="#outgoing">2. 보내는 일반 송금(outgoing-index)</a></li><li><a href="#aa1103">3. 스마트 계정이 보낸 입금(11-03 시험 3)</a></li><li><a href="#missing">4. 못 구한 것</a></li></ol></div></details></nav>
+<nav class="toc" aria-label="목차"><details open><summary>목차</summary><div class="toc-body"><ol><li><a href="#batch">1. 한 거래 여러 이동(batch-tx-events)</a></li><li><a href="#outgoing">2. 보내는 일반 송금(outgoing-index)</a></li><li><a href="#aa1103">3. 스마트 계정이 보낸 입금(11-03 시험 3)</a></li><li><a href="#aa1102">4. 스마트 계정 둘이 같은 vault로 보낸 입금(11-02 T18)</a></li><li><a href="#missing">5. 못 구한 것</a></li></ol></div></details></nav>
 <main>
 <section id="batch"><h2>1. 한 거래 여러 이동(batch-tx-events)</h2><p class="lead">기록 batch-tx-events-direct-test-2026-11-04.md의 B1·B2·B3. 조회는 r1(23:34Z)·r2(23:44Z) 두 번, 받은 그대로.</p><h3>1.1 RPC 영수증 eth_getTransactionReceipt</h3><div class="blk"><p class="meta">B1 Safe userOp 영수증 — <code>eth_getTransactionReceipt</code>, 요청 시각 <code>2026-11-03T23:34:42.978Z</code>, txHash <code>0x8491e70ba3bc8cbfebb63fabfb412272bf49e67fcc35f4d1de6f4094a0a7edcd</code> <span class="fld">logIndex 칸: result.logs[].logIndex(16진)</span></p><p class="src">원 파일: <code>runs/20261103T233442Z-batchtx-seen/001-rpc-receipt-0x8491e70b.json</code></p><pre>{
   &quot;jsonrpc&quot;: &quot;2.0&quot;,
@@ -16714,7 +16714,2592 @@ pre { margin: 0; font-family: var(--font-mono); font-size: .78rem; line-height: 
     &quot;deliveryAttempt&quot;: 1,
     &quot;timestampSent&quot;: 1793682034
   }
-}</pre></div></section><section id="missing"><h2>4. 못 구한 것</h2><ul><li>Fireblocks 알림 목록 API(<code>GET /v1/webhooks/{id}/notifications</code>)는 본문을 주지 않는다 — 본문은 Worker 저장본만 실었다.</li><li>3절의 Worker 저장본에서는 txHash가 든 웹훅만 골라 실었다.</li><li>3절 시험 당시의 RPC 영수증 원 응답은 저장돼 있지 않아(번들러 영수증만 있음) 다시 받았다.</li><li>3절 Dfns 웹훅 사건 목록(<code>GET /webhooks/{id}/events</code>) 원 응답은 싣지 않았다 — 같은 사건의 Worker 저장본 본문을 실었다.</li></ul></section>
+}</pre></div></section><section id="aa1102"><h2>4. 스마트 계정 둘이 같은 vault로 보낸 입금(11-02 T18)</h2><p class="lead">기록 aa-direct-test-2026-11-02.md T18(R13). Base Sepolia SimpleAccount 둘(주인 Dfns 키·Fireblocks vault 10 키)이 각각 userOp로 vault 106에 USDC 0.01·TKRW 1을 보냄.</p><h3>4.1 RPC 영수증 eth_getTransactionReceipt</h3><div class="blk"><p class="meta">영수증(주인 Dfns 키 계정) — <code>eth_getTransactionReceipt</code>, 요청 시각 <code>2026-11-04T00:22:48.502Z</code>, txHash <code>0xa317e1fbb1b7f17254fe0015dba551da2cfd458baa9f98cba92dca9cd76a7033</code> <b>(2026-11-04에 다시 받은 것)</b> <span class="fld">logIndex 칸: result.logs[].logIndex(16진)</span></p><p class="src">원 파일: <code>runs/20261104T002245Z-rawfetch/005-rpc-receipt-a1102-d.json</code></p><pre>{
+  &quot;jsonrpc&quot;: &quot;2.0&quot;,
+  &quot;id&quot;: 1,
+  &quot;result&quot;: {
+    &quot;type&quot;: &quot;0x2&quot;,
+    &quot;status&quot;: &quot;0x1&quot;,
+    &quot;cumulativeGasUsed&quot;: &quot;0x3790d&quot;,
+    &quot;logs&quot;: [
+      {
+        &quot;address&quot;: &quot;0x4337084d9e255ff0702461cf8895ce9e3b5ff108&quot;,
+        &quot;topics&quot;: [
+          &quot;0xbb47ee3e183a558b1a2ff0874b079f3fc5478b7454eacf2bfc5af2ff5878f972&quot;
+        ],
+        &quot;data&quot;: &quot;0x&quot;,
+        &quot;blockHash&quot;: &quot;0xc27293312c314a0b55435bed6f8beef48874feec1382da2e8e7da3f51ef30405&quot;,
+        &quot;blockNumber&quot;: &quot;0x32f554c&quot;,
+        &quot;blockTimestamp&quot;: &quot;0x6ae84b9c&quot;,
+        &quot;transactionHash&quot;: &quot;0xa317e1fbb1b7f17254fe0015dba551da2cfd458baa9f98cba92dca9cd76a7033&quot;,
+        &quot;transactionIndex&quot;: &quot;0x2&quot;,
+        &quot;logIndex&quot;: &quot;0x0&quot;,
+        &quot;removed&quot;: false,
+        &quot;blockTimestampMs&quot;: &quot;0x1a19b675960&quot;
+      },
+      {
+        &quot;address&quot;: &quot;0x036cbd53842c5426634e7929541ec2318f3dcf7e&quot;,
+        &quot;topics&quot;: [
+          &quot;0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef&quot;,
+          &quot;0x0000000000000000000000004072de6029008b28b46596acbcf46ff1c6be1e75&quot;,
+          &quot;0x00000000000000000000000066bfe6e96cc5f66d5ecc9c53b31b76d45256d0e6&quot;
+        ],
+        &quot;data&quot;: &quot;0x0000000000000000000000000000000000000000000000000000000000002710&quot;,
+        &quot;blockHash&quot;: &quot;0xc27293312c314a0b55435bed6f8beef48874feec1382da2e8e7da3f51ef30405&quot;,
+        &quot;blockNumber&quot;: &quot;0x32f554c&quot;,
+        &quot;blockTimestamp&quot;: &quot;0x6ae84b9c&quot;,
+        &quot;transactionHash&quot;: &quot;0xa317e1fbb1b7f17254fe0015dba551da2cfd458baa9f98cba92dca9cd76a7033&quot;,
+        &quot;transactionIndex&quot;: &quot;0x2&quot;,
+        &quot;logIndex&quot;: &quot;0x1&quot;,
+        &quot;removed&quot;: false,
+        &quot;blockTimestampMs&quot;: &quot;0x1a19b675960&quot;
+      },
+      {
+        &quot;address&quot;: &quot;0xde6548df42ef7c900f442abe99d5c40415732605&quot;,
+        &quot;topics&quot;: [
+          &quot;0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef&quot;,
+          &quot;0x0000000000000000000000004072de6029008b28b46596acbcf46ff1c6be1e75&quot;,
+          &quot;0x00000000000000000000000066bfe6e96cc5f66d5ecc9c53b31b76d45256d0e6&quot;
+        ],
+        &quot;data&quot;: &quot;0x00000000000000000000000000000000000000000000000000000000000f4240&quot;,
+        &quot;blockHash&quot;: &quot;0xc27293312c314a0b55435bed6f8beef48874feec1382da2e8e7da3f51ef30405&quot;,
+        &quot;blockNumber&quot;: &quot;0x32f554c&quot;,
+        &quot;blockTimestamp&quot;: &quot;0x6ae84b9c&quot;,
+        &quot;transactionHash&quot;: &quot;0xa317e1fbb1b7f17254fe0015dba551da2cfd458baa9f98cba92dca9cd76a7033&quot;,
+        &quot;transactionIndex&quot;: &quot;0x2&quot;,
+        &quot;logIndex&quot;: &quot;0x2&quot;,
+        &quot;removed&quot;: false,
+        &quot;blockTimestampMs&quot;: &quot;0x1a19b675960&quot;
+      },
+      {
+        &quot;address&quot;: &quot;0x4337084d9e255ff0702461cf8895ce9e3b5ff108&quot;,
+        &quot;topics&quot;: [
+          &quot;0x49628fd1471006c1482da88028e9ce4dbb080b815c9b0344d39e5a8e6ec1419f&quot;,
+          &quot;0xd58d5ec209de3c681b64acbc9f43c42b7cc4380969cdf39070dde855ab75a961&quot;,
+          &quot;0x0000000000000000000000004072de6029008b28b46596acbcf46ff1c6be1e75&quot;,
+          &quot;0x0000000000000000000000000000000000000000000000000000000000000000&quot;
+        ],
+        &quot;data&quot;: &quot;0x00000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000000000000001000000000000000000000000000000000000000000000000000000e1309d32500000000000000000000000000000000000000000000000000000000000027079&quot;,
+        &quot;blockHash&quot;: &quot;0xc27293312c314a0b55435bed6f8beef48874feec1382da2e8e7da3f51ef30405&quot;,
+        &quot;blockNumber&quot;: &quot;0x32f554c&quot;,
+        &quot;blockTimestamp&quot;: &quot;0x6ae84b9c&quot;,
+        &quot;transactionHash&quot;: &quot;0xa317e1fbb1b7f17254fe0015dba551da2cfd458baa9f98cba92dca9cd76a7033&quot;,
+        &quot;transactionIndex&quot;: &quot;0x2&quot;,
+        &quot;logIndex&quot;: &quot;0x3&quot;,
+        &quot;removed&quot;: false,
+        &quot;blockTimestampMs&quot;: &quot;0x1a19b675960&quot;
+      }
+    ],
+    &quot;logsBloom&quot;: &quot;0x00000000040000000000000000000000000000000000000000000000000000000008000014000000000000010000000800000000000001000000020000000000000000000000000000000008020002080000000000000000000000000000000800000000020002000000000000000800000000000000000000000010000000000000000000004000000000800000000000000000000000000000000000000000000000000000000000400000000000000004000000000000000002000000000000000002000010000001080000000000000000000000200000000010000020000000000000000000000000000020000000000000000000000000000000000000&quot;,
+    &quot;transactionHash&quot;: &quot;0xa317e1fbb1b7f17254fe0015dba551da2cfd458baa9f98cba92dca9cd76a7033&quot;,
+    &quot;transactionIndex&quot;: &quot;0x2&quot;,
+    &quot;blockHash&quot;: &quot;0xc27293312c314a0b55435bed6f8beef48874feec1382da2e8e7da3f51ef30405&quot;,
+    &quot;blockNumber&quot;: &quot;0x32f554c&quot;,
+    &quot;gasUsed&quot;: &quot;0x25bbe&quot;,
+    &quot;effectiveGasPrice&quot;: &quot;0x5b8d80&quot;,
+    &quot;blobGasUsed&quot;: &quot;0x2849c&quot;,
+    &quot;from&quot;: &quot;0x433747228f6ee24616f4dff80f239d9d588fcc45&quot;,
+    &quot;to&quot;: &quot;0x4337084d9e255ff0702461cf8895ce9e3b5ff108&quot;,
+    &quot;contractAddress&quot;: null,
+    &quot;l1GasPrice&quot;: &quot;0x11&quot;,
+    &quot;l1GasUsed&quot;: &quot;0x172a&quot;,
+    &quot;l1Fee&quot;: &quot;0x258&quot;,
+    &quot;l1BaseFeeScalar&quot;: &quot;0x44d&quot;,
+    &quot;l1BlobBaseFee&quot;: &quot;0x2&quot;,
+    &quot;l1BlobBaseFeeScalar&quot;: &quot;0xa118b&quot;,
+    &quot;daFootprintGasScalar&quot;: &quot;0x1be&quot;
+  }
+}</pre></div><div class="blk"><p class="meta">영수증(주인 Fireblocks 키 계정) — <code>eth_getTransactionReceipt</code>, 요청 시각 <code>2026-11-04T00:22:50.141Z</code>, txHash <code>0xd28405c66d83bb198c078c2564073b8ab5e0f69c135f4c7be88e016809b62b10</code> <b>(2026-11-04에 다시 받은 것)</b> <span class="fld">logIndex 칸: result.logs[].logIndex(16진)</span></p><p class="src">원 파일: <code>runs/20261104T002245Z-rawfetch/007-rpc-receipt-a1102-f.json</code></p><pre>{
+  &quot;jsonrpc&quot;: &quot;2.0&quot;,
+  &quot;id&quot;: 1,
+  &quot;result&quot;: {
+    &quot;type&quot;: &quot;0x2&quot;,
+    &quot;status&quot;: &quot;0x1&quot;,
+    &quot;cumulativeGasUsed&quot;: &quot;0x34925&quot;,
+    &quot;logs&quot;: [
+      {
+        &quot;address&quot;: &quot;0x4337084d9e255ff0702461cf8895ce9e3b5ff108&quot;,
+        &quot;topics&quot;: [
+          &quot;0xbb47ee3e183a558b1a2ff0874b079f3fc5478b7454eacf2bfc5af2ff5878f972&quot;
+        ],
+        &quot;data&quot;: &quot;0x&quot;,
+        &quot;blockHash&quot;: &quot;0x6f9c1a48a6efbb8a4297980846922ebdb59d284247239d70a5cf1cc06377d858&quot;,
+        &quot;blockNumber&quot;: &quot;0x32f55f0&quot;,
+        &quot;blockTimestamp&quot;: &quot;0x6ae84bbc&quot;,
+        &quot;transactionHash&quot;: &quot;0xd28405c66d83bb198c078c2564073b8ab5e0f69c135f4c7be88e016809b62b10&quot;,
+        &quot;transactionIndex&quot;: &quot;0x2&quot;,
+        &quot;logIndex&quot;: &quot;0x0&quot;,
+        &quot;removed&quot;: false,
+        &quot;blockTimestampMs&quot;: &quot;0x1a19b67d980&quot;
+      },
+      {
+        &quot;address&quot;: &quot;0x036cbd53842c5426634e7929541ec2318f3dcf7e&quot;,
+        &quot;topics&quot;: [
+          &quot;0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef&quot;,
+          &quot;0x000000000000000000000000a4f04924499d88895d1c428b09cb4a88fde7f5c4&quot;,
+          &quot;0x00000000000000000000000066bfe6e96cc5f66d5ecc9c53b31b76d45256d0e6&quot;
+        ],
+        &quot;data&quot;: &quot;0x0000000000000000000000000000000000000000000000000000000000002710&quot;,
+        &quot;blockHash&quot;: &quot;0x6f9c1a48a6efbb8a4297980846922ebdb59d284247239d70a5cf1cc06377d858&quot;,
+        &quot;blockNumber&quot;: &quot;0x32f55f0&quot;,
+        &quot;blockTimestamp&quot;: &quot;0x6ae84bbc&quot;,
+        &quot;transactionHash&quot;: &quot;0xd28405c66d83bb198c078c2564073b8ab5e0f69c135f4c7be88e016809b62b10&quot;,
+        &quot;transactionIndex&quot;: &quot;0x2&quot;,
+        &quot;logIndex&quot;: &quot;0x1&quot;,
+        &quot;removed&quot;: false,
+        &quot;blockTimestampMs&quot;: &quot;0x1a19b67d980&quot;
+      },
+      {
+        &quot;address&quot;: &quot;0x1dd0383b4d50fa4c9fa45f99541b94a805170efa&quot;,
+        &quot;topics&quot;: [
+          &quot;0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef&quot;,
+          &quot;0x000000000000000000000000a4f04924499d88895d1c428b09cb4a88fde7f5c4&quot;,
+          &quot;0x00000000000000000000000066bfe6e96cc5f66d5ecc9c53b31b76d45256d0e6&quot;
+        ],
+        &quot;data&quot;: &quot;0x00000000000000000000000000000000000000000000000000000000000f4240&quot;,
+        &quot;blockHash&quot;: &quot;0x6f9c1a48a6efbb8a4297980846922ebdb59d284247239d70a5cf1cc06377d858&quot;,
+        &quot;blockNumber&quot;: &quot;0x32f55f0&quot;,
+        &quot;blockTimestamp&quot;: &quot;0x6ae84bbc&quot;,
+        &quot;transactionHash&quot;: &quot;0xd28405c66d83bb198c078c2564073b8ab5e0f69c135f4c7be88e016809b62b10&quot;,
+        &quot;transactionIndex&quot;: &quot;0x2&quot;,
+        &quot;logIndex&quot;: &quot;0x2&quot;,
+        &quot;removed&quot;: false,
+        &quot;blockTimestampMs&quot;: &quot;0x1a19b67d980&quot;
+      },
+      {
+        &quot;address&quot;: &quot;0x4337084d9e255ff0702461cf8895ce9e3b5ff108&quot;,
+        &quot;topics&quot;: [
+          &quot;0x49628fd1471006c1482da88028e9ce4dbb080b815c9b0344d39e5a8e6ec1419f&quot;,
+          &quot;0xed880c44dc08daa74b75dd1f461775765c38b3d2c656891307d5baa9b1d736fd&quot;,
+          &quot;0x000000000000000000000000a4f04924499d88895d1c428b09cb4a88fde7f5c4&quot;,
+          &quot;0x0000000000000000000000000000000000000000000000000000000000000000&quot;
+        ],
+        &quot;data&quot;: &quot;0x00000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000000000000001000000000000000000000000000000000000000000000000000000c91ee747200000000000000000000000000000000000000000000000000000000000022dba&quot;,
+        &quot;blockHash&quot;: &quot;0x6f9c1a48a6efbb8a4297980846922ebdb59d284247239d70a5cf1cc06377d858&quot;,
+        &quot;blockNumber&quot;: &quot;0x32f55f0&quot;,
+        &quot;blockTimestamp&quot;: &quot;0x6ae84bbc&quot;,
+        &quot;transactionHash&quot;: &quot;0xd28405c66d83bb198c078c2564073b8ab5e0f69c135f4c7be88e016809b62b10&quot;,
+        &quot;transactionIndex&quot;: &quot;0x2&quot;,
+        &quot;logIndex&quot;: &quot;0x3&quot;,
+        &quot;removed&quot;: false,
+        &quot;blockTimestampMs&quot;: &quot;0x1a19b67d980&quot;
+      }
+    ],
+    &quot;logsBloom&quot;: &quot;0x00000000048000000000000000000000000000000000000000000000000800000008000004000000000000010000000800000000000000100000020000000001002000000000000000000008000002080000000000000000000000000000000800000000020000000000000000000800000000000000000000000010000000000000000000000000000000000000000080000000000000000000100000000000000000000000000000400000000000000000000000000000000002000000000000000002000000000001000000000000000000000000200000000010000020000000000000000000000000000020000000000000000200000000000000000000&quot;,
+    &quot;transactionHash&quot;: &quot;0xd28405c66d83bb198c078c2564073b8ab5e0f69c135f4c7be88e016809b62b10&quot;,
+    &quot;transactionIndex&quot;: &quot;0x2&quot;,
+    &quot;blockHash&quot;: &quot;0x6f9c1a48a6efbb8a4297980846922ebdb59d284247239d70a5cf1cc06377d858&quot;,
+    &quot;blockNumber&quot;: &quot;0x32f55f0&quot;,
+    &quot;gasUsed&quot;: &quot;0x218f2&quot;,
+    &quot;effectiveGasPrice&quot;: &quot;0x5b8d80&quot;,
+    &quot;blobGasUsed&quot;: &quot;0x282de&quot;,
+    &quot;from&quot;: &quot;0x4337e9ded951649f398d290b34d6eedc3f5ca133&quot;,
+    &quot;to&quot;: &quot;0x4337084d9e255ff0702461cf8895ce9e3b5ff108&quot;,
+    &quot;contractAddress&quot;: null,
+    &quot;l1GasPrice&quot;: &quot;0x11&quot;,
+    &quot;l1GasUsed&quot;: &quot;0x171c&quot;,
+    &quot;l1Fee&quot;: &quot;0x256&quot;,
+    &quot;l1BaseFeeScalar&quot;: &quot;0x44d&quot;,
+    &quot;l1BlobBaseFee&quot;: &quot;0x2&quot;,
+    &quot;l1BlobBaseFeeScalar&quot;: &quot;0xa118b&quot;,
+    &quot;daFootprintGasScalar&quot;: &quot;0x1be&quot;
+  }
+}</pre></div><h3>4.2 Dfns 지갑 이력·웹훅</h3><p class="none">없음 — 받는 쪽이 Fireblocks vault 106뿐이다.</p><h3>4.3 Fireblocks 들어온 거래</h3><div class="blk"><p class="meta">Fireblocks 목록(vault 106 목적지) — <code>/v1/transactions?destId=106&amp;destType=VAULT_ACCOUNT&amp;limit=30</code>, 요청 시각 <code>2026-11-02T08:38:05.438Z</code>, 대상 txHash <code>0xa317e1fbb1b7f17254fe0015dba551da2cfd458baa9f98cba92dca9cd76a7033</code>·<code>0xd28405c66d83bb198c078c2564073b8ab5e0f69c135f4c7be88e016809b62b10</code> <span class="fld">logIndex 칸: [].blockchainIndex — 30건 중 28건에만 있음</span></p><p class="src">원 파일: <code>runs/20261102T083805Z-seen-base/001-fb-fb-dest-tx.json</code></p><pre>[
+  {
+    &quot;id&quot;: &quot;e7b004c6-0f69-41ce-b9bf-90672ea9a6e2&quot;,
+    &quot;createdAt&quot;: 1793608638301,
+    &quot;lastUpdated&quot;: 1793608638576,
+    &quot;assetId&quot;: &quot;USDC_BASECHAIN_ETH_TEST5_8SH8&quot;,
+    &quot;source&quot;: {
+      &quot;id&quot;: &quot;&quot;,
+      &quot;type&quot;: &quot;UNKNOWN&quot;,
+      &quot;name&quot;: &quot;External&quot;,
+      &quot;subType&quot;: &quot;&quot;
+    },
+    &quot;destination&quot;: {
+      &quot;id&quot;: &quot;106&quot;,
+      &quot;type&quot;: &quot;VAULT_ACCOUNT&quot;,
+      &quot;name&quot;: &quot;bcm-ct-672a47bb-f&quot;,
+      &quot;subType&quot;: &quot;&quot;
+    },
+    &quot;amount&quot;: 0.01,
+    &quot;fee&quot;: 8.24748000598e-07,
+    &quot;networkFee&quot;: 8.24748000598e-07,
+    &quot;netAmount&quot;: 0.01,
+    &quot;sourceAddress&quot;: &quot;0xA4f04924499d88895d1C428b09cb4a88fDE7F5c4&quot;,
+    &quot;destinationAddress&quot;: &quot;0x66Bfe6E96Cc5f66D5ECc9C53B31b76d45256d0e6&quot;,
+    &quot;destinationAddressDescription&quot;: &quot;&quot;,
+    &quot;destinationTag&quot;: &quot;&quot;,
+    &quot;status&quot;: &quot;COMPLETED&quot;,
+    &quot;txHash&quot;: &quot;0xd28405c66d83bb198c078c2564073b8ab5e0f69c135f4c7be88e016809b62b10&quot;,
+    &quot;subStatus&quot;: &quot;CONFIRMED&quot;,
+    &quot;signedBy&quot;: [],
+    &quot;createdBy&quot;: &quot;&quot;,
+    &quot;rejectedBy&quot;: &quot;&quot;,
+    &quot;amountUSD&quot;: 0.0099956,
+    &quot;addressType&quot;: &quot;&quot;,
+    &quot;note&quot;: &quot;&quot;,
+    &quot;exchangeTxId&quot;: &quot;&quot;,
+    &quot;requestedAmount&quot;: 0.01,
+    &quot;feeCurrency&quot;: &quot;BASECHAIN_ETH_TEST5&quot;,
+    &quot;operation&quot;: &quot;TRANSFER&quot;,
+    &quot;numOfConfirmations&quot;: 1,
+    &quot;amountInfo&quot;: {
+      &quot;amount&quot;: &quot;0.01&quot;,
+      &quot;requestedAmount&quot;: &quot;0.01&quot;,
+      &quot;netAmount&quot;: &quot;0.01&quot;,
+      &quot;amountUSD&quot;: &quot;0.0099956&quot;
+    },
+    &quot;feeInfo&quot;: {
+      &quot;networkFee&quot;: &quot;8.24748000598E-7&quot;,
+      &quot;gasPrice&quot;: &quot;824.7479999999999&quot;,
+      &quot;L1networkFee&quot;: &quot;5.980000726847341e-16&quot;,
+      &quot;L2networkFee&quot;: &quot;0.000000824748&quot;
+    },
+    &quot;destinations&quot;: [],
+    &quot;blockInfo&quot;: {
+      &quot;blockHeight&quot;: &quot;53433840&quot;,
+      &quot;blockHash&quot;: &quot;0x6f9c1a48a6efbb8a4297980846922ebdb59d284247239d70a5cf1cc06377d858&quot;
+    },
+    &quot;signedMessages&quot;: [],
+    &quot;index&quot;: 0,
+    &quot;assetType&quot;: &quot;ERC20&quot;,
+    &quot;blockchainIndex&quot;: &quot;1&quot;,
+    &quot;blockchainInfo&quot;: {
+      &quot;evmTransferType&quot;: &quot;TOKEN&quot;
+    }
+  },
+  {
+    &quot;id&quot;: &quot;0eba9945-ed99-49c7-9ef0-4a391da06014&quot;,
+    &quot;createdAt&quot;: 1793608606125,
+    &quot;lastUpdated&quot;: 1793608606349,
+    &quot;assetId&quot;: &quot;USDC_BASECHAIN_ETH_TEST5_8SH8&quot;,
+    &quot;source&quot;: {
+      &quot;id&quot;: &quot;&quot;,
+      &quot;type&quot;: &quot;UNKNOWN&quot;,
+      &quot;name&quot;: &quot;External&quot;,
+      &quot;subType&quot;: &quot;&quot;
+    },
+    &quot;destination&quot;: {
+      &quot;id&quot;: &quot;106&quot;,
+      &quot;type&quot;: &quot;VAULT_ACCOUNT&quot;,
+      &quot;name&quot;: &quot;bcm-ct-672a47bb-f&quot;,
+      &quot;subType&quot;: &quot;&quot;
+    },
+    &quot;amount&quot;: 0.01,
+    &quot;fee&quot;: 9.273480006e-07,
+    &quot;networkFee&quot;: 9.273480006e-07,
+    &quot;netAmount&quot;: 0.01,
+    &quot;sourceAddress&quot;: &quot;0x4072dE6029008B28b46596AcbCF46fF1c6be1E75&quot;,
+    &quot;destinationAddress&quot;: &quot;0x66Bfe6E96Cc5f66D5ECc9C53B31b76d45256d0e6&quot;,
+    &quot;destinationAddressDescription&quot;: &quot;&quot;,
+    &quot;destinationTag&quot;: &quot;&quot;,
+    &quot;status&quot;: &quot;COMPLETED&quot;,
+    &quot;txHash&quot;: &quot;0xa317e1fbb1b7f17254fe0015dba551da2cfd458baa9f98cba92dca9cd76a7033&quot;,
+    &quot;subStatus&quot;: &quot;CONFIRMED&quot;,
+    &quot;signedBy&quot;: [],
+    &quot;createdBy&quot;: &quot;&quot;,
+    &quot;rejectedBy&quot;: &quot;&quot;,
+    &quot;amountUSD&quot;: 0.0099956,
+    &quot;addressType&quot;: &quot;&quot;,
+    &quot;note&quot;: &quot;&quot;,
+    &quot;exchangeTxId&quot;: &quot;&quot;,
+    &quot;requestedAmount&quot;: 0.01,
+    &quot;feeCurrency&quot;: &quot;BASECHAIN_ETH_TEST5&quot;,
+    &quot;operation&quot;: &quot;TRANSFER&quot;,
+    &quot;numOfConfirmations&quot;: 1,
+    &quot;amountInfo&quot;: {
+      &quot;amount&quot;: &quot;0.01&quot;,
+      &quot;requestedAmount&quot;: &quot;0.01&quot;,
+      &quot;netAmount&quot;: &quot;0.01&quot;,
+      &quot;amountUSD&quot;: &quot;0.0099956&quot;
+    },
+    &quot;feeInfo&quot;: {
+      &quot;networkFee&quot;: &quot;9.273480006E-7&quot;,
+      &quot;gasPrice&quot;: &quot;927.348&quot;,
+      &quot;L1networkFee&quot;: &quot;6.000000233523199e-16&quot;,
+      &quot;L2networkFee&quot;: &quot;0.000000927348&quot;
+    },
+    &quot;destinations&quot;: [],
+    &quot;blockInfo&quot;: {
+      &quot;blockHeight&quot;: &quot;53433676&quot;,
+      &quot;blockHash&quot;: &quot;0xc27293312c314a0b55435bed6f8beef48874feec1382da2e8e7da3f51ef30405&quot;
+    },
+    &quot;signedMessages&quot;: [],
+    &quot;index&quot;: 0,
+    &quot;assetType&quot;: &quot;ERC20&quot;,
+    &quot;blockchainIndex&quot;: &quot;1&quot;,
+    &quot;blockchainInfo&quot;: {
+      &quot;evmTransferType&quot;: &quot;TOKEN&quot;
+    }
+  },
+  {
+    &quot;id&quot;: &quot;3da5461e-7e17-4bc8-9dff-0f5f6fa38f68&quot;,
+    &quot;createdAt&quot;: 1793607952193,
+    &quot;lastUpdated&quot;: 1793607972999,
+    &quot;assetId&quot;: &quot;USDC_ETH_TEST5_0GER&quot;,
+    &quot;source&quot;: {
+      &quot;id&quot;: &quot;&quot;,
+      &quot;type&quot;: &quot;UNKNOWN&quot;,
+      &quot;name&quot;: &quot;External&quot;,
+      &quot;subType&quot;: &quot;&quot;
+    },
+    &quot;destination&quot;: {
+      &quot;id&quot;: &quot;106&quot;,
+      &quot;type&quot;: &quot;VAULT_ACCOUNT&quot;,
+      &quot;name&quot;: &quot;bcm-ct-672a47bb-f&quot;,
+      &quot;subType&quot;: &quot;&quot;
+    },
+    &quot;amount&quot;: 0.01,
+    &quot;fee&quot;: 0.001144954797918264,
+    &quot;networkFee&quot;: 0.001144954797918264,
+    &quot;netAmount&quot;: 0.01,
+    &quot;sourceAddress&quot;: &quot;0xA4f04924499d88895d1C428b09cb4a88fDE7F5c4&quot;,
+    &quot;destinationAddress&quot;: &quot;0x66Bfe6E96Cc5f66D5ECc9C53B31b76d45256d0e6&quot;,
+    &quot;destinationAddressDescription&quot;: &quot;&quot;,
+    &quot;destinationTag&quot;: &quot;&quot;,
+    &quot;status&quot;: &quot;COMPLETED&quot;,
+    &quot;txHash&quot;: &quot;0x453649d379878757cc87230558fe20607a521622955a376b97ed774f01049014&quot;,
+    &quot;subStatus&quot;: &quot;CONFIRMED&quot;,
+    &quot;signedBy&quot;: [],
+    &quot;createdBy&quot;: &quot;&quot;,
+    &quot;rejectedBy&quot;: &quot;&quot;,
+    &quot;amountUSD&quot;: 0.009995730000000001,
+    &quot;addressType&quot;: &quot;&quot;,
+    &quot;note&quot;: &quot;&quot;,
+    &quot;exchangeTxId&quot;: &quot;&quot;,
+    &quot;requestedAmount&quot;: 0.01,
+    &quot;feeCurrency&quot;: &quot;ETH_TEST5&quot;,
+    &quot;operation&quot;: &quot;TRANSFER&quot;,
+    &quot;numOfConfirmations&quot;: 3,
+    &quot;amountInfo&quot;: {
+      &quot;amount&quot;: &quot;0.01&quot;,
+      &quot;requestedAmount&quot;: &quot;0.01&quot;,
+      &quot;netAmount&quot;: &quot;0.01&quot;,
+      &quot;amountUSD&quot;: &quot;0.009995730000000002&quot;
+    },
+    &quot;feeInfo&quot;: {
+      &quot;networkFee&quot;: &quot;0.001144954797918264&quot;,
+      &quot;gasPrice&quot;: &quot;1.0999999980000001&quot;
+    },
+    &quot;destinations&quot;: [],
+    &quot;blockInfo&quot;: {
+      &quot;blockHeight&quot;: &quot;12046955&quot;,
+      &quot;blockHash&quot;: &quot;0x4d1da326f6dd08c351f432cb0e895604e3cc2758afed4bb6193595ae8ee6ae4c&quot;
+    },
+    &quot;signedMessages&quot;: [],
+    &quot;index&quot;: 0,
+    &quot;assetType&quot;: &quot;ERC20&quot;,
+    &quot;blockchainIndex&quot;: &quot;16&quot;,
+    &quot;blockchainInfo&quot;: {
+      &quot;evmTransferType&quot;: &quot;TOKEN&quot;
+    }
+  },
+  {
+    &quot;id&quot;: &quot;ec54e939-1d5d-44f0-b342-91efd60c5d50&quot;,
+    &quot;createdAt&quot;: 1793084497808,
+    &quot;lastUpdated&quot;: 1793084520092,
+    &quot;assetId&quot;: &quot;USDC_ETH_TEST5_0GER&quot;,
+    &quot;source&quot;: {
+      &quot;id&quot;: &quot;&quot;,
+      &quot;type&quot;: &quot;UNKNOWN&quot;,
+      &quot;name&quot;: &quot;External&quot;,
+      &quot;subType&quot;: &quot;&quot;
+    },
+    &quot;destination&quot;: {
+      &quot;id&quot;: &quot;106&quot;,
+      &quot;type&quot;: &quot;VAULT_ACCOUNT&quot;,
+      &quot;name&quot;: &quot;bcm-ct-672a47bb-f&quot;,
+      &quot;subType&quot;: &quot;&quot;
+    },
+    &quot;amount&quot;: 0.01,
+    &quot;fee&quot;: 5.4116235753858e-05,
+    &quot;networkFee&quot;: 5.4116235753858e-05,
+    &quot;netAmount&quot;: 0.01,
+    &quot;sourceAddress&quot;: &quot;0x87C51EFBcB85dE93d69971a3e8f206f30eD79d12&quot;,
+    &quot;destinationAddress&quot;: &quot;0x66Bfe6E96Cc5f66D5ECc9C53B31b76d45256d0e6&quot;,
+    &quot;destinationAddressDescription&quot;: &quot;&quot;,
+    &quot;destinationTag&quot;: &quot;&quot;,
+    &quot;status&quot;: &quot;COMPLETED&quot;,
+    &quot;txHash&quot;: &quot;0x7df274ec2763af2424f9ede7457a38bb58140cecbd9f59304fbf053ea117d5b3&quot;,
+    &quot;subStatus&quot;: &quot;CONFIRMED&quot;,
+    &quot;signedBy&quot;: [],
+    &quot;createdBy&quot;: &quot;&quot;,
+    &quot;rejectedBy&quot;: &quot;&quot;,
+    &quot;amountUSD&quot;: 0.00999388,
+    &quot;addressType&quot;: &quot;&quot;,
+    &quot;note&quot;: &quot;&quot;,
+    &quot;exchangeTxId&quot;: &quot;&quot;,
+    &quot;requestedAmount&quot;: 0.01,
+    &quot;feeCurrency&quot;: &quot;ETH_TEST5&quot;,
+    &quot;operation&quot;: &quot;TRANSFER&quot;,
+    &quot;numOfConfirmations&quot;: 3,
+    &quot;amountInfo&quot;: {
+      &quot;amount&quot;: &quot;0.01&quot;,
+      &quot;requestedAmount&quot;: &quot;0.01&quot;,
+      &quot;netAmount&quot;: &quot;0.01&quot;,
+      &quot;amountUSD&quot;: &quot;0.00999388&quot;
+    },
+    &quot;feeInfo&quot;: {
+      &quot;networkFee&quot;: &quot;0.000054116235753858&quot;,
+      &quot;gasPrice&quot;: &quot;1.005000014&quot;
+    },
+    &quot;destinations&quot;: [],
+    &quot;blockInfo&quot;: {
+      &quot;blockHeight&quot;: &quot;12003491&quot;,
+      &quot;blockHash&quot;: &quot;0x38208be3d88e26d451d46bad1e631155bc5fcfc0195689d9cad4e6879949c80d&quot;
+    },
+    &quot;signedMessages&quot;: [],
+    &quot;index&quot;: 0,
+    &quot;assetType&quot;: &quot;ERC20&quot;,
+    &quot;blockchainIndex&quot;: &quot;37&quot;,
+    &quot;blockchainInfo&quot;: {
+      &quot;evmTransferType&quot;: &quot;TOKEN&quot;
+    }
+  },
+  {
+    &quot;id&quot;: &quot;40dde5fe-709e-4ac8-ba36-68375aa7161d&quot;,
+    &quot;createdAt&quot;: 1793084497788,
+    &quot;lastUpdated&quot;: 1793084520216,
+    &quot;assetId&quot;: &quot;USDC_ETH_TEST5_0GER&quot;,
+    &quot;source&quot;: {
+      &quot;id&quot;: &quot;&quot;,
+      &quot;type&quot;: &quot;UNKNOWN&quot;,
+      &quot;name&quot;: &quot;External&quot;,
+      &quot;subType&quot;: &quot;&quot;
+    },
+    &quot;destination&quot;: {
+      &quot;id&quot;: &quot;106&quot;,
+      &quot;type&quot;: &quot;VAULT_ACCOUNT&quot;,
+      &quot;name&quot;: &quot;bcm-ct-672a47bb-f&quot;,
+      &quot;subType&quot;: &quot;&quot;
+    },
+    &quot;amount&quot;: 0.01,
+    &quot;fee&quot;: 5.4116235915399e-05,
+    &quot;networkFee&quot;: 5.4116235915399e-05,
+    &quot;netAmount&quot;: 0.01,
+    &quot;sourceAddress&quot;: &quot;0x87C51EFBcB85dE93d69971a3e8f206f30eD79d12&quot;,
+    &quot;destinationAddress&quot;: &quot;0x66Bfe6E96Cc5f66D5ECc9C53B31b76d45256d0e6&quot;,
+    &quot;destinationAddressDescription&quot;: &quot;&quot;,
+    &quot;destinationTag&quot;: &quot;&quot;,
+    &quot;status&quot;: &quot;COMPLETED&quot;,
+    &quot;txHash&quot;: &quot;0x251f2676c7aadb4fe15e005b5d91826e838b7b31e24048b5addcf400a8c60b57&quot;,
+    &quot;subStatus&quot;: &quot;CONFIRMED&quot;,
+    &quot;signedBy&quot;: [],
+    &quot;createdBy&quot;: &quot;&quot;,
+    &quot;rejectedBy&quot;: &quot;&quot;,
+    &quot;amountUSD&quot;: 0.00999388,
+    &quot;addressType&quot;: &quot;&quot;,
+    &quot;note&quot;: &quot;&quot;,
+    &quot;exchangeTxId&quot;: &quot;&quot;,
+    &quot;requestedAmount&quot;: 0.01,
+    &quot;feeCurrency&quot;: &quot;ETH_TEST5&quot;,
+    &quot;operation&quot;: &quot;TRANSFER&quot;,
+    &quot;numOfConfirmations&quot;: 3,
+    &quot;amountInfo&quot;: {
+      &quot;amount&quot;: &quot;0.01&quot;,
+      &quot;requestedAmount&quot;: &quot;0.01&quot;,
+      &quot;netAmount&quot;: &quot;0.01&quot;,
+      &quot;amountUSD&quot;: &quot;0.00999388&quot;
+    },
+    &quot;feeInfo&quot;: {
+      &quot;networkFee&quot;: &quot;0.000054116235915399&quot;,
+      &quot;gasPrice&quot;: &quot;1.005000017&quot;
+    },
+    &quot;destinations&quot;: [],
+    &quot;blockInfo&quot;: {
+      &quot;blockHeight&quot;: &quot;12003491&quot;,
+      &quot;blockHash&quot;: &quot;0x38208be3d88e26d451d46bad1e631155bc5fcfc0195689d9cad4e6879949c80d&quot;
+    },
+    &quot;signedMessages&quot;: [],
+    &quot;index&quot;: 0,
+    &quot;assetType&quot;: &quot;ERC20&quot;,
+    &quot;blockchainIndex&quot;: &quot;36&quot;,
+    &quot;blockchainInfo&quot;: {
+      &quot;evmTransferType&quot;: &quot;TOKEN&quot;
+    }
+  },
+  {
+    &quot;id&quot;: &quot;1ee9826e-e9d4-45cd-a666-e9f7a7f8df94&quot;,
+    &quot;createdAt&quot;: 1793083888495,
+    &quot;lastUpdated&quot;: 1793083908909,
+    &quot;assetId&quot;: &quot;USDC_ETH_TEST5_0GER&quot;,
+    &quot;source&quot;: {
+      &quot;id&quot;: &quot;&quot;,
+      &quot;type&quot;: &quot;UNKNOWN&quot;,
+      &quot;name&quot;: &quot;External&quot;,
+      &quot;subType&quot;: &quot;&quot;
+    },
+    &quot;destination&quot;: {
+      &quot;id&quot;: &quot;106&quot;,
+      &quot;type&quot;: &quot;VAULT_ACCOUNT&quot;,
+      &quot;name&quot;: &quot;bcm-ct-672a47bb-f&quot;,
+      &quot;subType&quot;: &quot;&quot;
+    },
+    &quot;amount&quot;: 0.01,
+    &quot;fee&quot;: 5.4116235915399e-05,
+    &quot;networkFee&quot;: 5.4116235915399e-05,
+    &quot;netAmount&quot;: 0.01,
+    &quot;sourceAddress&quot;: &quot;0x87C51EFBcB85dE93d69971a3e8f206f30eD79d12&quot;,
+    &quot;destinationAddress&quot;: &quot;0x66Bfe6E96Cc5f66D5ECc9C53B31b76d45256d0e6&quot;,
+    &quot;destinationAddressDescription&quot;: &quot;&quot;,
+    &quot;destinationTag&quot;: &quot;&quot;,
+    &quot;status&quot;: &quot;COMPLETED&quot;,
+    &quot;txHash&quot;: &quot;0x223b506bb1c3b46b361f0a0bbebeb51b59d0e4c47921f640057811ca6a46aaae&quot;,
+    &quot;subStatus&quot;: &quot;CONFIRMED&quot;,
+    &quot;signedBy&quot;: [],
+    &quot;createdBy&quot;: &quot;&quot;,
+    &quot;rejectedBy&quot;: &quot;&quot;,
+    &quot;amountUSD&quot;: 0.00999388,
+    &quot;addressType&quot;: &quot;&quot;,
+    &quot;note&quot;: &quot;&quot;,
+    &quot;exchangeTxId&quot;: &quot;&quot;,
+    &quot;requestedAmount&quot;: 0.01,
+    &quot;feeCurrency&quot;: &quot;ETH_TEST5&quot;,
+    &quot;operation&quot;: &quot;TRANSFER&quot;,
+    &quot;numOfConfirmations&quot;: 3,
+    &quot;amountInfo&quot;: {
+      &quot;amount&quot;: &quot;0.01&quot;,
+      &quot;requestedAmount&quot;: &quot;0.01&quot;,
+      &quot;netAmount&quot;: &quot;0.01&quot;,
+      &quot;amountUSD&quot;: &quot;0.00999388&quot;
+    },
+    &quot;feeInfo&quot;: {
+      &quot;networkFee&quot;: &quot;0.000054116235915399&quot;,
+      &quot;gasPrice&quot;: &quot;1.005000017&quot;
+    },
+    &quot;destinations&quot;: [],
+    &quot;blockInfo&quot;: {
+      &quot;blockHeight&quot;: &quot;12003440&quot;,
+      &quot;blockHash&quot;: &quot;0x854715baa92af5a89f6ab0d265e9ecb927c57d2cc40c77e8f0bf5501fa72f85e&quot;
+    },
+    &quot;signedMessages&quot;: [],
+    &quot;index&quot;: 0,
+    &quot;assetType&quot;: &quot;ERC20&quot;,
+    &quot;blockchainIndex&quot;: &quot;17&quot;,
+    &quot;blockchainInfo&quot;: {
+      &quot;evmTransferType&quot;: &quot;TOKEN&quot;
+    }
+  },
+  {
+    &quot;id&quot;: &quot;58f467b1-de8e-4050-ab4c-d3f0be725979&quot;,
+    &quot;createdAt&quot;: 1793083888491,
+    &quot;lastUpdated&quot;: 1793083908920,
+    &quot;assetId&quot;: &quot;USDC_ETH_TEST5_0GER&quot;,
+    &quot;source&quot;: {
+      &quot;id&quot;: &quot;&quot;,
+      &quot;type&quot;: &quot;UNKNOWN&quot;,
+      &quot;name&quot;: &quot;External&quot;,
+      &quot;subType&quot;: &quot;&quot;
+    },
+    &quot;destination&quot;: {
+      &quot;id&quot;: &quot;106&quot;,
+      &quot;type&quot;: &quot;VAULT_ACCOUNT&quot;,
+      &quot;name&quot;: &quot;bcm-ct-672a47bb-f&quot;,
+      &quot;subType&quot;: &quot;&quot;
+    },
+    &quot;amount&quot;: 0.01,
+    &quot;fee&quot;: 5.4116234946153e-05,
+    &quot;networkFee&quot;: 5.4116234946153e-05,
+    &quot;netAmount&quot;: 0.01,
+    &quot;sourceAddress&quot;: &quot;0x87C51EFBcB85dE93d69971a3e8f206f30eD79d12&quot;,
+    &quot;destinationAddress&quot;: &quot;0x66Bfe6E96Cc5f66D5ECc9C53B31b76d45256d0e6&quot;,
+    &quot;destinationAddressDescription&quot;: &quot;&quot;,
+    &quot;destinationTag&quot;: &quot;&quot;,
+    &quot;status&quot;: &quot;COMPLETED&quot;,
+    &quot;txHash&quot;: &quot;0x90022d000829a5edf38c198a866726c7b0c79f4d2b73c18ddfb28c84c4ee6b3b&quot;,
+    &quot;subStatus&quot;: &quot;CONFIRMED&quot;,
+    &quot;signedBy&quot;: [],
+    &quot;createdBy&quot;: &quot;&quot;,
+    &quot;rejectedBy&quot;: &quot;&quot;,
+    &quot;amountUSD&quot;: 0.00999388,
+    &quot;addressType&quot;: &quot;&quot;,
+    &quot;note&quot;: &quot;&quot;,
+    &quot;exchangeTxId&quot;: &quot;&quot;,
+    &quot;requestedAmount&quot;: 0.01,
+    &quot;feeCurrency&quot;: &quot;ETH_TEST5&quot;,
+    &quot;operation&quot;: &quot;TRANSFER&quot;,
+    &quot;numOfConfirmations&quot;: 3,
+    &quot;amountInfo&quot;: {
+      &quot;amount&quot;: &quot;0.01&quot;,
+      &quot;requestedAmount&quot;: &quot;0.01&quot;,
+      &quot;netAmount&quot;: &quot;0.01&quot;,
+      &quot;amountUSD&quot;: &quot;0.00999388&quot;
+    },
+    &quot;feeInfo&quot;: {
+      &quot;networkFee&quot;: &quot;0.000054116234946153&quot;,
+      &quot;gasPrice&quot;: &quot;1.004999999&quot;
+    },
+    &quot;destinations&quot;: [],
+    &quot;blockInfo&quot;: {
+      &quot;blockHeight&quot;: &quot;12003440&quot;,
+      &quot;blockHash&quot;: &quot;0x854715baa92af5a89f6ab0d265e9ecb927c57d2cc40c77e8f0bf5501fa72f85e&quot;
+    },
+    &quot;signedMessages&quot;: [],
+    &quot;index&quot;: 0,
+    &quot;assetType&quot;: &quot;ERC20&quot;,
+    &quot;blockchainIndex&quot;: &quot;18&quot;,
+    &quot;blockchainInfo&quot;: {
+      &quot;evmTransferType&quot;: &quot;TOKEN&quot;
+    }
+  },
+  {
+    &quot;id&quot;: &quot;4b32edc4-3a2a-4620-ad79-255423641a2a&quot;,
+    &quot;createdAt&quot;: 1793079827043,
+    &quot;lastUpdated&quot;: 1793079871529,
+    &quot;assetId&quot;: &quot;ETH_TEST5&quot;,
+    &quot;source&quot;: {
+      &quot;id&quot;: &quot;92&quot;,
+      &quot;type&quot;: &quot;VAULT_ACCOUNT&quot;,
+      &quot;name&quot;: &quot;bcm-ct-source-5ebc68b6&quot;,
+      &quot;subType&quot;: &quot;&quot;
+    },
+    &quot;destination&quot;: {
+      &quot;id&quot;: &quot;106&quot;,
+      &quot;type&quot;: &quot;VAULT_ACCOUNT&quot;,
+      &quot;name&quot;: &quot;bcm-ct-672a47bb-f&quot;,
+      &quot;subType&quot;: &quot;&quot;
+    },
+    &quot;amount&quot;: 0.0002,
+    &quot;fee&quot;: 2.1105000294e-05,
+    &quot;networkFee&quot;: 2.1105000294e-05,
+    &quot;netAmount&quot;: 0.0002,
+    &quot;sourceAddress&quot;: &quot;0x87C51EFBcB85dE93d69971a3e8f206f30eD79d12&quot;,
+    &quot;destinationAddress&quot;: &quot;0x66Bfe6E96Cc5f66D5ECc9C53B31b76d45256d0e6&quot;,
+    &quot;destinationAddressDescription&quot;: &quot;&quot;,
+    &quot;destinationTag&quot;: &quot;&quot;,
+    &quot;status&quot;: &quot;COMPLETED&quot;,
+    &quot;txHash&quot;: &quot;0x3a5ad3ec4c8535f01f8b61ac01db490b31b8582b3e95dcc8d1bb64cb3fd22f4e&quot;,
+    &quot;subStatus&quot;: &quot;CONFIRMED&quot;,
+    &quot;signedBy&quot;: [
+      &quot;82ed7852-5ade-4bce-9905-4f5088fb5ac7&quot;
+    ],
+    &quot;createdBy&quot;: &quot;a040583c-465a-453f-8b02-bef2f3e97c48&quot;,
+    &quot;rejectedBy&quot;: &quot;&quot;,
+    &quot;amountUSD&quot;: 0.46,
+    &quot;addressType&quot;: &quot;&quot;,
+    &quot;note&quot;: &quot;nonce test n6-fund&quot;,
+    &quot;exchangeTxId&quot;: &quot;&quot;,
+    &quot;requestedAmount&quot;: 0.0002,
+    &quot;feeCurrency&quot;: &quot;ETH_TEST5&quot;,
+    &quot;operation&quot;: &quot;TRANSFER&quot;,
+    &quot;numOfConfirmations&quot;: 3,
+    &quot;amountInfo&quot;: {
+      &quot;amount&quot;: &quot;0.0002&quot;,
+      &quot;requestedAmount&quot;: &quot;0.0002&quot;,
+      &quot;netAmount&quot;: &quot;0.0002&quot;,
+      &quot;amountUSD&quot;: &quot;0.46&quot;
+    },
+    &quot;feeInfo&quot;: {
+      &quot;networkFee&quot;: &quot;0.000021105000294&quot;,
+      &quot;gasPrice&quot;: &quot;1.005000014&quot;,
+      &quot;feeUSD&quot;: &quot;0.0486887253638818455046177722&quot;
+    },
+    &quot;destinations&quot;: [],
+    &quot;externalTxId&quot;: &quot;nonce-20261027T054339Z-n6-fund&quot;,
+    &quot;blockInfo&quot;: {
+      &quot;blockHeight&quot;: &quot;12003106&quot;,
+      &quot;blockHash&quot;: &quot;0x820aa32655f27410c4fbca1ed95cab30c56c910c783eb4dc908c2c6a1f813c51&quot;
+    },
+    &quot;signedMessages&quot;: [],
+    &quot;index&quot;: 0,
+    &quot;assetType&quot;: &quot;BASE_ASSET&quot;,
+    &quot;nonce&quot;: &quot;44&quot;,
+    &quot;blockchainInfo&quot;: {
+      &quot;evmTransferType&quot;: &quot;NATIVE&quot;
+    }
+  },
+  {
+    &quot;id&quot;: &quot;9ea0d3e6-9ee5-43be-8421-b2642b68e658&quot;,
+    &quot;createdAt&quot;: 1793078858172,
+    &quot;lastUpdated&quot;: 1793078878866,
+    &quot;assetId&quot;: &quot;USDC_ETH_TEST5_0GER&quot;,
+    &quot;source&quot;: {
+      &quot;id&quot;: &quot;&quot;,
+      &quot;type&quot;: &quot;UNKNOWN&quot;,
+      &quot;name&quot;: &quot;External&quot;,
+      &quot;subType&quot;: &quot;&quot;
+    },
+    &quot;destination&quot;: {
+      &quot;id&quot;: &quot;106&quot;,
+      &quot;type&quot;: &quot;VAULT_ACCOUNT&quot;,
+      &quot;name&quot;: &quot;bcm-ct-672a47bb-f&quot;,
+      &quot;subType&quot;: &quot;&quot;
+    },
+    &quot;amount&quot;: 0.01,
+    &quot;fee&quot;: 5.4116235861552e-05,
+    &quot;networkFee&quot;: 5.4116235861552e-05,
+    &quot;netAmount&quot;: 0.01,
+    &quot;sourceAddress&quot;: &quot;0x87C51EFBcB85dE93d69971a3e8f206f30eD79d12&quot;,
+    &quot;destinationAddress&quot;: &quot;0x66Bfe6E96Cc5f66D5ECc9C53B31b76d45256d0e6&quot;,
+    &quot;destinationAddressDescription&quot;: &quot;&quot;,
+    &quot;destinationTag&quot;: &quot;&quot;,
+    &quot;status&quot;: &quot;COMPLETED&quot;,
+    &quot;txHash&quot;: &quot;0xdea37febe3dce70dc266ea5ee8babb6b74dfc90f12030e762261f7879a846f54&quot;,
+    &quot;subStatus&quot;: &quot;CONFIRMED&quot;,
+    &quot;signedBy&quot;: [],
+    &quot;createdBy&quot;: &quot;&quot;,
+    &quot;rejectedBy&quot;: &quot;&quot;,
+    &quot;amountUSD&quot;: 0.00999356,
+    &quot;addressType&quot;: &quot;&quot;,
+    &quot;note&quot;: &quot;&quot;,
+    &quot;exchangeTxId&quot;: &quot;&quot;,
+    &quot;requestedAmount&quot;: 0.01,
+    &quot;feeCurrency&quot;: &quot;ETH_TEST5&quot;,
+    &quot;operation&quot;: &quot;TRANSFER&quot;,
+    &quot;numOfConfirmations&quot;: 3,
+    &quot;amountInfo&quot;: {
+      &quot;amount&quot;: &quot;0.01&quot;,
+      &quot;requestedAmount&quot;: &quot;0.01&quot;,
+      &quot;netAmount&quot;: &quot;0.01&quot;,
+      &quot;amountUSD&quot;: &quot;0.00999356&quot;
+    },
+    &quot;feeInfo&quot;: {
+      &quot;networkFee&quot;: &quot;0.000054116235861552&quot;,
+      &quot;gasPrice&quot;: &quot;1.005000016&quot;
+    },
+    &quot;destinations&quot;: [],
+    &quot;blockInfo&quot;: {
+      &quot;blockHeight&quot;: &quot;12003022&quot;,
+      &quot;blockHash&quot;: &quot;0x1983039bc5eaf2173a8c4fb056b93af68ccc5721b4dca2dbfcf93b962f2a580d&quot;
+    },
+    &quot;signedMessages&quot;: [],
+    &quot;index&quot;: 0,
+    &quot;assetType&quot;: &quot;ERC20&quot;,
+    &quot;blockchainIndex&quot;: &quot;71&quot;,
+    &quot;blockchainInfo&quot;: {
+      &quot;evmTransferType&quot;: &quot;TOKEN&quot;
+    }
+  },
+  {
+    &quot;id&quot;: &quot;393a2ad1-dfa8-48da-83af-2f0c06cb5118&quot;,
+    &quot;createdAt&quot;: 1793078858128,
+    &quot;lastUpdated&quot;: 1793078879066,
+    &quot;assetId&quot;: &quot;USDC_ETH_TEST5_0GER&quot;,
+    &quot;source&quot;: {
+      &quot;id&quot;: &quot;&quot;,
+      &quot;type&quot;: &quot;UNKNOWN&quot;,
+      &quot;name&quot;: &quot;External&quot;,
+      &quot;subType&quot;: &quot;&quot;
+    },
+    &quot;destination&quot;: {
+      &quot;id&quot;: &quot;106&quot;,
+      &quot;type&quot;: &quot;VAULT_ACCOUNT&quot;,
+      &quot;name&quot;: &quot;bcm-ct-672a47bb-f&quot;,
+      &quot;subType&quot;: &quot;&quot;
+    },
+    &quot;amount&quot;: 0.01,
+    &quot;fee&quot;: 5.3847000753858e-05,
+    &quot;networkFee&quot;: 5.3847000753858e-05,
+    &quot;netAmount&quot;: 0.01,
+    &quot;sourceAddress&quot;: &quot;0x87C51EFBcB85dE93d69971a3e8f206f30eD79d12&quot;,
+    &quot;destinationAddress&quot;: &quot;0x66Bfe6E96Cc5f66D5ECc9C53B31b76d45256d0e6&quot;,
+    &quot;destinationAddressDescription&quot;: &quot;&quot;,
+    &quot;destinationTag&quot;: &quot;&quot;,
+    &quot;status&quot;: &quot;COMPLETED&quot;,
+    &quot;txHash&quot;: &quot;0xf686de94769fa9b762754e7c1ad0cb9941308f652d1db587a439bd5feada93f8&quot;,
+    &quot;subStatus&quot;: &quot;CONFIRMED&quot;,
+    &quot;signedBy&quot;: [],
+    &quot;createdBy&quot;: &quot;&quot;,
+    &quot;rejectedBy&quot;: &quot;&quot;,
+    &quot;amountUSD&quot;: 0.00999356,
+    &quot;addressType&quot;: &quot;&quot;,
+    &quot;note&quot;: &quot;&quot;,
+    &quot;exchangeTxId&quot;: &quot;&quot;,
+    &quot;requestedAmount&quot;: 0.01,
+    &quot;feeCurrency&quot;: &quot;ETH_TEST5&quot;,
+    &quot;operation&quot;: &quot;TRANSFER&quot;,
+    &quot;numOfConfirmations&quot;: 3,
+    &quot;amountInfo&quot;: {
+      &quot;amount&quot;: &quot;0.01&quot;,
+      &quot;requestedAmount&quot;: &quot;0.01&quot;,
+      &quot;netAmount&quot;: &quot;0.01&quot;,
+      &quot;amountUSD&quot;: &quot;0.00999356&quot;
+    },
+    &quot;feeInfo&quot;: {
+      &quot;networkFee&quot;: &quot;0.000053847000753858&quot;,
+      &quot;gasPrice&quot;: &quot;1.000000014&quot;
+    },
+    &quot;destinations&quot;: [],
+    &quot;blockInfo&quot;: {
+      &quot;blockHeight&quot;: &quot;12003022&quot;,
+      &quot;blockHash&quot;: &quot;0x1983039bc5eaf2173a8c4fb056b93af68ccc5721b4dca2dbfcf93b962f2a580d&quot;
+    },
+    &quot;signedMessages&quot;: [],
+    &quot;index&quot;: 0,
+    &quot;assetType&quot;: &quot;ERC20&quot;,
+    &quot;blockchainIndex&quot;: &quot;72&quot;,
+    &quot;blockchainInfo&quot;: {
+      &quot;evmTransferType&quot;: &quot;TOKEN&quot;
+    }
+  },
+  {
+    &quot;id&quot;: &quot;fabcdc52-44cf-41b0-89c1-54b4d4c00c4c&quot;,
+    &quot;createdAt&quot;: 1793078545987,
+    &quot;lastUpdated&quot;: 1793078566852,
+    &quot;assetId&quot;: &quot;USDC_ETH_TEST5_0GER&quot;,
+    &quot;source&quot;: {
+      &quot;id&quot;: &quot;&quot;,
+      &quot;type&quot;: &quot;UNKNOWN&quot;,
+      &quot;name&quot;: &quot;External&quot;,
+      &quot;subType&quot;: &quot;&quot;
+    },
+    &quot;destination&quot;: {
+      &quot;id&quot;: &quot;106&quot;,
+      &quot;type&quot;: &quot;VAULT_ACCOUNT&quot;,
+      &quot;name&quot;: &quot;bcm-ct-672a47bb-f&quot;,
+      &quot;subType&quot;: &quot;&quot;
+    },
+    &quot;amount&quot;: 0.01,
+    &quot;fee&quot;: 5.4116234946153e-05,
+    &quot;networkFee&quot;: 5.4116234946153e-05,
+    &quot;netAmount&quot;: 0.01,
+    &quot;sourceAddress&quot;: &quot;0x87C51EFBcB85dE93d69971a3e8f206f30eD79d12&quot;,
+    &quot;destinationAddress&quot;: &quot;0x66Bfe6E96Cc5f66D5ECc9C53B31b76d45256d0e6&quot;,
+    &quot;destinationAddressDescription&quot;: &quot;&quot;,
+    &quot;destinationTag&quot;: &quot;&quot;,
+    &quot;status&quot;: &quot;COMPLETED&quot;,
+    &quot;txHash&quot;: &quot;0xbcfdb38575e120331999e6624f98c87e19f1ae0d20abeddc0bd7f6196bad0df2&quot;,
+    &quot;subStatus&quot;: &quot;CONFIRMED&quot;,
+    &quot;signedBy&quot;: [],
+    &quot;createdBy&quot;: &quot;&quot;,
+    &quot;rejectedBy&quot;: &quot;&quot;,
+    &quot;amountUSD&quot;: 0.00999356,
+    &quot;addressType&quot;: &quot;&quot;,
+    &quot;note&quot;: &quot;&quot;,
+    &quot;exchangeTxId&quot;: &quot;&quot;,
+    &quot;requestedAmount&quot;: 0.01,
+    &quot;feeCurrency&quot;: &quot;ETH_TEST5&quot;,
+    &quot;operation&quot;: &quot;TRANSFER&quot;,
+    &quot;numOfConfirmations&quot;: 3,
+    &quot;amountInfo&quot;: {
+      &quot;amount&quot;: &quot;0.01&quot;,
+      &quot;requestedAmount&quot;: &quot;0.01&quot;,
+      &quot;netAmount&quot;: &quot;0.01&quot;,
+      &quot;amountUSD&quot;: &quot;0.00999356&quot;
+    },
+    &quot;feeInfo&quot;: {
+      &quot;networkFee&quot;: &quot;0.000054116234946153&quot;,
+      &quot;gasPrice&quot;: &quot;1.004999999&quot;
+    },
+    &quot;destinations&quot;: [],
+    &quot;blockInfo&quot;: {
+      &quot;blockHeight&quot;: &quot;12002996&quot;,
+      &quot;blockHash&quot;: &quot;0xaf16eaad60ab509fef32db0caa95fbe53f9796355a30e908ccb5e3cbb4651983&quot;
+    },
+    &quot;signedMessages&quot;: [],
+    &quot;index&quot;: 0,
+    &quot;assetType&quot;: &quot;ERC20&quot;,
+    &quot;blockchainIndex&quot;: &quot;31&quot;,
+    &quot;blockchainInfo&quot;: {
+      &quot;evmTransferType&quot;: &quot;TOKEN&quot;
+    }
+  },
+  {
+    &quot;id&quot;: &quot;f3b350fe-0cf2-4137-bfe3-a185946bfced&quot;,
+    &quot;createdAt&quot;: 1793078545983,
+    &quot;lastUpdated&quot;: 1793078566885,
+    &quot;assetId&quot;: &quot;USDC_ETH_TEST5_0GER&quot;,
+    &quot;source&quot;: {
+      &quot;id&quot;: &quot;&quot;,
+      &quot;type&quot;: &quot;UNKNOWN&quot;,
+      &quot;name&quot;: &quot;External&quot;,
+      &quot;subType&quot;: &quot;&quot;
+    },
+    &quot;destination&quot;: {
+      &quot;id&quot;: &quot;106&quot;,
+      &quot;type&quot;: &quot;VAULT_ACCOUNT&quot;,
+      &quot;name&quot;: &quot;bcm-ct-672a47bb-f&quot;,
+      &quot;subType&quot;: &quot;&quot;
+    },
+    &quot;amount&quot;: 0.01,
+    &quot;fee&quot;: 5.4116234946153e-05,
+    &quot;networkFee&quot;: 5.4116234946153e-05,
+    &quot;netAmount&quot;: 0.01,
+    &quot;sourceAddress&quot;: &quot;0x87C51EFBcB85dE93d69971a3e8f206f30eD79d12&quot;,
+    &quot;destinationAddress&quot;: &quot;0x66Bfe6E96Cc5f66D5ECc9C53B31b76d45256d0e6&quot;,
+    &quot;destinationAddressDescription&quot;: &quot;&quot;,
+    &quot;destinationTag&quot;: &quot;&quot;,
+    &quot;status&quot;: &quot;COMPLETED&quot;,
+    &quot;txHash&quot;: &quot;0x22b74cc4390688e5d9edfb943911725b7db20a609fa785a48cf5e6280a85f177&quot;,
+    &quot;subStatus&quot;: &quot;CONFIRMED&quot;,
+    &quot;signedBy&quot;: [],
+    &quot;createdBy&quot;: &quot;&quot;,
+    &quot;rejectedBy&quot;: &quot;&quot;,
+    &quot;amountUSD&quot;: 0.00999356,
+    &quot;addressType&quot;: &quot;&quot;,
+    &quot;note&quot;: &quot;&quot;,
+    &quot;exchangeTxId&quot;: &quot;&quot;,
+    &quot;requestedAmount&quot;: 0.01,
+    &quot;feeCurrency&quot;: &quot;ETH_TEST5&quot;,
+    &quot;operation&quot;: &quot;TRANSFER&quot;,
+    &quot;numOfConfirmations&quot;: 3,
+    &quot;amountInfo&quot;: {
+      &quot;amount&quot;: &quot;0.01&quot;,
+      &quot;requestedAmount&quot;: &quot;0.01&quot;,
+      &quot;netAmount&quot;: &quot;0.01&quot;,
+      &quot;amountUSD&quot;: &quot;0.00999356&quot;
+    },
+    &quot;feeInfo&quot;: {
+      &quot;networkFee&quot;: &quot;0.000054116234946153&quot;,
+      &quot;gasPrice&quot;: &quot;1.004999999&quot;
+    },
+    &quot;destinations&quot;: [],
+    &quot;blockInfo&quot;: {
+      &quot;blockHeight&quot;: &quot;12002996&quot;,
+      &quot;blockHash&quot;: &quot;0xaf16eaad60ab509fef32db0caa95fbe53f9796355a30e908ccb5e3cbb4651983&quot;
+    },
+    &quot;signedMessages&quot;: [],
+    &quot;index&quot;: 0,
+    &quot;assetType&quot;: &quot;ERC20&quot;,
+    &quot;blockchainIndex&quot;: &quot;32&quot;,
+    &quot;blockchainInfo&quot;: {
+      &quot;evmTransferType&quot;: &quot;TOKEN&quot;
+    }
+  },
+  {
+    &quot;id&quot;: &quot;b41b5f1c-ef36-4980-a89c-3e4596ed216b&quot;,
+    &quot;createdAt&quot;: 1793078536020,
+    &quot;lastUpdated&quot;: 1793078557104,
+    &quot;assetId&quot;: &quot;USDC_ETH_TEST5_0GER&quot;,
+    &quot;source&quot;: {
+      &quot;id&quot;: &quot;&quot;,
+      &quot;type&quot;: &quot;UNKNOWN&quot;,
+      &quot;name&quot;: &quot;External&quot;,
+      &quot;subType&quot;: &quot;&quot;
+    },
+    &quot;destination&quot;: {
+      &quot;id&quot;: &quot;106&quot;,
+      &quot;type&quot;: &quot;VAULT_ACCOUNT&quot;,
+      &quot;name&quot;: &quot;bcm-ct-672a47bb-f&quot;,
+      &quot;subType&quot;: &quot;&quot;
+    },
+    &quot;amount&quot;: 0.01,
+    &quot;fee&quot;: 5.4116234946153e-05,
+    &quot;networkFee&quot;: 5.4116234946153e-05,
+    &quot;netAmount&quot;: 0.01,
+    &quot;sourceAddress&quot;: &quot;0x87C51EFBcB85dE93d69971a3e8f206f30eD79d12&quot;,
+    &quot;destinationAddress&quot;: &quot;0x66Bfe6E96Cc5f66D5ECc9C53B31b76d45256d0e6&quot;,
+    &quot;destinationAddressDescription&quot;: &quot;&quot;,
+    &quot;destinationTag&quot;: &quot;&quot;,
+    &quot;status&quot;: &quot;COMPLETED&quot;,
+    &quot;txHash&quot;: &quot;0x2a421705203c57db5b836cc2e6e0a03f5ead8f6775853f828980341c1b16e436&quot;,
+    &quot;subStatus&quot;: &quot;CONFIRMED&quot;,
+    &quot;signedBy&quot;: [],
+    &quot;createdBy&quot;: &quot;&quot;,
+    &quot;rejectedBy&quot;: &quot;&quot;,
+    &quot;amountUSD&quot;: 0.00999356,
+    &quot;addressType&quot;: &quot;&quot;,
+    &quot;note&quot;: &quot;&quot;,
+    &quot;exchangeTxId&quot;: &quot;&quot;,
+    &quot;requestedAmount&quot;: 0.01,
+    &quot;feeCurrency&quot;: &quot;ETH_TEST5&quot;,
+    &quot;operation&quot;: &quot;TRANSFER&quot;,
+    &quot;numOfConfirmations&quot;: 3,
+    &quot;amountInfo&quot;: {
+      &quot;amount&quot;: &quot;0.01&quot;,
+      &quot;requestedAmount&quot;: &quot;0.01&quot;,
+      &quot;netAmount&quot;: &quot;0.01&quot;,
+      &quot;amountUSD&quot;: &quot;0.00999356&quot;
+    },
+    &quot;feeInfo&quot;: {
+      &quot;networkFee&quot;: &quot;0.000054116234946153&quot;,
+      &quot;gasPrice&quot;: &quot;1.004999999&quot;
+    },
+    &quot;destinations&quot;: [],
+    &quot;blockInfo&quot;: {
+      &quot;blockHeight&quot;: &quot;12002995&quot;,
+      &quot;blockHash&quot;: &quot;0xc725e5a5d6e1cefca60f6688031c257ac48fc441a2a1585be8b1d4228e5fb169&quot;
+    },
+    &quot;signedMessages&quot;: [],
+    &quot;index&quot;: 0,
+    &quot;assetType&quot;: &quot;ERC20&quot;,
+    &quot;blockchainIndex&quot;: &quot;265&quot;,
+    &quot;blockchainInfo&quot;: {
+      &quot;evmTransferType&quot;: &quot;TOKEN&quot;
+    }
+  },
+  {
+    &quot;id&quot;: &quot;63dd163f-beb8-46e2-a223-21ad811706ca&quot;,
+    &quot;createdAt&quot;: 1792190198578,
+    &quot;lastUpdated&quot;: 1792190239227,
+    &quot;assetId&quot;: &quot;USDC_ETH_TEST5_0GER&quot;,
+    &quot;source&quot;: {
+      &quot;id&quot;: &quot;&quot;,
+      &quot;type&quot;: &quot;UNKNOWN&quot;,
+      &quot;name&quot;: &quot;External&quot;,
+      &quot;subType&quot;: &quot;&quot;
+    },
+    &quot;destination&quot;: {
+      &quot;id&quot;: &quot;106&quot;,
+      &quot;type&quot;: &quot;VAULT_ACCOUNT&quot;,
+      &quot;name&quot;: &quot;bcm-ct-672a47bb-f&quot;,
+      &quot;subType&quot;: &quot;&quot;
+    },
+    &quot;amount&quot;: 0.01,
+    &quot;fee&quot;: 5.4116236669257e-05,
+    &quot;networkFee&quot;: 5.4116236669257e-05,
+    &quot;netAmount&quot;: 0.01,
+    &quot;sourceAddress&quot;: &quot;0x87C51EFBcB85dE93d69971a3e8f206f30eD79d12&quot;,
+    &quot;destinationAddress&quot;: &quot;0x66Bfe6E96Cc5f66D5ECc9C53B31b76d45256d0e6&quot;,
+    &quot;destinationAddressDescription&quot;: &quot;&quot;,
+    &quot;destinationTag&quot;: &quot;&quot;,
+    &quot;status&quot;: &quot;COMPLETED&quot;,
+    &quot;txHash&quot;: &quot;0xca3b577d5c32a5d35a8677132b24b5dfcfd77797d278dd9454b49aab6e31afbb&quot;,
+    &quot;subStatus&quot;: &quot;CONFIRMED&quot;,
+    &quot;signedBy&quot;: [],
+    &quot;createdBy&quot;: &quot;&quot;,
+    &quot;rejectedBy&quot;: &quot;&quot;,
+    &quot;amountUSD&quot;: 0.00999821,
+    &quot;addressType&quot;: &quot;&quot;,
+    &quot;note&quot;: &quot;&quot;,
+    &quot;exchangeTxId&quot;: &quot;&quot;,
+    &quot;requestedAmount&quot;: 0.01,
+    &quot;feeCurrency&quot;: &quot;ETH_TEST5&quot;,
+    &quot;operation&quot;: &quot;TRANSFER&quot;,
+    &quot;numOfConfirmations&quot;: 3,
+    &quot;amountInfo&quot;: {
+      &quot;amount&quot;: &quot;0.01&quot;,
+      &quot;requestedAmount&quot;: &quot;0.01&quot;,
+      &quot;netAmount&quot;: &quot;0.01&quot;,
+      &quot;amountUSD&quot;: &quot;0.009998210000000001&quot;
+    },
+    &quot;feeInfo&quot;: {
+      &quot;networkFee&quot;: &quot;0.000054116236669257&quot;,
+      &quot;gasPrice&quot;: &quot;1.005000031&quot;
+    },
+    &quot;destinations&quot;: [],
+    &quot;blockInfo&quot;: {
+      &quot;blockHeight&quot;: &quot;11930207&quot;,
+      &quot;blockHash&quot;: &quot;0xd2a64343a806066cc79939fc0a4651b4da7c57170ffb2dc536cc6de9b33d1eb0&quot;
+    },
+    &quot;signedMessages&quot;: [],
+    &quot;index&quot;: 0,
+    &quot;assetType&quot;: &quot;ERC20&quot;,
+    &quot;blockchainIndex&quot;: &quot;48&quot;,
+    &quot;blockchainInfo&quot;: {
+      &quot;evmTransferType&quot;: &quot;TOKEN&quot;
+    }
+  },
+  {
+    &quot;id&quot;: &quot;f97886e0-6dda-446c-9a2e-01503320cc99&quot;,
+    &quot;createdAt&quot;: 1792168682168,
+    &quot;lastUpdated&quot;: 1792168705561,
+    &quot;assetId&quot;: &quot;USDC_ETH_TEST5_0GER&quot;,
+    &quot;source&quot;: {
+      &quot;id&quot;: &quot;&quot;,
+      &quot;type&quot;: &quot;UNKNOWN&quot;,
+      &quot;name&quot;: &quot;External&quot;,
+      &quot;subType&quot;: &quot;&quot;
+    },
+    &quot;destination&quot;: {
+      &quot;id&quot;: &quot;106&quot;,
+      &quot;type&quot;: &quot;VAULT_ACCOUNT&quot;,
+      &quot;name&quot;: &quot;bcm-ct-672a47bb-f&quot;,
+      &quot;subType&quot;: &quot;&quot;
+    },
+    &quot;amount&quot;: 0.01,
+    &quot;fee&quot;: 5.411623661541e-05,
+    &quot;networkFee&quot;: 5.411623661541e-05,
+    &quot;netAmount&quot;: 0.01,
+    &quot;sourceAddress&quot;: &quot;0x87C51EFBcB85dE93d69971a3e8f206f30eD79d12&quot;,
+    &quot;destinationAddress&quot;: &quot;0x66Bfe6E96Cc5f66D5ECc9C53B31b76d45256d0e6&quot;,
+    &quot;destinationAddressDescription&quot;: &quot;&quot;,
+    &quot;destinationTag&quot;: &quot;&quot;,
+    &quot;status&quot;: &quot;COMPLETED&quot;,
+    &quot;txHash&quot;: &quot;0x88b6cb5092ff1aa2408199f798fdc064d20fdab4d150f2cc21e9faf96a5ca4b7&quot;,
+    &quot;subStatus&quot;: &quot;CONFIRMED&quot;,
+    &quot;signedBy&quot;: [],
+    &quot;createdBy&quot;: &quot;&quot;,
+    &quot;rejectedBy&quot;: &quot;&quot;,
+    &quot;amountUSD&quot;: 0.00999908,
+    &quot;addressType&quot;: &quot;&quot;,
+    &quot;note&quot;: &quot;&quot;,
+    &quot;exchangeTxId&quot;: &quot;&quot;,
+    &quot;requestedAmount&quot;: 0.01,
+    &quot;feeCurrency&quot;: &quot;ETH_TEST5&quot;,
+    &quot;operation&quot;: &quot;TRANSFER&quot;,
+    &quot;numOfConfirmations&quot;: 3,
+    &quot;amountInfo&quot;: {
+      &quot;amount&quot;: &quot;0.01&quot;,
+      &quot;requestedAmount&quot;: &quot;0.01&quot;,
+      &quot;netAmount&quot;: &quot;0.01&quot;,
+      &quot;amountUSD&quot;: &quot;0.00999908&quot;
+    },
+    &quot;feeInfo&quot;: {
+      &quot;networkFee&quot;: &quot;0.00005411623661541&quot;,
+      &quot;gasPrice&quot;: &quot;1.0050000300000002&quot;
+    },
+    &quot;destinations&quot;: [],
+    &quot;blockInfo&quot;: {
+      &quot;blockHeight&quot;: &quot;11928520&quot;,
+      &quot;blockHash&quot;: &quot;0xb383cc8209654d3db5a0997675053105dc695093a446d68e7d68dd85de967023&quot;
+    },
+    &quot;signedMessages&quot;: [],
+    &quot;index&quot;: 0,
+    &quot;assetType&quot;: &quot;ERC20&quot;,
+    &quot;blockchainIndex&quot;: &quot;8&quot;,
+    &quot;blockchainInfo&quot;: {
+      &quot;evmTransferType&quot;: &quot;TOKEN&quot;
+    }
+  },
+  {
+    &quot;id&quot;: &quot;5896eeb5-93d7-41d4-b41b-452ea01fdccc&quot;,
+    &quot;createdAt&quot;: 1792168359483,
+    &quot;lastUpdated&quot;: 1792168380157,
+    &quot;assetId&quot;: &quot;USDC_ETH_TEST5_0GER&quot;,
+    &quot;source&quot;: {
+      &quot;id&quot;: &quot;&quot;,
+      &quot;type&quot;: &quot;UNKNOWN&quot;,
+      &quot;name&quot;: &quot;External&quot;,
+      &quot;subType&quot;: &quot;&quot;
+    },
+    &quot;destination&quot;: {
+      &quot;id&quot;: &quot;106&quot;,
+      &quot;type&quot;: &quot;VAULT_ACCOUNT&quot;,
+      &quot;name&quot;: &quot;bcm-ct-672a47bb-f&quot;,
+      &quot;subType&quot;: &quot;&quot;
+    },
+    &quot;amount&quot;: 0.01,
+    &quot;fee&quot;: 5.3847001400022e-05,
+    &quot;networkFee&quot;: 5.3847001400022e-05,
+    &quot;netAmount&quot;: 0.01,
+    &quot;sourceAddress&quot;: &quot;0x87C51EFBcB85dE93d69971a3e8f206f30eD79d12&quot;,
+    &quot;destinationAddress&quot;: &quot;0x66Bfe6E96Cc5f66D5ECc9C53B31b76d45256d0e6&quot;,
+    &quot;destinationAddressDescription&quot;: &quot;&quot;,
+    &quot;destinationTag&quot;: &quot;&quot;,
+    &quot;status&quot;: &quot;COMPLETED&quot;,
+    &quot;txHash&quot;: &quot;0xf4b2885b73a7f13a8d4e934f970d9506674d6fd477851eb86b082597430514f9&quot;,
+    &quot;subStatus&quot;: &quot;CONFIRMED&quot;,
+    &quot;signedBy&quot;: [],
+    &quot;createdBy&quot;: &quot;&quot;,
+    &quot;rejectedBy&quot;: &quot;&quot;,
+    &quot;amountUSD&quot;: 0.00999908,
+    &quot;addressType&quot;: &quot;&quot;,
+    &quot;note&quot;: &quot;&quot;,
+    &quot;exchangeTxId&quot;: &quot;&quot;,
+    &quot;requestedAmount&quot;: 0.01,
+    &quot;feeCurrency&quot;: &quot;ETH_TEST5&quot;,
+    &quot;operation&quot;: &quot;TRANSFER&quot;,
+    &quot;numOfConfirmations&quot;: 3,
+    &quot;amountInfo&quot;: {
+      &quot;amount&quot;: &quot;0.01&quot;,
+      &quot;requestedAmount&quot;: &quot;0.01&quot;,
+      &quot;netAmount&quot;: &quot;0.01&quot;,
+      &quot;amountUSD&quot;: &quot;0.00999908&quot;
+    },
+    &quot;feeInfo&quot;: {
+      &quot;networkFee&quot;: &quot;0.000053847001400022&quot;,
+      &quot;gasPrice&quot;: &quot;1.000000026&quot;
+    },
+    &quot;destinations&quot;: [],
+    &quot;blockInfo&quot;: {
+      &quot;blockHeight&quot;: &quot;11928494&quot;,
+      &quot;blockHash&quot;: &quot;0x27b6b4725e4933c50ad1e1ccefb94b158af77f0fa0d02fb3e6b98fca3e6819f9&quot;
+    },
+    &quot;signedMessages&quot;: [],
+    &quot;index&quot;: 0,
+    &quot;assetType&quot;: &quot;ERC20&quot;,
+    &quot;blockchainIndex&quot;: &quot;10&quot;,
+    &quot;blockchainInfo&quot;: {
+      &quot;evmTransferType&quot;: &quot;TOKEN&quot;
+    }
+  },
+  {
+    &quot;id&quot;: &quot;39c8337c-e96d-46fa-9e3b-05f541d9f4bc&quot;,
+    &quot;createdAt&quot;: 1792130979074,
+    &quot;lastUpdated&quot;: 1792130999903,
+    &quot;assetId&quot;: &quot;USDC_ETH_TEST5_0GER&quot;,
+    &quot;source&quot;: {
+      &quot;id&quot;: &quot;&quot;,
+      &quot;type&quot;: &quot;UNKNOWN&quot;,
+      &quot;name&quot;: &quot;External&quot;,
+      &quot;subType&quot;: &quot;&quot;
+    },
+    &quot;destination&quot;: {
+      &quot;id&quot;: &quot;106&quot;,
+      &quot;type&quot;: &quot;VAULT_ACCOUNT&quot;,
+      &quot;name&quot;: &quot;bcm-ct-672a47bb-f&quot;,
+      &quot;subType&quot;: &quot;&quot;
+    },
+    &quot;amount&quot;: 0.01,
+    &quot;fee&quot;: 5.411623607694e-05,
+    &quot;networkFee&quot;: 5.411623607694e-05,
+    &quot;netAmount&quot;: 0.01,
+    &quot;sourceAddress&quot;: &quot;0x87C51EFBcB85dE93d69971a3e8f206f30eD79d12&quot;,
+    &quot;destinationAddress&quot;: &quot;0x66Bfe6E96Cc5f66D5ECc9C53B31b76d45256d0e6&quot;,
+    &quot;destinationAddressDescription&quot;: &quot;&quot;,
+    &quot;destinationTag&quot;: &quot;&quot;,
+    &quot;status&quot;: &quot;COMPLETED&quot;,
+    &quot;txHash&quot;: &quot;0x4b793731b958dc0fea14570c6c6c1ac62db2e96824094493f544efc592be229d&quot;,
+    &quot;subStatus&quot;: &quot;CONFIRMED&quot;,
+    &quot;signedBy&quot;: [],
+    &quot;createdBy&quot;: &quot;&quot;,
+    &quot;rejectedBy&quot;: &quot;&quot;,
+    &quot;amountUSD&quot;: 0.009997260000000001,
+    &quot;addressType&quot;: &quot;&quot;,
+    &quot;note&quot;: &quot;&quot;,
+    &quot;exchangeTxId&quot;: &quot;&quot;,
+    &quot;requestedAmount&quot;: 0.01,
+    &quot;feeCurrency&quot;: &quot;ETH_TEST5&quot;,
+    &quot;operation&quot;: &quot;TRANSFER&quot;,
+    &quot;numOfConfirmations&quot;: 3,
+    &quot;amountInfo&quot;: {
+      &quot;amount&quot;: &quot;0.01&quot;,
+      &quot;requestedAmount&quot;: &quot;0.01&quot;,
+      &quot;netAmount&quot;: &quot;0.01&quot;,
+      &quot;amountUSD&quot;: &quot;0.009997260000000001&quot;
+    },
+    &quot;feeInfo&quot;: {
+      &quot;networkFee&quot;: &quot;0.00005411623607694&quot;,
+      &quot;gasPrice&quot;: &quot;1.00500002&quot;
+    },
+    &quot;destinations&quot;: [],
+    &quot;blockInfo&quot;: {
+      &quot;blockHeight&quot;: &quot;11925557&quot;,
+      &quot;blockHash&quot;: &quot;0xb432152d436e4dafa0f213147fef98be84bf0ac32462e13d75a52835458d4831&quot;
+    },
+    &quot;signedMessages&quot;: [],
+    &quot;index&quot;: 0,
+    &quot;assetType&quot;: &quot;ERC20&quot;,
+    &quot;blockchainIndex&quot;: &quot;7&quot;,
+    &quot;blockchainInfo&quot;: {
+      &quot;evmTransferType&quot;: &quot;TOKEN&quot;
+    }
+  },
+  {
+    &quot;id&quot;: &quot;2da4948e-4623-4c12-b51d-96eada3823db&quot;,
+    &quot;createdAt&quot;: 1792130558841,
+    &quot;lastUpdated&quot;: 1792130579419,
+    &quot;assetId&quot;: &quot;USDC_ETH_TEST5_0GER&quot;,
+    &quot;source&quot;: {
+      &quot;id&quot;: &quot;&quot;,
+      &quot;type&quot;: &quot;UNKNOWN&quot;,
+      &quot;name&quot;: &quot;External&quot;,
+      &quot;subType&quot;: &quot;&quot;
+    },
+    &quot;destination&quot;: {
+      &quot;id&quot;: &quot;106&quot;,
+      &quot;type&quot;: &quot;VAULT_ACCOUNT&quot;,
+      &quot;name&quot;: &quot;bcm-ct-672a47bb-f&quot;,
+      &quot;subType&quot;: &quot;&quot;
+    },
+    &quot;amount&quot;: 0.01,
+    &quot;fee&quot;: 5.3847000807705e-05,
+    &quot;networkFee&quot;: 5.3847000807705e-05,
+    &quot;netAmount&quot;: 0.01,
+    &quot;sourceAddress&quot;: &quot;0x87C51EFBcB85dE93d69971a3e8f206f30eD79d12&quot;,
+    &quot;destinationAddress&quot;: &quot;0x66Bfe6E96Cc5f66D5ECc9C53B31b76d45256d0e6&quot;,
+    &quot;destinationAddressDescription&quot;: &quot;&quot;,
+    &quot;destinationTag&quot;: &quot;&quot;,
+    &quot;status&quot;: &quot;COMPLETED&quot;,
+    &quot;txHash&quot;: &quot;0x209469b13e9992849ebf43e333d4ded91998f2bef8c0579efadd7ad09da6fb42&quot;,
+    &quot;subStatus&quot;: &quot;CONFIRMED&quot;,
+    &quot;signedBy&quot;: [],
+    &quot;createdBy&quot;: &quot;&quot;,
+    &quot;rejectedBy&quot;: &quot;&quot;,
+    &quot;amountUSD&quot;: 0.009997260000000001,
+    &quot;addressType&quot;: &quot;&quot;,
+    &quot;note&quot;: &quot;&quot;,
+    &quot;exchangeTxId&quot;: &quot;&quot;,
+    &quot;requestedAmount&quot;: 0.01,
+    &quot;feeCurrency&quot;: &quot;ETH_TEST5&quot;,
+    &quot;operation&quot;: &quot;TRANSFER&quot;,
+    &quot;numOfConfirmations&quot;: 3,
+    &quot;amountInfo&quot;: {
+      &quot;amount&quot;: &quot;0.01&quot;,
+      &quot;requestedAmount&quot;: &quot;0.01&quot;,
+      &quot;netAmount&quot;: &quot;0.01&quot;,
+      &quot;amountUSD&quot;: &quot;0.009997260000000001&quot;
+    },
+    &quot;feeInfo&quot;: {
+      &quot;networkFee&quot;: &quot;0.000053847000807705&quot;,
+      &quot;gasPrice&quot;: &quot;1.0000000150000001&quot;
+    },
+    &quot;destinations&quot;: [],
+    &quot;blockInfo&quot;: {
+      &quot;blockHeight&quot;: &quot;11925523&quot;,
+      &quot;blockHash&quot;: &quot;0xe49238e5595d55a8c52dedccc7c07e128d233b7c67a82ecdfd2c58742206b532&quot;
+    },
+    &quot;signedMessages&quot;: [],
+    &quot;index&quot;: 0,
+    &quot;assetType&quot;: &quot;ERC20&quot;,
+    &quot;blockchainIndex&quot;: &quot;40&quot;,
+    &quot;blockchainInfo&quot;: {
+      &quot;evmTransferType&quot;: &quot;TOKEN&quot;
+    }
+  },
+  {
+    &quot;id&quot;: &quot;a6d7b1c9-da32-4ecd-97ac-55184b072b53&quot;,
+    &quot;createdAt&quot;: 1791884450201,
+    &quot;lastUpdated&quot;: 1791884472538,
+    &quot;assetId&quot;: &quot;USDC_ETH_TEST5_0GER&quot;,
+    &quot;source&quot;: {
+      &quot;id&quot;: &quot;&quot;,
+      &quot;type&quot;: &quot;UNKNOWN&quot;,
+      &quot;name&quot;: &quot;External&quot;,
+      &quot;subType&quot;: &quot;&quot;
+    },
+    &quot;destination&quot;: {
+      &quot;id&quot;: &quot;106&quot;,
+      &quot;type&quot;: &quot;VAULT_ACCOUNT&quot;,
+      &quot;name&quot;: &quot;bcm-ct-672a47bb-f&quot;,
+      &quot;subType&quot;: &quot;&quot;
+    },
+    &quot;amount&quot;: 0.01,
+    &quot;fee&quot;: 5.4116236292328e-05,
+    &quot;networkFee&quot;: 5.4116236292328e-05,
+    &quot;netAmount&quot;: 0.01,
+    &quot;sourceAddress&quot;: &quot;0x87C51EFBcB85dE93d69971a3e8f206f30eD79d12&quot;,
+    &quot;destinationAddress&quot;: &quot;0x66Bfe6E96Cc5f66D5ECc9C53B31b76d45256d0e6&quot;,
+    &quot;destinationAddressDescription&quot;: &quot;&quot;,
+    &quot;destinationTag&quot;: &quot;&quot;,
+    &quot;status&quot;: &quot;COMPLETED&quot;,
+    &quot;txHash&quot;: &quot;0x67a55162dcfff3e0bacb908b3c1754f38d9df2d5661c1e45169780487a4299c8&quot;,
+    &quot;subStatus&quot;: &quot;CONFIRMED&quot;,
+    &quot;signedBy&quot;: [],
+    &quot;createdBy&quot;: &quot;&quot;,
+    &quot;rejectedBy&quot;: &quot;&quot;,
+    &quot;amountUSD&quot;: 0.00999833,
+    &quot;addressType&quot;: &quot;&quot;,
+    &quot;note&quot;: &quot;&quot;,
+    &quot;exchangeTxId&quot;: &quot;&quot;,
+    &quot;requestedAmount&quot;: 0.01,
+    &quot;feeCurrency&quot;: &quot;ETH_TEST5&quot;,
+    &quot;operation&quot;: &quot;TRANSFER&quot;,
+    &quot;numOfConfirmations&quot;: 3,
+    &quot;amountInfo&quot;: {
+      &quot;amount&quot;: &quot;0.01&quot;,
+      &quot;requestedAmount&quot;: &quot;0.01&quot;,
+      &quot;netAmount&quot;: &quot;0.01&quot;,
+      &quot;amountUSD&quot;: &quot;0.00999833&quot;
+    },
+    &quot;feeInfo&quot;: {
+      &quot;networkFee&quot;: &quot;0.000054116236292328&quot;,
+      &quot;gasPrice&quot;: &quot;1.005000024&quot;
+    },
+    &quot;destinations&quot;: [],
+    &quot;blockInfo&quot;: {
+      &quot;blockHeight&quot;: &quot;11905236&quot;,
+      &quot;blockHash&quot;: &quot;0xe0048205b62f504c54e719ae3a668c402d866c0f6532749175076aa3d58f892e&quot;
+    },
+    &quot;signedMessages&quot;: [],
+    &quot;index&quot;: 0,
+    &quot;assetType&quot;: &quot;ERC20&quot;,
+    &quot;blockchainIndex&quot;: &quot;46&quot;,
+    &quot;blockchainInfo&quot;: {
+      &quot;evmTransferType&quot;: &quot;TOKEN&quot;
+    }
+  },
+  {
+    &quot;id&quot;: &quot;3fb8f497-3e49-4862-a8d3-a241ef7ad1dd&quot;,
+    &quot;createdAt&quot;: 1791884198616,
+    &quot;lastUpdated&quot;: 1791884219029,
+    &quot;assetId&quot;: &quot;USDC_ETH_TEST5_0GER&quot;,
+    &quot;source&quot;: {
+      &quot;id&quot;: &quot;&quot;,
+      &quot;type&quot;: &quot;UNKNOWN&quot;,
+      &quot;name&quot;: &quot;External&quot;,
+      &quot;subType&quot;: &quot;&quot;
+    },
+    &quot;destination&quot;: {
+      &quot;id&quot;: &quot;106&quot;,
+      &quot;type&quot;: &quot;VAULT_ACCOUNT&quot;,
+      &quot;name&quot;: &quot;bcm-ct-672a47bb-f&quot;,
+      &quot;subType&quot;: &quot;&quot;
+    },
+    &quot;amount&quot;: 0.01,
+    &quot;fee&quot;: 5.384700107694e-05,
+    &quot;networkFee&quot;: 5.384700107694e-05,
+    &quot;netAmount&quot;: 0.01,
+    &quot;sourceAddress&quot;: &quot;0x87C51EFBcB85dE93d69971a3e8f206f30eD79d12&quot;,
+    &quot;destinationAddress&quot;: &quot;0x66Bfe6E96Cc5f66D5ECc9C53B31b76d45256d0e6&quot;,
+    &quot;destinationAddressDescription&quot;: &quot;&quot;,
+    &quot;destinationTag&quot;: &quot;&quot;,
+    &quot;status&quot;: &quot;COMPLETED&quot;,
+    &quot;txHash&quot;: &quot;0x031648bdf78ab672b85aa5f20a07a256ea593e31c6d0192ffbbeadecd337c9aa&quot;,
+    &quot;subStatus&quot;: &quot;CONFIRMED&quot;,
+    &quot;signedBy&quot;: [],
+    &quot;createdBy&quot;: &quot;&quot;,
+    &quot;rejectedBy&quot;: &quot;&quot;,
+    &quot;amountUSD&quot;: 0.00999833,
+    &quot;addressType&quot;: &quot;&quot;,
+    &quot;note&quot;: &quot;&quot;,
+    &quot;exchangeTxId&quot;: &quot;&quot;,
+    &quot;requestedAmount&quot;: 0.01,
+    &quot;feeCurrency&quot;: &quot;ETH_TEST5&quot;,
+    &quot;operation&quot;: &quot;TRANSFER&quot;,
+    &quot;numOfConfirmations&quot;: 3,
+    &quot;amountInfo&quot;: {
+      &quot;amount&quot;: &quot;0.01&quot;,
+      &quot;requestedAmount&quot;: &quot;0.01&quot;,
+      &quot;netAmount&quot;: &quot;0.01&quot;,
+      &quot;amountUSD&quot;: &quot;0.00999833&quot;
+    },
+    &quot;feeInfo&quot;: {
+      &quot;networkFee&quot;: &quot;0.00005384700107694&quot;,
+      &quot;gasPrice&quot;: &quot;1.0000000199999999&quot;
+    },
+    &quot;destinations&quot;: [],
+    &quot;blockInfo&quot;: {
+      &quot;blockHeight&quot;: &quot;11905215&quot;,
+      &quot;blockHash&quot;: &quot;0x2262ee7739cff709dc23102fa2ef08c1f84a340c76da531f9f6839cdf5842217&quot;
+    },
+    &quot;signedMessages&quot;: [],
+    &quot;index&quot;: 0,
+    &quot;assetType&quot;: &quot;ERC20&quot;,
+    &quot;blockchainIndex&quot;: &quot;42&quot;,
+    &quot;blockchainInfo&quot;: {
+      &quot;evmTransferType&quot;: &quot;TOKEN&quot;
+    }
+  },
+  {
+    &quot;id&quot;: &quot;8574afc1-ae88-4eb4-9e69-0fcc3e01328e&quot;,
+    &quot;createdAt&quot;: 1791775634308,
+    &quot;lastUpdated&quot;: 1791775654697,
+    &quot;assetId&quot;: &quot;USDC_ETH_TEST5_0GER&quot;,
+    &quot;source&quot;: {
+      &quot;id&quot;: &quot;&quot;,
+      &quot;type&quot;: &quot;UNKNOWN&quot;,
+      &quot;name&quot;: &quot;External&quot;,
+      &quot;subType&quot;: &quot;&quot;
+    },
+    &quot;destination&quot;: {
+      &quot;id&quot;: &quot;106&quot;,
+      &quot;type&quot;: &quot;VAULT_ACCOUNT&quot;,
+      &quot;name&quot;: &quot;bcm-ct-672a47bb-f&quot;,
+      &quot;subType&quot;: &quot;&quot;
+    },
+    &quot;amount&quot;: 0.01,
+    &quot;fee&quot;: 5.4116235753858e-05,
+    &quot;networkFee&quot;: 5.4116235753858e-05,
+    &quot;netAmount&quot;: 0.01,
+    &quot;sourceAddress&quot;: &quot;0x87C51EFBcB85dE93d69971a3e8f206f30eD79d12&quot;,
+    &quot;destinationAddress&quot;: &quot;0x66Bfe6E96Cc5f66D5ECc9C53B31b76d45256d0e6&quot;,
+    &quot;destinationAddressDescription&quot;: &quot;&quot;,
+    &quot;destinationTag&quot;: &quot;&quot;,
+    &quot;status&quot;: &quot;COMPLETED&quot;,
+    &quot;txHash&quot;: &quot;0x7fc2b1bcda3ea39edcd728a54d9b87cb345696432604129b4a4bb58b0baab771&quot;,
+    &quot;subStatus&quot;: &quot;CONFIRMED&quot;,
+    &quot;signedBy&quot;: [],
+    &quot;createdBy&quot;: &quot;&quot;,
+    &quot;rejectedBy&quot;: &quot;&quot;,
+    &quot;amountUSD&quot;: 0.00999674,
+    &quot;addressType&quot;: &quot;&quot;,
+    &quot;note&quot;: &quot;&quot;,
+    &quot;exchangeTxId&quot;: &quot;&quot;,
+    &quot;requestedAmount&quot;: 0.01,
+    &quot;feeCurrency&quot;: &quot;ETH_TEST5&quot;,
+    &quot;operation&quot;: &quot;TRANSFER&quot;,
+    &quot;numOfConfirmations&quot;: 3,
+    &quot;amountInfo&quot;: {
+      &quot;amount&quot;: &quot;0.01&quot;,
+      &quot;requestedAmount&quot;: &quot;0.01&quot;,
+      &quot;netAmount&quot;: &quot;0.01&quot;,
+      &quot;amountUSD&quot;: &quot;0.009996740000000001&quot;
+    },
+    &quot;feeInfo&quot;: {
+      &quot;networkFee&quot;: &quot;0.000054116235753858&quot;,
+      &quot;gasPrice&quot;: &quot;1.005000014&quot;
+    },
+    &quot;destinations&quot;: [],
+    &quot;blockInfo&quot;: {
+      &quot;blockHeight&quot;: &quot;11896192&quot;,
+      &quot;blockHash&quot;: &quot;0x158b1bb57d1668a575f1ab2fc4f0d3b9621016563b52f736b62abde2585f180f&quot;
+    },
+    &quot;signedMessages&quot;: [],
+    &quot;index&quot;: 0,
+    &quot;assetType&quot;: &quot;ERC20&quot;,
+    &quot;blockchainIndex&quot;: &quot;36&quot;,
+    &quot;blockchainInfo&quot;: {
+      &quot;evmTransferType&quot;: &quot;TOKEN&quot;
+    }
+  },
+  {
+    &quot;id&quot;: &quot;acf2af5a-142a-4bd0-8dfa-c9b74cdb0441&quot;,
+    &quot;createdAt&quot;: 1791718046528,
+    &quot;lastUpdated&quot;: 1791718067108,
+    &quot;assetId&quot;: &quot;ETH_TEST5&quot;,
+    &quot;source&quot;: {
+      &quot;id&quot;: &quot;&quot;,
+      &quot;type&quot;: &quot;UNKNOWN&quot;,
+      &quot;name&quot;: &quot;External&quot;,
+      &quot;subType&quot;: &quot;&quot;
+    },
+    &quot;destination&quot;: {
+      &quot;id&quot;: &quot;106&quot;,
+      &quot;type&quot;: &quot;VAULT_ACCOUNT&quot;,
+      &quot;name&quot;: &quot;bcm-ct-672a47bb-f&quot;,
+      &quot;subType&quot;: &quot;&quot;
+    },
+    &quot;amount&quot;: 1e-05,
+    &quot;fee&quot;: 0.000245972,
+    &quot;networkFee&quot;: 0.000245972,
+    &quot;netAmount&quot;: 1e-05,
+    &quot;sourceAddress&quot;: &quot;0xcA11bde05977b3631167028862bE2a173976CA11&quot;,
+    &quot;destinationAddress&quot;: &quot;0x66Bfe6E96Cc5f66D5ECc9C53B31b76d45256d0e6&quot;,
+    &quot;destinationAddressDescription&quot;: &quot;&quot;,
+    &quot;destinationTag&quot;: &quot;&quot;,
+    &quot;status&quot;: &quot;COMPLETED&quot;,
+    &quot;txHash&quot;: &quot;0xf5a932a40fd8466786d98fb15924e37b4a0d820eb00119abb636105de7653658&quot;,
+    &quot;subStatus&quot;: &quot;CONFIRMED&quot;,
+    &quot;signedBy&quot;: [],
+    &quot;createdBy&quot;: &quot;&quot;,
+    &quot;rejectedBy&quot;: &quot;&quot;,
+    &quot;amountUSD&quot;: 0.024998247254925294,
+    &quot;addressType&quot;: &quot;&quot;,
+    &quot;note&quot;: &quot;&quot;,
+    &quot;exchangeTxId&quot;: &quot;&quot;,
+    &quot;requestedAmount&quot;: 1e-05,
+    &quot;feeCurrency&quot;: &quot;ETH_TEST5&quot;,
+    &quot;operation&quot;: &quot;TRANSFER&quot;,
+    &quot;numOfConfirmations&quot;: 3,
+    &quot;amountInfo&quot;: {
+      &quot;amount&quot;: &quot;0.00001&quot;,
+      &quot;requestedAmount&quot;: &quot;0.00001&quot;,
+      &quot;netAmount&quot;: &quot;0.00001&quot;,
+      &quot;amountUSD&quot;: &quot;0.024998247254925294&quot;
+    },
+    &quot;feeInfo&quot;: {
+      &quot;networkFee&quot;: &quot;0.000245972&quot;,
+      &quot;gasPrice&quot;: &quot;1&quot;
+    },
+    &quot;destinations&quot;: [],
+    &quot;blockInfo&quot;: {
+      &quot;blockHeight&quot;: &quot;11891411&quot;,
+      &quot;blockHash&quot;: &quot;0x50343381e861da56e6a99e5ce5194354d4bd5d82a1a2342b646e7fb668901d90&quot;
+    },
+    &quot;signedMessages&quot;: [],
+    &quot;index&quot;: 1,
+    &quot;assetType&quot;: &quot;BASE_ASSET&quot;,
+    &quot;blockchainIndex&quot;: &quot;1&quot;,
+    &quot;blockchainInfo&quot;: {
+      &quot;evmTransferType&quot;: &quot;INTERNAL&quot;
+    }
+  },
+  {
+    &quot;id&quot;: &quot;c63ec334-adb8-470f-b8ee-9d13daf049e5&quot;,
+    &quot;createdAt&quot;: 1791718046268,
+    &quot;lastUpdated&quot;: 1791718067129,
+    &quot;assetId&quot;: &quot;ETH_TEST5&quot;,
+    &quot;source&quot;: {
+      &quot;id&quot;: &quot;&quot;,
+      &quot;type&quot;: &quot;UNKNOWN&quot;,
+      &quot;name&quot;: &quot;External&quot;,
+      &quot;subType&quot;: &quot;&quot;
+    },
+    &quot;destination&quot;: {
+      &quot;id&quot;: &quot;106&quot;,
+      &quot;type&quot;: &quot;VAULT_ACCOUNT&quot;,
+      &quot;name&quot;: &quot;bcm-ct-672a47bb-f&quot;,
+      &quot;subType&quot;: &quot;&quot;
+    },
+    &quot;amount&quot;: 1e-05,
+    &quot;fee&quot;: 0.000245972,
+    &quot;networkFee&quot;: 0.000245972,
+    &quot;netAmount&quot;: 1e-05,
+    &quot;sourceAddress&quot;: &quot;0xcA11bde05977b3631167028862bE2a173976CA11&quot;,
+    &quot;destinationAddress&quot;: &quot;0x66Bfe6E96Cc5f66D5ECc9C53B31b76d45256d0e6&quot;,
+    &quot;destinationAddressDescription&quot;: &quot;&quot;,
+    &quot;destinationTag&quot;: &quot;&quot;,
+    &quot;status&quot;: &quot;COMPLETED&quot;,
+    &quot;txHash&quot;: &quot;0xf5a932a40fd8466786d98fb15924e37b4a0d820eb00119abb636105de7653658&quot;,
+    &quot;subStatus&quot;: &quot;CONFIRMED&quot;,
+    &quot;signedBy&quot;: [],
+    &quot;createdBy&quot;: &quot;&quot;,
+    &quot;rejectedBy&quot;: &quot;&quot;,
+    &quot;amountUSD&quot;: 0.024998247254925294,
+    &quot;addressType&quot;: &quot;&quot;,
+    &quot;note&quot;: &quot;&quot;,
+    &quot;exchangeTxId&quot;: &quot;&quot;,
+    &quot;requestedAmount&quot;: 1e-05,
+    &quot;feeCurrency&quot;: &quot;ETH_TEST5&quot;,
+    &quot;operation&quot;: &quot;TRANSFER&quot;,
+    &quot;numOfConfirmations&quot;: 3,
+    &quot;amountInfo&quot;: {
+      &quot;amount&quot;: &quot;0.00001&quot;,
+      &quot;requestedAmount&quot;: &quot;0.00001&quot;,
+      &quot;netAmount&quot;: &quot;0.00001&quot;,
+      &quot;amountUSD&quot;: &quot;0.024998247254925294&quot;
+    },
+    &quot;feeInfo&quot;: {
+      &quot;networkFee&quot;: &quot;0.000245972&quot;,
+      &quot;gasPrice&quot;: &quot;1&quot;
+    },
+    &quot;destinations&quot;: [],
+    &quot;blockInfo&quot;: {
+      &quot;blockHeight&quot;: &quot;11891411&quot;,
+      &quot;blockHash&quot;: &quot;0x50343381e861da56e6a99e5ce5194354d4bd5d82a1a2342b646e7fb668901d90&quot;
+    },
+    &quot;signedMessages&quot;: [],
+    &quot;index&quot;: 0,
+    &quot;assetType&quot;: &quot;BASE_ASSET&quot;,
+    &quot;blockchainIndex&quot;: &quot;0&quot;,
+    &quot;blockchainInfo&quot;: {
+      &quot;evmTransferType&quot;: &quot;INTERNAL&quot;
+    }
+  },
+  {
+    &quot;id&quot;: &quot;61648b12-bc84-4945-b38b-dd4f5c1e1379&quot;,
+    &quot;createdAt&quot;: 1791718034253,
+    &quot;lastUpdated&quot;: 1791718054990,
+    &quot;assetId&quot;: &quot;ETH_TEST5&quot;,
+    &quot;source&quot;: {
+      &quot;id&quot;: &quot;&quot;,
+      &quot;type&quot;: &quot;UNKNOWN&quot;,
+      &quot;name&quot;: &quot;External&quot;,
+      &quot;subType&quot;: &quot;&quot;
+    },
+    &quot;destination&quot;: {
+      &quot;id&quot;: &quot;106&quot;,
+      &quot;type&quot;: &quot;VAULT_ACCOUNT&quot;,
+      &quot;name&quot;: &quot;bcm-ct-672a47bb-f&quot;,
+      &quot;subType&quot;: &quot;&quot;
+    },
+    &quot;amount&quot;: 1e-05,
+    &quot;fee&quot;: 0.0002046,
+    &quot;networkFee&quot;: 0.0002046,
+    &quot;netAmount&quot;: 1e-05,
+    &quot;sourceAddress&quot;: &quot;0x0d5b25e9150eE88f291F09148C3B64b580D7e4E8&quot;,
+    &quot;destinationAddress&quot;: &quot;0x66Bfe6E96Cc5f66D5ECc9C53B31b76d45256d0e6&quot;,
+    &quot;destinationAddressDescription&quot;: &quot;&quot;,
+    &quot;destinationTag&quot;: &quot;&quot;,
+    &quot;status&quot;: &quot;COMPLETED&quot;,
+    &quot;txHash&quot;: &quot;0x5bd4ec24f5222a8bcd5fbf4b89b865e622a516ac3a42c7f19c0fbf8f805e657a&quot;,
+    &quot;subStatus&quot;: &quot;CONFIRMED&quot;,
+    &quot;signedBy&quot;: [],
+    &quot;createdBy&quot;: &quot;&quot;,
+    &quot;rejectedBy&quot;: &quot;&quot;,
+    &quot;amountUSD&quot;: 0.024998247254925294,
+    &quot;addressType&quot;: &quot;&quot;,
+    &quot;note&quot;: &quot;&quot;,
+    &quot;exchangeTxId&quot;: &quot;&quot;,
+    &quot;requestedAmount&quot;: 1e-05,
+    &quot;feeCurrency&quot;: &quot;ETH_TEST5&quot;,
+    &quot;operation&quot;: &quot;TRANSFER&quot;,
+    &quot;numOfConfirmations&quot;: 3,
+    &quot;amountInfo&quot;: {
+      &quot;amount&quot;: &quot;0.00001&quot;,
+      &quot;requestedAmount&quot;: &quot;0.00001&quot;,
+      &quot;netAmount&quot;: &quot;0.00001&quot;,
+      &quot;amountUSD&quot;: &quot;0.024998247254925294&quot;
+    },
+    &quot;feeInfo&quot;: {
+      &quot;networkFee&quot;: &quot;0.0002046&quot;,
+      &quot;gasPrice&quot;: &quot;1&quot;
+    },
+    &quot;destinations&quot;: [],
+    &quot;blockInfo&quot;: {
+      &quot;blockHeight&quot;: &quot;11891410&quot;,
+      &quot;blockHash&quot;: &quot;0xf4b9125c8f56b9753a749d0611f68ec73f6ea65ac5eeb521da12dcdfa1366478&quot;
+    },
+    &quot;signedMessages&quot;: [],
+    &quot;index&quot;: 0,
+    &quot;assetType&quot;: &quot;BASE_ASSET&quot;,
+    &quot;blockchainInfo&quot;: {
+      &quot;evmTransferType&quot;: &quot;NATIVE&quot;
+    }
+  },
+  {
+    &quot;id&quot;: &quot;92ec5351-3938-40aa-add9-26f31229da9f&quot;,
+    &quot;createdAt&quot;: 1791688681940,
+    &quot;lastUpdated&quot;: 1791688702563,
+    &quot;assetId&quot;: &quot;USDC_ETH_TEST5_0GER&quot;,
+    &quot;source&quot;: {
+      &quot;id&quot;: &quot;&quot;,
+      &quot;type&quot;: &quot;UNKNOWN&quot;,
+      &quot;name&quot;: &quot;External&quot;,
+      &quot;subType&quot;: &quot;&quot;
+    },
+    &quot;destination&quot;: {
+      &quot;id&quot;: &quot;106&quot;,
+      &quot;type&quot;: &quot;VAULT_ACCOUNT&quot;,
+      &quot;name&quot;: &quot;bcm-ct-672a47bb-f&quot;,
+      &quot;subType&quot;: &quot;&quot;
+    },
+    &quot;amount&quot;: 0.01,
+    &quot;fee&quot;: 9.6119e-05,
+    &quot;networkFee&quot;: 9.6119e-05,
+    &quot;netAmount&quot;: 0.01,
+    &quot;sourceAddress&quot;: &quot;0x0d5b25e9150eE88f291F09148C3B64b580D7e4E8&quot;,
+    &quot;destinationAddress&quot;: &quot;0x66Bfe6E96Cc5f66D5ECc9C53B31b76d45256d0e6&quot;,
+    &quot;destinationAddressDescription&quot;: &quot;&quot;,
+    &quot;destinationTag&quot;: &quot;&quot;,
+    &quot;status&quot;: &quot;COMPLETED&quot;,
+    &quot;txHash&quot;: &quot;0xf3649e43ffa7892f653925004c8a6c23c3db46ce337d29cc8d9bc288505b8f66&quot;,
+    &quot;subStatus&quot;: &quot;CONFIRMED&quot;,
+    &quot;signedBy&quot;: [],
+    &quot;createdBy&quot;: &quot;&quot;,
+    &quot;rejectedBy&quot;: &quot;&quot;,
+    &quot;amountUSD&quot;: 0.009996950000000001,
+    &quot;addressType&quot;: &quot;&quot;,
+    &quot;note&quot;: &quot;&quot;,
+    &quot;exchangeTxId&quot;: &quot;&quot;,
+    &quot;requestedAmount&quot;: 0.01,
+    &quot;feeCurrency&quot;: &quot;ETH_TEST5&quot;,
+    &quot;operation&quot;: &quot;TRANSFER&quot;,
+    &quot;numOfConfirmations&quot;: 3,
+    &quot;amountInfo&quot;: {
+      &quot;amount&quot;: &quot;0.01&quot;,
+      &quot;requestedAmount&quot;: &quot;0.01&quot;,
+      &quot;netAmount&quot;: &quot;0.01&quot;,
+      &quot;amountUSD&quot;: &quot;0.009996950000000001&quot;
+    },
+    &quot;feeInfo&quot;: {
+      &quot;networkFee&quot;: &quot;0.000096119&quot;,
+      &quot;gasPrice&quot;: &quot;1&quot;
+    },
+    &quot;destinations&quot;: [],
+    &quot;blockInfo&quot;: {
+      &quot;blockHeight&quot;: &quot;11888965&quot;,
+      &quot;blockHash&quot;: &quot;0x709c51ce82962412ad893e04e966ed18695cf4ac255754278e1f3b6aa6348a96&quot;
+    },
+    &quot;signedMessages&quot;: [],
+    &quot;index&quot;: 1,
+    &quot;assetType&quot;: &quot;ERC20&quot;,
+    &quot;blockchainIndex&quot;: &quot;38&quot;,
+    &quot;blockchainInfo&quot;: {
+      &quot;evmTransferType&quot;: &quot;TOKEN&quot;
+    }
+  },
+  {
+    &quot;id&quot;: &quot;9ac3c46c-d1df-416e-b8fb-92ee06da0511&quot;,
+    &quot;createdAt&quot;: 1791688681673,
+    &quot;lastUpdated&quot;: 1791688702248,
+    &quot;assetId&quot;: &quot;USDC_ETH_TEST5_0GER&quot;,
+    &quot;source&quot;: {
+      &quot;id&quot;: &quot;&quot;,
+      &quot;type&quot;: &quot;UNKNOWN&quot;,
+      &quot;name&quot;: &quot;External&quot;,
+      &quot;subType&quot;: &quot;&quot;
+    },
+    &quot;destination&quot;: {
+      &quot;id&quot;: &quot;106&quot;,
+      &quot;type&quot;: &quot;VAULT_ACCOUNT&quot;,
+      &quot;name&quot;: &quot;bcm-ct-672a47bb-f&quot;,
+      &quot;subType&quot;: &quot;&quot;
+    },
+    &quot;amount&quot;: 0.01,
+    &quot;fee&quot;: 9.6119e-05,
+    &quot;networkFee&quot;: 9.6119e-05,
+    &quot;netAmount&quot;: 0.01,
+    &quot;sourceAddress&quot;: &quot;0x0d5b25e9150eE88f291F09148C3B64b580D7e4E8&quot;,
+    &quot;destinationAddress&quot;: &quot;0x66Bfe6E96Cc5f66D5ECc9C53B31b76d45256d0e6&quot;,
+    &quot;destinationAddressDescription&quot;: &quot;&quot;,
+    &quot;destinationTag&quot;: &quot;&quot;,
+    &quot;status&quot;: &quot;COMPLETED&quot;,
+    &quot;txHash&quot;: &quot;0xf3649e43ffa7892f653925004c8a6c23c3db46ce337d29cc8d9bc288505b8f66&quot;,
+    &quot;subStatus&quot;: &quot;CONFIRMED&quot;,
+    &quot;signedBy&quot;: [],
+    &quot;createdBy&quot;: &quot;&quot;,
+    &quot;rejectedBy&quot;: &quot;&quot;,
+    &quot;amountUSD&quot;: 0.009996950000000001,
+    &quot;addressType&quot;: &quot;&quot;,
+    &quot;note&quot;: &quot;&quot;,
+    &quot;exchangeTxId&quot;: &quot;&quot;,
+    &quot;requestedAmount&quot;: 0.01,
+    &quot;feeCurrency&quot;: &quot;ETH_TEST5&quot;,
+    &quot;operation&quot;: &quot;TRANSFER&quot;,
+    &quot;numOfConfirmations&quot;: 3,
+    &quot;amountInfo&quot;: {
+      &quot;amount&quot;: &quot;0.01&quot;,
+      &quot;requestedAmount&quot;: &quot;0.01&quot;,
+      &quot;netAmount&quot;: &quot;0.01&quot;,
+      &quot;amountUSD&quot;: &quot;0.009996950000000001&quot;
+    },
+    &quot;feeInfo&quot;: {
+      &quot;networkFee&quot;: &quot;0.000096119&quot;,
+      &quot;gasPrice&quot;: &quot;1&quot;
+    },
+    &quot;destinations&quot;: [],
+    &quot;blockInfo&quot;: {
+      &quot;blockHeight&quot;: &quot;11888965&quot;,
+      &quot;blockHash&quot;: &quot;0x709c51ce82962412ad893e04e966ed18695cf4ac255754278e1f3b6aa6348a96&quot;
+    },
+    &quot;signedMessages&quot;: [],
+    &quot;index&quot;: 0,
+    &quot;assetType&quot;: &quot;ERC20&quot;,
+    &quot;blockchainIndex&quot;: &quot;37&quot;,
+    &quot;blockchainInfo&quot;: {
+      &quot;evmTransferType&quot;: &quot;TOKEN&quot;
+    }
+  },
+  {
+    &quot;id&quot;: &quot;0ce3f238-a802-4375-a98c-6a9024693a49&quot;,
+    &quot;createdAt&quot;: 1791688658497,
+    &quot;lastUpdated&quot;: 1791688680287,
+    &quot;assetId&quot;: &quot;USDC_ETH_TEST5_0GER&quot;,
+    &quot;source&quot;: {
+      &quot;id&quot;: &quot;&quot;,
+      &quot;type&quot;: &quot;UNKNOWN&quot;,
+      &quot;name&quot;: &quot;External&quot;,
+      &quot;subType&quot;: &quot;&quot;
+    },
+    &quot;destination&quot;: {
+      &quot;id&quot;: &quot;106&quot;,
+      &quot;type&quot;: &quot;VAULT_ACCOUNT&quot;,
+      &quot;name&quot;: &quot;bcm-ct-672a47bb-f&quot;,
+      &quot;subType&quot;: &quot;&quot;
+    },
+    &quot;amount&quot;: 0.01,
+    &quot;fee&quot;: 5.3846999946153e-05,
+    &quot;networkFee&quot;: 5.3846999946153e-05,
+    &quot;netAmount&quot;: 0.01,
+    &quot;sourceAddress&quot;: &quot;0x0d5b25e9150eE88f291F09148C3B64b580D7e4E8&quot;,
+    &quot;destinationAddress&quot;: &quot;0x66Bfe6E96Cc5f66D5ECc9C53B31b76d45256d0e6&quot;,
+    &quot;destinationAddressDescription&quot;: &quot;&quot;,
+    &quot;destinationTag&quot;: &quot;&quot;,
+    &quot;status&quot;: &quot;COMPLETED&quot;,
+    &quot;txHash&quot;: &quot;0x0cb0bea059f3c67be56b36029f85830b1a60aa34e0d3b4600d093e916411c37f&quot;,
+    &quot;subStatus&quot;: &quot;CONFIRMED&quot;,
+    &quot;signedBy&quot;: [],
+    &quot;createdBy&quot;: &quot;&quot;,
+    &quot;rejectedBy&quot;: &quot;&quot;,
+    &quot;amountUSD&quot;: 0.009996950000000001,
+    &quot;addressType&quot;: &quot;&quot;,
+    &quot;note&quot;: &quot;&quot;,
+    &quot;exchangeTxId&quot;: &quot;&quot;,
+    &quot;requestedAmount&quot;: 0.01,
+    &quot;feeCurrency&quot;: &quot;ETH_TEST5&quot;,
+    &quot;operation&quot;: &quot;TRANSFER&quot;,
+    &quot;numOfConfirmations&quot;: 3,
+    &quot;amountInfo&quot;: {
+      &quot;amount&quot;: &quot;0.01&quot;,
+      &quot;requestedAmount&quot;: &quot;0.01&quot;,
+      &quot;netAmount&quot;: &quot;0.01&quot;,
+      &quot;amountUSD&quot;: &quot;0.009996950000000001&quot;
+    },
+    &quot;feeInfo&quot;: {
+      &quot;networkFee&quot;: &quot;0.000053846999946153&quot;,
+      &quot;gasPrice&quot;: &quot;0.9999999989999999&quot;
+    },
+    &quot;destinations&quot;: [],
+    &quot;blockInfo&quot;: {
+      &quot;blockHeight&quot;: &quot;11888963&quot;,
+      &quot;blockHash&quot;: &quot;0x24aaefa42e11f2f37857f98cd12d13048f0be1574bf1385451c3cddde673d41b&quot;
+    },
+    &quot;signedMessages&quot;: [],
+    &quot;index&quot;: 0,
+    &quot;assetType&quot;: &quot;ERC20&quot;,
+    &quot;blockchainIndex&quot;: &quot;93&quot;,
+    &quot;blockchainInfo&quot;: {
+      &quot;evmTransferType&quot;: &quot;TOKEN&quot;
+    }
+  },
+  {
+    &quot;id&quot;: &quot;62d183d7-a5b9-4045-b4ca-cadc1a66b44d&quot;,
+    &quot;createdAt&quot;: 1791657519100,
+    &quot;lastUpdated&quot;: 1791657539838,
+    &quot;assetId&quot;: &quot;KBKRW_ETH_TEST5_6KCC&quot;,
+    &quot;source&quot;: {
+      &quot;id&quot;: &quot;&quot;,
+      &quot;type&quot;: &quot;UNKNOWN&quot;,
+      &quot;name&quot;: &quot;External&quot;,
+      &quot;subType&quot;: &quot;&quot;
+    },
+    &quot;destination&quot;: {
+      &quot;id&quot;: &quot;106&quot;,
+      &quot;type&quot;: &quot;VAULT_ACCOUNT&quot;,
+      &quot;name&quot;: &quot;bcm-ct-672a47bb-f&quot;,
+      &quot;subType&quot;: &quot;&quot;
+    },
+    &quot;amount&quot;: 0.12345678901234568,
+    &quot;fee&quot;: 0.000150533002257995,
+    &quot;networkFee&quot;: 0.000150533002257995,
+    &quot;netAmount&quot;: 0.12345678901234568,
+    &quot;sourceAddress&quot;: &quot;0x87C51EFBcB85dE93d69971a3e8f206f30eD79d12&quot;,
+    &quot;destinationAddress&quot;: &quot;0x66Bfe6E96Cc5f66D5ECc9C53B31b76d45256d0e6&quot;,
+    &quot;destinationAddressDescription&quot;: &quot;&quot;,
+    &quot;destinationTag&quot;: &quot;&quot;,
+    &quot;status&quot;: &quot;COMPLETED&quot;,
+    &quot;txHash&quot;: &quot;0x46a6dd3ed2285000008e151bf6393689f8282ec48e157b55860551b69d850faf&quot;,
+    &quot;subStatus&quot;: &quot;CONFIRMED&quot;,
+    &quot;signedBy&quot;: [],
+    &quot;createdBy&quot;: &quot;&quot;,
+    &quot;rejectedBy&quot;: &quot;&quot;,
+    &quot;amountUSD&quot;: null,
+    &quot;addressType&quot;: &quot;&quot;,
+    &quot;note&quot;: &quot;&quot;,
+    &quot;exchangeTxId&quot;: &quot;&quot;,
+    &quot;requestedAmount&quot;: 0.12345678901234568,
+    &quot;feeCurrency&quot;: &quot;ETH_TEST5&quot;,
+    &quot;operation&quot;: &quot;TRANSFER&quot;,
+    &quot;numOfConfirmations&quot;: 3,
+    &quot;amountInfo&quot;: {
+      &quot;amount&quot;: &quot;0.123456789012345678&quot;,
+      &quot;requestedAmount&quot;: &quot;0.123456789012345678&quot;,
+      &quot;netAmount&quot;: &quot;0.123456789012345678&quot;
+    },
+    &quot;feeInfo&quot;: {
+      &quot;networkFee&quot;: &quot;0.000150533002257995&quot;,
+      &quot;gasPrice&quot;: &quot;1.0000000150000001&quot;
+    },
+    &quot;destinations&quot;: [],
+    &quot;blockInfo&quot;: {
+      &quot;blockHeight&quot;: &quot;11886375&quot;,
+      &quot;blockHash&quot;: &quot;0x728e404928bd357899d1496e0cd6f11253e1eda2a4e4bf71c34d4a1fb972067b&quot;
+    },
+    &quot;signedMessages&quot;: [],
+    &quot;index&quot;: 0,
+    &quot;assetType&quot;: &quot;ERC20&quot;,
+    &quot;blockchainIndex&quot;: &quot;41&quot;,
+    &quot;blockchainInfo&quot;: {
+      &quot;evmTransferType&quot;: &quot;TOKEN&quot;
+    }
+  },
+  {
+    &quot;id&quot;: &quot;968b226f-bc33-4aff-9526-ffb5f58f2851&quot;,
+    &quot;createdAt&quot;: 1791649413205,
+    &quot;lastUpdated&quot;: 1791649461408,
+    &quot;assetId&quot;: &quot;USDC_ETH_TEST5_0GER&quot;,
+    &quot;source&quot;: {
+      &quot;id&quot;: &quot;92&quot;,
+      &quot;type&quot;: &quot;VAULT_ACCOUNT&quot;,
+      &quot;name&quot;: &quot;bcm-ct-source-5ebc68b6&quot;,
+      &quot;subType&quot;: &quot;&quot;
+    },
+    &quot;destination&quot;: {
+      &quot;id&quot;: &quot;106&quot;,
+      &quot;type&quot;: &quot;VAULT_ACCOUNT&quot;,
+      &quot;name&quot;: &quot;bcm-ct-672a47bb-f&quot;,
+      &quot;subType&quot;: &quot;&quot;
+    },
+    &quot;amount&quot;: 0.01,
+    &quot;fee&quot;: 5.3847000861552e-05,
+    &quot;networkFee&quot;: 5.3847000861552e-05,
+    &quot;netAmount&quot;: 0.01,
+    &quot;sourceAddress&quot;: &quot;0x87C51EFBcB85dE93d69971a3e8f206f30eD79d12&quot;,
+    &quot;destinationAddress&quot;: &quot;0x66Bfe6E96Cc5f66D5ECc9C53B31b76d45256d0e6&quot;,
+    &quot;destinationAddressDescription&quot;: &quot;&quot;,
+    &quot;destinationTag&quot;: &quot;&quot;,
+    &quot;status&quot;: &quot;COMPLETED&quot;,
+    &quot;txHash&quot;: &quot;0xc801f84ed59eab55f6fb6773faa252c5d34ba0223d1805f5919f88d5a11ade81&quot;,
+    &quot;subStatus&quot;: &quot;CONFIRMED&quot;,
+    &quot;signedBy&quot;: [
+      &quot;82ed7852-5ade-4bce-9905-4f5088fb5ac7&quot;
+    ],
+    &quot;createdBy&quot;: &quot;a040583c-465a-453f-8b02-bef2f3e97c48&quot;,
+    &quot;rejectedBy&quot;: &quot;&quot;,
+    &quot;amountUSD&quot;: 0.01,
+    &quot;addressType&quot;: &quot;&quot;,
+    &quot;note&quot;: &quot;&quot;,
+    &quot;exchangeTxId&quot;: &quot;&quot;,
+    &quot;requestedAmount&quot;: 0.01,
+    &quot;feeCurrency&quot;: &quot;ETH_TEST5&quot;,
+    &quot;operation&quot;: &quot;TRANSFER&quot;,
+    &quot;numOfConfirmations&quot;: 3,
+    &quot;amountInfo&quot;: {
+      &quot;amount&quot;: &quot;0.01&quot;,
+      &quot;requestedAmount&quot;: &quot;0.01&quot;,
+      &quot;netAmount&quot;: &quot;0.01&quot;,
+      &quot;amountUSD&quot;: &quot;0.01&quot;
+    },
+    &quot;feeInfo&quot;: {
+      &quot;networkFee&quot;: &quot;0.000053847000861552&quot;,
+      &quot;gasPrice&quot;: &quot;1.000000016&quot;,
+      &quot;feeUSD&quot;: &quot;0.135048350413345713300154260144&quot;
+    },
+    &quot;destinations&quot;: [],
+    &quot;externalTxId&quot;: &quot;bcm-ct-a7540a45-h&quot;,
+    &quot;blockInfo&quot;: {
+      &quot;blockHeight&quot;: &quot;11885711&quot;,
+      &quot;blockHash&quot;: &quot;0x79d25112f59b06b8b11a7d7a5f7231f30261e11f62dacab25370e97f061d737e&quot;
+    },
+    &quot;signedMessages&quot;: [],
+    &quot;index&quot;: 0,
+    &quot;assetType&quot;: &quot;ERC20&quot;,
+    &quot;blockchainIndex&quot;: &quot;10&quot;,
+    &quot;nonce&quot;: &quot;20&quot;,
+    &quot;blockchainInfo&quot;: {
+      &quot;evmTransferType&quot;: &quot;TOKEN&quot;
+    }
+  },
+  {
+    &quot;id&quot;: &quot;1895b5e7-9f8d-4ea3-af0f-40a90da95908&quot;,
+    &quot;createdAt&quot;: 1791556555567,
+    &quot;lastUpdated&quot;: 1791556601271,
+    &quot;assetId&quot;: &quot;USDC_ETH_TEST5_0GER&quot;,
+    &quot;source&quot;: {
+      &quot;id&quot;: &quot;92&quot;,
+      &quot;type&quot;: &quot;VAULT_ACCOUNT&quot;,
+      &quot;name&quot;: &quot;bcm-ct-source-5ebc68b6&quot;,
+      &quot;subType&quot;: &quot;&quot;
+    },
+    &quot;destination&quot;: {
+      &quot;id&quot;: &quot;106&quot;,
+      &quot;type&quot;: &quot;VAULT_ACCOUNT&quot;,
+      &quot;name&quot;: &quot;bcm-ct-672a47bb-f&quot;,
+      &quot;subType&quot;: &quot;&quot;
+    },
+    &quot;amount&quot;: 0.01,
+    &quot;fee&quot;: 5.4116235700011e-05,
+    &quot;networkFee&quot;: 5.4116235700011e-05,
+    &quot;netAmount&quot;: 0.01,
+    &quot;sourceAddress&quot;: &quot;0x87C51EFBcB85dE93d69971a3e8f206f30eD79d12&quot;,
+    &quot;destinationAddress&quot;: &quot;0x66Bfe6E96Cc5f66D5ECc9C53B31b76d45256d0e6&quot;,
+    &quot;destinationAddressDescription&quot;: &quot;&quot;,
+    &quot;destinationTag&quot;: &quot;&quot;,
+    &quot;status&quot;: &quot;COMPLETED&quot;,
+    &quot;txHash&quot;: &quot;0x2aac299302b97f26764cbf6fa22bdca285bc1e2023e06abe762d662956660ba6&quot;,
+    &quot;subStatus&quot;: &quot;CONFIRMED&quot;,
+    &quot;signedBy&quot;: [
+      &quot;82ed7852-5ade-4bce-9905-4f5088fb5ac7&quot;
+    ],
+    &quot;createdBy&quot;: &quot;a040583c-465a-453f-8b02-bef2f3e97c48&quot;,
+    &quot;rejectedBy&quot;: &quot;&quot;,
+    &quot;amountUSD&quot;: 0.01,
+    &quot;addressType&quot;: &quot;&quot;,
+    &quot;note&quot;: &quot;&quot;,
+    &quot;exchangeTxId&quot;: &quot;&quot;,
+    &quot;requestedAmount&quot;: 0.01,
+    &quot;feeCurrency&quot;: &quot;ETH_TEST5&quot;,
+    &quot;operation&quot;: &quot;TRANSFER&quot;,
+    &quot;numOfConfirmations&quot;: 3,
+    &quot;amountInfo&quot;: {
+      &quot;amount&quot;: &quot;0.01&quot;,
+      &quot;requestedAmount&quot;: &quot;0.01&quot;,
+      &quot;netAmount&quot;: &quot;0.01&quot;,
+      &quot;amountUSD&quot;: &quot;0.01&quot;
+    },
+    &quot;feeInfo&quot;: {
+      &quot;networkFee&quot;: &quot;0.000054116235700011&quot;,
+      &quot;gasPrice&quot;: &quot;1.005000013&quot;,
+      &quot;feeUSD&quot;: &quot;0.135041470429252513529686067604&quot;
+    },
+    &quot;destinations&quot;: [],
+    &quot;externalTxId&quot;: &quot;bcm-ct-672a47bb-f-3&quot;,
+    &quot;blockInfo&quot;: {
+      &quot;blockHeight&quot;: &quot;11877985&quot;,
+      &quot;blockHash&quot;: &quot;0xd124a67fa69ccc3265f6438c36f26a36577333928dcb2c644524340e159f258b&quot;
+    },
+    &quot;signedMessages&quot;: [],
+    &quot;index&quot;: 0,
+    &quot;assetType&quot;: &quot;ERC20&quot;,
+    &quot;blockchainIndex&quot;: &quot;47&quot;,
+    &quot;nonce&quot;: &quot;19&quot;,
+    &quot;blockchainInfo&quot;: {
+      &quot;evmTransferType&quot;: &quot;TOKEN&quot;
+    }
+  }
+]</pre></div><div class="blk"><p class="meta">Fireblocks txHash 조회 — <code>/v1/transactions?txHash=0xa317e1fbb1b7f17254fe0015dba551da2cfd458baa9f98cba92dca9cd76a7033&amp;limit=50</code>, 요청 시각 <code>2026-11-04T00:22:49.040Z</code>, txHash <code>0xa317e1fbb1b7f17254fe0015dba551da2cfd458baa9f98cba92dca9cd76a7033</code> <b>(2026-11-04에 다시 받은 것)</b> <span class="fld">logIndex 칸: [].blockchainIndex</span></p><p class="src">원 파일: <code>runs/20261104T002245Z-rawfetch/006-fb-fb-by-hash-a1102-d.json</code></p><pre>[
+  {
+    &quot;id&quot;: &quot;0eba9945-ed99-49c7-9ef0-4a391da06014&quot;,
+    &quot;createdAt&quot;: 1793608606125,
+    &quot;lastUpdated&quot;: 1793608606349,
+    &quot;assetId&quot;: &quot;USDC_BASECHAIN_ETH_TEST5_8SH8&quot;,
+    &quot;source&quot;: {
+      &quot;id&quot;: &quot;&quot;,
+      &quot;type&quot;: &quot;UNKNOWN&quot;,
+      &quot;name&quot;: &quot;External&quot;,
+      &quot;subType&quot;: &quot;&quot;
+    },
+    &quot;destination&quot;: {
+      &quot;id&quot;: &quot;106&quot;,
+      &quot;type&quot;: &quot;VAULT_ACCOUNT&quot;,
+      &quot;name&quot;: &quot;bcm-ct-672a47bb-f&quot;,
+      &quot;subType&quot;: &quot;&quot;
+    },
+    &quot;amount&quot;: 0.01,
+    &quot;fee&quot;: 9.273480006e-07,
+    &quot;networkFee&quot;: 9.273480006e-07,
+    &quot;netAmount&quot;: 0.01,
+    &quot;sourceAddress&quot;: &quot;0x4072dE6029008B28b46596AcbCF46fF1c6be1E75&quot;,
+    &quot;destinationAddress&quot;: &quot;0x66Bfe6E96Cc5f66D5ECc9C53B31b76d45256d0e6&quot;,
+    &quot;destinationAddressDescription&quot;: &quot;&quot;,
+    &quot;destinationTag&quot;: &quot;&quot;,
+    &quot;status&quot;: &quot;COMPLETED&quot;,
+    &quot;txHash&quot;: &quot;0xa317e1fbb1b7f17254fe0015dba551da2cfd458baa9f98cba92dca9cd76a7033&quot;,
+    &quot;subStatus&quot;: &quot;CONFIRMED&quot;,
+    &quot;signedBy&quot;: [],
+    &quot;createdBy&quot;: &quot;&quot;,
+    &quot;rejectedBy&quot;: &quot;&quot;,
+    &quot;amountUSD&quot;: 0.0099956,
+    &quot;addressType&quot;: &quot;&quot;,
+    &quot;note&quot;: &quot;&quot;,
+    &quot;exchangeTxId&quot;: &quot;&quot;,
+    &quot;requestedAmount&quot;: 0.01,
+    &quot;feeCurrency&quot;: &quot;BASECHAIN_ETH_TEST5&quot;,
+    &quot;operation&quot;: &quot;TRANSFER&quot;,
+    &quot;numOfConfirmations&quot;: 1,
+    &quot;amountInfo&quot;: {
+      &quot;amount&quot;: &quot;0.01&quot;,
+      &quot;requestedAmount&quot;: &quot;0.01&quot;,
+      &quot;netAmount&quot;: &quot;0.01&quot;,
+      &quot;amountUSD&quot;: &quot;0.0099956&quot;
+    },
+    &quot;feeInfo&quot;: {
+      &quot;networkFee&quot;: &quot;9.273480006E-7&quot;,
+      &quot;gasPrice&quot;: &quot;927.348&quot;,
+      &quot;L1networkFee&quot;: &quot;6.000000233523199e-16&quot;,
+      &quot;L2networkFee&quot;: &quot;0.000000927348&quot;
+    },
+    &quot;destinations&quot;: [],
+    &quot;blockInfo&quot;: {
+      &quot;blockHeight&quot;: &quot;53433676&quot;,
+      &quot;blockHash&quot;: &quot;0xc27293312c314a0b55435bed6f8beef48874feec1382da2e8e7da3f51ef30405&quot;
+    },
+    &quot;signedMessages&quot;: [],
+    &quot;index&quot;: 0,
+    &quot;assetType&quot;: &quot;ERC20&quot;,
+    &quot;blockchainIndex&quot;: &quot;1&quot;,
+    &quot;blockchainInfo&quot;: {
+      &quot;evmTransferType&quot;: &quot;TOKEN&quot;
+    }
+  }
+]</pre></div><div class="blk"><p class="meta">Fireblocks txHash 조회 — <code>/v1/transactions?txHash=0xd28405c66d83bb198c078c2564073b8ab5e0f69c135f4c7be88e016809b62b10&amp;limit=50</code>, 요청 시각 <code>2026-11-04T00:22:50.668Z</code>, txHash <code>0xd28405c66d83bb198c078c2564073b8ab5e0f69c135f4c7be88e016809b62b10</code> <b>(2026-11-04에 다시 받은 것)</b> <span class="fld">logIndex 칸: [].blockchainIndex</span></p><p class="src">원 파일: <code>runs/20261104T002245Z-rawfetch/008-fb-fb-by-hash-a1102-f.json</code></p><pre>[
+  {
+    &quot;id&quot;: &quot;e7b004c6-0f69-41ce-b9bf-90672ea9a6e2&quot;,
+    &quot;createdAt&quot;: 1793608638301,
+    &quot;lastUpdated&quot;: 1793608638576,
+    &quot;assetId&quot;: &quot;USDC_BASECHAIN_ETH_TEST5_8SH8&quot;,
+    &quot;source&quot;: {
+      &quot;id&quot;: &quot;&quot;,
+      &quot;type&quot;: &quot;UNKNOWN&quot;,
+      &quot;name&quot;: &quot;External&quot;,
+      &quot;subType&quot;: &quot;&quot;
+    },
+    &quot;destination&quot;: {
+      &quot;id&quot;: &quot;106&quot;,
+      &quot;type&quot;: &quot;VAULT_ACCOUNT&quot;,
+      &quot;name&quot;: &quot;bcm-ct-672a47bb-f&quot;,
+      &quot;subType&quot;: &quot;&quot;
+    },
+    &quot;amount&quot;: 0.01,
+    &quot;fee&quot;: 8.24748000598e-07,
+    &quot;networkFee&quot;: 8.24748000598e-07,
+    &quot;netAmount&quot;: 0.01,
+    &quot;sourceAddress&quot;: &quot;0xA4f04924499d88895d1C428b09cb4a88fDE7F5c4&quot;,
+    &quot;destinationAddress&quot;: &quot;0x66Bfe6E96Cc5f66D5ECc9C53B31b76d45256d0e6&quot;,
+    &quot;destinationAddressDescription&quot;: &quot;&quot;,
+    &quot;destinationTag&quot;: &quot;&quot;,
+    &quot;status&quot;: &quot;COMPLETED&quot;,
+    &quot;txHash&quot;: &quot;0xd28405c66d83bb198c078c2564073b8ab5e0f69c135f4c7be88e016809b62b10&quot;,
+    &quot;subStatus&quot;: &quot;CONFIRMED&quot;,
+    &quot;signedBy&quot;: [],
+    &quot;createdBy&quot;: &quot;&quot;,
+    &quot;rejectedBy&quot;: &quot;&quot;,
+    &quot;amountUSD&quot;: 0.0099956,
+    &quot;addressType&quot;: &quot;&quot;,
+    &quot;note&quot;: &quot;&quot;,
+    &quot;exchangeTxId&quot;: &quot;&quot;,
+    &quot;requestedAmount&quot;: 0.01,
+    &quot;feeCurrency&quot;: &quot;BASECHAIN_ETH_TEST5&quot;,
+    &quot;operation&quot;: &quot;TRANSFER&quot;,
+    &quot;numOfConfirmations&quot;: 1,
+    &quot;amountInfo&quot;: {
+      &quot;amount&quot;: &quot;0.01&quot;,
+      &quot;requestedAmount&quot;: &quot;0.01&quot;,
+      &quot;netAmount&quot;: &quot;0.01&quot;,
+      &quot;amountUSD&quot;: &quot;0.0099956&quot;
+    },
+    &quot;feeInfo&quot;: {
+      &quot;networkFee&quot;: &quot;8.24748000598E-7&quot;,
+      &quot;gasPrice&quot;: &quot;824.7479999999999&quot;,
+      &quot;L1networkFee&quot;: &quot;5.980000726847341e-16&quot;,
+      &quot;L2networkFee&quot;: &quot;0.000000824748&quot;
+    },
+    &quot;destinations&quot;: [],
+    &quot;blockInfo&quot;: {
+      &quot;blockHeight&quot;: &quot;53433840&quot;,
+      &quot;blockHash&quot;: &quot;0x6f9c1a48a6efbb8a4297980846922ebdb59d284247239d70a5cf1cc06377d858&quot;
+    },
+    &quot;signedMessages&quot;: [],
+    &quot;index&quot;: 0,
+    &quot;assetType&quot;: &quot;ERC20&quot;,
+    &quot;blockchainIndex&quot;: &quot;1&quot;,
+    &quot;blockchainInfo&quot;: {
+      &quot;evmTransferType&quot;: &quot;TOKEN&quot;
+    }
+  }
+]</pre></div><h3>4.4 Fireblocks 웹훅 본문(Worker 저장본 2026-11-02 08:36Z~08:50Z를 2026-11-04 00:23Z에 다시 받은 것, 받은 차례)</h3><div class="blk"><p class="meta">Fireblocks 웹훅 <code>transaction.created</code> — Worker 수신 시각 <code>2026-11-02T08:36:46.422Z</code>, txHash <code>0xa317e1fbb1b7f17254fe0015dba551da2cfd458baa9f98cba92dca9cd76a7033</code> <span class="fld">logIndex 칸: data.blockchainIndex</span></p><p class="src">원 파일: <code>runs/raw-kv1102/webhook-dump.json (key 2026-11-02T08:36:46.422Z-d04a3f0c-ffda-4e3d-a699-ce787d1a3b8e)</code></p><pre>{
+  &quot;headers&quot;: {
+    &quot;accept&quot;: &quot;application/json, text/plain, */*&quot;,
+    &quot;accept-encoding&quot;: &quot;gzip, br&quot;,
+    &quot;cf-connecting-ip&quot;: &quot;3.135.57.98&quot;,
+    &quot;cf-ipcountry&quot;: &quot;US&quot;,
+    &quot;cf-ray&quot;: &quot;a541d03e1cbfc0ed&quot;,
+    &quot;cf-visitor&quot;: &quot;{\&quot;scheme\&quot;:\&quot;https\&quot;}&quot;,
+    &quot;connection&quot;: &quot;Keep-Alive&quot;,
+    &quot;content-length&quot;: &quot;1722&quot;,
+    &quot;content-type&quot;: &quot;application/json&quot;,
+    &quot;fireblocks-webhook-signature&quot;: &quot;&lt;가림&gt;&quot;,
+    &quot;host&quot;: &quot;bcm-wh.eunsujeeo.workers.dev&quot;,
+    &quot;traceparent&quot;: &quot;00-6ae84b9d0000000052f88ca27da66922-377bc016c108c1a4-01&quot;,
+    &quot;tracestate&quot;: &quot;dd=t.dm:-3;t.tid:6ae84b9d00000000;s:2;p:377bc016c108c1a4&quot;,
+    &quot;user-agent&quot;: &quot;axios/1.20.0&quot;,
+    &quot;x-datadog-parent-id&quot;: &quot;3998000298181837220&quot;,
+    &quot;x-datadog-sampling-priority&quot;: &quot;2&quot;,
+    &quot;x-datadog-tags&quot;: &quot;_dd.p.tid=6ae84b9d00000000,_dd.p.dm=-3&quot;,
+    &quot;x-datadog-trace-id&quot;: &quot;5978683134854981922&quot;,
+    &quot;x-forwarded-proto&quot;: &quot;https&quot;,
+    &quot;x-real-ip&quot;: &quot;3.135.57.98&quot;
+  },
+  &quot;body&quot;: {
+    &quot;id&quot;: &quot;7545293f-4bcc-47d0-8b93-cbf90b6fc838&quot;,
+    &quot;resourceId&quot;: &quot;0eba9945-ed99-49c7-9ef0-4a391da06014&quot;,
+    &quot;webhookId&quot;: &quot;277291a7-2144-451c-a6a4-e86aa56b3475&quot;,
+    &quot;workspaceId&quot;: &quot;f0e016ae-d9cc-510d-b66d-0c30dd520503&quot;,
+    &quot;eventType&quot;: &quot;transaction.created&quot;,
+    &quot;createdAt&quot;: 1793608606350,
+    &quot;data&quot;: {
+      &quot;id&quot;: &quot;0eba9945-ed99-49c7-9ef0-4a391da06014&quot;,
+      &quot;createdAt&quot;: 1793608606125,
+      &quot;lastUpdated&quot;: 1793608606196,
+      &quot;assetId&quot;: &quot;USDC_BASECHAIN_ETH_TEST5_8SH8&quot;,
+      &quot;source&quot;: {
+        &quot;id&quot;: &quot;&quot;,
+        &quot;type&quot;: &quot;UNKNOWN&quot;,
+        &quot;name&quot;: &quot;External&quot;,
+        &quot;subType&quot;: &quot;&quot;
+      },
+      &quot;destination&quot;: {
+        &quot;id&quot;: &quot;106&quot;,
+        &quot;type&quot;: &quot;VAULT_ACCOUNT&quot;,
+        &quot;name&quot;: &quot;bcm-ct-672a47bb-f&quot;,
+        &quot;subType&quot;: &quot;&quot;
+      },
+      &quot;amount&quot;: 0.01,
+      &quot;fee&quot;: 9.273480006e-07,
+      &quot;networkFee&quot;: 9.273480006e-07,
+      &quot;netAmount&quot;: 0.01,
+      &quot;sourceAddress&quot;: &quot;0x4072dE6029008B28b46596AcbCF46fF1c6be1E75&quot;,
+      &quot;destinationAddress&quot;: &quot;0x66Bfe6E96Cc5f66D5ECc9C53B31b76d45256d0e6&quot;,
+      &quot;destinationAddressDescription&quot;: &quot;&quot;,
+      &quot;destinationTag&quot;: &quot;&quot;,
+      &quot;status&quot;: &quot;CONFIRMING&quot;,
+      &quot;txHash&quot;: &quot;0xa317e1fbb1b7f17254fe0015dba551da2cfd458baa9f98cba92dca9cd76a7033&quot;,
+      &quot;subStatus&quot;: &quot;PENDING_BLOCKCHAIN_CONFIRMATIONS&quot;,
+      &quot;signedBy&quot;: [],
+      &quot;createdBy&quot;: &quot;&quot;,
+      &quot;rejectedBy&quot;: &quot;&quot;,
+      &quot;amountUSD&quot;: 0.0099956,
+      &quot;addressType&quot;: &quot;&quot;,
+      &quot;note&quot;: &quot;&quot;,
+      &quot;exchangeTxId&quot;: &quot;&quot;,
+      &quot;requestedAmount&quot;: 0.01,
+      &quot;feeCurrency&quot;: &quot;BASECHAIN_ETH_TEST5&quot;,
+      &quot;operation&quot;: &quot;TRANSFER&quot;,
+      &quot;customerRefId&quot;: null,
+      &quot;numOfConfirmations&quot;: 1,
+      &quot;amountInfo&quot;: {
+        &quot;amount&quot;: &quot;0.01&quot;,
+        &quot;requestedAmount&quot;: &quot;0.01&quot;,
+        &quot;netAmount&quot;: &quot;0.01&quot;,
+        &quot;amountUSD&quot;: &quot;0.0099956&quot;
+      },
+      &quot;feeInfo&quot;: {
+        &quot;networkFee&quot;: &quot;9.273480006E-7&quot;,
+        &quot;gasPrice&quot;: &quot;927.348&quot;,
+        &quot;L1networkFee&quot;: &quot;6.000000233523199e-16&quot;,
+        &quot;L2networkFee&quot;: &quot;0.000000927348&quot;
+      },
+      &quot;destinations&quot;: [],
+      &quot;externalTxId&quot;: null,
+      &quot;blockInfo&quot;: {
+        &quot;blockHeight&quot;: &quot;53433676&quot;,
+        &quot;blockHash&quot;: &quot;0xc27293312c314a0b55435bed6f8beef48874feec1382da2e8e7da3f51ef30405&quot;
+      },
+      &quot;signedMessages&quot;: [],
+      &quot;index&quot;: 0,
+      &quot;assetType&quot;: &quot;ERC20&quot;,
+      &quot;blockchainIndex&quot;: &quot;1&quot;,
+      &quot;blockchainInfo&quot;: {
+        &quot;evmTransferType&quot;: &quot;TOKEN&quot;
+      }
+    }
+  }
+}</pre></div><div class="blk"><p class="meta">Fireblocks 웹훅 <code>transaction.status.updated</code> — Worker 수신 시각 <code>2026-11-02T08:36:46.877Z</code>, txHash <code>0xa317e1fbb1b7f17254fe0015dba551da2cfd458baa9f98cba92dca9cd76a7033</code> <span class="fld">logIndex 칸: data.blockchainIndex</span></p><p class="src">원 파일: <code>runs/raw-kv1102/webhook-dump.json (key 2026-11-02T08:36:46.877Z-01ab2a46-1363-4d44-9c12-315a9e385ff2)</code></p><pre>{
+  &quot;headers&quot;: {
+    &quot;accept&quot;: &quot;application/json, text/plain, */*&quot;,
+    &quot;accept-encoding&quot;: &quot;gzip, br&quot;,
+    &quot;cf-connecting-ip&quot;: &quot;3.135.57.98&quot;,
+    &quot;cf-ipcountry&quot;: &quot;US&quot;,
+    &quot;cf-ray&quot;: &quot;a541d040ce732da2&quot;,
+    &quot;cf-visitor&quot;: &quot;{\&quot;scheme\&quot;:\&quot;https\&quot;}&quot;,
+    &quot;connection&quot;: &quot;Keep-Alive&quot;,
+    &quot;content-length&quot;: &quot;1705&quot;,
+    &quot;content-type&quot;: &quot;application/json&quot;,
+    &quot;fireblocks-webhook-signature&quot;: &quot;&lt;가림&gt;&quot;,
+    &quot;host&quot;: &quot;bcm-wh.eunsujeeo.workers.dev&quot;,
+    &quot;traceparent&quot;: &quot;00-6ae84b9d0000000052f88ca27da66922-1d569cf3dcaffce7-01&quot;,
+    &quot;tracestate&quot;: &quot;dd=t.dm:-3;t.tid:6ae84b9d00000000;s:2;p:1d569cf3dcaffce7&quot;,
+    &quot;user-agent&quot;: &quot;axios/1.20.0&quot;,
+    &quot;x-datadog-parent-id&quot;: &quot;2114049646290533607&quot;,
+    &quot;x-datadog-sampling-priority&quot;: &quot;2&quot;,
+    &quot;x-datadog-tags&quot;: &quot;_dd.p.tid=6ae84b9d00000000,_dd.p.dm=-3&quot;,
+    &quot;x-datadog-trace-id&quot;: &quot;5978683134854981922&quot;,
+    &quot;x-forwarded-proto&quot;: &quot;https&quot;,
+    &quot;x-real-ip&quot;: &quot;3.135.57.98&quot;
+  },
+  &quot;body&quot;: {
+    &quot;id&quot;: &quot;d6f4ef2c-09ad-4b4a-9092-2cbdfb8bed45&quot;,
+    &quot;resourceId&quot;: &quot;0eba9945-ed99-49c7-9ef0-4a391da06014&quot;,
+    &quot;webhookId&quot;: &quot;277291a7-2144-451c-a6a4-e86aa56b3475&quot;,
+    &quot;workspaceId&quot;: &quot;f0e016ae-d9cc-510d-b66d-0c30dd520503&quot;,
+    &quot;eventType&quot;: &quot;transaction.status.updated&quot;,
+    &quot;createdAt&quot;: 1793608606463,
+    &quot;data&quot;: {
+      &quot;id&quot;: &quot;0eba9945-ed99-49c7-9ef0-4a391da06014&quot;,
+      &quot;createdAt&quot;: 1793608606125,
+      &quot;lastUpdated&quot;: 1793608606349,
+      &quot;assetId&quot;: &quot;USDC_BASECHAIN_ETH_TEST5_8SH8&quot;,
+      &quot;source&quot;: {
+        &quot;id&quot;: &quot;&quot;,
+        &quot;type&quot;: &quot;UNKNOWN&quot;,
+        &quot;name&quot;: &quot;External&quot;,
+        &quot;subType&quot;: &quot;&quot;
+      },
+      &quot;destination&quot;: {
+        &quot;id&quot;: &quot;106&quot;,
+        &quot;type&quot;: &quot;VAULT_ACCOUNT&quot;,
+        &quot;name&quot;: &quot;bcm-ct-672a47bb-f&quot;,
+        &quot;subType&quot;: &quot;&quot;
+      },
+      &quot;amount&quot;: 0.01,
+      &quot;fee&quot;: 9.273480006e-07,
+      &quot;networkFee&quot;: 9.273480006e-07,
+      &quot;netAmount&quot;: 0.01,
+      &quot;sourceAddress&quot;: &quot;0x4072dE6029008B28b46596AcbCF46fF1c6be1E75&quot;,
+      &quot;destinationAddress&quot;: &quot;0x66Bfe6E96Cc5f66D5ECc9C53B31b76d45256d0e6&quot;,
+      &quot;destinationAddressDescription&quot;: &quot;&quot;,
+      &quot;destinationTag&quot;: &quot;&quot;,
+      &quot;status&quot;: &quot;COMPLETED&quot;,
+      &quot;txHash&quot;: &quot;0xa317e1fbb1b7f17254fe0015dba551da2cfd458baa9f98cba92dca9cd76a7033&quot;,
+      &quot;subStatus&quot;: &quot;CONFIRMED&quot;,
+      &quot;signedBy&quot;: [],
+      &quot;createdBy&quot;: &quot;&quot;,
+      &quot;rejectedBy&quot;: &quot;&quot;,
+      &quot;amountUSD&quot;: 0.0099956,
+      &quot;addressType&quot;: &quot;&quot;,
+      &quot;note&quot;: &quot;&quot;,
+      &quot;exchangeTxId&quot;: &quot;&quot;,
+      &quot;requestedAmount&quot;: 0.01,
+      &quot;feeCurrency&quot;: &quot;BASECHAIN_ETH_TEST5&quot;,
+      &quot;operation&quot;: &quot;TRANSFER&quot;,
+      &quot;customerRefId&quot;: null,
+      &quot;numOfConfirmations&quot;: 1,
+      &quot;amountInfo&quot;: {
+        &quot;amount&quot;: &quot;0.01&quot;,
+        &quot;requestedAmount&quot;: &quot;0.01&quot;,
+        &quot;netAmount&quot;: &quot;0.01&quot;,
+        &quot;amountUSD&quot;: &quot;0.0099956&quot;
+      },
+      &quot;feeInfo&quot;: {
+        &quot;networkFee&quot;: &quot;9.273480006E-7&quot;,
+        &quot;gasPrice&quot;: &quot;927.348&quot;,
+        &quot;L1networkFee&quot;: &quot;6.000000233523199e-16&quot;,
+        &quot;L2networkFee&quot;: &quot;0.000000927348&quot;
+      },
+      &quot;destinations&quot;: [],
+      &quot;externalTxId&quot;: null,
+      &quot;blockInfo&quot;: {
+        &quot;blockHeight&quot;: &quot;53433676&quot;,
+        &quot;blockHash&quot;: &quot;0xc27293312c314a0b55435bed6f8beef48874feec1382da2e8e7da3f51ef30405&quot;
+      },
+      &quot;signedMessages&quot;: [],
+      &quot;index&quot;: 0,
+      &quot;assetType&quot;: &quot;ERC20&quot;,
+      &quot;blockchainIndex&quot;: &quot;1&quot;,
+      &quot;blockchainInfo&quot;: {
+        &quot;evmTransferType&quot;: &quot;TOKEN&quot;
+      }
+    }
+  }
+}</pre></div><div class="blk"><p class="meta">Fireblocks 웹훅 <code>transaction.created</code> — Worker 수신 시각 <code>2026-11-02T08:37:18.638Z</code>, txHash <code>0xd28405c66d83bb198c078c2564073b8ab5e0f69c135f4c7be88e016809b62b10</code> <span class="fld">logIndex 칸: data.blockchainIndex</span></p><p class="src">원 파일: <code>runs/raw-kv1102/webhook-dump.json (key 2026-11-02T08:37:18.638Z-984f5b1b-2ebc-4800-9769-ccd8e32b17f3)</code></p><pre>{
+  &quot;headers&quot;: {
+    &quot;accept&quot;: &quot;application/json, text/plain, */*&quot;,
+    &quot;accept-encoding&quot;: &quot;gzip, br&quot;,
+    &quot;cf-connecting-ip&quot;: &quot;3.135.57.98&quot;,
+    &quot;cf-ipcountry&quot;: &quot;US&quot;,
+    &quot;cf-ray&quot;: &quot;a541d1076ffac20a&quot;,
+    &quot;cf-visitor&quot;: &quot;{\&quot;scheme\&quot;:\&quot;https\&quot;}&quot;,
+    &quot;connection&quot;: &quot;Keep-Alive&quot;,
+    &quot;content-length&quot;: &quot;1738&quot;,
+    &quot;content-type&quot;: &quot;application/json&quot;,
+    &quot;fireblocks-webhook-signature&quot;: &quot;&lt;가림&gt;&quot;,
+    &quot;host&quot;: &quot;bcm-wh.eunsujeeo.workers.dev&quot;,
+    &quot;traceparent&quot;: &quot;00-6ae84bbe0000000061a2b5c8aed251bf-24bf16691cf8d11d-01&quot;,
+    &quot;tracestate&quot;: &quot;dd=t.dm:-3;t.tid:6ae84bbe00000000;s:2;p:24bf16691cf8d11d&quot;,
+    &quot;user-agent&quot;: &quot;axios/1.20.0&quot;,
+    &quot;x-datadog-parent-id&quot;: &quot;2647859746630586653&quot;,
+    &quot;x-datadog-sampling-priority&quot;: &quot;2&quot;,
+    &quot;x-datadog-tags&quot;: &quot;_dd.p.tid=6ae84bbe00000000,_dd.p.dm=-3&quot;,
+    &quot;x-datadog-trace-id&quot;: &quot;7035385441437241791&quot;,
+    &quot;x-forwarded-proto&quot;: &quot;https&quot;,
+    &quot;x-real-ip&quot;: &quot;3.135.57.98&quot;
+  },
+  &quot;body&quot;: {
+    &quot;id&quot;: &quot;363ab9c8-9a04-47f0-b4eb-5dcc03555f8e&quot;,
+    &quot;resourceId&quot;: &quot;e7b004c6-0f69-41ce-b9bf-90672ea9a6e2&quot;,
+    &quot;webhookId&quot;: &quot;277291a7-2144-451c-a6a4-e86aa56b3475&quot;,
+    &quot;workspaceId&quot;: &quot;f0e016ae-d9cc-510d-b66d-0c30dd520503&quot;,
+    &quot;eventType&quot;: &quot;transaction.created&quot;,
+    &quot;createdAt&quot;: 1793608638563,
+    &quot;data&quot;: {
+      &quot;id&quot;: &quot;e7b004c6-0f69-41ce-b9bf-90672ea9a6e2&quot;,
+      &quot;createdAt&quot;: 1793608638301,
+      &quot;lastUpdated&quot;: 1793608638382,
+      &quot;assetId&quot;: &quot;USDC_BASECHAIN_ETH_TEST5_8SH8&quot;,
+      &quot;source&quot;: {
+        &quot;id&quot;: &quot;&quot;,
+        &quot;type&quot;: &quot;UNKNOWN&quot;,
+        &quot;name&quot;: &quot;External&quot;,
+        &quot;subType&quot;: &quot;&quot;
+      },
+      &quot;destination&quot;: {
+        &quot;id&quot;: &quot;106&quot;,
+        &quot;type&quot;: &quot;VAULT_ACCOUNT&quot;,
+        &quot;name&quot;: &quot;bcm-ct-672a47bb-f&quot;,
+        &quot;subType&quot;: &quot;&quot;
+      },
+      &quot;amount&quot;: 0.01,
+      &quot;fee&quot;: 8.24748000598e-07,
+      &quot;networkFee&quot;: 8.24748000598e-07,
+      &quot;netAmount&quot;: 0.01,
+      &quot;sourceAddress&quot;: &quot;0xA4f04924499d88895d1C428b09cb4a88fDE7F5c4&quot;,
+      &quot;destinationAddress&quot;: &quot;0x66Bfe6E96Cc5f66D5ECc9C53B31b76d45256d0e6&quot;,
+      &quot;destinationAddressDescription&quot;: &quot;&quot;,
+      &quot;destinationTag&quot;: &quot;&quot;,
+      &quot;status&quot;: &quot;CONFIRMING&quot;,
+      &quot;txHash&quot;: &quot;0xd28405c66d83bb198c078c2564073b8ab5e0f69c135f4c7be88e016809b62b10&quot;,
+      &quot;subStatus&quot;: &quot;PENDING_BLOCKCHAIN_CONFIRMATIONS&quot;,
+      &quot;signedBy&quot;: [],
+      &quot;createdBy&quot;: &quot;&quot;,
+      &quot;rejectedBy&quot;: &quot;&quot;,
+      &quot;amountUSD&quot;: 0.0099956,
+      &quot;addressType&quot;: &quot;&quot;,
+      &quot;note&quot;: &quot;&quot;,
+      &quot;exchangeTxId&quot;: &quot;&quot;,
+      &quot;requestedAmount&quot;: 0.01,
+      &quot;feeCurrency&quot;: &quot;BASECHAIN_ETH_TEST5&quot;,
+      &quot;operation&quot;: &quot;TRANSFER&quot;,
+      &quot;customerRefId&quot;: null,
+      &quot;numOfConfirmations&quot;: 1,
+      &quot;amountInfo&quot;: {
+        &quot;amount&quot;: &quot;0.01&quot;,
+        &quot;requestedAmount&quot;: &quot;0.01&quot;,
+        &quot;netAmount&quot;: &quot;0.01&quot;,
+        &quot;amountUSD&quot;: &quot;0.0099956&quot;
+      },
+      &quot;feeInfo&quot;: {
+        &quot;networkFee&quot;: &quot;8.24748000598E-7&quot;,
+        &quot;gasPrice&quot;: &quot;824.7479999999999&quot;,
+        &quot;L1networkFee&quot;: &quot;5.980000726847341e-16&quot;,
+        &quot;L2networkFee&quot;: &quot;0.000000824748&quot;
+      },
+      &quot;destinations&quot;: [],
+      &quot;externalTxId&quot;: null,
+      &quot;blockInfo&quot;: {
+        &quot;blockHeight&quot;: &quot;53433840&quot;,
+        &quot;blockHash&quot;: &quot;0x6f9c1a48a6efbb8a4297980846922ebdb59d284247239d70a5cf1cc06377d858&quot;
+      },
+      &quot;signedMessages&quot;: [],
+      &quot;index&quot;: 0,
+      &quot;assetType&quot;: &quot;ERC20&quot;,
+      &quot;blockchainIndex&quot;: &quot;1&quot;,
+      &quot;blockchainInfo&quot;: {
+        &quot;evmTransferType&quot;: &quot;TOKEN&quot;
+      }
+    }
+  }
+}</pre></div><div class="blk"><p class="meta">Fireblocks 웹훅 <code>transaction.status.updated</code> — Worker 수신 시각 <code>2026-11-02T08:37:18.930Z</code>, txHash <code>0xd28405c66d83bb198c078c2564073b8ab5e0f69c135f4c7be88e016809b62b10</code> <span class="fld">logIndex 칸: data.blockchainIndex</span></p><p class="src">원 파일: <code>runs/raw-kv1102/webhook-dump.json (key 2026-11-02T08:37:18.930Z-7e94608f-aba2-48cd-b0cc-240a38fb0514)</code></p><pre>{
+  &quot;headers&quot;: {
+    &quot;accept&quot;: &quot;application/json, text/plain, */*&quot;,
+    &quot;accept-encoding&quot;: &quot;gzip, br&quot;,
+    &quot;cf-connecting-ip&quot;: &quot;3.135.57.98&quot;,
+    &quot;cf-ipcountry&quot;: &quot;US&quot;,
+    &quot;cf-ray&quot;: &quot;a541d10948b25a3a&quot;,
+    &quot;cf-visitor&quot;: &quot;{\&quot;scheme\&quot;:\&quot;https\&quot;}&quot;,
+    &quot;connection&quot;: &quot;Keep-Alive&quot;,
+    &quot;content-length&quot;: &quot;1721&quot;,
+    &quot;content-type&quot;: &quot;application/json&quot;,
+    &quot;fireblocks-webhook-signature&quot;: &quot;&lt;가림&gt;&quot;,
+    &quot;host&quot;: &quot;bcm-wh.eunsujeeo.workers.dev&quot;,
+    &quot;traceparent&quot;: &quot;00-6ae84bbe0000000061a2b5c8aed251bf-3565fbd4041643fc-01&quot;,
+    &quot;tracestate&quot;: &quot;dd=t.dm:-3;t.tid:6ae84bbe00000000;s:2;p:3565fbd4041643fc&quot;,
+    &quot;user-agent&quot;: &quot;axios/1.20.0&quot;,
+    &quot;x-datadog-parent-id&quot;: &quot;3847758344678163452&quot;,
+    &quot;x-datadog-sampling-priority&quot;: &quot;2&quot;,
+    &quot;x-datadog-tags&quot;: &quot;_dd.p.tid=6ae84bbe00000000,_dd.p.dm=-3&quot;,
+    &quot;x-datadog-trace-id&quot;: &quot;7035385441437241791&quot;,
+    &quot;x-forwarded-proto&quot;: &quot;https&quot;,
+    &quot;x-real-ip&quot;: &quot;3.135.57.98&quot;
+  },
+  &quot;body&quot;: {
+    &quot;id&quot;: &quot;7699eabf-7987-45f6-b5b5-701eaeb61ea9&quot;,
+    &quot;resourceId&quot;: &quot;e7b004c6-0f69-41ce-b9bf-90672ea9a6e2&quot;,
+    &quot;webhookId&quot;: &quot;277291a7-2144-451c-a6a4-e86aa56b3475&quot;,
+    &quot;workspaceId&quot;: &quot;f0e016ae-d9cc-510d-b66d-0c30dd520503&quot;,
+    &quot;eventType&quot;: &quot;transaction.status.updated&quot;,
+    &quot;createdAt&quot;: 1793608638779,
+    &quot;data&quot;: {
+      &quot;id&quot;: &quot;e7b004c6-0f69-41ce-b9bf-90672ea9a6e2&quot;,
+      &quot;createdAt&quot;: 1793608638301,
+      &quot;lastUpdated&quot;: 1793608638576,
+      &quot;assetId&quot;: &quot;USDC_BASECHAIN_ETH_TEST5_8SH8&quot;,
+      &quot;source&quot;: {
+        &quot;id&quot;: &quot;&quot;,
+        &quot;type&quot;: &quot;UNKNOWN&quot;,
+        &quot;name&quot;: &quot;External&quot;,
+        &quot;subType&quot;: &quot;&quot;
+      },
+      &quot;destination&quot;: {
+        &quot;id&quot;: &quot;106&quot;,
+        &quot;type&quot;: &quot;VAULT_ACCOUNT&quot;,
+        &quot;name&quot;: &quot;bcm-ct-672a47bb-f&quot;,
+        &quot;subType&quot;: &quot;&quot;
+      },
+      &quot;amount&quot;: 0.01,
+      &quot;fee&quot;: 8.24748000598e-07,
+      &quot;networkFee&quot;: 8.24748000598e-07,
+      &quot;netAmount&quot;: 0.01,
+      &quot;sourceAddress&quot;: &quot;0xA4f04924499d88895d1C428b09cb4a88fDE7F5c4&quot;,
+      &quot;destinationAddress&quot;: &quot;0x66Bfe6E96Cc5f66D5ECc9C53B31b76d45256d0e6&quot;,
+      &quot;destinationAddressDescription&quot;: &quot;&quot;,
+      &quot;destinationTag&quot;: &quot;&quot;,
+      &quot;status&quot;: &quot;COMPLETED&quot;,
+      &quot;txHash&quot;: &quot;0xd28405c66d83bb198c078c2564073b8ab5e0f69c135f4c7be88e016809b62b10&quot;,
+      &quot;subStatus&quot;: &quot;CONFIRMED&quot;,
+      &quot;signedBy&quot;: [],
+      &quot;createdBy&quot;: &quot;&quot;,
+      &quot;rejectedBy&quot;: &quot;&quot;,
+      &quot;amountUSD&quot;: 0.0099956,
+      &quot;addressType&quot;: &quot;&quot;,
+      &quot;note&quot;: &quot;&quot;,
+      &quot;exchangeTxId&quot;: &quot;&quot;,
+      &quot;requestedAmount&quot;: 0.01,
+      &quot;feeCurrency&quot;: &quot;BASECHAIN_ETH_TEST5&quot;,
+      &quot;operation&quot;: &quot;TRANSFER&quot;,
+      &quot;customerRefId&quot;: null,
+      &quot;numOfConfirmations&quot;: 1,
+      &quot;amountInfo&quot;: {
+        &quot;amount&quot;: &quot;0.01&quot;,
+        &quot;requestedAmount&quot;: &quot;0.01&quot;,
+        &quot;netAmount&quot;: &quot;0.01&quot;,
+        &quot;amountUSD&quot;: &quot;0.0099956&quot;
+      },
+      &quot;feeInfo&quot;: {
+        &quot;networkFee&quot;: &quot;8.24748000598E-7&quot;,
+        &quot;gasPrice&quot;: &quot;824.7479999999999&quot;,
+        &quot;L1networkFee&quot;: &quot;5.980000726847341e-16&quot;,
+        &quot;L2networkFee&quot;: &quot;0.000000824748&quot;
+      },
+      &quot;destinations&quot;: [],
+      &quot;externalTxId&quot;: null,
+      &quot;blockInfo&quot;: {
+        &quot;blockHeight&quot;: &quot;53433840&quot;,
+        &quot;blockHash&quot;: &quot;0x6f9c1a48a6efbb8a4297980846922ebdb59d284247239d70a5cf1cc06377d858&quot;
+      },
+      &quot;signedMessages&quot;: [],
+      &quot;index&quot;: 0,
+      &quot;assetType&quot;: &quot;ERC20&quot;,
+      &quot;blockchainIndex&quot;: &quot;1&quot;,
+      &quot;blockchainInfo&quot;: {
+        &quot;evmTransferType&quot;: &quot;TOKEN&quot;
+      }
+    }
+  }
+}</pre></div></section><section id="missing"><h2>5. 못 구한 것</h2><ul><li>Fireblocks 알림 목록 API(<code>GET /v1/webhooks/{id}/notifications</code>)는 본문을 주지 않는다 — 본문은 Worker 저장본만 실었다.</li><li>3절·4절의 Worker 저장본에서는 txHash가 든 웹훅만 골라 실었다.</li><li>3절·4절 시험 당시의 RPC 영수증 원 응답은 저장돼 있지 않아(번들러 영수증만 있음) 다시 받았다.</li><li>3절 Dfns 웹훅 사건 목록(<code>GET /webhooks/{id}/events</code>) 원 응답은 싣지 않았다 — 같은 사건의 Worker 저장본 본문을 실었다.</li></ul></section>
 </main>
 </div>
 </body>
