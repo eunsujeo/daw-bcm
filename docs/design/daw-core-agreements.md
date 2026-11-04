@@ -15,6 +15,7 @@ DAW-CORE가 보는 계약 가운데 CORE와 맞춘 것만 모은다. 규칙 설�
 | 금액 형식 | 실제 값의 소수 문자열(`"10.5"`) | 약속 | CORE 요청 2026-10-16 | [ADR-0057](../adr/0057-decimal-amount-at-boundary.md) |
 | 확정 뒤 되돌림 | 이벤트 없음(확정 기준을 메인넷 최종 확정까지 늘리고, 만에 하나면 BCM 보류·경보) | 약속 | 사용자 2026-10-20 | [ADR-0064 3절](../adr/0064-core-agreed-tx-states.md) |
 | 처리 확인(ack) | REST `POST /events/acks`(`eventIds` 1~500, 멱등, 없는 id는 `unknownEventIds`). 확인 기한(협의)이 지나도록 확인이 없으면 BCM이 같은 `eventId`·같은 내용으로 다시 보내고 경보 | 알릴 것 | 사용자 2026-10-14·10-19·10-30 | [ADR-0054 결정 5](../adr/0054-event-transfer-contract.md), [ADR-0033](../adr/0033-m2-deposit-events.md) |
+| 한 거래 여러 이동 | 한 거래(`txHash`)에 이동이 여럿이면 이동마다 BCTX·이벤트가 따로 가고 같은 `txHash`를 싣는다. 같은 거래 안 이동들의 이벤트 도착 순서는 정하지 않는다(벤더 웹훅이 뒤섞여 늦게 옴). CORE는 이동마다 따로 반영하고 중복은 `eventId`로 거른다. `txHash`는 CORE에서 참고용이며, AA를 쓰면 송금끼리도 같을 수 있다 | 알릴 것 | 사용자 2026-11-04 | [asyncapi](../api/asyncapi.yaml)(BCTX 하나·순서·중복), [batch-tx-events 직접 시험 R3·R8](../vendor/questions/batch-tx-events-direct-test-2026-11-04.md), [AA 결정 초안 7절](aa-decision-draft.md) |
 | 사람이 닫기 없앰 | `POST /admin/transactions/{txId}/close`·송금 이벤트 `closedBy` 칸·`failureReason` `OPERATOR_CLOSED`·오류 `UNPROCESSABLE_ENTITY`(`TRANSFER_NOT_HELD`)·`CONFLICT` `TRANSFER_CHANGED` 없앰. 송금은 벤더 종결 상태로만 끝나고, 보류된 송금도 BCM이 계속 다시 확인함 — 배포 전이라 호환 없이 | 알릴 것 | 사용자 2026-10-30 | [transfer.md 3절](sequences/transfer.md), [openapi](../api/openapi.yaml), [asyncapi](../api/asyncapi.yaml) |
 | 토픽 하나 | `bcm.bctx-events.v1`, 키 `bctxId`, 파티션 1 — 체인 이동(BCTX) 이벤트의 토픽. | 결정 | 사용자 2026-10-14 | [ADR-0054 결정 2](../adr/0054-event-transfer-contract.md) |
 
