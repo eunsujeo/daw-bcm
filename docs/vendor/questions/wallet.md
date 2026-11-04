@@ -56,6 +56,15 @@
 - 직접 시험(SaaS, 근거 ID 등록 전): 스마트 계정 둘에 주소 감시를 만들자 `Active`였고 잔고·이력·웹훅이 보였다 — [aa-direct-test-2026-11-02.md](aa-direct-test-2026-11-02.md) R10. 개수 한도는 보지 않았다.
 - 문안: [send/dfns-aa-2026-11-03.md](send/dfns-aa-2026-11-03.md) · 영문 [send/dfns-aa-2026-11-03.en.md](send/dfns-aa-2026-11-03.en.md) 1번.
 
+### DQ-47 (P2) 체인 활동 없는 주소의 주소 감시 · 상태: 미문의(2026-11-04, 나중에 보냄 — 급하지 않음)
+
+> 문서에는 감시할 주소가 "must already exist on chain"이라고 되어 있는데, sandbox에서 체인 활동 없는 주소에도 감시가 만들어지고 입금이 잡혔습니다. 체인 활동 없는 주소의 감시가 지원되는 동작입니까? 이 문장은 무엇을 뜻합니까?
+
+- 문서(2026-11-04 확인): "The address must already exist on chain and is normalized to the form the indexer matches on (lowercase for EVM networks)." — [Create Address Watch](https://docs.dfns.co/api-reference/address-watches/create-address-watch).
+- 직접 시험(SaaS, 근거 ID 등록 전): 체인 활동 없는 Safe 계산 주소에 감시가 `Active`로 만들어졌고, 계정을 배포하지 않은 채 받은 입금이 잔고·이력·웹훅에 보였다 — [dfns-watch-undeployed-direct-test-2026-11-04.md](dfns-watch-undeployed-direct-test-2026-11-04.md) R2·R4·R5.
+- 영향: 고객 입금 주소를 스마트 계정으로 하면 배포 전 계산한 주소를 재고로 두고 감시한다 — 검토 메모 [aa-erc4337-prep.md](../../design/aa-erc4337-prep.md) 5.1·5.2.
+- 문안: [send/dfns-aa-2026-11-03.md](send/dfns-aa-2026-11-03.md) · 영문 [send/dfns-aa-2026-11-03.en.md](send/dfns-aa-2026-11-03.en.md) 4번.
+
 ## Fireblocks
 
 ### FQ-14 (P0) vault 계정·vault wallet 생성 응답 유실 시 복구 · 상태: 일부 확인(직접 시험 2026-10-06), 나머지 미문의

@@ -356,7 +356,7 @@ flowchart LR
 | 바깥 주소 입금 감시(읽기 전용) | 있음 — 주소 감시: 잔고·이력·웹훅, 대부분의 EVM·Solana, 지갑 한도에 들어감. ([Address watches](https://docs.dfns.co/core-concepts/address-watches)). 주소는 "must already exist on chain"([Create Address Watch](https://docs.dfns.co/api-reference/address-watches/create-address-watch)), 잔고는 감시를 만든 때부터([Get Address Watch Assets](https://docs.dfns.co/api-reference/address-watches/get-address-watch-assets)) | 문서에서 찾지 못함. External Wallet은 잔고를 보여 주지 않는다([Whitelist addresses](https://developers.fireblocks.com/docs/whitelist-addresses)) |
 | 들어온 거래 검사(스크리닝)가 감시·바깥 주소에 걸리나 | 문서에서 찾지 못함. 들어온 거래 정책은 "into a wallet"으로만 적혀 있다([Policies](https://docs.dfns.co/api-reference/policies)) | 문서에서 찾지 못함. 검사는 Fireblocks가 감지한 들어온 거래에 대한 것이다([Why screen through Fireblocks](https://developers.fireblocks.com/docs/why-screen-through-fireblocks)) |
 
-- 문서 "must already exist on chain"([Create Address Watch](https://docs.dfns.co/api-reference/address-watches/create-address-watch))과 달리, 배포 안 한 계산 주소의 감시가 만들어졌다(11-04 감시 R2). 문구의 뜻은 확인 전.
+- 문서 "must already exist on chain"([Create Address Watch](https://docs.dfns.co/api-reference/address-watches/create-address-watch))과 달리, 배포 안 한 계산 주소의 감시가 만들어졌다(11-04 감시 R2). 문구의 뜻은 확인 전 — DQ-47.
 
 ## 6. BCM이 새로 만들 것
 
@@ -403,6 +403,7 @@ flowchart LR
 질문(미문의)
 - Dfns(급하지 않음)
   - 조직당 주소 감시 최대 개수 — [DQ-43](../vendor/questions/wallet.md)
+  - 체인 활동 없는 주소의 주소 감시 — [DQ-47](../vendor/questions/wallet.md)
   - 웹훅 전달 시간 보장 — [DQ-44](../vendor/questions/webhooks.md)
   - 서비스 계정을 정책 승인자로 — [DQ-45](../vendor/questions/m5-policy.md)
 - Fireblocks
