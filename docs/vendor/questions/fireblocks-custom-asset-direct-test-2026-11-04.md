@@ -48,6 +48,7 @@
 - Dfns는 이번에 보지 않았다(받는 쪽이 Fireblocks뿐).
 
 ## 남은 것
-- Fireblocks workspace에 등록한 자산 `TKRW_BASECHAIN_ETH_TEST5_SCUV` — 지우지 않고 남아 있음.
+- Fireblocks workspace에 등록한 자산 `TKRW_BASECHAIN_ETH_TEST5_SCUV` — 유지(사용자 결정 11-04).
 - vault 106에 켠 TKRW 자산과 잔고 1.22 TKRW, Base ETH 0.000464567719999824(가스 채운 것의 나머지).
 - SA_D는 TKRW 0.01을 돌려받았다.
+- 등록 전 몫을 쓰는 더 큰 금액(새 입금에서 남은 0.02보다 큰 금액)으로 돌려보내는 시험은 지금 하지 않는다(나중에 정함, 사용자 결정 11-04).
