@@ -22,12 +22,12 @@
 - 뺀 것(2026-11-04): 테스트넷 지원 — [Fee Sponsors](https://docs.dfns.co/features/fee-sponsors) 표에 `EthereumSepolia`·`BaseSepolia`가 있고, Ethereum Sepolia에서 대납 송금이 됨(위 직접 시험).
 - 문안: [send/dfns-aa-2026-11-03.md](send/dfns-aa-2026-11-03.md) · 영문 [send/dfns-aa-2026-11-03.en.md](send/dfns-aa-2026-11-03.en.md) 5번.
 
-### DQ-48 (P2) Dfns가 가스를 내고 비용을 청구하는 방식 · 상태: 미문의(2026-11-04, 나중에 보냄 — 급하지 않음)
+### DQ-48 (P0) Dfns가 가스를 내고 비용을 청구하는 방식 · 상태: 미문의(2026-11-04, 나중에 보냄 — 급하지 않음)
 
 > 대납 지갑에 ETH를 직접 넣지 않고 Dfns가 가스를 내고 그 비용을 청구(법정화폐 인보이스 등)하는 방식이 있습니까? 없다면 계획이 있습니까?
 
 - 출처: [Fee Sponsors](https://docs.dfns.co/features/fee-sponsors) — "A fee sponsor pays gas out of its own native balance".
-- 영향: 가스용 ETH를 들고 운영하지 않으려 함 — 가스 대납 설계(후속).
+- 영향: 가스용 ETH(가상자산)를 직접 보유·소모하면 회계 처리 부담이 커서, 가스비를 법정화폐로 정산하는 방식이 필요함 — 가스 대납 설계.
 - 직접 시험(2026-11-04, 근거 ID 등록 전): 대납 지갑 ETH가 거래 수수료만큼 줄었다 — [dfns-fee-sponsor-7702-direct-test-2026-11-04.md](dfns-fee-sponsor-7702-direct-test-2026-11-04.md) R2.
 - 비교: Fireblocks Relay는 Fireblocks가 가스를 먼저 내고 월말 통합 인보이스(가스 실비 + 구독료)로 정산한다 — 이전 프로젝트 자료(waas-wiki `sources/fireblocks/markdown/2026-07-03__support-fireblocks-io__gasless-service-extract.md`, Fireblocks 헬프센터 PDF 발췌), 근거 ID 없음.
 - 문안: [send/dfns-aa-2026-11-03.md](send/dfns-aa-2026-11-03.md) · 영문 [send/dfns-aa-2026-11-03.en.md](send/dfns-aa-2026-11-03.en.md) 6번.
