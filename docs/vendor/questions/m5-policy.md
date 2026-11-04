@@ -109,4 +109,4 @@
 - 출처: [Build programmable approval policies](https://docs.dfns.co/solutions/build-programmable-approval-policies)(서비스 계정이 승인 대기 요청을 풀어 보고 승인·거절하는 방법)
 - 영향: 정책 규칙이 userOp `Eip712` 서명의 금액·받는 주소를 보지 못해, 자동 승인자로 내용을 확인하는 길이 있는지 — 검토 메모 [aa-erc4337-prep.md](../../design/aa-erc4337-prep.md) 3절 "서명 정책".
 - 직접 시험(SaaS, 근거 ID 등록 전): 정책 만들기가 HTTP 400 "Cannot create policy with service account approvers: feature not enabled."(R7), 금액 한도·받는 주소 허용 목록 규칙은 `Eip712` 서명을 값과 관계없이 막음(R2·R4) — [aa-policy-direct-test-2026-11-03.md](aa-policy-direct-test-2026-11-03.md).
-- 문안: [send/dfns-aa-2026-11-03.md](send/dfns-aa-2026-11-03.md) · 영문 [send/dfns-aa-2026-11-03.en.md](send/dfns-aa-2026-11-03.en.md) 3번.
+- 문안: [send/dfns-aa-2026-11-03.md](send/dfns-aa-2026-11-03.md) · 영문 [send/dfns-aa-2026-11-03.en.md](send/dfns-aa-2026-11-03.en.md) 2번.
