@@ -58,6 +58,7 @@ leader·impl이 새로 시작할 때 먼저 읽는다. 결정 내용은 여기 �
 - 2026-11-04 보내는 일반 송금의 logIndex·블록 번호 칸 직접 시험(Base Sepolia): Fireblocks 송금 거래는 `COMPLETED`부터 `blockchainIndex`·`blockInfo.blockHeight`(이번 logIndex 모두 0), Dfns 송금 조회·`wallet.transfer.*` 웹훅엔 없음·지갑 이력·`blockchainevent.detected`엔 보낸·받는 쪽 모두 있음 — 기록 `docs/vendor/questions/outgoing-index-direct-test-2026-11-04.md`(Dfns 쪽 근거 DFNS-TX-25, Fireblocks 쪽 등록 전).
 - 2026-11-04 logIndex 원본 값 HTML `docs/vendor/logindex-raw-values-2026-11-04.html`: 묶음 거래·보내는 일반 송금·스마트 계정 입금(11-03 시험 3, 11-02 T18 스마트 계정 둘 → vault 106)의 RPC 영수증·Dfns 이력·송금 조회·웹훅·Fireblocks 조회·웹훅 원 응답 전체(받은 차례, 비밀 값만 가림, 생성 코드 `~/Workspace/aa-test/gen_raw.py`).
 - 2026-11-04 logIndex 문서를 보고용으로: 첫 페이지는 요약·결론 표·경우별 설명·순서 그림, 원본 응답은 벤더별 두 페이지(`-fireblocks.html`·`-dfns.html`), 체인 영수증 원본·내부 번호·작성 메모 뺌(생성 코드 `~/Workspace/aa-test/gen_report.py`).
+- 2026-11-04 Fireblocks 시험 토큰(TKRW) 자산 등록 직접 시험(Base Sepolia, 사용자 승인): 등록·받는 vault에 켠 뒤 새 입금은 USDC와 같은 칸(`blockchainIndex`·`blockInfo.blockHeight`)으로 잡힘, 등록 전 입금은 거래로 안 생기고 잔고에만 합쳐짐, 받는 vault에서 보낸 주소로 돌려보내기 됨(가스는 그 vault의 Base ETH, 없으면 `INSUFFICIENT_FUNDS_FOR_FEE`) — 기록 `docs/vendor/questions/fireblocks-custom-asset-direct-test-2026-11-04.md`(근거 ID 등록 전), logIndex 보고 문서 5절. 등록한 자산은 남아 있음.
 
 ## 다음 할 일
 1. API 문서 송금 부분 사용자 리뷰 계속(openapi 출금·내부 이동·송금 조회·송금 운영, asyncapi TRANSFER·INTERNAL) → 수정은 모아서 한 브랜치.
