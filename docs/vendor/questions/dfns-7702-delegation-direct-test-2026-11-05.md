@@ -5,7 +5,7 @@
 > 환경: Ethereum Sepolia(chainId 11155111), Dfns SaaS sandbox. 받는 쪽은 Fireblocks 시험 vault 106 `0x66Bf…d0e6`(USDC). 온프렘·메인넷은 보지 않았다.
 > 이 시험에서 만든 것: 대납 지갑 `0x6349…90ef`(ETH 0.003을 Dfns 시험 지갑 `0x0d5b…e4e8`에서 받음)과 그 지갑의 대납자 `fs-01k6k-…`(이름 `fsdel-…`), 대납받을 지갑 `0xd61a…087f`(ETH 0, USDC 0.05를 같은 시험 지갑에서 받음).
 > 기존 대납자 'Fee' `fs-01k27-…`(대납 지갑 `0x7995…be88`)는 송금에 `feeSponsorId`로만 썼다. 끄거나 지우거나 설정을 바꾸지 않았다.
-> 앞선 시험 지갑 `0x46e1…9c11`(Dfns Smart Account `0xa34e…f5c3`에 위임됨, USDC 0.01)은 시험 3에 썼다.
+> 앞선 시험 지갑 `0x46e1…9c11`(Dfns Smart Account `0xa34e…f5c3`에 위임됨, USDC 0.01)은 T12·T13에 썼다.
 > 다른 지갑이 내는 위임 거래(T10·T12)는 Dfns 시험 지갑 `0x0d5b…e4e8`이 Sign and Broadcast로 냈다(가스는 그 지갑의 ETH).
 > 관찰은 이 sandbox·이 시점의 1회 동작이며 벤더 보장이 아니다(questions/README "직접 시험 먼저"). 자금 이동 자동화의 근거로 쓰지 않는다.
 > 원 기록: `~/Workspace/aa-test/runs/20261104T2334*-fsdel-*`~`20261104T234626Z-fsdel-send-s7-fs`(실행마다 폴더)·`state.json`의 `FSDEL`, 시험 코드 `fsdel.py`. 저장소 밖이라 커밋하지 않는다. 비밀 값은 기록하지 않았다.
@@ -33,8 +33,8 @@
 | T6 | 새 대납자 지우기(`DELETE`) → 같은 송금(새 대납자) → 같은 송금('Fee') | R4·R5 |
 | T7 | 지운 대납자 켜기(`PUT …/activate`) | R6 |
 | T8 | 위임 풀기 서명(Generate Signature `Eip7702`, `address` 0 주소, `nonce` = 지갑 nonce + 1) → 그 지갑이 Sign and Broadcast `Transaction` type 4로 냄 | R7 |
-| T9 | 같은 서명(`nonce` = 지갑 nonce)을 `Transaction` type 4 + `feeSponsorId`('Fee')로 냄 | R8 |
-| T10 | 같은 서명(`nonce` = 지갑 nonce)을 Dfns 시험 지갑이 `Transaction` type 4로 냄(`to` = 대납받을 지갑, `data` 비움) | R9 |
+| T9 | 0 주소 위임 서명을 새로 만들어(`nonce` = 지갑 nonce) `Transaction` type 4 + `feeSponsorId`('Fee')로 냄 | R8 |
+| T10 | 0 주소 위임 서명을 새로 만들어(`nonce` = 지갑 nonce) Dfns 시험 지갑이 `Transaction` type 4로 냄(`to` = 대납받을 지갑, `data` 비움) | R9 |
 | T11 | 위임 풀린 지갑 → vault 106 USDC 0.01, 'Fee'로 | R10 |
 | T12 | 앞선 시험 지갑 `0x46e1…9c11`을 Simple7702Account `0x4Cd2…66c9`에 위임(서명은 그 지갑 키, 거래는 T10처럼 Dfns 시험 지갑이 냄) | R11 |
 | T13 | 그 지갑 → vault 106 USDC 0.01, 'Fee'로 | R12 |
@@ -44,7 +44,7 @@
 | 행 | 관찰 |
 |---|---|
 | R1 | (T3) 거래 `0xc2a0…32f9`: type 4, `from` = 새 대납 지갑, `authorizationList` 하나(`address` `0xa34e…f5c3`, `nonce` 0), status 1, gasUsed 415,292. 지갑 code `0xef0100a34e…f5c3`, nonce 0 → 1, ETH 0 그대로. 11-04 시험 R1과 같은 모양이다. |
-| R2 | (끄기) 응답 200, `status` `Deactivated`. 지갑 code는 그대로 `0xef0100a34e…f5c3`. 그 대납자로 낸 송금은 400 `{"message": "Fee sponsor must be active", "details": {"status": "Deactivated"}}` — 송금이 만들어지지 않았다. |
+| R2 | (끄기) 응답 200, `status` `Deactivated`. 지갑 code는 그대로 `0xef0100a34e…f5c3`. 그 대납자로 낸 송금은 400 `{"message": "Fee sponsor must be active", "details": {"status": "Deactivated"}}` — 응답에 송금 ID가 없었다(생성 여부는 따로 조회하지 않았다). |
 | R3 | (켜기) 응답 200, `status` `Active`. 그 대납자로 낸 송금은 `Confirmed` — 거래 `0x9231…31ea`: type 2, `authorizationList` 없음, `from` = 새 대납 지갑, gasUsed 81,766. |
 | R4 | (지우기) 응답 200, `status` `Archived`. 지운 뒤에도 단건·목록 조회에 `Archived`로 나왔다. 지갑 code는 그대로. 그 대납자로 낸 송금은 400 `{"message": "Fee sponsor must be active", "details": {"status": "Archived"}}`. |
 | R5 | (지운 뒤 'Fee') 'Fee'로 낸 같은 송금은 `Confirmed` — 거래 `0xc449…a39c`: type 2, `authorizationList` 없음, `from` = 'Fee' 대납 지갑 `0x7995…be88`, gasUsed 81,766. 다른 대납자가 위임한 지갑이어도 같은 계약(`0xa34e…f5c3`)이면 다른 대납자로 바로 보낼 수 있었다. |
