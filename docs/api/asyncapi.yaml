@@ -256,7 +256,7 @@ components:
                 pool: CUSTOMER
                 addressRole: DEPOSIT
         - name: finalized
-          summary: 입금완료 — 위 BCTX의 다음 순번(확정 전에 블록이 바뀌어 이어 갔다면 새 블록 번호·레그 번호가 실린다)
+          summary: 입금완료 — 첫 예시(`confirmed`) BCTX의 다음 순번(확정 전에 블록이 바뀌어 이어 갔다면 새 블록 번호·레그 번호가 실린다)
           headers: {}
           payload:
             eventId: evt_01k79a9a1b2c3d4e5f6g7h8j9k
