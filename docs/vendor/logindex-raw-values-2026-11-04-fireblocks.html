@@ -138,7 +138,7 @@ table.chain td { white-space: nowrap; }
 <h1>Fireblocks 응답·웹훅 원본</h1>
 <p><a href="logindex-raw-values-2026-11-04.html">← 요약 페이지</a></p>
 </header>
-<nav class="toc" aria-label="목차"><details open><summary>목차</summary><div class="toc-body"><ol><li><a href="#batch">1. 한 거래에 이동이 여럿인 경우</a></li><li><a href="#outgoing">2. 우리가 보내는 일반 송금</a></li><li><a href="#aa1">3. 스마트 계정 하나가 두 곳으로 보낸 입금</a></li><li><a href="#aa2">4. 스마트 계정 둘이 같은 vault로 보낸 입금</a></li></ol></div></details></nav>
+<nav class="toc" aria-label="목차"><details open><summary>목차</summary><div class="toc-body"><ol><li><a href="#batch">1. 한 거래에 이동이 여럿인 경우</a></li><li><a href="#outgoing">2. 우리가 보내는 일반 송금</a></li><li><a href="#aa1">3. 스마트 계정 하나가 두 곳으로 보낸 입금</a></li><li><a href="#aa2">4. 스마트 계정 둘이 같은 vault로 보낸 입금</a></li><li><a href="#custom">5. 시험 토큰을 Fireblocks에 등록한 뒤</a></li></ol></div></details></nav>
 <main>
 <section id="batch"><h2>1. 한 거래에 이동이 여럿인 경우</h2><p><a href="logindex-raw-values-2026-11-04.html#batch">← 요약 페이지의 이 경우로</a></p><h3>Fireblocks 거래 조회(txHash로)</h3><div class="blk"><p class="meta">묶음 거래 1 — Fireblocks 거래 목록 첫 조회 <code>/v1/transactions?txHash=0x8491e70ba3bc8cbfebb63fabfb412272bf49e67fcc35f4d1de6f4094a0a7edcd&amp;limit=50</code> · 받은 시각 <code>2026-11-03 23:34:47.969 UTC</code> · 순번 칸: <code>blockchainIndex</code></p><pre>[
   {
@@ -12359,6 +12359,2293 @@ table.chain td { white-space: nowrap; }
     &quot;index&quot;: 0,
     &quot;assetType&quot;: &quot;ERC20&quot;,
     &quot;blockchainIndex&quot;: &quot;1&quot;,
+    &quot;blockchainInfo&quot;: {
+      &quot;evmTransferType&quot;: &quot;TOKEN&quot;
+    }
+  }
+}</pre></div></section><section id="custom"><h2>5. 시험 토큰을 Fireblocks에 등록한 뒤</h2><p><a href="logindex-raw-values-2026-11-04.html#custom">← 요약 페이지의 이 경우로</a></p><h3>자산 등록</h3><div class="blk"><p class="meta">자산 등록 <code>POST /v1/assets</code> · 받은 시각 <code>2026-11-04 00:55:17.628 UTC</code></p><pre>{
+  &quot;request&quot;: {
+    &quot;blockchainId&quot;: &quot;BASECHAIN_ETH_TEST5&quot;,
+    &quot;address&quot;: &quot;0xde6548df42ef7C900f442aBe99d5C40415732605&quot;
+  },
+  &quot;status&quot;: 200,
+  &quot;response&quot;: {
+    &quot;legacyId&quot;: &quot;TKRW_BASECHAIN_ETH_TEST5_SCUV&quot;,
+    &quot;assetClass&quot;: &quot;FT&quot;,
+    &quot;onchain&quot;: {
+      &quot;symbol&quot;: &quot;TKRW&quot;,
+      &quot;name&quot;: &quot;Test KRW&quot;,
+      &quot;address&quot;: &quot;0xde6548df42ef7C900f442aBe99d5C40415732605&quot;,
+      &quot;contractAddress&quot;: &quot;0xde6548df42ef7C900f442aBe99d5C40415732605&quot;,
+      &quot;decimals&quot;: 6,
+      &quot;standard&quot;: &quot;ERC20&quot;
+    },
+    &quot;metadata&quot;: {
+      &quot;scope&quot;: &quot;Local&quot;,
+      &quot;deprecated&quot;: false
+    }
+  }
+}</pre></div><h3>등록 뒤·받는 vault에 켜기 전후</h3><div class="blk"><p class="meta">묶음 거래 1 — Fireblocks 거래 목록(txHash로) <code>/v1/transactions?txHash=0x8491e70ba3bc8cbfebb63fabfb412272bf49e67fcc35f4d1de6f4094a0a7edcd&amp;limit=50</code> · 받은 시각 <code>2026-11-04 00:55:34.941 UTC</code> · 순번 칸: <code>blockchainIndex</code></p><pre>[
+  {
+    &quot;id&quot;: &quot;9670a0a9-3a63-4f9a-9d9d-284689681a76&quot;,
+    &quot;createdAt&quot;: 1793748812930,
+    &quot;lastUpdated&quot;: 1793748813177,
+    &quot;assetId&quot;: &quot;USDC_BASECHAIN_ETH_TEST5_8SH8&quot;,
+    &quot;source&quot;: {
+      &quot;id&quot;: &quot;&quot;,
+      &quot;type&quot;: &quot;UNKNOWN&quot;,
+      &quot;name&quot;: &quot;External&quot;,
+      &quot;subType&quot;: &quot;&quot;
+    },
+    &quot;destination&quot;: {
+      &quot;id&quot;: &quot;106&quot;,
+      &quot;type&quot;: &quot;VAULT_ACCOUNT&quot;,
+      &quot;name&quot;: &quot;bcm-ct-672a47bb-f&quot;,
+      &quot;subType&quot;: &quot;&quot;
+    },
+    &quot;amount&quot;: 0.0013,
+    &quot;fee&quot;: 1.499682000422e-06,
+    &quot;networkFee&quot;: 1.499682000422e-06,
+    &quot;netAmount&quot;: 0.0013,
+    &quot;sourceAddress&quot;: &quot;0x4e4a1ccC9978a4d5c27a208340c0aE6E0532b708&quot;,
+    &quot;destinationAddress&quot;: &quot;0x66Bfe6E96Cc5f66D5ECc9C53B31b76d45256d0e6&quot;,
+    &quot;destinationAddressDescription&quot;: &quot;&quot;,
+    &quot;destinationTag&quot;: &quot;&quot;,
+    &quot;status&quot;: &quot;COMPLETED&quot;,
+    &quot;txHash&quot;: &quot;0x8491e70ba3bc8cbfebb63fabfb412272bf49e67fcc35f4d1de6f4094a0a7edcd&quot;,
+    &quot;subStatus&quot;: &quot;CONFIRMED&quot;,
+    &quot;signedBy&quot;: [],
+    &quot;createdBy&quot;: &quot;&quot;,
+    &quot;rejectedBy&quot;: &quot;&quot;,
+    &quot;amountUSD&quot;: 0.0012994942999999999,
+    &quot;addressType&quot;: &quot;&quot;,
+    &quot;note&quot;: &quot;&quot;,
+    &quot;exchangeTxId&quot;: &quot;&quot;,
+    &quot;requestedAmount&quot;: 0.0013,
+    &quot;feeCurrency&quot;: &quot;BASECHAIN_ETH_TEST5&quot;,
+    &quot;operation&quot;: &quot;TRANSFER&quot;,
+    &quot;numOfConfirmations&quot;: 1,
+    &quot;amountInfo&quot;: {
+      &quot;amount&quot;: &quot;0.0013&quot;,
+      &quot;requestedAmount&quot;: &quot;0.0013&quot;,
+      &quot;netAmount&quot;: &quot;0.0013&quot;,
+      &quot;amountUSD&quot;: &quot;0.0012994942999999998&quot;
+    },
+    &quot;feeInfo&quot;: {
+      &quot;networkFee&quot;: &quot;0.000001499682000422&quot;,
+      &quot;gasPrice&quot;: &quot;1499.682&quot;,
+      &quot;L1networkFee&quot;: &quot;4.2200007289332816e-16&quot;,
+      &quot;L2networkFee&quot;: &quot;0.000001499682&quot;
+    },
+    &quot;destinations&quot;: [],
+    &quot;blockInfo&quot;: {
+      &quot;blockHeight&quot;: &quot;54134709&quot;,
+      &quot;blockHash&quot;: &quot;0x18fe1da7e6c0c0f413b00e6210b1af2684b4ba74bcfd406e00ab91f5efd8f896&quot;
+    },
+    &quot;signedMessages&quot;: [],
+    &quot;index&quot;: 2,
+    &quot;assetType&quot;: &quot;ERC20&quot;,
+    &quot;blockchainIndex&quot;: &quot;22&quot;,
+    &quot;blockchainInfo&quot;: {
+      &quot;evmTransferType&quot;: &quot;TOKEN&quot;
+    }
+  },
+  {
+    &quot;id&quot;: &quot;ae1bdc1d-b7d8-4ddc-a585-779d8d9b9f5b&quot;,
+    &quot;createdAt&quot;: 1793748812601,
+    &quot;lastUpdated&quot;: 1793748812846,
+    &quot;assetId&quot;: &quot;USDC_BASECHAIN_ETH_TEST5_8SH8&quot;,
+    &quot;source&quot;: {
+      &quot;id&quot;: &quot;&quot;,
+      &quot;type&quot;: &quot;UNKNOWN&quot;,
+      &quot;name&quot;: &quot;External&quot;,
+      &quot;subType&quot;: &quot;&quot;
+    },
+    &quot;destination&quot;: {
+      &quot;id&quot;: &quot;106&quot;,
+      &quot;type&quot;: &quot;VAULT_ACCOUNT&quot;,
+      &quot;name&quot;: &quot;bcm-ct-672a47bb-f&quot;,
+      &quot;subType&quot;: &quot;&quot;
+    },
+    &quot;amount&quot;: 0.0011,
+    &quot;fee&quot;: 1.499682000422e-06,
+    &quot;networkFee&quot;: 1.499682000422e-06,
+    &quot;netAmount&quot;: 0.0011,
+    &quot;sourceAddress&quot;: &quot;0x4e4a1ccC9978a4d5c27a208340c0aE6E0532b708&quot;,
+    &quot;destinationAddress&quot;: &quot;0x66Bfe6E96Cc5f66D5ECc9C53B31b76d45256d0e6&quot;,
+    &quot;destinationAddressDescription&quot;: &quot;&quot;,
+    &quot;destinationTag&quot;: &quot;&quot;,
+    &quot;status&quot;: &quot;COMPLETED&quot;,
+    &quot;txHash&quot;: &quot;0x8491e70ba3bc8cbfebb63fabfb412272bf49e67fcc35f4d1de6f4094a0a7edcd&quot;,
+    &quot;subStatus&quot;: &quot;CONFIRMED&quot;,
+    &quot;signedBy&quot;: [],
+    &quot;createdBy&quot;: &quot;&quot;,
+    &quot;rejectedBy&quot;: &quot;&quot;,
+    &quot;amountUSD&quot;: 0.0010995721,
+    &quot;addressType&quot;: &quot;&quot;,
+    &quot;note&quot;: &quot;&quot;,
+    &quot;exchangeTxId&quot;: &quot;&quot;,
+    &quot;requestedAmount&quot;: 0.0011,
+    &quot;feeCurrency&quot;: &quot;BASECHAIN_ETH_TEST5&quot;,
+    &quot;operation&quot;: &quot;TRANSFER&quot;,
+    &quot;numOfConfirmations&quot;: 1,
+    &quot;amountInfo&quot;: {
+      &quot;amount&quot;: &quot;0.0011&quot;,
+      &quot;requestedAmount&quot;: &quot;0.0011&quot;,
+      &quot;netAmount&quot;: &quot;0.0011&quot;,
+      &quot;amountUSD&quot;: &quot;0.0010995721000000001&quot;
+    },
+    &quot;feeInfo&quot;: {
+      &quot;networkFee&quot;: &quot;0.000001499682000422&quot;,
+      &quot;gasPrice&quot;: &quot;1499.682&quot;,
+      &quot;L1networkFee&quot;: &quot;4.2200007289332816e-16&quot;,
+      &quot;L2networkFee&quot;: &quot;0.000001499682&quot;
+    },
+    &quot;destinations&quot;: [],
+    &quot;blockInfo&quot;: {
+      &quot;blockHeight&quot;: &quot;54134709&quot;,
+      &quot;blockHash&quot;: &quot;0x18fe1da7e6c0c0f413b00e6210b1af2684b4ba74bcfd406e00ab91f5efd8f896&quot;
+    },
+    &quot;signedMessages&quot;: [],
+    &quot;index&quot;: 1,
+    &quot;assetType&quot;: &quot;ERC20&quot;,
+    &quot;blockchainIndex&quot;: &quot;20&quot;,
+    &quot;blockchainInfo&quot;: {
+      &quot;evmTransferType&quot;: &quot;TOKEN&quot;
+    }
+  },
+  {
+    &quot;id&quot;: &quot;73d48bd5-3da9-407e-842f-562c32834cd0&quot;,
+    &quot;createdAt&quot;: 1793748812165,
+    &quot;lastUpdated&quot;: 1793748812517,
+    &quot;assetId&quot;: &quot;USDC_BASECHAIN_ETH_TEST5_8SH8&quot;,
+    &quot;source&quot;: {
+      &quot;id&quot;: &quot;&quot;,
+      &quot;type&quot;: &quot;UNKNOWN&quot;,
+      &quot;name&quot;: &quot;External&quot;,
+      &quot;subType&quot;: &quot;&quot;
+    },
+    &quot;destination&quot;: {
+      &quot;id&quot;: &quot;106&quot;,
+      &quot;type&quot;: &quot;VAULT_ACCOUNT&quot;,
+      &quot;name&quot;: &quot;bcm-ct-672a47bb-f&quot;,
+      &quot;subType&quot;: &quot;&quot;
+    },
+    &quot;amount&quot;: 0.0012,
+    &quot;fee&quot;: 1.499682000422e-06,
+    &quot;networkFee&quot;: 1.499682000422e-06,
+    &quot;netAmount&quot;: 0.0012,
+    &quot;sourceAddress&quot;: &quot;0x4e4a1ccC9978a4d5c27a208340c0aE6E0532b708&quot;,
+    &quot;destinationAddress&quot;: &quot;0x66Bfe6E96Cc5f66D5ECc9C53B31b76d45256d0e6&quot;,
+    &quot;destinationAddressDescription&quot;: &quot;&quot;,
+    &quot;destinationTag&quot;: &quot;&quot;,
+    &quot;status&quot;: &quot;COMPLETED&quot;,
+    &quot;txHash&quot;: &quot;0x8491e70ba3bc8cbfebb63fabfb412272bf49e67fcc35f4d1de6f4094a0a7edcd&quot;,
+    &quot;subStatus&quot;: &quot;CONFIRMED&quot;,
+    &quot;signedBy&quot;: [],
+    &quot;createdBy&quot;: &quot;&quot;,
+    &quot;rejectedBy&quot;: &quot;&quot;,
+    &quot;amountUSD&quot;: 0.0011995331999999999,
+    &quot;addressType&quot;: &quot;&quot;,
+    &quot;note&quot;: &quot;&quot;,
+    &quot;exchangeTxId&quot;: &quot;&quot;,
+    &quot;requestedAmount&quot;: 0.0012,
+    &quot;feeCurrency&quot;: &quot;BASECHAIN_ETH_TEST5&quot;,
+    &quot;operation&quot;: &quot;TRANSFER&quot;,
+    &quot;numOfConfirmations&quot;: 1,
+    &quot;amountInfo&quot;: {
+      &quot;amount&quot;: &quot;0.0012&quot;,
+      &quot;requestedAmount&quot;: &quot;0.0012&quot;,
+      &quot;netAmount&quot;: &quot;0.0012&quot;,
+      &quot;amountUSD&quot;: &quot;0.0011995331999999999&quot;
+    },
+    &quot;feeInfo&quot;: {
+      &quot;networkFee&quot;: &quot;0.000001499682000422&quot;,
+      &quot;gasPrice&quot;: &quot;1499.682&quot;,
+      &quot;L1networkFee&quot;: &quot;4.2200007289332816e-16&quot;,
+      &quot;L2networkFee&quot;: &quot;0.000001499682&quot;
+    },
+    &quot;destinations&quot;: [],
+    &quot;blockInfo&quot;: {
+      &quot;blockHeight&quot;: &quot;54134709&quot;,
+      &quot;blockHash&quot;: &quot;0x18fe1da7e6c0c0f413b00e6210b1af2684b4ba74bcfd406e00ab91f5efd8f896&quot;
+    },
+    &quot;signedMessages&quot;: [],
+    &quot;index&quot;: 0,
+    &quot;assetType&quot;: &quot;ERC20&quot;,
+    &quot;blockchainIndex&quot;: &quot;17&quot;,
+    &quot;blockchainInfo&quot;: {
+      &quot;evmTransferType&quot;: &quot;TOKEN&quot;
+    }
+  }
+]</pre></div><div class="blk"><p class="meta">TKRW 자산 거래 목록 <code>/v1/transactions?assets=TKRW_BASECHAIN_ETH_TEST5_SCUV&amp;limit=50</code> · 받은 시각 <code>2026-11-04 00:55:36.309 UTC</code> · 순번 칸: <code>없음(빈 목록)</code></p><pre>[]</pre></div><div class="blk"><p class="meta">켜기 전 받는 vault의 TKRW 조회 <code>GET /v1/vault/accounts/106/TKRW_BASECHAIN_ETH_TEST5_SCUV</code> · 받은 시각 <code>2026-11-04 00:55:38.765 UTC</code></p><pre>{
+  &quot;message&quot;: &quot;Not found&quot;,
+  &quot;code&quot;: 1006
+}</pre></div><div class="blk"><p class="meta">받는 vault에 TKRW 켜기 <code>POST /v1/vault/accounts/106/TKRW_BASECHAIN_ETH_TEST5_SCUV</code> · 받은 시각 <code>2026-11-04 00:55:39.840 UTC</code></p><pre>{
+  &quot;request&quot;: {},
+  &quot;status&quot;: 200,
+  &quot;response&quot;: {
+    &quot;id&quot;: &quot;106&quot;,
+    &quot;address&quot;: &quot;0x66Bfe6E96Cc5f66D5ECc9C53B31b76d45256d0e6&quot;,
+    &quot;legacyAddress&quot;: &quot;&quot;,
+    &quot;tag&quot;: &quot;&quot;
+  }
+}</pre></div><div class="blk"><p class="meta">받는 vault의 TKRW 주소 <code>GET /v1/vault/accounts/106/TKRW_BASECHAIN_ETH_TEST5_SCUV/addresses_paginated</code> · 받은 시각 <code>2026-11-04 00:55:41.604 UTC</code></p><pre>{
+  &quot;addresses&quot;: [
+    {
+      &quot;assetId&quot;: &quot;TKRW_BASECHAIN_ETH_TEST5_SCUV&quot;,
+      &quot;address&quot;: &quot;0x66Bfe6E96Cc5f66D5ECc9C53B31b76d45256d0e6&quot;,
+      &quot;description&quot;: &quot;&quot;,
+      &quot;tag&quot;: &quot;&quot;,
+      &quot;type&quot;: &quot;Permanent&quot;,
+      &quot;legacyAddress&quot;: &quot;&quot;,
+      &quot;enterpriseAddress&quot;: &quot;&quot;,
+      &quot;bip44AddressIndex&quot;: 0,
+      &quot;userDefined&quot;: false
+    }
+  ]
+}</pre></div><div class="blk"><p class="meta">켠 뒤 받는 vault의 TKRW 잔고 <code>GET /v1/vault/accounts/106/TKRW_BASECHAIN_ETH_TEST5_SCUV</code> · 받은 시각 <code>2026-11-04 00:55:42.734 UTC</code></p><pre>{
+  &quot;id&quot;: &quot;TKRW_BASECHAIN_ETH_TEST5_SCUV&quot;,
+  &quot;total&quot;: &quot;1.2&quot;,
+  &quot;balance&quot;: &quot;1.2&quot;,
+  &quot;lockedAmount&quot;: &quot;0&quot;,
+  &quot;pending&quot;: &quot;0&quot;,
+  &quot;frozen&quot;: &quot;0&quot;,
+  &quot;staked&quot;: &quot;0&quot;,
+  &quot;blockHeight&quot;: &quot;54159358&quot;,
+  &quot;available&quot;: &quot;1.2&quot;
+}</pre></div><h3>켠 뒤 약 2분</h3><div class="blk"><p class="meta">묶음 거래 1 — Fireblocks 거래 목록(txHash로) <code>/v1/transactions?txHash=0x8491e70ba3bc8cbfebb63fabfb412272bf49e67fcc35f4d1de6f4094a0a7edcd&amp;limit=50</code> · 받은 시각 <code>2026-11-04 00:57:15.129 UTC</code> · 순번 칸: <code>blockchainIndex</code></p><pre>[
+  {
+    &quot;id&quot;: &quot;9670a0a9-3a63-4f9a-9d9d-284689681a76&quot;,
+    &quot;createdAt&quot;: 1793748812930,
+    &quot;lastUpdated&quot;: 1793748813177,
+    &quot;assetId&quot;: &quot;USDC_BASECHAIN_ETH_TEST5_8SH8&quot;,
+    &quot;source&quot;: {
+      &quot;id&quot;: &quot;&quot;,
+      &quot;type&quot;: &quot;UNKNOWN&quot;,
+      &quot;name&quot;: &quot;External&quot;,
+      &quot;subType&quot;: &quot;&quot;
+    },
+    &quot;destination&quot;: {
+      &quot;id&quot;: &quot;106&quot;,
+      &quot;type&quot;: &quot;VAULT_ACCOUNT&quot;,
+      &quot;name&quot;: &quot;bcm-ct-672a47bb-f&quot;,
+      &quot;subType&quot;: &quot;&quot;
+    },
+    &quot;amount&quot;: 0.0013,
+    &quot;fee&quot;: 1.499682000422e-06,
+    &quot;networkFee&quot;: 1.499682000422e-06,
+    &quot;netAmount&quot;: 0.0013,
+    &quot;sourceAddress&quot;: &quot;0x4e4a1ccC9978a4d5c27a208340c0aE6E0532b708&quot;,
+    &quot;destinationAddress&quot;: &quot;0x66Bfe6E96Cc5f66D5ECc9C53B31b76d45256d0e6&quot;,
+    &quot;destinationAddressDescription&quot;: &quot;&quot;,
+    &quot;destinationTag&quot;: &quot;&quot;,
+    &quot;status&quot;: &quot;COMPLETED&quot;,
+    &quot;txHash&quot;: &quot;0x8491e70ba3bc8cbfebb63fabfb412272bf49e67fcc35f4d1de6f4094a0a7edcd&quot;,
+    &quot;subStatus&quot;: &quot;CONFIRMED&quot;,
+    &quot;signedBy&quot;: [],
+    &quot;createdBy&quot;: &quot;&quot;,
+    &quot;rejectedBy&quot;: &quot;&quot;,
+    &quot;amountUSD&quot;: 0.0012994942999999999,
+    &quot;addressType&quot;: &quot;&quot;,
+    &quot;note&quot;: &quot;&quot;,
+    &quot;exchangeTxId&quot;: &quot;&quot;,
+    &quot;requestedAmount&quot;: 0.0013,
+    &quot;feeCurrency&quot;: &quot;BASECHAIN_ETH_TEST5&quot;,
+    &quot;operation&quot;: &quot;TRANSFER&quot;,
+    &quot;numOfConfirmations&quot;: 1,
+    &quot;amountInfo&quot;: {
+      &quot;amount&quot;: &quot;0.0013&quot;,
+      &quot;requestedAmount&quot;: &quot;0.0013&quot;,
+      &quot;netAmount&quot;: &quot;0.0013&quot;,
+      &quot;amountUSD&quot;: &quot;0.0012994942999999998&quot;
+    },
+    &quot;feeInfo&quot;: {
+      &quot;networkFee&quot;: &quot;0.000001499682000422&quot;,
+      &quot;gasPrice&quot;: &quot;1499.682&quot;,
+      &quot;L1networkFee&quot;: &quot;4.2200007289332816e-16&quot;,
+      &quot;L2networkFee&quot;: &quot;0.000001499682&quot;
+    },
+    &quot;destinations&quot;: [],
+    &quot;blockInfo&quot;: {
+      &quot;blockHeight&quot;: &quot;54134709&quot;,
+      &quot;blockHash&quot;: &quot;0x18fe1da7e6c0c0f413b00e6210b1af2684b4ba74bcfd406e00ab91f5efd8f896&quot;
+    },
+    &quot;signedMessages&quot;: [],
+    &quot;index&quot;: 2,
+    &quot;assetType&quot;: &quot;ERC20&quot;,
+    &quot;blockchainIndex&quot;: &quot;22&quot;,
+    &quot;blockchainInfo&quot;: {
+      &quot;evmTransferType&quot;: &quot;TOKEN&quot;
+    }
+  },
+  {
+    &quot;id&quot;: &quot;ae1bdc1d-b7d8-4ddc-a585-779d8d9b9f5b&quot;,
+    &quot;createdAt&quot;: 1793748812601,
+    &quot;lastUpdated&quot;: 1793748812846,
+    &quot;assetId&quot;: &quot;USDC_BASECHAIN_ETH_TEST5_8SH8&quot;,
+    &quot;source&quot;: {
+      &quot;id&quot;: &quot;&quot;,
+      &quot;type&quot;: &quot;UNKNOWN&quot;,
+      &quot;name&quot;: &quot;External&quot;,
+      &quot;subType&quot;: &quot;&quot;
+    },
+    &quot;destination&quot;: {
+      &quot;id&quot;: &quot;106&quot;,
+      &quot;type&quot;: &quot;VAULT_ACCOUNT&quot;,
+      &quot;name&quot;: &quot;bcm-ct-672a47bb-f&quot;,
+      &quot;subType&quot;: &quot;&quot;
+    },
+    &quot;amount&quot;: 0.0011,
+    &quot;fee&quot;: 1.499682000422e-06,
+    &quot;networkFee&quot;: 1.499682000422e-06,
+    &quot;netAmount&quot;: 0.0011,
+    &quot;sourceAddress&quot;: &quot;0x4e4a1ccC9978a4d5c27a208340c0aE6E0532b708&quot;,
+    &quot;destinationAddress&quot;: &quot;0x66Bfe6E96Cc5f66D5ECc9C53B31b76d45256d0e6&quot;,
+    &quot;destinationAddressDescription&quot;: &quot;&quot;,
+    &quot;destinationTag&quot;: &quot;&quot;,
+    &quot;status&quot;: &quot;COMPLETED&quot;,
+    &quot;txHash&quot;: &quot;0x8491e70ba3bc8cbfebb63fabfb412272bf49e67fcc35f4d1de6f4094a0a7edcd&quot;,
+    &quot;subStatus&quot;: &quot;CONFIRMED&quot;,
+    &quot;signedBy&quot;: [],
+    &quot;createdBy&quot;: &quot;&quot;,
+    &quot;rejectedBy&quot;: &quot;&quot;,
+    &quot;amountUSD&quot;: 0.0010995721,
+    &quot;addressType&quot;: &quot;&quot;,
+    &quot;note&quot;: &quot;&quot;,
+    &quot;exchangeTxId&quot;: &quot;&quot;,
+    &quot;requestedAmount&quot;: 0.0011,
+    &quot;feeCurrency&quot;: &quot;BASECHAIN_ETH_TEST5&quot;,
+    &quot;operation&quot;: &quot;TRANSFER&quot;,
+    &quot;numOfConfirmations&quot;: 1,
+    &quot;amountInfo&quot;: {
+      &quot;amount&quot;: &quot;0.0011&quot;,
+      &quot;requestedAmount&quot;: &quot;0.0011&quot;,
+      &quot;netAmount&quot;: &quot;0.0011&quot;,
+      &quot;amountUSD&quot;: &quot;0.0010995721000000001&quot;
+    },
+    &quot;feeInfo&quot;: {
+      &quot;networkFee&quot;: &quot;0.000001499682000422&quot;,
+      &quot;gasPrice&quot;: &quot;1499.682&quot;,
+      &quot;L1networkFee&quot;: &quot;4.2200007289332816e-16&quot;,
+      &quot;L2networkFee&quot;: &quot;0.000001499682&quot;
+    },
+    &quot;destinations&quot;: [],
+    &quot;blockInfo&quot;: {
+      &quot;blockHeight&quot;: &quot;54134709&quot;,
+      &quot;blockHash&quot;: &quot;0x18fe1da7e6c0c0f413b00e6210b1af2684b4ba74bcfd406e00ab91f5efd8f896&quot;
+    },
+    &quot;signedMessages&quot;: [],
+    &quot;index&quot;: 1,
+    &quot;assetType&quot;: &quot;ERC20&quot;,
+    &quot;blockchainIndex&quot;: &quot;20&quot;,
+    &quot;blockchainInfo&quot;: {
+      &quot;evmTransferType&quot;: &quot;TOKEN&quot;
+    }
+  },
+  {
+    &quot;id&quot;: &quot;73d48bd5-3da9-407e-842f-562c32834cd0&quot;,
+    &quot;createdAt&quot;: 1793748812165,
+    &quot;lastUpdated&quot;: 1793748812517,
+    &quot;assetId&quot;: &quot;USDC_BASECHAIN_ETH_TEST5_8SH8&quot;,
+    &quot;source&quot;: {
+      &quot;id&quot;: &quot;&quot;,
+      &quot;type&quot;: &quot;UNKNOWN&quot;,
+      &quot;name&quot;: &quot;External&quot;,
+      &quot;subType&quot;: &quot;&quot;
+    },
+    &quot;destination&quot;: {
+      &quot;id&quot;: &quot;106&quot;,
+      &quot;type&quot;: &quot;VAULT_ACCOUNT&quot;,
+      &quot;name&quot;: &quot;bcm-ct-672a47bb-f&quot;,
+      &quot;subType&quot;: &quot;&quot;
+    },
+    &quot;amount&quot;: 0.0012,
+    &quot;fee&quot;: 1.499682000422e-06,
+    &quot;networkFee&quot;: 1.499682000422e-06,
+    &quot;netAmount&quot;: 0.0012,
+    &quot;sourceAddress&quot;: &quot;0x4e4a1ccC9978a4d5c27a208340c0aE6E0532b708&quot;,
+    &quot;destinationAddress&quot;: &quot;0x66Bfe6E96Cc5f66D5ECc9C53B31b76d45256d0e6&quot;,
+    &quot;destinationAddressDescription&quot;: &quot;&quot;,
+    &quot;destinationTag&quot;: &quot;&quot;,
+    &quot;status&quot;: &quot;COMPLETED&quot;,
+    &quot;txHash&quot;: &quot;0x8491e70ba3bc8cbfebb63fabfb412272bf49e67fcc35f4d1de6f4094a0a7edcd&quot;,
+    &quot;subStatus&quot;: &quot;CONFIRMED&quot;,
+    &quot;signedBy&quot;: [],
+    &quot;createdBy&quot;: &quot;&quot;,
+    &quot;rejectedBy&quot;: &quot;&quot;,
+    &quot;amountUSD&quot;: 0.0011995331999999999,
+    &quot;addressType&quot;: &quot;&quot;,
+    &quot;note&quot;: &quot;&quot;,
+    &quot;exchangeTxId&quot;: &quot;&quot;,
+    &quot;requestedAmount&quot;: 0.0012,
+    &quot;feeCurrency&quot;: &quot;BASECHAIN_ETH_TEST5&quot;,
+    &quot;operation&quot;: &quot;TRANSFER&quot;,
+    &quot;numOfConfirmations&quot;: 1,
+    &quot;amountInfo&quot;: {
+      &quot;amount&quot;: &quot;0.0012&quot;,
+      &quot;requestedAmount&quot;: &quot;0.0012&quot;,
+      &quot;netAmount&quot;: &quot;0.0012&quot;,
+      &quot;amountUSD&quot;: &quot;0.0011995331999999999&quot;
+    },
+    &quot;feeInfo&quot;: {
+      &quot;networkFee&quot;: &quot;0.000001499682000422&quot;,
+      &quot;gasPrice&quot;: &quot;1499.682&quot;,
+      &quot;L1networkFee&quot;: &quot;4.2200007289332816e-16&quot;,
+      &quot;L2networkFee&quot;: &quot;0.000001499682&quot;
+    },
+    &quot;destinations&quot;: [],
+    &quot;blockInfo&quot;: {
+      &quot;blockHeight&quot;: &quot;54134709&quot;,
+      &quot;blockHash&quot;: &quot;0x18fe1da7e6c0c0f413b00e6210b1af2684b4ba74bcfd406e00ab91f5efd8f896&quot;
+    },
+    &quot;signedMessages&quot;: [],
+    &quot;index&quot;: 0,
+    &quot;assetType&quot;: &quot;ERC20&quot;,
+    &quot;blockchainIndex&quot;: &quot;17&quot;,
+    &quot;blockchainInfo&quot;: {
+      &quot;evmTransferType&quot;: &quot;TOKEN&quot;
+    }
+  }
+]</pre></div><div class="blk"><p class="meta">TKRW 자산 거래 목록 <code>/v1/transactions?assets=TKRW_BASECHAIN_ETH_TEST5_SCUV&amp;limit=50</code> · 받은 시각 <code>2026-11-04 00:57:16.383 UTC</code> · 순번 칸: <code>없음(빈 목록)</code></p><pre>[]</pre></div><div class="blk"><p class="meta">받는 vault의 TKRW 잔고 <code>GET /v1/vault/accounts/106/TKRW_BASECHAIN_ETH_TEST5_SCUV</code> · 받은 시각 <code>2026-11-04 00:57:18.891 UTC</code></p><pre>{
+  &quot;id&quot;: &quot;TKRW_BASECHAIN_ETH_TEST5_SCUV&quot;,
+  &quot;total&quot;: &quot;1.2&quot;,
+  &quot;balance&quot;: &quot;1.2&quot;,
+  &quot;lockedAmount&quot;: &quot;0&quot;,
+  &quot;pending&quot;: &quot;0&quot;,
+  &quot;frozen&quot;: &quot;0&quot;,
+  &quot;staked&quot;: &quot;0&quot;,
+  &quot;blockHeight&quot;: &quot;54159358&quot;,
+  &quot;available&quot;: &quot;1.2&quot;
+}</pre></div><h3>새 입금</h3><div class="blk"><p class="meta">새 입금 — Fireblocks 거래 목록(txHash로) <code>/v1/transactions?txHash=0xb0b4aad0464aec14869d44b6d5a49483598780ac48c6957f69c567bffeb651e6&amp;limit=50</code> · 받은 시각 <code>2026-11-04 00:59:06.533 UTC</code> · 순번 칸: <code>blockchainIndex</code></p><pre>[
+  {
+    &quot;id&quot;: &quot;4eff5add-0037-4306-aed2-8ccd23da1a5e&quot;,
+    &quot;createdAt&quot;: 1793753898938,
+    &quot;lastUpdated&quot;: 1793753899256,
+    &quot;assetId&quot;: &quot;TKRW_BASECHAIN_ETH_TEST5_SCUV&quot;,
+    &quot;source&quot;: {
+      &quot;id&quot;: &quot;&quot;,
+      &quot;type&quot;: &quot;UNKNOWN&quot;,
+      &quot;name&quot;: &quot;External&quot;,
+      &quot;subType&quot;: &quot;&quot;
+    },
+    &quot;destination&quot;: {
+      &quot;id&quot;: &quot;106&quot;,
+      &quot;type&quot;: &quot;VAULT_ACCOUNT&quot;,
+      &quot;name&quot;: &quot;bcm-ct-672a47bb-f&quot;,
+      &quot;subType&quot;: &quot;&quot;
+    },
+    &quot;amount&quot;: 0.03,
+    &quot;fee&quot;: 6.02556000561e-07,
+    &quot;networkFee&quot;: 6.02556000561e-07,
+    &quot;netAmount&quot;: 0.03,
+    &quot;sourceAddress&quot;: &quot;0x4072dE6029008B28b46596AcbCF46fF1c6be1E75&quot;,
+    &quot;destinationAddress&quot;: &quot;0x66Bfe6E96Cc5f66D5ECc9C53B31b76d45256d0e6&quot;,
+    &quot;destinationAddressDescription&quot;: &quot;&quot;,
+    &quot;destinationTag&quot;: &quot;&quot;,
+    &quot;status&quot;: &quot;COMPLETED&quot;,
+    &quot;txHash&quot;: &quot;0xb0b4aad0464aec14869d44b6d5a49483598780ac48c6957f69c567bffeb651e6&quot;,
+    &quot;subStatus&quot;: &quot;CONFIRMED&quot;,
+    &quot;signedBy&quot;: [],
+    &quot;createdBy&quot;: &quot;&quot;,
+    &quot;rejectedBy&quot;: &quot;&quot;,
+    &quot;amountUSD&quot;: null,
+    &quot;addressType&quot;: &quot;&quot;,
+    &quot;note&quot;: &quot;&quot;,
+    &quot;exchangeTxId&quot;: &quot;&quot;,
+    &quot;requestedAmount&quot;: 0.03,
+    &quot;feeCurrency&quot;: &quot;BASECHAIN_ETH_TEST5&quot;,
+    &quot;operation&quot;: &quot;TRANSFER&quot;,
+    &quot;numOfConfirmations&quot;: 1,
+    &quot;amountInfo&quot;: {
+      &quot;amount&quot;: &quot;0.03&quot;,
+      &quot;requestedAmount&quot;: &quot;0.03&quot;,
+      &quot;netAmount&quot;: &quot;0.03&quot;
+    },
+    &quot;feeInfo&quot;: {
+      &quot;networkFee&quot;: &quot;6.02556000561E-7&quot;,
+      &quot;gasPrice&quot;: &quot;602.556&quot;,
+      &quot;L1networkFee&quot;: &quot;5.609999794827718e-16&quot;,
+      &quot;L2networkFee&quot;: &quot;0.000000602556&quot;
+    },
+    &quot;destinations&quot;: [],
+    &quot;blockInfo&quot;: {
+      &quot;blockHeight&quot;: &quot;54160143&quot;,
+      &quot;blockHash&quot;: &quot;0x461db5e82305f06b0521d2102d8027188c9240b2aef00e4f15cf68a44f6b7242&quot;
+    },
+    &quot;signedMessages&quot;: [],
+    &quot;index&quot;: 0,
+    &quot;assetType&quot;: &quot;ERC20&quot;,
+    &quot;blockchainIndex&quot;: &quot;2&quot;,
+    &quot;blockchainInfo&quot;: {
+      &quot;evmTransferType&quot;: &quot;TOKEN&quot;
+    }
+  }
+]</pre></div><div class="blk"><p class="meta">새 입금 — Fireblocks 거래 단건 조회 <code>/v1/transactions/4eff5add-0037-4306-aed2-8ccd23da1a5e</code> · 받은 시각 <code>2026-11-04 00:59:07.863 UTC</code> · 순번 칸: <code>blockchainIndex</code></p><pre>{
+  &quot;id&quot;: &quot;4eff5add-0037-4306-aed2-8ccd23da1a5e&quot;,
+  &quot;assetId&quot;: &quot;TKRW_BASECHAIN_ETH_TEST5_SCUV&quot;,
+  &quot;source&quot;: {
+    &quot;id&quot;: &quot;&quot;,
+    &quot;type&quot;: &quot;UNKNOWN&quot;,
+    &quot;name&quot;: &quot;External&quot;,
+    &quot;subType&quot;: &quot;&quot;
+  },
+  &quot;destination&quot;: {
+    &quot;id&quot;: &quot;106&quot;,
+    &quot;type&quot;: &quot;VAULT_ACCOUNT&quot;,
+    &quot;name&quot;: &quot;bcm-ct-672a47bb-f&quot;,
+    &quot;subType&quot;: &quot;&quot;
+  },
+  &quot;requestedAmount&quot;: 0.03,
+  &quot;amount&quot;: 0.03,
+  &quot;netAmount&quot;: 0.03,
+  &quot;amountUSD&quot;: null,
+  &quot;fee&quot;: 6.02556000561e-07,
+  &quot;networkFee&quot;: 6.02556000561e-07,
+  &quot;createdAt&quot;: 1793753898938,
+  &quot;lastUpdated&quot;: 1793753899256,
+  &quot;status&quot;: &quot;COMPLETED&quot;,
+  &quot;txHash&quot;: &quot;0xb0b4aad0464aec14869d44b6d5a49483598780ac48c6957f69c567bffeb651e6&quot;,
+  &quot;subStatus&quot;: &quot;CONFIRMED&quot;,
+  &quot;sourceAddress&quot;: &quot;0x4072dE6029008B28b46596AcbCF46fF1c6be1E75&quot;,
+  &quot;destinationAddress&quot;: &quot;0x66Bfe6E96Cc5f66D5ECc9C53B31b76d45256d0e6&quot;,
+  &quot;destinationAddressDescription&quot;: &quot;&quot;,
+  &quot;destinationTag&quot;: &quot;&quot;,
+  &quot;signedBy&quot;: [],
+  &quot;createdBy&quot;: &quot;&quot;,
+  &quot;rejectedBy&quot;: &quot;&quot;,
+  &quot;addressType&quot;: &quot;&quot;,
+  &quot;note&quot;: &quot;&quot;,
+  &quot;exchangeTxId&quot;: &quot;&quot;,
+  &quot;feeCurrency&quot;: &quot;BASECHAIN_ETH_TEST5&quot;,
+  &quot;operation&quot;: &quot;TRANSFER&quot;,
+  &quot;numOfConfirmations&quot;: 1,
+  &quot;amountInfo&quot;: {
+    &quot;amount&quot;: &quot;0.03&quot;,
+    &quot;requestedAmount&quot;: &quot;0.03&quot;,
+    &quot;netAmount&quot;: &quot;0.03&quot;
+  },
+  &quot;feeInfo&quot;: {
+    &quot;networkFee&quot;: &quot;6.02556000561E-7&quot;,
+    &quot;gasPrice&quot;: &quot;602.556&quot;,
+    &quot;L1networkFee&quot;: &quot;5.609999794827718e-16&quot;,
+    &quot;L2networkFee&quot;: &quot;0.000000602556&quot;
+  },
+  &quot;signedMessages&quot;: [],
+  &quot;destinations&quot;: [],
+  &quot;blockInfo&quot;: {
+    &quot;blockHeight&quot;: &quot;54160143&quot;,
+    &quot;blockHash&quot;: &quot;0x461db5e82305f06b0521d2102d8027188c9240b2aef00e4f15cf68a44f6b7242&quot;
+  },
+  &quot;index&quot;: 0,
+  &quot;assetType&quot;: &quot;ERC20&quot;,
+  &quot;blockchainIndex&quot;: &quot;2&quot;,
+  &quot;blockchainInfo&quot;: {
+    &quot;evmTransferType&quot;: &quot;TOKEN&quot;
+  }
+}</pre></div><div class="blk"><p class="meta">받는 vault의 TKRW 잔고 <code>GET /v1/vault/accounts/106/TKRW_BASECHAIN_ETH_TEST5_SCUV</code> · 받은 시각 <code>2026-11-04 00:59:17.478 UTC</code></p><pre>{
+  &quot;id&quot;: &quot;TKRW_BASECHAIN_ETH_TEST5_SCUV&quot;,
+  &quot;total&quot;: &quot;1.23&quot;,
+  &quot;balance&quot;: &quot;1.23&quot;,
+  &quot;lockedAmount&quot;: &quot;0&quot;,
+  &quot;pending&quot;: &quot;0&quot;,
+  &quot;frozen&quot;: &quot;0&quot;,
+  &quot;staked&quot;: &quot;0&quot;,
+  &quot;blockHeight&quot;: &quot;54160146&quot;,
+  &quot;blockHash&quot;: &quot;0x02478d2ba145eba6fa1ace4438f645f82c4821977388c8f38dad549e10cfe6d0&quot;,
+  &quot;available&quot;: &quot;1.23&quot;
+}</pre></div><h3>돌려보내기 — 받는 vault Base ETH 0</h3><div class="blk"><p class="meta">받는 vault의 Base ETH 잔고 <code>GET /v1/vault/accounts/106/BASECHAIN_ETH_TEST5</code> · 받은 시각 <code>2026-11-04 00:59:25.599 UTC</code></p><pre>{
+  &quot;id&quot;: &quot;BASECHAIN_ETH_TEST5&quot;,
+  &quot;total&quot;: &quot;0&quot;,
+  &quot;balance&quot;: &quot;0&quot;,
+  &quot;lockedAmount&quot;: &quot;0&quot;,
+  &quot;pending&quot;: &quot;0&quot;,
+  &quot;frozen&quot;: &quot;0&quot;,
+  &quot;staked&quot;: &quot;0&quot;,
+  &quot;blockHeight&quot;: &quot;54160146&quot;,
+  &quot;blockHash&quot;: &quot;0x02478d2ba145eba6fa1ace4438f645f82c4821977388c8f38dad549e10cfe6d0&quot;,
+  &quot;available&quot;: &quot;0&quot;
+}</pre></div><div class="blk"><p class="meta">송금 요청 <code>POST /v1/transactions</code> · 받은 시각 <code>2026-11-04 00:59:27.512 UTC</code></p><pre>{
+  &quot;request&quot;: {
+    &quot;assetId&quot;: &quot;TKRW_BASECHAIN_ETH_TEST5_SCUV&quot;,
+    &quot;amount&quot;: &quot;0.01&quot;,
+    &quot;source&quot;: {
+      &quot;type&quot;: &quot;VAULT_ACCOUNT&quot;,
+      &quot;id&quot;: &quot;106&quot;
+    },
+    &quot;destination&quot;: {
+      &quot;type&quot;: &quot;ONE_TIME_ADDRESS&quot;,
+      &quot;oneTimeAddress&quot;: {
+        &quot;address&quot;: &quot;0x4072dE6029008B28b46596AcbCF46fF1c6be1E75&quot;
+      }
+    },
+    &quot;note&quot;: &quot;custom-asset return 20261104T005924Z&quot;,
+    &quot;externalTxId&quot;: &quot;ca-20261104T005924Z-ret&quot;
+  },
+  &quot;status&quot;: 200,
+  &quot;response&quot;: {
+    &quot;id&quot;: &quot;09a2d752-7247-4d6f-90aa-facd67768716&quot;,
+    &quot;status&quot;: &quot;SUBMITTED&quot;
+  }
+}</pre></div><div class="blk"><p class="meta">Fireblocks 거래 단건 조회 · 받은 시각 <code>2026-11-04 00:59:30.117 UTC</code> · 상태 <code>FAILED</code></p><pre>{
+  &quot;id&quot;: &quot;09a2d752-7247-4d6f-90aa-facd67768716&quot;,
+  &quot;assetId&quot;: &quot;TKRW_BASECHAIN_ETH_TEST5_SCUV&quot;,
+  &quot;source&quot;: {
+    &quot;id&quot;: &quot;106&quot;,
+    &quot;type&quot;: &quot;VAULT_ACCOUNT&quot;,
+    &quot;name&quot;: &quot;bcm-ct-672a47bb-f&quot;,
+    &quot;subType&quot;: &quot;&quot;
+  },
+  &quot;destination&quot;: {
+    &quot;id&quot;: null,
+    &quot;type&quot;: &quot;ONE_TIME_ADDRESS&quot;,
+    &quot;name&quot;: &quot;N/A&quot;,
+    &quot;subType&quot;: &quot;&quot;
+  },
+  &quot;requestedAmount&quot;: 0.01,
+  &quot;amount&quot;: 0.01,
+  &quot;netAmount&quot;: -1,
+  &quot;amountUSD&quot;: null,
+  &quot;fee&quot;: -1,
+  &quot;networkFee&quot;: -1,
+  &quot;createdAt&quot;: 1793753968637,
+  &quot;lastUpdated&quot;: 1793753969020,
+  &quot;expiresAt&quot;: 1793761168000,
+  &quot;status&quot;: &quot;FAILED&quot;,
+  &quot;txHash&quot;: &quot;&quot;,
+  &quot;subStatus&quot;: &quot;INSUFFICIENT_FUNDS_FOR_FEE&quot;,
+  &quot;sourceAddress&quot;: &quot;&quot;,
+  &quot;destinationAddress&quot;: &quot;0x4072dE6029008B28b46596AcbCF46fF1c6be1E75&quot;,
+  &quot;destinationAddressDescription&quot;: &quot;&quot;,
+  &quot;destinationTag&quot;: &quot;&quot;,
+  &quot;signedBy&quot;: [],
+  &quot;createdBy&quot;: &quot;a040583c-465a-453f-8b02-bef2f3e97c48&quot;,
+  &quot;rejectedBy&quot;: &quot;&quot;,
+  &quot;addressType&quot;: &quot;&quot;,
+  &quot;note&quot;: &quot;custom-asset return 20261104T005924Z&quot;,
+  &quot;exchangeTxId&quot;: &quot;&quot;,
+  &quot;feeCurrency&quot;: &quot;BASECHAIN_ETH_TEST5&quot;,
+  &quot;operation&quot;: &quot;TRANSFER&quot;,
+  &quot;amountInfo&quot;: {
+    &quot;amount&quot;: &quot;0.01&quot;,
+    &quot;requestedAmount&quot;: &quot;0.01&quot;
+  },
+  &quot;feeInfo&quot;: {},
+  &quot;signedMessages&quot;: [],
+  &quot;destinations&quot;: [],
+  &quot;externalTxId&quot;: &quot;ca-20261104T005924Z-ret&quot;,
+  &quot;blockInfo&quot;: {},
+  &quot;assetType&quot;: &quot;ERC20&quot;
+}</pre></div><h3>Base ETH 채우기(Fireblocks 보내는 vault → 받는 vault)</h3><div class="blk"><p class="meta">Fireblocks 거래 단건 조회 · 받은 시각 <code>2026-11-04 00:59:51.003 UTC</code> · 상태 <code>COMPLETED</code></p><pre>{
+  &quot;id&quot;: &quot;79a6af5c-40d5-4150-ac64-b5036aeee8dc&quot;,
+  &quot;assetId&quot;: &quot;BASECHAIN_ETH_TEST5&quot;,
+  &quot;source&quot;: {
+    &quot;id&quot;: &quot;92&quot;,
+    &quot;type&quot;: &quot;VAULT_ACCOUNT&quot;,
+    &quot;name&quot;: &quot;bcm-ct-source-5ebc68b6&quot;,
+    &quot;subType&quot;: &quot;&quot;
+  },
+  &quot;destination&quot;: {
+    &quot;id&quot;: &quot;106&quot;,
+    &quot;type&quot;: &quot;VAULT_ACCOUNT&quot;,
+    &quot;name&quot;: &quot;bcm-ct-672a47bb-f&quot;,
+    &quot;subType&quot;: &quot;&quot;
+  },
+  &quot;requestedAmount&quot;: 0.0005,
+  &quot;amount&quot;: 0.0005,
+  &quot;netAmount&quot;: 0.0005,
+  &quot;amountUSD&quot;: 1.14,
+  &quot;fee&quot;: 2.1105000000172e-05,
+  &quot;networkFee&quot;: 2.1105000000172e-05,
+  &quot;createdAt&quot;: 1793753979762,
+  &quot;lastUpdated&quot;: 1793753987685,
+  &quot;expiresAt&quot;: 1793840381000,
+  &quot;status&quot;: &quot;COMPLETED&quot;,
+  &quot;txHash&quot;: &quot;0xfc7a70f83a18c24b420753764d81d5b6dc3164adb72670d19803202eb05813fd&quot;,
+  &quot;subStatus&quot;: &quot;CONFIRMED&quot;,
+  &quot;sourceAddress&quot;: &quot;0x87C51EFBcB85dE93d69971a3e8f206f30eD79d12&quot;,
+  &quot;destinationAddress&quot;: &quot;0x66Bfe6E96Cc5f66D5ECc9C53B31b76d45256d0e6&quot;,
+  &quot;destinationAddressDescription&quot;: &quot;&quot;,
+  &quot;destinationTag&quot;: &quot;&quot;,
+  &quot;signedBy&quot;: [
+    &quot;82ed7852-5ade-4bce-9905-4f5088fb5ac7&quot;
+  ],
+  &quot;createdBy&quot;: &quot;a040583c-465a-453f-8b02-bef2f3e97c48&quot;,
+  &quot;rejectedBy&quot;: &quot;&quot;,
+  &quot;addressType&quot;: &quot;&quot;,
+  &quot;note&quot;: &quot;custom-asset gas 20261104T005938Z&quot;,
+  &quot;exchangeTxId&quot;: &quot;&quot;,
+  &quot;feeCurrency&quot;: &quot;BASECHAIN_ETH_TEST5&quot;,
+  &quot;operation&quot;: &quot;TRANSFER&quot;,
+  &quot;numOfConfirmations&quot;: 1,
+  &quot;amountInfo&quot;: {
+    &quot;amount&quot;: &quot;0.0005&quot;,
+    &quot;requestedAmount&quot;: &quot;0.0005&quot;,
+    &quot;netAmount&quot;: &quot;0.0005&quot;,
+    &quot;amountUSD&quot;: &quot;1.14&quot;
+  },
+  &quot;feeInfo&quot;: {
+    &quot;networkFee&quot;: &quot;0.000021105000000172&quot;,
+    &quot;gasPrice&quot;: &quot;21105&quot;,
+    &quot;feeUSD&quot;: &quot;0.04792028542405511899545109254&quot;,
+    &quot;L1networkFee&quot;: &quot;1.7200189840124724e-16&quot;,
+    &quot;L2networkFee&quot;: &quot;0.000021105&quot;
+  },
+  &quot;signedMessages&quot;: [],
+  &quot;destinations&quot;: [],
+  &quot;externalTxId&quot;: &quot;ca-20261104T005938Z-fund&quot;,
+  &quot;blockInfo&quot;: {
+    &quot;blockHeight&quot;: &quot;54160589&quot;,
+    &quot;blockHash&quot;: &quot;0xb98763a5cfbfba3540c704a71a3521fbb5ecb0854cdedd4c72fcaacf01f2314a&quot;
+  },
+  &quot;index&quot;: 0,
+  &quot;assetType&quot;: &quot;BASE_ASSET&quot;,
+  &quot;blockchainInfo&quot;: {
+    &quot;evmTransferType&quot;: &quot;NATIVE&quot;
+  },
+  &quot;nonce&quot;: &quot;22&quot;
+}</pre></div><h3>돌려보내기 — Base ETH 채운 뒤</h3><div class="blk"><p class="meta">보내기 전 받는 vault의 TKRW 잔고 <code>GET /v1/vault/accounts/106/TKRW_BASECHAIN_ETH_TEST5_SCUV</code> · 받은 시각 <code>2026-11-04 00:59:54.744 UTC</code></p><pre>{
+  &quot;id&quot;: &quot;TKRW_BASECHAIN_ETH_TEST5_SCUV&quot;,
+  &quot;total&quot;: &quot;1.23&quot;,
+  &quot;balance&quot;: &quot;1.23&quot;,
+  &quot;lockedAmount&quot;: &quot;0&quot;,
+  &quot;pending&quot;: &quot;0&quot;,
+  &quot;frozen&quot;: &quot;0&quot;,
+  &quot;staked&quot;: &quot;0&quot;,
+  &quot;blockHeight&quot;: &quot;54160495&quot;,
+  &quot;blockHash&quot;: &quot;0x02478d2ba145eba6fa1ace4438f645f82c4821977388c8f38dad549e10cfe6d0&quot;,
+  &quot;available&quot;: &quot;1.23&quot;
+}</pre></div><div class="blk"><p class="meta">보내기 전 받는 vault의 Base ETH 잔고 <code>GET /v1/vault/accounts/106/BASECHAIN_ETH_TEST5</code> · 받은 시각 <code>2026-11-04 00:59:56.059 UTC</code></p><pre>{
+  &quot;id&quot;: &quot;BASECHAIN_ETH_TEST5&quot;,
+  &quot;total&quot;: &quot;0.0005&quot;,
+  &quot;balance&quot;: &quot;0.0005&quot;,
+  &quot;lockedAmount&quot;: &quot;0&quot;,
+  &quot;pending&quot;: &quot;0&quot;,
+  &quot;frozen&quot;: &quot;0&quot;,
+  &quot;staked&quot;: &quot;0&quot;,
+  &quot;blockHeight&quot;: &quot;54160589&quot;,
+  &quot;blockHash&quot;: &quot;0xb98763a5cfbfba3540c704a71a3521fbb5ecb0854cdedd4c72fcaacf01f2314a&quot;,
+  &quot;available&quot;: &quot;0.0005&quot;
+}</pre></div><div class="blk"><p class="meta">송금 요청 <code>POST /v1/transactions</code> · 받은 시각 <code>2026-11-04 00:59:58.026 UTC</code></p><pre>{
+  &quot;request&quot;: {
+    &quot;assetId&quot;: &quot;TKRW_BASECHAIN_ETH_TEST5_SCUV&quot;,
+    &quot;amount&quot;: &quot;0.01&quot;,
+    &quot;source&quot;: {
+      &quot;type&quot;: &quot;VAULT_ACCOUNT&quot;,
+      &quot;id&quot;: &quot;106&quot;
+    },
+    &quot;destination&quot;: {
+      &quot;type&quot;: &quot;ONE_TIME_ADDRESS&quot;,
+      &quot;oneTimeAddress&quot;: {
+        &quot;address&quot;: &quot;0x4072dE6029008B28b46596AcbCF46fF1c6be1E75&quot;
+      }
+    },
+    &quot;note&quot;: &quot;custom-asset return 20261104T005954Z&quot;,
+    &quot;externalTxId&quot;: &quot;ca-20261104T005954Z-ret2&quot;
+  },
+  &quot;status&quot;: 200,
+  &quot;response&quot;: {
+    &quot;id&quot;: &quot;82c967ab-4b4b-40cb-9b73-b0676e4478fe&quot;,
+    &quot;status&quot;: &quot;SUBMITTED&quot;
+  }
+}</pre></div><div class="blk"><p class="meta">Fireblocks 거래 단건 조회 · 받은 시각 <code>2026-11-04 01:00:00.883 UTC</code> · 상태 <code>SUBMITTED</code> · 순번 칸: 없음</p><pre>{
+  &quot;id&quot;: &quot;82c967ab-4b4b-40cb-9b73-b0676e4478fe&quot;,
+  &quot;assetId&quot;: &quot;TKRW_BASECHAIN_ETH_TEST5_SCUV&quot;,
+  &quot;source&quot;: {
+    &quot;id&quot;: &quot;106&quot;,
+    &quot;type&quot;: &quot;VAULT_ACCOUNT&quot;,
+    &quot;name&quot;: &quot;bcm-ct-672a47bb-f&quot;,
+    &quot;subType&quot;: &quot;&quot;
+  },
+  &quot;destination&quot;: {
+    &quot;id&quot;: null,
+    &quot;type&quot;: &quot;ONE_TIME_ADDRESS&quot;,
+    &quot;name&quot;: &quot;N/A&quot;,
+    &quot;subType&quot;: &quot;&quot;
+  },
+  &quot;requestedAmount&quot;: 0.01,
+  &quot;amount&quot;: 0.01,
+  &quot;netAmount&quot;: -1,
+  &quot;amountUSD&quot;: null,
+  &quot;fee&quot;: -1,
+  &quot;networkFee&quot;: -1,
+  &quot;createdAt&quot;: 1793753999171,
+  &quot;lastUpdated&quot;: 1793753999171,
+  &quot;expiresAt&quot;: 1793761198000,
+  &quot;status&quot;: &quot;SUBMITTED&quot;,
+  &quot;txHash&quot;: &quot;&quot;,
+  &quot;subStatus&quot;: &quot;&quot;,
+  &quot;sourceAddress&quot;: &quot;&quot;,
+  &quot;destinationAddress&quot;: &quot;0x4072dE6029008B28b46596AcbCF46fF1c6be1E75&quot;,
+  &quot;destinationAddressDescription&quot;: &quot;&quot;,
+  &quot;destinationTag&quot;: &quot;&quot;,
+  &quot;signedBy&quot;: [],
+  &quot;createdBy&quot;: &quot;a040583c-465a-453f-8b02-bef2f3e97c48&quot;,
+  &quot;rejectedBy&quot;: &quot;&quot;,
+  &quot;addressType&quot;: &quot;&quot;,
+  &quot;note&quot;: &quot;custom-asset return 20261104T005954Z&quot;,
+  &quot;exchangeTxId&quot;: &quot;&quot;,
+  &quot;feeCurrency&quot;: &quot;BASECHAIN_ETH_TEST5&quot;,
+  &quot;operation&quot;: &quot;TRANSFER&quot;,
+  &quot;amountInfo&quot;: {
+    &quot;amount&quot;: &quot;0.01&quot;,
+    &quot;requestedAmount&quot;: &quot;0.01&quot;
+  },
+  &quot;feeInfo&quot;: {},
+  &quot;signedMessages&quot;: [],
+  &quot;destinations&quot;: [],
+  &quot;externalTxId&quot;: &quot;ca-20261104T005954Z-ret2&quot;,
+  &quot;blockInfo&quot;: {},
+  &quot;assetType&quot;: &quot;ERC20&quot;
+}</pre></div><div class="blk"><p class="meta">Fireblocks 거래 단건 조회 · 받은 시각 <code>2026-11-04 01:00:05.150 UTC</code> · 상태 <code>PENDING_SIGNATURE</code> · 순번 칸: 없음</p><pre>{
+  &quot;id&quot;: &quot;82c967ab-4b4b-40cb-9b73-b0676e4478fe&quot;,
+  &quot;assetId&quot;: &quot;TKRW_BASECHAIN_ETH_TEST5_SCUV&quot;,
+  &quot;source&quot;: {
+    &quot;id&quot;: &quot;106&quot;,
+    &quot;type&quot;: &quot;VAULT_ACCOUNT&quot;,
+    &quot;name&quot;: &quot;bcm-ct-672a47bb-f&quot;,
+    &quot;subType&quot;: &quot;&quot;
+  },
+  &quot;destination&quot;: {
+    &quot;id&quot;: null,
+    &quot;type&quot;: &quot;ONE_TIME_ADDRESS&quot;,
+    &quot;name&quot;: &quot;N/A&quot;,
+    &quot;subType&quot;: &quot;&quot;
+  },
+  &quot;requestedAmount&quot;: 0.01,
+  &quot;amount&quot;: 0.01,
+  &quot;netAmount&quot;: -1,
+  &quot;amountUSD&quot;: null,
+  &quot;fee&quot;: -1,
+  &quot;networkFee&quot;: -1,
+  &quot;createdAt&quot;: 1793753999171,
+  &quot;lastUpdated&quot;: 1793754004917,
+  &quot;expiresAt&quot;: 1793840400000,
+  &quot;status&quot;: &quot;PENDING_SIGNATURE&quot;,
+  &quot;txHash&quot;: &quot;&quot;,
+  &quot;subStatus&quot;: &quot;&quot;,
+  &quot;sourceAddress&quot;: &quot;&quot;,
+  &quot;destinationAddress&quot;: &quot;0x4072dE6029008B28b46596AcbCF46fF1c6be1E75&quot;,
+  &quot;destinationAddressDescription&quot;: &quot;&quot;,
+  &quot;destinationTag&quot;: &quot;&quot;,
+  &quot;signedBy&quot;: [],
+  &quot;createdBy&quot;: &quot;a040583c-465a-453f-8b02-bef2f3e97c48&quot;,
+  &quot;rejectedBy&quot;: &quot;&quot;,
+  &quot;addressType&quot;: &quot;&quot;,
+  &quot;note&quot;: &quot;custom-asset return 20261104T005954Z&quot;,
+  &quot;exchangeTxId&quot;: &quot;&quot;,
+  &quot;feeCurrency&quot;: &quot;BASECHAIN_ETH_TEST5&quot;,
+  &quot;operation&quot;: &quot;TRANSFER&quot;,
+  &quot;amountInfo&quot;: {
+    &quot;amount&quot;: &quot;0.01&quot;,
+    &quot;requestedAmount&quot;: &quot;0.01&quot;
+  },
+  &quot;feeInfo&quot;: {},
+  &quot;signedMessages&quot;: [],
+  &quot;destinations&quot;: [],
+  &quot;externalTxId&quot;: &quot;ca-20261104T005954Z-ret2&quot;,
+  &quot;blockInfo&quot;: {},
+  &quot;assetType&quot;: &quot;ERC20&quot;
+}</pre></div><div class="blk"><p class="meta">Fireblocks 거래 단건 조회 · 받은 시각 <code>2026-11-04 01:00:09.985 UTC</code> · 상태 <code>CONFIRMING</code> · 순번 칸: 없음</p><pre>{
+  &quot;id&quot;: &quot;82c967ab-4b4b-40cb-9b73-b0676e4478fe&quot;,
+  &quot;assetId&quot;: &quot;TKRW_BASECHAIN_ETH_TEST5_SCUV&quot;,
+  &quot;source&quot;: {
+    &quot;id&quot;: &quot;106&quot;,
+    &quot;type&quot;: &quot;VAULT_ACCOUNT&quot;,
+    &quot;name&quot;: &quot;bcm-ct-672a47bb-f&quot;,
+    &quot;subType&quot;: &quot;&quot;
+  },
+  &quot;destination&quot;: {
+    &quot;id&quot;: null,
+    &quot;type&quot;: &quot;ONE_TIME_ADDRESS&quot;,
+    &quot;name&quot;: &quot;N/A&quot;,
+    &quot;subType&quot;: &quot;&quot;
+  },
+  &quot;requestedAmount&quot;: 0.01,
+  &quot;amount&quot;: 0.01,
+  &quot;netAmount&quot;: 0.01,
+  &quot;amountUSD&quot;: null,
+  &quot;fee&quot;: 3.583960625e-05,
+  &quot;networkFee&quot;: 3.583960625e-05,
+  &quot;createdAt&quot;: 1793753999171,
+  &quot;lastUpdated&quot;: 1793754008935,
+  &quot;expiresAt&quot;: 1793840400000,
+  &quot;status&quot;: &quot;CONFIRMING&quot;,
+  &quot;txHash&quot;: &quot;0x36145154d9ddf64a4ba34def17c376e5fd3004c77c325c3e8e68ef6e7debdaf6&quot;,
+  &quot;subStatus&quot;: &quot;PENDING_BLOCKCHAIN_CONFIRMATIONS&quot;,
+  &quot;sourceAddress&quot;: &quot;0x66Bfe6E96Cc5f66D5ECc9C53B31b76d45256d0e6&quot;,
+  &quot;destinationAddress&quot;: &quot;0x4072dE6029008B28b46596AcbCF46fF1c6be1E75&quot;,
+  &quot;destinationAddressDescription&quot;: &quot;&quot;,
+  &quot;destinationTag&quot;: &quot;&quot;,
+  &quot;signedBy&quot;: [
+    &quot;82ed7852-5ade-4bce-9905-4f5088fb5ac7&quot;
+  ],
+  &quot;createdBy&quot;: &quot;a040583c-465a-453f-8b02-bef2f3e97c48&quot;,
+  &quot;rejectedBy&quot;: &quot;&quot;,
+  &quot;addressType&quot;: &quot;&quot;,
+  &quot;note&quot;: &quot;custom-asset return 20261104T005954Z&quot;,
+  &quot;exchangeTxId&quot;: &quot;&quot;,
+  &quot;feeCurrency&quot;: &quot;BASECHAIN_ETH_TEST5&quot;,
+  &quot;operation&quot;: &quot;TRANSFER&quot;,
+  &quot;numOfConfirmations&quot;: 0,
+  &quot;amountInfo&quot;: {
+    &quot;amount&quot;: &quot;0.01&quot;,
+    &quot;requestedAmount&quot;: &quot;0.01&quot;,
+    &quot;netAmount&quot;: &quot;0.01&quot;
+  },
+  &quot;feeInfo&quot;: {
+    &quot;networkFee&quot;: &quot;0.00003583960625&quot;
+  },
+  &quot;signedMessages&quot;: [],
+  &quot;destinations&quot;: [],
+  &quot;externalTxId&quot;: &quot;ca-20261104T005954Z-ret2&quot;,
+  &quot;blockInfo&quot;: {
+    &quot;blockHash&quot;: null
+  },
+  &quot;assetType&quot;: &quot;ERC20&quot;,
+  &quot;nonce&quot;: &quot;0&quot;
+}</pre></div><div class="blk"><p class="meta">Fireblocks 거래 단건 조회 · 받은 시각 <code>2026-11-04 01:00:14.480 UTC</code> · 상태 <code>COMPLETED</code> · 순번 칸: <code>blockchainIndex</code></p><pre>{
+  &quot;id&quot;: &quot;82c967ab-4b4b-40cb-9b73-b0676e4478fe&quot;,
+  &quot;assetId&quot;: &quot;TKRW_BASECHAIN_ETH_TEST5_SCUV&quot;,
+  &quot;source&quot;: {
+    &quot;id&quot;: &quot;106&quot;,
+    &quot;type&quot;: &quot;VAULT_ACCOUNT&quot;,
+    &quot;name&quot;: &quot;bcm-ct-672a47bb-f&quot;,
+    &quot;subType&quot;: &quot;&quot;
+  },
+  &quot;destination&quot;: {
+    &quot;id&quot;: null,
+    &quot;type&quot;: &quot;ONE_TIME_ADDRESS&quot;,
+    &quot;name&quot;: &quot;N/A&quot;,
+    &quot;subType&quot;: &quot;&quot;
+  },
+  &quot;requestedAmount&quot;: 0.01,
+  &quot;amount&quot;: 0.01,
+  &quot;netAmount&quot;: 0.01,
+  &quot;amountUSD&quot;: null,
+  &quot;fee&quot;: 3.5432280000176e-05,
+  &quot;networkFee&quot;: 3.5432280000176e-05,
+  &quot;createdAt&quot;: 1793753999171,
+  &quot;lastUpdated&quot;: 1793754010627,
+  &quot;expiresAt&quot;: 1793840400000,
+  &quot;status&quot;: &quot;COMPLETED&quot;,
+  &quot;txHash&quot;: &quot;0x36145154d9ddf64a4ba34def17c376e5fd3004c77c325c3e8e68ef6e7debdaf6&quot;,
+  &quot;subStatus&quot;: &quot;CONFIRMED&quot;,
+  &quot;sourceAddress&quot;: &quot;0x66Bfe6E96Cc5f66D5ECc9C53B31b76d45256d0e6&quot;,
+  &quot;destinationAddress&quot;: &quot;0x4072dE6029008B28b46596AcbCF46fF1c6be1E75&quot;,
+  &quot;destinationAddressDescription&quot;: &quot;&quot;,
+  &quot;destinationTag&quot;: &quot;&quot;,
+  &quot;signedBy&quot;: [
+    &quot;82ed7852-5ade-4bce-9905-4f5088fb5ac7&quot;
+  ],
+  &quot;createdBy&quot;: &quot;a040583c-465a-453f-8b02-bef2f3e97c48&quot;,
+  &quot;rejectedBy&quot;: &quot;&quot;,
+  &quot;addressType&quot;: &quot;&quot;,
+  &quot;note&quot;: &quot;custom-asset return 20261104T005954Z&quot;,
+  &quot;exchangeTxId&quot;: &quot;&quot;,
+  &quot;feeCurrency&quot;: &quot;BASECHAIN_ETH_TEST5&quot;,
+  &quot;operation&quot;: &quot;TRANSFER&quot;,
+  &quot;numOfConfirmations&quot;: 1,
+  &quot;amountInfo&quot;: {
+    &quot;amount&quot;: &quot;0.01&quot;,
+    &quot;requestedAmount&quot;: &quot;0.01&quot;,
+    &quot;netAmount&quot;: &quot;0.01&quot;
+  },
+  &quot;feeInfo&quot;: {
+    &quot;networkFee&quot;: &quot;0.000035432280000176&quot;,
+    &quot;gasPrice&quot;: &quot;35432.28&quot;,
+    &quot;L1networkFee&quot;: &quot;1.7599989391228754e-16&quot;,
+    &quot;L2networkFee&quot;: &quot;0.00003543228&quot;
+  },
+  &quot;signedMessages&quot;: [],
+  &quot;destinations&quot;: [],
+  &quot;externalTxId&quot;: &quot;ca-20261104T005954Z-ret2&quot;,
+  &quot;blockInfo&quot;: {
+    &quot;blockHeight&quot;: &quot;54160702&quot;,
+    &quot;blockHash&quot;: &quot;0x0cd365a9106db1b0187dc4ff2099e3096b97cacf275ded55f671917f8a7376e7&quot;
+  },
+  &quot;assetType&quot;: &quot;ERC20&quot;,
+  &quot;blockchainIndex&quot;: &quot;0&quot;,
+  &quot;blockchainInfo&quot;: {
+    &quot;evmTransferType&quot;: &quot;TOKEN&quot;
+  },
+  &quot;nonce&quot;: &quot;0&quot;
+}</pre></div><div class="blk"><p class="meta">보낸 뒤 받는 vault의 TKRW 잔고 <code>GET /v1/vault/accounts/106/TKRW_BASECHAIN_ETH_TEST5_SCUV</code> · 받은 시각 <code>2026-11-04 01:00:15.375 UTC</code></p><pre>{
+  &quot;id&quot;: &quot;TKRW_BASECHAIN_ETH_TEST5_SCUV&quot;,
+  &quot;total&quot;: &quot;1.22&quot;,
+  &quot;balance&quot;: &quot;1.22&quot;,
+  &quot;lockedAmount&quot;: &quot;0&quot;,
+  &quot;pending&quot;: &quot;0&quot;,
+  &quot;frozen&quot;: &quot;0&quot;,
+  &quot;staked&quot;: &quot;0&quot;,
+  &quot;blockHeight&quot;: &quot;54160704&quot;,
+  &quot;blockHash&quot;: &quot;0x046d6f26f24a7c7cc03e5c37fc06ba919dd50038fdaaeb392fb78ca6b92124c8&quot;,
+  &quot;available&quot;: &quot;1.22&quot;
+}</pre></div><div class="blk"><p class="meta">보낸 뒤 받는 vault의 Base ETH 잔고 <code>GET /v1/vault/accounts/106/BASECHAIN_ETH_TEST5</code> · 받은 시각 <code>2026-11-04 01:00:16.556 UTC</code></p><pre>{
+  &quot;id&quot;: &quot;BASECHAIN_ETH_TEST5&quot;,
+  &quot;total&quot;: &quot;0.000464567719999824&quot;,
+  &quot;balance&quot;: &quot;0.000464567719999824&quot;,
+  &quot;lockedAmount&quot;: &quot;0&quot;,
+  &quot;pending&quot;: &quot;0&quot;,
+  &quot;frozen&quot;: &quot;0&quot;,
+  &quot;staked&quot;: &quot;0&quot;,
+  &quot;blockHeight&quot;: &quot;54160704&quot;,
+  &quot;blockHash&quot;: &quot;0x046d6f26f24a7c7cc03e5c37fc06ba919dd50038fdaaeb392fb78ca6b92124c8&quot;,
+  &quot;available&quot;: &quot;0.000464567719999824&quot;
+}</pre></div><h3>마지막 조회</h3><div class="blk"><p class="meta">돌려보내기 — Fireblocks 거래 목록(txHash로) <code>/v1/transactions?txHash=0x36145154d9ddf64a4ba34def17c376e5fd3004c77c325c3e8e68ef6e7debdaf6&amp;limit=50</code> · 받은 시각 <code>2026-11-04 01:01:05.583 UTC</code> · 순번 칸: <code>blockchainIndex</code></p><pre>[
+  {
+    &quot;id&quot;: &quot;82c967ab-4b4b-40cb-9b73-b0676e4478fe&quot;,
+    &quot;createdAt&quot;: 1793753999171,
+    &quot;lastUpdated&quot;: 1793754010627,
+    &quot;assetId&quot;: &quot;TKRW_BASECHAIN_ETH_TEST5_SCUV&quot;,
+    &quot;source&quot;: {
+      &quot;id&quot;: &quot;106&quot;,
+      &quot;type&quot;: &quot;VAULT_ACCOUNT&quot;,
+      &quot;name&quot;: &quot;bcm-ct-672a47bb-f&quot;,
+      &quot;subType&quot;: &quot;&quot;
+    },
+    &quot;destination&quot;: {
+      &quot;type&quot;: &quot;ONE_TIME_ADDRESS&quot;,
+      &quot;name&quot;: &quot;N/A&quot;,
+      &quot;subType&quot;: &quot;&quot;
+    },
+    &quot;amount&quot;: 0.01,
+    &quot;fee&quot;: 3.5432280000176e-05,
+    &quot;networkFee&quot;: 3.5432280000176e-05,
+    &quot;netAmount&quot;: 0.01,
+    &quot;sourceAddress&quot;: &quot;0x66Bfe6E96Cc5f66D5ECc9C53B31b76d45256d0e6&quot;,
+    &quot;destinationAddress&quot;: &quot;0x4072dE6029008B28b46596AcbCF46fF1c6be1E75&quot;,
+    &quot;destinationAddressDescription&quot;: &quot;&quot;,
+    &quot;destinationTag&quot;: &quot;&quot;,
+    &quot;status&quot;: &quot;COMPLETED&quot;,
+    &quot;txHash&quot;: &quot;0x36145154d9ddf64a4ba34def17c376e5fd3004c77c325c3e8e68ef6e7debdaf6&quot;,
+    &quot;subStatus&quot;: &quot;CONFIRMED&quot;,
+    &quot;signedBy&quot;: [
+      &quot;82ed7852-5ade-4bce-9905-4f5088fb5ac7&quot;
+    ],
+    &quot;createdBy&quot;: &quot;a040583c-465a-453f-8b02-bef2f3e97c48&quot;,
+    &quot;rejectedBy&quot;: &quot;&quot;,
+    &quot;amountUSD&quot;: null,
+    &quot;addressType&quot;: &quot;&quot;,
+    &quot;note&quot;: &quot;custom-asset return 20261104T005954Z&quot;,
+    &quot;exchangeTxId&quot;: &quot;&quot;,
+    &quot;requestedAmount&quot;: 0.01,
+    &quot;feeCurrency&quot;: &quot;BASECHAIN_ETH_TEST5&quot;,
+    &quot;operation&quot;: &quot;TRANSFER&quot;,
+    &quot;numOfConfirmations&quot;: 1,
+    &quot;amountInfo&quot;: {
+      &quot;amount&quot;: &quot;0.01&quot;,
+      &quot;requestedAmount&quot;: &quot;0.01&quot;,
+      &quot;netAmount&quot;: &quot;0.01&quot;
+    },
+    &quot;feeInfo&quot;: {
+      &quot;networkFee&quot;: &quot;0.000035432280000176&quot;,
+      &quot;gasPrice&quot;: &quot;35432.28&quot;,
+      &quot;L1networkFee&quot;: &quot;1.7599989391228754e-16&quot;,
+      &quot;L2networkFee&quot;: &quot;0.00003543228&quot;
+    },
+    &quot;destinations&quot;: [],
+    &quot;externalTxId&quot;: &quot;ca-20261104T005954Z-ret2&quot;,
+    &quot;blockInfo&quot;: {
+      &quot;blockHeight&quot;: &quot;54160702&quot;,
+      &quot;blockHash&quot;: &quot;0x0cd365a9106db1b0187dc4ff2099e3096b97cacf275ded55f671917f8a7376e7&quot;
+    },
+    &quot;signedMessages&quot;: [],
+    &quot;assetType&quot;: &quot;ERC20&quot;,
+    &quot;blockchainIndex&quot;: &quot;0&quot;,
+    &quot;nonce&quot;: &quot;0&quot;,
+    &quot;blockchainInfo&quot;: {
+      &quot;evmTransferType&quot;: &quot;TOKEN&quot;
+    }
+  }
+]</pre></div><div class="blk"><p class="meta">TKRW 자산 거래 목록 <code>/v1/transactions?assets=TKRW_BASECHAIN_ETH_TEST5_SCUV&amp;limit=50</code> · 받은 시각 <code>2026-11-04 01:01:14.232 UTC</code> · 순번 칸: <code>blockchainIndex(3건 중 2건)</code></p><pre>[
+  {
+    &quot;id&quot;: &quot;82c967ab-4b4b-40cb-9b73-b0676e4478fe&quot;,
+    &quot;createdAt&quot;: 1793753999171,
+    &quot;lastUpdated&quot;: 1793754010627,
+    &quot;assetId&quot;: &quot;TKRW_BASECHAIN_ETH_TEST5_SCUV&quot;,
+    &quot;source&quot;: {
+      &quot;id&quot;: &quot;106&quot;,
+      &quot;type&quot;: &quot;VAULT_ACCOUNT&quot;,
+      &quot;name&quot;: &quot;bcm-ct-672a47bb-f&quot;,
+      &quot;subType&quot;: &quot;&quot;
+    },
+    &quot;destination&quot;: {
+      &quot;type&quot;: &quot;ONE_TIME_ADDRESS&quot;,
+      &quot;name&quot;: &quot;N/A&quot;,
+      &quot;subType&quot;: &quot;&quot;
+    },
+    &quot;amount&quot;: 0.01,
+    &quot;fee&quot;: 3.5432280000176e-05,
+    &quot;networkFee&quot;: 3.5432280000176e-05,
+    &quot;netAmount&quot;: 0.01,
+    &quot;sourceAddress&quot;: &quot;0x66Bfe6E96Cc5f66D5ECc9C53B31b76d45256d0e6&quot;,
+    &quot;destinationAddress&quot;: &quot;0x4072dE6029008B28b46596AcbCF46fF1c6be1E75&quot;,
+    &quot;destinationAddressDescription&quot;: &quot;&quot;,
+    &quot;destinationTag&quot;: &quot;&quot;,
+    &quot;status&quot;: &quot;COMPLETED&quot;,
+    &quot;txHash&quot;: &quot;0x36145154d9ddf64a4ba34def17c376e5fd3004c77c325c3e8e68ef6e7debdaf6&quot;,
+    &quot;subStatus&quot;: &quot;CONFIRMED&quot;,
+    &quot;signedBy&quot;: [
+      &quot;82ed7852-5ade-4bce-9905-4f5088fb5ac7&quot;
+    ],
+    &quot;createdBy&quot;: &quot;a040583c-465a-453f-8b02-bef2f3e97c48&quot;,
+    &quot;rejectedBy&quot;: &quot;&quot;,
+    &quot;amountUSD&quot;: null,
+    &quot;addressType&quot;: &quot;&quot;,
+    &quot;note&quot;: &quot;custom-asset return 20261104T005954Z&quot;,
+    &quot;exchangeTxId&quot;: &quot;&quot;,
+    &quot;requestedAmount&quot;: 0.01,
+    &quot;feeCurrency&quot;: &quot;BASECHAIN_ETH_TEST5&quot;,
+    &quot;operation&quot;: &quot;TRANSFER&quot;,
+    &quot;numOfConfirmations&quot;: 1,
+    &quot;amountInfo&quot;: {
+      &quot;amount&quot;: &quot;0.01&quot;,
+      &quot;requestedAmount&quot;: &quot;0.01&quot;,
+      &quot;netAmount&quot;: &quot;0.01&quot;
+    },
+    &quot;feeInfo&quot;: {
+      &quot;networkFee&quot;: &quot;0.000035432280000176&quot;,
+      &quot;gasPrice&quot;: &quot;35432.28&quot;,
+      &quot;L1networkFee&quot;: &quot;1.7599989391228754e-16&quot;,
+      &quot;L2networkFee&quot;: &quot;0.00003543228&quot;
+    },
+    &quot;destinations&quot;: [],
+    &quot;externalTxId&quot;: &quot;ca-20261104T005954Z-ret2&quot;,
+    &quot;blockInfo&quot;: {
+      &quot;blockHeight&quot;: &quot;54160702&quot;,
+      &quot;blockHash&quot;: &quot;0x0cd365a9106db1b0187dc4ff2099e3096b97cacf275ded55f671917f8a7376e7&quot;
+    },
+    &quot;signedMessages&quot;: [],
+    &quot;assetType&quot;: &quot;ERC20&quot;,
+    &quot;blockchainIndex&quot;: &quot;0&quot;,
+    &quot;nonce&quot;: &quot;0&quot;,
+    &quot;blockchainInfo&quot;: {
+      &quot;evmTransferType&quot;: &quot;TOKEN&quot;
+    }
+  },
+  {
+    &quot;id&quot;: &quot;09a2d752-7247-4d6f-90aa-facd67768716&quot;,
+    &quot;createdAt&quot;: 1793753968637,
+    &quot;lastUpdated&quot;: 1793753969020,
+    &quot;assetId&quot;: &quot;TKRW_BASECHAIN_ETH_TEST5_SCUV&quot;,
+    &quot;source&quot;: {
+      &quot;id&quot;: &quot;106&quot;,
+      &quot;type&quot;: &quot;VAULT_ACCOUNT&quot;,
+      &quot;name&quot;: &quot;bcm-ct-672a47bb-f&quot;,
+      &quot;subType&quot;: &quot;&quot;
+    },
+    &quot;destination&quot;: {
+      &quot;type&quot;: &quot;ONE_TIME_ADDRESS&quot;,
+      &quot;name&quot;: &quot;N/A&quot;,
+      &quot;subType&quot;: &quot;&quot;
+    },
+    &quot;amount&quot;: 0.01,
+    &quot;fee&quot;: -1,
+    &quot;networkFee&quot;: -1,
+    &quot;netAmount&quot;: -1,
+    &quot;sourceAddress&quot;: &quot;&quot;,
+    &quot;destinationAddress&quot;: &quot;0x4072dE6029008B28b46596AcbCF46fF1c6be1E75&quot;,
+    &quot;destinationAddressDescription&quot;: &quot;&quot;,
+    &quot;destinationTag&quot;: &quot;&quot;,
+    &quot;status&quot;: &quot;FAILED&quot;,
+    &quot;txHash&quot;: &quot;&quot;,
+    &quot;subStatus&quot;: &quot;INSUFFICIENT_FUNDS_FOR_FEE&quot;,
+    &quot;signedBy&quot;: [],
+    &quot;createdBy&quot;: &quot;a040583c-465a-453f-8b02-bef2f3e97c48&quot;,
+    &quot;rejectedBy&quot;: &quot;&quot;,
+    &quot;amountUSD&quot;: null,
+    &quot;addressType&quot;: &quot;&quot;,
+    &quot;note&quot;: &quot;custom-asset return 20261104T005924Z&quot;,
+    &quot;exchangeTxId&quot;: &quot;&quot;,
+    &quot;requestedAmount&quot;: 0.01,
+    &quot;feeCurrency&quot;: &quot;BASECHAIN_ETH_TEST5&quot;,
+    &quot;operation&quot;: &quot;TRANSFER&quot;,
+    &quot;amountInfo&quot;: {
+      &quot;amount&quot;: &quot;0.01&quot;,
+      &quot;requestedAmount&quot;: &quot;0.01&quot;
+    },
+    &quot;feeInfo&quot;: {},
+    &quot;destinations&quot;: [],
+    &quot;externalTxId&quot;: &quot;ca-20261104T005924Z-ret&quot;,
+    &quot;blockInfo&quot;: {},
+    &quot;signedMessages&quot;: [],
+    &quot;assetType&quot;: &quot;ERC20&quot;
+  },
+  {
+    &quot;id&quot;: &quot;4eff5add-0037-4306-aed2-8ccd23da1a5e&quot;,
+    &quot;createdAt&quot;: 1793753898938,
+    &quot;lastUpdated&quot;: 1793753899256,
+    &quot;assetId&quot;: &quot;TKRW_BASECHAIN_ETH_TEST5_SCUV&quot;,
+    &quot;source&quot;: {
+      &quot;id&quot;: &quot;&quot;,
+      &quot;type&quot;: &quot;UNKNOWN&quot;,
+      &quot;name&quot;: &quot;External&quot;,
+      &quot;subType&quot;: &quot;&quot;
+    },
+    &quot;destination&quot;: {
+      &quot;id&quot;: &quot;106&quot;,
+      &quot;type&quot;: &quot;VAULT_ACCOUNT&quot;,
+      &quot;name&quot;: &quot;bcm-ct-672a47bb-f&quot;,
+      &quot;subType&quot;: &quot;&quot;
+    },
+    &quot;amount&quot;: 0.03,
+    &quot;fee&quot;: 6.02556000561e-07,
+    &quot;networkFee&quot;: 6.02556000561e-07,
+    &quot;netAmount&quot;: 0.03,
+    &quot;sourceAddress&quot;: &quot;0x4072dE6029008B28b46596AcbCF46fF1c6be1E75&quot;,
+    &quot;destinationAddress&quot;: &quot;0x66Bfe6E96Cc5f66D5ECc9C53B31b76d45256d0e6&quot;,
+    &quot;destinationAddressDescription&quot;: &quot;&quot;,
+    &quot;destinationTag&quot;: &quot;&quot;,
+    &quot;status&quot;: &quot;COMPLETED&quot;,
+    &quot;txHash&quot;: &quot;0xb0b4aad0464aec14869d44b6d5a49483598780ac48c6957f69c567bffeb651e6&quot;,
+    &quot;subStatus&quot;: &quot;CONFIRMED&quot;,
+    &quot;signedBy&quot;: [],
+    &quot;createdBy&quot;: &quot;&quot;,
+    &quot;rejectedBy&quot;: &quot;&quot;,
+    &quot;amountUSD&quot;: null,
+    &quot;addressType&quot;: &quot;&quot;,
+    &quot;note&quot;: &quot;&quot;,
+    &quot;exchangeTxId&quot;: &quot;&quot;,
+    &quot;requestedAmount&quot;: 0.03,
+    &quot;feeCurrency&quot;: &quot;BASECHAIN_ETH_TEST5&quot;,
+    &quot;operation&quot;: &quot;TRANSFER&quot;,
+    &quot;numOfConfirmations&quot;: 1,
+    &quot;amountInfo&quot;: {
+      &quot;amount&quot;: &quot;0.03&quot;,
+      &quot;requestedAmount&quot;: &quot;0.03&quot;,
+      &quot;netAmount&quot;: &quot;0.03&quot;
+    },
+    &quot;feeInfo&quot;: {
+      &quot;networkFee&quot;: &quot;6.02556000561E-7&quot;,
+      &quot;gasPrice&quot;: &quot;602.556&quot;,
+      &quot;L1networkFee&quot;: &quot;5.609999794827718e-16&quot;,
+      &quot;L2networkFee&quot;: &quot;0.000000602556&quot;
+    },
+    &quot;destinations&quot;: [],
+    &quot;blockInfo&quot;: {
+      &quot;blockHeight&quot;: &quot;54160143&quot;,
+      &quot;blockHash&quot;: &quot;0x461db5e82305f06b0521d2102d8027188c9240b2aef00e4f15cf68a44f6b7242&quot;
+    },
+    &quot;signedMessages&quot;: [],
+    &quot;index&quot;: 0,
+    &quot;assetType&quot;: &quot;ERC20&quot;,
+    &quot;blockchainIndex&quot;: &quot;2&quot;,
+    &quot;blockchainInfo&quot;: {
+      &quot;evmTransferType&quot;: &quot;TOKEN&quot;
+    }
+  }
+]</pre></div><h3>Fireblocks 웹훅(웹훅 수신 서버가 받은 차례)</h3><div class="blk"><p class="meta">Fireblocks 웹훅 <code>transaction.created</code> · 웹훅 수신 서버가 받은 시각 <code>2026-11-04 00:58:19.341 UTC</code> · 순번 칸: <code>blockchainIndex</code></p><pre>{
+  &quot;id&quot;: &quot;03ee2ed6-7741-45df-8d0a-259e2266f424&quot;,
+  &quot;resourceId&quot;: &quot;4eff5add-0037-4306-aed2-8ccd23da1a5e&quot;,
+  &quot;webhookId&quot;: &quot;277291a7-2144-451c-a6a4-e86aa56b3475&quot;,
+  &quot;workspaceId&quot;: &quot;f0e016ae-d9cc-510d-b66d-0c30dd520503&quot;,
+  &quot;eventType&quot;: &quot;transaction.created&quot;,
+  &quot;createdAt&quot;: 1793753899238,
+  &quot;data&quot;: {
+    &quot;id&quot;: &quot;4eff5add-0037-4306-aed2-8ccd23da1a5e&quot;,
+    &quot;createdAt&quot;: 1793753898938,
+    &quot;lastUpdated&quot;: 1793753899037,
+    &quot;assetId&quot;: &quot;TKRW_BASECHAIN_ETH_TEST5_SCUV&quot;,
+    &quot;source&quot;: {
+      &quot;id&quot;: &quot;&quot;,
+      &quot;type&quot;: &quot;UNKNOWN&quot;,
+      &quot;name&quot;: &quot;External&quot;,
+      &quot;subType&quot;: &quot;&quot;
+    },
+    &quot;destination&quot;: {
+      &quot;id&quot;: &quot;106&quot;,
+      &quot;type&quot;: &quot;VAULT_ACCOUNT&quot;,
+      &quot;name&quot;: &quot;bcm-ct-672a47bb-f&quot;,
+      &quot;subType&quot;: &quot;&quot;
+    },
+    &quot;amount&quot;: 0.03,
+    &quot;fee&quot;: 6.02556000561e-07,
+    &quot;networkFee&quot;: 6.02556000561e-07,
+    &quot;netAmount&quot;: 0.03,
+    &quot;sourceAddress&quot;: &quot;0x4072dE6029008B28b46596AcbCF46fF1c6be1E75&quot;,
+    &quot;destinationAddress&quot;: &quot;0x66Bfe6E96Cc5f66D5ECc9C53B31b76d45256d0e6&quot;,
+    &quot;destinationAddressDescription&quot;: &quot;&quot;,
+    &quot;destinationTag&quot;: &quot;&quot;,
+    &quot;status&quot;: &quot;CONFIRMING&quot;,
+    &quot;txHash&quot;: &quot;0xb0b4aad0464aec14869d44b6d5a49483598780ac48c6957f69c567bffeb651e6&quot;,
+    &quot;subStatus&quot;: &quot;PENDING_BLOCKCHAIN_CONFIRMATIONS&quot;,
+    &quot;signedBy&quot;: [],
+    &quot;createdBy&quot;: &quot;&quot;,
+    &quot;rejectedBy&quot;: &quot;&quot;,
+    &quot;amountUSD&quot;: null,
+    &quot;addressType&quot;: &quot;&quot;,
+    &quot;note&quot;: &quot;&quot;,
+    &quot;exchangeTxId&quot;: &quot;&quot;,
+    &quot;requestedAmount&quot;: 0.03,
+    &quot;feeCurrency&quot;: &quot;BASECHAIN_ETH_TEST5&quot;,
+    &quot;operation&quot;: &quot;TRANSFER&quot;,
+    &quot;customerRefId&quot;: null,
+    &quot;numOfConfirmations&quot;: 1,
+    &quot;amountInfo&quot;: {
+      &quot;amount&quot;: &quot;0.03&quot;,
+      &quot;requestedAmount&quot;: &quot;0.03&quot;,
+      &quot;netAmount&quot;: &quot;0.03&quot;
+    },
+    &quot;feeInfo&quot;: {
+      &quot;networkFee&quot;: &quot;6.02556000561E-7&quot;,
+      &quot;gasPrice&quot;: &quot;602.556&quot;,
+      &quot;L1networkFee&quot;: &quot;5.609999794827718e-16&quot;,
+      &quot;L2networkFee&quot;: &quot;0.000000602556&quot;
+    },
+    &quot;destinations&quot;: [],
+    &quot;externalTxId&quot;: null,
+    &quot;blockInfo&quot;: {
+      &quot;blockHeight&quot;: &quot;54160143&quot;,
+      &quot;blockHash&quot;: &quot;0x461db5e82305f06b0521d2102d8027188c9240b2aef00e4f15cf68a44f6b7242&quot;
+    },
+    &quot;signedMessages&quot;: [],
+    &quot;index&quot;: 0,
+    &quot;assetType&quot;: &quot;ERC20&quot;,
+    &quot;blockchainIndex&quot;: &quot;2&quot;,
+    &quot;blockchainInfo&quot;: {
+      &quot;evmTransferType&quot;: &quot;TOKEN&quot;
+    }
+  }
+}</pre></div><div class="blk"><p class="meta">Fireblocks 웹훅 <code>transaction.status.updated</code> · 웹훅 수신 서버가 받은 시각 <code>2026-11-04 00:58:19.729 UTC</code> · 순번 칸: <code>blockchainIndex</code></p><pre>{
+  &quot;id&quot;: &quot;9f960037-7065-4386-8fc6-f0d9c08b53cb&quot;,
+  &quot;resourceId&quot;: &quot;4eff5add-0037-4306-aed2-8ccd23da1a5e&quot;,
+  &quot;webhookId&quot;: &quot;277291a7-2144-451c-a6a4-e86aa56b3475&quot;,
+  &quot;workspaceId&quot;: &quot;f0e016ae-d9cc-510d-b66d-0c30dd520503&quot;,
+  &quot;eventType&quot;: &quot;transaction.status.updated&quot;,
+  &quot;createdAt&quot;: 1793753899378,
+  &quot;data&quot;: {
+    &quot;id&quot;: &quot;4eff5add-0037-4306-aed2-8ccd23da1a5e&quot;,
+    &quot;createdAt&quot;: 1793753898938,
+    &quot;lastUpdated&quot;: 1793753899256,
+    &quot;assetId&quot;: &quot;TKRW_BASECHAIN_ETH_TEST5_SCUV&quot;,
+    &quot;source&quot;: {
+      &quot;id&quot;: &quot;&quot;,
+      &quot;type&quot;: &quot;UNKNOWN&quot;,
+      &quot;name&quot;: &quot;External&quot;,
+      &quot;subType&quot;: &quot;&quot;
+    },
+    &quot;destination&quot;: {
+      &quot;id&quot;: &quot;106&quot;,
+      &quot;type&quot;: &quot;VAULT_ACCOUNT&quot;,
+      &quot;name&quot;: &quot;bcm-ct-672a47bb-f&quot;,
+      &quot;subType&quot;: &quot;&quot;
+    },
+    &quot;amount&quot;: 0.03,
+    &quot;fee&quot;: 6.02556000561e-07,
+    &quot;networkFee&quot;: 6.02556000561e-07,
+    &quot;netAmount&quot;: 0.03,
+    &quot;sourceAddress&quot;: &quot;0x4072dE6029008B28b46596AcbCF46fF1c6be1E75&quot;,
+    &quot;destinationAddress&quot;: &quot;0x66Bfe6E96Cc5f66D5ECc9C53B31b76d45256d0e6&quot;,
+    &quot;destinationAddressDescription&quot;: &quot;&quot;,
+    &quot;destinationTag&quot;: &quot;&quot;,
+    &quot;status&quot;: &quot;COMPLETED&quot;,
+    &quot;txHash&quot;: &quot;0xb0b4aad0464aec14869d44b6d5a49483598780ac48c6957f69c567bffeb651e6&quot;,
+    &quot;subStatus&quot;: &quot;CONFIRMED&quot;,
+    &quot;signedBy&quot;: [],
+    &quot;createdBy&quot;: &quot;&quot;,
+    &quot;rejectedBy&quot;: &quot;&quot;,
+    &quot;amountUSD&quot;: null,
+    &quot;addressType&quot;: &quot;&quot;,
+    &quot;note&quot;: &quot;&quot;,
+    &quot;exchangeTxId&quot;: &quot;&quot;,
+    &quot;requestedAmount&quot;: 0.03,
+    &quot;feeCurrency&quot;: &quot;BASECHAIN_ETH_TEST5&quot;,
+    &quot;operation&quot;: &quot;TRANSFER&quot;,
+    &quot;customerRefId&quot;: null,
+    &quot;numOfConfirmations&quot;: 1,
+    &quot;amountInfo&quot;: {
+      &quot;amount&quot;: &quot;0.03&quot;,
+      &quot;requestedAmount&quot;: &quot;0.03&quot;,
+      &quot;netAmount&quot;: &quot;0.03&quot;
+    },
+    &quot;feeInfo&quot;: {
+      &quot;networkFee&quot;: &quot;6.02556000561E-7&quot;,
+      &quot;gasPrice&quot;: &quot;602.556&quot;,
+      &quot;L1networkFee&quot;: &quot;5.609999794827718e-16&quot;,
+      &quot;L2networkFee&quot;: &quot;0.000000602556&quot;
+    },
+    &quot;destinations&quot;: [],
+    &quot;externalTxId&quot;: null,
+    &quot;blockInfo&quot;: {
+      &quot;blockHeight&quot;: &quot;54160143&quot;,
+      &quot;blockHash&quot;: &quot;0x461db5e82305f06b0521d2102d8027188c9240b2aef00e4f15cf68a44f6b7242&quot;
+    },
+    &quot;signedMessages&quot;: [],
+    &quot;index&quot;: 0,
+    &quot;assetType&quot;: &quot;ERC20&quot;,
+    &quot;blockchainIndex&quot;: &quot;2&quot;,
+    &quot;blockchainInfo&quot;: {
+      &quot;evmTransferType&quot;: &quot;TOKEN&quot;
+    }
+  }
+}</pre></div><div class="blk"><p class="meta">Fireblocks 웹훅 <code>transaction.created</code> · 웹훅 수신 서버가 받은 시각 <code>2026-11-04 00:59:28.888 UTC</code> · 순번 칸: 없음</p><pre>{
+  &quot;id&quot;: &quot;aaaa4bfe-f1d1-4145-a694-bb5ccdfb25e2&quot;,
+  &quot;resourceId&quot;: &quot;09a2d752-7247-4d6f-90aa-facd67768716&quot;,
+  &quot;webhookId&quot;: &quot;277291a7-2144-451c-a6a4-e86aa56b3475&quot;,
+  &quot;workspaceId&quot;: &quot;f0e016ae-d9cc-510d-b66d-0c30dd520503&quot;,
+  &quot;eventType&quot;: &quot;transaction.created&quot;,
+  &quot;createdAt&quot;: 1793753968715,
+  &quot;data&quot;: {
+    &quot;id&quot;: &quot;09a2d752-7247-4d6f-90aa-facd67768716&quot;,
+    &quot;createdAt&quot;: 1793753968637,
+    &quot;lastUpdated&quot;: 1793753968637,
+    &quot;assetId&quot;: &quot;TKRW_BASECHAIN_ETH_TEST5_SCUV&quot;,
+    &quot;source&quot;: {
+      &quot;id&quot;: &quot;106&quot;,
+      &quot;type&quot;: &quot;VAULT_ACCOUNT&quot;,
+      &quot;name&quot;: &quot;bcm-ct-672a47bb-f&quot;,
+      &quot;subType&quot;: &quot;&quot;
+    },
+    &quot;destination&quot;: {
+      &quot;id&quot;: null,
+      &quot;type&quot;: &quot;ONE_TIME_ADDRESS&quot;,
+      &quot;name&quot;: &quot;N/A&quot;,
+      &quot;subType&quot;: &quot;&quot;
+    },
+    &quot;amount&quot;: 0.01,
+    &quot;fee&quot;: -1,
+    &quot;networkFee&quot;: -1,
+    &quot;netAmount&quot;: -1,
+    &quot;sourceAddress&quot;: &quot;&quot;,
+    &quot;destinationAddress&quot;: &quot;0x4072dE6029008B28b46596AcbCF46fF1c6be1E75&quot;,
+    &quot;destinationAddressDescription&quot;: &quot;&quot;,
+    &quot;destinationTag&quot;: &quot;&quot;,
+    &quot;status&quot;: &quot;SUBMITTED&quot;,
+    &quot;txHash&quot;: &quot;&quot;,
+    &quot;subStatus&quot;: &quot;&quot;,
+    &quot;signedBy&quot;: [],
+    &quot;createdBy&quot;: &quot;a040583c-465a-453f-8b02-bef2f3e97c48&quot;,
+    &quot;rejectedBy&quot;: &quot;&quot;,
+    &quot;amountUSD&quot;: null,
+    &quot;addressType&quot;: &quot;&quot;,
+    &quot;note&quot;: &quot;custom-asset return 20261104T005924Z&quot;,
+    &quot;exchangeTxId&quot;: &quot;&quot;,
+    &quot;requestedAmount&quot;: 0.01,
+    &quot;feeCurrency&quot;: &quot;BASECHAIN_ETH_TEST5&quot;,
+    &quot;operation&quot;: &quot;TRANSFER&quot;,
+    &quot;customerRefId&quot;: null,
+    &quot;amountInfo&quot;: {
+      &quot;amount&quot;: &quot;0.01&quot;,
+      &quot;requestedAmount&quot;: &quot;0.01&quot;
+    },
+    &quot;feeInfo&quot;: {},
+    &quot;destinations&quot;: [],
+    &quot;externalTxId&quot;: &quot;ca-20261104T005924Z-ret&quot;,
+    &quot;blockInfo&quot;: {},
+    &quot;signedMessages&quot;: [],
+    &quot;assetType&quot;: &quot;ERC20&quot;
+  }
+}</pre></div><div class="blk"><p class="meta">Fireblocks 웹훅 <code>transaction.status.updated</code> · 웹훅 수신 서버가 받은 시각 <code>2026-11-04 00:59:29.286 UTC</code> · 순번 칸: 없음</p><pre>{
+  &quot;id&quot;: &quot;cd852476-e0ea-41dd-8683-82e012ab7cc9&quot;,
+  &quot;resourceId&quot;: &quot;09a2d752-7247-4d6f-90aa-facd67768716&quot;,
+  &quot;webhookId&quot;: &quot;277291a7-2144-451c-a6a4-e86aa56b3475&quot;,
+  &quot;workspaceId&quot;: &quot;f0e016ae-d9cc-510d-b66d-0c30dd520503&quot;,
+  &quot;eventType&quot;: &quot;transaction.status.updated&quot;,
+  &quot;createdAt&quot;: 1793753969123,
+  &quot;data&quot;: {
+    &quot;id&quot;: &quot;09a2d752-7247-4d6f-90aa-facd67768716&quot;,
+    &quot;createdAt&quot;: 1793753968637,
+    &quot;lastUpdated&quot;: 1793753969020,
+    &quot;assetId&quot;: &quot;TKRW_BASECHAIN_ETH_TEST5_SCUV&quot;,
+    &quot;source&quot;: {
+      &quot;id&quot;: &quot;106&quot;,
+      &quot;type&quot;: &quot;VAULT_ACCOUNT&quot;,
+      &quot;name&quot;: &quot;bcm-ct-672a47bb-f&quot;,
+      &quot;subType&quot;: &quot;&quot;
+    },
+    &quot;destination&quot;: {
+      &quot;id&quot;: null,
+      &quot;type&quot;: &quot;ONE_TIME_ADDRESS&quot;,
+      &quot;name&quot;: &quot;N/A&quot;,
+      &quot;subType&quot;: &quot;&quot;
+    },
+    &quot;amount&quot;: 0.01,
+    &quot;fee&quot;: -1,
+    &quot;networkFee&quot;: -1,
+    &quot;netAmount&quot;: -1,
+    &quot;sourceAddress&quot;: &quot;&quot;,
+    &quot;destinationAddress&quot;: &quot;0x4072dE6029008B28b46596AcbCF46fF1c6be1E75&quot;,
+    &quot;destinationAddressDescription&quot;: &quot;&quot;,
+    &quot;destinationTag&quot;: &quot;&quot;,
+    &quot;status&quot;: &quot;FAILED&quot;,
+    &quot;txHash&quot;: &quot;&quot;,
+    &quot;subStatus&quot;: &quot;INSUFFICIENT_FUNDS_FOR_FEE&quot;,
+    &quot;signedBy&quot;: [],
+    &quot;createdBy&quot;: &quot;a040583c-465a-453f-8b02-bef2f3e97c48&quot;,
+    &quot;rejectedBy&quot;: &quot;&quot;,
+    &quot;amountUSD&quot;: null,
+    &quot;addressType&quot;: &quot;&quot;,
+    &quot;note&quot;: &quot;custom-asset return 20261104T005924Z&quot;,
+    &quot;exchangeTxId&quot;: &quot;&quot;,
+    &quot;requestedAmount&quot;: 0.01,
+    &quot;feeCurrency&quot;: &quot;BASECHAIN_ETH_TEST5&quot;,
+    &quot;operation&quot;: &quot;TRANSFER&quot;,
+    &quot;customerRefId&quot;: null,
+    &quot;amountInfo&quot;: {
+      &quot;amount&quot;: &quot;0.01&quot;,
+      &quot;requestedAmount&quot;: &quot;0.01&quot;
+    },
+    &quot;feeInfo&quot;: {},
+    &quot;destinations&quot;: [],
+    &quot;externalTxId&quot;: &quot;ca-20261104T005924Z-ret&quot;,
+    &quot;blockInfo&quot;: {},
+    &quot;signedMessages&quot;: [],
+    &quot;assetType&quot;: &quot;ERC20&quot;
+  }
+}</pre></div><div class="blk"><p class="meta">Fireblocks 웹훅 <code>transaction.created</code> · 웹훅 수신 서버가 받은 시각 <code>2026-11-04 00:59:41.031 UTC</code> · 순번 칸: 없음</p><pre>{
+  &quot;id&quot;: &quot;fc927936-4e57-4cd3-971d-cc6ba58db402&quot;,
+  &quot;resourceId&quot;: &quot;79a6af5c-40d5-4150-ac64-b5036aeee8dc&quot;,
+  &quot;webhookId&quot;: &quot;277291a7-2144-451c-a6a4-e86aa56b3475&quot;,
+  &quot;workspaceId&quot;: &quot;f0e016ae-d9cc-510d-b66d-0c30dd520503&quot;,
+  &quot;eventType&quot;: &quot;transaction.created&quot;,
+  &quot;createdAt&quot;: 1793753980945,
+  &quot;data&quot;: {
+    &quot;id&quot;: &quot;79a6af5c-40d5-4150-ac64-b5036aeee8dc&quot;,
+    &quot;createdAt&quot;: 1793753979762,
+    &quot;lastUpdated&quot;: 1793753979762,
+    &quot;assetId&quot;: &quot;BASECHAIN_ETH_TEST5&quot;,
+    &quot;source&quot;: {
+      &quot;id&quot;: &quot;92&quot;,
+      &quot;type&quot;: &quot;VAULT_ACCOUNT&quot;,
+      &quot;name&quot;: &quot;bcm-ct-source-5ebc68b6&quot;,
+      &quot;subType&quot;: &quot;&quot;
+    },
+    &quot;destination&quot;: {
+      &quot;id&quot;: &quot;106&quot;,
+      &quot;type&quot;: &quot;VAULT_ACCOUNT&quot;,
+      &quot;name&quot;: &quot;bcm-ct-672a47bb-f&quot;,
+      &quot;subType&quot;: &quot;&quot;
+    },
+    &quot;amount&quot;: 0.0005,
+    &quot;fee&quot;: -1,
+    &quot;networkFee&quot;: -1,
+    &quot;netAmount&quot;: -1,
+    &quot;sourceAddress&quot;: &quot;&quot;,
+    &quot;destinationAddress&quot;: &quot;&quot;,
+    &quot;destinationAddressDescription&quot;: &quot;&quot;,
+    &quot;destinationTag&quot;: &quot;&quot;,
+    &quot;status&quot;: &quot;SUBMITTED&quot;,
+    &quot;txHash&quot;: &quot;&quot;,
+    &quot;subStatus&quot;: &quot;&quot;,
+    &quot;signedBy&quot;: [],
+    &quot;createdBy&quot;: &quot;a040583c-465a-453f-8b02-bef2f3e97c48&quot;,
+    &quot;rejectedBy&quot;: &quot;&quot;,
+    &quot;amountUSD&quot;: 1.14,
+    &quot;addressType&quot;: &quot;&quot;,
+    &quot;note&quot;: &quot;custom-asset gas 20261104T005938Z&quot;,
+    &quot;exchangeTxId&quot;: &quot;&quot;,
+    &quot;requestedAmount&quot;: 0.0005,
+    &quot;feeCurrency&quot;: &quot;BASECHAIN_ETH_TEST5&quot;,
+    &quot;operation&quot;: &quot;TRANSFER&quot;,
+    &quot;customerRefId&quot;: null,
+    &quot;amountInfo&quot;: {
+      &quot;amount&quot;: &quot;0.0005&quot;,
+      &quot;requestedAmount&quot;: &quot;0.0005&quot;,
+      &quot;amountUSD&quot;: &quot;1.14&quot;
+    },
+    &quot;feeInfo&quot;: {},
+    &quot;destinations&quot;: [],
+    &quot;externalTxId&quot;: &quot;ca-20261104T005938Z-fund&quot;,
+    &quot;blockInfo&quot;: {},
+    &quot;signedMessages&quot;: [],
+    &quot;assetType&quot;: &quot;BASE_ASSET&quot;
+  }
+}</pre></div><div class="blk"><p class="meta">Fireblocks 웹훅 <code>transaction.status.updated</code> · 웹훅 수신 서버가 받은 시각 <code>2026-11-04 00:59:42.486 UTC</code> · 순번 칸: 없음</p><pre>{
+  &quot;id&quot;: &quot;21f6cfd8-1a3a-4b5a-b0c2-ebd85d95100b&quot;,
+  &quot;resourceId&quot;: &quot;79a6af5c-40d5-4150-ac64-b5036aeee8dc&quot;,
+  &quot;webhookId&quot;: &quot;277291a7-2144-451c-a6a4-e86aa56b3475&quot;,
+  &quot;workspaceId&quot;: &quot;f0e016ae-d9cc-510d-b66d-0c30dd520503&quot;,
+  &quot;eventType&quot;: &quot;transaction.status.updated&quot;,
+  &quot;createdAt&quot;: 1793753982385,
+  &quot;data&quot;: {
+    &quot;id&quot;: &quot;79a6af5c-40d5-4150-ac64-b5036aeee8dc&quot;,
+    &quot;createdAt&quot;: 1793753979762,
+    &quot;lastUpdated&quot;: 1793753982269,
+    &quot;assetId&quot;: &quot;BASECHAIN_ETH_TEST5&quot;,
+    &quot;source&quot;: {
+      &quot;id&quot;: &quot;92&quot;,
+      &quot;type&quot;: &quot;VAULT_ACCOUNT&quot;,
+      &quot;name&quot;: &quot;bcm-ct-source-5ebc68b6&quot;,
+      &quot;subType&quot;: &quot;&quot;
+    },
+    &quot;destination&quot;: {
+      &quot;id&quot;: &quot;106&quot;,
+      &quot;type&quot;: &quot;VAULT_ACCOUNT&quot;,
+      &quot;name&quot;: &quot;bcm-ct-672a47bb-f&quot;,
+      &quot;subType&quot;: &quot;&quot;
+    },
+    &quot;amount&quot;: 0.0005,
+    &quot;fee&quot;: -1,
+    &quot;networkFee&quot;: -1,
+    &quot;netAmount&quot;: -1,
+    &quot;sourceAddress&quot;: &quot;&quot;,
+    &quot;destinationAddress&quot;: &quot;&quot;,
+    &quot;destinationAddressDescription&quot;: &quot;&quot;,
+    &quot;destinationTag&quot;: &quot;&quot;,
+    &quot;status&quot;: &quot;QUEUED&quot;,
+    &quot;txHash&quot;: &quot;&quot;,
+    &quot;subStatus&quot;: &quot;&quot;,
+    &quot;signedBy&quot;: [],
+    &quot;createdBy&quot;: &quot;a040583c-465a-453f-8b02-bef2f3e97c48&quot;,
+    &quot;rejectedBy&quot;: &quot;&quot;,
+    &quot;amountUSD&quot;: 1.14,
+    &quot;addressType&quot;: &quot;&quot;,
+    &quot;note&quot;: &quot;custom-asset gas 20261104T005938Z&quot;,
+    &quot;exchangeTxId&quot;: &quot;&quot;,
+    &quot;requestedAmount&quot;: 0.0005,
+    &quot;feeCurrency&quot;: &quot;BASECHAIN_ETH_TEST5&quot;,
+    &quot;operation&quot;: &quot;TRANSFER&quot;,
+    &quot;customerRefId&quot;: null,
+    &quot;amountInfo&quot;: {
+      &quot;amount&quot;: &quot;0.0005&quot;,
+      &quot;requestedAmount&quot;: &quot;0.0005&quot;,
+      &quot;amountUSD&quot;: &quot;1.14&quot;
+    },
+    &quot;feeInfo&quot;: {},
+    &quot;destinations&quot;: [],
+    &quot;externalTxId&quot;: &quot;ca-20261104T005938Z-fund&quot;,
+    &quot;blockInfo&quot;: {},
+    &quot;signedMessages&quot;: [],
+    &quot;assetType&quot;: &quot;BASE_ASSET&quot;
+  }
+}</pre></div><div class="blk"><p class="meta">Fireblocks 웹훅 <code>transaction.status.updated</code> · 웹훅 수신 서버가 받은 시각 <code>2026-11-04 00:59:43.481 UTC</code> · 순번 칸: 없음</p><pre>{
+  &quot;id&quot;: &quot;a965d1f9-2a23-4ad7-9daf-785422ef4832&quot;,
+  &quot;resourceId&quot;: &quot;79a6af5c-40d5-4150-ac64-b5036aeee8dc&quot;,
+  &quot;webhookId&quot;: &quot;277291a7-2144-451c-a6a4-e86aa56b3475&quot;,
+  &quot;workspaceId&quot;: &quot;f0e016ae-d9cc-510d-b66d-0c30dd520503&quot;,
+  &quot;eventType&quot;: &quot;transaction.status.updated&quot;,
+  &quot;createdAt&quot;: 1793753983396,
+  &quot;data&quot;: {
+    &quot;id&quot;: &quot;79a6af5c-40d5-4150-ac64-b5036aeee8dc&quot;,
+    &quot;createdAt&quot;: 1793753979762,
+    &quot;lastUpdated&quot;: 1793753983282,
+    &quot;assetId&quot;: &quot;BASECHAIN_ETH_TEST5&quot;,
+    &quot;source&quot;: {
+      &quot;id&quot;: &quot;92&quot;,
+      &quot;type&quot;: &quot;VAULT_ACCOUNT&quot;,
+      &quot;name&quot;: &quot;bcm-ct-source-5ebc68b6&quot;,
+      &quot;subType&quot;: &quot;&quot;
+    },
+    &quot;destination&quot;: {
+      &quot;id&quot;: &quot;106&quot;,
+      &quot;type&quot;: &quot;VAULT_ACCOUNT&quot;,
+      &quot;name&quot;: &quot;bcm-ct-672a47bb-f&quot;,
+      &quot;subType&quot;: &quot;&quot;
+    },
+    &quot;amount&quot;: 0.0005,
+    &quot;fee&quot;: -1,
+    &quot;networkFee&quot;: -1,
+    &quot;netAmount&quot;: -1,
+    &quot;sourceAddress&quot;: &quot;&quot;,
+    &quot;destinationAddress&quot;: &quot;&quot;,
+    &quot;destinationAddressDescription&quot;: &quot;&quot;,
+    &quot;destinationTag&quot;: &quot;&quot;,
+    &quot;status&quot;: &quot;PENDING_SIGNATURE&quot;,
+    &quot;txHash&quot;: &quot;&quot;,
+    &quot;subStatus&quot;: &quot;&quot;,
+    &quot;signedBy&quot;: [],
+    &quot;createdBy&quot;: &quot;a040583c-465a-453f-8b02-bef2f3e97c48&quot;,
+    &quot;rejectedBy&quot;: &quot;&quot;,
+    &quot;amountUSD&quot;: 1.14,
+    &quot;addressType&quot;: &quot;&quot;,
+    &quot;note&quot;: &quot;custom-asset gas 20261104T005938Z&quot;,
+    &quot;exchangeTxId&quot;: &quot;&quot;,
+    &quot;requestedAmount&quot;: 0.0005,
+    &quot;feeCurrency&quot;: &quot;BASECHAIN_ETH_TEST5&quot;,
+    &quot;operation&quot;: &quot;TRANSFER&quot;,
+    &quot;customerRefId&quot;: null,
+    &quot;amountInfo&quot;: {
+      &quot;amount&quot;: &quot;0.0005&quot;,
+      &quot;requestedAmount&quot;: &quot;0.0005&quot;,
+      &quot;amountUSD&quot;: &quot;1.14&quot;
+    },
+    &quot;feeInfo&quot;: {},
+    &quot;destinations&quot;: [],
+    &quot;externalTxId&quot;: &quot;ca-20261104T005938Z-fund&quot;,
+    &quot;blockInfo&quot;: {},
+    &quot;signedMessages&quot;: [],
+    &quot;assetType&quot;: &quot;BASE_ASSET&quot;
+  }
+}</pre></div><div class="blk"><p class="meta">Fireblocks 웹훅 <code>transaction.status.updated</code> · 웹훅 수신 서버가 받은 시각 <code>2026-11-04 00:59:46.467 UTC</code> · 순번 칸: 없음</p><pre>{
+  &quot;id&quot;: &quot;8f8ddeb4-b935-45e7-8c77-ff197890e977&quot;,
+  &quot;resourceId&quot;: &quot;79a6af5c-40d5-4150-ac64-b5036aeee8dc&quot;,
+  &quot;webhookId&quot;: &quot;277291a7-2144-451c-a6a4-e86aa56b3475&quot;,
+  &quot;workspaceId&quot;: &quot;f0e016ae-d9cc-510d-b66d-0c30dd520503&quot;,
+  &quot;eventType&quot;: &quot;transaction.status.updated&quot;,
+  &quot;createdAt&quot;: 1793753986388,
+  &quot;data&quot;: {
+    &quot;id&quot;: &quot;79a6af5c-40d5-4150-ac64-b5036aeee8dc&quot;,
+    &quot;createdAt&quot;: 1793753979762,
+    &quot;lastUpdated&quot;: 1793753986152,
+    &quot;assetId&quot;: &quot;BASECHAIN_ETH_TEST5&quot;,
+    &quot;source&quot;: {
+      &quot;id&quot;: &quot;92&quot;,
+      &quot;type&quot;: &quot;VAULT_ACCOUNT&quot;,
+      &quot;name&quot;: &quot;bcm-ct-source-5ebc68b6&quot;,
+      &quot;subType&quot;: &quot;&quot;
+    },
+    &quot;destination&quot;: {
+      &quot;id&quot;: &quot;106&quot;,
+      &quot;type&quot;: &quot;VAULT_ACCOUNT&quot;,
+      &quot;name&quot;: &quot;bcm-ct-672a47bb-f&quot;,
+      &quot;subType&quot;: &quot;&quot;
+    },
+    &quot;amount&quot;: 0.0005,
+    &quot;fee&quot;: 2.113125e-05,
+    &quot;networkFee&quot;: 2.113125e-05,
+    &quot;netAmount&quot;: 0.0005,
+    &quot;sourceAddress&quot;: &quot;0x87C51EFBcB85dE93d69971a3e8f206f30eD79d12&quot;,
+    &quot;destinationAddress&quot;: &quot;0x66Bfe6E96Cc5f66D5ECc9C53B31b76d45256d0e6&quot;,
+    &quot;destinationAddressDescription&quot;: &quot;&quot;,
+    &quot;destinationTag&quot;: &quot;&quot;,
+    &quot;status&quot;: &quot;BROADCASTING&quot;,
+    &quot;txHash&quot;: &quot;0xfc7a70f83a18c24b420753764d81d5b6dc3164adb72670d19803202eb05813fd&quot;,
+    &quot;subStatus&quot;: &quot;&quot;,
+    &quot;signedBy&quot;: [
+      &quot;82ed7852-5ade-4bce-9905-4f5088fb5ac7&quot;
+    ],
+    &quot;createdBy&quot;: &quot;a040583c-465a-453f-8b02-bef2f3e97c48&quot;,
+    &quot;rejectedBy&quot;: &quot;&quot;,
+    &quot;amountUSD&quot;: 1.14,
+    &quot;addressType&quot;: &quot;&quot;,
+    &quot;note&quot;: &quot;custom-asset gas 20261104T005938Z&quot;,
+    &quot;exchangeTxId&quot;: &quot;&quot;,
+    &quot;requestedAmount&quot;: 0.0005,
+    &quot;feeCurrency&quot;: &quot;BASECHAIN_ETH_TEST5&quot;,
+    &quot;operation&quot;: &quot;TRANSFER&quot;,
+    &quot;customerRefId&quot;: null,
+    &quot;numOfConfirmations&quot;: 0,
+    &quot;amountInfo&quot;: {
+      &quot;amount&quot;: &quot;0.0005&quot;,
+      &quot;requestedAmount&quot;: &quot;0.0005&quot;,
+      &quot;netAmount&quot;: &quot;0.0005&quot;,
+      &quot;amountUSD&quot;: &quot;1.14&quot;
+    },
+    &quot;feeInfo&quot;: {
+      &quot;networkFee&quot;: &quot;0.00002113125&quot;,
+      &quot;feeUSD&quot;: &quot;0.04797988776871889090625&quot;
+    },
+    &quot;destinations&quot;: [],
+    &quot;externalTxId&quot;: &quot;ca-20261104T005938Z-fund&quot;,
+    &quot;blockInfo&quot;: {},
+    &quot;signedMessages&quot;: [],
+    &quot;index&quot;: 0,
+    &quot;assetType&quot;: &quot;BASE_ASSET&quot;,
+    &quot;nonce&quot;: &quot;22&quot;
+  }
+}</pre></div><div class="blk"><p class="meta">Fireblocks 웹훅 <code>transaction.status.updated</code> · 웹훅 수신 서버가 받은 시각 <code>2026-11-04 00:59:46.789 UTC</code> · 순번 칸: 없음</p><pre>{
+  &quot;id&quot;: &quot;23d36b16-545a-4157-94b1-8ce1f8de6d34&quot;,
+  &quot;resourceId&quot;: &quot;79a6af5c-40d5-4150-ac64-b5036aeee8dc&quot;,
+  &quot;webhookId&quot;: &quot;277291a7-2144-451c-a6a4-e86aa56b3475&quot;,
+  &quot;workspaceId&quot;: &quot;f0e016ae-d9cc-510d-b66d-0c30dd520503&quot;,
+  &quot;eventType&quot;: &quot;transaction.status.updated&quot;,
+  &quot;createdAt&quot;: 1793753986585,
+  &quot;data&quot;: {
+    &quot;id&quot;: &quot;79a6af5c-40d5-4150-ac64-b5036aeee8dc&quot;,
+    &quot;createdAt&quot;: 1793753979762,
+    &quot;lastUpdated&quot;: 1793753986487,
+    &quot;assetId&quot;: &quot;BASECHAIN_ETH_TEST5&quot;,
+    &quot;source&quot;: {
+      &quot;id&quot;: &quot;92&quot;,
+      &quot;type&quot;: &quot;VAULT_ACCOUNT&quot;,
+      &quot;name&quot;: &quot;bcm-ct-source-5ebc68b6&quot;,
+      &quot;subType&quot;: &quot;&quot;
+    },
+    &quot;destination&quot;: {
+      &quot;id&quot;: &quot;106&quot;,
+      &quot;type&quot;: &quot;VAULT_ACCOUNT&quot;,
+      &quot;name&quot;: &quot;bcm-ct-672a47bb-f&quot;,
+      &quot;subType&quot;: &quot;&quot;
+    },
+    &quot;amount&quot;: 0.0005,
+    &quot;fee&quot;: 2.113125e-05,
+    &quot;networkFee&quot;: 2.113125e-05,
+    &quot;netAmount&quot;: 0.0005,
+    &quot;sourceAddress&quot;: &quot;0x87C51EFBcB85dE93d69971a3e8f206f30eD79d12&quot;,
+    &quot;destinationAddress&quot;: &quot;0x66Bfe6E96Cc5f66D5ECc9C53B31b76d45256d0e6&quot;,
+    &quot;destinationAddressDescription&quot;: &quot;&quot;,
+    &quot;destinationTag&quot;: &quot;&quot;,
+    &quot;status&quot;: &quot;CONFIRMING&quot;,
+    &quot;txHash&quot;: &quot;0xfc7a70f83a18c24b420753764d81d5b6dc3164adb72670d19803202eb05813fd&quot;,
+    &quot;subStatus&quot;: &quot;PENDING_BLOCKCHAIN_CONFIRMATIONS&quot;,
+    &quot;signedBy&quot;: [
+      &quot;82ed7852-5ade-4bce-9905-4f5088fb5ac7&quot;
+    ],
+    &quot;createdBy&quot;: &quot;a040583c-465a-453f-8b02-bef2f3e97c48&quot;,
+    &quot;rejectedBy&quot;: &quot;&quot;,
+    &quot;amountUSD&quot;: 1.14,
+    &quot;addressType&quot;: &quot;&quot;,
+    &quot;note&quot;: &quot;custom-asset gas 20261104T005938Z&quot;,
+    &quot;exchangeTxId&quot;: &quot;&quot;,
+    &quot;requestedAmount&quot;: 0.0005,
+    &quot;feeCurrency&quot;: &quot;BASECHAIN_ETH_TEST5&quot;,
+    &quot;operation&quot;: &quot;TRANSFER&quot;,
+    &quot;customerRefId&quot;: null,
+    &quot;numOfConfirmations&quot;: 0,
+    &quot;amountInfo&quot;: {
+      &quot;amount&quot;: &quot;0.0005&quot;,
+      &quot;requestedAmount&quot;: &quot;0.0005&quot;,
+      &quot;netAmount&quot;: &quot;0.0005&quot;,
+      &quot;amountUSD&quot;: &quot;1.14&quot;
+    },
+    &quot;feeInfo&quot;: {
+      &quot;networkFee&quot;: &quot;0.00002113125&quot;,
+      &quot;feeUSD&quot;: &quot;0.04797988776871889090625&quot;
+    },
+    &quot;destinations&quot;: [],
+    &quot;externalTxId&quot;: &quot;ca-20261104T005938Z-fund&quot;,
+    &quot;blockInfo&quot;: {},
+    &quot;signedMessages&quot;: [],
+    &quot;index&quot;: 0,
+    &quot;assetType&quot;: &quot;BASE_ASSET&quot;,
+    &quot;nonce&quot;: &quot;22&quot;
+  }
+}</pre></div><div class="blk"><p class="meta">Fireblocks 웹훅 <code>transaction.status.updated</code> · 웹훅 수신 서버가 받은 시각 <code>2026-11-04 00:59:47.940 UTC</code> · 순번 칸: 없음</p><pre>{
+  &quot;id&quot;: &quot;0a098061-f775-42b6-bd98-a7f8ee9bb61e&quot;,
+  &quot;resourceId&quot;: &quot;79a6af5c-40d5-4150-ac64-b5036aeee8dc&quot;,
+  &quot;webhookId&quot;: &quot;277291a7-2144-451c-a6a4-e86aa56b3475&quot;,
+  &quot;workspaceId&quot;: &quot;f0e016ae-d9cc-510d-b66d-0c30dd520503&quot;,
+  &quot;eventType&quot;: &quot;transaction.status.updated&quot;,
+  &quot;createdAt&quot;: 1793753987840,
+  &quot;data&quot;: {
+    &quot;id&quot;: &quot;79a6af5c-40d5-4150-ac64-b5036aeee8dc&quot;,
+    &quot;createdAt&quot;: 1793753979762,
+    &quot;lastUpdated&quot;: 1793753987685,
+    &quot;assetId&quot;: &quot;BASECHAIN_ETH_TEST5&quot;,
+    &quot;source&quot;: {
+      &quot;id&quot;: &quot;92&quot;,
+      &quot;type&quot;: &quot;VAULT_ACCOUNT&quot;,
+      &quot;name&quot;: &quot;bcm-ct-source-5ebc68b6&quot;,
+      &quot;subType&quot;: &quot;&quot;
+    },
+    &quot;destination&quot;: {
+      &quot;id&quot;: &quot;106&quot;,
+      &quot;type&quot;: &quot;VAULT_ACCOUNT&quot;,
+      &quot;name&quot;: &quot;bcm-ct-672a47bb-f&quot;,
+      &quot;subType&quot;: &quot;&quot;
+    },
+    &quot;amount&quot;: 0.0005,
+    &quot;fee&quot;: 2.1105000000172e-05,
+    &quot;networkFee&quot;: 2.1105000000172e-05,
+    &quot;netAmount&quot;: 0.0005,
+    &quot;sourceAddress&quot;: &quot;0x87C51EFBcB85dE93d69971a3e8f206f30eD79d12&quot;,
+    &quot;destinationAddress&quot;: &quot;0x66Bfe6E96Cc5f66D5ECc9C53B31b76d45256d0e6&quot;,
+    &quot;destinationAddressDescription&quot;: &quot;&quot;,
+    &quot;destinationTag&quot;: &quot;&quot;,
+    &quot;status&quot;: &quot;COMPLETED&quot;,
+    &quot;txHash&quot;: &quot;0xfc7a70f83a18c24b420753764d81d5b6dc3164adb72670d19803202eb05813fd&quot;,
+    &quot;subStatus&quot;: &quot;CONFIRMED&quot;,
+    &quot;signedBy&quot;: [
+      &quot;82ed7852-5ade-4bce-9905-4f5088fb5ac7&quot;
+    ],
+    &quot;createdBy&quot;: &quot;a040583c-465a-453f-8b02-bef2f3e97c48&quot;,
+    &quot;rejectedBy&quot;: &quot;&quot;,
+    &quot;amountUSD&quot;: 1.14,
+    &quot;addressType&quot;: &quot;&quot;,
+    &quot;note&quot;: &quot;custom-asset gas 20261104T005938Z&quot;,
+    &quot;exchangeTxId&quot;: &quot;&quot;,
+    &quot;requestedAmount&quot;: 0.0005,
+    &quot;feeCurrency&quot;: &quot;BASECHAIN_ETH_TEST5&quot;,
+    &quot;operation&quot;: &quot;TRANSFER&quot;,
+    &quot;customerRefId&quot;: null,
+    &quot;numOfConfirmations&quot;: 1,
+    &quot;amountInfo&quot;: {
+      &quot;amount&quot;: &quot;0.0005&quot;,
+      &quot;requestedAmount&quot;: &quot;0.0005&quot;,
+      &quot;netAmount&quot;: &quot;0.0005&quot;,
+      &quot;amountUSD&quot;: &quot;1.14&quot;
+    },
+    &quot;feeInfo&quot;: {
+      &quot;networkFee&quot;: &quot;0.000021105000000172&quot;,
+      &quot;gasPrice&quot;: &quot;21105&quot;,
+      &quot;feeUSD&quot;: &quot;0.04792028542405511899545109254&quot;,
+      &quot;L1networkFee&quot;: &quot;1.7200189840124724e-16&quot;,
+      &quot;L2networkFee&quot;: &quot;0.000021105&quot;
+    },
+    &quot;destinations&quot;: [],
+    &quot;externalTxId&quot;: &quot;ca-20261104T005938Z-fund&quot;,
+    &quot;blockInfo&quot;: {
+      &quot;blockHeight&quot;: &quot;54160589&quot;,
+      &quot;blockHash&quot;: &quot;0xb98763a5cfbfba3540c704a71a3521fbb5ecb0854cdedd4c72fcaacf01f2314a&quot;
+    },
+    &quot;signedMessages&quot;: [],
+    &quot;index&quot;: 0,
+    &quot;assetType&quot;: &quot;BASE_ASSET&quot;,
+    &quot;nonce&quot;: &quot;22&quot;,
+    &quot;blockchainInfo&quot;: {
+      &quot;evmTransferType&quot;: &quot;NATIVE&quot;
+    }
+  }
+}</pre></div><div class="blk"><p class="meta">Fireblocks 웹훅 <code>transaction.created</code> · 웹훅 수신 서버가 받은 시각 <code>2026-11-04 00:59:59.341 UTC</code> · 순번 칸: 없음</p><pre>{
+  &quot;id&quot;: &quot;2baf984a-feda-423f-9eb7-86a4ab88970e&quot;,
+  &quot;resourceId&quot;: &quot;82c967ab-4b4b-40cb-9b73-b0676e4478fe&quot;,
+  &quot;webhookId&quot;: &quot;277291a7-2144-451c-a6a4-e86aa56b3475&quot;,
+  &quot;workspaceId&quot;: &quot;f0e016ae-d9cc-510d-b66d-0c30dd520503&quot;,
+  &quot;eventType&quot;: &quot;transaction.created&quot;,
+  &quot;createdAt&quot;: 1793753999260,
+  &quot;data&quot;: {
+    &quot;id&quot;: &quot;82c967ab-4b4b-40cb-9b73-b0676e4478fe&quot;,
+    &quot;createdAt&quot;: 1793753999171,
+    &quot;lastUpdated&quot;: 1793753999171,
+    &quot;assetId&quot;: &quot;TKRW_BASECHAIN_ETH_TEST5_SCUV&quot;,
+    &quot;source&quot;: {
+      &quot;id&quot;: &quot;106&quot;,
+      &quot;type&quot;: &quot;VAULT_ACCOUNT&quot;,
+      &quot;name&quot;: &quot;bcm-ct-672a47bb-f&quot;,
+      &quot;subType&quot;: &quot;&quot;
+    },
+    &quot;destination&quot;: {
+      &quot;id&quot;: null,
+      &quot;type&quot;: &quot;ONE_TIME_ADDRESS&quot;,
+      &quot;name&quot;: &quot;N/A&quot;,
+      &quot;subType&quot;: &quot;&quot;
+    },
+    &quot;amount&quot;: 0.01,
+    &quot;fee&quot;: -1,
+    &quot;networkFee&quot;: -1,
+    &quot;netAmount&quot;: -1,
+    &quot;sourceAddress&quot;: &quot;&quot;,
+    &quot;destinationAddress&quot;: &quot;0x4072dE6029008B28b46596AcbCF46fF1c6be1E75&quot;,
+    &quot;destinationAddressDescription&quot;: &quot;&quot;,
+    &quot;destinationTag&quot;: &quot;&quot;,
+    &quot;status&quot;: &quot;SUBMITTED&quot;,
+    &quot;txHash&quot;: &quot;&quot;,
+    &quot;subStatus&quot;: &quot;&quot;,
+    &quot;signedBy&quot;: [],
+    &quot;createdBy&quot;: &quot;a040583c-465a-453f-8b02-bef2f3e97c48&quot;,
+    &quot;rejectedBy&quot;: &quot;&quot;,
+    &quot;amountUSD&quot;: null,
+    &quot;addressType&quot;: &quot;&quot;,
+    &quot;note&quot;: &quot;custom-asset return 20261104T005954Z&quot;,
+    &quot;exchangeTxId&quot;: &quot;&quot;,
+    &quot;requestedAmount&quot;: 0.01,
+    &quot;feeCurrency&quot;: &quot;BASECHAIN_ETH_TEST5&quot;,
+    &quot;operation&quot;: &quot;TRANSFER&quot;,
+    &quot;customerRefId&quot;: null,
+    &quot;amountInfo&quot;: {
+      &quot;amount&quot;: &quot;0.01&quot;,
+      &quot;requestedAmount&quot;: &quot;0.01&quot;
+    },
+    &quot;feeInfo&quot;: {},
+    &quot;destinations&quot;: [],
+    &quot;externalTxId&quot;: &quot;ca-20261104T005954Z-ret2&quot;,
+    &quot;blockInfo&quot;: {},
+    &quot;signedMessages&quot;: [],
+    &quot;assetType&quot;: &quot;ERC20&quot;
+  }
+}</pre></div><div class="blk"><p class="meta">Fireblocks 웹훅 <code>transaction.status.updated</code> · 웹훅 수신 서버가 받은 시각 <code>2026-11-04 01:00:01.678 UTC</code> · 순번 칸: 없음</p><pre>{
+  &quot;id&quot;: &quot;9be851f9-2979-44fd-9672-4df127da9c6a&quot;,
+  &quot;resourceId&quot;: &quot;82c967ab-4b4b-40cb-9b73-b0676e4478fe&quot;,
+  &quot;webhookId&quot;: &quot;277291a7-2144-451c-a6a4-e86aa56b3475&quot;,
+  &quot;workspaceId&quot;: &quot;f0e016ae-d9cc-510d-b66d-0c30dd520503&quot;,
+  &quot;eventType&quot;: &quot;transaction.status.updated&quot;,
+  &quot;createdAt&quot;: 1793754001499,
+  &quot;data&quot;: {
+    &quot;id&quot;: &quot;82c967ab-4b4b-40cb-9b73-b0676e4478fe&quot;,
+    &quot;createdAt&quot;: 1793753999171,
+    &quot;lastUpdated&quot;: 1793754001312,
+    &quot;assetId&quot;: &quot;TKRW_BASECHAIN_ETH_TEST5_SCUV&quot;,
+    &quot;source&quot;: {
+      &quot;id&quot;: &quot;106&quot;,
+      &quot;type&quot;: &quot;VAULT_ACCOUNT&quot;,
+      &quot;name&quot;: &quot;bcm-ct-672a47bb-f&quot;,
+      &quot;subType&quot;: &quot;&quot;
+    },
+    &quot;destination&quot;: {
+      &quot;id&quot;: null,
+      &quot;type&quot;: &quot;ONE_TIME_ADDRESS&quot;,
+      &quot;name&quot;: &quot;N/A&quot;,
+      &quot;subType&quot;: &quot;&quot;
+    },
+    &quot;amount&quot;: 0.01,
+    &quot;fee&quot;: -1,
+    &quot;networkFee&quot;: -1,
+    &quot;netAmount&quot;: -1,
+    &quot;sourceAddress&quot;: &quot;&quot;,
+    &quot;destinationAddress&quot;: &quot;0x4072dE6029008B28b46596AcbCF46fF1c6be1E75&quot;,
+    &quot;destinationAddressDescription&quot;: &quot;&quot;,
+    &quot;destinationTag&quot;: &quot;&quot;,
+    &quot;status&quot;: &quot;QUEUED&quot;,
+    &quot;txHash&quot;: &quot;&quot;,
+    &quot;subStatus&quot;: &quot;&quot;,
+    &quot;signedBy&quot;: [],
+    &quot;createdBy&quot;: &quot;a040583c-465a-453f-8b02-bef2f3e97c48&quot;,
+    &quot;rejectedBy&quot;: &quot;&quot;,
+    &quot;amountUSD&quot;: null,
+    &quot;addressType&quot;: &quot;&quot;,
+    &quot;note&quot;: &quot;custom-asset return 20261104T005954Z&quot;,
+    &quot;exchangeTxId&quot;: &quot;&quot;,
+    &quot;requestedAmount&quot;: 0.01,
+    &quot;feeCurrency&quot;: &quot;BASECHAIN_ETH_TEST5&quot;,
+    &quot;operation&quot;: &quot;TRANSFER&quot;,
+    &quot;customerRefId&quot;: null,
+    &quot;amountInfo&quot;: {
+      &quot;amount&quot;: &quot;0.01&quot;,
+      &quot;requestedAmount&quot;: &quot;0.01&quot;
+    },
+    &quot;feeInfo&quot;: {},
+    &quot;destinations&quot;: [],
+    &quot;externalTxId&quot;: &quot;ca-20261104T005954Z-ret2&quot;,
+    &quot;blockInfo&quot;: {},
+    &quot;signedMessages&quot;: [],
+    &quot;assetType&quot;: &quot;ERC20&quot;
+  }
+}</pre></div><div class="blk"><p class="meta">Fireblocks 웹훅 <code>transaction.status.updated</code> · 웹훅 수신 서버가 받은 시각 <code>2026-11-04 01:00:05.100 UTC</code> · 순번 칸: 없음</p><pre>{
+  &quot;id&quot;: &quot;91441517-2946-4ebd-9b9a-0bf65bc23a4f&quot;,
+  &quot;resourceId&quot;: &quot;82c967ab-4b4b-40cb-9b73-b0676e4478fe&quot;,
+  &quot;webhookId&quot;: &quot;277291a7-2144-451c-a6a4-e86aa56b3475&quot;,
+  &quot;workspaceId&quot;: &quot;f0e016ae-d9cc-510d-b66d-0c30dd520503&quot;,
+  &quot;eventType&quot;: &quot;transaction.status.updated&quot;,
+  &quot;createdAt&quot;: 1793754005026,
+  &quot;data&quot;: {
+    &quot;id&quot;: &quot;82c967ab-4b4b-40cb-9b73-b0676e4478fe&quot;,
+    &quot;createdAt&quot;: 1793753999171,
+    &quot;lastUpdated&quot;: 1793754004917,
+    &quot;assetId&quot;: &quot;TKRW_BASECHAIN_ETH_TEST5_SCUV&quot;,
+    &quot;source&quot;: {
+      &quot;id&quot;: &quot;106&quot;,
+      &quot;type&quot;: &quot;VAULT_ACCOUNT&quot;,
+      &quot;name&quot;: &quot;bcm-ct-672a47bb-f&quot;,
+      &quot;subType&quot;: &quot;&quot;
+    },
+    &quot;destination&quot;: {
+      &quot;id&quot;: null,
+      &quot;type&quot;: &quot;ONE_TIME_ADDRESS&quot;,
+      &quot;name&quot;: &quot;N/A&quot;,
+      &quot;subType&quot;: &quot;&quot;
+    },
+    &quot;amount&quot;: 0.01,
+    &quot;fee&quot;: -1,
+    &quot;networkFee&quot;: -1,
+    &quot;netAmount&quot;: -1,
+    &quot;sourceAddress&quot;: &quot;&quot;,
+    &quot;destinationAddress&quot;: &quot;0x4072dE6029008B28b46596AcbCF46fF1c6be1E75&quot;,
+    &quot;destinationAddressDescription&quot;: &quot;&quot;,
+    &quot;destinationTag&quot;: &quot;&quot;,
+    &quot;status&quot;: &quot;PENDING_SIGNATURE&quot;,
+    &quot;txHash&quot;: &quot;&quot;,
+    &quot;subStatus&quot;: &quot;&quot;,
+    &quot;signedBy&quot;: [],
+    &quot;createdBy&quot;: &quot;a040583c-465a-453f-8b02-bef2f3e97c48&quot;,
+    &quot;rejectedBy&quot;: &quot;&quot;,
+    &quot;amountUSD&quot;: null,
+    &quot;addressType&quot;: &quot;&quot;,
+    &quot;note&quot;: &quot;custom-asset return 20261104T005954Z&quot;,
+    &quot;exchangeTxId&quot;: &quot;&quot;,
+    &quot;requestedAmount&quot;: 0.01,
+    &quot;feeCurrency&quot;: &quot;BASECHAIN_ETH_TEST5&quot;,
+    &quot;operation&quot;: &quot;TRANSFER&quot;,
+    &quot;customerRefId&quot;: null,
+    &quot;amountInfo&quot;: {
+      &quot;amount&quot;: &quot;0.01&quot;,
+      &quot;requestedAmount&quot;: &quot;0.01&quot;
+    },
+    &quot;feeInfo&quot;: {},
+    &quot;destinations&quot;: [],
+    &quot;externalTxId&quot;: &quot;ca-20261104T005954Z-ret2&quot;,
+    &quot;blockInfo&quot;: {},
+    &quot;signedMessages&quot;: [],
+    &quot;assetType&quot;: &quot;ERC20&quot;
+  }
+}</pre></div><div class="blk"><p class="meta">Fireblocks 웹훅 <code>transaction.status.updated</code> · 웹훅 수신 서버가 받은 시각 <code>2026-11-04 01:00:08.782 UTC</code> · 순번 칸: 없음</p><pre>{
+  &quot;id&quot;: &quot;a52bbd02-186f-47f4-be67-4aea469d2283&quot;,
+  &quot;resourceId&quot;: &quot;82c967ab-4b4b-40cb-9b73-b0676e4478fe&quot;,
+  &quot;webhookId&quot;: &quot;277291a7-2144-451c-a6a4-e86aa56b3475&quot;,
+  &quot;workspaceId&quot;: &quot;f0e016ae-d9cc-510d-b66d-0c30dd520503&quot;,
+  &quot;eventType&quot;: &quot;transaction.status.updated&quot;,
+  &quot;createdAt&quot;: 1793754008693,
+  &quot;data&quot;: {
+    &quot;id&quot;: &quot;82c967ab-4b4b-40cb-9b73-b0676e4478fe&quot;,
+    &quot;createdAt&quot;: 1793753999171,
+    &quot;lastUpdated&quot;: 1793754008574,
+    &quot;assetId&quot;: &quot;TKRW_BASECHAIN_ETH_TEST5_SCUV&quot;,
+    &quot;source&quot;: {
+      &quot;id&quot;: &quot;106&quot;,
+      &quot;type&quot;: &quot;VAULT_ACCOUNT&quot;,
+      &quot;name&quot;: &quot;bcm-ct-672a47bb-f&quot;,
+      &quot;subType&quot;: &quot;&quot;
+    },
+    &quot;destination&quot;: {
+      &quot;id&quot;: null,
+      &quot;type&quot;: &quot;ONE_TIME_ADDRESS&quot;,
+      &quot;name&quot;: &quot;N/A&quot;,
+      &quot;subType&quot;: &quot;&quot;
+    },
+    &quot;amount&quot;: 0.01,
+    &quot;fee&quot;: 3.583960625e-05,
+    &quot;networkFee&quot;: 3.583960625e-05,
+    &quot;netAmount&quot;: 0.01,
+    &quot;sourceAddress&quot;: &quot;0x66Bfe6E96Cc5f66D5ECc9C53B31b76d45256d0e6&quot;,
+    &quot;destinationAddress&quot;: &quot;0x4072dE6029008B28b46596AcbCF46fF1c6be1E75&quot;,
+    &quot;destinationAddressDescription&quot;: &quot;&quot;,
+    &quot;destinationTag&quot;: &quot;&quot;,
+    &quot;status&quot;: &quot;BROADCASTING&quot;,
+    &quot;txHash&quot;: &quot;0x36145154d9ddf64a4ba34def17c376e5fd3004c77c325c3e8e68ef6e7debdaf6&quot;,
+    &quot;subStatus&quot;: &quot;&quot;,
+    &quot;signedBy&quot;: [
+      &quot;82ed7852-5ade-4bce-9905-4f5088fb5ac7&quot;
+    ],
+    &quot;createdBy&quot;: &quot;a040583c-465a-453f-8b02-bef2f3e97c48&quot;,
+    &quot;rejectedBy&quot;: &quot;&quot;,
+    &quot;amountUSD&quot;: null,
+    &quot;addressType&quot;: &quot;&quot;,
+    &quot;note&quot;: &quot;custom-asset return 20261104T005954Z&quot;,
+    &quot;exchangeTxId&quot;: &quot;&quot;,
+    &quot;requestedAmount&quot;: 0.01,
+    &quot;feeCurrency&quot;: &quot;BASECHAIN_ETH_TEST5&quot;,
+    &quot;operation&quot;: &quot;TRANSFER&quot;,
+    &quot;customerRefId&quot;: null,
+    &quot;numOfConfirmations&quot;: 0,
+    &quot;amountInfo&quot;: {
+      &quot;amount&quot;: &quot;0.01&quot;,
+      &quot;requestedAmount&quot;: &quot;0.01&quot;,
+      &quot;netAmount&quot;: &quot;0.01&quot;
+    },
+    &quot;feeInfo&quot;: {
+      &quot;networkFee&quot;: &quot;0.00003583960625&quot;
+    },
+    &quot;destinations&quot;: [],
+    &quot;externalTxId&quot;: &quot;ca-20261104T005954Z-ret2&quot;,
+    &quot;blockInfo&quot;: {},
+    &quot;signedMessages&quot;: [],
+    &quot;assetType&quot;: &quot;ERC20&quot;,
+    &quot;nonce&quot;: &quot;0&quot;
+  }
+}</pre></div><div class="blk"><p class="meta">Fireblocks 웹훅 <code>transaction.status.updated</code> · 웹훅 수신 서버가 받은 시각 <code>2026-11-04 01:00:09.182 UTC</code> · 순번 칸: 없음</p><pre>{
+  &quot;id&quot;: &quot;de69d7a1-4062-41e7-b54f-d7b30a9bb6a8&quot;,
+  &quot;resourceId&quot;: &quot;82c967ab-4b4b-40cb-9b73-b0676e4478fe&quot;,
+  &quot;webhookId&quot;: &quot;277291a7-2144-451c-a6a4-e86aa56b3475&quot;,
+  &quot;workspaceId&quot;: &quot;f0e016ae-d9cc-510d-b66d-0c30dd520503&quot;,
+  &quot;eventType&quot;: &quot;transaction.status.updated&quot;,
+  &quot;createdAt&quot;: 1793754009072,
+  &quot;data&quot;: {
+    &quot;id&quot;: &quot;82c967ab-4b4b-40cb-9b73-b0676e4478fe&quot;,
+    &quot;createdAt&quot;: 1793753999171,
+    &quot;lastUpdated&quot;: 1793754008935,
+    &quot;assetId&quot;: &quot;TKRW_BASECHAIN_ETH_TEST5_SCUV&quot;,
+    &quot;source&quot;: {
+      &quot;id&quot;: &quot;106&quot;,
+      &quot;type&quot;: &quot;VAULT_ACCOUNT&quot;,
+      &quot;name&quot;: &quot;bcm-ct-672a47bb-f&quot;,
+      &quot;subType&quot;: &quot;&quot;
+    },
+    &quot;destination&quot;: {
+      &quot;id&quot;: null,
+      &quot;type&quot;: &quot;ONE_TIME_ADDRESS&quot;,
+      &quot;name&quot;: &quot;N/A&quot;,
+      &quot;subType&quot;: &quot;&quot;
+    },
+    &quot;amount&quot;: 0.01,
+    &quot;fee&quot;: 3.583960625e-05,
+    &quot;networkFee&quot;: 3.583960625e-05,
+    &quot;netAmount&quot;: 0.01,
+    &quot;sourceAddress&quot;: &quot;0x66Bfe6E96Cc5f66D5ECc9C53B31b76d45256d0e6&quot;,
+    &quot;destinationAddress&quot;: &quot;0x4072dE6029008B28b46596AcbCF46fF1c6be1E75&quot;,
+    &quot;destinationAddressDescription&quot;: &quot;&quot;,
+    &quot;destinationTag&quot;: &quot;&quot;,
+    &quot;status&quot;: &quot;CONFIRMING&quot;,
+    &quot;txHash&quot;: &quot;0x36145154d9ddf64a4ba34def17c376e5fd3004c77c325c3e8e68ef6e7debdaf6&quot;,
+    &quot;subStatus&quot;: &quot;PENDING_BLOCKCHAIN_CONFIRMATIONS&quot;,
+    &quot;signedBy&quot;: [
+      &quot;82ed7852-5ade-4bce-9905-4f5088fb5ac7&quot;
+    ],
+    &quot;createdBy&quot;: &quot;a040583c-465a-453f-8b02-bef2f3e97c48&quot;,
+    &quot;rejectedBy&quot;: &quot;&quot;,
+    &quot;amountUSD&quot;: null,
+    &quot;addressType&quot;: &quot;&quot;,
+    &quot;note&quot;: &quot;custom-asset return 20261104T005954Z&quot;,
+    &quot;exchangeTxId&quot;: &quot;&quot;,
+    &quot;requestedAmount&quot;: 0.01,
+    &quot;feeCurrency&quot;: &quot;BASECHAIN_ETH_TEST5&quot;,
+    &quot;operation&quot;: &quot;TRANSFER&quot;,
+    &quot;customerRefId&quot;: null,
+    &quot;numOfConfirmations&quot;: 0,
+    &quot;amountInfo&quot;: {
+      &quot;amount&quot;: &quot;0.01&quot;,
+      &quot;requestedAmount&quot;: &quot;0.01&quot;,
+      &quot;netAmount&quot;: &quot;0.01&quot;
+    },
+    &quot;feeInfo&quot;: {
+      &quot;networkFee&quot;: &quot;0.00003583960625&quot;
+    },
+    &quot;destinations&quot;: [],
+    &quot;externalTxId&quot;: &quot;ca-20261104T005954Z-ret2&quot;,
+    &quot;blockInfo&quot;: {},
+    &quot;signedMessages&quot;: [],
+    &quot;assetType&quot;: &quot;ERC20&quot;,
+    &quot;nonce&quot;: &quot;0&quot;
+  }
+}</pre></div><div class="blk"><p class="meta">Fireblocks 웹훅 <code>transaction.status.updated</code> · 웹훅 수신 서버가 받은 시각 <code>2026-11-04 01:00:10.865 UTC</code> · 순번 칸: <code>blockchainIndex</code></p><pre>{
+  &quot;id&quot;: &quot;ed952fba-74a7-4dc5-9023-e0078e1c197a&quot;,
+  &quot;resourceId&quot;: &quot;82c967ab-4b4b-40cb-9b73-b0676e4478fe&quot;,
+  &quot;webhookId&quot;: &quot;277291a7-2144-451c-a6a4-e86aa56b3475&quot;,
+  &quot;workspaceId&quot;: &quot;f0e016ae-d9cc-510d-b66d-0c30dd520503&quot;,
+  &quot;eventType&quot;: &quot;transaction.status.updated&quot;,
+  &quot;createdAt&quot;: 1793754010781,
+  &quot;data&quot;: {
+    &quot;id&quot;: &quot;82c967ab-4b4b-40cb-9b73-b0676e4478fe&quot;,
+    &quot;createdAt&quot;: 1793753999171,
+    &quot;lastUpdated&quot;: 1793754010627,
+    &quot;assetId&quot;: &quot;TKRW_BASECHAIN_ETH_TEST5_SCUV&quot;,
+    &quot;source&quot;: {
+      &quot;id&quot;: &quot;106&quot;,
+      &quot;type&quot;: &quot;VAULT_ACCOUNT&quot;,
+      &quot;name&quot;: &quot;bcm-ct-672a47bb-f&quot;,
+      &quot;subType&quot;: &quot;&quot;
+    },
+    &quot;destination&quot;: {
+      &quot;id&quot;: null,
+      &quot;type&quot;: &quot;ONE_TIME_ADDRESS&quot;,
+      &quot;name&quot;: &quot;N/A&quot;,
+      &quot;subType&quot;: &quot;&quot;
+    },
+    &quot;amount&quot;: 0.01,
+    &quot;fee&quot;: 3.5432280000176e-05,
+    &quot;networkFee&quot;: 3.5432280000176e-05,
+    &quot;netAmount&quot;: 0.01,
+    &quot;sourceAddress&quot;: &quot;0x66Bfe6E96Cc5f66D5ECc9C53B31b76d45256d0e6&quot;,
+    &quot;destinationAddress&quot;: &quot;0x4072dE6029008B28b46596AcbCF46fF1c6be1E75&quot;,
+    &quot;destinationAddressDescription&quot;: &quot;&quot;,
+    &quot;destinationTag&quot;: &quot;&quot;,
+    &quot;status&quot;: &quot;COMPLETED&quot;,
+    &quot;txHash&quot;: &quot;0x36145154d9ddf64a4ba34def17c376e5fd3004c77c325c3e8e68ef6e7debdaf6&quot;,
+    &quot;subStatus&quot;: &quot;CONFIRMED&quot;,
+    &quot;signedBy&quot;: [
+      &quot;82ed7852-5ade-4bce-9905-4f5088fb5ac7&quot;
+    ],
+    &quot;createdBy&quot;: &quot;a040583c-465a-453f-8b02-bef2f3e97c48&quot;,
+    &quot;rejectedBy&quot;: &quot;&quot;,
+    &quot;amountUSD&quot;: null,
+    &quot;addressType&quot;: &quot;&quot;,
+    &quot;note&quot;: &quot;custom-asset return 20261104T005954Z&quot;,
+    &quot;exchangeTxId&quot;: &quot;&quot;,
+    &quot;requestedAmount&quot;: 0.01,
+    &quot;feeCurrency&quot;: &quot;BASECHAIN_ETH_TEST5&quot;,
+    &quot;operation&quot;: &quot;TRANSFER&quot;,
+    &quot;customerRefId&quot;: null,
+    &quot;numOfConfirmations&quot;: 1,
+    &quot;amountInfo&quot;: {
+      &quot;amount&quot;: &quot;0.01&quot;,
+      &quot;requestedAmount&quot;: &quot;0.01&quot;,
+      &quot;netAmount&quot;: &quot;0.01&quot;
+    },
+    &quot;feeInfo&quot;: {
+      &quot;networkFee&quot;: &quot;0.000035432280000176&quot;,
+      &quot;gasPrice&quot;: &quot;35432.28&quot;,
+      &quot;L1networkFee&quot;: &quot;1.7599989391228754e-16&quot;,
+      &quot;L2networkFee&quot;: &quot;0.00003543228&quot;
+    },
+    &quot;destinations&quot;: [],
+    &quot;externalTxId&quot;: &quot;ca-20261104T005954Z-ret2&quot;,
+    &quot;blockInfo&quot;: {
+      &quot;blockHeight&quot;: &quot;54160702&quot;,
+      &quot;blockHash&quot;: &quot;0x0cd365a9106db1b0187dc4ff2099e3096b97cacf275ded55f671917f8a7376e7&quot;
+    },
+    &quot;signedMessages&quot;: [],
+    &quot;assetType&quot;: &quot;ERC20&quot;,
+    &quot;blockchainIndex&quot;: &quot;0&quot;,
+    &quot;nonce&quot;: &quot;0&quot;,
     &quot;blockchainInfo&quot;: {
       &quot;evmTransferType&quot;: &quot;TOKEN&quot;
     }
