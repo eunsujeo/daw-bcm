@@ -35,9 +35,9 @@
 | R3 | (등록 전에 들어온 입금) 체인에서 vault 106 주소의 TKRW 잔고는 1200000(1.2)이었고, 찾은 Transfer 로그는 둘이다: 11-02 `0xa317…a033` 블록 53433676 logIndex 2 SA_D → 1.0, 11-04 묶음 거래 1 `0x8491…edcd` 블록 54134709 logIndex 23 시험 2 Safe → 0.2. 두 이동 모두 등록·켜기 뒤 마지막 조회(01:01:14Z, 등록 약 6분 뒤)까지 Fireblocks 거래가 생기지 않았다 — 묶음 거래 1의 txHash 조회는 USDC 3건만, 자산으로 조회는 새 입금·돌려보내기 거래만. 잔고에는 두 이동이 합쳐져 있었다(새 입금 전 `available` 1.2). |
 | R4 | (새 입금) 거래 하나 — `operation` `TRANSFER`, `source.type` `UNKNOWN`(name External), `sourceAddress` = SA_D, `destination` vault 106, `amountInfo.amount` "0.03", `blockchainIndex` "2"(= logIndex), `blockInfo.blockHeight` "54160143"(= 영수증 블록), `index` 0, `numOfConfirmations` 1. USDC 입금(묶음 거래 시험 R5)과 같은 칸이 왔다. 잔고 1.2 → 1.23. |
 | R5 | (돌려보내기 1, vault 106 Base ETH 0) 생성 응답 `SUBMITTED` 뒤 3초 안에 `FAILED`, `subStatus` `INSUFFICIENT_FUNDS_FOR_FEE`, `feeCurrency` `BASECHAIN_ETH_TEST5`, `txHash` 빈 값, `networkFee` -1. 체인 거래 없음, TKRW 잔고 1.23 그대로. |
-| R6 | (돌려보내기 2, vault 106 Base ETH 0.0005) `COMPLETED`, 거래 `0x3614…daf6`, 블록 54160702(01:00:09Z), logIndex 0 vault 106 → SA_D TKRW 0.01. 웹훅 상태 차례 `SUBMITTED` → `QUEUED` → `PENDING_SIGNATURE` → `BROADCASTING` → `CONFIRMING` → `COMPLETED` — 승인 대기(`PENDING_AUTHORIZATION`)·`BLOCKED` 없음, `authorizationInfo` null. 영수증 `from` = vault 106 주소. `feeInfo` networkFee 0.000035432280000176(L2 0.00003543228, L1 1.7599989391228754e-16), `feeCurrency` `BASECHAIN_ETH_TEST5`. vault 106 Base ETH 0.0005 → 0.000464567719999824로 그만큼 줄었고 체인 잔고(464567719999824 wei)와 같았다. TKRW 1.23 → 1.22. `COMPLETED` 응답에 `blockchainIndex` "0"·`blockInfo.blockHeight` "54160702", `index` 없음. |
+| R6 | (돌려보내기 2, vault 106 Base ETH 0.0005) `COMPLETED`, 거래 `0x3614…daf6`, 블록 54160702(01:00:09Z), logIndex 0 vault 106 → SA_D TKRW 0.01. 웹훅 상태 차례 `SUBMITTED` → `QUEUED` → `PENDING_SIGNATURE` → `BROADCASTING` → `CONFIRMING` → `COMPLETED` — 승인 대기(`PENDING_AUTHORIZATION`)·`BLOCKED` 없음, 응답·웹훅에 `authorizationInfo` 키 없음. 영수증 `from` = vault 106 주소. `feeInfo` networkFee 0.000035432280000176(L2 0.00003543228, L1 1.7599989391228754e-16), `feeCurrency` `BASECHAIN_ETH_TEST5`. vault 106 Base ETH 0.0005 → 0.000464567719999824로 그만큼 줄었고 체인 잔고(464567719999824 wei)와 같았다. TKRW 1.23 → 1.22. `COMPLETED` 응답에 `blockchainIndex` "0"·`blockInfo.blockHeight` "54160702", `index` 없음. |
 | R7 | (웹훅) 새 입금은 `transaction.created`(`CONFIRMING`, `blockchainIndex`·`blockInfo`·`index` 이미 있음, Worker 수신 00:58:19.341Z = 블록 뒤 약 2.3초)와 `transaction.status.updated`(`COMPLETED`, 00:58:19.729Z) 2건. 돌려보내기 1은 created(`SUBMITTED`)·status.updated(`FAILED`) 2건, 돌려보내기 2는 created 1건 + status.updated 5건. 같은 알림 중복은 없었다. |
-| R8 | (가스 채우기 거래, 네이티브 Base ETH) `COMPLETED` 응답에 `blockInfo.blockHeight`는 있고 `blockchainIndex`는 null, `index` 0이었다. |
+| R8 | (가스 채우기 거래, 네이티브 Base ETH) `COMPLETED` 응답에 `blockInfo.blockHeight`는 있고 `blockchainIndex` 키는 없고, `index` 0이었다. |
 | R9 | (등록 전 몫을 보낼 수 있나) 잔고 수치로는 등록 전 1.2가 `available`에 들어 있었다. 돌려보낸 0.01은 새 입금 0.03보다 작아, 등록 전 몫을 실제로 보냈는지는 이 시험으로 가려지지 않는다. |
 
 ## 정리하지 않은 것
@@ -48,6 +48,6 @@
 - Dfns는 이번에 보지 않았다(받는 쪽이 Fireblocks뿐).
 
 ## 남은 것
-- Fireblocks workspace에 등록한 자산 `TKRW_BASECHAIN_ETH_TEST5_SCUV` — 지우지 않고 남아 있음(그대로 둘지는 사용자 결정).
+- Fireblocks workspace에 등록한 자산 `TKRW_BASECHAIN_ETH_TEST5_SCUV` — 지우지 않고 남아 있음.
 - vault 106에 켠 TKRW 자산과 잔고 1.22 TKRW, Base ETH 0.000464567719999824(가스 채운 것의 나머지).
 - SA_D는 TKRW 0.01을 돌려받았다.
