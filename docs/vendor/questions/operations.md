@@ -43,8 +43,11 @@
   - 지갑 키로 위임 서명을 따로 만들 수 있다: Generate Signature `kind: Eip7702`의 `address`("The address of the contract the signer's EOA will be delegated to") — [Generate Signature](https://docs.dfns.co/api-reference/keys/generate-signature).
   - 위임 거래는 Sign and Broadcast `kind: Transaction`의 type 4 + `authorizationList`로 낸다 — [Sign and Broadcast Transaction](https://docs.dfns.co/api-reference/wallets/sign-and-broadcast-transaction).
   - 대납 송금은 지갑에 코드가 없으면 Dfns Smart Account로 위임하고, 이미 그 계약이면 그대로, 다른 계약을 가리키면 거래를 멈춘다 — [dfns/dfns-smart-account](https://github.com/dfns/dfns-smart-account) README. 계약에 해제 함수는 없다.
-  - 위 API로 위임을 풀거나 바꾸는 것은 시험하지 않았다(sandbox 쓰기 안 함).
 - 직접 시험(2026-11-04, 근거 ID 등록 전): 첫 대납 송금에서 지갑이 `0xa34e…f5c3`에 위임됨 — [dfns-fee-sponsor-7702-direct-test-2026-11-04.md](dfns-fee-sponsor-7702-direct-test-2026-11-04.md) R1.
+- 직접 시험(2026-11-05, 근거 ID 등록 전) — [dfns-7702-delegation-direct-test-2026-11-05.md](dfns-7702-delegation-direct-test-2026-11-05.md):
+  - 대납자를 끄거나 지워도 지갑의 위임은 그대로다. 끈·지운 대납자로 낸 송금은 400 "Fee sponsor must be active", 다른 대납자로는 보내짐(R2·R4·R5).
+  - 위임은 지갑 키의 0 주소 위임 서명(Generate Signature `Eip7702`)을 type 4로 내서 풀림. ETH 0 지갑은 스스로 못 내고 `Transaction`엔 `feeSponsorId` 칸이 없어, 가스 있는 다른 지갑이 냄(R7~R9). 풀린 지갑은 다음 대납 송금에서 다시 위임됨(R10).
+  - 다른 계약에 위임된 지갑의 대납 송금은 `Failed` "EOA is already delegated to a different smart contract"(R12).
 - 영향: 위임 계약이 바뀌거나 문제가 생기면 고객 자산 지갑 전체에 영향.
 - 문안: [send/dfns-aa-2026-11-03.md](send/dfns-aa-2026-11-03.md) · 영문 [send/dfns-aa-2026-11-03.en.md](send/dfns-aa-2026-11-03.en.md) 6번.
 
