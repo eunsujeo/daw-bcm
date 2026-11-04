@@ -18,6 +18,7 @@
 - 영향: 가스 대납 설계(후속). 온프렘 사용 가능 여부도 이 질문에서 묻는다(DQ-27은 전송 가속·취소만).
 - 근거(2026-10-16 등록): DFNS-TX-16 — Get Transfer 응답의 `feeSponsorId`("The fee sponsor id used to pay for the transfer fees."). 대납된 송금을 응답에서 구별할 칸이 있다는 사실까지이고, 활성화 조건·온프렘 지원은 이 질문 그대로다.
 - 직접 시험(2026-11-02, 근거 ID 등록 전): SaaS sandbox에서 대납(`feeSponsorId`)으로 7702 묶음이 나감 — [aa-direct-test-2026-11-02.md](aa-direct-test-2026-11-02.md) R6. SaaS 확인, 온프렘 미확인.
+- 직접 시험(2026-11-04, 근거 ID 등록 전): ETH 0인 새 지갑이 Transfer API에 `feeSponsorId`만 넣어 USDC를 보냄(첫 송금 type 4 위임, 다음은 type 2, 가스는 대납 지갑) — [dfns-fee-sponsor-7702-direct-test-2026-11-04.md](dfns-fee-sponsor-7702-direct-test-2026-11-04.md). 문서에 온프렘 언급 없음.
 
 ### DQ-12 (P1) Signer와 rate limit · 상태: 미문의
 
