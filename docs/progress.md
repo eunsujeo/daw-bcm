@@ -54,6 +54,7 @@ leader·impl이 새로 시작할 때 먼저 읽는다. 결정 내용은 여기 �
 - 2026-11-04 한 거래 안 여러 토큰 이동 직접 시험(Base Sepolia, Safe userOp 묶음·벤더 지갑 Multicall3 묶음): Dfns는 이동마다 이력 줄·웹훅(`index` = logIndex, 도착·목록 차례는 logIndex 차례 아님), Fireblocks는 바깥에서 들어온 USDC 이동마다 거래(`blockchainIndex` = logIndex, 목록 역순), vault가 `CONTRACT_CALL`로 보낸 묶음은 `networkRecords`만(순번 칸 없음) — 기록 `docs/vendor/questions/batch-tx-events-direct-test-2026-11-04.md`(근거 ID 등록 전).
 - 2026-11-04 AA 결정 초안 7절 정함(사용자): CORE 계약 칸 그대로(userOpHash 안 줌), AA를 쓰면 CORE에 알릴 것 둘 — `txHash`가 송금끼리 같을 수 있음, 실패는 BCM이 안쪽 결과(userOp success)로 판단.
 - 2026-11-04 Dfns AA 질문 문안(한·영)·원장 DQ-43·DQ-45에서 요금제 내용 뺌(사용자 지시).
+- 2026-11-04 CORE 약속 문서에 '한 거래 여러 이동' 알릴 것 한 줄(이동마다 BCTX·이벤트, 같은 거래 안 도착 순서 없음, `eventId`로 중복, `txHash` 참고용·AA 때 송금끼리 같을 수 있음). asyncapi는 그대로(같은 규칙 있음).
 
 ## 다음 할 일
 1. API 문서 송금 부분 사용자 리뷰 계속(openapi 출금·내부 이동·송금 조회·송금 운영, asyncapi TRANSFER·INTERNAL) → 수정은 모아서 한 브랜치.
@@ -71,6 +72,6 @@ leader·impl이 새로 시작할 때 먼저 읽는다. 결정 내용은 여기 �
 - Fireblocks Co-Signer 콜백 시험을 열지(공유 workspace 정책 규칙 추가·공개 콜백 서버 필요) — 사용자 확인. 질문 FQ-28~31(미문의).
 - Dfns AA 질문 3개(미문의, 급하지 않음) — DQ-43·DQ-44·DQ-45, 문안 [send/dfns-aa-2026-11-03.md](vendor/questions/send/dfns-aa-2026-11-03.md).
 - CORE와 협의: 확인 기한(= 미처리 확정을 불일치로 보는 시간), 503 재시도 정책.
-- CORE 안내 문서(Claude Doc "BCM 계약 변경 안내")에 넣을 것: ack 방식, 사람 닫기 없앰(`closedBy`·`OPERATOR_CLOSED`), 출금 Pool 문구, FAILED 상태 추가(DROPPED 뜻 좁힘), 고른 출금 주소의 잔고가 모자라면 채워질 때까지 REQUESTED로 기다림(`from`은 접수 때 정해져 바뀌지 않음), `tid`로 송금 조회 API 추가(`GET /transactions?tid=`), 내부 이동 요청이 같은 네트워크 묶음으로 바뀜(`network`·`from`·`to` 하나 + 이동 목록 1~10개).
+- CORE 안내 문서(Claude Doc "BCM 계약 변경 안내")에 넣을 것: ack 방식, 사람 닫기 없앰(`closedBy`·`OPERATOR_CLOSED`), 출금 Pool 문구, FAILED 상태 추가(DROPPED 뜻 좁힘), 고른 출금 주소의 잔고가 모자라면 채워질 때까지 REQUESTED로 기다림(`from`은 접수 때 정해져 바뀌지 않음), `tid`로 송금 조회 API 추가(`GET /transactions?tid=`), 내부 이동 요청이 같은 네트워크 묶음으로 바뀜(`network`·`from`·`to` 하나 + 이동 목록 1~10개), 한 거래 여러 이동(같은 거래 안 이벤트 순서 없음, `txHash` 참고용).
 - 정하지 않음: 벤더 시험 자원 정리, 회수 중 503이 길 때 경보 기준, 운영 Fireblocks 쓰기 한도, 끝날 길 없는 송금 보류 처리(운영 설계).
 - 송금 표 설계 때 정할 것: 벤더 응답 기록 표 크기 — 제출·벤더 송금 조회 응답은 늘 남기고, 상태 확인 응답은 상태·판단 칸이 바뀔 때만 남김, 보관 기간 지나면 지움(방법은 DBA와). 원문 전체를 둘지·비밀 가리기도 그때. `tid` 조회용 인덱스도 그때. 송금 상태 확인 간격도 그때 — 웹훅(송금 재확인 요청)이 확인을 앞당기므로 주기 조회는 웹훅 놓침 대비로 길게.
