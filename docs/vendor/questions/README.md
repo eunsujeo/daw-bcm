@@ -15,10 +15,10 @@
 | 웹훅·이력 대사 | [webhooks.md](webhooks.md) | DQ-07, DQ-09, DQ-14, DQ-16, DQ-29, DQ-38, DQ-39, DQ-44 | FQ-02, FQ-04, FQ-15, FQ-20, FQ-21, FQ-22, FQ-23, FQ-24 | 4 |
 | SDK | [sdk.md](sdk.md) | DQ-01, DQ-02 | FQ-01, FQ-03 | 0 |
 | Dfns 온프렘(AWS-Native)·자체 노드 | [onprem.md](onprem.md) | DQ-10, DQ-21, DQ-22, DQ-23, DQ-24, DQ-25, DQ-26, DQ-27, DQ-28, DQ-30, DQ-31, DQ-32, DQ-34, DQ-35, DQ-36, DQ-37, DQ-40 | — | 5 |
-| 배포·운영 | [operations.md](operations.md) | DQ-11, DQ-12 | FQ-05, FQ-11 | 0 |
+| 배포·운영 | [operations.md](operations.md) | DQ-11, DQ-12, DQ-48, DQ-49 | FQ-05, FQ-11 | 1 |
 | 후속(M5): 정책·서명·가스 | [m5-policy.md](m5-policy.md) | DQ-42, DQ-45 | FQ-08, FQ-09, FQ-10, FQ-25, FQ-26, FQ-27, FQ-28, FQ-29, FQ-30, FQ-31 | 0 |
 
-합계 Dfns 44건, Fireblocks 31건, P0 25건. 1차 운영 대상이 Dfns 온프렘이므로(ADR-0007) Dfns P0와 온프렘 문의를 먼저 보낸다.
+합계 Dfns 46건, Fireblocks 31건, P0 26건. 1차 운영 대상이 Dfns 온프렘이므로(ADR-0007) Dfns P0와 온프렘 문의를 먼저 보낸다.
 
 **직접 시험 먼저(2026-10-06 사용자 결정)**: API로 관찰할 수 있는 동작은 벤더에 묻기 전에 impl 계약 테스트로 확인한다(실행은 사용자 지시). 관찰은 지금 동작일 뿐 보장이 아니므로, 보장·정책·일정은 계속 벤더 답이 필요하다. Fireblocks 미문의 질문 가운데 시험 대상은 FQ-06·FQ-12·FQ-14·FQ-17(남은 것) — FQ-07은 종결(2026-10-22 사용자 결정, 거래 생성에 `Idempotency-Key`를 쓰지 않음 — [submission.md](submission.md) FQ-07)·FQ-18이다. 시험은 고른 조건에서 받은 응답만 확인하고, 공식 제약·우선순위·보장은 질문마다 벤더 답이 필요한 항목으로 남는다 — 각 질문의 "직접 시험" 줄에 시험 항목과 벤더 답이 필요한 항목을 나눠 적었다. 나머지(FQ-01·02·03·05·08·09·10·11·13·15·16·19와, 2026-10-11에 더한 FQ-20~23)는 보장·정책·일정이거나 실패 상황을 일부러 만들기 어려워 벤더 답이 필요하다. FQ-04는 공개 문서로 답이 나와 묻지 않는다(webhooks.md). 관찰을 설계 근거로 쓰려면 비밀을 뺀 요청·응답, 시각, 환경, 조건을 남기고 사용자 승인 뒤 evidence로 등록한다. 그 전에는 설계·자동화 근거로 쓰지 않는다.
 
@@ -147,7 +147,7 @@
 | DQ-08 | early detection(`Included`)은 입금 전용. 공개 표에서 Ethereum·Base 칸은 비어 있고(뜻은 미확인) SaaS 직접 시험에서도 오지 않음, 온프렘은 설정 가능하다는 회신(DQ-38). 온프렘 차이는 DQ-28 | [Automate Deposits](https://docs.dfns.co/solutions/automate-deposits), [Supported Networks](https://docs.dfns.co/networks) (DFNS-CONF-03) |
 | DQ-14 일부 | 웹훅 이벤트 기록 31일 보관, `deliveryFailed=true`로 실패 건 조회 | [Webhook Events](https://docs.dfns.co/api-reference/webhook-events) (DFNS-WH-05) |
 | DQ-10 일부 | 배포 모델 간 API는 동일, 온프렘 백엔드는 Baseline(Vault)·AWS-Native(Secrets Manager·KMS·IAM) 두 가지 | [Deployment Models](https://docs.dfns.co/advanced/deployment-models) (DFNS-DEPLOY-01), 온프렘 자료 (DFNS-ONPREM-03) |
-| DQ-11 일부 | Fee Sponsor는 EVM(ERC-20 포함)·Solana(SPL 포함) 지원 | [Fee Sponsor on EVM](https://dfns.co/article/fee-sponsor-on-evm) (DFNS-FEE-01) |
+| DQ-11 일부 | Fee Sponsor는 EVM(ERC-20 포함)·Solana(SPL 포함) 지원, 테스트넷 표에 `EthereumSepolia`·`BaseSepolia`(Ethereum Sepolia 직접 시험 2026-11-04) | [Fee Sponsor on EVM](https://dfns.co/article/fee-sponsor-on-evm) (DFNS-FEE-01), [Fee Sponsors](https://docs.dfns.co/features/fee-sponsors) |
 | DQ-05 전제 | 출금 시 출발 `walletId`는 알고 있으므로 "walletId 없이" 조건은 뺐다. List Transfers는 `walletId` 범위이고 쿼리는 `limit`·`paginationToken`뿐(`externalId` 필터 없음) — 필터·정렬·일관성만 남김 | [List Transfers](https://docs.dfns.co/api-reference/wallets/list-transfers) (OpenAPI 2.0.112) |
 | DQ-13 일부 | `externalId`는 1~50자, 다른 지갑에 같은 값이면 409(유일 범위가 지갑보다 넓음), 최종 상태 이후 영구히 묶임. API 색인에 전송 삭제 엔드포인트가 없어 "삭제 후 재사용"은 뺐다. read-after-write는 DQ-05로 옮김 | [Transfer Asset](https://docs.dfns.co/api-reference/wallets/transfer-asset), [Idempotency](https://docs.dfns.co/api-reference/idempotency) |
 | DQ-12 일부 | rate limit은 Organization 단위 분당 요청 수, 요금제별 quota, 초과 시 429 + `Retry-After`(SaaS 기준) — 온프렘 설정값만 남김 | [Rate Limits](https://docs.dfns.co/api-reference/rate-limits) |

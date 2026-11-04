@@ -12,13 +12,35 @@
 
 ### DQ-11 (P2) Fee Sponsor 활성화 조건 · 상태: 미문의
 
-> Fee Sponsor를 쓰기 위한 계약·라이선스 조건은 무엇입니까? AWS-Native 온프렘에서도 쓸 수 있고, 필요한 설정이 있습니까? Ethereum·Base(테스트넷 포함)에서 지원됩니까?
+> Fee Sponsor를 쓰기 위한 계약·라이선스 조건은 무엇입니까? 온프렘(AWS-Native 포함)에서도 쓸 수 있고, 필요한 설정이 있습니까?
 
 - 출처: [Fee Sponsors](https://docs.dfns.co/features/fee-sponsors) · [Fee Sponsor on EVM](https://dfns.co/article/fee-sponsor-on-evm)
 - 영향: 가스 대납 설계(후속). 온프렘 사용 가능 여부도 이 질문에서 묻는다(DQ-27은 전송 가속·취소만).
 - 근거(2026-10-16 등록): DFNS-TX-16 — Get Transfer 응답의 `feeSponsorId`("The fee sponsor id used to pay for the transfer fees."). 대납된 송금을 응답에서 구별할 칸이 있다는 사실까지이고, 활성화 조건·온프렘 지원은 이 질문 그대로다.
 - 직접 시험(2026-11-02, 근거 ID 등록 전): SaaS sandbox에서 대납(`feeSponsorId`)으로 7702 묶음이 나감 — [aa-direct-test-2026-11-02.md](aa-direct-test-2026-11-02.md) R6. SaaS 확인, 온프렘 미확인.
 - 직접 시험(2026-11-04, 근거 ID 등록 전): ETH 0인 새 지갑이 Transfer API에 `feeSponsorId`만 넣어 USDC를 보냄(첫 송금 type 4 위임, 다음은 type 2, 가스는 대납 지갑) — [dfns-fee-sponsor-7702-direct-test-2026-11-04.md](dfns-fee-sponsor-7702-direct-test-2026-11-04.md). 문서에 온프렘 언급 없음.
+- 뺀 것(2026-11-04): 테스트넷 지원 — [Fee Sponsors](https://docs.dfns.co/features/fee-sponsors) 표에 `EthereumSepolia`·`BaseSepolia`가 있고, Ethereum Sepolia에서 대납 송금이 됨(위 직접 시험).
+- 문안: [send/dfns-aa-2026-11-03.md](send/dfns-aa-2026-11-03.md) · 영문 [send/dfns-aa-2026-11-03.en.md](send/dfns-aa-2026-11-03.en.md) 5번.
+
+### DQ-48 (P0) Dfns가 가스를 내고 비용을 청구하는 방식 · 상태: 미문의(2026-11-04, 나중에 보냄 — 급하지 않음)
+
+> 대납 지갑에 ETH를 직접 넣지 않고 Dfns가 가스를 내고 그 비용을 청구(법정화폐 인보이스 등)하는 방식이 있습니까? 없다면 계획이 있습니까?
+
+- 출처: [Fee Sponsors](https://docs.dfns.co/features/fee-sponsors) — "A fee sponsor pays gas out of its own native balance".
+- 영향: 가스용 ETH(가상자산)를 직접 보유·소모하면 회계 처리 부담이 커서, 가스비를 법정화폐로 정산하는 방식이 필요함 — 가스 대납 설계.
+- 직접 시험(2026-11-04, 근거 ID 등록 전): 대납 지갑 ETH가 거래 수수료만큼 줄었다 — [dfns-fee-sponsor-7702-direct-test-2026-11-04.md](dfns-fee-sponsor-7702-direct-test-2026-11-04.md) R2.
+- 비교: Fireblocks Relay는 Fireblocks가 가스를 먼저 내고 월말 통합 인보이스(가스 실비 + 구독료)로 정산한다 — 이전 프로젝트 자료(waas-wiki `sources/fireblocks/markdown/2026-07-03__support-fireblocks-io__gasless-service-extract.md`, Fireblocks 헬프센터 PDF 발췌), 근거 ID 없음.
+- 문안: [send/dfns-aa-2026-11-03.md](send/dfns-aa-2026-11-03.md) · 영문 [send/dfns-aa-2026-11-03.en.md](send/dfns-aa-2026-11-03.en.md) 6번.
+
+### DQ-49 (P2) Fee Sponsor 위임 계약 관리 · 상태: 미문의(2026-11-04, 나중에 보냄 — 급하지 않음)
+
+> Fee Sponsor가 EIP-7702로 위임하는 계약의 공식 주소는 어디서 확인합니까? 바뀔 때 어떻게 알리고 어떤 절차를 거칩니까? 위임된 지갑의 위임을 풀거나 다른 계약으로 바꾸는 방법(API)이 있습니까? 위임 계약을 멈추는 장치(Fireblocks KillSwitch 같은)가 있습니까?
+
+- 출처: [dfns/dfns-smart-account](https://github.com/dfns/dfns-smart-account) README 배포 표 `0xa34E1E389097409aA65Ff374Af50B402E4A8F5C3` · 블로그 [Fee Sponsors on EVM](https://dfns.co/article/fee-sponsor-on-evm)(2025-06-04) `0xbd77a32e628e69d8b168d3813f019e51d787b569` — 둘이 다르다.
+- 문서·README(2026-11-04 확인): 위임 해제 방법은 없고, 대납받는 지갑이 다른 계약을 가리키면 대납 송금을 중단한다. 계약에 해제 함수는 없다.
+- 직접 시험(2026-11-04, 근거 ID 등록 전): 첫 대납 송금에서 지갑이 `0xa34e…f5c3`에 위임됨 — [dfns-fee-sponsor-7702-direct-test-2026-11-04.md](dfns-fee-sponsor-7702-direct-test-2026-11-04.md) R1.
+- 영향: 위임 계약이 바뀌거나 문제가 생기면 고객 자산 지갑 전체에 영향.
+- 문안: [send/dfns-aa-2026-11-03.md](send/dfns-aa-2026-11-03.md) · 영문 [send/dfns-aa-2026-11-03.en.md](send/dfns-aa-2026-11-03.en.md) 7번.
 
 ### DQ-12 (P1) Signer와 rate limit · 상태: 미문의
 
