@@ -30,7 +30,7 @@
 | R1 | 두 userOp가 같은 바깥 거래 하나 `0x51c8d3dfb24593edbd5c46e60f77e693a73e74194a6aeb6f95bfb73d4546c462`(블록 54225216, 04:35:12Z, 블록 안 `transactionIndex` 2 — 0부터)에 들어갔고 둘 다 success true였다. 바깥 거래 from은 번들러 EOA `0x43377dbea2343d54b8548b4df2c8b8333ded891b`(앞 시험과 다른 EOA). Transfer 로그 넷 — logIndex 3 A USDC 0.01, 4 A TKRW 1, 6 B USDC 0.01, 7 B TKRW 1(모두 vault 106으로). 잔고는 A·B 모두 USDC −0.01·TKRW −1, vault 106 USDC +0.02·두 TKRW +1씩. |
 | R2 | (들어온 거래) txHash 조회와 받는 vault 기준 조회 모두 같은 3건이었다(받는 vault 기준 조회의 그 기간 결과도 이 3건뿐). 이동마다 1건이고 합쳐지지 않았다 — A USDC(`blockchainIndex` "3"), B USDC("6"), A TKRW("4", `assetId` `TKRW_BASECHAIN_ETH_TEST5_SCUV`). 셋 모두 `operation` `TRANSFER`, `status` `COMPLETED`, `source.type` `UNKNOWN`(name External), `sourceAddress` = 그 이동을 보낸 스마트 계정 주소, `destination` vault 106, `blockInfo.blockHeight` "54225216", `numOfConfirmations` 1. `blockchainIndex`는 체인 logIndex와 같았다. `index`는 A USDC 0, B USDC 1, A TKRW 0이었다. 등록하지 않은 계정 B의 TKRW 이동(logIndex 7)은 거래가 없었다. `createdAt` 차례는 A USDC(04:35:13.748Z, 블록 뒤 약 1.7초) → B USDC(14.086Z) → A TKRW(14.442Z), 응답 차례는 그 역순이었다. 세 건의 `feeInfo.networkFee`는 모두 "0.000001356587783647"로, 바깥 거래 영수증의 gasUsed × effectiveGasPrice(1356587782790 wei) + l1Fee(857 wei)와 같았다. |
 | R3 | (웹훅) R2의 거래마다 `transaction.created`(`CONFIRMING`, `subStatus` `PENDING_BLOCKCHAIN_CONFIRMATIONS`) 1건과 `transaction.status.updated`(`COMPLETED`, `CONFIRMED`) 1건, 모두 6건. 두 웹훅 모두 `blockchainIndex`·`blockInfo.blockHeight`가 들어 있었다. Worker 수신 차례·시각: A USDC created 04:35:14.079Z → updated 14.399Z → B USDC created 14.456Z → updated 14.770Z → A TKRW created 14.880Z → updated 15.193Z(블록 뒤 약 2.1~3.2초). 그 밖 7건은 계정 B 서명용 `TYPED_MESSAGE` 거래의 알림 5건(`created`·`status.updated`)과 계정 A 서명의 Dfns `wallet.signature.*` 2건이다. |
-| R4 | (번들러 EOA) 번들러 EOA 주소는 R2 조회 응답·R3 웹훅(13건 전체) 어느 칸에도 나오지 않았다. 번들러가 낸 바깥 거래 수수료는 R2의 `feeInfo.networkFee` 값으로만 나왔다. |
+| R4 | (번들러 EOA) 번들러 EOA 주소는 R2 조회 응답·R3 웹훅(13건 전체) 어느 칸에도 나오지 않았다. 번들러가 낸 바깥 거래 수수료 전체가 들어온 거래마다 같은 값으로 나왔다 — R2 조회 응답의 `fee`·`networkFee`·`feeInfo.networkFee`, R3 입금 웹훅 6건의 `feeInfo.networkFee`. |
 
 ## Dfns 시험과 비교
 
@@ -41,7 +41,7 @@
 | 보낸 주소 칸 | `from` = 각 스마트 계정 | `sourceAddress` = 각 스마트 계정, `source.type` `UNKNOWN` |
 | 순번 칸 | `index` = logIndex | `blockchainIndex` = logIndex(`index`는 다른 값) |
 | 블록 번호 칸 | `blockNumber` | `blockInfo.blockHeight` |
-| 수수료 칸 | 줄마다 `fee` = 바깥 거래 수수료 전체 | 거래마다 `feeInfo.networkFee` = 바깥 거래 수수료 전체 |
+| 수수료 칸 | 줄마다 `fee` = 바깥 거래 수수료 전체 | 거래마다 `fee`·`networkFee`·`feeInfo.networkFee` = 바깥 거래 수수료 전체 |
 | 웹훅 | `detected` 이동마다 1건, 블록 뒤 약 3~34초, 도착 차례는 logIndex 차례 아님 | 거래마다 `created`·`status.updated` 1건씩, 블록 뒤 약 2~3초, 이번엔 logIndex 차례가 아님(3 → 6 → 4) |
 | 번들러 EOA | 어느 칸에도 없음 | 어느 칸에도 없음 |
 
