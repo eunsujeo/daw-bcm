@@ -18,7 +18,7 @@
 | 배포·운영 | [operations.md](operations.md) | DQ-11, DQ-12 | FQ-05, FQ-11 | 0 |
 | 후속(M5): 정책·서명·가스 | [m5-policy.md](m5-policy.md) | DQ-42, DQ-45 | FQ-08, FQ-09, FQ-10, FQ-25, FQ-26, FQ-27, FQ-28, FQ-29, FQ-30, FQ-31 | 0 |
 
-합계 Dfns 44건, Fireblocks 30건, P0 25건. 1차 운영 대상이 Dfns 온프렘이므로(ADR-0007) Dfns P0와 온프렘 문의를 먼저 보낸다.
+합계 Dfns 44건, Fireblocks 31건, P0 25건. 1차 운영 대상이 Dfns 온프렘이므로(ADR-0007) Dfns P0와 온프렘 문의를 먼저 보낸다.
 
 **직접 시험 먼저(2026-10-06 사용자 결정)**: API로 관찰할 수 있는 동작은 벤더에 묻기 전에 impl 계약 테스트로 확인한다(실행은 사용자 지시). 관찰은 지금 동작일 뿐 보장이 아니므로, 보장·정책·일정은 계속 벤더 답이 필요하다. Fireblocks 미문의 질문 가운데 시험 대상은 FQ-06·FQ-12·FQ-14·FQ-17(남은 것) — FQ-07은 종결(2026-10-22 사용자 결정, 거래 생성에 `Idempotency-Key`를 쓰지 않음 — [submission.md](submission.md) FQ-07)·FQ-18이다. 시험은 고른 조건에서 받은 응답만 확인하고, 공식 제약·우선순위·보장은 질문마다 벤더 답이 필요한 항목으로 남는다 — 각 질문의 "직접 시험" 줄에 시험 항목과 벤더 답이 필요한 항목을 나눠 적었다. 나머지(FQ-01·02·03·05·08·09·10·11·13·15·16·19와, 2026-10-11에 더한 FQ-20~23)는 보장·정책·일정이거나 실패 상황을 일부러 만들기 어려워 벤더 답이 필요하다. FQ-04는 공개 문서로 답이 나와 묻지 않는다(webhooks.md). 관찰을 설계 근거로 쓰려면 비밀을 뺀 요청·응답, 시각, 환경, 조건을 남기고 사용자 승인 뒤 evidence로 등록한다. 그 전에는 설계·자동화 근거로 쓰지 않는다.
 
@@ -64,7 +64,7 @@
 
 **Slack 답장**: [send/dfns-reply-runbook-2026-09-29.md](send/dfns-reply-runbook-2026-09-29.md) · 영문 [send/dfns-reply-runbook-2026-09-29.en.md](send/dfns-reply-runbook-2026-09-29.en.md) — DQ-30 runbook 중간 회신(계약·evaluation agreement 전 공유 제한)에 대한 답장: 일부(목차·가린 발췌)로 충분하다고 답하고 발췌 주제 2개(업그레이드, DR)를 요청.
 
-**AA 질문(2026-11-03, DQ-43·DQ-44·DQ-45·DQ-47)**: [send/dfns-aa-2026-11-03.md](send/dfns-aa-2026-11-03.md) · 영문 [send/dfns-aa-2026-11-03.en.md](send/dfns-aa-2026-11-03.en.md) — 보내지 않음(나중에, 급하지 않음). 주소 감시 개수·한도, 웹훅 전달 시간 보장, 서비스 계정을 정책 승인자로. 온프렘 지원과 SaaS 시험으로 확인한 동작은 묻지 않는다.
+**AA 질문(2026-11-03, DQ-43·DQ-44·DQ-45·DQ-47)**: [send/dfns-aa-2026-11-03.md](send/dfns-aa-2026-11-03.md) · 영문 [send/dfns-aa-2026-11-03.en.md](send/dfns-aa-2026-11-03.en.md) — 보내지 않음(나중에, 급하지 않음). 조직당 주소 감시 최대 개수, 웹훅 전달 시간 보장, 서비스 계정을 정책 승인자로, 체인 활동 없는 주소의 감시 지원 여부·문서 문구의 뜻. 온프렘 지원과 SaaS 시험으로 확인한 동작은 묻지 않는다.
 
 **ECDSA pre-signature 문의(2026-10-06, DQ-36)**: [send/dfns-presignature-2026-10-06.md](send/dfns-presignature-2026-10-06.md) · 영문 [send/dfns-presignature-2026-10-06.en.md](send/dfns-presignature-2026-10-06.en.md) — 보류(M3 설계 때 판단, 2026-10-06 사용자 결정), 보내지 않음. 온프렘 기본 사용 여부·validation gate를 켰을 때 서명 지연·키 재사용(signingKey.id) 키에서 사용 가능 여부 세 가지.
 
