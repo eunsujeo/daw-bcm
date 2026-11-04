@@ -349,11 +349,11 @@ flowchart LR
 | 기능 | Dfns | Fireblocks |
 |---|---|---|
 | ERC-4337·Safe 스마트 계정을 벤더 지갑처럼 관리(잔고·이력·입금 감지·송금 API) | 문서에서 찾지 못함. UserOperation을 서명 API로 서명하는 연동 예제만 있다([Account Abstraction on EVMs](https://docs.dfns.co/advanced/account-abstraction-on-evms)) | 문서에서 찾지 못함(개발 문서 목록·OpenAPI·도움말 검색) |
-| EIP-7702 | 있음 — 수수료 대납(Fee Sponsor)을 쓰면 그 지갑이 Dfns 스마트 계정 계약으로 바뀐다(EVM, Pro·Enterprise 요금제)([Fee Sponsors](https://docs.dfns.co/features/fee-sponsors)) | 있음 — EVM Gasless 첫 거래 때 vault 주소가 Fireblocks 위임 계약으로 바뀐다. Fireblocks가 운영하는 relay는 유료 추가 기능([EVM Gasless](https://developers.fireblocks.com/docs/evm-gasless)) |
-| 바깥 주소 입금 감시(읽기 전용) | 있음 — 주소 감시: 잔고·이력·웹훅, 대부분의 EVM·Solana, 지갑 한도에 들어감. 주소는 "must already exist on chain", 잔고는 감시를 만든 때부터([Address watches](https://docs.dfns.co/core-concepts/address-watches)) | 문서에서 찾지 못함. External Wallet은 잔고를 보여 주지 않는다([Whitelist addresses](https://developers.fireblocks.com/docs/whitelist-addresses)) |
+| EIP-7702 | 있음 — 수수료 대납(Fee Sponsor)을 쓰면 그 지갑이 Dfns 스마트 계정 계약으로 바뀐다(EVM)([Fee Sponsors](https://docs.dfns.co/features/fee-sponsors)) | 있음 — EVM Gasless 첫 거래 때 vault 주소가 Fireblocks 위임 계약으로 바뀐다. Fireblocks가 운영하는 relay는 유료 추가 기능([EVM Gasless](https://developers.fireblocks.com/docs/evm-gasless)) |
+| 바깥 주소 입금 감시(읽기 전용) | 있음 — 주소 감시: 잔고·이력·웹훅, 대부분의 EVM·Solana, 지갑 한도에 들어감. ([Address watches](https://docs.dfns.co/core-concepts/address-watches)). 주소는 "must already exist on chain"([Create Address Watch](https://docs.dfns.co/api-reference/address-watches/create-address-watch)), 잔고는 감시를 만든 때부터([Get Address Watch Assets](https://docs.dfns.co/api-reference/address-watches/get-address-watch-assets)) | 문서에서 찾지 못함. External Wallet은 잔고를 보여 주지 않는다([Whitelist addresses](https://developers.fireblocks.com/docs/whitelist-addresses)) |
 | 들어온 거래 검사(스크리닝)가 감시·바깥 주소에 걸리나 | 문서에서 찾지 못함. 들어온 거래 정책은 "into a wallet"으로만 적혀 있다([Policies](https://docs.dfns.co/api-reference/policies)) | 문서에서 찾지 못함. 검사는 Fireblocks가 감지한 들어온 거래에 대한 것이다([Why screen through Fireblocks](https://developers.fireblocks.com/docs/why-screen-through-fireblocks)) |
 
-- 확인 전: 배포 전 계산한 주소에 Dfns 주소 감시를 걸 수 있는지(문서 "must already exist on chain").
+- 확인 전: 배포 전 계산한 주소에 Dfns 주소 감시를 걸 수 있는지(문서 "must already exist on chain" — [Create Address Watch](https://docs.dfns.co/api-reference/address-watches/create-address-watch)).
 
 ## 6. BCM이 새로 만들 것
 
