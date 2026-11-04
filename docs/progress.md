@@ -61,6 +61,7 @@ leader·impl이 새로 시작할 때 먼저 읽는다. 결정 내용은 여기 �
 - 2026-11-04 Fireblocks 시험 토큰(TKRW) 자산 등록 직접 시험(Base Sepolia, 사용자 승인): 등록·받는 vault에 켠 뒤 새 입금은 USDC와 같은 칸(`blockchainIndex`·`blockInfo.blockHeight`)으로 잡힘, 등록 전 입금은 거래로 안 생기고 잔고에만 합쳐짐, 받는 vault에서 보낸 주소로 돌려보내기 됨(가스는 그 vault의 Base ETH, 없으면 `INSUFFICIENT_FUNDS_FOR_FEE`) — 기록 `docs/vendor/questions/fireblocks-custom-asset-direct-test-2026-11-04.md`(근거 ID 등록 전), logIndex 보고 문서 5절. 등록한 자산은 유지(사용자 결정 11-04).
 - 2026-11-04 logIndex 보고 문서 모양만: 요약을 결론·예외·용어 목록으로, 긴 설명·표 칸은 줄바꿈(내용 그대로).
 - 2026-11-04 logIndex 보고 문서 요약 예외: 묶어 보낸 거래 순번 없음은 같은 Fireblocks workspace vault가 보낸 경우로 한정(경우별 관찰), Dfns 송금 조회는 표 아래 참고로.
+- 2026-11-04 Fireblocks 거래 목록 거르기(읽기만): 받는 vault 기준(`destId`)엔 vault끼리 일반 송금은 나오고 vault가 컨트랙트로 묶어 보낸 거래는 안 나옴, 보낸 vault 기준(`sourceId`)엔 둘 다 나옴 — `outgoing-index-direct-test-2026-11-04.md` T7·R8·R9, logIndex 보고 문서 요약·1절.
 
 ## 다음 할 일
 1. API 문서 송금 부분 사용자 리뷰 계속(openapi 출금·내부 이동·송금 조회·송금 운영, asyncapi TRANSFER·INTERNAL) → 수정은 모아서 한 브랜치.
@@ -70,6 +71,7 @@ leader·impl이 새로 시작할 때 먼저 읽는다. 결정 내용은 여기 �
 4. F1(account 모듈 + `bcm-scheduler` 앱 추가) — 표 설계를 먼저 사용자에게 확정.
 5. 가속(수동 먼저) — 첫 배포 뒤, 가스 대납 설계와 함께.
 6. 나중: 같은 네트워크 여러 자산 이동을 컨트랙트로 묶어 한 거래로(함께 성공·실패) — 컨트랙트 배포·토큰 권한·벤더 시험 필요, sweep 묶음과 함께. AA면 같은 내부 이동 요청을 userOp 하나로 실행해 함께 성공·실패 — 계약 그대로.
+   - Fireblocks vault가 컨트랙트로 묶어 보내면 이동별 순번 없음 — 묶음 안 같은 받는 곳·같은 자산 금지 규칙이면 이동 목록(networkRecords)을 받는 곳으로 맞출 수 있음, 묶음 sweep은 AA 쪽 검토.
 
 ## 기다리는 것·정할 것
 - AA 채택 범위 결정 — 결정 초안 [aa-decision-draft.md](design/aa-decision-draft.md)(정할 것·추천·결정 전 필요한 것), 검토 메모 [aa-erc4337-prep.md](design/aa-erc4337-prep.md). 지금 할 일 없음(사용자: AA는 EVM만 가능, 나중에 결정).

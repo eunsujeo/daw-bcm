@@ -9,6 +9,7 @@
 > 관찰은 이 workspace·sandbox·이 시점의 거래 10건이며 벤더 보장이 아니다(questions/README "직접 시험 먼저"). 자금 이동 자동화의 근거로 쓰지 않는다.
 > 원 기록: `~/Workspace/aa-test/runs/20261104T0009*`~`20261104T0016*`(실행마다 폴더)·`runs/outidx-kv/webhook-dump.json`(Worker 저장본 62건)·`state.json`의 `OUTIDX`, 시험 코드 `outidx.py`. 저장소 밖이라 커밋하지 않는다. 비밀 값·웹훅 주소는 기록하지 않았다.
 > 근거: DFNS-TX-25(R5, 보조 R6·R7·R1)로 등록(kind direct-test — 운영 코드 인용·환경별 자산 근거 사용 불가, 자동화 근거 아님). Fireblocks 관찰(R2~R4)은 등록 전이다.
+> 추가 T7(2026-11-04 02:54Z, 사용자 승인 — 읽기 API만, 새 송금 없음): Fireblocks 거래 목록을 받는 vault·보낸 vault 기준으로 걸러, T1·T2의 vault 106 송금 4건과 [묶음 거래 시험](batch-tx-events-direct-test-2026-11-04.md) B2(vault 92 `aggregate3`, 안에 vault 106 이동 포함)가 나오는지 봤다. 원 기록 `~/Workspace/aa-test/runs/20261104T025443Z-destfilter`·`state.json`의 `DESTFILTER`, 시험 코드 `destfilter.py`. R8·R9는 근거 ID 등록 전.
 > (역사 메모) 처음 기록: "근거 ID는 아직 없다. 등록 전에는 이 기록을 설계의 확정 근거로 쓰지 않는다."
 
 ## 실행 차례
@@ -21,6 +22,7 @@
 | T4 | 영수증 읽기(공개 RPC `https://sepolia.base.org`) — 10건의 ERC-20 Transfer 로그 | R1 |
 | T5 | 약 5분 뒤 조회 — Fireblocks `GET /v1/transactions?txHash=`·단건(T1 두 건), Dfns 송금 단건(T3 두 건), Dfns 지갑 이력(보낸 지갑·Dfns 시험 지갑) | R2~R6 |
 | T6 | Worker 저장본 받기(`fetch-webhook-kv.py --since 2026-11-04T00:09`) | R3·R7 |
+| T7 | (Fireblocks, 읽기만) `GET /v1/transactions` 두 번 — 받는 vault 기준 `destType=VAULT_ACCOUNT&destId=106`, 보낸 vault 기준 `sourceType=VAULT_ACCOUNT&sourceId=92`. 둘 다 `after=1793660400000`(2026-11-02 23:00Z)·`before=1793754000000`(2026-11-04 01:00Z)·`limit=500`. 거르기 칸은 공식 OpenAPI(`swagger.fireblocks.com/openapi.yaml`, `getTransactions`)의 `sourceType`·`sourceId`·`destType`·`destId`·`after`·`before` | R8·R9 |
 
 ## 결과
 
@@ -33,6 +35,8 @@
 | R5 | (Dfns 송금 조회 — 근거 DFNS-TX-25) `Confirmed` 응답의 칸은 `id`·`walletId`·`network`·`requester`·`requestBody`·`metadata`·`status`·`txHash`·`fee`·`dateRequested`·`dateBroadcasted`·`dateConfirmed`·`details`(서명한 거래 칸 — `to`·`data`·`nonce`·`gasLimit` 등)·`externalId`. `index`·`blockNumber`에 해당하는 칸이 없었다. 약 5분 뒤 다시 읽어도 같았다. |
 | R6 | (Dfns 지갑 이력 — 근거 DFNS-TX-25 보조) 보낸 지갑에 `direction` `Out` 2줄 — `index` "6"·"32", `blockNumber` 54145813·54145858로 R1과 같았다. Dfns 시험 지갑에 `In` 1줄 — `index` "32", `blockNumber` 54145858. |
 | R7 | (Dfns 웹훅 — 근거 DFNS-TX-25 보조) `wallet.transfer.requested`·`broadcasted`·`confirmed`는 본문이 `transferRequest`(R5와 같은 송금 객체)이고 `index`·`blockNumber`가 없었다. `wallet.blockchainevent.detected`는 보낸 지갑 `Out` 2건(`index` "6"·"32")과 Dfns 시험 지갑 `In` 1건(`index` "32")이 왔고 `blockNumber`가 R1과 같았다. 시험 1 Safe로 간 송금 5건(Fireblocks 4건, Dfns 1건)은 주소 감시 웹훅 `address_watch.blockchain_event.transfer.confirmed`로도 왔다(`index` = R1 logIndex, 블록 번호 같음). |
+| R8 | (받는 vault 기준 목록, T7) 47건(`source`는 `UNKNOWN` 또는 vault 92). T1·T2의 vault 106 송금 4건은 모두 나왔다 — `operation` `TRANSFER`, `destination` `{"id":"106","type":"VAULT_ACCOUNT"}`, `destinationAddress` `0x66Bf…d0e6`, `blockchainIndex` "0", `index` 0, `amountInfo.amount` "0.0001", `networkRecords` 없음. 묶음 거래 B2의 두 거래(`approve`·`aggregate3`)는 나오지 않았다. |
+| R9 | (보낸 vault 기준 목록, T7) 15건. 송금 4건은 R8과 같은 값으로 나왔다. B2 `aggregate3` 거래도 나왔다 — `operation` `CONTRACT_CALL`, `destination` `{"type":"ONE_TIME_ADDRESS"}`, `destinationAddress` Multicall3 `0xcA11…CA11`, `blockchainIndex`·`index` 키 없음, `amountInfo.amount` "0"(`assetId` `BASECHAIN_ETH_TEST5`), `networkRecords` 5개. B2 `approve` 거래는 `operation` `APPROVE`(요청은 `CONTRACT_CALL`로 보냄), `destinationAddress` Multicall3, `blockchainIndex` "0", `index` 키 없음, `amountInfo.amount` "0.00164"(USDC)로 나왔다. |
 
 ## 칸 정리
 
