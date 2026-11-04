@@ -7,7 +7,7 @@
 > 웹훅 수신: 사용자 Cloudflare Worker. Dfns는 기존 웹훅(구독 `*`). 시험이 만들거나 지우지 않았다.
 > 관찰은 이 sandbox·이 시점의 1회 동작이며 벤더 보장이 아니다(questions/README "직접 시험 먼저"). 자금 이동 자동화의 근거로 쓰지 않는다.
 > 원 기록: `~/Workspace/aa-test/runs/20261104T0335*`~`20261104T0337*`(실행마다 폴더)·`runs/dwatch-kv/webhook-dump.json`(Worker 저장본 7건)·`state.json`의 `DWATCH`, 시험 코드 `dwatch.py`. 저장소 밖이라 커밋하지 않는다. 비밀 값·웹훅 주소는 기록하지 않았다.
-> 시험 2(입금 먼저, 감시 나중 — 사용자 승인 2026-11-04, 쓰기 2건): 실행 2026-11-04 03:52:31Z~04:04:17Z. 새 계산 주소(saltNonce 2026110402, 다른 재료는 같음). 원 기록 `runs/20261104T0352*`~`20261104T0404*`·`runs/dwatch2-kv/webhook-dump.json`(Worker 저장본 6건, 모두 Fireblocks)·`state.json`의 `DWATCH2`, 같은 시험 코드(`KEY=DWATCH2 SALT=2026110402`).
+> 시험 2(입금 먼저, 감시 나중 — 사용자 승인 2026-11-04, 쓰기 2건): 실행 2026-11-04 03:52:28Z(첫 RPC 요청)~04:04:21Z(마지막 응답). 새 계산 주소(saltNonce 2026110402, 다른 재료는 같음). 원 기록 `runs/20261104T0352*`~`20261104T0404*`·`runs/dwatch2-kv/webhook-dump.json`(Worker 저장본 6건, 모두 Fireblocks)·`state.json`의 `DWATCH2`, 같은 시험 코드(`KEY=DWATCH2 SALT=2026110402`).
 > 근거 ID는 아직 없다. 등록 전에는 이 기록을 설계의 확정 근거로 쓰지 않는다.
 
 ## 실행 차례
@@ -23,8 +23,8 @@
 | T7 | Worker 저장본 받기(`fetch-webhook-kv.py --since 2026-11-04T03:35`) — 7건(Fireblocks 6, Dfns 1) | R5 |
 | T8 | (시험 2) 새 계산 주소 — T1·T2와 같은 방법(블록 54212413) | R6 |
 | T9 | (시험 2) 입금 먼저 — vault 92 → 그 주소 USDC 0.01 | 거래 `0x5179…fa17`, 블록 54212475(03:52:43Z), logIndex 0, 뒤에도 `eth_getCode` `0x` |
-| T10 | (시험 2) 입금 블록 약 67초 뒤 `POST /address-watches`(03:53:50Z) | R7 |
-| T11 | (시험 2) 감시 조회 셋 — 감시 생성 약 5초·2분·10분 뒤(마지막 04:04:17Z) | R8 |
+| T10 | (시험 2) 입금 블록 약 70초 뒤 `POST /address-watches`(요청 03:53:52.687Z) | R7 |
+| T11 | (시험 2) 감시 조회 셋 — 감시 생성 약 5초·2분·10분 뒤(마지막 조회 시작 04:04:17Z) | R8 |
 | T12 | (시험 2) Worker 저장본 받기(`--since 2026-11-04T03:52`) — 6건 | R9 |
 
 ## 결과
