@@ -74,6 +74,7 @@ leader·impl이 새로 시작할 때 먼저 읽는다. 결정 내용은 여기 �
 - 2026-11-04 직접 시험: 스마트 계정 둘 → Dfns 지갑(11-02 시험 A 받는 쪽만 바꿈) — 동시 제출한 두 userOp가 바깥 거래 하나에, 이동마다 이력 한 줄·`detected` 웹훅 하나(TKRW 포함), `from` = 스마트 계정, `index` = logIndex, 번들러 EOA는 어느 칸에도 없음(`fee`만 바깥 거래 수수료), 실패 묶음은 기록 없음 — `docs/vendor/questions/multi-aa-to-dfns-direct-test-2026-11-04.md`(근거 ID 등록 전).
 - 2026-11-04 직접 시험: 스마트 계정 둘 → Fireblocks vault 106 한 거래 입금(Dfns 시험의 받는 쪽만 바꿈) — 두 userOp가 바깥 거래 하나에, 이동마다 들어온 거래 1건·`created`·`status.updated` 웹훅(합쳐지지 않음), `sourceAddress` = 스마트 계정, `blockchainIndex` = logIndex, 등록 안 한 토큰은 거래 없음, 번들러 EOA는 어느 칸에도 없음 — `docs/vendor/questions/multi-aa-to-fireblocks-bundled-direct-test-2026-11-04.md`(근거 ID 등록 전).
 - 2026-11-04 직접 시험: 한 거래에 성공·실패 userOp 섞기(계정 A 성공·B 잔고 초과, 받는 쪽 Dfns 지갑·Fireblocks vault 106) — 같은 바깥 거래, A success true·B false, B는 Transfer 로그 없음(가스는 냄), 두 벤더 기록·웹훅엔 A 이동만(순번 = logIndex), 공개 번들러는 실제 실패 callData 가스 추정만 거절 — `docs/vendor/questions/mixed-success-fail-bundle-direct-test-2026-11-04.md`(근거 ID 등록 전).
+- 2026-11-04 Dfns Fee Sponsor(7702) 직접 시험(Ethereum Sepolia, 기존 대납자·새 지갑): ETH 0 지갑에서 Transfer API + `feeSponsorId`로 USDC → vault 106 두 번 됨(첫 송금 type 4 위임 `0xa34e…f5c3`·주소 그대로, 다음은 type 2, 거래 `from`·가스 = 대납 지갑), 대납 없으면 생성 때 `Failed`. Dfns 이력·웹훅·Fireblocks 입금의 보낸 주소 = Dfns 지갑, 순번 = logIndex, 수수료 칸 = 대납 지갑이 낸 값, 대납 지갑 이력엔 없음 — `docs/vendor/questions/dfns-fee-sponsor-7702-direct-test-2026-11-04.md`(근거 ID 등록 전), DQ-11에 한 줄.
 
 ## 다음 할 일
 1. API 문서 송금 부분 사용자 리뷰 계속(openapi 출금·내부 이동·송금 조회·송금 운영, asyncapi TRANSFER·INTERNAL) → 수정은 모아서 한 브랜치.
