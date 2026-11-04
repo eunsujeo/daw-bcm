@@ -68,6 +68,7 @@ leader·impl이 새로 시작할 때 먼저 읽는다. 결정 내용은 여기 �
 - 2026-11-04 DQ-43을 조직당 주소 감시 최대 개수로 좁힘(지갑 한도에 들어감·따로 한도 없음은 문서 답) — 원장·발송 문안 한·영.
 - 2026-11-04 CORE와 정한 `legSeq`(같은 거래 안 BCTX 번호, 1부터, 바뀌지 않음) — asyncapi 칸·설명·예시, CORE 약속 문서. 구현 코드·DDL 반영은 아직.
 - 2026-11-04 AA 결정 초안 7절에 AA에서 `legSeq` 매기기(결정 전 — 체인에 들어간 뒤 매김·묶음은 userOp 하나, 지금 계약과 달라 CORE 재확인 필요).
+- 2026-11-04 DQ-47 등록(체인 활동 없는 주소의 Dfns 주소 감시, 미문의) — 원장 wallet.md, AA 발송 문안 한·영 4번.
 
 ## 다음 할 일
 1. API 문서 송금 부분 사용자 리뷰 계속(openapi 출금·내부 이동·송금 조회·송금 운영, asyncapi TRANSFER·INTERNAL) → 수정은 모아서 한 브랜치.
@@ -85,7 +86,7 @@ leader·impl이 새로 시작할 때 먼저 읽는다. 결정 내용은 여기 �
 - Co-Signer 콜백 재시험 — 사용자 결정 대기(콜백 서버 배포 또는 공용 Co-Signer 전용 서버, 응답키 RSA 2048·오류 응답에도 `requestId`). 정책 3번 규칙(시험용)은 결정 뒤 지움.
 - Co-Signer 콜백 본문 시험 길 고르기 — 기존 콜백 API user 안(그 팀 동의·기록 접근 필요, 보고서 `report-cosigner-existing.md`) / 우리 콜백 서버 안(요청서 `cosigner-policy-change-request.md`).
 - Fireblocks Co-Signer 콜백 시험을 열지(공유 workspace 정책 규칙 추가·공개 콜백 서버 필요) — 사용자 확인. 질문 FQ-28~31(미문의).
-- Dfns AA 질문 3개(미문의, 급하지 않음) — DQ-43·DQ-44·DQ-45, 문안 [send/dfns-aa-2026-11-03.md](vendor/questions/send/dfns-aa-2026-11-03.md).
+- Dfns AA 질문 4개(미문의, 급하지 않음) — DQ-43·DQ-44·DQ-45·DQ-47, 문안 [send/dfns-aa-2026-11-03.md](vendor/questions/send/dfns-aa-2026-11-03.md).
 - CORE와 협의: 확인 기한(= 미처리 확정을 불일치로 보는 시간), 503 재시도 정책.
 - CORE 안내 문서(Claude Doc "BCM 계약 변경 안내")에 넣을 것: ack 방식, 사람 닫기 없앰(`closedBy`·`OPERATOR_CLOSED`), 출금 Pool 문구, FAILED 상태 추가(DROPPED 뜻 좁힘), 고른 출금 주소의 잔고가 모자라면 채워질 때까지 REQUESTED로 기다림(`from`은 접수 때 정해져 바뀌지 않음), `tid`로 송금 조회 API 추가(`GET /transactions?tid=`), 내부 이동 요청이 같은 네트워크 묶음으로 바뀜(`network`·`from`·`to` 하나 + 이동 목록 1~10개), 한 거래 여러 이동(같은 거래 안 이벤트 순서 없음, `txHash` 참고용).
 - 정하지 않음: 벤더 시험 자원 정리, 회수 중 503이 길 때 경보 기준, 운영 Fireblocks 쓰기 한도, 끝날 길 없는 송금 보류 처리(운영 설계).
