@@ -45,6 +45,6 @@
 
 ## 정리하지 않은 것
 - Fireblocks 보낸 송금 8건은 체인 logIndex가 모두 0이라, `blockchainIndex`가 0이 아닌 logIndex를 따라가는지는 이번에 보지 못했다. Ethereum Sepolia vault끼리 송금에서 "24"·"34"·"47"이 logIndex와 같았던 관찰은 FB-TX-11.
-- Fireblocks 바깥 주소 송금 8건 중 `CONFIRMING` 거래 조회 응답이 잡힌 것은 1건뿐이다(나머지는 폴링 사이에 지나감). 잡힌 3건과 웹훅 CONFIRMING 알림에는 블록 칸이 없었다(R2·R3).
+- Fireblocks 송금 총 8건 중 `CONFIRMING` 거래 조회 응답은 3건(바깥 주소 4건 중 1건, vault 106 4건 중 2건)에서만 잡혔다. 이 3건과 웹훅 `CONFIRMING` 알림에는 블록 칸이 없었다(R2·R3).
 - Fireblocks에서 받는 쪽만 우리 vault인 송금(바깥에서 들어온 것)은 [batch-tx-events-direct-test-2026-11-04.md](batch-tx-events-direct-test-2026-11-04.md) R5.
 - 시험 뒤 남은 것: 시험 1 Safe가 받은 USDC 0.0005, vault 106·Dfns 시험 지갑이 받은 시험 금액.
