@@ -30,7 +30,7 @@
 - 영향: 가스용 ETH(가상자산)를 직접 보유·소모하면 회계 처리 부담이 커서, 가스비를 법정화폐로 정산하는 방식이 필요함 — 가스 대납 설계.
 - 직접 시험(2026-11-04, 근거 ID 등록 전): 대납 지갑 ETH가 거래 수수료만큼 줄었다 — [dfns-fee-sponsor-7702-direct-test-2026-11-04.md](dfns-fee-sponsor-7702-direct-test-2026-11-04.md) R2.
 - 비교: Fireblocks Relay는 Fireblocks가 가스를 먼저 내고 월말 통합 인보이스(가스 실비 + 구독료)로 정산한다 — 이전 프로젝트 자료(waas-wiki `sources/fireblocks/markdown/2026-07-03__support-fireblocks-io__gasless-service-extract.md`, Fireblocks 헬프센터 PDF 발췌), 근거 ID 없음.
-- 문안: [send/dfns-aa-2026-11-03.md](send/dfns-aa-2026-11-03.md) · 영문 [send/dfns-aa-2026-11-03.en.md](send/dfns-aa-2026-11-03.en.md) 3번.
+- 문안: [send/dfns-aa-2026-11-03.md](send/dfns-aa-2026-11-03.md) · 영문 [send/dfns-aa-2026-11-03.en.md](send/dfns-aa-2026-11-03.en.md) 2번.
 
 ### DQ-49 (P2) Fee Sponsor 위임 계약 관리 · 상태: 미문의(2026-11-04, 나중에 보냄 — 급하지 않음)
 
@@ -49,7 +49,7 @@
   - 위임은 지갑 키의 0 주소 위임 서명(Generate Signature `Eip7702`)을 type 4로 내서 풀림. ETH 0 지갑은 스스로 못 내고 `Transaction`엔 `feeSponsorId` 칸이 없어, 가스 있는 다른 지갑이 냄(R7~R9). 풀린 지갑은 다음 대납 송금에서 다시 위임됨(R10).
   - 다른 계약에 위임된 지갑의 대납 송금은 `Failed` "EOA is already delegated to a different smart contract"(R12).
 - 영향: 위임 계약이 바뀌거나 문제가 생기면 고객 자산 지갑 전체에 영향.
-- 문안: [send/dfns-aa-2026-11-03.md](send/dfns-aa-2026-11-03.md) · 영문 [send/dfns-aa-2026-11-03.en.md](send/dfns-aa-2026-11-03.en.md) 4번.
+- 문안: [send/dfns-aa-2026-11-03.md](send/dfns-aa-2026-11-03.md) · 영문 [send/dfns-aa-2026-11-03.en.md](send/dfns-aa-2026-11-03.en.md) 3번.
 
 ### DQ-12 (P1) Signer와 rate limit · 상태: 미문의
 
