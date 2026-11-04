@@ -67,6 +67,7 @@ leader·impl이 새로 시작할 때 먼저 읽는다. 결정 내용은 여기 �
 - 2026-11-04 Dfns 주소 감시 직접 시험(Base Sepolia): 체인 활동 없는 Safe 계산 주소에도 감시가 만들어졌고(문서 'must already exist on chain'과 다름), 계정 미배포 상태 입금이 잔고·이력·웹훅(블록 뒤 약 4초)에 보임. 공식 CREATE2 계산 = 팩토리 `eth_call` — 기록 `docs/vendor/questions/dfns-watch-undeployed-direct-test-2026-11-04.md`(근거 ID 등록 전), AA 검토 메모 5.1·5.2.
 - 2026-11-04 DQ-43을 조직당 주소 감시 최대 개수로 좁힘(지갑 한도에 들어감·따로 한도 없음은 문서 답) — 원장·발송 문안 한·영.
 - 2026-11-04 CORE와 정한 `legSeq`(같은 거래 안 BCTX 번호, 1부터, 바뀌지 않음) — asyncapi 칸·설명·예시, CORE 약속 문서. 구현 코드·DDL 반영은 아직.
+- 2026-11-04 AA 결정 초안 7절에 AA에서 `legSeq` 매기기(결정 전 — 체인에 들어간 뒤 매김·묶음은 userOp 하나, 지금 계약과 달라 CORE 재확인 필요).
 
 ## 다음 할 일
 1. API 문서 송금 부분 사용자 리뷰 계속(openapi 출금·내부 이동·송금 조회·송금 운영, asyncapi TRANSFER·INTERNAL) → 수정은 모아서 한 브랜치.
