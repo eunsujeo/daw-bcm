@@ -402,7 +402,7 @@ flowchart LR
 
 질문(미문의)
 - Dfns(급하지 않음)
-  - 주소 감시 개수·한도 — [DQ-43](../vendor/questions/wallet.md)
+  - 조직당 주소 감시 최대 개수 — [DQ-43](../vendor/questions/wallet.md)
   - 웹훅 전달 시간 보장 — [DQ-44](../vendor/questions/webhooks.md)
   - 서비스 계정을 정책 승인자로 — [DQ-45](../vendor/questions/m5-policy.md)
 - Fireblocks
