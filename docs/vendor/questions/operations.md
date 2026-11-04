@@ -24,20 +24,20 @@
 
 ### DQ-48 (P0) Dfns가 가스를 내고 비용을 청구하는 방식 · 상태: 미문의(2026-11-04, 나중에 보냄 — 급하지 않음)
 
-> 대납 지갑에 ETH를 직접 넣지 않고 Dfns가 가스를 내고 그 비용을 청구(법정화폐 인보이스 등)하는 방식이 있습니까? 없다면 계획이 있습니까? 대납 지갑 대신 가스를 낼 relayer를 따로 지정할 수 있습니까(Dfns가 운영하는 relayer나 다른 제3자 relayer 등)?
+> 대납 지갑에 ETH를 직접 넣지 않고 Dfns가 가스를 내고 그 비용을 청구(법정화폐 인보이스 등)하는 방식이 있습니까? 없다면 앞으로 그런 방식이 가능해질 수 있습니까? 대납 지갑 대신 가스를 낼 relayer를 따로 지정할 수 있습니까(Dfns가 운영하는 relayer나 다른 제3자 relayer 등)?
 
 - 출처: [Fee Sponsors](https://docs.dfns.co/features/fee-sponsors) — "A fee sponsor pays gas out of its own native balance".
 - 영향: 가스용 ETH(가상자산)를 직접 보유·소모하면 회계 처리 부담이 커서, 가스비를 법정화폐로 정산하는 방식이 필요함 — 가스 대납 설계.
 - 직접 시험(2026-11-04, 근거 ID 등록 전): 대납 지갑 ETH가 거래 수수료만큼 줄었다 — [dfns-fee-sponsor-7702-direct-test-2026-11-04.md](dfns-fee-sponsor-7702-direct-test-2026-11-04.md) R2.
 - 비교: Fireblocks Relay는 Fireblocks가 가스를 먼저 내고 월말 통합 인보이스(가스 실비 + 구독료)로 정산한다 — 이전 프로젝트 자료(waas-wiki `sources/fireblocks/markdown/2026-07-03__support-fireblocks-io__gasless-service-extract.md`, Fireblocks 헬프센터 PDF 발췌), 근거 ID 없음.
-- 문안: [send/dfns-aa-2026-11-03.md](send/dfns-aa-2026-11-03.md) · 영문 [send/dfns-aa-2026-11-03.en.md](send/dfns-aa-2026-11-03.en.md) 5번.
+- 문안: [send/dfns-aa-2026-11-03.md](send/dfns-aa-2026-11-03.md) · 영문 [send/dfns-aa-2026-11-03.en.md](send/dfns-aa-2026-11-03.en.md) 3번.
 
 ### DQ-49 (P2) Fee Sponsor 위임 계약 관리 · 상태: 미문의(2026-11-04, 나중에 보냄 — 급하지 않음)
 
-> Fee Sponsor가 EIP-7702로 위임하는 계약의 공식 주소는 어디서 확인합니까? 바뀔 때 어떻게 알리고 어떤 절차를 거칩니까? 콘솔에서 위임 주소를 지정·제거하는 설정에 대응하는 API가 있습니까? 위임 계약을 멈추는 장치(Fireblocks KillSwitch 같은)가 있습니까?
+> Fee Sponsor가 EIP-7702로 위임하는 계약의 공식 주소는 어디서 확인합니까? 바뀔 때 어떻게 알리고 어떤 절차를 거칩니까? 위임 계약을 멈추는 장치(Fireblocks KillSwitch 같은)가 있습니까?
 
 - 출처: [dfns/dfns-smart-account](https://github.com/dfns/dfns-smart-account) README 배포 표 `0xa34E1E389097409aA65Ff374Af50B402E4A8F5C3` · 블로그 [Fee Sponsors on EVM](https://dfns.co/article/fee-sponsor-on-evm)(2025-06-04) `0xbd77a32e628e69d8b168d3813f019e51d787b569` — 둘이 다르다.
-- 사용자 확인(2026-11-05): Dfns 콘솔에서 위임할 주소(위임 계약)를 우리가 지정하고 제거할 수 있다. 문서에서 그 콘솔 화면은 찾지 못했다.
+- 사용자 정정(2026-11-05): Dfns 콘솔은 대납 지갑만 관리하고 위임 계약 칸이 없다. 콘솔 설정과 대응 API 질문은 뺐다.
 - 문서·API(2026-11-05 확인):
   - Fee Sponsor 생성 칸은 `name`·`walletId`·`allowEndUser`뿐이고 위임 계약 칸이 없다. 수정 API도 없다(활성·비활성·삭제만) — [Create Fee Sponsor](https://docs.dfns.co/api-reference/fee-sponsors/create-fee-sponsor) · [Deactivate Fee Sponsor](https://docs.dfns.co/api-reference/fee-sponsors/deactivate-fee-sponsor) · [Delete Fee Sponsor](https://docs.dfns.co/api-reference/fee-sponsors/delete-fee-sponsor).
   - 지갑 키로 위임 서명을 따로 만들 수 있다: Generate Signature `kind: Eip7702`의 `address`("The address of the contract the signer's EOA will be delegated to") — [Generate Signature](https://docs.dfns.co/api-reference/keys/generate-signature).
@@ -49,7 +49,7 @@
   - 위임은 지갑 키의 0 주소 위임 서명(Generate Signature `Eip7702`)을 type 4로 내서 풀림. ETH 0 지갑은 스스로 못 내고 `Transaction`엔 `feeSponsorId` 칸이 없어, 가스 있는 다른 지갑이 냄(R7~R9). 풀린 지갑은 다음 대납 송금에서 다시 위임됨(R10).
   - 다른 계약에 위임된 지갑의 대납 송금은 `Failed` "EOA is already delegated to a different smart contract"(R12).
 - 영향: 위임 계약이 바뀌거나 문제가 생기면 고객 자산 지갑 전체에 영향.
-- 문안: [send/dfns-aa-2026-11-03.md](send/dfns-aa-2026-11-03.md) · 영문 [send/dfns-aa-2026-11-03.en.md](send/dfns-aa-2026-11-03.en.md) 6번.
+- 문안: [send/dfns-aa-2026-11-03.md](send/dfns-aa-2026-11-03.md) · 영문 [send/dfns-aa-2026-11-03.en.md](send/dfns-aa-2026-11-03.en.md) 4번.
 
 ### DQ-12 (P1) Signer와 rate limit · 상태: 미문의
 

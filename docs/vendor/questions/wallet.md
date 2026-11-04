@@ -47,23 +47,31 @@
   시험: 형식 오류(400)·인증 실패(401)·권한 없음(403) 등 4xx 요청 뒤 List Wallets에 지갑이 생기지 않는지.
 - SaaS 관찰(2026-10-01, 보장 아님·evidence 아님): 400(externalId 길이 초과)·401 뒤 지갑 0개. SDK가 사용자 액션 서명 단계 오류를 그대로 전파해 4xx가 어느 단계의 응답인지 가를 수 없었다 — 미생성 계약의 검증이 아니다. 403은 시험하지 않음. 실패 단계는 Dfns에 묻지 않는다 — 우리 호출 기록으로 확인할 문제로 본다(우리 판단). 벤더 HTTP 흐름(공개 문서): 사용자 액션 서명은 POST /auth/action/init → POST /auth/action → 본 요청(X-DFNS-USERACTION 헤더)의 별도 요청들이다([User Action Signing flows](https://docs.dfns.co/api-reference/auth/signing-flows), DFNS-AUTH-01 — SaaS 최신 문서 기준, 온프렘 동일 여부는 DQ-10·DQ-28). 우리 구현 과제(벤더 사실 아님): 지금 SDK 예외(DfnsException)만으로는 실패한 요청 경로가 보이지 않아, 그 경로를 남기는 방법을 구현 세션이 검토한다. (역사 메모: 처음 판 문안은 미생성을 보장하는 오류를 물었으나 지금 문안에서는 뺐다.)
 
-### DQ-43 (P2) 조직당 주소 감시 최대 개수 · 상태: 미문의(2026-11-03, 나중에 보냄 — 급하지 않음)
+### DQ-43 (P2) 조직당 주소 감시 최대 개수 · 상태: 보류(2026-11-05, 고객 주소는 AA로 만들지 않기로 함)
 
 > 조직당 주소 감시(Address Watch)를 최대 몇 개까지 만들 수 있습니까(조직 지갑 한도는 얼마입니까)?
 
 - 문서(2026-11-04 확인): 주소 감시는 조직의 지갑 한도에 들어가고 따로 정한 한도는 없다 — "Address watches count against your organization's wallet limit; there is no separate quota."([Address watches](https://docs.dfns.co/core-concepts/address-watches)). 한도 숫자는 문서에서 찾지 못했다. 처음 문안의 '지갑 수에 포함되나'는 이 문서로 답이 나와 뺐다.
 - 영향: AA를 쓰면 스마트 계정마다 감시 주소가 하나씩 생길 수 있다 — 검토 메모 [aa-erc4337-prep.md](../../design/aa-erc4337-prep.md).
 - 직접 시험(SaaS, 근거 ID 등록 전): 스마트 계정 둘에 주소 감시를 만들자 `Active`였고 잔고·이력·웹훅이 보였다 — [aa-direct-test-2026-11-02.md](aa-direct-test-2026-11-02.md) R10. 개수 한도는 보지 않았다.
-- 문안: [send/dfns-aa-2026-11-03.md](send/dfns-aa-2026-11-03.md) · 영문 [send/dfns-aa-2026-11-03.en.md](send/dfns-aa-2026-11-03.en.md) 1번.
+- 보류(2026-11-05): 고객 주소는 AA로 만들지 않기로 해 AA 발송 문안에서 뺐다.
 
-### DQ-47 (P2) 체인 활동 없는 주소의 주소 감시 · 상태: 미문의(2026-11-04, 나중에 보냄 — 급하지 않음)
+### DQ-47 (P2) 체인 활동 없는 주소의 주소 감시 · 상태: 보류(2026-11-05, 4337 시험 때 다시)
 
 > 문서에는 감시할 주소가 "must already exist on chain"이라고 되어 있는데, sandbox에서 체인 활동 없는 주소에도 감시가 만들어지고 입금이 잡혔습니다. 체인 활동 없는 주소의 감시가 지원되는 동작입니까? 이 문장은 무엇을 뜻합니까?
 
 - 문서(2026-11-04 확인): "The address must already exist on chain and is normalized to the form the indexer matches on (lowercase for EVM networks)." — [Create Address Watch](https://docs.dfns.co/api-reference/address-watches/create-address-watch).
 - 직접 시험(SaaS, 근거 ID 등록 전): 체인 활동 없는 Safe 계산 주소에 감시가 `Active`로 만들어졌고, 계정을 배포하지 않은 채 받은 입금이 잔고·이력·웹훅에 보였다 — [dfns-watch-undeployed-direct-test-2026-11-04.md](dfns-watch-undeployed-direct-test-2026-11-04.md) R2·R4·R5.
 - 영향: 고객 입금 주소를 스마트 계정으로 하면 배포 전 계산한 주소를 재고로 두고 감시한다 — 검토 메모 [aa-erc4337-prep.md](../../design/aa-erc4337-prep.md) 5.1·5.2.
-- 문안: [send/dfns-aa-2026-11-03.md](send/dfns-aa-2026-11-03.md) · 영문 [send/dfns-aa-2026-11-03.en.md](send/dfns-aa-2026-11-03.en.md) 4번.
+- 보류(2026-11-05): 7702를 먼저 보므로 AA 발송 문안에서 뺐다. 4337 시험 때 다시 본다.
+
+### DQ-50 (P2) 주소 감시를 만들기 전 주소의 이력 · 상태: 미문의(2026-11-05, 나중에 보냄 — 급하지 않음)
+
+> 주소 감시를 만들기 전 그 주소의 이력(입금)을 가져올 방법이 있습니까?
+
+- 직접 시험(SaaS, 근거 ID 등록 전): 감시 전 입금은 잔고·이력·웹훅에 안 나왔다. 다음 입금 때 감시 잔고는 체인 잔고(감시 전 몫 포함)와 같아졌고, 이력·웹훅엔 새 입금만 나왔다 — [dfns-watch-undeployed-direct-test-2026-11-04.md](dfns-watch-undeployed-direct-test-2026-11-04.md) R8~R12.
+- 영향: 감시를 만들기 전에 들어온 입금은 입금 기록으로 보이지 않는다.
+- 문안: [send/dfns-aa-2026-11-03.md](send/dfns-aa-2026-11-03.md) · 영문 [send/dfns-aa-2026-11-03.en.md](send/dfns-aa-2026-11-03.en.md) 1번.
 
 ## Fireblocks
 
