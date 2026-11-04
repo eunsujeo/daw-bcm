@@ -716,6 +716,14 @@
   checked: 2026-10-27
   note: "1회 실행의 관찰이며 벤더 보장이 아니다. 이 SaaS sandbox·이 시점, Ethereum Sepolia·USDC만, 거의 빈 테스트넷(base fee 15 wei)이다 — 혼잡한 네트워크·Base·메인넷·온프렘 release은 보지 않았다. 조율 세션이 저장소 밖 시험 스크립트(~/Workspace/nonce-test)로 실행하고 원 응답과 대조했다. 사용자 승인(2026-10-27 '근거로 등록해줘'). 운영 코드가 인용할 수 없고 자동화 근거가 아니다(kind direct-test). 환경별 자산 근거가 아니다(scope 없음). 정체 거래는 시험에서만 쓰는 Sign and Broadcast로 만들었다. 원 거래가 먼저 들어가 취소가 지는 경우는 DFNS-TX-07(묶음 N R7)이다."
 
+- id: DFNS-TX-25
+  claim: "Dfns SaaS sandbox(Base Sepolia, USDC, 2026-11-04)에서 Transfer API(POST /wallets/{walletId}/transfers, kind Erc20)로 보낸 송금 두 건(체인 Transfer 로그 logIndex 6·32)의 송금 조회 GET /wallets/{walletId}/transfers/{transferId} Confirmed 응답(약 5분 뒤 다시 읽은 것 포함)에는 index·blockNumber에 해당하는 칸이 없었고, 웹훅 wallet.transfer.requested·broadcasted·confirmed 본문(transferRequest)에도 없었다. 같은 송금의 보낸 지갑 이력(GET /wallets/{walletId}/history) Out 줄과 받는 Dfns 지갑 In 줄, 웹훅 wallet.blockchainevent.detected에는 index(문자열, 체인 logIndex \"6\"·\"32\"와 같음)와 blockNumber(영수증 블록 번호와 같음)가 있었다."
+  source: docs/vendor/questions/outgoing-index-direct-test-2026-11-04.md R5
+  also: [docs/vendor/questions/outgoing-index-direct-test-2026-11-04.md R6, docs/vendor/questions/outgoing-index-direct-test-2026-11-04.md R7, docs/vendor/questions/outgoing-index-direct-test-2026-11-04.md R1]
+  kind: direct-test
+  checked: 2026-11-04
+  note: "1회 실행·송금 두 건의 관찰이며 벤더 보장이 아니다. 이 SaaS sandbox·이 시점, Base Sepolia·USDC만 — 온프렘 release·다른 네트워크·메인넷은 보지 않았다. impl 세션이 저장소 밖 시험 스크립트(~/Workspace/aa-test/outidx.py)로 실행하고 원 응답·Worker 저장본과 대조했다. 사용자 승인(2026-11-04). 운영 코드가 인용할 수 없고 자동화 근거가 아니다(kind direct-test). 환경별 자산 근거가 아니다(scope 없음). 받는 쪽 이력·detected의 index = logIndex는 Ethereum Sepolia에서 DFNS-HIST-04·DFNS-WH-07."
+
 - id: DFNS-WH-01
   claim: "웹훅 서명은 X-DFNS-WEBHOOK-SIGNATURE: sha256=<hex> (HMAC-SHA256, webhook secret). timestampSent 5분 초과 거부 권장."
   source: https://docs.dfns.co/guides/developers/webhooks

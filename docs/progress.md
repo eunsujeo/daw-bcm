@@ -55,7 +55,7 @@ leader·impl이 새로 시작할 때 먼저 읽는다. 결정 내용은 여기 �
 - 2026-11-04 AA 결정 초안 7절 정함(사용자): CORE 계약 칸 그대로(userOpHash 안 줌), AA를 쓰면 CORE에 알릴 것 둘 — `txHash`가 송금끼리 같을 수 있음, 실패는 BCM이 안쪽 결과(userOp success)로 판단.
 - 2026-11-04 Dfns AA 질문 문안(한·영)·원장 DQ-43·DQ-45에서 요금제 내용 뺌(사용자 지시).
 - 2026-11-04 CORE 약속 문서에 '한 거래 여러 이동' 알릴 것 한 줄(이동마다 BCTX·이벤트, 같은 거래 안 도착 순서 없음, `eventId`로 중복, `txHash` 참고용·AA 때 송금끼리 같을 수 있음). asyncapi는 그대로(같은 규칙 있음).
-- 2026-11-04 보내는 일반 송금의 logIndex·블록 번호 칸 직접 시험(Base Sepolia): Fireblocks 송금 거래는 `COMPLETED`부터 `blockchainIndex`·`blockInfo.blockHeight`(이번 logIndex 모두 0), Dfns 송금 조회·`wallet.transfer.*` 웹훅엔 없음·지갑 이력·`blockchainevent.detected`엔 보낸·받는 쪽 모두 있음 — 기록 `docs/vendor/questions/outgoing-index-direct-test-2026-11-04.md`(근거 ID 등록 전).
+- 2026-11-04 보내는 일반 송금의 logIndex·블록 번호 칸 직접 시험(Base Sepolia): Fireblocks 송금 거래는 `COMPLETED`부터 `blockchainIndex`·`blockInfo.blockHeight`(이번 logIndex 모두 0), Dfns 송금 조회·`wallet.transfer.*` 웹훅엔 없음·지갑 이력·`blockchainevent.detected`엔 보낸·받는 쪽 모두 있음 — 기록 `docs/vendor/questions/outgoing-index-direct-test-2026-11-04.md`(Dfns 쪽 근거 DFNS-TX-25, Fireblocks 쪽 등록 전).
 - 2026-11-04 logIndex 원본 값 HTML `docs/vendor/logindex-raw-values-2026-11-04.html`: 묶음 거래·보내는 일반 송금·스마트 계정 입금(11-03 시험 3, 11-02 T18 스마트 계정 둘 → vault 106)의 RPC 영수증·Dfns 이력·송금 조회·웹훅·Fireblocks 조회·웹훅 원 응답 전체(받은 차례, 비밀 값만 가림, 생성 코드 `~/Workspace/aa-test/gen_raw.py`).
 
 ## 다음 할 일

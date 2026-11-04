@@ -8,7 +8,8 @@
 > 웹훅 수신: 사용자 Cloudflare Worker(헤더·본문 원문 바이트 저장). 두 벤더 모두 기존 웹훅, 시험이 만들거나 지우지 않았다.
 > 관찰은 이 workspace·sandbox·이 시점의 거래 10건이며 벤더 보장이 아니다(questions/README "직접 시험 먼저"). 자금 이동 자동화의 근거로 쓰지 않는다.
 > 원 기록: `~/Workspace/aa-test/runs/20261104T0009*`~`20261104T0016*`(실행마다 폴더)·`runs/outidx-kv/webhook-dump.json`(Worker 저장본 62건)·`state.json`의 `OUTIDX`, 시험 코드 `outidx.py`. 저장소 밖이라 커밋하지 않는다. 비밀 값·웹훅 주소는 기록하지 않았다.
-> 근거 ID는 아직 없다. 등록 전에는 이 기록을 설계의 확정 근거로 쓰지 않는다.
+> 근거: DFNS-TX-25(R5, 보조 R6·R7·R1)로 등록(kind direct-test — 운영 코드 인용·환경별 자산 근거 사용 불가, 자동화 근거 아님). Fireblocks 관찰(R2~R4)은 등록 전이다.
+> (역사 메모) 처음 기록: "근거 ID는 아직 없다. 등록 전에는 이 기록을 설계의 확정 근거로 쓰지 않는다."
 
 ## 실행 차례
 
@@ -29,9 +30,9 @@
 | R2 | (Fireblocks 거래 조회) 8건 모두 `COMPLETED` 응답에 `blockchainIndex` "0"(문자열), `blockInfo.blockHeight` = 영수증 블록 번호. `index`는 vault 106으로 보낸 4건이 0, 바깥 주소로 보낸 4건은 칸 없음. `QUEUED`·`SUBMITTED` 응답에는 셋 다 없었고, `BROADCASTING` 응답은 `blockchainIndex` 없음·`blockInfo.blockHash` null, vault 106 건만 `index` 0이 있었다. 조회에서 잡힌 `CONFIRMING` 응답 3건(확인 수 0 — 바깥 주소 1건, vault 106 2건)도 `blockchainIndex`·`blockInfo.blockHeight`가 없고 `blockInfo.blockHash` null, vault 106 건만 `index` 0이었다. |
 | R3 | (Fireblocks 웹훅) 거래마다 `transaction.created`(SUBMITTED)·`status.updated`(QUEUED·PENDING_SIGNATURE·BROADCASTING·CONFIRMING·COMPLETED) 6건. `blockchainIndex`·`blockInfo.blockHeight`는 `COMPLETED` 알림에만 있었다(CONFIRMING 알림에는 없음). `index`는 vault 106 건만 BROADCASTING부터 0. |
 | R4 | (Fireblocks 받는 쪽) T1의 vault 92 → vault 106 송금을 약 00:16Z에 `txHash`로 조회한 목록에는 그 송금 거래 1건(`source` vault 92, `destination` vault 106)만 보였다. Worker 저장본(00:09Z~00:16Z)에도 vault 106 송금 4건마다 그 송금 거래의 알림만 있었다. |
-| R5 | (Dfns 송금 조회) `Confirmed` 응답의 칸은 `id`·`walletId`·`network`·`requester`·`requestBody`·`metadata`·`status`·`txHash`·`fee`·`dateRequested`·`dateBroadcasted`·`dateConfirmed`·`details`(서명한 거래 칸 — `to`·`data`·`nonce`·`gasLimit` 등)·`externalId`. `index`·`blockNumber`에 해당하는 칸이 없었다. 약 5분 뒤 다시 읽어도 같았다. |
-| R6 | (Dfns 지갑 이력) 보낸 지갑에 `direction` `Out` 2줄 — `index` "6"·"32", `blockNumber` 54145813·54145858로 R1과 같았다. Dfns 시험 지갑에 `In` 1줄 — `index` "32", `blockNumber` 54145858. |
-| R7 | (Dfns 웹훅) `wallet.transfer.requested`·`broadcasted`·`confirmed`는 본문이 `transferRequest`(R5와 같은 송금 객체)이고 `index`·`blockNumber`가 없었다. `wallet.blockchainevent.detected`는 보낸 지갑 `Out` 2건(`index` "6"·"32")과 Dfns 시험 지갑 `In` 1건(`index` "32")이 왔고 `blockNumber`가 R1과 같았다. 시험 1 Safe로 간 송금 5건(Fireblocks 4건, Dfns 1건)은 주소 감시 웹훅 `address_watch.blockchain_event.transfer.confirmed`로도 왔다(`index` = R1 logIndex, 블록 번호 같음). |
+| R5 | (Dfns 송금 조회 — 근거 DFNS-TX-25) `Confirmed` 응답의 칸은 `id`·`walletId`·`network`·`requester`·`requestBody`·`metadata`·`status`·`txHash`·`fee`·`dateRequested`·`dateBroadcasted`·`dateConfirmed`·`details`(서명한 거래 칸 — `to`·`data`·`nonce`·`gasLimit` 등)·`externalId`. `index`·`blockNumber`에 해당하는 칸이 없었다. 약 5분 뒤 다시 읽어도 같았다. |
+| R6 | (Dfns 지갑 이력 — 근거 DFNS-TX-25 보조) 보낸 지갑에 `direction` `Out` 2줄 — `index` "6"·"32", `blockNumber` 54145813·54145858로 R1과 같았다. Dfns 시험 지갑에 `In` 1줄 — `index` "32", `blockNumber` 54145858. |
+| R7 | (Dfns 웹훅 — 근거 DFNS-TX-25 보조) `wallet.transfer.requested`·`broadcasted`·`confirmed`는 본문이 `transferRequest`(R5와 같은 송금 객체)이고 `index`·`blockNumber`가 없었다. `wallet.blockchainevent.detected`는 보낸 지갑 `Out` 2건(`index` "6"·"32")과 Dfns 시험 지갑 `In` 1건(`index` "32")이 왔고 `blockNumber`가 R1과 같았다. 시험 1 Safe로 간 송금 5건(Fireblocks 4건, Dfns 1건)은 주소 감시 웹훅 `address_watch.blockchain_event.transfer.confirmed`로도 왔다(`index` = R1 logIndex, 블록 번호 같음). |
 
 ## 칸 정리
 
