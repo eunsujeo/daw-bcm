@@ -1,7 +1,7 @@
 # 기록 — 직접 시험: 배포 안 한 Safe 계산 주소에 Dfns 주소 감시 (2026-11-04)
 
 > Dfns 문서의 주소 감시 조건 "The address must already exist on chain"([Create Address Watch](https://docs.dfns.co/api-reference/address-watches/create-address-watch), 2026-11-04 확인)이 체인 활동 없는 계산 주소를 막는지 보고, 그 주소로 들어온 입금이 감시에 보이는지 보려고 사용자 지시(2026-11-04, Dfns sandbox 실호출 허가)로 impl 세션이 실행했다. 같은 시험에서 Safe 주소를 공식(CREATE2)으로 직접 계산한 값과 팩토리 `eth_call` 값을 비교했다.
-> 실행: 2026-11-04 03:35:11Z~03:37:40Z. Worker 저장본은 끝난 뒤 내려받음.
+> 실행: 2026-11-04 03:35:08Z(첫 RPC 요청)~03:37:34Z(마지막 감시 조회). Worker 저장본은 끝난 뒤 내려받음.
 > 환경: Base Sepolia(chainId 84532), Dfns SaaS sandbox. 입금은 Fireblocks 테스트넷 workspace의 시험 vault 92에서 보냄. 온프렘·메인넷은 보지 않았다.
 > 계정 재료: SafeProxyFactory v1.5.0 `0x14F2…5e7b`, SafeL2 v1.5.0 `0xEdd1…7C7e`, 주인 = Dfns 시험 지갑 `0x0d5b…e4e8`의 키(주인 1명·threshold 1), SafeModuleSetup `0x2dd6…5b47`로 Safe4337Module `0x75cf…c226`을 모듈·fallback handler로, saltNonce 2026110401(새 값).
 > 웹훅 수신: 사용자 Cloudflare Worker. Dfns는 기존 웹훅(구독 `*`). 시험이 만들거나 지우지 않았다.
