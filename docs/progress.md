@@ -76,6 +76,7 @@ leader·impl이 새로 시작할 때 먼저 읽는다. 결정 내용은 여기 �
 - 2026-11-04 직접 시험: 한 거래에 성공·실패 userOp 섞기(계정 A 성공·B 잔고 초과, 받는 쪽 Dfns 지갑·Fireblocks vault 106) — 같은 바깥 거래, A success true·B false, B는 Transfer 로그 없음(가스는 냄), 두 벤더 기록·웹훅엔 A 이동만(순번 = logIndex), 공개 번들러는 실제 실패 callData 가스 추정만 거절 — `docs/vendor/questions/mixed-success-fail-bundle-direct-test-2026-11-04.md`(근거 ID 등록 전).
 - 2026-11-04 Dfns Fee Sponsor(7702) 직접 시험(Ethereum Sepolia, 기존 대납자·새 지갑): ETH 0 지갑에서 Transfer API + `feeSponsorId`로 USDC → vault 106 두 번 됨(첫 송금 type 4 위임 `0xa34e…f5c3`·주소 그대로, 다음은 type 2, 거래 `from`·가스 = 대납 지갑), 대납 없으면 생성 때 `Failed`. Dfns 이력·웹훅·Fireblocks 입금의 보낸 주소 = Dfns 지갑, 순번 = logIndex, 수수료 칸 = 대납 지갑이 낸 값, 대납 지갑 이력엔 없음 — `docs/vendor/questions/dfns-fee-sponsor-7702-direct-test-2026-11-04.md`(근거 ID 등록 전), DQ-11에 한 줄.
 - 2026-11-04 Dfns Fee Sponsor 질문: DQ-11을 계약·라이선스 조건과 온프렘(AWS-Native 포함)으로 좁힘(테스트넷 뺌), DQ-48(P0, Dfns가 가스를 내고 법정화폐 등으로 청구하는 방식 — 가스비 법정화폐 정산 필요), DQ-49(위임 계약 공식 주소·변경 알림·위임 해제·바꾸기·멈춤 장치) 등록 — 원장 `operations.md`, AA 발송 문안 한·영 5~7번(보내지 않음).
+- 2026-11-05 Dfns Fee Sponsor 질문 고침: DQ-11은 계약 단계에서 사용자가 다룸·발송 안 함(계약·라이선스 문구 뺌, 온프렘 사용 여부는 원장에), DQ-48에 relayer 따로 지정 질문, DQ-49는 위임 해제·바꾸기 질문 뺌(콘솔에서 됨 — 사용자 확인, 위임 서명 API·type 4 송출 문서 링크) — AA 발송 문안 한·영 5·6번.
 
 ## 다음 할 일
 1. API 문서 송금 부분 사용자 리뷰 계속(openapi 출금·내부 이동·송금 조회·송금 운영, asyncapi TRANSFER·INTERNAL) → 수정은 모아서 한 브랜치.
