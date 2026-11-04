@@ -63,7 +63,8 @@
   - 11-03 가드: [aa-guard-direct-test-2026-11-03.md](../vendor/questions/aa-guard-direct-test-2026-11-03.md)(Safe 가드·모듈 가드와 4337 경로, 시험 전용 가드)
   - 11-03 거래 정책: [tx-policy-direct-test-2026-11-03.md](../vendor/questions/tx-policy-direct-test-2026-11-03.md)(Dfns 정책과 거래 서명·컨트랙트 호출)
   - 11-03 Co-Signer: [cosigner-direct-test-2026-11-03.md](../vendor/questions/cosigner-direct-test-2026-11-03.md)(공용 Co-Signer 콜백 등록과 SafeOp 서명)
-  - 일곱 기록 모두 근거 ID 등록 전이라 설계의 확정 근거가 아니다.
+  - 11-04 감시: [dfns-watch-undeployed-direct-test-2026-11-04.md](../vendor/questions/dfns-watch-undeployed-direct-test-2026-11-04.md)(배포 안 한 Safe 계산 주소에 Dfns 주소 감시, 주소 계산 비교)
+  - 여덟 기록 모두 근거 ID 등록 전이라 설계의 확정 근거가 아니다.
 
 ## 3. 시험으로 알게 된 것 — 주제별
 
@@ -300,7 +301,7 @@ flowchart LR
 계산
 - CREATE2(EIP-1014): 같은 재료 = 같은 주소.
 - BCM 안에서 계산한다. 체인·벤더 호출 없음.
-- 관찰: 시험에서는 팩토리 `createProxyWithNonce`를 `eth_call`로 불러 주소를 얻었다(11-03 T1). BCM 안에서 식으로 계산해 같은 값이 나오는지는 확인 전.
+- 관찰: 공식(CREATE2)으로 직접 계산한 주소와 팩토리 `createProxyWithNonce` `eth_call` 주소가 같았다(11-04 감시 R1). `proxyCreationCode`는 팩토리에서 읽었다.
 
 재고 저장
 - 칸: 주소·네트워크·salt·주인 주소·팩토리·원본 버전·계정 설정값 원문(initializer — 주인 목록·threshold·모듈 설정)·상태(재고 / 연결됨 / 계정 만들어짐)
@@ -332,7 +333,9 @@ flowchart LR
 ### 5.2 벤더가 주소를 모를 때 생기는 일
 
 - 입금 감지
-  - 관찰: Dfns 주소 감시로 스마트 계정 주소의 잔고·이력·웹훅을 받았다(11-02 R10). 개수 한도 확인 전(DQ-43).
+  - 관찰: Dfns 주소 감시로 스마트 계정 주소의 잔고·이력·웹훅을 받았다(11-02 R10).
+  - 문서: 주소 감시는 지갑 한도에 들어간다(3.5).
+  - 관찰: 체인 활동 없는 계산 주소에도 감시가 만들어졌고(`Active`), 계정을 배포하지 않은 채 받은 입금이 잔고·이력·웹훅(블록 뒤 약 4초)에 보였다(11-04 감시 R2·R4·R5).
   - 관찰: Fireblocks에서는 스마트 계정 주소를 감시하는 API를 찾지 못했다(3.5) → 체인 직접 읽기(RPC).
 - 벤더 화면·잔고·이력
   - (추론) 주소 감시가 없으면 벤더 화면·잔고·이력에 나오지 않는다. Fireblocks는 vault가 아니어서 나오지 않는다.
@@ -353,7 +356,7 @@ flowchart LR
 | 바깥 주소 입금 감시(읽기 전용) | 있음 — 주소 감시: 잔고·이력·웹훅, 대부분의 EVM·Solana, 지갑 한도에 들어감. ([Address watches](https://docs.dfns.co/core-concepts/address-watches)). 주소는 "must already exist on chain"([Create Address Watch](https://docs.dfns.co/api-reference/address-watches/create-address-watch)), 잔고는 감시를 만든 때부터([Get Address Watch Assets](https://docs.dfns.co/api-reference/address-watches/get-address-watch-assets)) | 문서에서 찾지 못함. External Wallet은 잔고를 보여 주지 않는다([Whitelist addresses](https://developers.fireblocks.com/docs/whitelist-addresses)) |
 | 들어온 거래 검사(스크리닝)가 감시·바깥 주소에 걸리나 | 문서에서 찾지 못함. 들어온 거래 정책은 "into a wallet"으로만 적혀 있다([Policies](https://docs.dfns.co/api-reference/policies)) | 문서에서 찾지 못함. 검사는 Fireblocks가 감지한 들어온 거래에 대한 것이다([Why screen through Fireblocks](https://developers.fireblocks.com/docs/why-screen-through-fireblocks)) |
 
-- 확인 전: 배포 전 계산한 주소에 Dfns 주소 감시를 걸 수 있는지(문서 "must already exist on chain" — [Create Address Watch](https://docs.dfns.co/api-reference/address-watches/create-address-watch)).
+- 문서 "must already exist on chain"([Create Address Watch](https://docs.dfns.co/api-reference/address-watches/create-address-watch))과 달리, 배포 안 한 계산 주소의 감시가 만들어졌다(11-04 감시 R2). 문구의 뜻은 확인 전.
 
 ## 6. BCM이 새로 만들 것
 
