@@ -72,6 +72,7 @@ leader·impl이 새로 시작할 때 먼저 읽는다. 결정 내용은 여기 �
 - 2026-11-04 Dfns 주소 감시 시험 2(입금 먼저, 감시 나중): 감시 전 입금은 잔고·이력·웹훅에 안 나옴(감시 생성 뒤 약 10분까지) — 같은 기록 R6~R9, AA 메모 5.2. 남은 감시 둘·USDC 0.01씩은 그대로(사용자 결정).
 - 2026-11-04 Dfns 주소 감시 시험 3: 감시 전 입금이 있는 주소에 새 입금 → 감시 잔고는 체인 잔고(감시 전 몫 포함)와 같아짐, 이력·웹훅은 새 입금만 — 같은 기록 R10~R12, AA 메모 5.2.
 - 2026-11-04 직접 시험: 스마트 계정 둘 → Dfns 지갑(11-02 시험 A 받는 쪽만 바꿈) — 동시 제출한 두 userOp가 바깥 거래 하나에, 이동마다 이력 한 줄·`detected` 웹훅 하나(TKRW 포함), `from` = 스마트 계정, `index` = logIndex, 번들러 EOA는 어느 칸에도 없음(`fee`만 바깥 거래 수수료), 실패 묶음은 기록 없음 — `docs/vendor/questions/multi-aa-to-dfns-direct-test-2026-11-04.md`(근거 ID 등록 전).
+- 2026-11-04 직접 시험: 스마트 계정 둘 → Fireblocks vault 106 한 거래 입금(Dfns 시험의 받는 쪽만 바꿈) — 두 userOp가 바깥 거래 하나에, 이동마다 들어온 거래 1건·`created`·`status.updated` 웹훅(합쳐지지 않음), `sourceAddress` = 스마트 계정, `blockchainIndex` = logIndex, 등록 안 한 토큰은 거래 없음, 번들러 EOA는 어느 칸에도 없음 — `docs/vendor/questions/multi-aa-to-fireblocks-bundled-direct-test-2026-11-04.md`(근거 ID 등록 전).
 
 ## 다음 할 일
 1. API 문서 송금 부분 사용자 리뷰 계속(openapi 출금·내부 이동·송금 조회·송금 운영, asyncapi TRANSFER·INTERNAL) → 수정은 모아서 한 브랜치.
