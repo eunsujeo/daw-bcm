@@ -3,7 +3,7 @@
 leader·impl이 새로 시작할 때 먼저 읽는다. 결정 내용은 여기 옮기지 않고 정본 문서를 가리킨다.
 
 ## 지금 단계
-- 2026-11-05: Dfns AA 질문 3개(DQ-45·DQ-48·DQ-49) 문의함, 회신 대기.
+- 2026-11-05: Dfns AA 질문 3개(DQ-45·DQ-48·DQ-49) 문의함. DQ-48 회신 받음(제3자 gas station 추천, 업체·연결 방식 후속 답 대기), DQ-45·DQ-49 회신 대기.
 - 2026-11-05: Fireblocks Universal Gasless 직접 시험 끝(기록 `questions/fireblocks-gasless-7702-direct-test-2026-11-05.md`).
 - AA는 EIP-7702 먼저(고객 입금 주소는 AA로 만들지 않음, 4337은 나중 시험 때) — 결정 초안 [aa-decision-draft.md](design/aa-decision-draft.md).
 - 다음: API 문서 송금 부분 사용자 리뷰(다음 할 일 1).
@@ -85,6 +85,7 @@ leader·impl이 새로 시작할 때 먼저 읽는다. 결정 내용은 여기 �
 - 2026-11-05 Dfns AA 발송 문안(한·영) 고침: 주소 감시 최대 개수(DQ-43) 뺌·보류(고객 주소는 AA로 만들지 않음), 웹훅 전달 시간(DQ-44)·체인 활동 없는 주소 감시(DQ-47)는 4337 시험 때 다시로 보류, 새 질문 DQ-50(감시 전 주소의 이력을 가져올 방법) 1번, 가스 청구 "없다면 앞으로 가능해질 수 있는지"로, 위임 계약 질문에서 콘솔·대응 API 뺌(콘솔은 대납 지갑만 관리 — 사용자 정정)과 7702 위임 시험으로 확인한 것 뺌 — 문안 1~4번(DQ-50·DQ-45·DQ-48·DQ-49).
 - 2026-11-05 Dfns AA 발송 문안(한·영)에서 감시 전 주소 이력(DQ-50) 뺌 — DQ-50은 묻지 않음(11-04 시험으로 충분, 감시 전 입금은 추적 안 됨으로 정함, 사용자). 인사 문장에서 Address Watch 뺌, 문안 1~3번(DQ-45·DQ-48·DQ-49).
 - 2026-11-05 Dfns AA 문안(DQ-45·DQ-48·DQ-49) 보냄(사용자) — 원장 세 질문 `문의함(2026-11-05)`, 문안 머리 메모·README 반영.
+- 2026-11-05 Dfns DQ-48 회신(원문·번역)과 우리 답을 원장 `operations.md`에 기록, 상태 회신 받음·후속 대기 — README·AA 결정 초안 10절 맞춤.
 - 2026-11-05 AA 결정 초안에 사용자 결정 반영: 고객 입금 주소는 AA로 만들지 않음(주소 미리 계산·주소 감시 관련 절 보류), EIP-7702 먼저·4337은 나중 시험 때, 7702 관찰 요약(9절)·가스비 법정화폐 정산(10절, DQ-48).
 
 ## 다음 할 일
@@ -103,7 +104,7 @@ leader·impl이 새로 시작할 때 먼저 읽는다. 결정 내용은 여기 �
 - Co-Signer 콜백 재시험 — 사용자 결정 대기(콜백 서버 배포 또는 공용 Co-Signer 전용 서버, 응답키 RSA 2048·오류 응답에도 `requestId`). 정책 3번 규칙(시험용)은 결정 뒤 지움.
 - Co-Signer 콜백 본문 시험 길 고르기 — 기존 콜백 API user 안(그 팀 동의·기록 접근 필요, 보고서 `report-cosigner-existing.md`) / 우리 콜백 서버 안(요청서 `cosigner-policy-change-request.md`).
 - Fireblocks Co-Signer 콜백 시험을 열지(공유 workspace 정책 규칙 추가·공개 콜백 서버 필요) — 사용자 확인. 질문 FQ-28~31(미문의).
-- Dfns AA 질문 문의함 3개(DQ-45·DQ-48·DQ-49, 11-05) 회신 대기 — 문안 [send/dfns-aa-2026-11-03.md](vendor/questions/send/dfns-aa-2026-11-03.md). 보류 DQ-43·DQ-44·DQ-47(4337 때), DQ-50 닫힘(묻지 않음).
+- Dfns AA 질문 문의함 3개(DQ-45·DQ-48·DQ-49, 11-05) — DQ-48은 회신 받음·후속 답 대기(gas station 업체·연결 방식), DQ-45·DQ-49 회신 대기 — 문안 [send/dfns-aa-2026-11-03.md](vendor/questions/send/dfns-aa-2026-11-03.md). 보류 DQ-43·DQ-44·DQ-47(4337 때), DQ-50 닫힘(묻지 않음).
 - Fireblocks Gasless 직접 시험 여부 — 사용자 결정(공유 workspace 설정·정책 규칙 필요).
 - CORE와 협의: 확인 기한(= 미처리 확정을 불일치로 보는 시간), 503 재시도 정책.
 - CORE 안내 문서(Claude Doc "BCM 계약 변경 안내")에 넣을 것: ack 방식, 사람 닫기 없앰(`closedBy`·`OPERATOR_CLOSED`), 출금 Pool 문구, FAILED 상태 추가(DROPPED 뜻 좁힘), 고른 출금 주소의 잔고가 모자라면 채워질 때까지 REQUESTED로 기다림(`from`은 접수 때 정해져 바뀌지 않음), `tid`로 송금 조회 API 추가(`GET /transactions?tid=`), 내부 이동 요청이 같은 네트워크 묶음으로 바뀜(`network`·`from`·`to` 하나 + 이동 목록 1~10개), 한 거래 여러 이동(같은 거래 안 이벤트 순서 없음, `txHash` 참고용).
