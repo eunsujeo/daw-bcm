@@ -155,7 +155,7 @@ CORE가 보는 칸·상태를 바꾸려면 먼저 사용자 확인(CLAUDE.md).
 ## 8. 결정 전에 필요한 것
 
 EIP-7702(먼저 봄)
-- 질문: DQ-48(가스 청구 방식) 회신 받음(2026-11-05), 후속 답 대기. DQ-49(위임 계약 공식 주소·변경 알림·멈춤 장치) 문의함(2026-11-05, 회신 대기).
+- 질문: DQ-48(가스 청구 방식) 회신 받음(2026-11-05), 후속 답 대기. DQ-49(위임 계약 공식 주소·변경 알림·멈춤 장치) 회신 받음(2026-11-06, 9절).
 - 남은 시험: Fireblocks EVM Gasless 직접 시험(사용자 결정 뒤).
 - 사용자 결정: Fireblocks Gasless 직접 시험 여부(공유 workspace 설정·정책 규칙 필요).
 
@@ -205,6 +205,10 @@ Dfns Fee Sponsor — 직접 시험 둘(근거 ID 등록 전)
   - 위임 풀기는 지갑 키의 0 주소 `Eip7702` 서명을 가스 있는 다른 지갑이 type 4로 내야 됨(R7~R9).
   - 풀린 지갑은 다음 대납 송금에서 다시 위임(R10).
   - 다른 계약에 위임된 지갑은 `Failed` "EOA is already delegated to a different smart contract"(R11·R12).
+- DQ-49 회신(2026-11-06, [operations.md](../vendor/questions/operations.md))
+  - 공식 위임 계약 주소는 [dfns/dfns-smart-account](https://github.com/dfns/dfns-smart-account) 배포 표 기준, 시험에서 본 `0xa34e…f5c3`과 같음.
+  - 위임 계약 일시 정지 장치 없음.
+  - 새 버전 배포 뒤 다음 대납 송금이 같은 거래에서 위임 대상을 바꿈 → 그 송금은 다시 type 4. 위임 대상 주소를 고정값으로 판단하지 않음.
 
 Fireblocks EVM Gasless — 문서·이전 프로젝트 자료만(직접 시험 안 함)
 - vault는 토큰 잔고만 있으면 됨, ETH 보유 불요([EVM Gasless](https://developers.fireblocks.com/docs/evm-gasless)).

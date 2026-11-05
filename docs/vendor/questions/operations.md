@@ -89,7 +89,7 @@
 
 - 남은 것: 제3자 gas station 업체·연결 방식과 Tron에서 쓸 다른 방법은 Dfns 후속 답을 기다린다.
 
-### DQ-49 (P2) Fee Sponsor 위임 계약 관리 · 상태: 문의함(2026-11-05)
+### DQ-49 (P2) Fee Sponsor 위임 계약 관리 · 상태: 회신 받음(2026-11-06)
 
 > Fee Sponsor가 EIP-7702로 위임하는 계약의 공식 주소는 어디서 확인합니까? 바뀔 때 어떻게 알리고 어떤 절차를 거칩니까? 위임 계약을 멈추는 장치(Fireblocks KillSwitch 같은)가 있습니까?
 
@@ -105,6 +105,29 @@
   - 대납자를 끄거나 지워도 지갑의 위임은 그대로다. 끈·지운 대납자로 낸 송금은 400 "Fee sponsor must be active", 다른 대납자로는 보내짐(R2·R4·R5).
   - 위임은 지갑 키의 0 주소 위임 서명(Generate Signature `Eip7702`)을 type 4로 내서 풀림. ETH 0 지갑은 스스로 못 내고 `Transaction`엔 `feeSponsorId` 칸이 없어, 가스 있는 다른 지갑이 냄(R7~R9). 풀린 지갑은 다음 대납 송금에서 다시 위임됨(R10).
   - 다른 계약에 위임된 지갑의 대납 송금은 `Failed` "EOA is already delegated to a different smart contract"(R12).
+- Dfns 회신 원문(2026-11-06, Slack, 근거 ID 등록 전):
+
+  > The official address is in this repository: https://github.com/dfns/dfns-smart-account/
+  > There is no mechanism to pause the delegate contract, it is on purpose very simple to limit the attack surface
+  > If we deploy a new version of the smart contract, each EOA will be migrated automatically during the next transfer involving the EOA. For example
+  > Wallet A is delegated to the contract 0x0001
+  > We deploy an updated version of the smart account at 0x0002
+  > Next time you make a transfer with Wallet A, the pointer will be updated to the contract 0x0002 and the transfer will be done within the same transaction
+
+- 그대로 옮긴 번역:
+
+  > 공식 주소는 이 저장소에 있습니다: https://github.com/dfns/dfns-smart-account/
+  > 위임 컨트랙트를 일시 정지하는 장치는 없습니다, 공격 표면을 줄이기 위해 일부러 아주 단순하게 만들었습니다
+  > 저희가 스마트 컨트랙트의 새 버전을 배포하면, 각 EOA는 그 EOA가 관련된 다음 송금 때 자동으로 옮겨집니다. 예를 들어
+  > Wallet A가 컨트랙트 0x0001에 위임되어 있습니다
+  > 저희가 스마트 계정의 업데이트된 버전을 0x0002에 배포합니다
+  > 다음에 Wallet A로 송금하면, 포인터가 컨트랙트 0x0002로 갱신되고 송금은 같은 트랜잭션 안에서 이루어집니다
+
+- 저장소 대조(2026-11-06, 커밋 c97c8c0 README 배포 표): Ethereum Sepolia·Base Sepolia·Ethereum Mainnet·Base 모두 `0xa34E1E389097409aA65Ff374Af50B402E4A8F5C3` — 직접 시험에서 본 주소와 같다. 표에서 다른 주소는 Plasma Testnet(`0x79d0b54c67c55dc0ecd99ce425d740f2107ef543`)뿐이다.
+- 회신으로 정한 규칙:
+  - 공식 위임 계약 주소는 [dfns/dfns-smart-account](https://github.com/dfns/dfns-smart-account) 배포 표 기준.
+  - 위임 계약 일시 정지 장치 없음.
+  - 새 버전 배포 뒤 다음 대납 송금이 같은 거래에서 위임 대상을 바꾼다 — 그 송금은 다시 type 4. 위임 대상 주소를 고정값으로 판단하지 않는다.
 - 영향: 위임 계약이 바뀌거나 문제가 생기면 고객 자산 지갑 전체에 영향.
 - 문안: [send/dfns-aa-2026-11-03.md](send/dfns-aa-2026-11-03.md) · 영문 [send/dfns-aa-2026-11-03.en.md](send/dfns-aa-2026-11-03.en.md) 3번.
 
