@@ -929,7 +929,7 @@
   claim: full on-premise 모델은 API·대시보드·DB·메시지 버스·비밀 저장소·서명 계층 전체가 고객 소유 AWS 계정에서 돌며, 배포 후 Dfns 인프라에 런타임 의존이 없다.
   source: "docs/vendor/source/dfns/DFNS-On-Premise-Deployment-Overview-v1.0.md p.03"
   checked: 2026-09-28
-  note: 문서 v1.0 (2026-09). "on-premise"는 물리 데이터센터가 아니라 고객 AWS 계정(EKS·MSK·Aurora 등)을 뜻한다(p.05).
+  note: 문서 v1.0 (2026-09). 이 문서(AWS 기준)에서 "on-premise"는 물리 데이터센터가 아니라 고객 AWS 계정(EKS·MSK·Aurora 등)을 뜻한다(p.05). AWS 밖(은행 데이터센터) 배포는 이 문서가 다루지 않고 회신 DFNS-ANS-34·DFNS-ANS-35에 있다 — 은행 데이터센터 배포의 런타임 비의존은 회신이 따로 말하지 않는다.
 
 - id: DFNS-ONPREM-02
   claim: 체인 RPC 엔드포인트는 활성 네트워크마다 고객이 제공하고 비밀 저장소에 둔다. 서명된 거래는 고객 자체 노드로 브로드캐스트된다.
@@ -1009,7 +1009,7 @@
   claim: 배포는 순서가 고정된 네 인프라 계층(계층마다 별도 Terraform root·state)이다. L1 Substrate는 VPC·네트워크, EKS 클러스터, 관리형 PostgreSQL 클러스터(Aurora Serverless v2), 관리형 Kafka(MSK), 관리형 Redis(ElastiCache), Route53 DNS hosted zone과 ACM TLS 인증서, SSM bastion, 선택으로 edge의 CloudFront CDN과 WAF를 만든다. L2 Platform은 Istio service mesh(strict mTLS)와 ingress gateway, 비밀 저장소(Vault raft HA + AWS KMS auto-unseal, 또는 AWS 네이티브 비밀 백엔드), namespace·RBAC, storage class, registry pull secret, 선택으로 노드 autoscaling을 만든다.
   source: "docs/vendor/source/dfns/DFNS-On-Premise-Deployment-Overview-v1.0.md p.05"
   checked: 2026-10-19
-  note: vendor-qa 세션 제안(2026-10-19)을 구현 세션이 원문과 대조해 등록(사용자 승인 2026-10-19, 인쇄 쪽 번호). 이 쪽은 비밀 저장소만 두 갈래로 적고 L1은 프로필별로 나누지 않는다. Deployment Backends p.02는 AWS 관리형 서비스마다 self-hosted 대응이 있다고 하므로, Baseline에서 L1의 관리형 서비스를 그대로 쓰는지는 원문으로 정해지지 않는다. L3·L4는 이 근거에 넣지 않았다.
+  note: vendor-qa 세션 제안(2026-10-19)을 구현 세션이 원문과 대조해 등록(사용자 승인 2026-10-19, 인쇄 쪽 번호). 이 쪽은 비밀 저장소만 두 갈래로 적고 L1은 프로필별로 나누지 않는다. Deployment Backends p.02는 AWS 관리형 서비스마다 self-hosted 대응이 있다고 하므로, Baseline에서 L1의 관리형 서비스를 그대로 쓰는지는 원문으로 정해지지 않는다. L3·L4는 이 근거에 넣지 않았다. AWS 배포 기준이다 — 은행 데이터센터에서는 키트가 기반 계층을 만들지 않고 은행이 준비한 구성 요소를 지정한다(DFNS-ANS-35), Vault 봉인 해제도 AWS KMS가 아니라 HSM·Transit·Shamir 중에서 고른다(DFNS-ANS-34).
 
 - id: DFNS-ONPREM-21
   claim: 비밀 저장소(Vault 또는 AWS 네이티브 비밀 백엔드, day 0에 고름)는 서비스 비밀과 서비스별 transit 또는 KMS 키를 담고, Vault이면 서명 계층이 쓰는 PKI mount도 담는다.
@@ -2045,6 +2045,22 @@
   kind: vendor-answer
   checked: 2026-10-26
   note: "Slack 원문·회신 날짜는 저장소에 없고 사용자가 전달한 요지만 있다 — 출처는 원장의 '후속 회신' 요약 줄이다. 사용자 승인(2026-10-26 '그냥 등록해'). 노드가 갖춰야 할 조건(DQ-23)·노드 장애 시 동작(DQ-24)은 말하지 않는다. 2026-09-30 회신(같은 DQ-32의 외부 노드 제공자 제안)과 함께 읽는다. 설계 근거로만 쓰고 자금 이동 자동화 근거가 아니다(scope 없음)."
+
+- id: DFNS-ANS-34
+  claim: "Dfns 회신(2026-10-20, DQ-40): Dfns 온프렘은 AWS와 무관하게 배포할 수 있다(\"Yes you can deploy independent of AWS, you have the baseline profile components listed.\"). Vault 봉인·봉인 해제 구성은 고객이 어떻게 배포하느냐에 달렸고, HSM·Transit·Shamir 봉인 해제를 은행 보안 지침에 따라 모두 쓸 수 있다(\"HSM/Transit/Shamir unseal can all be used dependent on the banks security guidelines.\"). Dfns가 제공하는 api-platform 키트는 플랫폼 독립적으로 설계됐다(\"designed to be platform independent\")."
+  source: "docs/vendor/questions/onprem.md DQ-40"
+  also: ["docs/vendor/questions/send/dfns-followup-2026-10-20.en.md"]
+  kind: vendor-answer
+  checked: 2026-11-06
+  note: "Dfns Slack 회신 원문은 send 문서의 'Dfns reply received (2026-10-20)' 인용에 있다. 적용 범위 — 온프렘 Baseline 프로필, release 명시 없음. 봉인 해제 방식별 구성·초기화·복구 절차, IDC 규모, TLS 종단 위치는 말하지 않는다. '플랫폼 독립'이 기반 계층까지 만들어 준다는 뜻이 아니라는 점은 DFNS-ANS-35. 배포 개요 문서(AWS 기준)의 '고객 AWS 계정'은 DFNS-ONPREM-01, AWS 기준 인프라 계층은 DFNS-ONPREM-20. 사용자 결정(2026-11-06 'IDC 회신은 근거로 등록')으로 구현 세션이 원문과 대조해 등록. 설계 근거로만 쓰고 자동화 근거가 아니다(scope 없음)."
+
+- id: DFNS-ANS-35
+  claim: "Dfns 회신(2026-10-21, DQ-40 후속): 은행 데이터센터에서 플랫폼 키트는 기반 인프라를 만들지 않는다(\"it would not provision the infra\"). 키트에는 외부에서 관리하는 기반 구성 요소(Kubernetes, Postgres 등)를 지정하는 escape hatch가 있다(\"the platform kit has an escape hatch that allows to specify externally managed infrastructure components (kubernetes, Postgres, etc)\")."
+  source: "docs/vendor/questions/onprem.md DQ-40"
+  also: ["docs/vendor/questions/send/dfns-followup-2026-10-20.en.md"]
+  kind: vendor-answer
+  checked: 2026-11-06
+  note: "Dfns Slack 회신(사용자 전달) 원문은 send 문서의 'Dfns replies received (2026-10-21)' 중 data center infrastructure 인용에 있다. 적용 범위 — 온프렘 Baseline, 은행 데이터센터, release 명시 없음. 그래서 기반 계층(Kubernetes·PostgreSQL·Kafka·Redis 등)은 은행이 준비한다. escape hatch로 Kafka·Redis·로드 밸런서·DNS·인증서까지 지정할 수 있는지, 배포 개요 p.18의 'pointing the kit at a hand-built cluster is not a supported path'와의 관계(escape hatch의 지원 범위)는 말하지 않는다. 세부는 Dfns 다른 담당자가 돕는다고 했다. DFNS-ANS-34와 함께 읽는다. 사용자 결정(2026-11-06 'IDC 회신은 근거로 등록')으로 구현 세션이 원문과 대조해 등록. 설계 근거로만 쓰고 자동화 근거가 아니다(scope 없음)."
 
 - id: DFNS-PERM-01
   claim: "Dfns API 문서의 엔드포인트별 \"Required Permissions\": Transfer Asset(POST /wallets/{walletId}/transfers) `Wallets:Transfers:Create`(Always required)·`FeeSponsors:Use`(Required if `feeSponsorId` is specified), Speed Up Transfer(POST /wallets/{walletId}/transfers/{transferId}/speed-up) `Wallets:Transactions:Create`·`Wallets:Transfers:Read`(둘 다 Always required), Get Transfer `Wallets:Transfers:Read`, Create Wallet(POST /wallets) `Wallets:Create`(Always required)·`Keys:Create`(Required if wallet creation also creates a new Key)·`Keys:Reuse`(Required if `signingKey.id` is specified), Get Wallet History(GET /wallets/{walletId}/history) `Wallets:Read`, List Webhook Events(GET /webhooks/{webhookId}/events) `Webhooks:Events:Read`(Always required)."
