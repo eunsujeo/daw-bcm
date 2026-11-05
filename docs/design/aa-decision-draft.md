@@ -218,5 +218,6 @@ Fireblocks EVM Gasless — 문서·이전 프로젝트 자료만(직접 시험 �
 ## 10. 가스비 정산
 
 - 가스비는 법정화폐로 정산한다(회계).
-- Dfns: 가스를 Dfns가 내고 법정화폐 등으로 청구하는 방식 — DQ-48 회신(2026-11-05): Dfns가 자금 흐름에 들어가는 것은 한국 규제와 함께 논의 필요, 제3자 gas station 추천. 업체·연결 방식은 후속 답 대기([operations.md](../vendor/questions/operations.md)).
+- 체인: EVM(Ethereum·Base) 먼저, Tron·Solana도 반드시 고려(사용자 2026-11-05). Dfns 문서상 Fee Sponsor는 Solana를 지원한다(DFNS-FEE-01). Tron은 EVM 같은 기본 대납·일반 AA가 없다는 Dfns 회신(DQ-48).
+- Dfns: 가스를 Dfns가 내고 법정화폐 등으로 청구하는 방식 — DQ-48 회신(2026-11-05): Dfns가 자금 흐름에 들어가는 것은 한국 규제와 함께 논의 필요, 제3자 gas station 추천. 업체·연결 방식과 Tron 방법은 후속 답 대기([operations.md](../vendor/questions/operations.md)).
 - Fireblocks: Fireblocks Relay 월말 인보이스(9절, 문서 기준).
