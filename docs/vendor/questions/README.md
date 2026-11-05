@@ -64,7 +64,7 @@
 
 **Slack 답장**: [send/dfns-reply-runbook-2026-09-29.md](send/dfns-reply-runbook-2026-09-29.md) · 영문 [send/dfns-reply-runbook-2026-09-29.en.md](send/dfns-reply-runbook-2026-09-29.en.md) — DQ-30 runbook 중간 회신(계약·evaluation agreement 전 공유 제한)에 대한 답장: 일부(목차·가린 발췌)로 충분하다고 답하고 발췌 주제 2개(업그레이드, DR)를 요청.
 
-**AA 질문(2026-11-03, DQ-45·DQ-48·DQ-49·DQ-50)**: [send/dfns-aa-2026-11-03.md](send/dfns-aa-2026-11-03.md) · 영문 [send/dfns-aa-2026-11-03.en.md](send/dfns-aa-2026-11-03.en.md) — 보내지 않음(나중에, 급하지 않음). 주소 감시를 만들기 전 주소의 이력, 서비스 계정을 정책 승인자로, Dfns가 가스를 내고 청구하는 방식, Fee Sponsor 위임 계약(공식 주소·변경 알림·멈춤 장치). DQ-43은 보류(고객 주소는 AA로 만들지 않음), DQ-44·DQ-47은 4337 시험 때 다시(2026-11-05). 온프렘 지원과 SaaS 시험으로 확인한 동작은 묻지 않는다.
+**AA 질문(2026-11-03, DQ-45·DQ-48·DQ-49)**: [send/dfns-aa-2026-11-03.md](send/dfns-aa-2026-11-03.md) · 영문 [send/dfns-aa-2026-11-03.en.md](send/dfns-aa-2026-11-03.en.md) — 보내지 않음(나중에, 급하지 않음). 서비스 계정을 정책 승인자로, Dfns가 가스를 내고 청구하는 방식, Fee Sponsor 위임 계약(공식 주소·변경 알림·멈춤 장치). DQ-43은 보류(고객 주소는 AA로 만들지 않음), DQ-44·DQ-47은 4337 시험 때 다시, DQ-50은 묻지 않음(감시 전 입금은 추적 안 됨, 2026-11-05). 온프렘 지원과 SaaS 시험으로 확인한 동작은 묻지 않는다.
 
 **ECDSA pre-signature 문의(2026-10-06, DQ-36)**: [send/dfns-presignature-2026-10-06.md](send/dfns-presignature-2026-10-06.md) · 영문 [send/dfns-presignature-2026-10-06.en.md](send/dfns-presignature-2026-10-06.en.md) — 보류(M3 설계 때 판단, 2026-10-06 사용자 결정), 보내지 않음. 온프렘 기본 사용 여부·validation gate를 켰을 때 서명 지연·키 재사용(signingKey.id) 키에서 사용 가능 여부 세 가지.
 
