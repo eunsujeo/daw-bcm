@@ -4,6 +4,7 @@ leader·impl이 새로 시작할 때 먼저 읽는다. 결정 내용은 여기 �
 
 ## 지금 단계
 - 2026-11-05: Dfns AA 질문 3개(DQ-45·DQ-48·DQ-49) 문의함, 회신 대기.
+- 2026-11-05: Fireblocks Universal Gasless 직접 시험 끝(기록 `questions/fireblocks-gasless-7702-direct-test-2026-11-05.md`).
 - AA는 EIP-7702 먼저(고객 입금 주소는 AA로 만들지 않음, 4337은 나중 시험 때) — 결정 초안 [aa-decision-draft.md](design/aa-decision-draft.md).
 - 다음: API 문서 송금 부분 사용자 리뷰(다음 할 일 1).
 
@@ -78,6 +79,7 @@ leader·impl이 새로 시작할 때 먼저 읽는다. 결정 내용은 여기 �
 - 2026-11-04 직접 시험: 한 거래에 성공·실패 userOp 섞기(계정 A 성공·B 잔고 초과, 받는 쪽 Dfns 지갑·Fireblocks vault 106) — 같은 바깥 거래, A success true·B false, B는 Transfer 로그 없음(가스는 냄), 두 벤더 기록·웹훅엔 A 이동만(순번 = logIndex), 공개 번들러는 실제 실패 callData 가스 추정만 거절 — `docs/vendor/questions/mixed-success-fail-bundle-direct-test-2026-11-04.md`(근거 ID 등록 전).
 - 2026-11-04 Dfns Fee Sponsor(7702) 직접 시험(Ethereum Sepolia, 기존 대납자·새 지갑): ETH 0 지갑에서 Transfer API + `feeSponsorId`로 USDC → vault 106 두 번 됨(첫 송금 type 4 위임 `0xa34e…f5c3`·주소 그대로, 다음은 type 2, 거래 `from`·가스 = 대납 지갑), 대납 없으면 생성 때 `Failed`. Dfns 이력·웹훅·Fireblocks 입금의 보낸 주소 = Dfns 지갑, 순번 = logIndex, 수수료 칸 = 대납 지갑이 낸 값, 대납 지갑 이력엔 없음 — `docs/vendor/questions/dfns-fee-sponsor-7702-direct-test-2026-11-04.md`(근거 ID 등록 전), DQ-11에 한 줄.
 - 2026-11-04 Dfns Fee Sponsor 질문: DQ-11을 계약·라이선스 조건과 온프렘(AWS-Native 포함)으로 좁힘(테스트넷 뺌), DQ-48(P0, Dfns가 가스를 내고 법정화폐 등으로 청구하는 방식 — 가스비 법정화폐 정산 필요), DQ-49(위임 계약 공식 주소·변경 알림·위임 해제·바꾸기·멈춤 장치) 등록 — 원장 `operations.md`, AA 발송 문안 한·영 5~7번(보내지 않음).
+- 2026-11-05 Fireblocks Universal Gasless(7702) 직접 시험(Ethereum Sepolia, 릴레이 = 같은 workspace vault MOB_TEST): Vault accounts usage가 None이면 `useGasless` 요청이 1455, Off by default로 바꾼 뒤 ETH 0 vault에서 USDC → Dfns 받는 지갑 두 번 됨(첫 송금 type 4 위임 `0x0000fb77…b16b`·주소 그대로, 다음은 type 2, 거래 `from`·가스 = 릴레이 vault), `useGasless: false`이면 `INSUFFICIENT_FUNDS_FOR_FEE`. 송금 거래 `feeInfo`에 `paidByRelay`·`relayType` `LOCAL`(`gaslessInfo` 없음), 릴레이 vault에 송금마다 `CONTRACT_CALL` 거래(`externalTxId` = 송금 ID), Dfns 받는 쪽 `from` = vault·`index` = logIndex. 위임 해제는 API·문서에 길 없음 — `docs/vendor/questions/fireblocks-gasless-7702-direct-test-2026-11-05.md`(근거 ID 등록 전, Dfns 비교 표 포함).
 - 2026-11-05 Dfns Fee Sponsor 질문 고침: DQ-11은 계약 단계에서 사용자가 다룸·발송 안 함(계약·라이선스 문구 뺌, 온프렘 사용 여부는 원장에), DQ-48에 relayer 따로 지정 질문, DQ-49는 위임 해제·바꾸기 질문 뺌(콘솔에서 됨 — 사용자 확인, 위임 서명 API·type 4 송출 문서 링크) — AA 발송 문안 한·영 5·6번.
 - 2026-11-05 Dfns 7702 위임 직접 시험(Ethereum Sepolia, 새 대납자·새 지갑): 대납자 끄기·지우기는 체인 위임을 그대로 두고 그 대납자 송금만 400 "Fee sponsor must be active"(지운 것은 `Archived`·다시 못 켬, 다른 대납자로는 보내짐), 위임 풀기는 지갑 키의 0 주소 `Eip7702` 서명을 가스 있는 다른 지갑이 type 4로 내야 됨(ETH 0 지갑 스스로·`Transaction` + `feeSponsorId` 안 됨), 풀린 지갑은 다음 대납 송금에서 다시 위임, 다른 계약에 위임된 지갑은 `Failed` "EOA is already delegated to a different smart contract" — 기록 `docs/vendor/questions/dfns-7702-delegation-direct-test-2026-11-05.md`(근거 ID 등록 전), DQ-49에 결과 줄.
 - 2026-11-05 Dfns AA 발송 문안(한·영) 고침: 주소 감시 최대 개수(DQ-43) 뺌·보류(고객 주소는 AA로 만들지 않음), 웹훅 전달 시간(DQ-44)·체인 활동 없는 주소 감시(DQ-47)는 4337 시험 때 다시로 보류, 새 질문 DQ-50(감시 전 주소의 이력을 가져올 방법) 1번, 가스 청구 "없다면 앞으로 가능해질 수 있는지"로, 위임 계약 질문에서 콘솔·대응 API 뺌(콘솔은 대납 지갑만 관리 — 사용자 정정)과 7702 위임 시험으로 확인한 것 뺌 — 문안 1~4번(DQ-50·DQ-45·DQ-48·DQ-49).
