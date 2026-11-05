@@ -22,7 +22,7 @@
 - 뺀 것(2026-11-04): 테스트넷 지원 — [Fee Sponsors](https://docs.dfns.co/features/fee-sponsors) 표에 `EthereumSepolia`·`BaseSepolia`가 있고, Ethereum Sepolia에서 대납 송금이 됨(위 직접 시험).
 - 뺀 것(2026-11-05): 계약·라이선스 조건 — 사용자가 계약 단계에서 다룸. AA 발송 문안에서도 뺌.
 
-### DQ-48 (P0) Dfns가 가스를 내고 비용을 청구하는 방식 · 상태: 회신 받음(2026-11-05), 후속 대기 — Dfns가 자금 흐름 관여·한국 규제 논의 필요, 제3자 gas station 추천; 업체·연결 방식은 후속 답 기다림
+### DQ-48 (P0) Dfns가 가스를 내고 비용을 청구하는 방식 · 상태: 회신 받음(2026-11-05), 후속 대기 — Tron은 기본 대납·일반 AA 없음, Dfns가 다른 방법 알려 주기로
 
 > 대납 지갑에 ETH를 직접 넣지 않고 Dfns가 가스를 내고 그 비용을 청구(법정화폐 인보이스 등)하는 방식이 있습니까? 없다면 앞으로 그런 방식이 가능해질 수 있습니까? 대납 지갑 대신 가스를 낼 relayer를 따로 지정할 수 있습니까(Dfns가 운영하는 relayer나 다른 제3자 relayer 등)?
 
@@ -59,7 +59,36 @@
 
   > 답변 감사합니다. 네, 맞습니다. 가스 토큰을 저희 대차대조표에 보유하지 않도록 대납 흐름을 찾고 있습니다. 여기서 가스 토큰은 가스비를 내는 데 쓰는 기본 토큰, 예를 들어 Ethereum과 Base의 ETH를 말합니다. 저희가 보내는 자산은 스테이블 코인이라서, 기본 토큰은 가스비를 내기 위해서만 보유합니다.
 
-- 남은 것: 제3자 gas station 업체·연결 방식은 Dfns 후속 답을 기다린다.
+- 이어진 대화(2026-11-05, Slack, 차례대로):
+  - Dfns 원문:
+
+    > I was asking about the chain and which Governance token as Tron does the flow different to ETH and SOl.
+
+  - 그대로 옮긴 번역:
+
+    > 저는 체인과 어떤 거버넌스 토큰인지를 물은 것입니다. Tron은 흐름이 ETH와 SOL과 다르기 때문입니다.
+
+  - 우리 답 원문(사용자가 보냄):
+
+    > Thank you for clarifying. We also plan to support Tron and Solana, so please consider those chains as well.
+
+  - 우리 답 번역:
+
+    > 설명해 주셔서 감사합니다. 저희는 Tron과 Solana도 지원할 계획이니, 그 체인들도 함께 고려해 주세요.
+
+  - Dfns 원문:
+
+    > Tron does not have native Fee sponsering like EVM chains. Tron does not support general account abstraction.
+    >
+    > I will get back to you here on different approaches.
+
+  - 그대로 옮긴 번역:
+
+    > Tron은 EVM 체인 같은 기본 수수료 대납 기능이 없습니다. Tron은 일반적인 계정 추상화를 지원하지 않습니다.
+    >
+    > 다른 방법들에 대해서는 여기서 다시 연락드리겠습니다.
+
+- 남은 것: 제3자 gas station 업체·연결 방식과 Tron에서 쓸 다른 방법은 Dfns 후속 답을 기다린다.
 
 ### DQ-49 (P2) Fee Sponsor 위임 계약 관리 · 상태: 문의함(2026-11-05)
 
