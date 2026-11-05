@@ -102,7 +102,7 @@
 - 출처: [Dfns Vaults](https://dfns.co/article/vaults) · [Release Quarantine](https://docs.dfns.co/api-reference/vaults/release-quarantine) · [Policies](https://docs.dfns.co/api-reference/policies)(`Vaults:ReleaseQuarantine`, 일반 지갑의 스크리닝은 알림만 — `NoAction`) — 격리 해제 API 자체는 공개 문서에 있다.
 - 영향: 입금 AML 동결을 켤 경우 Dfns에서도 같은 보류를 할 수 있는지(설계 [m2-events.md](../../design/m2-events.md) '입금 AML 스크리닝·동결' 줄). 지금 BCM이 쓰는 일반 지갑에는 동결이 없다. API 호출 결과는 환경이 마련되면 직접 시험 후보로 둔다.
 
-### DQ-45 (P2) 서비스 계정을 정책 승인자로 · 상태: 문의함(2026-11-05)
+### DQ-45 (P2) 서비스 계정을 정책 승인자로 · 상태: 회신 받음(2026-11-05)
 
 > 승인자가 서비스 계정인 `RequestApproval` 정책을 만들면 "feature not enabled"가 납니다. 이 기능은 어떻게 켤 수 있고, 설정 조건이 있습니까?
 
@@ -110,3 +110,61 @@
 - 영향: 정책 규칙이 userOp `Eip712` 서명의 금액·받는 주소를 보지 못해, 자동 승인자로 내용을 확인하는 길이 있는지 — 검토 메모 [aa-erc4337-prep.md](../../design/aa-erc4337-prep.md) 3절 "서명 정책".
 - 직접 시험(SaaS, 근거 ID 등록 전): 정책 만들기가 HTTP 400 "Cannot create policy with service account approvers: feature not enabled."(R7), 금액 한도·받는 주소 허용 목록 규칙은 `Eip712` 서명을 값과 관계없이 막음(R2·R4) — [aa-policy-direct-test-2026-11-03.md](aa-policy-direct-test-2026-11-03.md).
 - 문안: [send/dfns-aa-2026-11-03.md](send/dfns-aa-2026-11-03.md) · 영문 [send/dfns-aa-2026-11-03.en.md](send/dfns-aa-2026-11-03.en.md) 1번.
+- Dfns 회신 원문(2026-11-05, Slack, 근거 ID 등록 전):
+
+  > On your first question:
+  >
+  > The feature has to be switched on for your organization by [Dfns 담당자 두 명]. Once it's enabled, the policy must meet these requirements:
+  >
+  > Set serviceAccountsCanApprove: true on each approval group that should accept service account votes. The default is false.
+  > List each service account explicitly in approvers.userId.in. Wildcards are not allowed.
+  > Make sure each named approver holds the Policies:Evaluations:Vote permission. This applies to every named user or service account.
+  > Keep in mind that service accounts inside a user group are not counted toward the quorum. List them directly.
+  >
+  > Votes from service accounts count toward the quorum. A service account rejection denies the entire approval. Mixed groups with human and service account approvers are supported.
+  >
+  > Example action:
+  >
+  > ```json
+  > {
+  >   "kind": "RequestApproval",
+  >   "approvalGroups": [
+  >     {
+  >       "quorum": 1,
+  >       "approvers": {
+  >         "userId": {
+  >           "in": ["us-xxxxx-xxxxx-xxxxxxxxxxxxxxxx"]
+  >         }
+  >       },
+  >       "serviceAccountsCanApprove": true
+  >     }
+  >   ]
+  > }
+  > ```
+  >
+  > The us-… value is a placeholder for your service account's ID.
+
+- 그대로 옮긴 번역:
+
+  > 첫 번째 질문에 대해:
+  >
+  > 이 기능은 [Dfns 담당자 두 명]이 여러분의 조직에 켜 줘야 합니다. 켜진 뒤에는 정책이 다음 요건을 갖춰야 합니다:
+  >
+  > 서비스 계정의 투표를 받아야 하는 각 승인 그룹에 serviceAccountsCanApprove: true를 설정하세요. 기본값은 false입니다.
+  > 각 서비스 계정을 approvers.userId.in에 명시적으로 나열하세요. 와일드카드는 허용되지 않습니다.
+  > 이름이 지정된 각 승인자가 Policies:Evaluations:Vote 권한을 갖고 있는지 확인하세요. 이는 이름이 지정된 모든 사용자나 서비스 계정에 적용됩니다.
+  > 사용자 그룹 안에 있는 서비스 계정은 정족수에 세지 않는다는 점을 기억하세요. 직접 나열하세요.
+  >
+  > 서비스 계정의 투표는 정족수에 셉니다. 서비스 계정이 거절하면 승인 전체가 거부됩니다. 사람과 서비스 계정 승인자가 섞인 그룹도 지원됩니다.
+  >
+  > 예시 action:
+  >
+  > (위 JSON과 같음)
+  >
+  > us-… 값은 여러분의 서비스 계정 ID 자리 표시자입니다.
+
+- 회신으로 정한 규칙:
+  - 서비스 계정 승인자는 Dfns가 조직에 기능을 켜야 쓸 수 있다.
+  - 서비스 계정은 승인 그룹의 `approvers.userId.in`에 직접 나열하고 그 그룹에 `serviceAccountsCanApprove: true`를 둔다. 사용자 그룹 안의 서비스 계정은 정족수에 세지 않는다.
+  - 승인자마다 `Policies:Evaluations:Vote` 권한이 있어야 한다.
+  - 서비스 계정이 거절하면 승인 전체가 거부된다.

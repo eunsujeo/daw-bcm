@@ -64,7 +64,7 @@
 
 **Slack 답장**: [send/dfns-reply-runbook-2026-09-29.md](send/dfns-reply-runbook-2026-09-29.md) · 영문 [send/dfns-reply-runbook-2026-09-29.en.md](send/dfns-reply-runbook-2026-09-29.en.md) — DQ-30 runbook 중간 회신(계약·evaluation agreement 전 공유 제한)에 대한 답장: 일부(목차·가린 발췌)로 충분하다고 답하고 발췌 주제 2개(업그레이드, DR)를 요청.
 
-**AA 질문(2026-11-03, DQ-45·DQ-48·DQ-49)**: [send/dfns-aa-2026-11-03.md](send/dfns-aa-2026-11-03.md) · 영문 [send/dfns-aa-2026-11-03.en.md](send/dfns-aa-2026-11-03.en.md) — 보냄(2026-11-05, DQ-45·DQ-48·DQ-49 문의함). DQ-48 회신(2026-11-05, 후속 대기), DQ-49 회신(2026-11-06). 서비스 계정을 정책 승인자로, Dfns가 가스를 내고 청구하는 방식, Fee Sponsor 위임 계약(공식 주소·변경 알림·멈춤 장치). DQ-43은 보류(고객 주소는 AA로 만들지 않음), DQ-44·DQ-47은 4337 시험 때 다시, DQ-50은 묻지 않음(감시 전 입금은 추적 안 됨, 2026-11-05). 온프렘 지원과 SaaS 시험으로 확인한 동작은 묻지 않는다.
+**AA 질문(2026-11-03, DQ-45·DQ-48·DQ-49)**: [send/dfns-aa-2026-11-03.md](send/dfns-aa-2026-11-03.md) · 영문 [send/dfns-aa-2026-11-03.en.md](send/dfns-aa-2026-11-03.en.md) — 보냄(2026-11-05, DQ-45·DQ-48·DQ-49 문의함). DQ-45 회신(2026-11-05), DQ-48 회신(2026-11-05, gas station 업체·연결 방식 후속 대기), DQ-49 회신(2026-11-06). 서비스 계정을 정책 승인자로, Dfns가 가스를 내고 청구하는 방식, Fee Sponsor 위임 계약(공식 주소·변경 알림·멈춤 장치). DQ-43은 보류(고객 주소는 AA로 만들지 않음), DQ-44·DQ-47은 4337 시험 때 다시, DQ-50은 묻지 않음(감시 전 입금은 추적 안 됨, 2026-11-05). 온프렘 지원과 SaaS 시험으로 확인한 동작은 묻지 않는다.
 
 **HSM 경로 Securosys 질문(2026-11-05, DQ-51)**: 문서 없음, 보낸 원문·번역은 [onprem.md](onprem.md) DQ-51 — 보냄(2026-11-05, AA 질문과 같은 대화에 이어). Securosys HD 계획·곡선·저장 방식, HSM Ed25519 hardened 전용과 `deriveFrom`(Solana), SKA 키 생성·사용·sealed·승인 대기, TSB를 Vault 또는 driver에 HSM proxy로.
 
