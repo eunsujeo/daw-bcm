@@ -102,7 +102,7 @@
 - 출처: [Dfns Vaults](https://dfns.co/article/vaults) · [Release Quarantine](https://docs.dfns.co/api-reference/vaults/release-quarantine) · [Policies](https://docs.dfns.co/api-reference/policies)(`Vaults:ReleaseQuarantine`, 일반 지갑의 스크리닝은 알림만 — `NoAction`) — 격리 해제 API 자체는 공개 문서에 있다.
 - 영향: 입금 AML 동결을 켤 경우 Dfns에서도 같은 보류를 할 수 있는지(설계 [m2-events.md](../../design/m2-events.md) '입금 AML 스크리닝·동결' 줄). 지금 BCM이 쓰는 일반 지갑에는 동결이 없다. API 호출 결과는 환경이 마련되면 직접 시험 후보로 둔다.
 
-### DQ-45 (P2) 서비스 계정을 정책 승인자로 · 상태: 미문의(2026-11-03, 나중에 보냄 — 급하지 않음)
+### DQ-45 (P2) 서비스 계정을 정책 승인자로 · 상태: 문의함(2026-11-05)
 
 > 승인자가 서비스 계정인 `RequestApproval` 정책을 만들면 "feature not enabled"가 납니다. 이 기능은 어떻게 켤 수 있고, 설정 조건이 있습니까?
 

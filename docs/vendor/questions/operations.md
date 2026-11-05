@@ -22,7 +22,7 @@
 - 뺀 것(2026-11-04): 테스트넷 지원 — [Fee Sponsors](https://docs.dfns.co/features/fee-sponsors) 표에 `EthereumSepolia`·`BaseSepolia`가 있고, Ethereum Sepolia에서 대납 송금이 됨(위 직접 시험).
 - 뺀 것(2026-11-05): 계약·라이선스 조건 — 사용자가 계약 단계에서 다룸. AA 발송 문안에서도 뺌.
 
-### DQ-48 (P0) Dfns가 가스를 내고 비용을 청구하는 방식 · 상태: 미문의(2026-11-04, 나중에 보냄 — 급하지 않음)
+### DQ-48 (P0) Dfns가 가스를 내고 비용을 청구하는 방식 · 상태: 문의함(2026-11-05)
 
 > 대납 지갑에 ETH를 직접 넣지 않고 Dfns가 가스를 내고 그 비용을 청구(법정화폐 인보이스 등)하는 방식이 있습니까? 없다면 앞으로 그런 방식이 가능해질 수 있습니까? 대납 지갑 대신 가스를 낼 relayer를 따로 지정할 수 있습니까(Dfns가 운영하는 relayer나 다른 제3자 relayer 등)?
 
@@ -32,7 +32,7 @@
 - 비교: Fireblocks Relay는 Fireblocks가 가스를 먼저 내고 월말 통합 인보이스(가스 실비 + 구독료)로 정산한다 — 이전 프로젝트 자료(waas-wiki `sources/fireblocks/markdown/2026-07-03__support-fireblocks-io__gasless-service-extract.md`, Fireblocks 헬프센터 PDF 발췌), 근거 ID 없음.
 - 문안: [send/dfns-aa-2026-11-03.md](send/dfns-aa-2026-11-03.md) · 영문 [send/dfns-aa-2026-11-03.en.md](send/dfns-aa-2026-11-03.en.md) 2번.
 
-### DQ-49 (P2) Fee Sponsor 위임 계약 관리 · 상태: 미문의(2026-11-04, 나중에 보냄 — 급하지 않음)
+### DQ-49 (P2) Fee Sponsor 위임 계약 관리 · 상태: 문의함(2026-11-05)
 
 > Fee Sponsor가 EIP-7702로 위임하는 계약의 공식 주소는 어디서 확인합니까? 바뀔 때 어떻게 알리고 어떤 절차를 거칩니까? 위임 계약을 멈추는 장치(Fireblocks KillSwitch 같은)가 있습니까?
 
