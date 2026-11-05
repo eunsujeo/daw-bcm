@@ -218,3 +218,51 @@
 - 후속 문의(2026-10-20, 사용자 보냄 — 같은 스레드): 배포 개요 p.18의 "손으로 만든 클러스터 미지원"과 회신의 "키트는 플랫폼 독립"이 어긋나, 은행 데이터센터에서 키트가 기반 계층(Kubernetes·PostgreSQL·Kafka·Redis)까지 만드는지, 은행이 이미 운영하는 기반 위에 설치할 수 있는지를 물었다(처음엔 클러스터만 물었다가 같은 날 Slack에서 고침). 문안: [send/dfns-followup-2026-10-20.md](send/dfns-followup-2026-10-20.md) · 영문 [send/dfns-followup-2026-10-20.en.md](send/dfns-followup-2026-10-20.en.md).
 - 회신(2026-10-21 Slack, 사용자 전달): 키트는 기반 계층을 만들어 주지 않는다("it would not provision the infra"). 키트에 외부에서 관리하는 기반 구성 요소(Kubernetes·Postgres 등)를 지정하는 우회 방법이 있다("the platform kit has an escape hatch that allows to specify externally managed infrastructure components"). 자세한 것은 Dfns 다른 담당자가 돕는다고 했다. 그래서: 은행 IDC에서는 Kubernetes·PostgreSQL·Kafka·Redis 등 기반 계층을 은행이 준비하고, 키트는 그 위에 Dfns 플랫폼을 올린다. 배포 개요 p.18의 "손으로 만든 클러스터 미지원"과의 관계(우회 방법의 지원 범위)와 Kafka·Redis·로드 밸런서·DNS·인증서까지 지정할 수 있는지는 설치 협의에서 확인. 원문: [send/dfns-followup-2026-10-20.en.md](send/dfns-followup-2026-10-20.en.md).
 - 영향: ADR-0007 배치 전제(AWS·IDC 둘 다 — 2026-10-19 바뀜), Dfns 온프렘 Baseline 구성도(AWS판은 AWS 서비스 위). IDC판 구성도: [../diagrams/dfns-onprem-infra-baseline-idc.html](../diagrams/dfns-onprem-infra-baseline-idc.html) — 기반 계층은 은행 준비로 표시(Kubernetes·PostgreSQL은 키트에 외부 관리 구성 요소로 지정, 나머지는 키트에서 외부 지정이 되는지 확인 필요).
+
+### DQ-51 (P1) HSM 경로 Securosys Primus — HD·Solana·SKA·TSB · 상태: 문의함(2026-11-05)
+
+> Securosys Primus를 HSM으로 쓸 때 ① HSM 경로 HD(SLIP-10)는 언제·어느 driver release로 오는가, secp256k1·Ed25519 둘 다인가, sealed·persistent 중 어느 저장 방식인가 ② HSM의 Ed25519 파생은 hardened 전용인데 지갑 API `deriveFrom`은 hardened 경로를 받지 않는다 — HSM 경로에서 Solana HD 지갑은 어떻게 만드는가 ③ driver가 Securosys SKA 키(HSM이 강제하는 승인 정책이 걸린 키)를 만들고 쓸 수 있는가, export가 안 되는 SKA 키가 sealed 저장과 함께 되는가, SKA 승인을 기다리는 서명은 어떻게 다루는가 ④ HD·SKA가 안 되면 PKCS#11 대신 Securosys TSB(REST)를 HashiCorp Vault 또는 driver에 붙여 HSM proxy로 쓸 수 있는가, 지금 되는가 계획인가.
+
+- 보냄(2026-11-05, 사용자 — Dfns AA 질문과 같은 대화에 이어 보냄, 인사 없음).
+- 보낸 원문:
+
+  > We also have a few questions about the HSM path with Securosys Primus for our on-premise build.
+  >
+  > Your docs list Securosys Primus as a validated HSM, and your HSM driver changelog (1.4.2) says HD wallets (BIP-32 / SLIP-0010) are supported on Thales Luna and IBM EP11. Your written response from September 29 said Securosys support for HD would follow. Could you tell us when HD on Securosys Primus is planned and in which driver release? We would also like to know whether it will cover both secp256k1 and Ed25519, and whether it will use sealed or persistent key storage. We ask because we are considering HD keys on the HSM tier and need to know whether Securosys can be our HSM for that.
+  >
+  > The changelog says Ed25519 derivation on the HSM is hardened-only, while the wallet API does not accept hardened paths in deriveFrom. How would we create HD wallets for Solana on the HSM path? We ask because Solana is in our plan.
+  >
+  > Can the HSM driver create and use Securosys Smart Key Attributes (SKA) keys, meaning keys with an approval policy enforced by the HSM? Securosys documents that SKA keys cannot be exported, so we would like to know whether this works with the sealed key storage mode, and how the driver handles a signature that waits for SKA approval. We ask because we are looking at hardware-enforced approval for some keys.
+  >
+  > If HD or SKA on Securosys is not supported, could we use Securosys Transaction Security Broker (TSB) instead of PKCS#11? For example, we would subscribe to a TSB license and connect TSB to HashiCorp Vault or directly to the HSM driver, and use it through the HSM proxy. Is this possible today, or is it planned? We ask because TSB already offers SLIP-10 derivation and SKA approval workflows over its REST API.
+  >
+  > Thank you.
+
+- 그대로 옮긴 번역:
+
+  > 우리 온프레미스 구축을 위해 Securosys Primus를 쓰는 HSM 경로에 대해서도 몇 가지 질문이 있습니다.
+  >
+  > 귀사 문서는 Securosys Primus를 검증된 HSM으로 나열하고 있고, 귀사 HSM driver 변경 기록(1.4.2)은 HD 지갑(BIP-32 / SLIP-0010)이 Thales Luna와 IBM EP11에서 지원된다고 말합니다. 9월 29일 귀사 서면 회신은 HD에 대한 Securosys 지원이 뒤따를 것이라고 했습니다. Securosys Primus에서의 HD가 언제, 어느 driver release로 계획되어 있는지 알려 주실 수 있을까요? 또한 그것이 secp256k1과 Ed25519 둘 다를 다룰지, 그리고 sealed 또는 persistent 키 저장 중 어느 것을 쓸지도 알고 싶습니다. 우리가 HSM tier에서 HD 키를 고려하고 있어서, Securosys가 그 용도의 우리 HSM이 될 수 있는지 알아야 하기 때문에 묻습니다.
+  >
+  > 변경 기록은 HSM에서의 Ed25519 파생이 hardened 전용이라고 말하는데, 지갑 API는 deriveFrom에서 hardened 경로를 받지 않습니다. HSM 경로에서 Solana용 HD 지갑은 어떻게 만들게 되나요? Solana가 우리 계획에 있어서 묻습니다.
+  >
+  > HSM driver가 Securosys Smart Key Attributes(SKA) 키, 즉 HSM이 강제하는 승인 정책이 걸린 키를 만들고 쓸 수 있나요? Securosys는 SKA 키를 export할 수 없다고 문서화하고 있으므로, 이것이 sealed 키 저장 모드와 함께 동작하는지, 그리고 driver가 SKA 승인을 기다리는 서명을 어떻게 다루는지 알고 싶습니다. 일부 키에 하드웨어가 강제하는 승인을 검토하고 있어서 묻습니다.
+  >
+  > Securosys에서 HD나 SKA가 지원되지 않는다면, PKCS#11 대신 Securosys Transaction Security Broker(TSB)를 쓸 수 있을까요? 예를 들어 우리가 TSB 라이선스를 구독하고 TSB를 HashiCorp Vault 또는 HSM driver에 직접 연결해, HSM proxy를 통해 쓰는 것입니다. 이것이 지금 가능한가요, 아니면 계획되어 있나요? TSB가 이미 REST API로 SLIP-10 파생과 SKA 승인 워크플로를 제공하기 때문에 묻습니다.
+  >
+  > 감사합니다.
+
+- 조사 결과(2026-11-05 조회, 공식 문서만 — 근거 ID 등록 전):
+  - Securosys Primus는 지원 HSM 목록에 있다(온프렘 장비·CloudHSM, ECDSA·EdDSA). [HSM 배포 모델](https://docs.dfns.co/advanced/deployment-models/hsm) Supported HSMs 표 — "| Securosys Primus (including CloudHSM) | ✅ | ✅ |". [플랫폼 변경 기록](https://docs.dfns.co/changelog/platform) v1.780.6(2026-04-20 주) — "Securosys Primus is now a validated HSM option for the HSM deployment model." 받은 자료 [온프렘 개요](../source/dfns/DFNS-On-Premise-Deployment-Overview-v1.0.md) p.08에도 있고, Offline Signer 연동 범위에도 있다(DFNS-OFFLINE-02).
+  - HSM 경로 HD는 Thales Luna·IBM EP11만이다. [HSM driver 변경 기록](https://docs.dfns.co/changelog/hsm-driver) v1.4.2(2026-08-03 주) — "HD wallets (BIP-32 / SLIP-0010): ... Supported on Thales Luna (V0 and V1) and IBM EP11. Ed25519 derivation is hardened-only." / "Persistent drivers are HD-only". 최신 v1.5.4(2026-09-28 주)까지 Securosys HD 언급 없음.
+  - 2026-09-29 서면 회신(DFNS-ANS-03): "Thales HSMs support HD wallets today, and Securosys will follow."
+  - 지갑 API `deriveFrom`은 hardened 경로를 받지 않는다(DFNS-WALLET-05, sandbox 시험 DFNS-WALLET-14·DFNS-WALLET-20). HSM 경로에서 Solana HD를 어떤 경로로 만드는지는 문서에 없다.
+  - SKA는 Dfns 공식 문서에 없다(홍보 글 [Securosys HSM Integration](https://dfns.co/article/securosys-hsm-integration), 2026-04-16, 에서 Securosys 기능으로 소개만). Securosys [export 문서](https://docs.securosys.com/primus-hsm/concepts_api/export)(2026-10-12) — "SKA keys can not be exported." [SKA 정책](https://docs.securosys.com/ska/Concepts/authorization_policy)(2026-11-02) — "Keys not configured with SKA during creation cannot be modified later to use SKA." [HSM runbook](https://docs.dfns.co/advanced/deployment-models/hsm-runbook)의 기본 `sealed`는 키를 감싸 DB에 둔다.
+  - 추론: export가 안 되는 SKA 키는 sealed 저장에 못 들어가고, persistent는 HD 전용인데 Securosys HD가 없어, 지금 문서로는 Dfns + Securosys에서 SKA를 쓸 길이 보이지 않는다.
+  - driver는 HSM에 PKCS#11로 붙고(IBM EP11만 고유 방식), 백엔드는 runbook `--vendor` 목록(`ibm-hpcs`·`ibm-ep11`·`thales-app-aes-key`·`thales-master-key`·`securosys`·`aws-cloudhsm`)뿐이다. [HSM 배포 모델](https://docs.dfns.co/advanced/deployment-models/hsm) — "It polls the API for key generation and signing requests, and translates them into PKCS#11 commands." REST(TSB) 백엔드 문서는 없다.
+  - Dfns 온프렘의 HashiCorp Vault는 비밀 저장소다(온프렘 개요 p.07 — "It holds service secrets, per-service transit or KMS keys, and, with Vault, the PKI mounts used by the signing tier."). driver 변경 기록 v1.4.2 — "HashiCorp Vault secrets retriever added."(PIN 등 읽기용).
+  - Securosys [TSB](https://docs.securosys.com/tsb/overview)(2026-10-12)는 JCE로 HSM에 붙고 REST를 내놓으며 SKA 승인 워크플로 엔진을 겸한다. [TSB 키 파생](https://docs.securosys.com/tsb/Tutorials/Blockchain/wallet_key_derivation)(2026-11-02)은 SLIP-10 파생을 REST로 한다.
+  - 추론: TSB를 Vault나 driver에 붙이려면 Dfns가 새 백엔드를 만들어야 하는 일로 보인다. 그런 길·계획은 문서에 없다.
+  - SaaS sandbox로 시험할 것은 없다(HSM 배포 모델은 조직에 따로 켜야 함).
+- 메모: 온프렘 개요 p.18 "Hierarchical-deterministic (HD) wallets are not currently available on the HSM signing path."(DFNS-ONPREM-09, conflict)는 8월 driver 변경 기록과 9-29 회신(DFNS-ANS-03)이 넘어선다.
+- 영향: Dfns HD는 나중 일(키 관리 부담 줄이기, 지금 구현 안 함) — HSM을 Securosys로 고르면 HSM 경로 HD가 되는지가 이 답에 달렸다. Tron·Solana는 반드시 고려하므로 Ed25519 HD(Solana)가 HSM 경로에서 되는지가 필요하다. SKA·TSB는 하드웨어가 강제하는 승인을 쓸 수 있는지 판단할 때 쓴다.
