@@ -189,7 +189,9 @@ ERC-4337 — 보류(4337 시험 때)
 Dfns Fee Sponsor — 직접 시험 둘(근거 ID 등록 전)
 - 11-04 [dfns-fee-sponsor-7702-direct-test-2026-11-04.md](../vendor/questions/dfns-fee-sponsor-7702-direct-test-2026-11-04.md)
   - ETH 0 지갑에서 Transfer API + `feeSponsorId`로 USDC 송금이 됨(R1·R2).
-  - 첫 송금은 type 4로 Dfns 계약 `0xa34e…f5c3`에 위임, 다음 송금은 type 2. 주소는 그대로(R1).
+  - 첫 송금은 type 4로 Dfns 계약 `0xa34e…f5c3`에 위임(R1).
+  - 다음 송금은 type 2(R1).
+  - 지갑 주소는 그대로(R1).
   - 거래 `from`·가스는 대납 지갑(R1·R2).
   - 대납 없으면 생성 응답부터 `Failed`(R3).
   - Dfns 이력·웹훅·Fireblocks 입금의 보낸 주소 = Dfns 지갑(R5·R6).
