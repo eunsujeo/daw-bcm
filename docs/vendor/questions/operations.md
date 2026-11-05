@@ -22,7 +22,7 @@
 - 뺀 것(2026-11-04): 테스트넷 지원 — [Fee Sponsors](https://docs.dfns.co/features/fee-sponsors) 표에 `EthereumSepolia`·`BaseSepolia`가 있고, Ethereum Sepolia에서 대납 송금이 됨(위 직접 시험).
 - 뺀 것(2026-11-05): 계약·라이선스 조건 — 사용자가 계약 단계에서 다룸. AA 발송 문안에서도 뺌.
 
-### DQ-48 (P0) Dfns가 가스를 내고 비용을 청구하는 방식 · 상태: 회신 받음(2026-11-05), 후속 대기 — Tron은 기본 대납·일반 AA 없음, Dfns가 다른 방법 알려 주기로
+### DQ-48 (P0) Dfns가 가스를 내고 비용을 청구하는 방식 · 상태: 회신 받음(2026-11-05), 후속 대기 — 제3자 gas station 업체·연결 방식
 
 > 대납 지갑에 ETH를 직접 넣지 않고 Dfns가 가스를 내고 그 비용을 청구(법정화폐 인보이스 등)하는 방식이 있습니까? 없다면 앞으로 그런 방식이 가능해질 수 있습니까? 대납 지갑 대신 가스를 낼 relayer를 따로 지정할 수 있습니까(Dfns가 운영하는 relayer나 다른 제3자 relayer 등)?
 
@@ -87,7 +87,56 @@
     > Tron은 EVM 체인 같은 기본 수수료 대납 기능이 없습니다. Tron은 일반적인 계정 추상화를 지원하지 않습니다.
     > 다른 방법들에 대해서는 여기서 다시 연락드리겠습니다.
 
-- 남은 것: 제3자 gas station 업체·연결 방식과 Tron에서 쓸 다른 방법은 Dfns 후속 답을 기다린다.
+  - Dfns 원문:
+
+    > For Tron --> https://docs.dfns.co/networks/tron#fee-sponsorship
+    >
+    > For Solana --> https://docs.dfns.co/api-reference/fee-sponsors/get-fee-sponsor#get-fee-sponsor
+
+    (스크린샷: Tron 문서 "Native resource delegation" 절)
+
+  - 그대로 옮긴 번역:
+
+    > Tron은 --> https://docs.dfns.co/networks/tron#fee-sponsorship
+    >
+    > Solana는 --> https://docs.dfns.co/api-reference/fee-sponsors/get-fee-sponsor#get-fee-sponsor
+
+  - Tron 문서 해당 절 인용(2026-11-06 확인, [Tron](https://docs.dfns.co/networks/tron#fee-sponsorship), 근거 ID 등록 전):
+
+    > The DFNS Fee Sponsor feature is **not available for TRON** due to its unique resource model.
+    >
+    > Instead, use TRON's native resource delegation to achieve the same result.
+    >
+    > How it works:
+    > 1. Sponsor stakes TRX using `freezeBalanceV2` to generate resources
+    > 2. Sponsor delegates resources to user wallets via `DelegateResource`
+    > 3. User wallets can transact without paying fees (using delegated resources)
+    >
+    > The sponsor wallet must have staked TRX to generate the resources being delegated.
+
+    구현 예시는 같은 절이 가리키는 TronWeb `delegateResource` SDK 예시.
+
+  - 인용 번역:
+
+    > DFNS Fee Sponsor 기능은 TRON의 고유한 자원 모델 때문에 **TRON에서 쓸 수 없습니다**.
+    >
+    > 대신 TRON의 기본 자원 위임을 써서 같은 결과를 얻으세요.
+    >
+    > 동작 방식:
+    > 1. 스폰서가 `freezeBalanceV2`로 TRX를 스테이킹해 자원을 만든다
+    > 2. 스폰서가 `DelegateResource`로 사용자 지갑에 자원을 위임한다
+    > 3. 사용자 지갑은 (위임받은 자원을 써서) 수수료를 내지 않고 거래할 수 있다
+    >
+    > 스폰서 지갑은 위임할 자원을 만들기 위해 TRX를 스테이킹해 두어야 합니다.
+
+- 회신으로 정한 규칙:
+  - Tron은 Dfns Fee Sponsor를 쓸 수 없다.
+  - Tron 대납은 스폰서 지갑이 TRX를 스테이킹(`freezeBalanceV2`)하고 `DelegateResource`로 사용자 지갑에 자원을 위임하는 방식이다.
+  - Solana는 Dfns Fee Sponsor 대상이다(DFNS-FEE-01과 같음).
+- 영향(우리 판단, 회신·인용 밖):
+  - Dfns로 Tron 대납을 하면 스폰서 지갑의 스테이킹·주소별 위임·회수를 우리가 맡는다(Dfns 기능 없음). 제3자 방식은 정하지 않음.
+  - 스테이킹한 TRX는 묶인다(Tron 스테이킹 동작, 인용 문서엔 없음) — 나중 목록.
+- 남은 것: 제3자 gas station 업체·연결 방식은 Dfns 후속 답을 기다린다.
 
 ### DQ-49 (P2) Fee Sponsor 위임 계약 관리 · 상태: 회신 받음(2026-11-06)
 

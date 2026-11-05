@@ -86,12 +86,12 @@ userOp의 실제 동작(받는 주소·금액)은 `callData` 안에 있다(메�
 | 벤더 정책(Dfns·Fireblocks) | 벤더가 서명 전에 막는다 | 안쪽 `transfer`를 보지 못한다 | 관찰: Dfns 규칙은 `Eip712`·거래 서명·컨트랙트 호출에서 늘 걸림(11-03 정책 R2·R4, 11-03 거래 정책 R2~R4). Fireblocks 정책 칸은 `dst` = 토큰 컨트랙트, `amount` = uint256 최대(11-03 Co-Signer R9). 콘솔 관찰(메모 4.1): Typed message 규칙 Platform Safe·Operation SafeOp의 Message parameters 칸은 Verifying Contract 하나뿐. 문서(도움말)는 칸 단위 거르기·Safe 지원 예정을 적음 |
 | Safe 모듈 가드(v1.5.0) | 체인 위에서 userOp의 받는 주소·한도를 거른다, userOp로 규칙을 떼지 못하게 할 수 있다 | 주인 `execTransaction`으로는 뗄 수 있다. 직접 만든 가드는 감사 밖. 가드 저장소가 번들러 검증 규칙(ERC-7562)에 걸릴 수 있음(추론) | 관찰: 시험 전용 가드로 거름·규칙 떼기 막음, 주인 거래로 떼기는 시뮬레이션 성공(11-03 가드 R2~R7) |
 | Fireblocks Co-Signer 콜백 | 콜백 본문에 SafeOp 전체(`callData` 포함)가 와 우리 코드가 검사할 수 있다(추론) | 콜백 서버 장애 = 서명 장애. 서명 캐시: 같은 메시지는 앞 서명이 그대로 돌아왔다(관찰), 콜백을 거치지 않았다는 것은 추론. 저장 실패·예외에도 `requestId` 담은 응답 필요. Co-Signer 운영(enclave 장비) | 관찰: 본문(11-03 Co-Signer R9), 승인 → 서명 완료(R11), 캐시(R7), 저장 실패 → `AUTHORIZATION_FAILED`(R10). 거절·`RETRY`는 시험 전 |
-| Dfns 자동 승인자(서비스 계정이 승인 대기를 판단) | Dfns에서 서명 전 검사 | 이 sandbox에서 서비스 계정 승인자를 둘 수 없었다 | 관찰: 11-03 정책 R7. 질문 DQ-45 |
+| Dfns 자동 승인자(서비스 계정이 승인 대기를 판단) | Dfns에서 서명 전 검사 | Dfns가 조직에 기능을 켜야 쓸 수 있다. 서비스 계정 거절 = 승인 전체 거부 | 관찰: 11-03 정책 R7(기능 꺼짐). DQ-45 회신(2026-11-05): 켠 뒤 서비스 계정을 승인자로 직접 나열 |
 | 주인 threshold 2 이상 | 키 하나로는 규칙을 떼지 못한다(추론) | 모든 userOp에 서명 둘 — 경로·지연이 는다(추론) | 시험 전 |
 | BCM 안(userOp 작성기에서 검사) | 벤더·체인과 관계없이 한 곳에서 | BCM이나 그 키 권한이 뚫리면 막지 못함(추론) | 설계만 |
 
 - 추천: 조합 — BCM 작성기 검사(늘) + Safe 모듈 가드(체인 위 마지막 선) + 주인 키 보호(threshold 2 또는 주인 거래 경로 통제). 벤더 쪽(Fireblocks면 Co-Signer 콜백)은 보조. 이유 — 벤더 정책은 안쪽을 못 보고, 모듈 가드만 체인 위에서 강제하는 것으로 관찰됐다. 확신 낮음(시험 1회·시험 전용 가드).
-- 결정 전 필요한 것: 모듈 가드 구현(감사받은 것 없음 — 직접 만들면 감사), 주인 거래 경로를 막는 구성(거래 가드·지연·threshold), Zodiac Roles v2 시험, threshold 2 시험, 콜백 거절·`RETRY`·`callData` 검사 시험, DQ-45 회신.
+- 결정 전 필요한 것: 모듈 가드 구현(감사받은 것 없음 — 직접 만들면 감사), 주인 거래 경로를 막는 구성(거래 가드·지연·threshold), Zodiac Roles v2 시험, threshold 2 시험, 콜백 거절·`RETRY`·`callData` 검사 시험, Dfns 서비스 계정 승인자를 쓸지(쓰면 Dfns에 기능 켜기 요청).
 
 ## 4. 계정 구현
 
@@ -161,7 +161,7 @@ EIP-7702(먼저 봄)
 
 공통
 - Dfns 온프렘: 정책이 SaaS와 같은지(확인 전 — 메모 3.6).
-- 질문 문의함(2026-11-05, 회신 대기): DQ-45(서비스 계정 승인자).
+- 질문 회신 받음(2026-11-05): DQ-45(서비스 계정 승인자 — Dfns가 조직에 켜야 함, [m5-policy.md](../vendor/questions/m5-policy.md)).
 - 질문 닫힘: DQ-50(묻지 않음).
 - 사용자 결정: CORE에 알리기(7절, 알리기만).
 - 사용자 결정: 시험 자원 정리 — 정책 3번 규칙(시험용), 시험 Safe·가드·주소 감시.
@@ -222,6 +222,6 @@ Fireblocks EVM Gasless — 문서·이전 프로젝트 자료만(직접 시험 �
 ## 10. 가스비 정산
 
 - 가스비는 법정화폐로 정산한다(회계).
-- 체인: EVM(Ethereum·Base) 먼저, Tron·Solana도 반드시 고려(사용자 2026-11-05). Dfns 문서상 Fee Sponsor는 Solana를 지원한다(DFNS-FEE-01). Tron은 EVM 같은 기본 대납·일반 AA가 없다는 Dfns 회신(DQ-48).
-- Dfns: 가스를 Dfns가 내고 법정화폐 등으로 청구하는 방식 — DQ-48 회신(2026-11-05): Dfns가 자금 흐름에 들어가는 것은 한국 규제와 함께 논의 필요, 제3자 gas station 추천. 업체·연결 방식과 Tron 방법은 후속 답 대기([operations.md](../vendor/questions/operations.md)).
+- 체인: EVM(Ethereum·Base) 먼저, Tron·Solana도 반드시 고려(사용자 2026-11-05). Dfns 문서상 Fee Sponsor는 Solana를 지원한다(DFNS-FEE-01). Tron은 Dfns Fee Sponsor를 쓸 수 없고, 스폰서 지갑이 TRX를 스테이킹(`freezeBalanceV2`)해 `DelegateResource`로 사용자 지갑에 자원을 위임한다(DQ-48 회신, Dfns Tron 문서). Dfns로 하면 스테이킹·주소별 위임·회수를 우리가 맡고, 스테이킹한 TRX는 묶인다(Tron 스테이킹 동작) — 나중 목록. 제3자 방식은 정하지 않음. Solana는 Fee Sponsor 대상이다(DQ-48 회신과 같음).
+- Dfns: 가스를 Dfns가 내고 법정화폐 등으로 청구하는 방식 — DQ-48 회신(2026-11-05): Dfns가 자금 흐름에 들어가는 것은 한국 규제와 함께 논의 필요, 제3자 gas station 추천. 업체·연결 방식은 후속 답 대기([operations.md](../vendor/questions/operations.md)).
 - Fireblocks: Fireblocks Relay 월말 인보이스(9절, 문서 기준).
