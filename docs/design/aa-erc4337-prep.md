@@ -1,6 +1,7 @@
 # Dfns + ERC-4337로 간다면 준비할 것 (검토 메모)
 
 채택 결정이 아니다. AA 채택 범위를 정할 때 볼 판단·후보·남은 결정을 모은다.
+- 사용자 결정(2026-11-05): 고객 입금 주소는 AA로 만들지 않음, EIP-7702 먼저, 4337은 나중 시험 때 다시 — [결정 초안](aa-decision-draft.md) '정함(11-05)' 절.
 - 시험마다의 결과·그림: 정리본 [erc4337-test-summary.html](../vendor/erc4337-test-summary.html)
 - 동작 원리: [ERC-4337](../guides/erc4337.html) · [EIP-7702](../guides/eip7702.html)
 
@@ -251,6 +252,8 @@
 
 ## 5. 고객 지갑을 AA로 할 때의 모양 — 주인 키 하나, 스마트 계정 여럿
 
+보류(2026-11-05): 고객 입금 주소는 AA로 만들지 않는다 — 5.1·5.2 포함 이 절은 고객 입금 주소에 쓰지 않는다.
+
 ```mermaid
 flowchart LR
   K["주인 키 하나<br/>(벤더 지갑 키)"]
@@ -404,12 +407,13 @@ flowchart LR
 6. Fireblocks Co-Signer 콜백에 `TYPED_MESSAGE` 내용이 오나 — 시험 막힘(4.2). 기존 콜백 API user를 서명자로 두는 안(4.2)은 그 팀 동의·기록 접근이 필요
 7. 모듈 가드가 선입금 송금을 거부할 때, 다른 번들러(4.3)
 
-질문(미문의)
-- Dfns(급하지 않음)
+질문
+- Dfns 문의함(2026-11-05)
+  - 서비스 계정을 정책 승인자로 — [DQ-45](../vendor/questions/m5-policy.md)
+- Dfns 보류(4337 시험 때)
   - 조직당 주소 감시 최대 개수 — [DQ-43](../vendor/questions/wallet.md)
   - 체인 활동 없는 주소의 주소 감시 — [DQ-47](../vendor/questions/wallet.md)
   - 웹훅 전달 시간 보장 — [DQ-44](../vendor/questions/webhooks.md)
-  - 서비스 계정을 정책 승인자로 — [DQ-45](../vendor/questions/m5-policy.md)
-- Fireblocks
+- Fireblocks(미문의)
   - TAP 제한 범위(EIP-712 메시지 안 값) — [FQ-09](../vendor/questions/m5-policy.md)
   - Co-Signer 콜백 본문·서명 해시·서명 캐시·`RETRY` — [FQ-28~31](../vendor/questions/m5-policy.md)

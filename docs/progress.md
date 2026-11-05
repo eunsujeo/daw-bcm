@@ -3,7 +3,9 @@
 leader·impl이 새로 시작할 때 먼저 읽는다. 결정 내용은 여기 옮기지 않고 정본 문서를 가리킨다.
 
 ## 지금 단계
-- 2026-11-03: 사용자가 API 문서 송금 부분(openapi 출금·내부 이동·송금 조회·송금 운영, asyncapi TRANSFER·INTERNAL)을 리뷰하는 중. 내부 이동 묶음 요청(같은 네트워크·같은 계정 쌍, 이동 1~10개) 반영 끝. AA 채택 범위 검토 중 — 메모 [aa-erc4337-prep.md](design/aa-erc4337-prep.md), 직접 시험 둘(11-02·11-03).
+- 2026-11-05: Dfns AA 질문 3개(DQ-45·DQ-48·DQ-49) 문의함, 회신 대기.
+- AA는 EIP-7702 먼저(고객 입금 주소는 AA로 만들지 않음, 4337은 나중 시험 때) — 결정 초안 [aa-decision-draft.md](design/aa-decision-draft.md).
+- 다음: API 문서 송금 부분 사용자 리뷰(다음 할 일 1).
 
 ## 끝난 것
 - S0~S2c: 시퀀스 문서 `common`·`account`·`ledger`·`transfer`·`deposit`·`events`(`docs/design/sequences/`).
@@ -77,6 +79,11 @@ leader·impl이 새로 시작할 때 먼저 읽는다. 결정 내용은 여기 �
 - 2026-11-04 Dfns Fee Sponsor(7702) 직접 시험(Ethereum Sepolia, 기존 대납자·새 지갑): ETH 0 지갑에서 Transfer API + `feeSponsorId`로 USDC → vault 106 두 번 됨(첫 송금 type 4 위임 `0xa34e…f5c3`·주소 그대로, 다음은 type 2, 거래 `from`·가스 = 대납 지갑), 대납 없으면 생성 때 `Failed`. Dfns 이력·웹훅·Fireblocks 입금의 보낸 주소 = Dfns 지갑, 순번 = logIndex, 수수료 칸 = 대납 지갑이 낸 값, 대납 지갑 이력엔 없음 — `docs/vendor/questions/dfns-fee-sponsor-7702-direct-test-2026-11-04.md`(근거 ID 등록 전), DQ-11에 한 줄.
 - 2026-11-04 Dfns Fee Sponsor 질문: DQ-11을 계약·라이선스 조건과 온프렘(AWS-Native 포함)으로 좁힘(테스트넷 뺌), DQ-48(P0, Dfns가 가스를 내고 법정화폐 등으로 청구하는 방식 — 가스비 법정화폐 정산 필요), DQ-49(위임 계약 공식 주소·변경 알림·위임 해제·바꾸기·멈춤 장치) 등록 — 원장 `operations.md`, AA 발송 문안 한·영 5~7번(보내지 않음).
 - 2026-11-05 Dfns Fee Sponsor 질문 고침: DQ-11은 계약 단계에서 사용자가 다룸·발송 안 함(계약·라이선스 문구 뺌, 온프렘 사용 여부는 원장에), DQ-48에 relayer 따로 지정 질문, DQ-49는 위임 해제·바꾸기 질문 뺌(콘솔에서 됨 — 사용자 확인, 위임 서명 API·type 4 송출 문서 링크) — AA 발송 문안 한·영 5·6번.
+- 2026-11-05 Dfns 7702 위임 직접 시험(Ethereum Sepolia, 새 대납자·새 지갑): 대납자 끄기·지우기는 체인 위임을 그대로 두고 그 대납자 송금만 400 "Fee sponsor must be active"(지운 것은 `Archived`·다시 못 켬, 다른 대납자로는 보내짐), 위임 풀기는 지갑 키의 0 주소 `Eip7702` 서명을 가스 있는 다른 지갑이 type 4로 내야 됨(ETH 0 지갑 스스로·`Transaction` + `feeSponsorId` 안 됨), 풀린 지갑은 다음 대납 송금에서 다시 위임, 다른 계약에 위임된 지갑은 `Failed` "EOA is already delegated to a different smart contract" — 기록 `docs/vendor/questions/dfns-7702-delegation-direct-test-2026-11-05.md`(근거 ID 등록 전), DQ-49에 결과 줄.
+- 2026-11-05 Dfns AA 발송 문안(한·영) 고침: 주소 감시 최대 개수(DQ-43) 뺌·보류(고객 주소는 AA로 만들지 않음), 웹훅 전달 시간(DQ-44)·체인 활동 없는 주소 감시(DQ-47)는 4337 시험 때 다시로 보류, 새 질문 DQ-50(감시 전 주소의 이력을 가져올 방법) 1번, 가스 청구 "없다면 앞으로 가능해질 수 있는지"로, 위임 계약 질문에서 콘솔·대응 API 뺌(콘솔은 대납 지갑만 관리 — 사용자 정정)과 7702 위임 시험으로 확인한 것 뺌 — 문안 1~4번(DQ-50·DQ-45·DQ-48·DQ-49).
+- 2026-11-05 Dfns AA 발송 문안(한·영)에서 감시 전 주소 이력(DQ-50) 뺌 — DQ-50은 묻지 않음(11-04 시험으로 충분, 감시 전 입금은 추적 안 됨으로 정함, 사용자). 인사 문장에서 Address Watch 뺌, 문안 1~3번(DQ-45·DQ-48·DQ-49).
+- 2026-11-05 Dfns AA 문안(DQ-45·DQ-48·DQ-49) 보냄(사용자) — 원장 세 질문 `문의함(2026-11-05)`, 문안 머리 메모·README 반영.
+- 2026-11-05 AA 결정 초안에 사용자 결정 반영: 고객 입금 주소는 AA로 만들지 않음(주소 미리 계산·주소 감시 관련 절 보류), EIP-7702 먼저·4337은 나중 시험 때, 7702 관찰 요약(9절)·가스비 법정화폐 정산(10절, DQ-48).
 
 ## 다음 할 일
 1. API 문서 송금 부분 사용자 리뷰 계속(openapi 출금·내부 이동·송금 조회·송금 운영, asyncapi TRANSFER·INTERNAL) → 수정은 모아서 한 브랜치.
@@ -89,17 +96,14 @@ leader·impl이 새로 시작할 때 먼저 읽는다. 결정 내용은 여기 �
    - Fireblocks vault가 컨트랙트로 묶어 보내면 이동별 순번 없음 — 묶음 안 같은 받는 곳·같은 자산 금지 규칙이면 이동 목록(networkRecords)을 받는 곳으로 맞출 수 있음, 묶음 sweep은 AA 쪽 검토.
 
 ## 기다리는 것·정할 것
-- AA 채택 범위 결정 — 결정 초안 [aa-decision-draft.md](design/aa-decision-draft.md)(정할 것·추천·결정 전 필요한 것), 검토 메모 [aa-erc4337-prep.md](design/aa-erc4337-prep.md). 지금 할 일 없음(사용자: AA는 EVM만 가능, 나중에 결정).
+- AA 채택 범위 — 정함(11-05): 고객 입금 주소는 AA로 만들지 않음, EIP-7702 먼저, 4337은 나중 시험 때. 나머지(출금 Pool·옴니버스·운영 자금, 시기)는 결정 초안 [aa-decision-draft.md](design/aa-decision-draft.md). 지금 할 일 없음.
 - vendor-tx-policy 결과 대기: 질문 안 DQ-46·FQ-32·FQ-33 등록 여부(보고서 `report-vendor-tx-policy.md`), FQ-33 안은 콘솔 관찰(SafeOp도 Verifying Contract뿐)에 맞게 좁힘.
 - Co-Signer 콜백 재시험 — 사용자 결정 대기(콜백 서버 배포 또는 공용 Co-Signer 전용 서버, 응답키 RSA 2048·오류 응답에도 `requestId`). 정책 3번 규칙(시험용)은 결정 뒤 지움.
 - Co-Signer 콜백 본문 시험 길 고르기 — 기존 콜백 API user 안(그 팀 동의·기록 접근 필요, 보고서 `report-cosigner-existing.md`) / 우리 콜백 서버 안(요청서 `cosigner-policy-change-request.md`).
 - Fireblocks Co-Signer 콜백 시험을 열지(공유 workspace 정책 규칙 추가·공개 콜백 서버 필요) — 사용자 확인. 질문 FQ-28~31(미문의).
-- Dfns AA 질문 4개(미문의, 급하지 않음) — DQ-43·DQ-44·DQ-45·DQ-47, 문안 [send/dfns-aa-2026-11-03.md](vendor/questions/send/dfns-aa-2026-11-03.md).
+- Dfns AA 질문 문의함 3개(DQ-45·DQ-48·DQ-49, 11-05) 회신 대기 — 문안 [send/dfns-aa-2026-11-03.md](vendor/questions/send/dfns-aa-2026-11-03.md). 보류 DQ-43·DQ-44·DQ-47(4337 때), DQ-50 닫힘(묻지 않음).
+- Fireblocks Gasless 직접 시험 여부 — 사용자 결정(공유 workspace 설정·정책 규칙 필요).
 - CORE와 협의: 확인 기한(= 미처리 확정을 불일치로 보는 시간), 503 재시도 정책.
 - CORE 안내 문서(Claude Doc "BCM 계약 변경 안내")에 넣을 것: ack 방식, 사람 닫기 없앰(`closedBy`·`OPERATOR_CLOSED`), 출금 Pool 문구, FAILED 상태 추가(DROPPED 뜻 좁힘), 고른 출금 주소의 잔고가 모자라면 채워질 때까지 REQUESTED로 기다림(`from`은 접수 때 정해져 바뀌지 않음), `tid`로 송금 조회 API 추가(`GET /transactions?tid=`), 내부 이동 요청이 같은 네트워크 묶음으로 바뀜(`network`·`from`·`to` 하나 + 이동 목록 1~10개), 한 거래 여러 이동(같은 거래 안 이벤트 순서 없음, `txHash` 참고용).
 - 정하지 않음: 벤더 시험 자원 정리, 회수 중 503이 길 때 경보 기준, 운영 Fireblocks 쓰기 한도, 끝날 길 없는 송금 보류 처리(운영 설계).
 - 송금 표 설계 때 정할 것: 벤더 응답 기록 표 크기 — 제출·벤더 송금 조회 응답은 늘 남기고, 상태 확인 응답은 상태·판단 칸이 바뀔 때만 남김, 보관 기간 지나면 지움(방법은 DBA와). 원문 전체를 둘지·비밀 가리기도 그때. `tid` 조회용 인덱스도 그때. 송금 상태 확인 간격도 그때 — 웹훅(송금 재확인 요청)이 확인을 앞당기므로 주기 조회는 웹훅 놓침 대비로 길게.
-- 2026-11-05 Dfns 7702 위임 직접 시험(Ethereum Sepolia, 새 대납자·새 지갑): 대납자 끄기·지우기는 체인 위임을 그대로 두고 그 대납자 송금만 400 "Fee sponsor must be active"(지운 것은 `Archived`·다시 못 켬, 다른 대납자로는 보내짐), 위임 풀기는 지갑 키의 0 주소 `Eip7702` 서명을 가스 있는 다른 지갑이 type 4로 내야 됨(ETH 0 지갑 스스로·`Transaction` + `feeSponsorId` 안 됨), 풀린 지갑은 다음 대납 송금에서 다시 위임, 다른 계약에 위임된 지갑은 `Failed` "EOA is already delegated to a different smart contract" — 기록 `docs/vendor/questions/dfns-7702-delegation-direct-test-2026-11-05.md`(근거 ID 등록 전), DQ-49에 결과 줄.
-- 2026-11-05 Dfns AA 발송 문안(한·영) 고침: 주소 감시 최대 개수(DQ-43) 뺌·보류(고객 주소는 AA로 만들지 않음), 웹훅 전달 시간(DQ-44)·체인 활동 없는 주소 감시(DQ-47)는 4337 시험 때 다시로 보류, 새 질문 DQ-50(감시 전 주소의 이력을 가져올 방법) 1번, 가스 청구 "없다면 앞으로 가능해질 수 있는지"로, 위임 계약 질문에서 콘솔·대응 API 뺌(콘솔은 대납 지갑만 관리 — 사용자 정정)과 7702 위임 시험으로 확인한 것 뺌 — 문안 1~4번(DQ-50·DQ-45·DQ-48·DQ-49).
-- 2026-11-05 Dfns AA 발송 문안(한·영)에서 감시 전 주소 이력(DQ-50) 뺌 — DQ-50은 묻지 않음(11-04 시험으로 충분, 감시 전 입금은 추적 안 됨으로 정함, 사용자). 인사 문장에서 Address Watch 뺌, 문안 1~3번(DQ-45·DQ-48·DQ-49).
-- 2026-11-05 Dfns AA 문안(DQ-45·DQ-48·DQ-49) 보냄(사용자) — 원장 세 질문 `문의함(2026-11-05)`, 문안 머리 메모·README 반영.
