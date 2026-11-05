@@ -105,3 +105,23 @@
 
 - 출처: [Gasless Transactions](https://developers.fireblocks.com/docs/gasless-transactions)
 - 영향: 운영 비용.
+
+### FQ-32 (P2) Universal Gasless 위임 계약 관리와 응답 칸 · 상태: 미문의
+
+> Universal Gasless가 vault를 EIP-7702로 위임하는 계약(Ethereum Sepolia에서 `0x0000fb7702036ff9f76044a501ac1aa74cbab16b`)의 공식 주소는 어디서 확인합니까? 주소가 바뀔 때 어떻게 알리고 어떤 절차를 거칩니까? 위임 계약을 멈추는 장치(KillSwitch 같은)가 있다면 누가 어떤 조건에서 켜고, 켜진 동안 위임된 vault의 송금은 어떻게 됩니까?
+>
+> 2026-09-07 회신에서 "Once you upgrade a vault to EIP7702 you cant reverse it"라고 하셨습니다. 지금도 위임을 풀거나 다른 계약으로 위임을 바꿀 수 없습니까?
+>
+> 같은 vault의 둘째 Gasless 송금(type 2, USDC `transfer` 하나)이 gasUsed 186,040이었습니다. 같은 조건의 다른 EIP-7702 대납 송금은 81,754였습니다. 더 큰 이유와 줄이는 방법이 있습니까?
+>
+> OpenAPI에는 거래 응답에 `gaslessInfo`가 있지만, Gasless 송금과 릴레이 거래의 REST 응답에는 없고 `feeInfo.paidByRelay`·`relayType`만 있었습니다. `gaslessInfo`는 언제 채워집니까? `feeInfo.paidByRelay`·`relayId`·`relayType`은 계약된 칸입니까?
+
+- 출처: 헬프센터 [Universal Gasless](https://support.fireblocks.io/hc/en-us/articles/19948199000092-Universal-Gasless)(첫 Gasless 거래 때 vault가 스마트 컨트랙트 지갑이 된다, 위임 계약 주소는 없음) · [Configure Universal Gasless transaction fueling](https://support.fireblocks.io/hc/en-us/articles/19948348855964-Configure-Universal-Gasless-transaction-fueling) · OpenAPI(java-sdk v34) `GaslessInfo`. 멈춤 장치는 문서에서 찾지 못했다.
+- 문서·API(2026-11-05 확인): OpenAPI·헬프센터에 7702 위임·해제 칸이나 API가 없다(`UPGRADE`는 정책 작업 종류로만 나옴). `feeInfo.paidByRelay`·`relayType`은 OpenAPI에서 찾지 못했다.
+- 담당자 회신(2026-09-07, 이전 프로젝트 사본 waas-wiki `sources/fireblocks/markdown/2026-09-07__fireblocks-csm__batch-sweep-universal-gasless-reply.txt`, 저장소에 옮기지 않음): "Once you upgrade a vault to EIP7702 you cant reverse it".
+- 직접 시험(2026-11-05, 근거 ID 등록 전) — [fireblocks-gasless-7702-direct-test-2026-11-05.md](fireblocks-gasless-7702-direct-test-2026-11-05.md):
+  - 첫 Gasless 송금에서 vault가 `0x0000fb77…b16b`에 위임됨(type 4, gasUsed 421,658), 둘째는 type 2·gasUsed 186,040(R2).
+  - Dfns Fee Sponsor 둘째 송금은 gasUsed 81,754(같은 기록 비교 표).
+  - 송금·릴레이 거래 다섯 모두 `gaslessInfo` 없음, 송금 거래 `feeInfo`에 `paidByRelay: true`·`relayId`·`relayType: "LOCAL"`(R4·R5).
+  - 위임 해제·다른 계약 위임은 시험하지 않았다.
+- 영향: 위임 계약이 바뀌거나 멈추면 Gasless를 쓴 vault 전체에 영향. 송금마다 가스 비용. 대납 송금을 응답 칸으로 가려내는 방법.
