@@ -3,7 +3,7 @@
 leader·impl이 새로 시작할 때 먼저 읽는다. 결정 내용은 여기 옮기지 않고 정본 문서를 가리킨다.
 
 ## 지금 단계
-- 2026-11-05: Dfns AA 질문 3개(DQ-45·DQ-48·DQ-49) 문의함. DQ-48 회신 받음(제3자 gas station 추천, 업체·연결 방식 후속 답 대기. Tron은 Dfns Fee Sponsor 불가 — TRX 스테이킹 뒤 자원 위임을 우리가 맡음, Solana는 Fee Sponsor 대상), DQ-49 회신 받음(11-06 — 공식 주소는 dfns-smart-account 저장소, 멈춤 장치 없음, 새 버전은 다음 송금 때 같은 거래에서 위임 대상 바뀜), DQ-45 회신 받음(Dfns가 조직에 기능을 켜야 함, 서비스 계정은 승인자로 직접 나열, 거절 = 승인 전체 거부).
+- 2026-11-05: Dfns AA 질문 3개(DQ-45·DQ-48·DQ-49) 문의함. DQ-48 회신 받음(제3자 gas station 추천, 업체·연결 방식 후속 답 대기. Tron은 Dfns Fee Sponsor 불가 — 스폰서 지갑이 TRX 스테이킹 뒤 자원 위임(Dfns로 하면 우리가 맡음), Solana는 Fee Sponsor 대상), DQ-49 회신 받음(11-06 — 공식 주소는 dfns-smart-account 저장소, 멈춤 장치 없음, 새 버전은 다음 송금 때 같은 거래에서 위임 대상 바뀜), DQ-45 회신 받음(Dfns가 조직에 기능을 켜야 함, 서비스 계정은 승인자로 직접 나열, 거절 = 승인 전체 거부).
 - 2026-11-05: Fireblocks Universal Gasless 직접 시험 끝(기록 `questions/fireblocks-gasless-7702-direct-test-2026-11-05.md`).
 - AA는 EIP-7702 먼저(고객 입금 주소는 AA로 만들지 않음, 4337은 나중 시험 때) — 결정 초안 [aa-decision-draft.md](design/aa-decision-draft.md).
 - 2026-11-05: Fireblocks Universal Gasless 질문 FQ-34 등록(미문의, P2 — 위임 계약 주소·변경·멈춤 장치, 위임 해제, 둘째 송금 gasUsed, `gaslessInfo`), 발송 문안 없음.

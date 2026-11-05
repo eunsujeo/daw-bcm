@@ -159,7 +159,22 @@
   >
   > 예시 action:
   >
-  > (위 JSON과 같음)
+  > ```json
+  > {
+  >   "kind": "RequestApproval",
+  >   "approvalGroups": [
+  >     {
+  >       "quorum": 1,
+  >       "approvers": {
+  >         "userId": {
+  >           "in": ["us-xxxxx-xxxxx-xxxxxxxxxxxxxxxx"]
+  >         }
+  >       },
+  >       "serviceAccountsCanApprove": true
+  >     }
+  >   ]
+  > }
+  > ```
   >
   > us-… 값은 여러분의 서비스 계정 ID 자리 표시자입니다.
 

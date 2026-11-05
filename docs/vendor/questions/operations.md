@@ -131,9 +131,11 @@
 
 - 회신으로 정한 규칙:
   - Tron은 Dfns Fee Sponsor를 쓸 수 없다.
-  - Tron 대납은 스폰서 지갑이 TRX를 스테이킹(`freezeBalanceV2`)하고 `DelegateResource`로 주소마다 자원을 위임한다. 위임·회수는 우리가 맡는다.
-  - Tron 대납엔 스테이킹한 TRX가 잠긴다(나중 목록).
+  - Tron 대납은 스폰서 지갑이 TRX를 스테이킹(`freezeBalanceV2`)하고 `DelegateResource`로 사용자 지갑에 자원을 위임하는 방식이다.
   - Solana는 Dfns Fee Sponsor 대상이다(DFNS-FEE-01과 같음).
+- 영향(우리 판단, 회신·인용 밖):
+  - Dfns로 Tron 대납을 하면 스폰서 지갑의 스테이킹·주소별 위임·회수를 우리가 맡는다(Dfns 기능 없음). 제3자 방식은 정하지 않음.
+  - 스테이킹한 TRX는 묶인다(Tron 스테이킹 동작, 인용 문서엔 없음) — 나중 목록.
 - 남은 것: 제3자 gas station 업체·연결 방식은 Dfns 후속 답을 기다린다.
 
 ### DQ-49 (P2) Fee Sponsor 위임 계약 관리 · 상태: 회신 받음(2026-11-06)
