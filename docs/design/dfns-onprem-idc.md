@@ -15,7 +15,7 @@
   - 서비스 인증 Vault Kubernetes auth, 비밀 전달 Vault Agent injector
   - Kafka SCRAM, PostgreSQL 비밀번호, Redis 비밀번호
 - 이미지·서명 모델·데이터 모델은 AWS-Native와 같다(DFNS-ONPREM-03).
-- Nitro Enclave signer는 쓸 수 없다 — AWS-Native 비밀 백엔드가 필요하다(DFNS-ANS-08).
+- Nitro Enclave signer: 쓸 수 없음(DFNS-ANS-08).
 - AWS-Native 배포는 이 문서 범위 밖이다.
 
 ## 2. 누가 무엇을 준비하나
@@ -27,7 +27,9 @@
 - PostgreSQL 논리 DB 9개(DFNS-ONPREM-14).
 - 앱 계층은 arm64 노드(DFNS-ONPREM-14), HSM driver는 amd64 호스트(DFNS-ONPREM-13).
 - 체인 RPC 엔드포인트 — 활성 네트워크마다 하나 이상, 비밀 저장소에 둔다(DFNS-ONPREM-02, DFNS-ONPREM-15).
-- 메일(SMTP 또는 SendGrid), 관측 수집기(OTLP), 컨테이너 registry(DFNS-ONPREM-15).
+- 메일(SMTP 또는 SendGrid) — 필수(DFNS-ONPREM-15).
+- 컨테이너 registry(DFNS-ONPREM-15).
+- 관측 수집기(OTLP) — 선택(DFNS-ONPREM-15).
 - Vault 봉인 해제 방식 선택(3절).
 - HSM 경로를 쓰면 HSM(partition·user·PIN), PKCS#11 클라이언트 설정, driver 호스트, keystore용 PostgreSQL, root wrap key 백업 방안([배포 개요](../vendor/source/dfns/DFNS-On-Premise-Deployment-Overview-v1.0.md) p.15).
 
@@ -84,7 +86,7 @@
 | Thales Luna | 있음([배포 개요](../vendor/source/dfns/DFNS-On-Premise-Deployment-Overview-v1.0.md) p.08) | 지금 지원(DFNS-ANS-03) | 범위 안(DFNS-OFFLINE-02) |
 | Securosys Primus | 있음(같은 쪽, 온프렘 장비·CloudHSM) | 예정만 있음(DFNS-ANS-03) — 시기·driver release는 [DQ-51](../vendor/questions/onprem.md) 회신 대기 | 범위 안(DFNS-OFFLINE-02) |
 
-- HSM 경로 HD는 지금 Thales Luna·IBM EP11만이다 — 조사 기록은 [DQ-51](../vendor/questions/onprem.md).
+- HSM 경로 HD의 지원 HSM 목록(공개 변경 기록 조사, 근거 등록 전): [DQ-51](../vendor/questions/onprem.md) 원장.
 - Securosys의 SKA·TSB 사용 가능 여부는 DQ-51 회신 대기.
 
 ## 5. 체인 노드
