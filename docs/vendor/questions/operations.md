@@ -22,7 +22,7 @@
 - 뺀 것(2026-11-04): 테스트넷 지원 — [Fee Sponsors](https://docs.dfns.co/features/fee-sponsors) 표에 `EthereumSepolia`·`BaseSepolia`가 있고, Ethereum Sepolia에서 대납 송금이 됨(위 직접 시험).
 - 뺀 것(2026-11-05): 계약·라이선스 조건 — 사용자가 계약 단계에서 다룸. AA 발송 문안에서도 뺌.
 
-### DQ-48 (P0) Dfns가 가스를 내고 비용을 청구하는 방식 · 상태: 문의함(2026-11-05)
+### DQ-48 (P0) Dfns가 가스를 내고 비용을 청구하는 방식 · 상태: 회신 받음(2026-11-05), 후속 대기 — Dfns가 자금 흐름 관여·한국 규제 논의 필요, 제3자 gas station 추천; 업체·연결 방식은 후속 답 기다림
 
 > 대납 지갑에 ETH를 직접 넣지 않고 Dfns가 가스를 내고 그 비용을 청구(법정화폐 인보이스 등)하는 방식이 있습니까? 없다면 앞으로 그런 방식이 가능해질 수 있습니까? 대납 지갑 대신 가스를 낼 relayer를 따로 지정할 수 있습니까(Dfns가 운영하는 relayer나 다른 제3자 relayer 등)?
 
@@ -31,6 +31,35 @@
 - 직접 시험(2026-11-04, 근거 ID 등록 전): 대납 지갑 ETH가 거래 수수료만큼 줄었다 — [dfns-fee-sponsor-7702-direct-test-2026-11-04.md](dfns-fee-sponsor-7702-direct-test-2026-11-04.md) R2.
 - 비교: Fireblocks Relay는 Fireblocks가 가스를 먼저 내고 월말 통합 인보이스(가스 실비 + 구독료)로 정산한다 — 이전 프로젝트 자료(waas-wiki `sources/fireblocks/markdown/2026-07-03__support-fireblocks-io__gasless-service-extract.md`, Fireblocks 헬프센터 PDF 발췌), 근거 ID 없음.
 - 문안: [send/dfns-aa-2026-11-03.md](send/dfns-aa-2026-11-03.md) · 영문 [send/dfns-aa-2026-11-03.en.md](send/dfns-aa-2026-11-03.en.md) 2번.
+- Dfns 회신 원문(2026-11-05, Slack, 근거 ID 등록 전):
+
+  > For 2: In generally there are multiple ways and we can support - we would need to discuss if Dfns would be in the flow of funds sponsering gas and if that fits the regulatory scheme in South Korea.
+  >
+  > Third party provider can be easily used like a gas station -> this is the most straight forward way solving the accounting burden and still keeping your system in a closed environment.
+  >
+  > Which governance tokens you looking at.
+  >
+  > For my understanding: you looking for a delegation or sponser flow so the governance token is not booked to your balance sheet?
+
+- 그대로 옮긴 번역:
+
+  > 2번에 대해: 일반적으로 여러 방법이 있고 저희가 지원할 수 있습니다. 다만 Dfns가 가스를 대납하는 자금 흐름 안에 들어가는 것이 맞는지, 그리고 그것이 한국의 규제 체계에 맞는지 논의가 필요합니다.
+  >
+  > 제3자 제공자를 gas station처럼 쉽게 쓸 수 있습니다. 이것이 회계 부담을 해결하면서도 여러분의 시스템을 닫힌 환경으로 유지하는 가장 간단한 방법입니다.
+  >
+  > 어떤 거버넌스 토큰을 보고 계신가요.
+  >
+  > 제가 이해하기로는: 거버넌스 토큰이 여러분의 대차대조표에 잡히지 않도록 위임(delegation) 또는 대납(sponsor) 흐름을 찾고 계신 건가요?
+
+- 우리 답 원문(2026-11-05):
+
+  > Thank you for the reply. Yes, that is correct. We are looking for a sponsor flow so that we do not hold the gas token on our balance sheet. By gas token, we mean the native token used to pay gas fees, such as ETH on Ethereum and Base. The assets we transfer are stablecoins, so we hold the native token only to pay gas.
+
+- 우리 답 번역:
+
+  > 답변 감사합니다. 네, 맞습니다. 가스 토큰을 저희 대차대조표에 보유하지 않도록 대납 흐름을 찾고 있습니다. 여기서 가스 토큰은 가스비를 내는 데 쓰는 기본 토큰, 예를 들어 Ethereum과 Base의 ETH를 말합니다. 저희가 보내는 자산은 스테이블 코인이라서, 기본 토큰은 가스비를 내기 위해서만 보유합니다.
+
+- 남은 것: 제3자 gas station 업체·연결 방식은 Dfns 후속 답을 기다린다.
 
 ### DQ-49 (P2) Fee Sponsor 위임 계약 관리 · 상태: 문의함(2026-11-05)
 
