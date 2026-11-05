@@ -6,6 +6,7 @@ leader·impl이 새로 시작할 때 먼저 읽는다. 결정 내용은 여기 �
 - 2026-11-05: Dfns AA 질문 3개(DQ-45·DQ-48·DQ-49) 문의함. DQ-48 회신 받음(제3자 gas station 추천, 업체·연결 방식 후속 답 대기), DQ-45·DQ-49 회신 대기.
 - 2026-11-05: Fireblocks Universal Gasless 직접 시험 끝(기록 `questions/fireblocks-gasless-7702-direct-test-2026-11-05.md`).
 - AA는 EIP-7702 먼저(고객 입금 주소는 AA로 만들지 않음, 4337은 나중 시험 때) — 결정 초안 [aa-decision-draft.md](design/aa-decision-draft.md).
+- 2026-11-05: Fireblocks Universal Gasless 질문 FQ-34 등록(미문의, P2 — 위임 계약 주소·변경·멈춤 장치, 위임 해제, 둘째 송금 gasUsed, `gaslessInfo`), 발송 문안 없음.
 - 다음: API 문서 송금 부분 사용자 리뷰(다음 할 일 1).
 
 ## 끝난 것
