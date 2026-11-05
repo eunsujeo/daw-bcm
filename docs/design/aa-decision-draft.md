@@ -14,7 +14,7 @@
 |---|---|---|---|
 | 정함 | 고객 입금 주소·방식 | 고객 입금 주소는 AA로 만들지 않음. EIP-7702 먼저, 4337은 나중 시험 때 다시(9절) | 높음(정함) |
 | 0 | 범위·섞어 쓰기 | EVM 체인(Ethereum·Base)만 AA 후보, 비EVM은 EOA 그대로. 한 네트워크 안에서 주소 역할별로 섞음(2절과 같은 범위) | 높음(EVM만) / 중간(섞기) |
-| 1 | 언제부터 | 첫 배포는 EOA, AA는 결정 전 필요한 것(8절)이 끝난 뒤 | 중간 |
+| 1 | 언제부터 | 첫 배포는 EOA, AA는 결정 전 필요한 것(8절, 방식별)이 끝난 뒤 | 중간 |
 | 2 | 어느 주소 | 출금 Pool·옴니버스·운영 자금부터. 고객 입금 주소는 AA로 만들지 않음(정함 11-05) | 중간 / 높음(고객 주소, 정함) |
 | 3 | 금액·받는 주소 검사 위치 | BCM userOp 작성기 + 체인 위 계정 규칙(Safe 모듈 가드)을 기본, 벤더 쪽 검사는 보조 | 낮음 |
 | 4 | 계정 구현 | Safe v1.5.0 + Safe4337Module | 중간 |
@@ -72,7 +72,7 @@
 | 고객 입금 주소까지 — 보류(고르지 않음, 11-05) | 주인 키 하나로 주소를 많이 — 주소 미리 만들기가 계산만으로(메모 5절, 관찰 11-03 T1·R1) | 키 하나 유출 = 그 키의 계정 전체, 키 교체는 계정마다 한 건(관찰 11-03 R2). 계정마다 주소 감시(관찰 11-02 R10, 지갑 한도에 들어감 — 메모 3.5, 최대 개수 확인 전 — DQ-43). 첫 사용 때 배포 비용(관찰 11-03 R1·R3). 벤더가 주소를 모름 → 입금 감지를 BCM이 붙여야 하고, 스크리닝은 벤더 적용 여부 확인 전([메모 5.2](aa-erc4337-prep.md#52-벤더가-주소를-모를-때-생기는-일)) |
 | 섞어 쓰기(오래 쌓이는 주소만) | 위험이 큰 곳에만 AA | 기준·경로 관리가 복잡(추론) |
 
-- 추천: 출금 Pool·옴니버스·운영 자금부터. 이유 — 주소 수가 적고 규칙 효과가 큰 곳에서 먼저 운영해 보고, 고객 입금 주소는 그 뒤 정한다. 확신 중간.
+- 추천: 출금 Pool·옴니버스·운영 자금만. 확신 중간.
 - 정함(사용자 11-05): 고객 입금 주소는 AA로 만들지 않는다.
 - 결정 전 필요한 것: 한 키에 몰리는 서명 처리량(확인 전 — 메모 5절).
 - 보류: 조직당 주소 감시 최대 개수(DQ-43).
@@ -154,50 +154,63 @@ CORE가 보는 칸·상태를 바꾸려면 먼저 사용자 확인(CLAUDE.md).
 
 ## 8. 결정 전에 필요한 것
 
-- 벤더 확인
-  - Dfns 온프렘: `Eip712` 서명, 주소 감시, 정책이 SaaS와 같은지(확인 전 — 메모 3.6).
-  - 질문 문의함(2026-11-05, 회신 대기): DQ-45(서비스 계정 승인자), DQ-48(가스 청구 방식), DQ-49(위임 계약 공식 주소·변경 알림·멈춤 장치).
-  - 질문 보류(4337 때): DQ-43(조직당 주소 감시 최대 개수), DQ-44(웹훅 전달 시간 보장), DQ-47(체인 활동 없는 주소의 주소 감시).
-  - 질문 닫힘: DQ-50(묻지 않음).
-  - 질문(미문의): FQ-28(본문 칸 계약 유지)·FQ-29(서명 대상 보장)·FQ-30(캐시 끄기·정책 변경 시 무효)·FQ-31(`RETRY`).
-  - 질문 안(원장 미등록): DQ-46(Dfns 정책의 안쪽 송금 판단 계획), FQ-32(Fireblocks `CONTRACT_CALL` 인자 거르기), FQ-33(Typed message SafeOp 칸 거르기 계획).
+EIP-7702(먼저 봄)
+- 질문 문의함(2026-11-05, 회신 대기): DQ-48(가스 청구 방식), DQ-49(위임 계약 공식 주소·변경 알림·멈춤 장치).
+- 남은 시험: Fireblocks EVM Gasless 직접 시험(사용자 결정 뒤).
+- 사용자 결정: Fireblocks Gasless 직접 시험 여부(공유 workspace 설정·정책 규칙 필요).
+
+공통
+- Dfns 온프렘: 정책이 SaaS와 같은지(확인 전 — 메모 3.6).
+- 질문 문의함(2026-11-05, 회신 대기): DQ-45(서비스 계정 승인자).
+- 질문 닫힘: DQ-50(묻지 않음).
+- 사용자 결정: CORE에 알리기(7절, 알리기만).
+- 사용자 결정: 시험 자원 정리 — 정책 3번 규칙(시험용), 시험 Safe·가드·주소 감시.
+
+ERC-4337 — 보류(4337 시험 때)
+- Dfns 온프렘: `Eip712` 서명, 주소 감시(확인 전 — 메모 3.6).
+- 질문 보류: DQ-43(조직당 주소 감시 최대 개수), DQ-44(웹훅 전달 시간 보장), DQ-47(체인 활동 없는 주소의 주소 감시).
+- 질문(미문의): FQ-28(본문 칸 계약 유지)·FQ-29(서명 대상 보장)·FQ-30(캐시 끄기·정책 변경 시 무효)·FQ-31(`RETRY`).
+- 질문 안(원장 미등록): DQ-46(Dfns 정책의 안쪽 송금 판단 계획), FQ-32(Fireblocks `CONTRACT_CALL` 인자 거르기), FQ-33(Typed message SafeOp 칸 거르기 계획).
 - 남은 시험
   - Co-Signer 콜백 거절·무응답·`RETRY`, 콜백이 `callData`를 풀어 거르기.
   - Safe 모듈 가드: 선입금 송금 중 거부, 다른 번들러, 주인 거래 경로 통제.
   - Zodiac Roles v2(받는 주소·한도), threshold 2.
-  - 가속(같은 키·순번 교체), 주소 감시 누락·재전송.
+  - 가속(같은 키·순번 교체).
+  - 주소 감시 누락·재전송.
+  - 여러 Safe의 userOp가 바깥 거래 하나에.
+  - paymaster로 계정 생성 가스.
   - 보류(고객 주소 AA 아님): 계정 없는 주소에 입금이 오래 쌓인 뒤 계정 만들고 꺼내기([메모 5.1](aa-erc4337-prep.md#51-스마트-계정-입금-주소-미리-만들기고객-연결)).
-  - 4337 때: 여러 Safe의 userOp가 바깥 거래 하나에.
-  - 4337 때: paymaster로 계정 생성 가스.
-  - Fireblocks EVM Gasless 직접 시험(사용자 결정 뒤).
 - 사용자 결정
-  - Fireblocks Gasless 직접 시험 여부(공유 workspace 설정·정책 규칙 필요).
   - RPC 결정 고치기(5절).
   - 운영 번들러 방식 정하기(유료 서비스·직접 운영·벤더 제공).
-  - CORE에 알리기(7절, 알리기만).
-  - 시험 자원 정리: 정책 3번 규칙(시험용), 시험 Safe·가드·주소 감시.
 
 ## 9. EIP-7702 관찰 요약
 
-Dfns Fee Sponsor — 직접 시험 둘(Ethereum Sepolia, SaaS sandbox, 1회 관찰, 근거 ID 등록 전)
+Dfns Fee Sponsor — 직접 시험 둘(근거 ID 등록 전)
 - 11-04 [dfns-fee-sponsor-7702-direct-test-2026-11-04.md](../vendor/questions/dfns-fee-sponsor-7702-direct-test-2026-11-04.md)
   - ETH 0 지갑에서 Transfer API + `feeSponsorId`로 USDC 송금이 됨(R1·R2).
   - 첫 송금은 type 4로 Dfns 계약 `0xa34e…f5c3`에 위임, 다음 송금은 type 2. 주소는 그대로(R1).
   - 거래 `from`·가스는 대납 지갑(R1·R2).
   - 대납 없으면 생성 응답부터 `Failed`(R3).
-  - Dfns 이력·웹훅·Fireblocks 입금의 보낸 주소 = Dfns 지갑, 순번 = logIndex, 수수료 칸 = 대납 지갑이 낸 값(R4~R6).
+  - Dfns 이력·웹훅·Fireblocks 입금의 보낸 주소 = Dfns 지갑(R5·R6).
+  - 순번 = logIndex(R5·R6).
+  - 수수료 칸 = 대납 지갑이 낸 값(R4·R5).
 - 11-05 [dfns-7702-delegation-direct-test-2026-11-05.md](../vendor/questions/dfns-7702-delegation-direct-test-2026-11-05.md)
-  - 대납자 끄기·지우기는 체인 위임을 그대로 둠. 그 대납자 송금만 400 "Fee sponsor must be active"(R2·R4).
-  - 지운 대납자는 `Archived`, 다시 켜지 못함(R6). 다른 대납자로는 보내짐(R5).
+  - 대납자 끄기·지우기는 체인 위임을 그대로 둠(R2·R4).
+  - 끈·지운 대납자로 낸 송금은 400 "Fee sponsor must be active"(R2·R4).
+  - 지운 대납자는 `Archived`, 다시 켜지 못함(R4·R6).
+  - 지운 뒤 다른 대납자로는 보내짐(R5).
   - 위임 풀기는 지갑 키의 0 주소 `Eip7702` 서명을 가스 있는 다른 지갑이 type 4로 내야 됨(R7~R9).
   - 풀린 지갑은 다음 대납 송금에서 다시 위임(R10).
   - 다른 계약에 위임된 지갑은 `Failed` "EOA is already delegated to a different smart contract"(R11·R12).
 
 Fireblocks EVM Gasless — 문서·이전 프로젝트 자료만(직접 시험 안 함)
 - vault는 토큰 잔고만 있으면 됨, ETH 보유 불요([EVM Gasless](https://developers.fireblocks.com/docs/evm-gasless)).
-- 첫 gasless 거래 때 vault 주소가 Fireblocks 위임 계약으로 바뀜(같은 문서).
-- Fireblocks Relay: Fireblocks가 가스를 먼저 내고 월말 통합 인보이스(가스 실비 + 구독료), 유료 추가 기능(waas-wiki 헬프센터 발췌 — [operations.md](../vendor/questions/operations.md)).
-- 테스트넷: 개발자 문서 EVM Gasless 쪽엔 말이 없음. 헬프센터 발췌엔 테스트넷 체인 목록과 Fireblocks Relay 테스트넷 30일 체험이 있음.
+- 첫 gasless 거래 때 vault 주소는 그대로이고 Fireblocks Delegate 계약에 위임됨(같은 문서).
+- Fireblocks Relay는 유료 추가 기능(같은 문서).
+- Fireblocks Relay는 Fireblocks가 가스를 먼저 내고 월말 통합 인보이스(가스 실비 + 구독료)로 정산(waas-wiki 헬프센터 발췌 — [operations.md](../vendor/questions/operations.md)).
+- 테스트넷: 개발자 문서 EVM Gasless 쪽엔 말이 없음.
+- 테스트넷: 헬프센터 발췌엔 테스트넷 체인 목록과 Fireblocks Relay 테스트넷 30일 체험이 있음.
 - 이전 시험: `useGasless` 요청이 400 code 1455 "Missing Gasless configuration"([aa-direct-test-2026-11-02.md](../vendor/questions/aa-direct-test-2026-11-02.md) R9).
 
 ## 10. 가스비 정산
