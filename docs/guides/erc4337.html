@@ -588,6 +588,7 @@ a { color: var(--fg); text-decoration: underline; text-underline-offset: 2px; }
     </ol>
     <ul>
       <li>번들러는 받은 돈과 바깥 거래 가스의 차이만큼 남기거나 손해 봅니다.</li>
+      <li>대납자 예치금은 체인에서 ETH로 EntryPoint에 넣어 둡니다. 법정화폐 정산은 대납 서비스와 체인 밖에서 합니다.</li>
     </ul>
 
     <h3>경우별 부담</h3>
@@ -947,6 +948,8 @@ a { color: var(--fg); text-decoration: underline; text-underline-offset: 2px; }
       </table>
     </div>
     <p class="small"><a href="eip7702.html">EIP-7702</a>는 다른 방식입니다. 지금의 EOA 주소에 코드를 위임해서 같은 주소로 묶음 실행·대납을 쓰게 합니다. ERC-4337의 번들러·EntryPoint와 함께 쓸 수도 있고, 따로 쓸 수도 있습니다.</p>
+    <p class="small">7702 위임 계약에 <code>handleOps</code> 같은 이름의 함수가 있어도 EntryPoint를 거치지 않는 자체 실행 경로일 수 있습니다. 이름만 보고 4337 경로라고 판단하지 않습니다.</p>
+    <p class="small">ERC-4337은 EVM 체인 표준입니다. Tron·Solana에는 이 경로가 없습니다.</p>
   </section>
 
   <section id="tradeoffs">

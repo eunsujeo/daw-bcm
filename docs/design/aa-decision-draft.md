@@ -156,8 +156,8 @@ CORE가 보는 칸·상태를 바꾸려면 먼저 사용자 확인(CLAUDE.md).
 
 EIP-7702(먼저 봄)
 - 질문: DQ-48(가스 청구 방식) 회신 받음(2026-11-05), 후속 답 대기. DQ-49(위임 계약 공식 주소·변경 알림·멈춤 장치) 회신 받음(2026-11-06, 9절).
-- 남은 시험: Fireblocks EVM Gasless 직접 시험(사용자 결정 뒤).
-- 사용자 결정: Fireblocks Gasless 직접 시험 여부(공유 workspace 설정·정책 규칙 필요).
+- Fireblocks EVM Gasless 직접 시험: 함(2026-11-05, 9절).
+- 남은 시험: Fireblocks 위임 해제·다른 계약 위임(쓰기 시험 안 함), Base Sepolia에서 설정 뒤 송금.
 
 공통
 - Dfns 온프렘: 정책이 SaaS와 같은지(확인 전 — 메모 3.6).
@@ -210,14 +210,22 @@ Dfns Fee Sponsor — 직접 시험 둘(근거 ID 등록 전)
   - 위임 계약 일시 정지 장치 없음.
   - 새 버전 배포 뒤 다음 대납 송금이 같은 거래에서 위임 대상을 바꿈 → 그 송금은 다시 type 4. 위임 대상 주소를 고정값으로 판단하지 않음.
 
-Fireblocks EVM Gasless — 문서·이전 프로젝트 자료만(직접 시험 안 함)
-- vault는 토큰 잔고만 있으면 됨, ETH 보유 불요([EVM Gasless](https://developers.fireblocks.com/docs/evm-gasless)).
-- 첫 gasless 거래 때 vault 주소는 그대로이고 Fireblocks Delegate 계약에 위임됨(같은 문서).
-- Fireblocks Relay는 유료 추가 기능(같은 문서).
-- Fireblocks Relay는 Fireblocks가 가스를 먼저 내고 월말 통합 인보이스(가스 실비 + 구독료)로 정산(waas-wiki 헬프센터 발췌 — [operations.md](../vendor/questions/operations.md)).
-- 테스트넷: 개발자 문서 EVM Gasless 쪽엔 말이 없음.
-- 테스트넷: 헬프센터 발췌엔 테스트넷 체인 목록과 Fireblocks Relay 테스트넷 30일 체험이 있음.
-- 이전 시험: `useGasless` 요청이 400 code 1455 "Missing Gasless configuration"([aa-direct-test-2026-11-02.md](../vendor/questions/aa-direct-test-2026-11-02.md) R9).
+Fireblocks Universal Gasless — 직접 시험 하나(근거 ID 등록 전)
+- 11-05 [fireblocks-gasless-7702-direct-test-2026-11-05.md](../vendor/questions/fireblocks-gasless-7702-direct-test-2026-11-05.md)
+  - workspace 설정이 있어야 함 — Gasless EVM 켬, 릴레이 vault, Vault accounts usage, 정책 둘(Vault account upgrade, 릴레이의 Contract call — 시작자 Gasless-Orchestrator). 설정 없으면 400 code 1455(R1).
+  - ETH 0 vault에서 `useGasless`로 USDC 송금이 됨(R2·R3).
+  - 첫 송금은 type 4로 Fireblocks 계약 `0x0000fb77…b16b`에 위임(R2).
+  - 다음 송금은 type 2(R2).
+  - vault 주소는 그대로(R2).
+  - 거래 `from`·가스는 릴레이 vault(R2·R3).
+  - 송금 거래 `feeInfo`에 `paidByRelay`·`relayId`·`relayType`, `networkFee` = 릴레이가 낸 값(R4).
+  - 릴레이 vault에 `CONTRACT_CALL` 거래가 송금마다 하나 더 생김, `externalTxId` = 송금 ID, 같은 `txHash`(R5).
+  - `useGasless` 없이 보내면 생성 직후 `FAILED`/`INSUFFICIENT_FUNDS_FOR_FEE`(R7).
+  - 받는 Dfns 지갑 이력·웹훅의 보낸 주소 = vault, 순번 = logIndex(R8).
+- 문서·회신
+  - Fireblocks Relay는 유료 추가 기능([EVM Gasless](https://developers.fireblocks.com/docs/evm-gasless)).
+  - Fireblocks Relay는 Fireblocks가 가스를 먼저 내고 월말 통합 인보이스(가스 실비 + 구독료)로 정산(waas-wiki 헬프센터 발췌 — [operations.md](../vendor/questions/operations.md)).
+  - 위임 해제 API·문서 없음, 담당자 회신(2026-09-07) "Once you upgrade a vault to EIP7702 you cant reverse it" — 시험 안 함.
 
 ## 10. 가스비 정산
 
