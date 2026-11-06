@@ -536,6 +536,28 @@ a { color: var(--fg); text-decoration: underline; text-underline-offset: 2px; }
         </tbody>
       </table>
     </div>
+    <h4 id="nonce-many-lanes">주소 하나에 줄이 여러 개인 까닭</h4>
+    <ul>
+      <li>EOA: 이더리움 규칙상 거래를 보내는 주소마다 숫자 하나만 셉니다. 이 규칙은 바꿀 수 없습니다. 줄을 늘리려면 주소를 늘려야 합니다.</li>
+      <li>스마트 계정은 체인 거래를 직접 보내지 않습니다. <code>handleOps</code> 거래를 보내는 것은 번들러(또는 직접 내는 쪽)의 EOA이고, 그 거래의 체인 nonce는 그 EOA 것입니다.</li>
+      <li>스마트 계정의 순서는 EntryPoint가 자기 저장소의 표 [계정 주소][줄 번호] → 다음 순번으로 셉니다.</li>
+      <li>컨트랙트 저장소는 표라서 한 주소에 행을 여러 개 둘 수 있습니다. 그래서 주소 하나에 줄이 여러 개입니다.</li>
+    </ul>
+    <p>예: EntryPoint 저장소 안의 같은 계정</p>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>계정 주소</th><th>줄 번호</th><th>다음 순번</th></tr></thead>
+        <tbody>
+          <tr><td>계정 A</td><td>0</td><td>5</td></tr>
+          <tr><td>계정 A</td><td>1</td><td>2</td></tr>
+          <tr><td>계정 A</td><td>7</td><td>0</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <ul>
+      <li>남는 한 줄: <code>handleOps</code>를 보내는 EOA는 여전히 한 줄입니다. 그래서 번들러는 EOA를 여러 개 돌려 씁니다.</li>
+      <li>여러 주소가 필요한 일이 계정 쪽에서 제출하는 쪽으로 옮겨 간 셈입니다(nonce 종류는 <a href="#nonce-kinds">nonce 세 가지</a>).</li>
+    </ul>
     <h3>흐름</h3>
     <ol class="steps">
       <li><div><b><span class="where off">체인 밖</span>읽기</b><p>지갑 프로그램이 EntryPoint의 <code>getNonce(sender, key)</code>를 읽기 호출로 부릅니다(<code>key</code> = 줄 번호). 그 줄 번호의 다음 순번이 들어 있는 <code>nonce</code> 값이 돌아옵니다. 거래가 아니라 체인에는 아무것도 남지 않습니다.</p></div></li>
@@ -558,7 +580,7 @@ a { color: var(--fg); text-decoration: underline; text-underline-offset: 2px; }
       </table>
     </div>
 
-    <h3>nonce 세 가지</h3>
+    <h3 id="nonce-kinds">nonce 세 가지</h3>
     <p>4337에서 "nonce"라는 말은 셋을 가리킬 수 있습니다. 서로 따로 셉니다.</p>
     <div class="scroll">
       <table>
