@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="ko" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>계정 추상화 기초</title>
+<!-- 일반 동작 설명(이 프로젝트와 무관). 손으로 고치는 HTML이다. 시퀀스 그림은 미리 그린 SVG. -->
+<style>
+:root {
+  --bg: #f7f7f5;
+  --surface: #ffffff;
+  --fg: #1d1d1f;
+  --muted: #5b5b61;
+  --line: #dcdcdf;
+  --accent: #3d3d45;
+  --accent-soft: #efefed;
+  --ok: #4f7a45;
+  --ok-soft: #eef4ea;
+  --bad: #a0524a;
+  --bad-soft: #f6ebe9;
+  --zone-off: #f0f0ee;
+  --zone-on: #eef4ea;
+  --zone-off-fg: #5b5b61;
+  --zone-on-fg: #4f7a45;
+  --font-body: -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #161618; --surface: #1f1f22; --fg: #ececef; --muted: #a4a4ab; --line: #3a3a40;
+  --accent: #cfcfd6; --accent-soft: #2a2a2e; --ok: #86b46f; --ok-soft: #1d2a1b; --bad: #d98b7f; --bad-soft: #33201d;
+    --zone-off: #1b1b1e; --zone-on: #1a2419; --zone-off-fg: #a4a4ab; --zone-on-fg: #86b46f;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #161618; --surface: #1f1f22; --fg: #ececef; --muted: #a4a4ab; --line: #3a3a40;
+  --accent: #cfcfd6; --accent-soft: #2a2a2e; --ok: #86b46f; --ok-soft: #1d2a1b; --bad: #d98b7f; --bad-soft: #33201d;
+    --zone-off: #1b1b1e; --zone-on: #1a2419; --zone-off-fg: #a4a4ab; --zone-on-fg: #86b46f;
+  color-scheme: dark;
+}
+body {
+  margin: 0;
+  background: var(--bg); color: var(--fg);
+  font-family: var(--font-body); font-size: 16px; line-height: 1.75;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 40px 80px;
+}
+main { max-width: 760px; margin: 0 auto; display: grid; gap: 48px; }
+section { display: grid; gap: 14px; min-width: 0; }
+h1, h2, h3 { text-wrap: balance; line-height: 1.35; margin: 0; }
+h1 { font-size: 2rem; font-weight: 700; }
+h2 { font-size: 1.4rem; font-weight: 700; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+h3 { font-size: 1.08rem; font-weight: 700; }
+  h4 { font-size: 1rem; font-weight: 700; margin: 0; }
+p, ul, ol { margin: 0; }
+ul, ol { padding-left: 1.3em; display: grid; gap: 4px; }
+.lead { color: var(--muted); font-size: 1.05rem; }
+.eyebrow { font-size: .78rem; letter-spacing: .08em; color: var(--muted); font-weight: 600; }
+code { font-family: var(--font-mono); font-size: .88em; background: var(--accent-soft); color: var(--fg); padding: 1px 5px; border-radius: 4px; }
+.scroll { overflow-x: auto; min-width: 0; }
+table { border-collapse: collapse; width: 100%; font-size: .94rem; background: var(--surface); }
+th, td { text-align: left; vertical-align: top; padding: 9px 12px; border: 1px solid var(--line); }
+th { background: var(--accent-soft); font-weight: 600; white-space: nowrap; }
+.analogy { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+.analogy div { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; display: grid; gap: 4px; align-content: start; min-width: 0; }
+.analogy b { font-size: 1rem; }
+.analogy .term { font-family: var(--font-mono); font-size: .82rem; color: var(--muted); }
+.analogy p { color: var(--muted); font-size: .92rem; line-height: 1.6; }
+.diagram { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 16px; overflow-x: auto; }
+.diagram svg { display: block; width: 100%; height: auto; }
+.diagram svg text { fill: var(--fg); font-family: var(--font-body); }
+.diagram .t-md { font-size: 12.5px; }
+.diagram .t-pt { font-size: 13px; font-weight: 700; }
+.diagram .t-grp { font-size: 12px; font-weight: 700; fill: var(--muted); }
+.diagram .pt { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.2; }
+.diagram .life { stroke: var(--line); stroke-width: 1.2; stroke-dasharray: 4 4; }
+.diagram .msg { stroke: var(--fg); stroke-width: 1.4; fill: none; }
+.diagram .msg.dash { stroke-dasharray: 5 4; }
+.diagram .msg.bad { stroke: var(--bad); stroke-dasharray: 5 4; }
+.diagram .ahd { fill: var(--fg); }
+.diagram .axd { stroke: var(--bad); stroke-width: 2; fill: none; }
+.diagram .note { fill: var(--surface); stroke: var(--muted); stroke-width: 1; }
+.diagram .g-val { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1; stroke-dasharray: 3 3; }
+.diagram .g-opt { fill: none; stroke: var(--muted); stroke-width: 1.2; stroke-dasharray: 6 4; }
+.diagram .g-run { fill: var(--ok-soft); stroke: var(--ok); stroke-width: 1; stroke-dasharray: 3 3; }
+.diagram .z-off { fill: var(--zone-off); stroke: var(--line); stroke-width: 1; }
+.diagram .z-on { fill: var(--zone-on); stroke: var(--ok); stroke-width: 1; stroke-opacity: .5; }
+.diagram .t-zone { font-size: 13px; font-weight: 700; letter-spacing: .04em; }
+.diagram .t-zone.off { fill: var(--zone-off-fg); }
+.diagram .t-zone.on { fill: var(--zone-on-fg); }
+.diagram .msg.cross { stroke: var(--accent); stroke-width: 2.4; }
+.diagram .t-cross { font-size: 12.5px; font-weight: 700; }
+.where { display: inline-block; font-size: .75rem; font-weight: 500; padding: 0 7px; margin-right: 6px; border-radius: 4px; vertical-align: 1px; }
+.where.off { background: var(--zone-off); color: var(--zone-off-fg); border: 1px solid var(--line); }
+.where.on { background: var(--zone-on); color: var(--zone-on-fg); border: 1px solid var(--ok); }
+.theme { justify-self: end; font-size: .85rem; color: var(--muted); }
+.theme button { font: inherit; margin-left: 4px; padding: 2px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--fg); cursor: pointer; }
+.theme button[aria-pressed="true"] { background: var(--fg); color: var(--bg); }
+.callout { border-radius: 8px; padding: 14px 16px; display: grid; gap: 6px; }
+.callout.ok { background: var(--ok-soft); }
+.callout.bad { background: var(--bad-soft); }
+.callout b.ok { color: var(--ok); }
+.callout b.bad { color: var(--bad); }
+.steps { counter-reset: s; list-style: none; padding: 0; gap: 12px; }
+.steps li { counter-increment: s; display: grid; grid-template-columns: 2em 1fr; gap: 8px; }
+.steps li::before { content: counter(s); font-family: var(--font-mono); font-weight: 600; color: var(--muted); }
+.steps li > div { min-width: 0; display: grid; gap: 4px; }
+.small { font-size: .9rem; color: var(--muted); }
+a { color: var(--fg); text-decoration: underline; text-underline-offset: 2px; }
+.page { max-width: 760px; margin: 0 auto; display: grid; gap: 32px; grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "toc" "main"; }
+.page > header { grid-area: head; display: grid; gap: 10px; min-width: 0; }
+.page > .toc { grid-area: toc; }
+.page > main { grid-area: main; max-width: none; margin: 0; min-width: 0; }
+.toc { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; font-size: .94rem; min-width: 0; }
+.toc summary { cursor: pointer; font-weight: 700; }
+.toc-body { display: grid; gap: 8px; margin-top: 8px; }
+.toc ol { gap: 0; }
+.toc a { color: var(--muted); text-decoration: none; }
+.toc a[aria-current="true"] { color: var(--fg); font-weight: 700; }
+@media (min-width: 1100px) {
+  .page { max-width: 1040px; grid-template-columns: 240px minmax(0, 760px); column-gap: 40px; grid-template-areas: "toc head" "toc main"; }
+  .page > .toc { position: sticky; top: 24px; align-self: start; max-height: calc(100vh - 48px); overflow-y: auto; }
+  .toc summary { display: none; }
+  .toc-body { margin-top: 0; }
+}
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <div class="theme">화면 <button type="button" data-t="auto">자동</button><button type="button" data-t="light">라이트</button><button type="button" data-t="dark">다크</button></div>
+    <span class="eyebrow">이더리움 계정 추상화</span>
+    <h1>계정 추상화 기초</h1>
+    <p class="lead">ERC-4337·EIP-7702 설명서를 읽기 전에 볼 공통 내용입니다. 이 문서는 특정 프로젝트와 관계없이 일반적인 동작을 설명합니다.</p>
+  </header>
+  <details class="toc" open>
+    <summary>목차</summary>
+    <nav class="toc-body" aria-label="목차">
+      <div><b>기초</b><ol start="1"><li><a href="#eoa">EOA는 어떻게 움직이나 — 고정 규칙 넷</a></li><li><a href="#aa">계정 추상화란</a></li><li><a href="#compare">방법 비교 — ERC-4337과 EIP-7702</a></li></ol></div>
+    </nav>
+  </details>
+<main>
+  <section id="eoa">
+    <h2>EOA는 어떻게 움직이나 — 고정 규칙 넷</h2>
+    <p>보통의 이더리움 주소(EOA)는 개인키 하나에 묶여 있습니다. 개인키로 거래에 서명하면, 그 거래가 그대로 체인에 들어갑니다.</p>
+    <p>EOA 거래는 체인이 아래 네 가지 규칙으로 검사합니다. 모든 주소에 똑같고, 바꿀 수 없습니다(코드를 위임하지 않은 EOA 기준).</p>
+
+    <p><b>1. 서명 — 이 주소 주인이 서명했나</b></p>
+    <ul>
+      <li>거래에 개인키로 만든 secp256k1 서명이 붙습니다.</li>
+      <li>서명을 보면 누구나 공개키를 알아내고, 그 공개키로 주소를 계산할 수 있습니다(개인키는 드러나지 않음, 아래 '주소가 만들어지는 흐름').</li>
+      <li>계산한 주소가 보내는 주소와 같아야 유효합니다.</li>
+      <li>그래서 개인키가 곧 주소를 정합니다. 개인키를 바꾸면 주소도 바뀌고, 다른 서명 방식은 쓸 수 없습니다.</li>
+    </ul>
+    <p>secp256k1이란</p>
+    <ul>
+      <li>이더리움·비트코인이 서명에 쓰는 타원곡선 이름입니다.</li>
+      <li>개인키에서 공개키는 계산되지만, 공개키에서 개인키를 알아내는 것은 사실상 불가능합니다.</li>
+      <li>데이터를 숨기는 암호화가 아니라, 개인키 주인이 동의했음을 보이는 서명용입니다.</li>
+      <li>충분히 강력한 양자컴퓨터가 생기면 공개키에서 개인키를 알아낼 위험이 있어 양자 내성(PQC) 서명이 필요해집니다. EOA는 서명 방식을 바꿀 수 없지만, 스마트 계정은 서명 확인 코드를 바꿀 수 있습니다.</li>
+    </ul>
+    <p>주소가 만들어지는 흐름</p>
+    <ol>
+      <li>개인키: 32바이트 숫자</li>
+      <li>secp256k1 계산 → 공개키: 64바이트(x·y 좌표)</li>
+      <li>공개키를 Keccak-256으로 해시해 뒤 20바이트를 씀</li>
+      <li>주소: 0x + 16진수 40자리. 대소문자가 섞인 주소는 체크섬 표기(EIP-55)이고 값은 같습니다.</li>
+    </ol>
+
+    <p><b>2. 순서 — nonce가 맞나</b></p>
+    <ul>
+      <li>주소마다 숫자 하나(nonce)를 0, 1, 2…로 셉니다.</li>
+      <li>거래의 nonce가 지금 숫자와 같아야 들어가고, 들어가면 1 올라갑니다.</li>
+      <li>줄이 하나라 앞 거래가 막히면 뒤 거래도 기다립니다.</li>
+    </ul>
+
+    <p><b>3. 가스 — 돈이 있나</b></p>
+    <ul>
+      <li>보내는 주소가 자기 ETH로 가스를 냅니다.</li>
+      <li>ETH가 없으면 거래를 못 보냅니다. 다른 주소가 대신 내 줄 수 없습니다.</li>
+    </ul>
+
+    <p><b>4. 실행 — 무엇을 하나</b></p>
+    <ul>
+      <li>거래 하나가 처음 부르는 주소는 하나입니다.</li>
+      <li>두 토큰을 각각 직접 보내면 거래가 둘 필요합니다.</li>
+      <li>"하루 한도", "두 명이 서명해야 함" 같은 조건을 붙일 곳이 없습니다.</li>
+    </ul>
+
+  </section>
+
+  <section id="aa">
+    <h2>계정 추상화란</h2>
+    <ul>
+      <li>위 네 규칙을 체인 대신 <b>계정 코드</b>가 정하게 옮기는 생각입니다.</li>
+      <li>ERC-4337은 체인 규칙을 바꾸지 않고 컨트랙트(EntryPoint)와 번들러로 이것을 하는 표준입니다. 방법 가운데 하나입니다.</li>
+    </ul>
+    <p>규칙을 계정 코드로 옮기면 할 수 있게 되는 것(대납·배치·한도·다중 서명은 규칙이 아니라 옮긴 결과로 생기는 기능입니다)</p>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>규칙</th><th>계정 코드로 옮기면</th></tr></thead>
+        <tbody>
+          <tr><td>1. 서명</td><td>주소는 그대로 두고 서명하는 개인키 교체<br>다중 서명<br>다른 서명 방식(양자 내성(PQC) 등)</td></tr>
+          <tr><td>2. 순서</td><td>줄 번호로 여러 줄(<a href="erc4337.html#nonce-key-why">왜 줄 번호가 있나</a>)</td></tr>
+          <tr><td>3. 가스</td><td>다른 쪽이 대신 냄(대납·paymaster, <a href="erc4337.html#gas">가스비는 누가 내나</a>)<br>지원하는 대납자에게 토큰으로 비용 정산(체인 가스비는 ETH)</td></tr>
+          <tr><td>4. 실행</td><td>여러 호출을 한 번에(배치)<br>한도·허용 주소 같은 새 조건</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>우리에게 핵심은 1번입니다. 서명 규칙을 옮겨야 개인키와 주소가 분리됩니다.</p>
+  </section>
+
+  <section id="compare">
+    <h2>방법 비교 — ERC-4337과 EIP-7702</h2>
+    <p>각 방식의 동작은 <a href="erc4337.html">ERC-4337 동작 원리</a>, <a href="eip7702.html">EIP-7702 동작 원리</a>에 있습니다.</p>
+    <h3 id="vs-eoa">EOA와 ERC-4337 스마트 계정 한눈에</h3>
+    <div class="scroll">
+      <table>
+        <thead><tr><th></th><th>EOA(보통 주소)</th><th>ERC-4337 스마트 계정</th></tr></thead>
+        <tbody>
+          <tr><td>무엇이 서명하나</td><td>개인키 = 주인, 바꿀 수 없음</td><td>계정 코드가 인정하는 서명. 주인 키 교체 가능(구현에 따라)</td></tr>
+          <tr><td>체인에 올리는 것</td><td>내가 보낸 거래</td><td>번들러가 보낸 <code>handleOps</code> 거래 안의 userOp</td></tr>
+          <tr><td>한 번에 여러 호출</td><td>안 됨</td><td>됨(묶음 실행)</td></tr>
+          <tr><td>가스</td><td>그 주소의 ETH</td><td>계정의 ETH 또는 대납자</td></tr>
+          <tr><td>결과 확인</td><td>거래 상태</td><td><code>UserOperationEvent</code>의 <code>success</code></td></tr>
+          <tr><td>추적 기준</td><td><code>txHash</code></td><td><code>userOpHash</code>(체인 거래 해시는 나중에 정해짐)</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="small">ERC-4337은 EVM 체인 표준입니다. Tron·Solana에는 이 경로가 없습니다.</p>
+    <h3 id="vs4337">EIP-7702와 ERC-4337</h3>
+    <div class="scroll">
+      <table>
+        <thead><tr><th></th><th>EIP-7702</th><th><a href="erc4337.html">ERC-4337</a></th></tr></thead>
+        <tbody>
+          <tr><td>무엇인가</td><td>체인 규칙(새 거래 종류)</td><td>컨트랙트와 체인 밖 장치(번들러)로 만든 표준</td></tr>
+          <tr><td>주소</td><td>기존 EOA 주소 그대로</td><td>새 컨트랙트 주소(7702와 함께 쓰지 않을 때)</td></tr>
+          <tr><td>키 교체</td><td>안 됨. 원래 키가 늘 주인</td><td>계정 구현에 따라 됨</td></tr>
+          <tr><td>체인에 올리는 것</td><td>위임할 때 type 4 거래, 그 뒤 내 주소를 부르는 보통 거래</td><td>번들러가 보낸 <code>handleOps</code> 거래 안의 userOp</td></tr>
+          <tr><td>결과 확인</td><td>거래 상태(실패하면 되돌리는 위임 코드일 때)</td><td><code>UserOperationEvent</code>의 <code>success</code></td></tr>
+          <tr><td>대납</td><td>다른 사람이 거래를 대신 보냄. 비용 돌려받는 방식은 표준 없음</td><td>paymaster로 표준화됨</td></tr>
+          <tr><td>계정 배포 비용</td><td>없음. authorization 하나에 가스 25,000을 먼저 매기고, 적용된 항목이 이미 쓰던 주소(잔고나 nonce가 있음)면 12,500을 돌려받음(거래 전체 환급 한도 안에서)</td><td>첫 userOp에 계정 배포 비용이 붙음</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <h3 id="vs-7702">EIP-7702와 견주면</h3>
+    <ul>
+      <li><a href="eip7702.html">EIP-7702</a>는 다른 방식입니다. 지금의 EOA 주소에 코드를 위임해서 같은 주소로 묶음 실행·대납을 쓰게 합니다. ERC-4337의 번들러·EntryPoint와 함께 쓸 수도 있고, 따로 쓸 수도 있습니다.</li>
+      <li>7702로도 되는 것: 묶음 실행, 가스 대납.</li>
+      <li>7702 위임 코드로도 한도·허용 주소·다른 서명자 확인을 둘 수 있습니다. 하지만 원래 EOA 개인키는 그 규칙을 거치지 않고 움직일 수 있고, 없앨 수 없습니다(<a href="eip7702.html#key">EIP-7702 설명</a>). 그래서 개인키와 주소가 분리되지 않습니다.</li>
+      <li>7702 위임 계약에 <code>handleOps</code> 같은 이름의 함수가 있어도 EntryPoint를 거치지 않는 자체 실행 경로일 수 있습니다. 이름만 보고 4337 경로라고 판단하지 않습니다.</li>
+    </ul>
+  </section>
+</main>
+</div>
+<script>
+(function () {
+  var toc = document.querySelector(".toc"), mq = window.matchMedia("(min-width: 1100px)");
+  if (!mq.matches) toc.open = false;
+  mq.addEventListener("change", function () { if (mq.matches) toc.open = true; });
+  var links = {}, secs = [], ticking = false;
+  toc.querySelectorAll("a[href^='#']").forEach(function (a) { links[a.getAttribute("href").slice(1)] = a; });
+  document.querySelectorAll("main section[id]").forEach(function (sec) { if (links[sec.id]) secs.push(sec); });
+  function mark() {
+    ticking = false;
+    var cur = secs[0];
+    secs.forEach(function (sec) { if (sec.getBoundingClientRect().top <= 120) cur = sec; });
+    Object.keys(links).forEach(function (k) { links[k].removeAttribute("aria-current"); });
+    if (cur) links[cur.id].setAttribute("aria-current", "true");
+  }
+  window.addEventListener("scroll", function () { if (!ticking) { ticking = true; requestAnimationFrame(mark); } }, { passive: true });
+  mark();
+})();
+(function () {
+  var KEY = "aa-guide-theme", root = document.documentElement;
+  function apply(t) {
+    if (t === "light" || t === "dark") root.setAttribute("data-theme", t); else root.removeAttribute("data-theme");
+    document.querySelectorAll(".theme button").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.t === (t || "auto"))); });
+  }
+  var saved = "light";
+  try { saved = localStorage.getItem(KEY) || "light"; } catch (e) {}
+  apply(saved);
+  document.querySelectorAll(".theme button").forEach(function (b) {
+    b.addEventListener("click", function () {
+      apply(b.dataset.t);
+      try { localStorage.setItem(KEY, b.dataset.t); } catch (e) {}
+    });
+  });
+})();
+</script>
+</body>
+</html>
