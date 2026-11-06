@@ -129,7 +129,7 @@ a { color: var(--fg); text-decoration: underline; text-underline-offset: 2px; }
 <div class="page">
   <header>
     <div class="theme">화면 <button type="button" data-t="auto">자동</button><button type="button" data-t="light">라이트</button><button type="button" data-t="dark">다크</button></div>
-    <span class="eyebrow">이더리움 Account Abstraction</span>
+    <span class="eyebrow">이더리움 Account Abstraction(AA)</span>
     <h1>EIP-7702 동작 원리</h1>
     <p class="lead">지금 쓰는 EOA 주소에 컨트랙트 코드를 붙여, 같은 주소로 묶음 실행과 대납을 쓰게 하는 체인 규칙입니다. 이 문서는 특정 프로젝트와 관계없이 일반적인 동작을 설명합니다.</p>
   </header>
@@ -145,7 +145,7 @@ a { color: var(--fg); text-decoration: underline; text-underline-offset: 2px; }
 <main>
   <section id="intro">
     <h2>무엇인가</h2>
-    <p>먼저 읽기: EOA의 고정 규칙, Account Abstraction(AA), ERC-4337과의 비교는 <a href="account-abstraction.html">Account Abstraction 기초</a>에 있습니다. AA 없이 가스를 대신 내는 방법은 <a href="token-signature-transfer.html">토큰 서명 방식</a>에 있습니다.</p>
+    <p>먼저 읽기: EOA의 고정 규칙, AA, ERC-4337과의 비교는 <a href="account-abstraction.html">Account Abstraction 기초</a>에 있습니다. AA 없이 가스를 대신 내는 방법은 <a href="token-signature-transfer.html">토큰 서명 방식</a>에 있습니다.</p>
     <p>EIP-7702는 <b>기존 EOA 주소에 코드를 붙입니다.</b></p>
     <ul>
       <li>주소는 그대로이고, 자산도 옮기지 않습니다.</li>
@@ -349,7 +349,7 @@ a { color: var(--fg); text-decoration: underline; text-underline-offset: 2px; }
 
   <section id="with4337">
     <h2>ERC-4337과 함께 쓰기</h2>
-    <p>둘은 함께 쓸 수 있습니다. EOA에 ERC-4337 smart account 컨트랙트를 위임하면, 그 EOA 주소가 그대로 4337 smart account가 됩니다.</p>
+    <p>둘은 함께 쓸 수 있습니다. EOA에 ERC-4337 smart account 컨트랙트(위임 대상 주소에 배포된 프로그램)를 위임하면, 그 EOA 주소가 그대로 4337 smart account가 됩니다.</p>
     <ul>
       <li>userOp의 <code>sender</code>는 EOA 주소입니다. 팩토리 대신 <code>factory</code> 칸에 <code>0x7702</code> 표시를 넣습니다.</li>
       <li>처음 위임할 때는 authorization을 userOp와 함께 번들러에 넘기고(<code>eip7702Auth</code>), 번들러가 그것을 type 4 거래의 <code>authorizationList</code>에 담아 올립니다.</li>
