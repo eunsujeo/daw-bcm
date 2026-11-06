@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="ko" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>토큰 서명 방식</title>
+<!-- 일반 동작 설명(이 프로젝트와 무관). 손으로 고치는 HTML이다. 시퀀스 그림은 미리 그린 SVG. -->
+<style>
+:root {
+  --bg: #f7f7f5;
+  --surface: #ffffff;
+  --fg: #1d1d1f;
+  --muted: #5b5b61;
+  --line: #dcdcdf;
+  --accent: #3d3d45;
+  --accent-soft: #efefed;
+  --ok: #4f7a45;
+  --ok-soft: #eef4ea;
+  --bad: #a0524a;
+  --bad-soft: #f6ebe9;
+  --zone-off: #f0f0ee;
+  --zone-on: #eef4ea;
+  --zone-off-fg: #5b5b61;
+  --zone-on-fg: #4f7a45;
+  --font-body: -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #161618; --surface: #1f1f22; --fg: #ececef; --muted: #a4a4ab; --line: #3a3a40;
+  --accent: #cfcfd6; --accent-soft: #2a2a2e; --ok: #86b46f; --ok-soft: #1d2a1b; --bad: #d98b7f; --bad-soft: #33201d;
+    --zone-off: #1b1b1e; --zone-on: #1a2419; --zone-off-fg: #a4a4ab; --zone-on-fg: #86b46f;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #161618; --surface: #1f1f22; --fg: #ececef; --muted: #a4a4ab; --line: #3a3a40;
+  --accent: #cfcfd6; --accent-soft: #2a2a2e; --ok: #86b46f; --ok-soft: #1d2a1b; --bad: #d98b7f; --bad-soft: #33201d;
+    --zone-off: #1b1b1e; --zone-on: #1a2419; --zone-off-fg: #a4a4ab; --zone-on-fg: #86b46f;
+  color-scheme: dark;
+}
+body {
+  margin: 0;
+  background: var(--bg); color: var(--fg);
+  font-family: var(--font-body); font-size: 16px; line-height: 1.75;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 40px 80px;
+}
+main { max-width: 760px; margin: 0 auto; display: grid; gap: 48px; }
+section { display: grid; gap: 14px; min-width: 0; }
+h1, h2, h3 { text-wrap: balance; line-height: 1.35; margin: 0; }
+h1 { font-size: 2rem; font-weight: 700; }
+h2 { font-size: 1.4rem; font-weight: 700; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+h3 { font-size: 1.08rem; font-weight: 700; }
+p, ul, ol { margin: 0; }
+ul, ol { padding-left: 1.3em; display: grid; gap: 4px; }
+.lead { color: var(--muted); font-size: 1.05rem; }
+.eyebrow { font-size: .78rem; letter-spacing: .08em; color: var(--muted); font-weight: 600; }
+code { font-family: var(--font-mono); font-size: .88em; background: var(--accent-soft); color: var(--fg); padding: 1px 5px; border-radius: 4px; }
+.scroll { overflow-x: auto; min-width: 0; }
+table { border-collapse: collapse; width: 100%; font-size: .94rem; background: var(--surface); }
+th, td { text-align: left; vertical-align: top; padding: 9px 12px; border: 1px solid var(--line); }
+th { background: var(--accent-soft); font-weight: 600; white-space: nowrap; }
+.analogy { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+.analogy div { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; display: grid; gap: 4px; align-content: start; min-width: 0; }
+.analogy b { font-size: 1rem; }
+.analogy .term { font-family: var(--font-mono); font-size: .82rem; color: var(--muted); }
+.analogy p { color: var(--muted); font-size: .92rem; line-height: 1.6; }
+.diagram { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 16px; overflow-x: auto; }
+.diagram svg { display: block; width: 100%; height: auto; }
+.diagram svg text { fill: var(--fg); font-family: var(--font-body); }
+.diagram .t-md { font-size: 12.5px; }
+.diagram .t-pt { font-size: 13px; font-weight: 700; }
+.diagram .t-grp { font-size: 12px; font-weight: 700; fill: var(--muted); }
+.diagram .pt { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.2; }
+.diagram .life { stroke: var(--line); stroke-width: 1.2; stroke-dasharray: 4 4; }
+.diagram .msg { stroke: var(--fg); stroke-width: 1.4; fill: none; }
+.diagram .msg.dash { stroke-dasharray: 5 4; }
+.diagram .msg.bad { stroke: var(--bad); stroke-dasharray: 5 4; }
+.diagram .ahd { fill: var(--fg); }
+.diagram .axd { stroke: var(--bad); stroke-width: 2; fill: none; }
+.diagram .note { fill: var(--surface); stroke: var(--muted); stroke-width: 1; }
+.diagram .g-val { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1; stroke-dasharray: 3 3; }
+.diagram .g-run { fill: var(--ok-soft); stroke: var(--ok); stroke-width: 1; stroke-dasharray: 3 3; }
+.diagram .z-off { fill: var(--zone-off); stroke: var(--line); stroke-width: 1; }
+.diagram .z-on { fill: var(--zone-on); stroke: var(--ok); stroke-width: 1; stroke-opacity: .5; }
+.diagram .t-zone { font-size: 13px; font-weight: 700; letter-spacing: .04em; }
+.diagram .t-zone.off { fill: var(--zone-off-fg); }
+.diagram .t-zone.on { fill: var(--zone-on-fg); }
+.diagram .msg.cross { stroke: var(--accent); stroke-width: 2.4; }
+.diagram .t-cross { font-size: 12.5px; font-weight: 700; }
+.where { display: inline-block; font-size: .75rem; font-weight: 500; padding: 0 7px; margin-right: 6px; border-radius: 4px; vertical-align: 1px; }
+.where.off { background: var(--zone-off); color: var(--zone-off-fg); border: 1px solid var(--line); }
+.where.on { background: var(--zone-on); color: var(--zone-on-fg); border: 1px solid var(--ok); }
+.theme { justify-self: end; font-size: .85rem; color: var(--muted); }
+.theme button { font: inherit; margin-left: 4px; padding: 2px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--fg); cursor: pointer; }
+.theme button[aria-pressed="true"] { background: var(--fg); color: var(--bg); }
+.callout { border-radius: 8px; padding: 14px 16px; display: grid; gap: 6px; }
+.callout.ok { background: var(--ok-soft); }
+.callout.bad { background: var(--bad-soft); }
+.callout b.ok { color: var(--ok); }
+.callout b.bad { color: var(--bad); }
+.steps { counter-reset: s; list-style: none; padding: 0; gap: 12px; }
+.steps li { counter-increment: s; display: grid; grid-template-columns: 2em 1fr; gap: 8px; }
+.steps li::before { content: counter(s); font-family: var(--font-mono); font-weight: 600; color: var(--muted); }
+.steps li > div { min-width: 0; display: grid; gap: 4px; }
+.small { font-size: .9rem; color: var(--muted); }
+a { color: var(--fg); text-decoration: underline; text-underline-offset: 2px; }
+.page { max-width: 760px; margin: 0 auto; display: grid; gap: 32px; grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "toc" "main"; }
+.page > header { grid-area: head; display: grid; gap: 10px; min-width: 0; }
+.page > .toc { grid-area: toc; }
+.page > main { grid-area: main; max-width: none; margin: 0; min-width: 0; }
+.toc { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; font-size: .94rem; min-width: 0; }
+.toc summary { cursor: pointer; font-weight: 700; }
+.toc-body { display: grid; gap: 8px; margin-top: 8px; }
+.toc ol { gap: 0; }
+.toc a { color: var(--muted); text-decoration: none; }
+.toc a[aria-current="true"] { color: var(--fg); font-weight: 700; }
+@media (min-width: 1100px) {
+  .page { max-width: 1040px; grid-template-columns: 240px minmax(0, 760px); column-gap: 40px; grid-template-areas: "toc head" "toc main"; }
+  .page > .toc { position: sticky; top: 24px; align-self: start; max-height: calc(100vh - 48px); overflow-y: auto; }
+  .toc summary { display: none; }
+  .toc-body { margin-top: 0; }
+}
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <div class="theme">화면 <button type="button" data-t="auto">자동</button><button type="button" data-t="light">라이트</button><button type="button" data-t="dark">다크</button></div>
+    <span class="eyebrow">이더리움 토큰 이동</span>
+    <h1>AA 없이 가스 대신 내기 — 토큰 서명 방식</h1>
+    <p class="lead">입금 주소(일반 EOA)에 ETH가 없어도 토큰을 옮기는 방법들입니다. 계정 추상화를 쓰지 않고, 토큰 컨트랙트의 서명 기능이나 ETH 채우기로 합니다.</p>
+  </header>
+  <details class="toc" open>
+    <summary>목차</summary>
+    <nav class="toc-body" aria-label="목차">
+      <div><b>개념</b><ol start="1"><li><a href="#intro">무엇을 다루나</a></li><li><a href="#overview">방법 한눈에</a></li></ol></div>
+      <div><b>방법</b><ol start="3"><li><a href="#erc3009">ERC-3009 — 서명 하나로 옮기기</a></li><li><a href="#erc2612">ERC-2612 permit + transferFrom</a></li><li><a href="#permit2">자체 승인 후 집금 컨트랙트(자체 Permit2)</a></li><li><a href="#multicall3">Multicall3로 묶기</a></li><li><a href="#refuel">입금 주소에 ETH 채우기</a></li></ol></div>
+      <div><b>확인할 것</b><ol start="8"><li><a href="#tokens">토큰마다 되는지</a></li><li><a href="#vendors">벤더에서 어떻게 보이나</a></li></ol></div>
+    </nav>
+  </details>
+<main>
+  <section id="intro">
+    <h2>무엇을 다루나</h2>
+    <ul>
+      <li>입금 주소는 일반 EOA입니다. 토큰을 옮기려면 보통 그 주소가 자기 ETH로 가스를 내야 합니다(<a href="account-abstraction.html#eoa">EOA 규칙</a>의 3. 가스).</li>
+      <li>여기서는 그 주소의 개인키가 <b>서명만</b> 하고, 거래와 가스는 다른 주소(relayer)가 내는 방법을 봅니다. 토큰 컨트랙트에 그런 함수가 있어야 합니다.</li>
+      <li>또 하나는 가스용 ETH를 입금 주소에 채워 주고 보통 송금을 하는 방법입니다.</li>
+      <li>계정 추상화(ERC-4337·EIP-7702)와 다릅니다. 입금 주소에 코드를 붙이지 않습니다. 계정 추상화는 <a href="account-abstraction.html">계정 추상화 기초</a>에 있습니다.</li>
+      <li>아래 관찰은 테스트넷에서 한 번씩 해 본 것입니다. 벤더 보장이 아닙니다.</li>
+    </ul>
+  </section>
+
+  <section id="overview">
+    <h2>방법 한눈에</h2>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>방법</th><th>입금 주소가 하는 일</th><th>가스를 내는 주소</th><th>거래</th></tr></thead>
+        <tbody>
+          <tr><td>ERC-3009</td><td>서명 하나(받는 주소·금액·기간·nonce)</td><td>relayer</td><td>집금 거래 하나</td></tr>
+          <tr><td>ERC-2612 permit</td><td>permit 서명 하나(spender·금액·기한·nonce)</td><td>relayer(spender)</td><td><code>permit</code> + <code>transferFrom</code></td></tr>
+          <tr><td>자체 Permit2(집금 컨트랙트)</td><td>처음 한 번: 토큰 승인 + 컨트랙트 허용 서명<br>집금 때: 없음</td><td>처음 승인: 입금 주소(ETH 필요) 또는 permit이면 relayer<br>집금 때: relayer</td><td>처음 승인 + 집금마다 relayer 거래</td></tr>
+          <tr><td>Multicall3 묶음</td><td>(위 서명들)</td><td>relayer</td><td>여러 주소를 거래 하나로</td></tr>
+          <tr><td>ETH 채우기</td><td>보통 토큰 송금</td><td>입금 주소(채워 받은 ETH)</td><td>충전 거래 + 송금 거래</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="erc3009">
+    <h2>ERC-3009 — 서명 하나로 옮기기</h2>
+    <ul>
+      <li>토큰의 <code>transferWithAuthorization</code> 함수입니다.</li>
+      <li>입금 주소 개인키가 EIP-712로 서명합니다. 서명 안: 보내는 주소(from)·받는 주소(to)·금액(value)·유효 시작·끝 시각(validAfter·validBefore)·nonce.</li>
+      <li>nonce는 순번이 아니라 아무 값(32바이트)입니다. 같은 nonce는 한 번만 쓰입니다. 쓰이면 <code>AuthorizationUsed</code> 기록이 남습니다.</li>
+      <li>서명만 있으면 <b>누구나</b> 제출할 수 있습니다. 받는 주소는 서명에 고정이라 돈이 다른 곳으로 가지는 않습니다.</li>
+      <li>그래서 집금 거래의 txHash만으로는 추적이 모자랍니다. 토큰·보낸 주소·nonce로 추적합니다.</li>
+      <li>비슷한 <code>receiveWithAuthorization</code>은 받는 주소만 제출할 수 있습니다. 이때는 받는 쪽이 가스를 내고, 다른 주소가 묶어 낼 수 없습니다.</li>
+    </ul>
+    <p>흐름</p>
+    <ol class="steps">
+      <li><div><b><span class="where off">체인 밖</span>서명</b><p>입금 주소 개인키가 "옴니버스로 얼마"를 EIP-712로 서명합니다. 거래가 아니라 가스가 들지 않습니다.</p></div></li>
+      <li><div><b><span class="where on">체인 위</span>relayer가 제출</b><p>relayer가 토큰의 <code>transferWithAuthorization</code>을 부르는 거래를 자기 ETH로 보냅니다.</p></div></li>
+      <li><div><b><span class="where on">체인 위</span>토큰이 확인하고 옮김</b><p>토큰이 서명에서 보낸 주소를 확인하고, 입금 주소 → 옴니버스로 옮깁니다. 기록: <code>AuthorizationUsed</code>, <code>Transfer</code>.</p></div></li>
+    </ol>
+    <p>관찰: 두 벤더 모두 입금 주소 서명(Fireblocks 타입 메시지 서명, Dfns EIP-712 서명)과 다른 주소 제출로 USDC가 옴니버스로 옮겨졌습니다.</p>
+  </section>
+
+  <section id="erc2612">
+    <h2>ERC-2612 permit + transferFrom</h2>
+    <ul>
+      <li>토큰의 <code>permit</code> 함수입니다. 입금 주소 개인키가 "spender가 얼마까지 꺼내도 됨"을 EIP-712로 서명합니다. 서명 안: 주인(owner)·spender·금액(value)·nonce·기한(deadline).</li>
+      <li>nonce는 토큰이 주소마다 세는 순번입니다(<code>nonces(주인)</code>). 순서대로만 쓰여서 여러 서명을 만들 때 순서를 지켜야 합니다.</li>
+      <li>거래가 둘입니다.
+        <ul>
+          <li><code>permit</code>: 서명으로 허용량(allowance)을 정함. 아무나 제출할 수 있습니다.</li>
+          <li><code>transferFrom</code>: spender가 입금 주소 → 옴니버스로 꺼냄. spender만 부를 수 있습니다.</li>
+        </ul>
+      </li>
+      <li>relayer를 spender로 두면 두 거래 모두 relayer가 가스를 냅니다.</li>
+    </ul>
+    <ol class="steps">
+      <li><div><b><span class="where off">체인 밖</span>permit 서명</b><p>입금 주소 개인키가 spender = relayer, 금액을 서명합니다.</p></div></li>
+      <li><div><b><span class="where on">체인 위</span><code>permit</code> 제출</b><p>허용량이 생기고 토큰 nonce가 1 오릅니다. 기록: <code>Approval</code>.</p></div></li>
+      <li><div><b><span class="where on">체인 위</span><code>transferFrom</code></b><p>relayer가 꺼내 옴니버스로 보냅니다. 기록: <code>Transfer</code>. 허용량이 줄어듭니다.</p></div></li>
+    </ol>
+    <p>관찰: USDC는 바깥 relayer·벤더 지갑 relayer 두 경우 모두 집금됐습니다. 테스트넷 KRWK는 <code>permit</code>이 실행됐습니다.</p>
+  </section>
+
+  <section id="permit2">
+    <h2>자체 승인 후 집금 컨트랙트(자체 Permit2)</h2>
+    <p>우리 조사에서 "자체 Permit2"라고 부른 방식입니다. 집금용 컨트랙트를 우리가 만들어 둡니다. 일반에 알려진 Permit2 컨트랙트의 동작으로 확인한 것은 아닙니다.</p>
+    <ul>
+      <li>처음 한 번(입금 주소마다)
+        <ul>
+          <li>입금 주소가 토큰에 집금 컨트랙트 쪽 허용량을 승인합니다(<code>approve</code>, 또는 permit이 되는 토큰이면 permit).</li>
+          <li>그 컨트랙트 안의 허용을 정하는 EIP-712 서명도 입금 주소 개인키가 합니다.</li>
+          <li><code>approve</code>로 하면 입금 주소에 가스 ETH가 필요합니다. permit이면 relayer가 냅니다.</li>
+        </ul>
+      </li>
+      <li>집금할 때마다: 입금 주소는 서명하지 않습니다. relayer가 컨트랙트를 불러 여러 주소에서 한 번에 꺼냅니다(<code>transferFrom</code>).</li>
+      <li>주의
+        <ul>
+          <li>한 거래가 여러 주소를 비우므로, 벤더 정책의 주소별 금액 통제가 사라집니다. <code>approve</code>는 금액 0인 컨트랙트 호출로 보여 금액 규칙에 잡히지 않습니다.</li>
+          <li>꺼내는 한도는 그 컨트랙트 코드가 지켜야 합니다. 컨트랙트 감사·배포가 필요합니다.</li>
+        </ul>
+      </li>
+      <li>우리는 시험하지 않았습니다.</li>
+    </ul>
+  </section>
+
+  <section id="multicall3">
+    <h2>Multicall3로 묶기</h2>
+    <ul>
+      <li>Multicall3의 <code>aggregate3</code>로 여러 호출을 거래 하나에 넣습니다. ERC-3009는 제출하는 주소가 누구든 되므로 여러 입금 주소의 서명을 한 거래로 묶을 수 있습니다.</li>
+      <li><code>allowFailure</code>를 true로 두면 한 건이 실패해도 나머지는 진행됩니다.</li>
+      <li>이때 거래 상태는 성공입니다. 어느 건이 옮겨졌는지는 거래 안 기록(<code>Transfer</code>·<code>AuthorizationUsed</code>)으로 봅니다.</li>
+      <li>관찰: 서명 셋(하나는 잔고 초과)을 묶었더니 거래는 성공, 두 건만 옮겨졌고 실패 건은 벤더 기록에 흔적이 없었습니다.</li>
+    </ul>
+  </section>
+
+  <section id="refuel">
+    <h2>입금 주소에 ETH 채우기</h2>
+    <ul>
+      <li>입금 주소에 가스용 ETH를 보내 주고, 그 주소가 보통 토큰 송금으로 옴니버스에 보냅니다.</li>
+      <li>Fireblocks Gas Station: 자동 충전(autoFuel)을 켠 vault에 입금·출금이 있으면 정한 탱크(vault)에서 ETH를 채웁니다. 관찰: 자동 충전을 켜지 않은 vault는 입금 뒤 약 25분까지 충전되지 않았습니다. 켠 vault는 입금 거래가 생기자 충전 거래가 생겼고, 충전 뒤 보통 송금으로 집금됐습니다. 충전 거래도 workspace 정책을 통과해야 합니다.</li>
+      <li>Dfns: 자동 충전 기능이 없습니다. 우리가 송금 API로 채웁니다.</li>
+      <li>송금 기록·웹훅·정책이 보통 송금과 같아 다루기 쉽습니다.</li>
+      <li>단점: 주소마다 충전 거래가 하나씩 더 들고, 입금 주소에 ETH가 남습니다.</li>
+    </ul>
+  </section>
+
+  <section id="tokens">
+    <h2>토큰마다 되는지</h2>
+    <ul>
+      <li>ERC-20 토큰이어도 ERC-3009·ERC-2612가 없을 수 있습니다. 둘 다 없으면 ETH 채우기만 됩니다.</li>
+      <li>EIP-712 서명에 넣는 토큰 이름(name)·버전(version)은 토큰·체인마다 다릅니다.</li>
+      <li>프록시 토큰은 구현을 바꾸면 기능도 바뀔 수 있습니다.</li>
+    </ul>
+    <p>운영(메인넷) 토큰 — 공개된 검증 소스 기준. 체인에서 직접 읽어 확인한 것은 아닙니다.</p>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>토큰(체인)</th><th>ERC-3009</th><th>ERC-2612 permit</th><th>서명 버전</th><th>소수 자릿수</th><th>프록시</th></tr></thead>
+        <tbody>
+          <tr><td>USDC(Ethereum·Base)</td><td>있음</td><td>있음</td><td>"2"</td><td>소스로 모름</td><td>있음</td></tr>
+          <tr><td>RLUSD(Ethereum·Base)</td><td>없음</td><td>있음</td><td>"1"</td><td>18</td><td>있음</td></tr>
+          <tr><td>USDT(Ethereum)</td><td>없음</td><td>없음</td><td>없음(서명 도메인 함수가 없음)</td><td>소스로 모름</td><td>없음</td></tr>
+          <tr><td>JPYC(Ethereum)</td><td>있음</td><td>있음</td><td>"1"</td><td>소스로 모름</td><td>있음</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <ul>
+      <li>USDT는 서명으로 옮길 수 없어 ETH 채우기로 합니다. RLUSD는 permit + <code>transferFrom</code>으로 합니다.</li>
+      <li>KRWK: 운영 토큰은 아직 없습니다. 테스트넷 KRWK는 임의로 만든 것이라 운영 근거가 아닙니다(테스트넷 KRWK는 ERC-3009 없음, permit 있음).</li>
+    </ul>
+  </section>
+
+  <section id="vendors">
+    <h2>벤더에서 어떻게 보이나</h2>
+    <h3>서명을 거르기</h3>
+    <ul>
+      <li>Dfns: 금액·받는 주소 정책 규칙은 EIP-712 서명에서 값을 뽑지 못해 값과 관계없이 늘 막습니다. 정책으로는 입금 주소의 서명을 허용하거나 막는 것까지만 됩니다.</li>
+      <li>Fireblocks: 타입 메시지 서명 정책에 메시지 칸으로 거르는 기능이 문서에 있지만(Early Access), USDC 3009·permit에 쓸 수 있는지는 확인하지 못했습니다. 시험한 규칙에서는 내용으로 거르는 칸이 없었고, 아래 콜백으로 승인·거절했습니다.</li>
+      <li>Fireblocks Co-Signer 콜백: 서명 요청마다 우리 서버를 부릅니다. 본문에 서명할 원문과, Fireblocks가 풀어 준 값이 옵니다 — 3009는 받는 주소, permit은 꺼낼 권한을 받는 주소(spender), 그리고 금액·토큰. permit에는 최종으로 받는 주소가 들어 있지 않습니다. 우리가 승인하면 서명되고, 거절하면 취소됩니다(<code>CANCELLED</code>/<code>REJECTED_BY_USER</code>).</li>
+      <li>Dfns 승인 정책: 입금 주소 서명을 승인 대기로 세우고 사람이 승인하면 서명, 거절하면 거부(<code>Rejected</code>)됩니다. 승인 화면·웹훅엔 서명 원문만 있어, 받는 주소는 원문에서 읽어야 합니다. 서비스 계정이 자동으로 승인하는 기능은 Dfns가 켜 줘야 하고 아직 꺼져 있습니다.</li>
+    </ul>
+    <h3>기록에 남는 모양</h3>
+    <ul>
+      <li>입금 주소 쪽은 "송금 요청"으로 남지 않습니다. 벤더가 만든 송금이 아니기 때문입니다. 남는 것은 서명 기록입니다.</li>
+      <li>Fireblocks
+        <ul>
+          <li>바깥 relayer가 제출: 입금 vault의 출금 거래가 생기지 않습니다. 옴니버스에 들어온 거래가 보낸 쪽 "모름(UNKNOWN)", 보낸 주소 = 입금 주소로 생깁니다.</li>
+          <li>같은 workspace vault가 relayer: 옴니버스에 들어온 거래가 따로 생기지 않습니다. relayer 거래 안의 이동 기록에 "입금 vault 출발" 줄과 "모름 → 옴니버스" 줄이 따로 나오고, 둘을 잇는 칸은 없습니다.</li>
+        </ul>
+      </li>
+      <li>Dfns: 누가 제출했든 입금 지갑 이력에 나감(Out), 옴니버스 이력에 들어옴(In) 줄과 웹훅이 이동마다 나옵니다. permit 거래 자체는 이력에 남지 않습니다.</li>
+      <li>그래서 이동별 결과는 체인 기록(<code>Transfer</code>·<code>AuthorizationUsed</code>)으로 확인하는 것이 확실합니다.</li>
+    </ul>
+    <h3>벤더 대납 상품은 다른 길</h3>
+    <ul>
+      <li>Fireblocks 가스리스(Universal Gasless)·Dfns 수수료 대납(Fee Sponsor)은 EVM에서 그 주소를 EIP-7702로 위임해서 동작합니다(<a href="eip7702.html">EIP-7702 동작 원리</a>). 이 문서의 방법들은 입금 주소에 위임을 걸지 않습니다.</li>
+    </ul>
+  </section>
+</main>
+</div>
+<script>
+(function () {
+  var toc = document.querySelector(".toc"), mq = window.matchMedia("(min-width: 1100px)");
+  if (!mq.matches) toc.open = false;
+  mq.addEventListener("change", function () { if (mq.matches) toc.open = true; });
+  var links = {}, secs = [], ticking = false;
+  toc.querySelectorAll("a[href^='#']").forEach(function (a) { links[a.getAttribute("href").slice(1)] = a; });
+  document.querySelectorAll("main section[id]").forEach(function (sec) { if (links[sec.id]) secs.push(sec); });
+  function mark() {
+    ticking = false;
+    var cur = secs[0];
+    secs.forEach(function (sec) { if (sec.getBoundingClientRect().top <= 120) cur = sec; });
+    Object.keys(links).forEach(function (k) { links[k].removeAttribute("aria-current"); });
+    if (cur) links[cur.id].setAttribute("aria-current", "true");
+  }
+  window.addEventListener("scroll", function () { if (!ticking) { ticking = true; requestAnimationFrame(mark); } }, { passive: true });
+  mark();
+})();
+(function () {
+  var KEY = "token-guide-theme", root = document.documentElement;
+  function apply(t) {
+    if (t === "light" || t === "dark") root.setAttribute("data-theme", t); else root.removeAttribute("data-theme");
+    document.querySelectorAll(".theme button").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.t === (t || "auto"))); });
+  }
+  var saved = "light";
+  try { saved = localStorage.getItem(KEY) || "light"; } catch (e) {}
+  apply(saved);
+  document.querySelectorAll(".theme button").forEach(function (b) {
+    b.addEventListener("click", function () {
+      apply(b.dataset.t);
+      try { localStorage.setItem(KEY, b.dataset.t); } catch (e) {}
+    });
+  });
+})();
+</script>
+</body>
+</html>
