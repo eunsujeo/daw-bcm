@@ -264,5 +264,5 @@
   - Securosys [TSB](https://docs.securosys.com/tsb/overview)(2026-10-12)는 JCE로 HSM에 붙고 REST를 내놓으며 SKA 승인 워크플로 엔진을 겸한다. [TSB 키 파생](https://docs.securosys.com/tsb/Tutorials/Blockchain/wallet_key_derivation)(2026-11-02)은 SLIP-10 파생을 REST로 한다.
   - 추론: TSB를 Vault나 driver에 붙이려면 Dfns가 새 백엔드를 만들어야 하는 일로 보인다. 그런 길·계획은 문서에 없다.
   - SaaS sandbox로 시험할 것은 없다(HSM 배포 모델은 조직에 따로 켜야 함).
-- 메모: 온프렘 개요 p.18 "Hierarchical-deterministic (HD) wallets are not currently available on the HSM signing path."(DFNS-ONPREM-09, conflict)는 8월 driver 변경 기록과 9-29 회신(DFNS-ANS-03)이 넘어선다.
+- 메모: 온프렘 개요 p.18 "Hierarchical-deterministic (HD) wallets are not currently available on the HSM signing path."(DFNS-ONPREM-09)와 다르다 — 8월 driver 변경 기록(DFNS-HSM-01)과 9-29 회신(DFNS-ANS-03)을 채택한다.
 - 영향: Dfns HD는 나중 일(키 관리 부담 줄이기, 지금 구현 안 함) — HSM을 Securosys로 고르면 HSM 경로 HD가 되는지가 이 답에 달렸다. Tron·Solana는 반드시 고려하므로 Ed25519 HD(Solana)가 HSM 경로에서 되는지가 필요하다. SKA·TSB는 하드웨어가 강제하는 승인을 쓸 수 있는지 판단할 때 쓴다.
