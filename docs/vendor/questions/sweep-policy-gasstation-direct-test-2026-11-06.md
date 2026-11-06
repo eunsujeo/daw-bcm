@@ -33,6 +33,7 @@
 ## 멈춘 것과 필요한 변경 (바꾸지 않음)
 
 - 상태(사용자 2026-11-06): 공용 정책 규칙 필요 — 사용자가 workspace 관리자에게 요청 예정. S6·S9 모두.
+- 규칙 게시 뒤(2026-11-06) S9를 다시 했고 S6은 정책 읽기로 확인만 했다: [sweep-fb-rerun-direct-test-2026-11-06.md](sweep-fb-rerun-direct-test-2026-11-06.md).
 - S9: Gas Station 자동 충전 거래가 공용 workspace 정책에 막힌다(R5). 충전을 거쳐 일반 `TRANSFER`로 집금하는 흐름은 보지 못했다. workspace 관리자가 Gas Station이 시작하는 충전 `TRANSFER`(시작자 gas-station, 출발 Gas Station 탱크 vault)가 통과하는 규칙을 확인·추가해야 한다. 어느 규칙이 막았는지는 이 시험으로 모른다(R6).
 - S6: `TYPED_MESSAGE` 규칙의 Message parameters와 Co-Signer 콜백 검사는 공용 정책에 새 규칙을 넣어야 해서 시작하지 않았다. 필요한 것:
   - 먼저 3009 기록의 `TYPED_MESSAGE` 허용 규칙(입금 vault 서명)
