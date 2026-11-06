@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>노드월렛 미팅 질문</title>
+<style>
+:root { --bg:#ffffff; --ink:#1d1d1f; --muted:#5b5b61; --line:#d6d6db; --accent:#2f5d8a; --new:#b45309; --soft:#f5f6f8; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--ink); font:14px/1.5 -apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif; }
+main { max-width:980px; margin:0 auto; padding:20px 16px 40px; }
+h1 { font-size:20px; margin:0 0 4px; }
+.sub { color:var(--muted); margin:0 0 14px; font-size:13px; }
+.grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+section { border:1px solid var(--line); border-radius:8px; padding:10px 12px; break-inside:avoid; }
+h2 { font-size:14px; margin:0 0 6px; color:var(--accent); }
+.q { padding:6px 0; border-top:1px solid var(--line); break-inside:avoid; }
+.q:first-of-type { border-top:none; }
+.q b { font-variant-numeric:tabular-nums; }
+.tag { font-size:11px; font-weight:700; padding:0 5px; border-radius:4px; margin-left:4px; }
+.tag.hi { background:var(--soft); color:var(--accent); border:1px solid var(--accent); }
+.tag.new { color:var(--new); border:1px solid var(--new); }
+.q p { margin:2px 0 4px; }
+.ans { margin:0; padding:0; list-style:none; color:var(--muted); font-size:12.5px; }
+.ans li { display:inline-block; margin-right:12px; }
+.ans li::before { content:"☐ "; color:var(--ink); }
+.notes { height:18px; border-bottom:1px dashed var(--line); }
+@media (max-width:760px) { .grid { grid-template-columns:1fr; } }
+@media print {
+  @page { size:A4; margin:10mm; }
+  body { font-size:9.5px; line-height:1.35; }
+  main { padding:0; max-width:none; }
+  h1 { font-size:14px; }
+  .sub { margin-bottom:6px; }
+  .grid { gap:5px; }
+  section { padding:4px 7px; }
+  .q { padding:3px 0; }
+  .q p { margin:1px 0 2px; }
+  .ans { font-size:9px; }
+  a { color:inherit; text-decoration:none; }
+}
+</style>
+</head>
+<body>
+<main>
+  <h1>노드월렛 미팅 질문 — 2026-11-10(화)</h1>
+  <p class="sub">우선순위 "상"과 이번에 더한 질문만 추렸습니다. 번호(NW-xx)는 전체 질문지와 같습니다. <span class="tag hi">상</span> 먼저 묻기 · <span class="tag new">새</span> 이번에 더한 질문</p>
+  <div class="grid">
+
+  <section>
+    <h2>1. 체인·자산</h2>
+    <div class="q"><b>NW-01</b><span class="tag hi">상</span><p>지금 운영 수준으로 지원하는 체인과 단계(정식·실증·개발 중)는? Ethereum·Base·Tron?</p><ul class="ans"><li>Ethereum 정식</li><li>Base 정식</li><li>Tron 계획</li><li>단계·일정</li></ul></div>
+    <div class="q"><b>NW-02</b><span class="tag hi">상</span><p>설치 하나가 체인 하나만 다룹니까? 체인마다 설치·HSM 파티션·DB를 따로 둡니까? Ethereum과 Base에서 같은 주소?</p><ul class="ans"><li>한 설치 여러 체인</li><li>체인별 분리 비용</li><li>EVM 같은 주소</li></ul></div>
+    <div class="q"><b>NW-03</b><span class="tag hi">상</span><p>USDC·원화 스테이블코인 토큰은 누가 어떻게 등록합니까?</p><ul class="ans"><li>관리 API</li><li>설정</li><li>노드인프라 작업</li></ul></div>
+  </section>
+
+  <section>
+    <h2>2. 연동 모델</h2>
+    <div class="q"><b>NW-06</b><span class="tag hi">상</span><p>노드월렛 고객 원장 없이 주소 발급·입금 감지·온체인 송금만 쓸 수 있습니까?</p><ul class="ans"><li>원장 끄기 가능</li><li>함께 써야 함(대사 키)</li></ul></div>
+    <div class="q"><b>NW-08</b><span class="tag hi">상</span><p>집중 지갑 ↔ 은행 운영 자금 지갑을 실제 온체인 송금으로 옮기고, 출금용 주소를 여러 개 둘 수 있습니까?</p><ul class="ans"><li>온체인 내부 이동</li><li>출금 주소 여러 개</li></ul></div>
+  </section>
+
+  <section>
+    <h2>3. 주소·키</h2>
+    <div class="q"><b>NW-11</b><span class="tag hi">상</span><p>실행 키는 주소마다 HSM 안에서 생성입니까, HD 파생입니까? 수십만 주소에서 HSM 키 객체 한도·복제 시간은?</p><ul class="ans"><li>생성/파생</li><li>키 객체 한도</li><li>복제 시간</li></ul></div>
+    <div class="q"><b>NW-57</b><span class="tag new">새</span><p>키를 바꿔도 같은 주소를 쓰는 방법이 있습니까? 문서상 실행 키 교체는 주소 단위 재발급입니다.</p><ul class="ans"><li>주소 유지 키 교체</li><li>양자 내성 계획</li><li>재발급만</li></ul></div>
+  </section>
+
+  <section>
+    <h2>4. 입금 감지·기록</h2>
+    <div class="q"><b>NW-14</b><span class="tag hi">상</span><p>체인별 입금 확정 기준과 은행이 바꿀 수 있는지, 확정 전 "블록에 들어감"을 알 수 있는지?</p><ul class="ans"><li>확인 블록 수</li><li>은행 설정</li><li>블록 포함 단계</li></ul></div>
+    <div class="q"><b>NW-16</b><span class="tag hi">상</span><p>웹훅이 실제로 있습니까? 입금·출금·스윕 모두 대상입니까?</p><ul class="ans"><li>웹훅 있음</li><li>대상 이벤트</li><li>서명 검증·재전송</li></ul></div>
+    <div class="q"><b>NW-58</b><span class="tag hi">상</span><span class="tag new">새</span><p>입금 주소가 서명만 하고 다른 주소가 제출한 이동은 입금 이력에 어떻게 남습니까? 보낸 주소는 토큰 이동의 보낸 쪽입니까? 한 거래 안 여러 이동은 어떻게 나눕니까?</p><ul class="ans"><li>보낸 주소 뜻</li><li>로그 번호</li><li>이동별 구분</li></ul></div>
+  </section>
+
+  <section>
+    <h2>5. 출금 추적</h2>
+    <div class="q"><b>NW-23</b><span class="tag hi">상</span><p>EVM에서 mempool에서 빠진 거래·대체된 거래·앞 nonce에 막힌 거래는 어느 상태·사유입니까? <code>EXPIRED_UNCONFIRMED</code>는 EVM에서 무슨 뜻입니까?</p><ul class="ans"><li>빠짐</li><li>대체됨</li><li>막힘</li><li>EXPIRED_UNCONFIRMED 뜻</li></ul></div>
+    <div class="q"><b>NW-24</b><span class="tag hi">상</span><p>같은 요청 키로 다시 요청하면 기존 출금 ID를 줍니까? 요청 키로 조회할 수 있습니까?</p><ul class="ans"><li>기존 ID 반환</li><li>요청 키 조회</li><li>내용 다를 때</li></ul></div>
+    <div class="q"><b>NW-25</b><span class="tag hi">상</span><p>EVM 거래를 수수료 올려 다시 보내는(가속) 기능과, 원래·새 거래 해시를 같은 출금에 묶어 주는지?</p><ul class="ans"><li>가속 있음</li><li>두 해시 연결</li></ul></div>
+    <div class="q"><b>NW-59</b><span class="tag hi">상</span><span class="tag new">새</span><p>서명만 하고 다른 곳에서 제출한 거래로 돈이 나가면 입금 주소 쪽 출금 기록이 생깁니까? 아니면 무엇으로 알 수 있습니까?</p><ul class="ans"><li>출금 기록 생김</li><li>보낸 주소·해시·로그 번호</li><li>서명 요청과 연결</li></ul></div>
+  </section>
+
+  <section>
+    <h2>6. 집금·가스 대납</h2>
+    <div class="q"><b>NW-30</b><span class="tag hi">상</span><p>EVM에서 가스대납 지갑은 어떻게 동작합니까? 입금 주소에 ETH를 채웁니까, 대신 냅니까?</p><ul class="ans"><li>ETH 충전</li><li>대신 냄(방식)</li></ul></div>
+    <div class="q"><b>NW-60</b><span class="tag hi">상</span><span class="tag new">새</span><p>스윕에서 입금 주소 ETH 없이 토큰 서명(ERC-3009, ERC-2612 permit)으로 집금합니까? 입금 주소가 EIP-712로 서명하고 다른 주소가 제출하는 흐름입니다.</p><ul class="ans"><li>스윕 기능 지원(3009·permit)</li><li>서명 API만 제공</li><li>계획</li></ul></div>
+    <div class="q"><b>NW-61</b><span class="tag hi">상</span><span class="tag new">새</span><p>입금 주소에 가스용 ETH를 자동으로 채우는 기능이 있습니까?</p><ul class="ans"><li>자동 충전</li><li>조건·한도 설정</li></ul></div>
+    <div class="q"><b>NW-62</b><span class="tag new">새</span><p>3009·permit 없는 토큰(USDT 등)은 어떻게 집금합니까?</p><ul class="ans"><li>ETH 충전</li><li>다른 방법</li></ul></div>
+    <div class="q"><b>NW-63</b><span class="tag new">새</span><p>토큰마다 서명 집금이 되는지 어떻게 확인·관리합니까? USDC·RLUSD·USDT·JPYC는?</p><ul class="ans"><li>토큰별 지원표</li><li>서명 이름·버전 관리</li></ul></div>
+  </section>
+
+  <section>
+    <h2>7. 정책·승인</h2>
+    <div class="q"><b>NW-36</b><span class="tag hi">상</span><p>한도·제재 판단을 은행 정책 엔진에 맡기고, 서명 전에 은행 시스템을 불러 승인을 받는 연동(callback)이 있습니까?</p><ul class="ans"><li>callback 있음</li><li>응답 없을 때 막음</li></ul></div>
+    <div class="q"><b>NW-64</b><span class="tag hi">상</span><span class="tag new">새</span><p>EIP-712 서명 메시지(토큰 서명)의 원문·받는 주소·금액을 은행 프로그램이 보고 자동 승인·거절할 수 있습니까?</p><ul class="ans"><li>EIP-712 원문 전달</li><li>받는 주소·금액 해석 값 전달</li><li>자동 승인·거절</li></ul></div>
+    <div class="q"><b>NW-65</b><span class="tag new">새</span><p>요청 주체와 승인 주체를 나누고, 승인 주체에게 승인만 하는 최소 권한을 줄 수 있습니까? 자기 요청 승인을 막습니까?</p><ul class="ans"><li>주체 분리</li><li>최소 권한</li><li>자기 승인 금지</li></ul></div>
+    <div class="q"><b>NW-66</b><span class="tag new">새</span><p>정책 규칙이 EIP-712 서명 메시지(typed message) 안의 받는 주소·금액을 보고 거를 수 있습니까?</p><ul class="ans"><li>메시지 안 받는 주소 검사</li><li>메시지 안 금액 검사</li><li>못 봄</li></ul></div>
+  </section>
+
+  <section>
+    <h2>8. 서명·설치</h2>
+    <div class="q"><b>NW-42</b><span class="tag hi">상</span><p>TEE는 Intel SGX입니까, TDX·SEV-SNP입니까? 원격 증명을 은행이 직접 검증할 수 있습니까?</p><ul class="ans"><li>SGX</li><li>TDX·SEV-SNP</li><li>은행 검증</li></ul></div>
+    <div class="q"><b>NW-67</b><span class="tag new">새</span><p>ERC-4337(smart account)이나 EIP-7702(EOA에 코드 위임)를 지원하거나 계획이 있습니까?</p><ul class="ans"><li>4337</li><li>7702</li><li>계획</li></ul></div>
+    <div class="q"><b>NW-44</b><span class="tag hi">상</span><p>은행 IDC 설치에 필요한 서버·HSM·DB·체인 노드 구성과 수량(최소·권장), 체인 추가 때 늘어나는 것?</p><ul class="ans"><li>최소 구성</li><li>권장 구성</li><li>체인당 추가</li></ul></div>
+  </section>
+
+  </div>
+</main>
+</body>
+</html>
