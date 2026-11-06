@@ -106,7 +106,7 @@
 
 **직접 시험 기록 — Simple7702Account 위임 Dfns 지갑의 EntryPoint v0.8 userOp(2026-11-06)**: [aa-7702-userop-direct-test-2026-11-06.md](aa-7702-userop-direct-test-2026-11-06.md) — Dfns SaaS sandbox, Ethereum Sepolia, USDC. initCode 없이 `executeBatch` 두 이동이 한 userOp로 실행됐고(서명은 Dfns `Eip712`·`Hash` 둘 다 됨), 잔고 초과 묶음은 success false로 전체 되돌림. 공개 번들러는 가스 한도를 모자라게 잡아 실패해 직접 `handleOps`로 냄. Dfns엔 체인 이동이 이력·웹훅으로 남고 지갑 거래 목록은 비어 있음. 1회 관찰, 근거 등록 전.
 
-**직접 시험 기록 — Dfns 승인 정책으로 입금 지갑 집금 서명 거르기(2026-11-06)**: [sweep-dfns-approval-direct-test-2026-11-06.md](sweep-dfns-approval-direct-test-2026-11-06.md) — Dfns SaaS sandbox, Ethereum Sepolia, USDC·KRWK. 지갑 태그 `RequestApproval` 정책에 3009·permit `Eip712` 서명이 승인 대기로 걸렸고, 사람 승인 → `Signed`, 거절 → `Rejected`. 승인 객체·웹훅엔 EIP-712 원문만 있고 풀어 둔 칸은 없다. 서비스 계정 승인자는 아직 꺼져 있고 시작자는 승인하지 못한다. 1회 관찰, 근거 DFNS-POL-03·DFNS-POL-04(시작자·서비스 계정 승인자는 등록 전).
+**직접 시험 기록 — Dfns 승인 정책으로 입금 지갑 집금 서명 거르기(2026-11-06)**: [sweep-dfns-approval-direct-test-2026-11-06.md](sweep-dfns-approval-direct-test-2026-11-06.md) — Dfns SaaS sandbox, Ethereum Sepolia, USDC·KRWK. 지갑 태그 `RequestApproval` 정책에 3009·permit `Eip712` 서명이 승인 대기로 걸렸고, 사람 승인 → `Signed`, 거절 → `Rejected`. 승인 객체·웹훅엔 EIP-712 원문만 있고 풀어 둔 칸은 없다. 서비스 계정 승인자는 Dfns가 켠 뒤 원문을 읽어 자동 승인·거절이 됐다(시작자 승인은 `initiatorCanApprove` true일 때만). 1회 관찰, 근거 DFNS-POL-03·DFNS-POL-04(시작자·서비스 계정 승인자는 등록 전).
 
 **조사 기록 — 운영 스테이블 코인 집금 호환 검증 소스 확인(2026-11-06)**: [token-sweep-compat-source-check-2026-11-06.md](token-sweep-compat-source-check-2026-11-06.md) — USDC·RLUSD·USDT·JPYC 메인넷, Sourcify 검증 소스(온체인 호출 아님). USDC·JPYC는 3009·2612 둘 다, RLUSD는 2612만, USDT는 둘 다 없음. 근거 등록 전.
 
