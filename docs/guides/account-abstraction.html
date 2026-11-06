@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>계정 추상화 기초</title>
+<title>Account Abstraction 기초</title>
 <!-- 일반 동작 설명(이 프로젝트와 무관). 손으로 고치는 HTML이다. 시퀀스 그림은 미리 그린 SVG. -->
 <style>
 :root {
@@ -131,14 +131,14 @@ a { color: var(--fg); text-decoration: underline; text-underline-offset: 2px; }
 <div class="page">
   <header>
     <div class="theme">화면 <button type="button" data-t="auto">자동</button><button type="button" data-t="light">라이트</button><button type="button" data-t="dark">다크</button></div>
-    <span class="eyebrow">이더리움 계정 추상화</span>
-    <h1>계정 추상화 기초</h1>
+    <span class="eyebrow">이더리움 Account Abstraction</span>
+    <h1>Account Abstraction 기초</h1>
     <p class="lead">ERC-4337·EIP-7702 설명서를 읽기 전에 볼 공통 내용입니다. 이 문서는 특정 프로젝트와 관계없이 일반적인 동작을 설명합니다.</p>
   </header>
   <details class="toc" open>
     <summary>목차</summary>
     <nav class="toc-body" aria-label="목차">
-      <div><b>기초</b><ol start="1"><li><a href="#eoa">EOA는 어떻게 움직이나 — 고정 규칙 넷</a></li><li><a href="#aa">계정 추상화란</a></li><li><a href="#compare">방법 비교 — ERC-4337과 EIP-7702</a></li><li><a href="#evm-scope">EVM 체인 범위</a></li></ol></div>
+      <div><b>기초</b><ol start="1"><li><a href="#eoa">EOA는 어떻게 움직이나 — 고정 규칙 넷</a></li><li><a href="#aa">Account Abstraction(AA)란</a></li><li><a href="#compare">방법 비교 — ERC-4337과 EIP-7702</a></li><li><a href="#evm-scope">EVM 체인 범위</a></li></ol></div>
     </nav>
   </details>
 <main>
@@ -159,7 +159,7 @@ a { color: var(--fg); text-decoration: underline; text-underline-offset: 2px; }
       <li>이더리움·비트코인이 서명에 쓰는 타원곡선 이름입니다.</li>
       <li>개인키에서 공개키는 계산되지만, 공개키에서 개인키를 알아내는 것은 사실상 불가능합니다.</li>
       <li>데이터를 숨기는 암호화가 아니라, 개인키 주인이 동의했음을 보이는 서명용입니다.</li>
-      <li>충분히 강력한 양자컴퓨터가 생기면 공개키에서 개인키를 알아낼 위험이 있어 양자 내성(PQC) 서명이 필요해집니다. EOA는 서명 방식을 바꿀 수 없지만, 스마트 계정은 서명 확인 코드를 바꿀 수 있습니다.</li>
+      <li>충분히 강력한 양자컴퓨터가 생기면 공개키에서 개인키를 알아낼 위험이 있어 양자 내성(PQC) 서명이 필요해집니다. EOA는 서명 방식을 바꿀 수 없지만, smart account는 서명 확인 코드를 바꿀 수 있습니다.</li>
     </ul>
     <p>주소가 만들어지는 흐름</p>
     <ol>
@@ -192,15 +192,15 @@ a { color: var(--fg); text-decoration: underline; text-underline-offset: 2px; }
   </section>
 
   <section id="aa">
-    <h2>계정 추상화란</h2>
+    <h2>AA란</h2>
     <ul>
-      <li>위 네 규칙을 체인 대신 <b>스마트 계정 컨트랙트(그 계정 주소에 올라간 프로그램)</b>가 정하게 옮기는 생각입니다.</li>
+      <li>위 네 규칙을 체인 대신 <b>smart account 컨트랙트(그 주소에 배포된 프로그램)</b>가 정하게 옮기는 생각입니다.</li>
       <li>ERC-4337은 체인 규칙을 바꾸지 않고 컨트랙트(EntryPoint)와 번들러로 이것을 하는 표준입니다. 방법 가운데 하나입니다.</li>
     </ul>
-    <p>규칙을 스마트 계정으로 옮기면 할 수 있게 되는 것(대납·배치·한도·다중 서명은 규칙이 아니라 옮긴 결과로 생기는 기능입니다)</p>
+    <p>규칙을 smart account로 옮기면 할 수 있게 되는 것(대납·배치·한도·다중 서명은 규칙이 아니라 옮긴 결과로 생기는 기능입니다)</p>
     <div class="scroll">
       <table>
-        <thead><tr><th>규칙</th><th>스마트 계정으로 옮기면</th></tr></thead>
+        <thead><tr><th>규칙</th><th>smart account로 옮기면</th></tr></thead>
         <tbody>
           <tr><td>1. 서명</td><td>주소는 그대로 두고 서명하는 개인키 교체<br>다중 서명<br>다른 서명 방식(양자 내성(PQC) 등)</td></tr>
           <tr><td>2. 순서</td><td>줄 번호로 여러 줄(<a href="erc4337.html#nonce-key-why">왜 줄 번호가 있나</a>)</td></tr>
@@ -214,16 +214,16 @@ a { color: var(--fg); text-decoration: underline; text-underline-offset: 2px; }
 
   <section id="compare">
     <h2>방법 비교 — ERC-4337과 EIP-7702</h2>
-    <p>각 방식의 동작은 <a href="erc4337.html">ERC-4337 동작 원리</a>, <a href="eip7702.html">EIP-7702 동작 원리</a>에 있습니다. 계정 추상화 없이 가스를 대신 내는 토큰 서명 방식은 <a href="token-signature-transfer.html">토큰 서명 방식</a>에 있습니다.</p>
-    <h3 id="vs-eoa">EOA와 ERC-4337 스마트 계정 한눈에</h3>
+    <p>각 방식의 동작은 <a href="erc4337.html">ERC-4337 동작 원리</a>, <a href="eip7702.html">EIP-7702 동작 원리</a>에 있습니다. AA 없이 가스를 대신 내는 토큰 서명 방식은 <a href="token-signature-transfer.html">토큰 서명 방식</a>에 있습니다.</p>
+    <h3 id="vs-eoa">EOA와 ERC-4337 smart account 한눈에</h3>
     <div class="scroll">
       <table>
-        <thead><tr><th></th><th>EOA(보통 주소)</th><th>ERC-4337 스마트 계정</th></tr></thead>
+        <thead><tr><th></th><th>EOA(보통 주소)</th><th>ERC-4337 smart account</th></tr></thead>
         <tbody>
-          <tr><td>무엇이 서명하나</td><td>개인키 = 주인, 바꿀 수 없음</td><td>스마트 계정 컨트랙트가 인정하는 서명. 주인 키 교체 가능(구현에 따라)</td></tr>
+          <tr><td>무엇이 서명하나</td><td>개인키 = 주인, 바꿀 수 없음</td><td>smart account 컨트랙트가 인정하는 서명. 주인 키 교체 가능(구현에 따라)</td></tr>
           <tr><td>체인에 올리는 것</td><td>내가 보낸 거래</td><td>번들러가 보낸 <code>handleOps</code> 거래 안의 userOp</td></tr>
           <tr><td>한 번에 여러 호출</td><td>안 됨</td><td>됨(묶음 실행)</td></tr>
-          <tr><td>가스</td><td>그 주소의 ETH</td><td>계정의 ETH 또는 대납자</td></tr>
+          <tr><td>가스</td><td>그 주소의 ETH</td><td>smart account의 ETH 또는 대납자</td></tr>
           <tr><td>결과 확인</td><td>거래 상태</td><td><code>UserOperationEvent</code>의 <code>success</code></td></tr>
           <tr><td>추적 기준</td><td><code>txHash</code></td><td><code>userOpHash</code>(체인 거래 해시는 나중에 정해짐)</td></tr>
         </tbody>
@@ -236,11 +236,11 @@ a { color: var(--fg); text-decoration: underline; text-underline-offset: 2px; }
         <tbody>
           <tr><td>무엇인가</td><td>체인 규칙(새 거래 종류)</td><td>컨트랙트와 체인 밖 장치(번들러)로 만든 표준</td></tr>
           <tr><td>주소</td><td>기존 EOA 주소 그대로</td><td>새 컨트랙트 주소(7702와 함께 쓰지 않을 때)</td></tr>
-          <tr><td>키 교체</td><td>안 됨. 원래 키가 늘 주인</td><td>계정 구현에 따라 됨</td></tr>
+          <tr><td>키 교체</td><td>안 됨. 원래 키가 늘 주인</td><td>smart account 구현에 따라 됨</td></tr>
           <tr><td>체인에 올리는 것</td><td>위임할 때 type 4 거래, 그 뒤 내 주소를 부르는 보통 거래</td><td>번들러가 보낸 <code>handleOps</code> 거래 안의 userOp</td></tr>
           <tr><td>결과 확인</td><td>거래 상태(실패하면 되돌리는 위임 코드일 때)</td><td><code>UserOperationEvent</code>의 <code>success</code></td></tr>
           <tr><td>대납</td><td>다른 사람이 거래를 대신 보냄. 비용 돌려받는 방식은 표준 없음</td><td>paymaster로 표준화됨</td></tr>
-          <tr><td>계정 배포 비용</td><td>없음. authorization 하나에 가스 25,000을 먼저 매기고, 적용된 항목이 이미 쓰던 주소(잔고나 nonce가 있음)면 12,500을 돌려받음(거래 전체 환급 한도 안에서)</td><td>첫 userOp에 계정 배포 비용이 붙음</td></tr>
+          <tr><td>smart account 배포 비용</td><td>없음. authorization 하나에 가스 25,000을 먼저 매기고, 적용된 항목이 이미 쓰던 주소(잔고나 nonce가 있음)면 12,500을 돌려받음(거래 전체 환급 한도 안에서)</td><td>첫 userOp에 smart account 배포 비용이 붙음</td></tr>
         </tbody>
       </table>
     </div>
@@ -263,7 +263,7 @@ a { color: var(--fg); text-decoration: underline; text-underline-offset: 2px; }
     </ul>
     <p>Tron·Solana</p>
     <ul>
-      <li>ERC-4337·EIP-7702 경로가 없습니다. Tron은 일반 계정 추상화를 지원하지 않는다는 벤더 회신이 있습니다.</li>
+      <li>ERC-4337·EIP-7702 경로가 없습니다. Tron은 일반 AA를 지원하지 않는다는 벤더 회신이 있습니다.</li>
       <li>가스 대납 방식이 다릅니다.
         <ul>
           <li>Tron: 대납하는 쪽이 TRX를 스테이킹해 얻은 자원(에너지·대역폭)을 위임합니다.</li>
