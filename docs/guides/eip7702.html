@@ -129,7 +129,7 @@ a { color: var(--fg); text-decoration: underline; text-underline-offset: 2px; }
 <div class="page">
   <header>
     <div class="theme">화면 <button type="button" data-t="auto">자동</button><button type="button" data-t="light">라이트</button><button type="button" data-t="dark">다크</button></div>
-    <span class="eyebrow">이더리움 계정 추상화</span>
+    <span class="eyebrow">이더리움 Account Abstraction(AA)</span>
     <h1>EIP-7702 동작 원리</h1>
     <p class="lead">지금 쓰는 EOA 주소에 컨트랙트 코드를 붙여, 같은 주소로 묶음 실행과 대납을 쓰게 하는 체인 규칙입니다. 이 문서는 특정 프로젝트와 관계없이 일반적인 동작을 설명합니다.</p>
   </header>
@@ -145,7 +145,7 @@ a { color: var(--fg); text-decoration: underline; text-underline-offset: 2px; }
 <main>
   <section id="intro">
     <h2>무엇인가</h2>
-    <p>먼저 읽기: EOA의 고정 규칙, 계정 추상화, ERC-4337과의 비교는 <a href="account-abstraction.html">계정 추상화 기초</a>에 있습니다. 계정 추상화 없이 가스를 대신 내는 방법은 <a href="token-signature-transfer.html">토큰 서명 방식</a>에 있습니다.</p>
+    <p>먼저 읽기: EOA의 고정 규칙, AA, ERC-4337과의 비교는 <a href="account-abstraction.html">Account Abstraction 기초</a>에 있습니다. AA 없이 가스를 대신 내는 방법은 <a href="token-signature-transfer.html">토큰 서명 방식</a>에 있습니다.</p>
     <p>EIP-7702는 <b>기존 EOA 주소에 코드를 붙입니다.</b></p>
     <ul>
       <li>주소는 그대로이고, 자산도 옮기지 않습니다.</li>
@@ -172,7 +172,7 @@ a { color: var(--fg); text-decoration: underline; text-underline-offset: 2px; }
       <div>
         <span class="term">Authorization</span>
         <b>authorization = 설계도 적용 동의서</b>
-        <p>"내 주소에 이 컨트랙트의 코드를 쓴다"고 EOA 키가 서명한 데이터입니다. 체인 id, 위임할 주소, EOA의 nonce(그 주소의 계정 순번), 서명이 들어 있습니다.</p>
+        <p>"내 주소에 이 컨트랙트의 코드를 쓴다"고 EOA 키가 서명한 데이터입니다. 체인 id, 위임할 주소, EOA의 nonce(그 주소의 account 순번), 서명이 들어 있습니다.</p>
       </div>
       <div>
         <span class="term">Set code transaction (type 4)</span>
@@ -260,7 +260,7 @@ a { color: var(--fg); text-decoration: underline; text-underline-offset: 2px; }
         <li>어떻게 처리할지는 위임 코드가 정합니다.</li>
         <li>하나라도 실패하면 거래 전체를 되돌리는(<code>revert</code>) 코드라면 두 이동 모두 안 일어납니다.</li>
         <li>이때 거래 상태(영수증의 <code>status</code>, 탐색기의 Success·Fail)가 <b>실패(status 0)</b>로 보입니다. 가스는 냅니다.</li>
-        <li>결과 보는 법이 ERC-4337과 다릅니다(<a href="account-abstraction.html#vs4337">계정 추상화 기초의 비교</a>).</li>
+        <li>결과 보는 법이 ERC-4337과 다릅니다(<a href="account-abstraction.html#vs4337">Account Abstraction 기초의 비교</a>).</li>
         <li>실패해도 같은 거래에서 적용된 위임과 올라간 nonce는 남습니다.</li>
       </ul>
     </div>
@@ -349,7 +349,7 @@ a { color: var(--fg); text-decoration: underline; text-underline-offset: 2px; }
 
   <section id="with4337">
     <h2>ERC-4337과 함께 쓰기</h2>
-    <p>둘은 함께 쓸 수 있습니다. EOA에 ERC-4337 스마트 계정 컨트랙트를 위임하면, 그 EOA 주소가 그대로 4337 스마트 계정이 됩니다.</p>
+    <p>둘은 함께 쓸 수 있습니다. EOA에 ERC-4337 smart account 컨트랙트(위임 대상 주소에 배포된 프로그램)를 위임하면, 그 EOA 주소가 그대로 4337 smart account가 됩니다.</p>
     <ul>
       <li>userOp의 <code>sender</code>는 EOA 주소입니다. 팩토리 대신 <code>factory</code> 칸에 <code>0x7702</code> 표시를 넣습니다.</li>
       <li>처음 위임할 때는 authorization을 userOp와 함께 번들러에 넘기고(<code>eip7702Auth</code>), 번들러가 그것을 type 4 거래의 <code>authorizationList</code>에 담아 올립니다.</li>
@@ -358,7 +358,7 @@ a { color: var(--fg); text-decoration: underline; text-underline-offset: 2px; }
       <li>그 뒤로는 번들러·paymaster를 4337과 똑같이 씁니다. 결과도 4337처럼 <code>UserOperationEvent</code>의 <code>success</code>로 봅니다.</li>
       <li>원래 키는 여전히 주인입니다(<a href="#key">원래 키 절</a>).</li>
     </ul>
-    <p>ERC-4337과의 비교는 <a href="account-abstraction.html#vs4337">계정 추상화 기초</a>에 있습니다.</p>
+    <p>ERC-4337과의 비교는 <a href="account-abstraction.html#vs4337">Account Abstraction 기초</a>에 있습니다.</p>
   </section>
 </main>
 </div>
