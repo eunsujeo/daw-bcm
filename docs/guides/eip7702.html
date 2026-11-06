@@ -139,18 +139,13 @@ a { color: var(--fg); text-decoration: underline; text-underline-offset: 2px; }
       <div><b>개념</b><ol start="1"><li><a href="#intro">무엇인가</a></li><li><a href="#terms">등장하는 것 — 집으로 비유하면</a></li><li><a href="#delegation-vs-call">무엇이 미리 있고, 무엇을 매번 내나</a></li></ol></div>
       <div><b>흐름</b><ol start="4"><li><a href="#self">흐름 (가) — 위임하면서 두 토큰을 한 번에 보내기</a></li><li><a href="#relay">흐름 (나) — 다른 사람이 가스를 내고 대신 보내기</a></li><li><a href="#fail">실패는 어떻게 보이나</a></li></ol></div>
       <div><b>세부</b><ol start="7"><li><a href="#auth">authorization 안에 무엇이 있나</a></li><li><a href="#persist">위임은 풀 때까지 남는다</a></li></ol></div>
-      <div><b>주의점·비교</b><ol start="9"><li><a href="#key">원래 키는 계속 주인이다</a></li><li><a href="#risks">주의할 점</a></li><li><a href="#vs4337">ERC-4337과 비교</a></li></ol></div>
+      <div><b>주의점·비교</b><ol start="9"><li><a href="#key">원래 키는 계속 주인이다</a></li><li><a href="#risks">주의할 점</a></li><li><a href="#with4337">ERC-4337과 함께 쓰기</a></li></ol></div>
     </nav>
   </details>
 <main>
   <section id="intro">
     <h2>무엇인가</h2>
-    <p>보통의 이더리움 주소(EOA)는 키 하나에 묶여 있습니다.</p>
-    <ul>
-      <li>키로 서명한 거래가 그대로 체인에 들어갑니다.</li>
-      <li>거래 하나는 호출 하나입니다. 두 토큰을 보내려면 거래가 둘 필요합니다.</li>
-      <li>가스는 그 주소가 가진 ETH로 직접 냅니다.</li>
-    </ul>
+    <p>먼저 읽기: EOA의 고정 규칙, 계정 추상화, ERC-4337과의 비교는 <a href="account-abstraction.html">계정 추상화 기초</a>에 있습니다.</p>
     <p>EIP-7702는 <b>기존 EOA 주소에 코드를 붙입니다.</b></p>
     <ul>
       <li>주소는 그대로이고, 자산도 옮기지 않습니다.</li>
@@ -265,7 +260,7 @@ a { color: var(--fg); text-decoration: underline; text-underline-offset: 2px; }
         <li>어떻게 처리할지는 위임 코드가 정합니다.</li>
         <li>하나라도 실패하면 거래 전체를 되돌리는(<code>revert</code>) 코드라면 두 이동 모두 안 일어납니다.</li>
         <li>이때 거래 상태(영수증의 <code>status</code>, 탐색기의 Success·Fail)가 <b>실패(status 0)</b>로 보입니다. 가스는 냅니다.</li>
-        <li>결과 보는 법이 ERC-4337과 다릅니다(<a href="#vs4337">비교 절</a>).</li>
+        <li>결과 보는 법이 ERC-4337과 다릅니다(<a href="account-abstraction.html#vs4337">계정 추상화 기초의 비교</a>).</li>
         <li>실패해도 같은 거래에서 적용된 위임과 올라간 nonce는 남습니다.</li>
       </ul>
     </div>
@@ -352,23 +347,8 @@ a { color: var(--fg); text-decoration: underline; text-underline-offset: 2px; }
     </div>
   </section>
 
-  <section id="vs4337">
-    <h2>ERC-4337과 비교</h2>
-    <div class="scroll">
-      <table>
-        <thead><tr><th></th><th>EIP-7702</th><th><a href="erc4337.html">ERC-4337</a></th></tr></thead>
-        <tbody>
-          <tr><td>무엇인가</td><td>체인 규칙(새 거래 종류)</td><td>컨트랙트와 체인 밖 장치(번들러)로 만든 표준</td></tr>
-          <tr><td>주소</td><td>기존 EOA 주소 그대로</td><td>새 컨트랙트 주소(7702와 함께 쓰지 않을 때)</td></tr>
-          <tr><td>키 교체</td><td>안 됨. 원래 키가 늘 주인</td><td>계정 구현에 따라 됨</td></tr>
-          <tr><td>체인에 올리는 것</td><td>위임할 때 type 4 거래, 그 뒤 내 주소를 부르는 보통 거래</td><td>번들러가 보낸 <code>handleOps</code> 거래 안의 userOp</td></tr>
-          <tr><td>결과 확인</td><td>거래 상태(실패하면 되돌리는 위임 코드일 때)</td><td><code>UserOperationEvent</code>의 <code>success</code></td></tr>
-          <tr><td>대납</td><td>다른 사람이 거래를 대신 보냄. 비용 돌려받는 방식은 표준 없음</td><td>paymaster로 표준화됨</td></tr>
-          <tr><td>계정 배포 비용</td><td>없음. authorization 하나에 가스 25,000을 먼저 매기고, 적용된 항목이 이미 쓰던 주소(잔고나 nonce가 있음)면 12,500을 돌려받음(거래 전체 환급 한도 안에서)</td><td>첫 userOp에 계정 배포 비용이 붙음</td></tr>
-        </tbody>
-      </table>
-    </div>
-    <h3>함께 쓰기</h3>
+  <section id="with4337">
+    <h2>ERC-4337과 함께 쓰기</h2>
     <p>둘은 함께 쓸 수 있습니다. EOA에 ERC-4337 계정 코드를 위임하면, 그 EOA 주소가 그대로 4337 스마트 계정이 됩니다.</p>
     <ul>
       <li>userOp의 <code>sender</code>는 EOA 주소입니다. 팩토리 대신 <code>factory</code> 칸에 <code>0x7702</code> 표시를 넣습니다.</li>
@@ -378,6 +358,7 @@ a { color: var(--fg); text-decoration: underline; text-underline-offset: 2px; }
       <li>그 뒤로는 번들러·paymaster를 4337과 똑같이 씁니다. 결과도 4337처럼 <code>UserOperationEvent</code>의 <code>success</code>로 봅니다.</li>
       <li>원래 키는 여전히 주인입니다(<a href="#key">원래 키 절</a>).</li>
     </ul>
+    <p>ERC-4337과의 비교는 <a href="account-abstraction.html#vs4337">계정 추상화 기초</a>에 있습니다.</p>
   </section>
 </main>
 </div>
