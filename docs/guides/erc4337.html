@@ -199,7 +199,7 @@ a { color: var(--fg); text-decoration: underline; text-underline-offset: 2px; }
           <tr><td>번들러</td><td>공개 구현이 여럿(예: eth-infinitism bundler, Alto, Rundler, Skandha)</td><td>번들러 서비스 회사가 운영하거나, 직접 운영</td><td>운영하는 쪽(서버, 바깥 거래용 EOA와 그 ETH)</td><td>서비스를 쓸지 직접 운영할지 정함(<a href="#bundler-ways">번들러를 쓰는 법</a>)</td></tr>
           <tr><td>스마트 계정 — 구현</td><td>계정 구현 제공자(예: SimpleAccount는 참조 구현 저장소, Safe, Kernel, Nexus, Coinbase Smart Wallet, Alchemy Modular Account)</td><td>제공자가 배포해 둔 것을 쓰거나, 공개 코드를 직접 배포<br>SimpleAccount는 팩토리를 배포할 때 구현도 함께 배포됨</td><td>구현에 따라 다름</td><td>어떤 구현을 쓸지 고름(<a href="#impls">계정 구현 표준</a>)</td></tr>
           <tr><td>스마트 계정 — 팩토리</td><td>계정 구현 제공자</td><td>제공자가 배포해 둔 것을 쓰거나, 공개 코드를 직접 배포</td><td>코드에 따라 다름(SimpleAccount 팩토리는 관리자 기능 없음)</td><td>고른 구현의 팩토리 주소를 <code>factory</code> 칸에 씀</td></tr>
-          <tr><td>스마트 계정 — 계정 하나하나</td><td>고른 계정 구현의 코드<br>SimpleAccount 같은 프록시 방식이면 계정마다 프록시만 생김(<a href="#create">계정 생성 절</a>)</td><td>첫 userOp 때 EntryPoint가 팩토리를 불러 만듦, 미리 따로 만들 수도 있음(<a href="#create">계정 생성 절</a>)</td><td>주인 키(주인 교체·업그레이드는 계정 코드가 허용하는 방식으로)</td><td>주인 키를 지키고 userOp에 서명함</td></tr>
+          <tr><td>스마트 계정 — 계정 하나하나</td><td>고른 계정 구현의 코드<br>SimpleAccount 같은 프록시 방식이면 계정마다 프록시만 생김(<a href="#create">계정 생성 절</a>)</td><td>첫 userOp 때 EntryPoint가 팩토리를 불러 만듦, 미리 따로 만들 수도 있음(<a href="#create">계정 생성 절</a>)</td><td>주인 키(주인 교체·업그레이드는 스마트 계정 컨트랙트가 허용하는 방식으로)</td><td>주인 키를 지키고 userOp에 서명함</td></tr>
           <tr><td>paymaster</td><td>대납 서비스, 또는 직접(참조 구현 저장소에 기본 틀 <code>BasePaymaster</code>)</td><td>그 컨트랙트를 운영하는 쪽</td><td>운영하는 쪽(EntryPoint 예치금 넣기, <code>BasePaymaster</code>는 소유자만 예치금을 꺼냄)</td><td>대납을 쓸지, 서비스를 쓸지 직접 만들지 정함<br>직접 만들면 EntryPoint에 예치금을 넣어 둠</td></tr>
         </tbody>
       </table>
