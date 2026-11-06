@@ -142,3 +142,14 @@
   - 프록시 여부 — 구현이 바뀌면 기능도 바뀐다. 테스트넷 KRWK는 두 체인이 같은 구현 주소를 쓴다(KRWK-TOKEN-02).
 - 테스트넷 KRWK는 ERC-3009 없음, ERC-2612 `permit` 있음(KRWK-TOKEN-02).
 - 권고: 운영 KRWK를 만들 때 ERC-3009·ERC-2612 둘 다 넣도록 요청한다.
+- 운영 스테이블 코인(메인넷) — 검증 소스 확인, 온체인 호출 아님([token-sweep-compat-source-check-2026-11-06.md](token-sweep-compat-source-check-2026-11-06.md), 근거 등록 전):
+
+| 토큰(체인) | 3009 | 2612 permit | 도메인 version | decimals | 프록시 |
+|---|---|---|---|---|---|
+| USDC(Ethereum·Base) | 있음 | 있음 | "2" | 소스로 모름 | 있음 |
+| RLUSD(Ethereum·Base) | 없음 | 있음 | "1" | 18 | 있음 |
+| USDT(Ethereum) | 없음 | 없음 | 없음(EIP-712 도메인 함수가 없음) | 소스로 모름 | 없음 |
+| JPYC(Ethereum) | 있음 | 있음 | "1" | 소스로 모름 | 있음 |
+
+- USDT는 서명 집금이 안 되므로 입금 주소에 가스를 채워 직접 송금한다.
+- RLUSD는 `permit` + `transferFrom`으로 집금한다.
