@@ -5,7 +5,7 @@
 > 주소: Dfns 입금 지갑 dep1 `0x20fa…4d46`·dep2 `0x4186…5655`(3009 기록과 같음). Fireblocks 새 시험 vault 10214(이 시험에서 `autoFuel` true로 만듦), Gas Station 탱크 = MOB_TEST(23).
 > 관찰은 이 workspace·sandbox·이 시점의 몇 건이며 벤더 보장이 아니다(questions/README "직접 시험 먼저"). 자금 이동 자동화의 근거로 쓰지 않는다.
 > 원 기록: `~/Workspace/aa-test/runs/20261106T004*-sweep-s7-*`·`*-sweep-s9-*`·`*-sweep-fbpol*`·`runs/sweep-kv7`(Worker 저장본)·`state.json`의 `SWEEP_G`, 시험 코드 `sweep/s7.py`·`sweep/s7seen.py`·`sweep/s9.py`·`sweep/s9read.py`·`sweep/fbpol.py`·`sweep/fbpol2.py`·`sweep/gtx.py`. 저장소 밖이라 커밋하지 않는다.
-> 근거 ID는 아직 없다. 등록 전에는 이 기록을 설계의 확정 근거로 쓰지 않는다.
+> 근거: DFNS-POL-02(R1, 보조 R2)로 등록(kind direct-test — 운영 코드 인용·환경별 자산 근거 사용 불가, 자동화 근거 아님). 나머지 행은 등록 전이다.
 
 ## 실행 차례
 

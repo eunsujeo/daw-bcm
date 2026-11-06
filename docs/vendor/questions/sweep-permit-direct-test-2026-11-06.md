@@ -7,7 +7,7 @@
 > 서명 메시지: `Permit`(owner·spender·value·nonce·deadline), nonce는 서명 직전 `nonces(owner)`, deadline은 서명 시각 + 1시간. 도메인 — USDC "USDC"·"2", KRWK "StableCoin"·"1"(Ethereum Sepolia), chainId 11155111, 토큰 주소. 서명마다 로컬에서 서명자 주소를 복원해 owner와 같음을 확인했다.
 > 관찰은 이 sandbox·이 시점의 거래 몇 건이며 벤더 보장이 아니다(questions/README "직접 시험 먼저"). 자금 이동 자동화의 근거로 쓰지 않는다.
 > 원 기록: `~/Workspace/aa-test/runs/20261106T002*-sweep-s5-*`·`*-sweep-seen-all`·`runs/sweep-kv4`(Worker 저장본)·`state.json`의 `SWEEP_P`, 시험 코드 `sweep/s5.py`. 저장소 밖이라 커밋하지 않는다.
-> 근거 ID는 아직 없다. 등록 전에는 이 기록을 설계의 확정 근거로 쓰지 않는다.
+> 근거: R2는 KRWK-TOKEN-02의 보조로 등록(kind direct-test — 운영 코드 인용·환경별 자산 근거 사용 불가, 자동화 근거 아님). 나머지 행은 등록 전이다.
 
 ## 실행 차례
 
