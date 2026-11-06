@@ -74,19 +74,26 @@
 ### HSM
 
 - MPC와 한 배포에서 함께 돌 수 있다(DFNS-ANS-17, DFNS-ANS-22).
-- 지갑 비밀키는 HSM 안에서 만들고, root wrap key로 감싼 blob만 keystore DB에 둔다. secp256k1·Ed25519 모두(DFNS-ONPREM-18).
+- 지갑 비밀키는 HSM 안에서 만든다. secp256k1·Ed25519 모두(DFNS-ONPREM-18).
+- 저장 방식 sealed(기본): root wrap key로 감싼 blob만 keystore DB에 둔다(DFNS-ONPREM-18, DFNS-HSM-01).
+- 저장 방식 persistent: HD 전용, HD master key를 HSM partition에 둔다(DFNS-HSM-01).
 - hsm-driver가 클러스터 안 hsm-proxy로 mTLS 연결을 먼저 연다. HSM 쪽으로 들어오는 연결은 없다(DFNS-ONPREM-13).
-- 복구에는 root wrap key와 keystore DB가 둘 다 필요하다. restore ceremony는 인도 항목이다(DFNS-ANS-09).
+- sealed 복구에는 root wrap key와 keystore DB가 둘 다 필요하다. restore ceremony는 인도 항목이다(DFNS-ANS-09).
+- persistent는 HSM partition의 HD master key도 보존·백업 대상이다. 백업·복원 절차는 벤더 확인 전(DFNS-HSM-01).
 - validation gate는 서명 영역 밖에 두고 signer·HSM driver가 부른다(DFNS-ANS-22).
 
 ### HSM 후보
 
 | 후보 | 지원 목록 | HSM 경로 HD | Offline Signer 랙 연동 |
 |---|---|---|---|
-| Thales Luna | 있음([배포 개요](../vendor/source/dfns/DFNS-On-Premise-Deployment-Overview-v1.0.md) p.08) | 지금 지원(DFNS-ANS-03) | 범위 안(DFNS-OFFLINE-02) |
-| Securosys Primus | 있음(같은 쪽, 온프렘 장비·CloudHSM) | 예정만 있음(DFNS-ANS-03) — 시기·driver release는 [DQ-51](../vendor/questions/onprem.md) 회신 대기 | 범위 안(DFNS-OFFLINE-02) |
+| Thales Luna | 있음(DFNS-ONPREM-24, DFNS-HSM-02) | 지금 지원(DFNS-HSM-01, DFNS-ANS-03) | 범위 안(DFNS-OFFLINE-02) |
+| Securosys Primus | 있음(온프렘 장비·CloudHSM, DFNS-ONPREM-24, DFNS-HSM-02) | 없음, 예정만(DFNS-HSM-01, DFNS-ANS-03) — 시기·driver release는 [DQ-51](../vendor/questions/onprem.md) 회신 대기 | 범위 안(DFNS-OFFLINE-02) |
 
-- HSM 경로 HD의 지원 HSM 목록(공개 변경 기록 조사, 근거 등록 전): [DQ-51](../vendor/questions/onprem.md) 원장.
+- HSM 경로 HD는 Thales Luna·IBM EP11만(DFNS-HSM-01).
+- HSM 경로 Ed25519 파생은 hardened 전용(DFNS-HSM-01).
+- Offline Signer 경로의 HD는 확인 전(DFNS-HSM-01).
+- IBM HPCS는 후보에서 뺀다(DFNS-HSM-01).
+- Securosys SKA 키는 export할 수 없다(SECUROSYS-SKA-01).
 - Securosys의 SKA·TSB 사용 가능 여부는 DQ-51 회신 대기.
 
 ## 5. 체인 노드
@@ -108,7 +115,8 @@
 
 - 복구 묶음:
   - MPC — Keyshares DB + signer 키(DFNS-ANS-24)
-  - HSM — keystore DB + root wrap key(DFNS-ANS-09)
+  - HSM sealed — keystore DB + root wrap key(DFNS-ANS-09)
+  - HSM persistent — HSM partition의 HD master key 포함, 절차는 벤더 확인 전(DFNS-HSM-01)
 - IDC의 이중화·DR 구성, 전환 뒤 멱등·인덱서·split-brain: DQ-31 미문의.
 
 ## 8. 남은 질문
