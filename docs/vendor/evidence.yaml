@@ -469,6 +469,22 @@
   checked: 2026-11-06
   note: "1회 실행의 관찰이며 벤더 보장이 아니다. 이 workspace·이 시점, Ethereum Sepolia·USDC만 — 메인넷은 보지 않았다. impl 세션이 저장소 밖 시험 스크립트(~/Workspace/aa-test/sweep/s8.py)로 실행했고, 등록 때 원 응답·Worker 저장본과 다시 대조했다. 사용자 승인(2026-11-06). 운영 코드가 인용할 수 없고 자동화 근거가 아니다(kind direct-test). 환경별 자산 근거가 아니다(scope 없음). 새 vault의 첫 대납(위임) 거래는 보지 않았다. 기록 R3의 입금 주소 nonce는 등록 때 원 기록(앞뒤 체인 읽기)으로 확인해 더했다."
 
+- id: FB-TX-47
+  claim: "Fireblocks 테스트넷 workspace(Ethereum Sepolia, USDC, 2026-11-06)에서 같은 workspace 입금 vault 10212가 TYPED_MESSAGE로 서명한 ERC-3009 transferWithAuthorization(S1)과 USDC permit 뒤 transferFrom(F1)을 우리 workspace 밖 주소(바깥 relayer)가 제출해 USDC가 10212에서 vault 106으로 옮겨졌을 때, 10212 출발 거래 목록에는 TYPED_MESSAGE만 있고 출금 거래는 없었으며 10212 쪽 웹훅 알림도 서명 거래뿐이었다. txHash로 찾은 거래는 vault 106에 들어온 TRANSFER 1건 — source.type UNKNOWN(name \"External\"), sourceAddress = 10212 주소, blockchainIndex = 그 Transfer 로그의 logIndex(\"145\"·\"127\"), createdBy \"\" — 이었고 웹훅은 이 들어온 거래의 알림뿐이었다. 거래 응답에 notBroadcastByFireblocks 칸은 없었다. 바깥 relayer가 낸 permit 거래(USDC F1, KRWK F3)는 txHash로 찾은 거래가 0건이었다."
+  source: docs/vendor/questions/sweep-fb-rerun-direct-test-2026-11-06.md R2
+  also: [docs/vendor/questions/sweep-fb-rerun-direct-test-2026-11-06.md R4, docs/vendor/questions/sweep-fb-rerun-direct-test-2026-11-06.md R9]
+  kind: direct-test
+  checked: 2026-11-06
+  note: "각 경우 1회 실행의 관찰이며 벤더 보장이 아니다. 이 workspace·이 시점, Ethereum Sepolia만, 자산 이동은 USDC만(permit 조회는 USDC·KRWK) — 메인넷은 보지 않았다. impl 세션이 저장소 밖 시험 스크립트(~/Workspace/aa-test/sweep/s12.py·s5f.py·seen_fb.py)로 실행했고, 등록 때 원 응답·Worker 저장본과 다시 대조했다. 사용자 승인(2026-11-06). 운영 코드가 인용할 수 없고 자동화 근거가 아니다(kind direct-test). 환경별 자산 근거가 아니다(scope 없음). relayer가 같은 workspace vault인 경우는 FB-TX-45·FB-TX-48."
+
+- id: FB-TX-48
+  claim: "Fireblocks 테스트넷 workspace(Ethereum Sepolia, USDC, 2026-11-06)에서 같은 workspace vault 92가 CONTRACT_CALL로 같은 workspace 입금 vault 10212·10213의 USDC를 vault 106으로 옮긴 두 경우 — Multicall3 aggregate3 안 ERC-3009 transferWithAuthorization 둘(S2), permit 뒤 transferFrom(F2) — 모두 txHash로 찾은 거래는 vault 92의 CONTRACT_CALL 1건뿐이었고 vault 106 들어온 거래·입금 vault 출금 거래는 없었다(블록 뒤 S2 약 8분, F2 약 5분 조회). 그 거래의 networkRecords에는 이동마다 입금 vault(VAULT_ACCOUNT) → ONE_TIME_ADDRESS(destinationAddress = vault 106 주소) 줄과 UNKNOWN(name \"External\") → vault 106 줄이 같은 금액으로 따로 나왔고, networkRecords 항목에는 두 줄을 잇는 칸·sourceAddress·logIndex 칸이 없었다. vault 92의 permit 거래 networkRecords에는 입금 vault → vault 92 주소, UNKNOWN → vault 92 줄이 금액 0으로 나왔다."
+  source: docs/vendor/questions/sweep-fb-rerun-direct-test-2026-11-06.md R3
+  also: [docs/vendor/questions/sweep-fb-rerun-direct-test-2026-11-06.md R5]
+  kind: direct-test
+  checked: 2026-11-06
+  note: "각 경우 1회 실행의 관찰이며 벤더 보장이 아니다. 이 workspace·이 시점, Ethereum Sepolia·USDC만 — 메인넷은 보지 않았다. impl 세션이 저장소 밖 시험 스크립트(~/Workspace/aa-test/sweep/s12.py·s5f.py·seen_fb.py)로 실행했고, 등록 때 원 응답·Worker 저장본과 다시 대조했다. 사용자 승인(2026-11-06). 운영 코드가 인용할 수 없고 자동화 근거가 아니다(kind direct-test). 환경별 자산 근거가 아니다(scope 없음). 출발이 바깥 주소인 같은 모양은 FB-TX-45. 기록 R3의 networkRecords sourceAddress 칸 없음은 등록 때 원 응답으로 확인해 기록에 더했다."
+
 - id: FB-ANS-01
   claim: "Fireblocks CSM Slack 회신(2026-07-03, 백엔드 팀 확인): CONFIRMING인 거래는 reorg가 생겨도 대개 BROADCASTING으로 돌아가지 않는다. reorg로 거래가 빠지면 실패·빠짐·만료로 표시한다(예: 하위 상태 DROPPED_BY_BLOCKCHAIN) — 기다리는 여유 없이 바로 바꾼다."
   source: "docs/vendor/questions/finality.md FQ-13"
