@@ -558,7 +558,7 @@ a { color: var(--fg); text-decoration: underline; text-underline-offset: 2px; }
       <li>남는 한 줄: <code>handleOps</code>를 보내는 EOA는 여전히 한 줄입니다. 그래서 번들러는 EOA를 여러 개 돌려 씁니다.</li>
       <li>여러 주소가 필요한 일이 계정 쪽에서 제출하는 쪽으로 옮겨 간 셈입니다(nonce 종류는 <a href="#nonce-kinds">nonce 세 가지</a>).</li>
     </ul>
-    <h3>흐름</h3>
+    <h3 id="nonce-flow">흐름</h3>
     <ol class="steps">
       <li><div><b><span class="where off">체인 밖</span>읽기</b><p>지갑 프로그램이 EntryPoint의 <code>getNonce(sender, key)</code>를 읽기 호출로 부릅니다(<code>key</code> = 줄 번호). 그 줄 번호의 다음 순번이 들어 있는 <code>nonce</code> 값이 돌아옵니다. 거래가 아니라 체인에는 아무것도 남지 않습니다.</p></div></li>
       <li><div><b><span class="where off">체인 밖</span>넣기</b><p>그 값을 userOp의 <code>nonce</code> 칸에 넣습니다.</p></div></li>
@@ -618,7 +618,7 @@ a { color: var(--fg); text-decoration: underline; text-underline-offset: 2px; }
     </div>
     <p>userOp nonce는 어디서 읽나</p>
     <ul>
-      <li>EntryPoint의 <code>getNonce(계정, key)</code>를 체인 읽기(<code>eth_call</code>)로 부릅니다(<a href="#nonce">흐름</a>의 읽기 단계).</li>
+      <li>EntryPoint의 <code>getNonce(계정, key)</code>를 체인 읽기(<code>eth_call</code>)로 부릅니다(<a href="#nonce-flow">흐름</a>의 읽기 단계).</li>
       <li>돌아온 값(줄 번호와 순번이 합쳐진 값)을 그대로 <code>nonce</code> 칸에 넣습니다. 처음 쓰는 계정·줄 번호는 순번 0입니다.</li>
       <li>벤더 서명 API(Dfns 서명, Fireblocks <code>TYPED_MESSAGE</code>)는 서명할 값을 받기만 합니다. 벤더 API에서 EntryPoint nonce를 알려 주는 기능은 확인하지 못했습니다. 그래서 우리가 체인 읽기(RPC)를 합니다.</li>
       <li>연달아 낼 때는 마지막으로 쓴 순번을 우리가 기억합니다. EOA 거래 nonce를 관리하는 것과 같은 일입니다(<a href="#nonce-pending">getNonce 주의</a>).</li>
