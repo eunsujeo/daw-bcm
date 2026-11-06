@@ -7,8 +7,8 @@
 | # | 단계(브랜치) | 시험 | 기록 파일 | 멈출 수 있는 곳 |
 |---|---|---|---|---|
 | 1 (끝) | sweep-s10-token-auth | S10 — KRWK·USDC(Sepolia·Base)에 `transferWithAuthorization`·`receiveWithAuthorization`·`permit`·`nonces`·`DOMAIN_SEPARATOR`·`authorizationState`가 있나, 도메인 name·version (읽기만) | token-auth-direct-test-2026-11-06.md | 없음 |
-| 2 | sweep-3009-dfns | S3(Dfns `Eip712` 서명 → 바깥 relayer 제출), S4(같은 org relayer 지갑 Broadcast로 Multicall3 `aggregate3`, 한 건 실패) | sweep-3009-dfns-direct-test-2026-11-06.md | 테스트 자금 |
-| 3 | sweep-3009-fb | S1(vault `TYPED_MESSAGE` 서명 → 바깥 relayer 제출), S2(vault 92 `CONTRACT_CALL` `aggregate3`, 한 건 실패) | sweep-3009-fb-direct-test-2026-11-06.md | 정책이 USDC 도메인 서명을 막으면 멈춤(설정 변경 안 함) |
+| 2 (끝) | sweep-3009 | S3·S4(Dfns), S1(Fireblocks 입금 vault 서명 — 정책에 막혀 멈춤), S2를 바꾼 시험(Dfns 서명 + vault 92 묶음) | sweep-3009-direct-test-2026-11-06.md | 원래 S1·S2는 `TYPED_MESSAGE` 규칙이 생긴 뒤 다시 |
+| 3 | (2단계에 합침) | S1·S2 다시 — Fireblocks `TYPED_MESSAGE` 규칙이 생긴 뒤 | sweep-3009-direct-test-2026-11-06.md에 이어 씀 | 정책 변경(사용자·workspace 관리자) |
 | 4 | sweep-permit | S5 — 두 벤더 USDC `Permit` 서명 + relayer `permit`·`transferFrom` | sweep-permit-direct-test-2026-11-06.md | 위와 같음 |
 | 5 | sweep-relayer-sponsor | S8 — relayer 자신만 벤더 대납(Fireblocks `useGasless` `CONTRACT_CALL` aggregate3, Dfns `UserOperations`+`feeSponsorId`) | sweep-relayer-sponsor-direct-test-2026-11-06.md | Gasless가 workspace 설정 변경을 요구하면 멈춤 |
 | 6 | sweep-dfns-sign-policy | S7 — `Wallets:Sign` 정책 `walletTags` 범위, 서비스 계정 승인자(꺼져 있으면 "Dfns 활성화 대기") | sweep-dfns-sign-policy-direct-test-2026-11-06.md | 승인자 기능 |
