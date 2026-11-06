@@ -541,6 +541,22 @@
   checked: 2026-10-06
   note: "고객 쪽 API co-signer의 고가용성이다 — Fireblocks Cloud Co-signer 장애는 다루지 않는다. 처리량 권장은 co-signer 문서의 \"High-throughput workspaces\" 절. BCM의 Fireblocks 경로가 API co-signer를 어떻게 둘지는 설계 판단(M2 이후). vendor-qa 등록안을 사용자 요청(2026-10-06 '근거는 등록해주세요')으로 구현 세션이 공개 문서와 대조해 등록. 설계 근거로만 쓴다(scope 없음)."
 
+- id: FB-COSIGN-04
+  claim: "Fireblocks 테스트넷 workspace(Ethereum Sepolia, 2026-11-06)에서 TYPED_MESSAGE 정책 규칙의 지정 서명자를 Co-Signer 콜백이 등록된 API user로 두자, 입금 vault의 USDC TransferWithAuthorization 서명 요청 두 건에서 콜백 요청이 왔고, 콜백이 APPROVE한 건은 거래 COMPLETED·signedBy = 그 API user·signedMessages 있음, REJECT한 건은 CANCELLED / subStatus REJECTED_BY_USER·rejectedBy = 그 API user·signedBy []·signedMessages []였다. 웹훅도 같은 최종 상태였다(거절: transaction.created → status.updated PENDING_ENRICHMENT·QUEUED·PENDING_SIGNATURE·CANCELLED/REJECTED_BY_USER). 같은 설정에서 USDC·KRWK Permit 서명 요청 네 건도 콜백 요청이 왔고, 거래 조회 결과 spender가 옴니버스인 두 건은 COMPLETED·signedBy = 그 API user·signedMessages 있음, 다른 주소인 두 건은 CANCELLED / REJECTED_BY_USER·rejectedBy = 그 API user·signedMessages 없음이었다."
+  source: docs/vendor/questions/sweep-fb-cosigner-direct-test-2026-11-06.md R3
+  also: [docs/vendor/questions/sweep-fb-cosigner-direct-test-2026-11-06.md R1, docs/vendor/questions/sweep-fb-cosigner-direct-test-2026-11-06.md R6, docs/vendor/questions/sweep-fb-cosigner-direct-test-2026-11-06.md R9]
+  kind: direct-test
+  checked: 2026-11-06
+  note: "1회 실행의 관찰이며 벤더 보장이 아니다. 이 workspace·이 시점, Ethereum Sepolia·테스트넷 USDC·KRWK만 — 메인넷·자체 운영 Co-Signer는 보지 않았다. impl 세션이 저장소 밖 시험 스크립트(~/Workspace/aa-test/sweep/s6.py·s6seen.py·s6p.py)와 시험용 콜백 서버(검사를 넣은 이미지, 사용자가 배포·되돌림)로 실행했고, 등록 때 원 응답·콜백 본문 원문과 다시 대조했다. 사용자 승인(2026-11-06). 운영 코드가 인용할 수 없고 자동화 근거가 아니다(kind direct-test). 환경별 자산 근거가 아니다(scope 없음). 3009 두 건은 콜백 로그의 판단 줄(R6)·웹훅(R1·R3)과 대조했다. Permit 네 건은 콜백 본문(R10)과 거래 조회(R9)만 있고, 판단 로그 줄·웹훅은 보지 않았다. 콜백 무응답·RETRY·IGNORE는 보지 않았다."
+
+- id: FB-COSIGN-05
+  claim: "Fireblocks 테스트넷 workspace(Ethereum Sepolia, 2026-11-06)에서 TYPED_MESSAGE 서명의 Co-Signer 콜백 본문에 extraParameters.rawMessageData.messages[0].content(요청한 EIP-712 원문)와 destinations[0].enrichmentJson.dynamicTemplateExtraParameters.trustedEnrichment가 왔다. trustedEnrichment는 USDC TransferWithAuthorization을 messageType \"TransferWithAuthorization (EIP-3009)\"·spender = 받는 주소·amount \"0.01\"·contractAssetId \"USDC_ETH_TEST5_0GER\"로, USDC Permit을 \"Permit (ERC-2612)\"·spender·amount \"0.01\"·같은 assetId로, KRWK 테스트넷 Permit을 \"Permit (ERC-2612)\"·spender·amount \"0\"(서명 value 1)·contractAssetId \"SC_ETH_TEST5_0DOJ\"로 풀었다(templateMessageName \"UNIFIED_ALLOWANCE\", signedEnrichment JWT 포함). 같은 본문의 destinations[0].actionInfo.capturedRuleV2(JSON 문자열)에 걸린 정책 규칙 전체가 왔다."
+  source: docs/vendor/questions/sweep-fb-cosigner-direct-test-2026-11-06.md R8
+  also: [docs/vendor/questions/sweep-fb-cosigner-direct-test-2026-11-06.md R7, docs/vendor/questions/sweep-fb-cosigner-direct-test-2026-11-06.md R10, docs/vendor/questions/sweep-fb-cosigner-direct-test-2026-11-06.md R11]
+  kind: direct-test
+  checked: 2026-11-06
+  note: "1회 실행의 관찰이며 벤더 보장이 아니다. 이 workspace·이 시점, Ethereum Sepolia·테스트넷 USDC·KRWK만 — 메인넷·자체 운영 Co-Signer는 보지 않았다. impl 세션이 저장소 밖 시험 스크립트(~/Workspace/aa-test/sweep/s6.py·s6seen.py·s6p.py)와 시험용 콜백 서버(검사를 넣은 이미지, 사용자가 배포·되돌림)로 실행했고, 등록 때 원 응답·콜백 본문 원문과 다시 대조했다. 사용자 승인(2026-11-06). 운영 코드가 인용할 수 없고 자동화 근거가 아니다(kind direct-test). 환경별 자산 근거가 아니다(scope 없음). 3009 함수가 없는 KRWK 테스트넷 도메인의 3009 모양 서명에도 messageType \"TransferWithAuthorization (EIP-3009)\"가 왔다(R11) — 해석 기준·컨트랙트 기능 확인 여부는 미확인이라 claim에 넣지 않았다. signedEnrichment JWT의 검증 방법은 보지 않았다. 원문은 저장소 밖(사용자가 붙여 준 로그 발췌·저장 파일)."
+
 - id: DFNS-SDK-01
   claim: Dfns 공식 Java SDK(github.com/dfns/dfns-sdk-java)는 Maven Central에 아직 배포되지 않았다(게시 준비 중). 예정 좌표 co.dfns:dfns-sdk-java, Java 17+.
   source: https://github.com/dfns/dfns-sdk-java
@@ -677,6 +693,22 @@
   kind: direct-test
   checked: 2026-11-06
   note: "1회 실행의 관찰이며 벤더 보장이 아니다. 이 SaaS sandbox·이 시점 — 온프렘 release는 보지 않았다. impl 세션이 저장소 밖 시험 스크립트(~/Workspace/aa-test/sweep/s7.py·s7seen.py)로 실행했고, 등록 때 원 응답·Worker 저장본과 다시 대조했다. 사용자 승인(2026-11-06). 운영 코드가 인용할 수 없고 자동화 근거가 아니다(kind direct-test). 환경별 자산 근거가 아니다(scope 없음). 서비스 계정 승인자(RequestApproval)는 이 조직에 꺼져 있어 보지 않았다(같은 기록 R3)."
+
+- id: DFNS-POL-03
+  claim: "Dfns SaaS sandbox(Ethereum Sepolia, 2026-11-06)에서 Wallets:Sign 정책(AlwaysTrigger, RequestApproval — 승인 그룹 quorum 1·사람 승인자 하나·initiatorCanApprove false, autoRejectTimeout 120, filters walletTags hasAny [태그 하나])을 만들자, 그 태그를 단 입금 지갑 키의 Eip712 서명 요청(USDC TransferWithAuthorization, USDC·KRWK Permit)은 HTTP 200 status Pending·approvalId로 승인 대기가 되고 승인 객체 expirationDate는 생성 + 2시간이었다. 사람 승인자가 승인하면 승인 객체 Approved·서명 요청 Signed(signature 있음), 거절하면 Denied·서명 요청 Rejected(reason \"blocked by policy\", signature 없음)였다. 웹훅은 wallet.signature.requested → policy.triggered → policy.approval.pending → policy.approval.resolved → wallet.signature.signed 또는 wallet.signature.rejected 차례였다."
+  source: docs/vendor/questions/sweep-dfns-approval-direct-test-2026-11-06.md R4
+  also: [docs/vendor/questions/sweep-dfns-approval-direct-test-2026-11-06.md R1, docs/vendor/questions/sweep-dfns-approval-direct-test-2026-11-06.md R6]
+  kind: direct-test
+  checked: 2026-11-06
+  note: "1회 실행의 관찰이며 벤더 보장이 아니다. 이 SaaS sandbox·이 시점, Ethereum Sepolia·테스트넷 USDC·KRWK만 — 온프렘 release는 보지 않았다. 사람 승인자 한 명·quorum 1만 봤고 결정은 사용자가 대시보드에서 했다. impl 세션이 저장소 밖 시험 스크립트(~/Workspace/aa-test/sweep/d6.py)로 실행했고, 등록 때 원 응답과 다시 대조했다. 사용자 승인(2026-11-06). 운영 코드가 인용할 수 없고 자동화 근거가 아니다(kind direct-test). 환경별 자산 근거가 아니다(scope 없음). 만료로 자동 거절되는 것은 기다리지 않았다."
+
+- id: DFNS-POL-04
+  claim: "Dfns SaaS sandbox(Ethereum Sepolia, 2026-11-06)에서 RequestApproval 정책으로 승인 대기가 된 Eip712 서명 요청의 승인 객체(GET /v2/policy-approvals/{id})와 policy.approval.pending 웹훅에는 activity.signatureRequest.details·requestBody로 요청한 EIP-712 types·domain·message 원문이 그대로 있었고, 받는 주소·금액·토큰을 따로 풀어 둔 칸은 승인 객체·서명 요청·웹훅 어디에도 없었다. policyEvaluations는 [{triggered true, reason \"Rule always triggered.\", context {}}]였고, policy.approval.resolved 본문은 status·activityId·activityKind뿐이었다."
+  source: docs/vendor/questions/sweep-dfns-approval-direct-test-2026-11-06.md R2
+  also: [docs/vendor/questions/sweep-dfns-approval-direct-test-2026-11-06.md R6]
+  kind: direct-test
+  checked: 2026-11-06
+  note: "1회 실행의 관찰이며 벤더 보장이 아니다. 이 SaaS sandbox·이 시점, Ethereum Sepolia·테스트넷 USDC·KRWK만 — 온프렘 release는 보지 않았다. 사람 승인자 한 명·quorum 1만 봤고 결정은 사용자가 대시보드에서 했다. impl 세션이 저장소 밖 시험 스크립트(~/Workspace/aa-test/sweep/d6.py)로 실행했고, 등록 때 원 응답과 다시 대조했다. 사용자 승인(2026-11-06). 운영 코드가 인용할 수 없고 자동화 근거가 아니다(kind direct-test). 환경별 자산 근거가 아니다(scope 없음). 없다는 것은 이 응답들의 칸을 본 결과이며 Dfns 문서의 다른 API(예: 서명 요청 해석 API)가 있는지는 찾지 않았다."
 
 - id: DFNS-TX-15
   claim: "Dfns Get Transaction은 GET /wallets/{walletId}/transactions/{transactionId}(operationId getTransaction, \"Retrieve information about a specific transaction.\")이고 응답은 TransactionRequest다. 필수 필드는 id·walletId·network·requester·requestBody·status·dateRequested이다 — id \"Transaction id.\"(형식 ^tx-…), walletId \"Wallet id.\"(형식 ^wa-…). status는 enum Pending·Executing·Broadcasted·Confirmed·Failed·Rejected이며 상태별 설명은 없다. txHash·fee·reason은 선택 string이다. 시각 필드는 선택 ISO 8601 UTC date-time이다 — dateBroadcasted \"When the transaction was broadcasted to the blockchain.\", dateConfirmed \"When the transaction was confirmed on chain.\". requestBody.kind 값에 SpeedUpTransaction·CancelTransaction이 있다."
