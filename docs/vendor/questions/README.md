@@ -88,7 +88,7 @@
 
 **직접 시험 기록 — 보내는 일반 송금의 logIndex·블록 번호 칸(2026-11-04)**: [outgoing-index-direct-test-2026-11-04.md](outgoing-index-direct-test-2026-11-04.md) — Dfns SaaS sandbox·Fireblocks 테스트넷, Base Sepolia, USDC. Fireblocks 송금 거래는 `COMPLETED`부터 `blockchainIndex`·`blockInfo.blockHeight`가 있었고(이번 logIndex는 모두 0), vault끼리 송금은 조회·저장본에 송금 거래 하나만 보였다. Dfns 송금 조회·`wallet.transfer.*` 웹훅에는 logIndex·블록 칸이 없고, 지갑 이력·`wallet.blockchainevent.detected`에는 보낸 쪽·받는 쪽 모두 `index`·`blockNumber`가 있었다. 근거: DFNS-TX-25(Dfns 쪽), Fireblocks 쪽은 등록 전.
 
-**직접 시험 기록 — KRWK·USDC의 ERC-3009·ERC-2612 함수와 EIP-712 도메인(2026-11-06)**: [token-auth-direct-test-2026-11-06.md](token-auth-direct-test-2026-11-06.md) — 읽기만(Ethereum Sepolia·Base Sepolia 테스트넷 컨트랙트). USDC는 3009·2612 둘 다 있고 도메인 "USDC"·"2", KRWK는 2612 `permit`만 있고 3009는 없으며 도메인 version은 "1"(name은 네트워크마다 다름). 근거 ID 등록 전.
+**직접 시험 기록 — KRWK·USDC의 ERC-3009·ERC-2612 함수와 EIP-712 도메인(2026-11-06)**: [token-auth-direct-test-2026-11-06.md](token-auth-direct-test-2026-11-06.md) — 읽기만(Ethereum Sepolia·Base Sepolia 테스트넷 컨트랙트). USDC는 3009·2612 선택자와 읽기 함수가 있고 도메인 "USDC"·"2", KRWK는 2612 `permit` 선택자와 읽기 함수만 있고 3009 선택자는 없으며 도메인 version은 "1"(name은 네트워크마다 다름). 송금 함수 실행은 확인 전. 근거 ID 등록 전.
 
 **직접 시험 기록 — nonce 배정(2026-10-27)**: [nonce-direct-test-2026-10-27.md](nonce-direct-test-2026-10-27.md) — Fireblocks 테스트넷·Dfns SaaS sandbox, USDC 0.01. 두 벤더 모두 동시 제출에 nonce를 빈칸 없이 붙이고(순서는 요청 순서와 다름), 앞 거래가 막혀도 뒤 거래를 바로 전파해 함께 막히며, 전파 전 실패는 nonce를 쓰지 않았다. Dfns의 txHash 있는 Failed가 revert가 아니라 같은 nonce 거래에 밀려난 경우가 있었다(DQ-04 회신과 다름). 취소: Dfns Cancel은 동작해 뒤 전송도 함께 풀렸고, Fireblocks drop은 API·콘솔 모두 INVALID_FEE로 실패(FQ-27 문의 2026-10-27 보냄). FB-TX-41·FB-TX-42·FB-TX-43·FB-TX-44·DFNS-TX-20·DFNS-TX-21·DFNS-TX-22·DFNS-TX-23·DFNS-TX-24로 등록(kind direct-test — 운영 코드 인용·환경별 자산 근거 사용 불가).
 
