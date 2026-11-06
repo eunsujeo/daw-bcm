@@ -7,7 +7,7 @@
 > 관찰은 이 sandbox·이 시점의 몇 건이며 벤더 보장이 아니다(questions/README "직접 시험 먼저"). 자금 이동 자동화의 근거로 쓰지 않는다.
 > 추가 실행(서비스 계정 승인자, Dfns가 조직 기능을 켠 뒤 — m5-policy.md DQ-45): 2026-11-06 08:59:12Z~09:03:22Z(T10~T15), 웹훅 조회 09:04Z 무렵. 원 기록 `runs/20261106T0859*-sweep-d13-*`·`20261106T090*-sweep-d13-*`·`state.json`의 `SWEEP_D13`, 시험 코드 `sweep/d13.py`.
 > 원 기록: `~/Workspace/aa-test/runs/20261106T044*-sweep-d6-*`·`20261106T045*-sweep-d6-*`·`state.json`의 `SWEEP_D6`, 시험 코드 `sweep/d6.py`. 저장소 밖이라 커밋하지 않는다.
-> 근거: DFNS-POL-03(R4, 보조 R1·R6)·DFNS-POL-04(R2, 보조 R6)로 등록(kind direct-test — 운영 코드 인용·환경별 자산 근거 사용 불가, 자동화 근거 아님). 나머지 행(R3 시작자 승인·R7 서비스 계정 승인자 등)은 등록 전이다.
+> 근거: DFNS-POL-03(R4, 보조 R1·R6)·DFNS-POL-04(R2, 보조 R6)·DFNS-POL-05(R12, 보조 R9)·DFNS-POL-06(R11, 보조 R10·R3)으로 등록(kind direct-test — 운영 코드 인용·환경별 자산 근거 사용 불가, 자동화 근거 아님). R3은 DFNS-POL-06의 보조. 나머지 행(R7 기능 꺼져 있던 때의 서비스 계정 승인자, R13·R14 등)은 등록 전이다.
 
 ## 실행 차례
 
