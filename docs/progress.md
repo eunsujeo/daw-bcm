@@ -25,6 +25,7 @@ leader·impl이 새로 시작할 때 먼저 읽는다. 결정 내용은 여기 �
 - 2026-11-06: Dfns 집금 서명 통제 시험 — 지갑 태그 `RequestApproval`(사람 승인자)로 3009·permit 서명 승인→`Signed`·거절→`Rejected`, 승인 객체엔 EIP-712 원문만(풀어 둔 칸 없음), 서비스 계정 승인자 여전히 꺼짐, 시작자 승인 403(기록 `questions/sweep-dfns-approval-direct-test-2026-11-06.md`).
 - 2026-11-06: 집금 서명 통제 근거 등록(FB-COSIGN-04 콜백 승인·거절 결과, FB-COSIGN-05 콜백 본문 EIP-712 원문·trustedEnrichment·capturedRuleV2, DFNS-POL-03 RequestApproval 승인·거절 결과, DFNS-POL-04 승인 객체엔 EIP-712 원문만). 시작자 승인·서비스 계정 승인자·Gas Station·토큰 소스 확인은 보류.
 - 2026-11-06: Simple7702Account 위임 Dfns 지갑으로 EntryPoint v0.8 userOp 시험 — 묶음 송금 성공·실패 묶음 전체 되돌림, 공개 번들러는 가스 부족으로 실패해 직접 `handleOps`, R6은 DFNS-HIST-08과 같은 모양이라 근거 등록 안 함(기록 `questions/aa-7702-userop-direct-test-2026-11-06.md`).
+- 2026-11-06: Dfns 서비스 계정 승인자 켜짐(DQ-45) 뒤 시험 — 서비스 계정이 승인 대기 원문의 to·spender로 자동 승인(옴니버스)·거절, 시작자는 initiatorCanApprove false면 승인 403·거절은 됨, 만료 시 Expired·Rejected(같은 Dfns 승인 시험 기록 R9~R14).
 - 다음: API 문서 송금 부분 사용자 리뷰(다음 할 일 1).
 
 ## 끝난 것
