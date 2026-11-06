@@ -165,7 +165,7 @@ a { color: var(--fg); text-decoration: underline; text-underline-offset: 2px; }
     <ol>
       <li>개인키: 32바이트 숫자</li>
       <li>secp256k1 계산 → 공개키: 64바이트(x·y 좌표)</li>
-      <li>공개키를 Keccak-256으로 해시해 뒤 20바이트를 씀</li>
+      <li>공개키를 Keccak-256으로 해시하면 32바이트가 나옴 → 그중 뒤 20바이트(앞 12바이트는 버림)가 주소</li>
       <li>주소: 0x + 16진수 40자리. 대소문자가 섞인 주소는 체크섬 표기(EIP-55)이고 값은 같습니다.</li>
     </ol>
 
@@ -214,7 +214,7 @@ a { color: var(--fg); text-decoration: underline; text-underline-offset: 2px; }
 
   <section id="compare">
     <h2>방법 비교 — ERC-4337과 EIP-7702</h2>
-    <p>각 방식의 동작은 <a href="erc4337.html">ERC-4337 동작 원리</a>, <a href="eip7702.html">EIP-7702 동작 원리</a>에 있습니다.</p>
+    <p>각 방식의 동작은 <a href="erc4337.html">ERC-4337 동작 원리</a>, <a href="eip7702.html">EIP-7702 동작 원리</a>에 있습니다. 계정 추상화 없이 가스를 대신 내는 토큰 서명 방식은 <a href="token-signature-transfer.html">토큰 서명 방식</a>에 있습니다.</p>
     <h3 id="vs-eoa">EOA와 ERC-4337 스마트 계정 한눈에</h3>
     <div class="scroll">
       <table>
