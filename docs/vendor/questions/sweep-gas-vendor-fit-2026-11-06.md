@@ -40,7 +40,7 @@
 - Fireblocks `RAW` 서명은 정책 규칙이 없으면 막힌다 [시험 aa-direct-test-2026-11-02.md R2]. EIP-712는 `TYPED_MESSAGE` 규칙이 필요 [문서 "To sign a Typed Message, create a Typed Message Policy rule."].
 - Dfns `Eip712` 요청의 `domain`은 `name`·`version`·`chainId`·`verifyingContract`·`salt`만 받는다 [문서 Generate Signature]. USDC 도메인(name·version·chainId·verifyingContract)은 이 안에 들어간다 [추론].
 - Dfns 문서는 Wallets:Sign 정책을 서버 쪽 통제로 권하지만 x402 예시 페이지는 그 정책이 generateSignature에 걸리는지는 말하지 않는다. 우리 시험에선 지갑 id로 건 정책이 `/keys/{keyId}/signatures`에도 걸렸다 [시험 aa-policy R1].
-- Fireblocks Universal Gasless는 Contract Call도 대납 대상이라고 회신 [회신 2026-09-07]. 그래서 **relayer vault 자신(운영 주소)을 Gasless로 두고 3009 묶음 `CONTRACT_CALL`을 내는 조합**은 가능성이 있다 [추론, 시험 안 함]. Dfns도 `UserOperations` + `feeSponsorId`로 임의 호출 묶음이 나갔으므로 [시험 aa-direct-test-2026-11-02.md T9·R6] relayer 지갑(운영 주소)이 대납으로 USDC·Multicall3를 부르는 조합이 가능성 있다 [추론, 시험 안 함]. 이 경우 7702는 relayer(운영 주소)에만 걸리고 입금 주소엔 위임이 없다(S8 관찰, DFNS-FEE-03·FB-TX-46).
+- Fireblocks Universal Gasless는 Contract Call도 대납 대상이라고 회신 [회신 2026-09-07]. **relayer(운영 주소) 자신을 대납으로 두고 3009 묶음을 내는 조합**은 S8에서 두 벤더 모두 1회씩 됐다(Ethereum Sepolia·USDC). Fireblocks는 이미 7702 위임된 ETH 0 vault의 `useGasless` `CONTRACT_CALL`(Multicall3 `aggregate3`, 3009 둘)이었고 [FB-TX-46], Dfns는 ETH 0 relayer 지갑의 `UserOperations` + `feeSponsorId`(USDC `transferWithAuthorization` 두 호출을 직접 묶음, Multicall3 아님)였다 [DFNS-FEE-03]. 두 경우 모두 7702는 relayer에만 걸리고 서명한 입금 주소엔 위임이 없었다.
 - Dfns Sign and Broadcast `Transaction`에는 `feeSponsorId` 칸이 없다 [시험 dfns-7702-delegation R8] — 대납하려면 `UserOperations` 경로여야 한다.
 
 ## 2. 입금 감지·추적 — 입금 EOA → 옴니버스를 relayer가 옮길 때
@@ -93,7 +93,7 @@
 | `aggregate3`의 `allowFailure` | true면 한 건 실패가 다른 건을 막지 않음 | [ETH-MULTICALL-01]. 이때 벤더 상태는 `COMPLETED`라 이동별 결과는 로그로 [시험 mixed-success-fail-bundle, PoC 95] |
 | Fireblocks Universal Gasless 안에서 relayer = Multicall3 | 안 됨(상품이 relayer를 정하고 서명에 묶음) | [회신 2026-08-24] |
 | Dfns Fee Sponsor 안에서 sponsor = Multicall3 | 안 됨(Dfns가 sponsor = 대납 지갑으로 메시지 생성) | [시험 dfns-fee-sponsor-7702 R4] |
-| 운영 주소 relayer 자신을 벤더 대납으로(Fireblocks Gasless `CONTRACT_CALL` / Dfns `UserOperations`+`feeSponsorId`) | 가능성 있음 | [회신 2026-09-07 Contract Call 지원], [시험 aa-direct-test-2026-11-02 R6]. 3009 묶음으로는 [시험 안 함] |
+| 운영 주소 relayer 자신을 벤더 대납으로(Fireblocks Gasless `CONTRACT_CALL` / Dfns `UserOperations`+`feeSponsorId`) | 됨(1회씩) | 3009 둘: Fireblocks 위임된 vault의 Multicall3 `aggregate3` [FB-TX-46], Dfns `UserOperations` 직접 묶음 [DFNS-FEE-03]. Ethereum Sepolia·USDC만 |
 | Fireblocks 권장 | vault마다 거래 1건 + Universal Gasless + Co-Signer + relayer는 Wallet Pool | [회신 2026-09-07]. 단일 relayer vault는 nonce 한 줄이라 병목이라고 함 |
 
 ## 5. Tron·Solana 한 줄씩
@@ -137,7 +137,7 @@
 - 토큰마다 확인할 것:
   - ERC-3009 `transferWithAuthorization` 유무 — 있으면 서명 하나로 집금.
   - ERC-2612 `permit` 유무 — 있으면 `permit` + `transferFrom`으로 집금.
-  - 둘 다 없으면 입금 주소에 가스를 채워 직접 송금.
+  - 둘 다 없으면 입금 주소가 일반 토큰 송금을 한다 — 7702 벤더 대납(1절 표, 벤더·체인·자산 지원 범위 안)이나 입금 주소에 가스 채우기.
   - EIP-712 도메인 `name`·`version` — 체인마다 다를 수 있다. 테스트넷 KRWK는 Ethereum Sepolia "StableCoin"·"1", Base Sepolia "MobBaseCoin"·"1"(KRWK-TOKEN-02).
   - `decimals` — 테스트넷 KRWK는 18(KRWK-TOKEN-01).
   - 프록시 여부 — 구현이 바뀌면 기능도 바뀐다. 테스트넷 KRWK는 두 체인이 같은 구현 주소를 쓴다(KRWK-TOKEN-02).
@@ -152,5 +152,5 @@
 | USDT(Ethereum) | 없음 | 없음 | 없음(EIP-712 도메인 함수가 없음) | 소스로 모름 | 없음 |
 | JPYC(Ethereum) | 있음 | 있음 | "1" | 소스로 모름 | 있음 |
 
-- USDT는 서명 집금이 안 되므로 입금 주소에 가스를 채워 직접 송금한다.
+- USDT는 서명 집금이 안 되므로 입금 주소가 직접 송금한다 — 7702 벤더 대납을 쓰거나, 쓰지 못하거나 고르지 않으면 가스를 채운다.
 - RLUSD는 `permit` + `transferFrom`으로 집금한다.
