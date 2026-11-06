@@ -102,7 +102,7 @@
 - 출처: [Dfns Vaults](https://dfns.co/article/vaults) · [Release Quarantine](https://docs.dfns.co/api-reference/vaults/release-quarantine) · [Policies](https://docs.dfns.co/api-reference/policies)(`Vaults:ReleaseQuarantine`, 일반 지갑의 스크리닝은 알림만 — `NoAction`) — 격리 해제 API 자체는 공개 문서에 있다.
 - 영향: 입금 AML 동결을 켤 경우 Dfns에서도 같은 보류를 할 수 있는지(설계 [m2-events.md](../../design/m2-events.md) '입금 AML 스크리닝·동결' 줄). 지금 BCM이 쓰는 일반 지갑에는 동결이 없다. API 호출 결과는 환경이 마련되면 직접 시험 후보로 둔다.
 
-### DQ-45 (P2) 서비스 계정을 정책 승인자로 · 상태: 회신 받음(2026-11-05) → 켜기 요청 보냄(2026-11-06)
+### DQ-45 (P2) 서비스 계정을 정책 승인자로 · 상태: 켜짐(2026-11-06)
 
 > 승인자가 서비스 계정인 `RequestApproval` 정책을 만들면 "feature not enabled"가 납니다. 이 기능은 어떻게 켤 수 있고, 설정 조건이 있습니까?
 
@@ -195,3 +195,15 @@
   > 감사합니다. 우리 sandbox 조직(or-01k27-hj14s-epfpqfl8m8nmqs8k)에 이 기능을 켜 주실 수 있습니까?
   >
   > 우리는 EIP-3009와 EIP-2612 서명을 포함해 고객 입금 지갑을 집금하는 방법들을 시험하고 있습니다. 우리 정책 규칙은 Eip712 서명 안의 받는 주소나 금액을 확인할 수 없습니다. 그래서 서비스 계정이 승인 대기 요청을 읽고, 받는 주소가 우리 옴니버스 지갑일 때만 승인하고 그렇지 않으면 거절할 수 있는지 시험하려고 합니다.
+
+- Dfns 회신(2026-11-06, Slack 같은 스레드, 사용자 전달) — 켜짐. 첫 줄은 Dfns 쪽 내부 요청 문장으로 보이며 누가 썼는지는 적지 않는다. 회사 이름은 가렸다.
+
+  > Let's enable all the features for [우리 회사] during their trial please
+  >
+  > Enabled!!
+
+- 그대로 옮긴 번역:
+
+  > 체험 기간 동안 [우리 회사]에 모든 기능을 켜 줍시다
+  >
+  > 켰습니다!!
