@@ -19,6 +19,7 @@ leader·impl이 새로 시작할 때 먼저 읽는다. 결정 내용은 여기 �
 - 2026-11-06: Fireblocks 공용 정책 규칙 게시 뒤 집금 시험 다시 — S1·S2·S5(Fireblocks)·S9 끝, S6은 정책 읽기로 Message parameters 칸 없음만 확인. 입금 vault 쪽 출금 거래는 Fireblocks에 안 생김, 옴니버스 들어온 거래는 `UNKNOWN` 출발(바깥 relayer)·relayer vault면 `networkRecords`만, Gas Station 충전 뒤 일반 집금 됨(기록 `questions/sweep-fb-rerun-direct-test-2026-11-06.md`).
 - 2026-11-06: 집금 재시험 근거 등록(FB-TX-47 바깥 relayer 제출 때 입금 vault 출금 거래 없음·옴니버스 `UNKNOWN` 들어온 거래, FB-TX-48 relayer vault 묶음 `networkRecords` 따로 나오는 두 줄). Gas Station 충전 관찰은 보류.
 - 2026-11-06: 잘못 만든 IDC 정리본 HTML 삭제, IDC 인프라 구성도 새 파일 `vendor/diagrams/dfns-onprem-infra-idc.html`(11-06 확정 IDC 내용 반영, 기존 IDC 구성도는 그대로).
+- 2026-11-06: S6 Co-Signer 콜백 시험 끝 — 규칙 서명자를 Co-Signer API user로 바꾸자 콜백이 3009 받는 주소로 승인(서명·집금)·거절(`CANCELLED`/`REJECTED_BY_USER`), 콜백 본문에 EIP-712 원문·`trustedEnrichment`·`capturedRuleV2`(기록 `questions/sweep-fb-cosigner-direct-test-2026-11-06.md`). 콜백 서버는 시험 뒤 원래 이미지로 되돌림.
 - 다음: API 문서 송금 부분 사용자 리뷰(다음 할 일 1).
 
 ## 끝난 것
