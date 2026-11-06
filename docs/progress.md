@@ -17,6 +17,7 @@ leader·impl이 새로 시작할 때 먼저 읽는다. 결정 내용은 여기 �
 - 2026-11-06: DFNS-ONPREM-09 conflict 해소 — claim을 온프렘 개요 기술로, HSM 경로 HD는 DFNS-HSM-01·DFNS-ANS-03, MPC·HSM 함께는 DFNS-ANS-17 채택.
 - 2026-11-06: 집금 시험 S11은 안 함(사용자 결정). S1·S6·S9 Fireblocks 공용 정책 규칙은 필요 — 사용자가 workspace 관리자에게 요청 예정. sweep은 이번 범위 밖이지만 필수 기능.
 - 2026-11-06: Fireblocks 공용 정책 규칙 게시 뒤 집금 시험 다시 — S1·S2·S5(Fireblocks)·S9 끝, S6은 정책 읽기로 Message parameters 칸 없음만 확인. 입금 vault 쪽 출금 거래는 Fireblocks에 안 생김, 옴니버스 들어온 거래는 `UNKNOWN` 출발(바깥 relayer)·relayer vault면 `networkRecords`만, Gas Station 충전 뒤 일반 집금 됨(기록 `questions/sweep-fb-rerun-direct-test-2026-11-06.md`).
+- 2026-11-06: 집금 재시험 근거 등록(FB-TX-47 바깥 relayer 제출 때 입금 vault 출금 거래 없음·옴니버스 `UNKNOWN` 들어온 거래, FB-TX-48 relayer vault 묶음 `networkRecords` 따로 나오는 두 줄). Gas Station 충전 관찰은 보류.
 - 다음: API 문서 송금 부분 사용자 리뷰(다음 할 일 1).
 
 ## 끝난 것
