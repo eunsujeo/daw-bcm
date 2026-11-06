@@ -10,6 +10,7 @@ leader·impl이 새로 시작할 때 먼저 읽는다. 결정 내용은 여기 �
 - 2026-11-05: DQ-48 이어진 대화(Tron·Solana) 기록, 가스 대납 체인은 EVM 먼저·Tron·Solana도 반드시 고려(AA 결정 초안 10절).
 - 2026-11-05: Dfns HSM 경로 Securosys 질문 DQ-51 문의함(HD 계획·Solana hardened·SKA·TSB), 회신 대기 — 원장 `questions/onprem.md`.
 - 2026-11-06: Dfns IDC 회신(10-20·10-21) 근거 등록(DFNS-ANS-34·DFNS-ANS-35), 은행 IDC 설치 정리본 [dfns-onprem-idc.md](design/dfns-onprem-idc.md) 추가.
+- 2026-11-06: 집금·대납 방법 직접 시험 진행 중(S1~S11). S10 끝 — KRWK 테스트넷은 3009 선택자 없음·`permit` 선택자 있음, USDC는 둘 다(기록 `questions/token-auth-direct-test-2026-11-06.md`).
 - 다음: API 문서 송금 부분 사용자 리뷰(다음 할 일 1).
 
 ## 끝난 것
