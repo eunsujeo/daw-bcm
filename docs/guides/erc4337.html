@@ -199,7 +199,7 @@ a { color: var(--fg); text-decoration: underline; text-underline-offset: 2px; }
           <tr><td>번들러</td><td>공개 구현이 여럿(예: eth-infinitism bundler, Alto, Rundler, Skandha)</td><td>번들러 서비스 회사가 운영하거나, 직접 운영</td><td>운영하는 쪽(서버, 바깥 거래용 EOA와 그 ETH)</td><td>서비스를 쓸지 직접 운영할지 정함(<a href="#bundler-ways">번들러를 쓰는 법</a>)</td></tr>
           <tr><td>스마트 계정 — 구현</td><td>계정 구현 제공자(예: SimpleAccount는 참조 구현 저장소, Safe, Kernel, Nexus, Coinbase Smart Wallet, Alchemy Modular Account)</td><td>제공자가 배포해 둔 것을 쓰거나, 공개 코드를 직접 배포<br>SimpleAccount는 팩토리를 배포할 때 구현도 함께 배포됨</td><td>구현에 따라 다름</td><td>어떤 구현을 쓸지 고름(<a href="#impls">계정 구현 표준</a>)</td></tr>
           <tr><td>스마트 계정 — 팩토리</td><td>계정 구현 제공자</td><td>제공자가 배포해 둔 것을 쓰거나, 공개 코드를 직접 배포</td><td>코드에 따라 다름(SimpleAccount 팩토리는 관리자 기능 없음)</td><td>고른 구현의 팩토리 주소를 <code>factory</code> 칸에 씀</td></tr>
-          <tr><td>스마트 계정 — 계정 하나하나</td><td>고른 계정 구현의 코드<br>SimpleAccount 같은 프록시 방식이면 계정마다 프록시만 생김(<a href="#create">계정 생성 절</a>)</td><td>첫 userOp 때 EntryPoint가 팩토리를 불러 만듦, 미리 따로 만들 수도 있음(<a href="#create">계정 생성 절</a>)</td><td>주인 키(주인 교체·업그레이드는 계정 코드가 허용하는 방식으로)</td><td>주인 키를 지키고 userOp에 서명함</td></tr>
+          <tr><td>스마트 계정 — 계정 하나하나</td><td>고른 계정 구현의 코드<br>SimpleAccount 같은 프록시 방식이면 계정마다 프록시만 생김(<a href="#create">계정 생성 절</a>)</td><td>첫 userOp 때 EntryPoint가 팩토리를 불러 만듦, 미리 따로 만들 수도 있음(<a href="#create">계정 생성 절</a>)</td><td>주인 키(주인 교체·업그레이드는 스마트 계정 컨트랙트가 허용하는 방식으로)</td><td>주인 키를 지키고 userOp에 서명함</td></tr>
           <tr><td>paymaster</td><td>대납 서비스, 또는 직접(참조 구현 저장소에 기본 틀 <code>BasePaymaster</code>)</td><td>그 컨트랙트를 운영하는 쪽</td><td>운영하는 쪽(EntryPoint 예치금 넣기, <code>BasePaymaster</code>는 소유자만 예치금을 꺼냄)</td><td>대납을 쓸지, 서비스를 쓸지 직접 만들지 정함<br>직접 만들면 EntryPoint에 예치금을 넣어 둠</td></tr>
         </tbody>
       </table>
@@ -253,7 +253,7 @@ a { color: var(--fg); text-decoration: underline; text-underline-offset: 2px; }
       <li><b>userOp는 매번 내나요?</b> 네. 보낼 때마다 새로 만들어 서명하고 번들러에 냅니다. EOA에서 거래를 매번 서명해 보내는 것과 같습니다.</li>
       <li><b>누가 만드나요?</b> 지갑 프로그램(앱이나 서버)이 만듭니다. 서명만 주인 키가 합니다(<a href="#build">userOp는 누가 만드나</a>).</li>
       <li><b>userOp는 어디에 남나요?</b> 번들러 대기열에 잠깐 있다가, 체인에는 <code>handleOps</code> 거래의 입력값과 <code>UserOperationEvent</code>(결과)로 남습니다. 계정 안에 저장되지는 않습니다.</li>
-      <li><b>계정 규칙을 바꾸려면?</b> "규칙을 바꿔라"라는 userOp를 냅니다. 계정 코드가 허락하는 방식으로만 바뀝니다.</li>
+      <li><b>계정 규칙을 바꾸려면?</b> "규칙을 바꿔라"라는 userOp를 냅니다. 스마트 계정 컨트랙트가 허락하는 방식으로만 바뀝니다.</li>
     </ul>
   </section>
 
@@ -272,7 +272,7 @@ a { color: var(--fg); text-decoration: underline; text-underline-offset: 2px; }
           <tr><td>수수료 둘</td><td>가스 한 단위에 낼 최대 값(<code>maxFeePerGas</code>)<br>그중 우선 수수료(<code>maxPriorityFeePerGas</code>)</td></tr>
           <tr><td><code>paymaster</code>·<code>paymasterData</code></td><td>대납자를 쓸 때 그 주소와 데이터. 안 쓰면 비움</td></tr>
           <tr><td>대납자 가스 한도 둘</td><td>대납자 검증에 쓸 가스(<code>paymasterVerificationGasLimit</code>)<br>실행 뒤 대납자 정리에 쓸 가스(<code>paymasterPostOpGasLimit</code>)</td></tr>
-          <tr><td><code>signature</code></td><td>주인 키의 서명. 계정 코드가 이것을 검사함(<a href="#userop-signature">채우는 순서</a>)</td></tr>
+          <tr><td><code>signature</code></td><td>주인 키의 서명. 스마트 계정 컨트랙트가 이것을 검사함(<a href="#userop-signature">채우는 순서</a>)</td></tr>
         </tbody>
       </table>
     </div>
@@ -354,7 +354,7 @@ a { color: var(--fg); text-decoration: underline; text-underline-offset: 2px; }
     <ul>
       <li>서명이 두 번 있습니다.
         <ul>
-          <li>주인 서명: "이 작업을 허락함". 계정 코드가 <code>validateUserOp</code>에서 검사합니다.</li>
+          <li>주인 서명: "이 작업을 허락함". 스마트 계정 컨트랙트가 <code>validateUserOp</code>에서 검사합니다.</li>
           <li>번들러 서명: 바깥 거래를 보내는 서명. 체인이 검사하고, 거래 가스도 번들러 주소에서 먼저 나갑니다.</li>
         </ul>
       </li>
@@ -382,7 +382,7 @@ a { color: var(--fg); text-decoration: underline; text-underline-offset: 2px; }
       <li><div><b><span class="where off">체인 밖</span>번들러에게 넘깁니다.</b><p>번들러는 먼저 검증을 시뮬레이션합니다. 서명·<code>nonce</code>·가스비를 돌려받을 수 있는지(대납 시 대납자 확인도)를 봅니다. 통과하면 자기 대기열에 넣습니다.</p></div></li>
       <li><div><b><span class="where off">체인 밖</span>→ <span class="where on">체인 위</span>번들러가 체인 거래를 보냅니다.</b><p>번들러의 EOA가 <code>EntryPoint.handleOps</code>를 부르는 거래를 보냅니다. 이 거래 하나에 여러 사람의 userOp가 들어갈 수 있습니다.</p></div></li>
       <li><div><b><span class="where on">체인 위</span>EntryPoint가 검증합니다.</b><p>계정이 아직 없으면 먼저 팩토리로 만듭니다. 계정의 <code>validateUserOp</code>를 불러 서명을 확인합니다. 대납이 없으면 계정이 모자란 가스비를 선입금으로 보냅니다. 이어서 <code>nonce</code>를 확인하고 씁니다(<a href="#nonce">nonce 절</a>).</p><p>대납 시: paymaster 예치금에서 가스비를 미리 떼고, Paymaster의 <code>validatePaymasterUserOp</code>를 불러 낼지 확인합니다. 대납이 없으면 빠집니다.</p><p>거래 안의 모든 userOp를 이렇게 먼저 검증한 뒤 실행으로 넘어갑니다.</p></div></li>
-      <li><div><b><span class="where on">체인 위</span>EntryPoint가 실행시킵니다.</b><p>userOp마다 계정에게 <code>callData</code>를 실행시킵니다. 계정 코드가 두 토큰 이동을 차례로 합니다.</p><p>대납 시: 검증 때 paymaster가 비어 있지 않은 <code>context</code>를 돌려줬으면 실행 뒤 <code>postOp</code>를 부릅니다. 아니면 빠집니다.</p></div></li>
+      <li><div><b><span class="where on">체인 위</span>EntryPoint가 실행시킵니다.</b><p>userOp마다 계정에게 <code>callData</code>를 실행시킵니다. 스마트 계정 컨트랙트가 두 토큰 이동을 차례로 합니다.</p><p>대납 시: 검증 때 paymaster가 비어 있지 않은 <code>context</code>를 돌려줬으면 실행 뒤 <code>postOp</code>를 부릅니다. 아니면 빠집니다.</p></div></li>
       <li><div><b><span class="where on">체인 위</span>정산하고 기록합니다.</b><p>실제 가스비만 남기고, 남은 선입금은 낸 쪽(계정 또는 paymaster)의 EntryPoint 예치금으로 돌려줍니다. 결과를 <code>UserOperationEvent</code>로 남깁니다. 거래 안의 모든 userOp가 끝나면 모은 수수료를 번들러에게 줍니다(<a href="#gas">가스비 절</a>).</p></div></li>
     </ol>
   </section>
@@ -458,7 +458,7 @@ a { color: var(--fg); text-decoration: underline; text-underline-offset: 2px; }
         <thead><tr><th>어디서</th><th>어떻게</th></tr></thead>
         <tbody>
           <tr><td>서명</td><td>주인 키가 이 값(또는 계정 구현이 감싼 값)에 서명함</td></tr>
-          <tr><td><code>validateUserOp</code></td><td>EntryPoint가 이 값을 넘기고, 계정 코드가 서명을 확인함</td></tr>
+          <tr><td><code>validateUserOp</code></td><td>EntryPoint가 이 값을 넘기고, 스마트 계정 컨트랙트가 서명을 확인함</td></tr>
           <tr><td><code>eth_sendUserOperation</code></td><td>번들러가 응답으로 돌려줌</td></tr>
           <tr><td><code>eth_getUserOperationReceipt</code><br><code>eth_getUserOperationByHash</code></td><td>이 값으로 결과·내용을 조회함</td></tr>
           <tr><td><code>UserOperationEvent</code></td><td>체인 기록에 이 값이 들어 있음</td></tr>
@@ -479,7 +479,7 @@ a { color: var(--fg); text-decoration: underline; text-underline-offset: 2px; }
 
   <section id="nonce">
     <h2>nonce — 만들어지고 쓰이는 과정</h2>
-    <p><code>nonce</code>는 EntryPoint가 계정마다 저장하는 순번입니다. 계정 코드가 아니라 EntryPoint가 확인하고 올립니다.</p>
+    <p><code>nonce</code>는 EntryPoint가 계정마다 저장하는 순번입니다. 스마트 계정 컨트랙트가 아니라 EntryPoint가 확인하고 올립니다.</p>
     <h3 id="nonce-key">nonce 줄 번호란</h3>
     <p>명세 이름은 <code>key</code>지만 서명 키와 관계없는 숫자입니다. 이 문서는 "줄 번호"라고 씁니다. 은행의 창구 번호(줄 번호)와 그 창구의 대기 번호(순번) 같은 것입니다.</p>
     <p><code>nonce</code> 칸은 숫자 하나입니다. EntryPoint가 이 숫자를 앞 192비트(줄 번호)와 뒤 64비트(순번)로 나눠 읽습니다.</p>
@@ -647,7 +647,7 @@ a { color: var(--fg); text-decoration: underline; text-underline-offset: 2px; }
         <thead><tr><th>어디서</th><th>무엇이 더 드나</th></tr></thead>
         <tbody>
           <tr><td>호출 단계</td><td>번들러 → EntryPoint → 계정 → 토큰처럼 호출이 한 단계 이상 늘어남</td></tr>
-          <tr><td>서명 검증</td><td>EOA는 프로토콜이 거래 기본 비용 안에서 서명을 검증함<br>스마트 계정은 계정 코드가 <code>validateUserOp</code>에서 직접 검증하고, 그 가스를 따로 씀</td></tr>
+          <tr><td>서명 검증</td><td>EOA는 프로토콜이 거래 기본 비용 안에서 서명을 검증함<br>스마트 계정은 자기 컨트랙트가 <code>validateUserOp</code>에서 직접 검증하고, 그 가스를 따로 씀</td></tr>
           <tr><td>EntryPoint 장부</td><td><code>nonce</code>와 예치금 값을 저장소에 씀<br>결과를 <code>UserOperationEvent</code>로 남김</td></tr>
           <tr><td>userOp 데이터</td><td>서명·가스 칸 등 userOp 전체가 바깥 거래의 데이터로 들어감<br>이 몫과 번들러의 고정 비용은 <code>preVerificationGas</code>로 냄</td></tr>
           <tr><td>계정 배포</td><td>아직 배포하지 않은 계정을 첫 userOp로 만들 때, 프록시 배포 비용이 한 번 붙음</td></tr>
@@ -736,7 +736,7 @@ a { color: var(--fg); text-decoration: underline; text-underline-offset: 2px; }
         <ul>
           <li>만드는 쪽 주소: 팩토리 주소</li>
           <li><code>salt</code>: 같은 주인으로 계정을 여러 개 만들 때 고르는 번호</li>
-          <li>만들 코드: 계정 코드와 초기화 값의 해시. 초기화 값에 처음 주인이 들어갑니다.</li>
+          <li>만들 코드: 스마트 계정 컨트랙트 코드와 초기화 값의 해시. 초기화 값에 처음 주인이 들어갑니다.</li>
         </ul>
       </li>
       <li>세 가지가 같으면 주소도 같습니다. 하나라도 다르면 다른 주소가 됩니다.</li>
@@ -754,7 +754,7 @@ a { color: var(--fg); text-decoration: underline; text-underline-offset: 2px; }
     <ul>
       <li>체인은 코드가 없는 주소에도 잔고를 쌓습니다. 그 주소로 토큰·ETH를 미리 보낼 수 있습니다.</li>
       <li>그 상태로는 꺼낼 수 없습니다. 그 주소의 키가 없고, 꺼내는 코드도 아직 없습니다.</li>
-      <li>계정이 만들어지면 그때부터 계정 코드 규칙대로 꺼낼 수 있습니다.</li>
+      <li>계정이 만들어지면 그때부터 스마트 계정 컨트랙트 규칙대로 꺼낼 수 있습니다.</li>
       <li>미리 받은 ETH는 첫 userOp의 가스비(선입금)로 쓸 수 있습니다.</li>
     </ul>
 
@@ -973,8 +973,8 @@ a { color: var(--fg); text-decoration: underline; text-underline-offset: 2px; }
           <li>4337 없이 직접 부르는 컨트랙트 지갑도 같은 성질을 가질 수 있습니다.</li>
         </ul>
       </li>
-      <li>규칙은 체인 위에서 강제됩니다. 체인 밖 서버를 우회해도 계정 코드가 막습니다.</li>
-      <li>서명자를 가리지 않습니다. <code>userOpHash</code>에 서명만 할 수 있으면 어느 키 관리 방식이든 됩니다. 계정 코드가 그 서명 방식을 검증할 수 있어야 합니다.</li>
+      <li>규칙은 체인 위에서 강제됩니다. 체인 밖 서버를 우회해도 스마트 계정 컨트랙트가 막습니다.</li>
+      <li>서명자를 가리지 않습니다. <code>userOpHash</code>에 서명만 할 수 있으면 어느 키 관리 방식이든 됩니다. 스마트 계정 컨트랙트가 그 서명 방식을 검증할 수 있어야 합니다.</li>
     </ul>
     <p>EIP-7702와 견주는 것은 <a href="account-abstraction.html#vs-7702">계정 추상화 기초</a>에 있습니다.</p>
     <h3>치르는 값</h3>
@@ -989,7 +989,7 @@ a { color: var(--fg); text-decoration: underline; text-underline-offset: 2px; }
       <li>팩토리로 새 컨트랙트 계정을 만들면 주소마다 배포 비용이 한 번 듭니다.</li>
       <li>계정 구현을 골라야 하고, 그 코드의 보안 위험을 떠안습니다.
         <ul>
-          <li>계정 코드에 결함이 있으면 자산이 위험합니다. 외부 감사를 받은 구현을 고릅니다.</li>
+          <li>스마트 계정 컨트랙트에 결함이 있으면 자산이 위험합니다. 외부 감사를 받은 구현을 고릅니다.</li>
         </ul>
       </li>
     </ul>
