@@ -460,14 +460,14 @@
   also: [docs/vendor/questions/sweep-3009-direct-test-2026-11-06.md R7, docs/vendor/questions/sweep-relayer-sponsor-direct-test-2026-11-06.md R4, docs/vendor/questions/sweep-relayer-sponsor-direct-test-2026-11-06.md R5]
   kind: direct-test
   checked: 2026-11-06
-  note: "1회 실행의 관찰이며 벤더 보장이 아니다. 이 workspace·이 시점, Ethereum Sepolia·USDC만 — 메인넷은 보지 않았다. impl 세션이 저장소 밖 시험 스크립트(~/Workspace/aa-test/sweep/s12.py·s8.py)로 실행했고, 등록 때 원 응답·Worker 저장본과 다시 대조했다. 사용자 승인(2026-11-06). 운영 코드가 인용할 수 없고 자동화 근거가 아니다(kind direct-test). 환경별 자산 근거가 아니다(scope 없음). 바깥 relayer(우리 workspace 밖 주소)가 제출한 경우는 이 시험에서 보지 않았다."
+  note: "1회 실행의 관찰이며 벤더 보장이 아니다. 이 workspace·이 시점, Ethereum Sepolia·USDC만 — 메인넷은 보지 않았다. impl 세션이 저장소 밖 시험 스크립트(~/Workspace/aa-test/sweep/s12.py·s8.py)로 실행했고, 등록 때 원 응답·Worker 저장본과 다시 대조했다. 사용자 승인(2026-11-06). 운영 코드가 인용할 수 없고 자동화 근거가 아니다(kind direct-test). 환경별 자산 근거가 아니다(scope 없음). 바깥 relayer(우리 workspace 밖 주소)가 제출한 경우는 이 시험에서 보지 않았다. 대납 기록 R4의 항목 칸·\"External\"은 등록 때 원 응답으로 확인해 기록에 더했다."
 
 - id: FB-TX-46
   claim: "Fireblocks 테스트넷 workspace(Ethereum Sepolia, USDC, 2026-11-06)에서 ETH 0인 vault 10211(앞서 7702 위임됨)의 useGasless CONTRACT_CALL(Multicall3 aggregate3, Dfns 입금 지갑 둘이 서명한 ERC-3009 transferWithAuthorization 둘)이 COMPLETED됐다. 체인 거래(type 0x2)는 relay vault 23 주소가 vault 10211로 보냈고, 서명한 두 입금 주소는 앞뒤 코드 0x·nonce 0 그대로였다(입금 주소에 위임 없음). vault 10211은 ETH 0·nonce 1·코드 그대로였다."
   source: docs/vendor/questions/sweep-relayer-sponsor-direct-test-2026-11-06.md R3
   kind: direct-test
   checked: 2026-11-06
-  note: "1회 실행의 관찰이며 벤더 보장이 아니다. 이 workspace·이 시점, Ethereum Sepolia·USDC만 — 메인넷은 보지 않았다. impl 세션이 저장소 밖 시험 스크립트(~/Workspace/aa-test/sweep/s8.py)로 실행했고, 등록 때 원 응답·Worker 저장본과 다시 대조했다. 사용자 승인(2026-11-06). 운영 코드가 인용할 수 없고 자동화 근거가 아니다(kind direct-test). 환경별 자산 근거가 아니다(scope 없음). 새 vault의 첫 대납(위임) 거래는 보지 않았다."
+  note: "1회 실행의 관찰이며 벤더 보장이 아니다. 이 workspace·이 시점, Ethereum Sepolia·USDC만 — 메인넷은 보지 않았다. impl 세션이 저장소 밖 시험 스크립트(~/Workspace/aa-test/sweep/s8.py)로 실행했고, 등록 때 원 응답·Worker 저장본과 다시 대조했다. 사용자 승인(2026-11-06). 운영 코드가 인용할 수 없고 자동화 근거가 아니다(kind direct-test). 환경별 자산 근거가 아니다(scope 없음). 새 vault의 첫 대납(위임) 거래는 보지 않았다. 기록 R3의 입금 주소 nonce는 등록 때 원 기록(앞뒤 체인 읽기)으로 확인해 더했다."
 
 - id: FB-ANS-01
   claim: "Fireblocks CSM Slack 회신(2026-07-03, 백엔드 팀 확인): CONFIRMING인 거래는 reorg가 생겨도 대개 BROADCASTING으로 돌아가지 않는다. reorg로 거래가 빠지면 실패·빠짐·만료로 표시한다(예: 하위 상태 DROPPED_BY_BLOCKCHAIN) — 기다리는 여유 없이 바로 바꾼다."
