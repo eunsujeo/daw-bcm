@@ -138,7 +138,7 @@ a { color: var(--fg); text-decoration: underline; text-underline-offset: 2px; }
   <details class="toc" open>
     <summary>목차</summary>
     <nav class="toc-body" aria-label="목차">
-      <div><b>기초</b><ol start="1"><li><a href="#eoa">EOA는 어떻게 움직이나 — 고정 규칙 넷</a></li><li><a href="#aa">계정 추상화란</a></li><li><a href="#compare">방법 비교 — ERC-4337과 EIP-7702</a></li></ol></div>
+      <div><b>기초</b><ol start="1"><li><a href="#eoa">EOA는 어떻게 움직이나 — 고정 규칙 넷</a></li><li><a href="#aa">계정 추상화란</a></li><li><a href="#compare">방법 비교 — ERC-4337과 EIP-7702</a></li><li><a href="#evm-scope">EVM 체인 범위</a></li></ol></div>
     </nav>
   </details>
 <main>
@@ -229,7 +229,6 @@ a { color: var(--fg); text-decoration: underline; text-underline-offset: 2px; }
         </tbody>
       </table>
     </div>
-    <p class="small">ERC-4337은 EVM 체인 표준입니다. Tron·Solana에는 이 경로가 없습니다.</p>
     <h3 id="vs4337">EIP-7702와 ERC-4337</h3>
     <div class="scroll">
       <table>
@@ -251,6 +250,26 @@ a { color: var(--fg); text-decoration: underline; text-underline-offset: 2px; }
       <li>7702로도 되는 것: 묶음 실행, 가스 대납.</li>
       <li>7702 위임 코드로도 한도·허용 주소·다른 서명자 확인을 둘 수 있습니다. 하지만 원래 EOA 개인키는 그 규칙을 거치지 않고 움직일 수 있고, 없앨 수 없습니다(<a href="eip7702.html#key">EIP-7702 설명</a>). 그래서 개인키와 주소가 분리되지 않습니다.</li>
       <li>7702 위임 계약에 <code>handleOps</code> 같은 이름의 함수가 있어도 EntryPoint를 거치지 않는 자체 실행 경로일 수 있습니다. 이름만 보고 4337 경로라고 판단하지 않습니다.</li>
+    </ul>
+  </section>
+
+  <section id="evm-scope">
+    <h2>EVM 체인 범위</h2>
+    <ul>
+      <li>ERC-4337·EIP-7702는 EVM 체인 방식입니다.</li>
+      <li>EntryPoint는 많은 EVM 체인에 버전마다 같은 주소로 배포되어 있습니다(예: v0.8 <code>0x4337084d9e255ff0702461cf8895ce9e3b5ff108</code> — Ethereum Sepolia·Base Sepolia에서 이 주소로 썼습니다).</li>
+      <li>실제로 그 체인에 배포되어 있는지는 체인마다 확인합니다.</li>
+      <li><b>확인 필요</b>: 같은 주소가 되는 배포 방식(CREATE2 등), zkSync처럼 주소 계산이 다른 EVM 비슷한 체인에서의 주소.</li>
+    </ul>
+    <p>Tron·Solana</p>
+    <ul>
+      <li>ERC-4337·EIP-7702 경로가 없습니다. Tron은 일반 계정 추상화를 지원하지 않는다는 벤더 회신이 있습니다.</li>
+      <li>가스 대납 방식이 다릅니다.
+        <ul>
+          <li>Tron: 대납하는 쪽이 TRX를 스테이킹해 얻은 자원(에너지·대역폭)을 위임합니다.</li>
+          <li>Solana: 거래에 수수료를 내는 쪽(fee payer)을 따로 지정합니다.</li>
+        </ul>
+      </li>
     </ul>
   </section>
 </main>
