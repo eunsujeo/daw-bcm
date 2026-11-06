@@ -53,6 +53,7 @@ h1, h2, h3 { text-wrap: balance; line-height: 1.35; margin: 0; }
 h1 { font-size: 2rem; font-weight: 700; }
 h2 { font-size: 1.4rem; font-weight: 700; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
 h3 { font-size: 1.08rem; font-weight: 700; }
+  h4 { font-size: 1rem; font-weight: 700; margin: 0; }
 p, ul, ol { margin: 0; }
 ul, ol { padding-left: 1.3em; display: grid; gap: 4px; }
 .lead { color: var(--muted); font-size: 1.05rem; }
@@ -518,6 +519,25 @@ a { color: var(--fg); text-decoration: underline; text-underline-offset: 2px; }
       <li>줄 번호 여러 개는 서로 막히지 않게 보내고 싶을 때 쓰는 선택 기능입니다.</li>
       <li>계정 구현은 쓸 수 있는 줄 번호를 제한할 수 있습니다(예: 줄 번호 0만 받기). 참조 구현(<code>SimpleAccount</code>)은 줄 번호를 막지 않고, 계정의 <code>getNonce()</code>만 줄 번호 0 값을 돌려줍니다.</li>
     </ul>
+    <h4 id="nonce-key-why">왜 줄 번호가 있나</h4>
+    <ul>
+      <li>일반 송금(EOA 거래)의 nonce는 체인이 주소마다 관리하는 숫자 하나입니다. 줄이 하나뿐입니다.</li>
+      <li>그래서 앞 거래가 막히면 뒤 거래도 기다립니다. 예: 7번이 수수료가 낮아 안 나가면 8·9번도 못 나갑니다. 7번을 수수료를 올려 다시 내야 풀립니다(userOp의 같은 일은 <a href="#speedup">가속 절</a>).</li>
+      <li>userOp의 nonce는 EntryPoint 컨트랙트가 관리합니다. 그래서 한 계정에 줄을 여러 개 둘 수 있게 했습니다.</li>
+      <li>줄 번호가 다르면 서로 기다리지 않습니다.</li>
+      <li>쓰임 예: 업무별로 줄을 나누기, 여러 서버가 같은 계정으로 동시에 내기.</li>
+      <li>줄 번호를 늘 0만 쓰면 EOA nonce와 똑같이 동작합니다.</li>
+    </ul>
+    <div class="scroll">
+      <table>
+        <thead><tr><th></th><th>일반 송금(EOA)</th><th>userOp</th></tr></thead>
+        <tbody>
+          <tr><td>누가 관리하나</td><td>체인(주소마다)</td><td>EntryPoint 컨트랙트(계정·줄 번호마다)</td></tr>
+          <tr><td>줄</td><td>하나</td><td>여러 개 가능</td></tr>
+          <tr><td>앞 것이 막히면</td><td>뒤 것도 모두 기다림</td><td>같은 줄만 기다림<br>다른 줄은 그대로 처리</td></tr>
+        </tbody>
+      </table>
+    </div>
     <h3>흐름</h3>
     <ol class="steps">
       <li><div><b><span class="where off">체인 밖</span>읽기</b><p>지갑 프로그램이 EntryPoint의 <code>getNonce(sender, key)</code>를 읽기 호출로 부릅니다(<code>key</code> = 줄 번호). 그 줄 번호의 다음 순번이 들어 있는 <code>nonce</code> 값이 돌아옵니다. 거래가 아니라 체인에는 아무것도 남지 않습니다.</p></div></li>
