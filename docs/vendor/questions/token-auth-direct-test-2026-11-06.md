@@ -5,7 +5,7 @@
 > 대상: KRWK(KRWK-TOKEN-01의 두 주소), USDC(CIRCLE-USDC-01의 두 주소). RPC는 Ethereum Sepolia 시험 RPC, Base Sepolia 공개 RPC `https://sepolia.base.org`.
 > 방법: 프록시 구현 주소의 코드에서 함수 선택자(`PUSH4` + 4바이트)를 찾고, 읽기 함수는 `eth_call`로 불렀다. 선택자 찾기는 코드 안 바이트 일치라 보조 관찰이다 — 판단은 `eth_call` 결과(R2·R3)를 함께 본다.
 > 원 기록: `~/Workspace/aa-test/runs/20261106T000320Z-sweep-s10/`(호출마다 요청·원응답), 시험 코드 `sweep/s10.py`. 저장소 밖이라 커밋하지 않는다.
-> 관찰은 이 블록 시점의 테스트넷 컨트랙트이며 운영 배포본은 보지 않았다. 근거 ID는 아직 없다. 등록 전에는 이 기록을 설계의 확정 근거로 쓰지 않는다.
+> 관찰은 이 블록 시점의 테스트넷 컨트랙트이며 운영 배포본은 보지 않았다. 근거: KRWK-TOKEN-02(R1, 보조 R3)로 등록(kind direct-test — 운영 코드 인용·환경별 자산 근거 사용 불가, 자동화 근거 아님). R2·R4는 등록 전이다.
 
 ## 실행 차례
 

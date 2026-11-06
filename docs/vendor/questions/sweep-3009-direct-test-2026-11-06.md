@@ -11,7 +11,7 @@
 > 웹훅 수신: 사용자 Cloudflare Worker(헤더·본문 원문 저장). Dfns 기존 웹훅(구독 `*`), Fireblocks 기존 Webhooks v2. 시험이 만들거나 지우지 않았다.
 > 관찰은 이 workspace·sandbox·이 시점의 거래 몇 건이며 벤더 보장이 아니다(questions/README "직접 시험 먼저"). 자금 이동 자동화의 근거로 쓰지 않는다.
 > 원 기록: `~/Workspace/aa-test/runs/20261106T00*-sweep-*`(실행마다 폴더)·`runs/sweep-kv1`~`sweep-kv3`(Worker 저장본)·`state.json`의 `SWEEP_D`·`SWEEP_F`, 시험 코드 `sweep/sw.py`·`sweep/s34.py`·`sweep/s12.py`·`sweep/seen_all.py`·`sweep/kv.py`. 저장소 밖이라 커밋하지 않는다. 비밀 값·웹훅 주소는 기록하지 않았다.
-> 근거 ID는 아직 없다. 등록 전에는 이 기록을 설계의 확정 근거로 쓰지 않는다.
+> 근거: FB-TX-45(R6, 보조 R7)·DFNS-HIST-08(R3, 보조 R4·R8)로 등록(kind direct-test — 운영 코드 인용·환경별 자산 근거 사용 불가, 자동화 근거 아님). 나머지 행은 등록 전이다.
 
 ## 실행 차례
 

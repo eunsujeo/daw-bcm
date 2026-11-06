@@ -454,6 +454,21 @@
   checked: 2026-10-27
   note: "1회 실행의 관찰이며 벤더 보장이 아니다. 이 workspace·이 시점, Ethereum Sepolia·USDC만, 거의 빈 테스트넷(base fee 15 wei)이다 — 혼잡한 네트워크·Base·메인넷은 보지 않았다. 조율 세션이 저장소 밖 시험 스크립트(~/Workspace/nonce-test)로 실행하고 원 응답과 대조했다. 사용자 승인(2026-10-27 '근거로 등록해줘'). 운영 코드가 인용할 수 없고 자동화 근거가 아니다(kind direct-test). 환경별 자산 근거가 아니다(scope 없음). INVALID_FEE의 원인은 응답·문서에 없다(m5-policy.md FQ-27로 문의). 원 거래가 토큰 거래라서인지, 테스트넷·workspace 설정 때문인지는 가리지 못했다."
 
+- id: FB-TX-45
+  claim: "Fireblocks 테스트넷 workspace(Ethereum Sepolia, USDC, 2026-11-06)에서 같은 workspace의 vault가 낸 거래가 바깥 주소(Dfns 지갑 둘)의 USDC를 ERC-3009 transferWithAuthorization으로 vault 106에 옮긴 두 경우 — vault 92의 CONTRACT_CALL(Multicall3 aggregate3)과, vault 10211의 useGasless CONTRACT_CALL을 Gasless relay vault 23이 제출한 경우 — 모두 vault 106 쪽 들어온 거래는 생기지 않았다(목적지 vault 106 목록, 첫 경우 블록 뒤 약 1분·6분·7분 30초, 둘째 경우 약 1분). 이동은 제출 거래(둘째 경우 relay vault 23의 CONTRACT_CALL)의 networkRecords에만 source type UNKNOWN(name \"External\") → vault 106 항목으로 있었고, networkRecords 항목에는 이동별 보낸 주소·logIndex 칸이 없었다. vault 106 쪽 웹훅 알림도 없었다."
+  source: docs/vendor/questions/sweep-3009-direct-test-2026-11-06.md R6
+  also: [docs/vendor/questions/sweep-3009-direct-test-2026-11-06.md R7, docs/vendor/questions/sweep-relayer-sponsor-direct-test-2026-11-06.md R4, docs/vendor/questions/sweep-relayer-sponsor-direct-test-2026-11-06.md R5]
+  kind: direct-test
+  checked: 2026-11-06
+  note: "1회 실행의 관찰이며 벤더 보장이 아니다. 이 workspace·이 시점, Ethereum Sepolia·USDC만 — 메인넷은 보지 않았다. impl 세션이 저장소 밖 시험 스크립트(~/Workspace/aa-test/sweep/s12.py·s8.py)로 실행했고, 등록 때 원 응답·Worker 저장본과 다시 대조했다. 사용자 승인(2026-11-06). 운영 코드가 인용할 수 없고 자동화 근거가 아니다(kind direct-test). 환경별 자산 근거가 아니다(scope 없음). 바깥 relayer(우리 workspace 밖 주소)가 제출한 경우는 이 시험에서 보지 않았다."
+
+- id: FB-TX-46
+  claim: "Fireblocks 테스트넷 workspace(Ethereum Sepolia, USDC, 2026-11-06)에서 ETH 0인 vault 10211(앞서 7702 위임됨)의 useGasless CONTRACT_CALL(Multicall3 aggregate3, Dfns 입금 지갑 둘이 서명한 ERC-3009 transferWithAuthorization 둘)이 COMPLETED됐다. 체인 거래(type 0x2)는 relay vault 23 주소가 vault 10211로 보냈고, 서명한 두 입금 주소는 앞뒤 코드 0x·nonce 0 그대로였다(입금 주소에 위임 없음). vault 10211은 ETH 0·nonce 1·코드 그대로였다."
+  source: docs/vendor/questions/sweep-relayer-sponsor-direct-test-2026-11-06.md R3
+  kind: direct-test
+  checked: 2026-11-06
+  note: "1회 실행의 관찰이며 벤더 보장이 아니다. 이 workspace·이 시점, Ethereum Sepolia·USDC만 — 메인넷은 보지 않았다. impl 세션이 저장소 밖 시험 스크립트(~/Workspace/aa-test/sweep/s8.py)로 실행했고, 등록 때 원 응답·Worker 저장본과 다시 대조했다. 사용자 승인(2026-11-06). 운영 코드가 인용할 수 없고 자동화 근거가 아니다(kind direct-test). 환경별 자산 근거가 아니다(scope 없음). 새 vault의 첫 대납(위임) 거래는 보지 않았다."
+
 - id: FB-ANS-01
   claim: "Fireblocks CSM Slack 회신(2026-07-03, 백엔드 팀 확인): CONFIRMING인 거래는 reorg가 생겨도 대개 BROADCASTING으로 돌아가지 않는다. reorg로 거래가 빠지면 실패·빠짐·만료로 표시한다(예: 하위 상태 DROPPED_BY_BLOCKCHAIN) — 기다리는 여유 없이 바로 바꾼다."
   source: "docs/vendor/questions/finality.md FQ-13"
@@ -639,6 +654,14 @@
   checked: 2026-10-12
   note: "openapi.yaml info.version 2.0.211(2,620,851 bytes, sha256 앞 16자 0d82592ccf98bd1d — DFNS-TX-09·DFNS-TX-10과 같은 사본, 2026-10-12 구현 세션이 다시 받아 대조). 공개 문서는 SaaS 최신 기준 — 온프렘 release는 ADR-0038처럼 연동 시험으로 확인한다. 이번 상세 추출에 쓰는 필드(status·decisions[]의 value·date, 루트 시각 필드 dateUpdated·dateResolved)에는 의미 설명(description)이 없다 — 이름과 타입·값 목록만 있다(activity의 변형과 그 하위 TransferRequest 등에는 설명이 있다). 문서에 없음: decisions[].date가 그 결정의 시각인지와 형식(ISO 8601이라는 말 없음), 결정이 여럿일 때의 순서, status가 decisions에서 어떻게 정해지는지(quorum 등), Denied인데 Denied 결정이 없을 수 있는지, Expired일 때 decisions가 비는지, dateResolved·dateUpdated의 뜻, activity.transferRequest가 늘 실리는지(변형의 필수는 kind뿐). 그래서 ADR-0046 결정 5는 status Denied이고 value Denied인 결정이 정확히 하나일 때만 그 date를 쓰고(그 밖은 null), 다른 시각 필드로 대신하지 않는다. 형식이 문서에 없으므로 그 date가 ISO 8601 시각으로 읽히지 않으면 구현은 null로 둔다. 승인과 전송의 연결은 요청한 approvalId(DFNS-TX-13)와 응답 id의 일치, 그리고 activity.transferRequest가 있으면 그 id로 확인할 수 있다. decisions[].userId는 저장하지 않는다(ADR-0046 결정 3 — 결정자 id 미저장). ADR-0046 결정 5(정책 거절 송금의 정책 결정 상세 — 승인 id·결정 값·결정 시각 저장, 표시용)의 근거. 사용자 승인(2026-10-12 '추천대로' — vendor-qa 전달). 송금 판정(FAILED 여부·자금 상태)의 근거가 아니다 — 정책 거절 판정은 ADR-0045 결정 1. 자금 이동 자동화 근거가 아니다(scope 없음 — 설계·표시 근거)."
 
+- id: DFNS-POL-02
+  claim: "Dfns SaaS sandbox(Ethereum Sepolia, 2026-11-06)에서 Wallets:Sign 정책(AlwaysTrigger, Block, filters walletTags hasAny [태그 하나])을 만들자, 그 태그를 단 지갑의 키 서명 요청(POST /keys/{keyId}/signatures, Eip712 USDC TransferWithAuthorization)은 HTTP 412 \"blocked by policy\"(details.reasons [\"Rule always triggered.\"])로 거절되고 키 서명 목록에 Rejected로 남았으며, 같은 때 태그 없는 지갑의 같은 요청은 Signed였다. 막힌 요청의 웹훅은 wallet.signature.requested·wallet.signature.rejected·policy.triggered였고, policy.triggered의 data.policyEvaluation에 status \"Blocked\"·reason·정책 전체·activity.signatureRequest.requestBody(EIP-712 types·domain·message 전체)가 있었다."
+  source: docs/vendor/questions/sweep-policy-gasstation-direct-test-2026-11-06.md R1
+  also: [docs/vendor/questions/sweep-policy-gasstation-direct-test-2026-11-06.md R2]
+  kind: direct-test
+  checked: 2026-11-06
+  note: "1회 실행의 관찰이며 벤더 보장이 아니다. 이 SaaS sandbox·이 시점 — 온프렘 release는 보지 않았다. impl 세션이 저장소 밖 시험 스크립트(~/Workspace/aa-test/sweep/s7.py·s7seen.py)로 실행했고, 등록 때 원 응답·Worker 저장본과 다시 대조했다. 사용자 승인(2026-11-06). 운영 코드가 인용할 수 없고 자동화 근거가 아니다(kind direct-test). 환경별 자산 근거가 아니다(scope 없음). 서비스 계정 승인자(RequestApproval)는 이 조직에 꺼져 있어 보지 않았다(같은 기록 R3)."
+
 - id: DFNS-TX-15
   claim: "Dfns Get Transaction은 GET /wallets/{walletId}/transactions/{transactionId}(operationId getTransaction, \"Retrieve information about a specific transaction.\")이고 응답은 TransactionRequest다. 필수 필드는 id·walletId·network·requester·requestBody·status·dateRequested이다 — id \"Transaction id.\"(형식 ^tx-…), walletId \"Wallet id.\"(형식 ^wa-…). status는 enum Pending·Executing·Broadcasted·Confirmed·Failed·Rejected이며 상태별 설명은 없다. txHash·fee·reason은 선택 string이다. 시각 필드는 선택 ISO 8601 UTC date-time이다 — dateBroadcasted \"When the transaction was broadcasted to the blockchain.\", dateConfirmed \"When the transaction was confirmed on chain.\". requestBody.kind 값에 SpeedUpTransaction·CancelTransaction이 있다."
   source: "https://docs.dfns.co/openapi.yaml (paths./wallets/{walletId}/transactions/{transactionId}.get 200 — TransactionRequest)"
@@ -786,6 +809,14 @@
   checked: 2026-10-12
   note: "claim은 기록 R4의 범위다. 구현 세션이 원 기록(O4 dfns/token-misc/20261012T032914Z-207cbaec/ — 014·015 Wallet History In·Out 행, 016 웹훅 사건 목록의 detected Out·In, 017 영수증)으로 더 확인한 것: Wallet History 두 행과 detected 사건 두 건이 모두 같은 txHash·index \"102\"·같은 from·to였고 영수증 Transfer 로그 logIndex 0x66(=102)과 같았다 — 이 추가 사실은 기록 R4에 적혀 있지 않은 원 기록 대조다. 1회 실행의 관찰이며 벤더 보장이 아니다. 이 workspace·sandbox·이 시점, Ethereum Sepolia·USDC만(KRWK는 잔액이 없어 빼고 돌림 — 사용자 결정 'KRWK 없이 진행'), Base·온프렘 release는 보지 않았다. vendor-qa 등록안, 사용자 승인(2026-10-12 '근거 등록 진행해줘'). 운영 코드가 인용할 수 없고 자동화 근거가 아니다(kind direct-test). 환경별 자산 근거가 아니다(scope 없음). 웹훅 사건은 Dfns 사건 목록 API(List Webhook Events)의 원 응답으로 대조했다 — Worker 저장본은 vendor-qa만 대조. ERC-20 index와 logIndex가 같았다는 앞선 관찰은 DFNS-HIST-04, index의 문서 정의(선택)는 DFNS-HIST-01·DFNS-WH-06. 구현 세션이 원 기록(bcm-provider/build/contract/dfns/token-misc/20261012T032914Z-207cbaec/ — 014 A 이력 In·015 보낸 지갑 이력 Out의 index \"102\"·from·to, 016 사건 목록 detected Out·In index \"102\", 017 영수증 logIndex 0x66)과 대조했다."
 
+- id: DFNS-HIST-08
+  claim: "Dfns SaaS sandbox(Ethereum Sepolia, USDC, 2026-11-06)에서 Dfns 입금 지갑이 Eip712로 서명한 ERC-3009 transferWithAuthorization을 다른 주소(Dfns 밖 로컬 키, 같은 org 지갑의 Broadcast Transaction, Fireblocks vault의 CONTRACT_CALL)가 제출했을 때, 이동마다 입금 지갑 이력(GET /wallets/{walletId}/history)에 Out 줄(kind Erc20Transfer, from = 입금 지갑, index = logIndex)이 생겼고, 받는 쪽이 Dfns 지갑이면 그 이력에 In 줄이 생겼다. 웹훅은 이동마다 wallet.blockchainevent.detected(Out·In, index = logIndex)였다. 입금 지갑의 전송 목록(/transfers)·거래 목록(/transactions)은 0건이었고 입금 지갑 쪽 wallet.transfer.*·wallet.transaction.* 웹훅은 없었다. 묶음 안에서 실패한(잔고 초과) 호출은 서명 기록·서명 웹훅만 있고 이동 줄·detected가 없었다."
+  source: docs/vendor/questions/sweep-3009-direct-test-2026-11-06.md R3
+  also: [docs/vendor/questions/sweep-3009-direct-test-2026-11-06.md R4, docs/vendor/questions/sweep-3009-direct-test-2026-11-06.md R8]
+  kind: direct-test
+  checked: 2026-11-06
+  note: "1회 실행의 관찰이며 벤더 보장이 아니다. 이 SaaS sandbox·이 시점, Ethereum Sepolia·USDC만 — 온프렘 release·메인넷은 보지 않았다. impl 세션이 저장소 밖 시험 스크립트(~/Workspace/aa-test/sweep/s34.py·s12.py·seen_all.py)로 실행했고, 등록 때 원 응답·Worker 저장본과 다시 대조했다. 사용자 승인(2026-11-06). 운영 코드가 인용할 수 없고 자동화 근거가 아니다(kind direct-test). 환경별 자산 근거가 아니다(scope 없음). 웹훅 지연(이번 최대 약 3분 30초)은 claim에 넣지 않았다."
+
 - id: DFNS-IDEMP-01
   claim: externalId — 같은 URL·같은 전체 본문 재제출 시 엔티티 상태와 무관하게 200 + 기존 엔티티. 다른 본문 409. 새 논리 전송을 만들려면 새 externalId.
   source: https://docs.dfns.co/api-reference/idempotency
@@ -906,6 +937,14 @@
   also: [https://docs.dfns.co/openapi.yaml (paths./networks/fees.get 200 — Eip1559)]
   checked: 2026-10-16
   note: "openapi.yaml info.version 2.0.211(2,620,851 bytes, sha256 앞 16자 0d82592ccf98bd1d — DFNS-TX-15와 같은 사본), 공개 문서 페이지도 2026-10-16 열어 문구 대조. 사용자 승인 2026-10-16(ADR-0056 근거 등록안). 공개 문서는 SaaS 최신 기준 — 온프렘 release는 연동 시험으로 확인한다. 송금 priority가 이 API를 써서 수수료를 정한다는 것은 DFNS-TX-06, Speed Up이 10% 인상과 Fast 중 큰 값이라는 것은 DFNS-TX-04. 10% 인상이 어느 성분을 어떻게 올림하는지, 실제 가속 거래의 maxFeePerGas가 Fast 추정 이하인지는 문서에 없다 — 직접 시험(T12·T13)으로 확인한다."
+
+- id: DFNS-FEE-03
+  claim: "Dfns SaaS sandbox(Ethereum Sepolia, USDC, 2026-11-06)에서 ETH 0·코드 없는 relayer 지갑이 POST /wallets/{walletId}/transactions kind UserOperations + feeSponsorId로 USDC transferWithAuthorization 두 호출(Dfns 입금 지갑 둘의 ERC-3009 서명)을 제출하자 Confirmed가 됐다. 체인 거래는 type 0x4, from = 대납자 지갑, to = relayer, authorizationList 하나(relayer 위임)였다. 뒤에 relayer는 코드 0xef0100…(위임)·nonce 0 → 1·ETH 0 그대로였고, 서명한 두 입금 지갑은 앞뒤 코드 0x·nonce 0 그대로였다(입금 주소에 위임 없음)."
+  source: docs/vendor/questions/sweep-relayer-sponsor-direct-test-2026-11-06.md R1
+  also: [docs/vendor/questions/sweep-relayer-sponsor-direct-test-2026-11-06.md R2]
+  kind: direct-test
+  checked: 2026-11-06
+  note: "1회 실행의 관찰이며 벤더 보장이 아니다. 이 SaaS sandbox·이 시점, Ethereum Sepolia·USDC만 — 온프렘 release·메인넷은 보지 않았다. impl 세션이 저장소 밖 시험 스크립트(~/Workspace/aa-test/sweep/s8.py·s8seen.py)로 실행했고, 등록 때 원 응답·Worker 저장본과 다시 대조했다. 사용자 승인(2026-11-06). 운영 코드가 인용할 수 없고 자동화 근거가 아니다(kind direct-test). 환경별 자산 근거가 아니다(scope 없음). 대납자는 앞선 시험들이 쓴 시험 Fee Sponsor다."
 
 - id: DFNS-DEPLOY-01
   claim: SaaS·Hybrid·On-Prem 배포 모델의 API는 동일하다.
@@ -1626,6 +1665,14 @@
   also: [https://sepolia.etherscan.io/address/0xc71f90E479C10fF9c3c1afF8538D3159D02303Ec, https://sepolia.basescan.org/address/0x94107877D2553F519c553Ae04Fe85b040Bdc7869]
   checked: 2026-10-07
   note: 두 주소는 사용자가 KRWK 컨트랙트로 지정했다(2026-10-07). BCM 기호 KRWK는 우리 카탈로그의 이름이고 온체인 symbol()과 다르다. source는 공개 RPC에 블록을 고정해 보낸 읽기 호출(eth_chainId·eth_call name·symbol·decimals·eth_getStorageAt·eth_getCode)의 요청·원응답·디코딩 기록이다 — 컨트랙트 사실의 관찰이지 벤더 보장·환경별 자산 근거가 아니다. 두 컨트랙트 모두 EIP-1967 프록시이고 구현 주소는 0x0f25045d15c163478bb67c56c5d9d602628f4f62로 같다. also의 탐색기 페이지는 사람이 보는 보조 출처다(Basescan은 자동 요청에 403).
+
+- id: KRWK-TOKEN-02
+  claim: "KRWK 테스트넷 컨트랙트(Ethereum Sepolia·Base Sepolia, 두 곳 같은 구현 주소, 2026-11-06 블록 고정 읽기)의 구현 코드에는 ERC-3009 함수(transferWithAuthorization 두 형·receiveWithAuthorization·cancelAuthorization·authorizationState) 선택자가 없었고 authorizationState eth_call은 되돌려졌다. ERC-2612 permit·nonces·DOMAIN_SEPARATOR·eip712Domain 선택자는 있었고, EIP-712 도메인 name·version은 Ethereum Sepolia \"StableCoin\"·\"1\", Base Sepolia \"MobBaseCoin\"·\"1\"이었다. Ethereum Sepolia에서 KRWK 잔고 0인 Dfns 지갑의 Permit 서명(value 1)으로 바깥 주소가 낸 permit 거래가 성공했다(Approval 로그, allowance 0 → 1, nonces 0 → 1)."
+  source: docs/vendor/questions/token-auth-direct-test-2026-11-06.md R1
+  also: [docs/vendor/questions/token-auth-direct-test-2026-11-06.md R3, docs/vendor/questions/sweep-permit-direct-test-2026-11-06.md R2]
+  kind: direct-test
+  checked: 2026-11-06
+  note: "1회 관찰이다. 이 블록 시점의 테스트넷 컨트랙트만 봤다. impl 세션이 저장소 밖 시험 스크립트(~/Workspace/aa-test/sweep/s10.py·s5.py)로 실행했고, 등록 때 원 응답·Worker 저장본과 다시 대조했다. 사용자 승인(2026-11-06). 운영 코드가 인용할 수 없고 자동화 근거가 아니다(kind direct-test). 환경별 자산 근거가 아니다(scope 없음). 운영 배포본(메인넷)·KRWK transferFrom 집금은 보지 않았다. 선택자 찾기는 코드 안 바이트 일치라 eth_call 결과와 함께 본다."
 
 # 아래 ETH-RPC-02·ETH-RPC-03은 ADR-0005 v1(자체 RPC 판정)의 근거였다. v2에서 RPC 경로를 삭제해 운영 코드는 참조하지 않고, Dfns 입금 대조 시험만 쓴다. 다른 RPC 항목은 쓰는 곳이 없어 지웠다(ADR-0026).
 - id: ETH-UNIT-01

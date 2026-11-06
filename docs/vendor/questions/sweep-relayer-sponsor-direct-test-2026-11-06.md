@@ -9,7 +9,7 @@
 > 옴니버스: Dfns 받는 시험 지갑 `0x3156…0bc7`, Fireblocks vault 106 `0x66Bf…d0e6`.
 > 관찰은 이 workspace·sandbox·이 시점의 거래 두 건이며 벤더 보장이 아니다(questions/README "직접 시험 먼저"). 자금 이동 자동화의 근거로 쓰지 않는다.
 > 원 기록: `~/Workspace/aa-test/runs/20261106T003*-sweep-s8-*`·`*-sweep-s8-seen`·`runs/sweep-kv5`(Worker 저장본)·`state.json`의 `SWEEP_S8`, 시험 코드 `sweep/s8.py`·`sweep/s8seen.py`. 저장소 밖이라 커밋하지 않는다.
-> 근거 ID는 아직 없다. 등록 전에는 이 기록을 설계의 확정 근거로 쓰지 않는다.
+> 근거: DFNS-FEE-03(R1, 보조 R2)·FB-TX-46(R3)으로 등록, R4·R5는 FB-TX-45의 보조(kind direct-test — 운영 코드 인용·환경별 자산 근거 사용 불가, 자동화 근거 아님). R6은 등록 전이다.
 
 ## 실행 차례
 
