@@ -102,7 +102,15 @@
         <li>컨테이너 저장소(registry)</li>
         <li>관측 수집기(OTLP) — 선택</li>
         <li>Vault 봉인 해제 방식 선택(3절)</li>
-        <li>HSM을 쓰면: HSM(partition·user·PIN), PKCS#11 클라이언트 설정, 연결 프로그램 호스트, 키 보관 DB용 PostgreSQL, root wrap key 백업 방안</li>
+        <li>HSM을 쓰면:
+          <ul>
+            <li>HSM(partition·user·PIN)</li>
+            <li>PKCS#11 클라이언트 설정</li>
+            <li>연결 프로그램 호스트</li>
+            <li>키 보관 DB용 PostgreSQL</li>
+            <li>root wrap key 백업 방안</li>
+          </ul>
+        </li>
       </ul>
       <p class="sub">Kubernetes·PostgreSQL은 은행이 만들고 키트에 "외부에서 관리하는 구성 요소"로 지정한다.</p>
     </div>
@@ -111,7 +119,7 @@
       <ul>
         <li>서명된 버전별 설치 묶음 하나</li>
         <li>안내서와 절차서 포함(Vault 초기화, HSM 의식, 조직 초기 설정, 일상 운영 등)</li>
-        <li>Helm 묶음 하나에 서비스 약 20개</li>
+        <li>Helm 설치 묶음 하나에 실행 구성 요소(workload) 약 20개</li>
         <li>특정 플랫폼에 묶이지 않게 설계됨</li>
         <li>Kafka·Istio는 필수 — 빼거나 바꿀 수 없음</li>
       </ul>
@@ -128,7 +136,7 @@
           <li>Terraform 상태 저장소</li>
         </ul>
       </li>
-      <li>벤더 자료의 "직접 만든 클러스터에 키트를 붙이는 것은 지원 경로가 아니다"라는 문구와 외부 지정이 어떻게 맞는지</li>
+      <li>"직접 만든 클러스터에 키트를 붙이는 것은 지원 경로가 아니다"라는 제한과 외부 지정이 어떻게 맞는지</li>
       <li>HSM 연결 프로그램이 쓰는 로드 밸런서를 IDC에서 무엇으로 둘지</li>
       <li>MPC 백업을 어디에 둘지</li>
     </ul>
@@ -139,7 +147,7 @@
   <ul>
     <li>서비스 비밀, 서비스별 암호화 키, 서명 계층 인증서 저장소</li>
     <li>플랫폼 인증 토큰 발급 키(Ed25519) — 인증 서비스만 읽음</li>
-    <li>서명 계층 mTLS 인증 기관(CA)</li>
+    <li>서명 계층 mTLS의 인증 기관(CA)·중간 CA</li>
     <li>MPC 서명기가 키 조각 DB를 암호화하는 키</li>
   </ul>
   <h3>봉인 해제</h3>
@@ -171,7 +179,7 @@
     <li>지갑 비밀키는 HSM 안에서 만든다(secp256k1·Ed25519).</li>
     <li>sealed 방식(기본): root wrap key로 감싼 키만 DB에 둔다.</li>
     <li>persistent 방식: HD 전용, HD master key를 HSM partition에 둔다.</li>
-    <li>HSM 연결 프로그램이 클러스터 쪽으로 먼저 연결한다. HSM 쪽으로 들어오는 연결은 없다.</li>
+    <li>HSM 연결 프로그램이 클러스터 안 중계기(hsm-proxy)로 mTLS 연결을 먼저 연다. HSM 쪽으로 들어오는 연결은 없다.</li>
     <li>sealed 복구에는 root wrap key와 키 보관 DB가 둘 다 필요하다. 복구 의식은 인도 항목이다.</li>
     <li>서명 전 검사 서비스는 서명 영역 밖에 두고 서명기·HSM 연결 프로그램이 부른다.</li>
   </ul>
