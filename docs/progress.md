@@ -11,7 +11,7 @@ leader·impl이 새로 시작할 때 먼저 읽는다. 결정 내용은 여기 �
 - 2026-11-05: Dfns HSM 경로 Securosys 질문 DQ-51 문의함(HD 계획·Solana hardened·SKA·TSB), 회신 대기 — 원장 `questions/onprem.md`.
 - 2026-11-06: Dfns IDC 회신(10-20·10-21) 근거 등록(DFNS-ANS-34·DFNS-ANS-35), 은행 IDC 설치 정리본 [dfns-onprem-idc.md](design/dfns-onprem-idc.md) 추가.
 - 2026-11-06: DQ-51 조사 근거 등록(DFNS-ONPREM-24·DFNS-HSM-01·DFNS-HSM-02·SECUROSYS-SKA-01), IDC 정리본 4절 — HSM 경로 HD는 Thales Luna·IBM EP11만, persistent는 HSM partition에 HD master key, HPCS는 후보에서 뺌.
-- 2026-11-06: 집금·대납 방법 직접 시험 진행 중(S1~S11). S10 끝 — KRWK 테스트넷은 3009 선택자 없음·`permit` 선택자 있음, USDC는 둘 다(기록 `questions/token-auth-direct-test-2026-11-06.md`).
+- 2026-11-06: 집금·대납 방법 직접 시험 진행 중(S1~S11). S10 끝 — KRWK 테스트넷은 3009 선택자 없음·`permit` 선택자 있음, USDC는 둘 다(기록 `questions/token-auth-direct-test-2026-11-06.md`). 3009 집금(S3·S4) 끝 — Dfns는 입금 지갑 `Out`·옴니버스 `In`이 이동마다, Fireblocks 입금 vault `TYPED_MESSAGE`는 공용 정책에 막혀 멈춤(규칙 추가 필요, 사용자 결정), 같은 workspace vault가 낸 묶음은 옴니버스 들어온 거래 없이 `networkRecords`의 `UNKNOWN` 출발만(기록 `questions/sweep-3009-direct-test-2026-11-06.md`).
 - 다음: API 문서 송금 부분 사용자 리뷰(다음 할 일 1).
 
 ## 끝난 것
