@@ -42,7 +42,7 @@
 
 | 다른 담당자 질문 | 우리 문의 | 관계 |
 |---|---|---|
-| Bulk Create Wallets 포함 release, HSM keystore 대상 가능 여부, HD의 MPC 전용 여부 | [DQ-17](wallet.md)(지갑 생성 응답 유실 시 복구), [DQ-21](onprem.md)(release별 명세) | 일부 겹침. 대량 생성 API가 있으면 DQ-17의 복구 방식이 바뀔 수 있다. HSM 경로의 HD는 온프렘 개요 자료(DFNS-ONPREM-09)가 쓸 수 없다고 했지만 서면 회신은 Thales HSM이 지원한다고 한다 — 회신(DFNS-ANS-03)을 채택, DFNS-ONPREM-09는 conflict |
+| Bulk Create Wallets 포함 release, HSM keystore 대상 가능 여부, HD의 MPC 전용 여부 | [DQ-17](wallet.md)(지갑 생성 응답 유실 시 복구), [DQ-21](onprem.md)(release별 명세) | 일부 겹침. 대량 생성 API가 있으면 DQ-17의 복구 방식이 바뀔 수 있다. HSM 경로의 HD는 온프렘 개요 자료(DFNS-ONPREM-09)가 쓸 수 없다고 했지만 서면 회신은 Thales HSM이 지원한다고 한다 — 회신(DFNS-ANS-03)·공개 변경 기록(DFNS-HSM-01)을 채택(DFNS-ONPREM-09는 개요의 기술로 고쳐 2026-11-06 conflict 해소) |
 | Nitro Enclave signer, L1 sizing | — | 인프라 범위. BCM 문의 없음 |
 | AWS-Native IAM·KMS·Secrets Manager를 만드는 Terraform root | [DQ-30](onprem.md) ①②(AWS-Native 배포 절차·비밀 관리) | 거의 같은 질문 |
 | HSM(Thales Luna) 키 사전 생성·백업·복구, 드라이버 성숙도 | — | 지갑 키 계층. BCM 서비스 계정 키(DQ-12)와는 다른 키 |
