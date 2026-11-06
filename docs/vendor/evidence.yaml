@@ -1098,11 +1098,10 @@
   checked: 2026-09-28
 
 - id: DFNS-ONPREM-09
-  claim: HSM 서명 경로에서는 HD 지갑을 쓸 수 없다. 서명 계층은 MPC(3-of-5 기본) 또는 HSM 중 day 0에 고른다.
+  claim: "온프렘 개요 v1.0(2026-09)은 p.18에 \"Hierarchical-deterministic (HD) wallets are not currently available on the HSM signing path.\"라고 적고, p.08에 서명 계층은 MPC(3-of-5 기본)와 HSM 두 선택지를 day 0에 고른다고 적는다."
   source: "docs/vendor/source/dfns/DFNS-On-Premise-Deployment-Overview-v1.0.md p.08, p.18"
-  status: conflict
-  checked: 2026-09-29
-  note: Dfns 서면 회신(DFNS-ANS-03, 2026-09-29)은 HD 파생이 MPC 전용이 아니며 Thales HSM이 지금 HD 지갑을 지원하고(Securosys 예정) 현재 HSM driver 계열이 Luna on-token HD를 포함한다고 답했다 — 이 claim의 "HSM 경로에서 HD 불가"와 충돌한다. 둘째 문장 "서명 계층은 MPC 또는 HSM 중 day 0에 고른다"도 Dfns Slack 회신(DFNS-ANS-17, 2026-10-01)의 "MPC와 HSM은 둘 중 하나가 아니라 한 배포에서 함께 돌 수 있다"와 충돌한다. 두 문장 모두 회신(DFNS-ANS-03·DFNS-ANS-17)을 채택한다. 3-of-5 기본값은 충돌하지 않는다.
+  checked: 2026-11-06
+  note: "문서가 그렇게 적는다는 사실이며 지금 동작의 근거로 쓰지 않는다. HSM 경로 HD는 공개 HSM driver 변경 기록(DFNS-HSM-01 — Thales Luna·IBM EP11 HD)과 Dfns 서면 회신(DFNS-ANS-03, 2026-09-29)을 채택한다. MPC·HSM이 둘 중 하나라는 읽기는 Dfns Slack 회신(DFNS-ANS-17, 2026-10-01 — 한 배포에서 함께 돌 수 있다)을 채택한다. 3-of-5 기본값은 다른 출처와 다르지 않다. 처음 등록(2026-09-29)은 문장을 사실로 적어 status conflict였고, DQ-51 조사 근거 등록 뒤 claim을 문서 기술로 바꿔 conflict를 뗐다(사용자 결정 2026-11-06)."
 
 - id: DFNS-ONPREM-24
   claim: 온프렘 HSM 서명 경로의 지원 HSM은 Securosys Primus(온프렘 장비 또는 CloudHSM 서비스)·Thales Luna·AWS CloudHSM·IBM EP11 또는 HPCS급 장비다. hsm-driver는 HSM 옆에서 돌고 클러스터 안 hsm-proxy로 mTLS 연결을 먼저 연다.
@@ -1114,7 +1113,7 @@
   claim: "Dfns HSM driver 변경 기록의 v1.4.2 항목(Week of August 3rd, 2026, \"This entry covers everything delivered since: 1.2.0 through 1.4.2.\")에 HD 지갑(BIP-32 / SLIP-0010) 키 생성·서명이 들어 있고 지원 HSM은 Thales Luna(V0·V1)와 IBM EP11이다(on-token HD 파생). 같은 줄에 \"Ed25519 derivation is hardened-only. Not available on the OSO path.\"라고 적는다. 저장 방식 — persistent에서는 HD master key가 DB의 감싼 blob 대신 HSM partition에 있고(CKA_LABEL로 찾음), sealed가 기본이며(\"The legacy sealed mode remains the default.\"), persistent driver는 HD 전용이다(\"Persistent drivers are HD-only\"). 같은 항목에 HashiCorp Vault secrets retriever가 들어 있다. 확인 시점 최신 v1.5.4(Week of September 28th, 2026)까지 Securosys HD 언급은 없고, Securosys는 v0.1.46(Week of May 25th, 2026) \"Securosys Primus CloudHSM support added.\"에만 나온다. v1.5.4는 중단된 IBM HPCS 백엔드를 이미지에서 뺐다(\"only an HPCS deployment needs to move to EP11\")."
   source: https://docs.dfns.co/changelog/hsm-driver
   checked: 2026-11-06
-  note: "DQ-51 조사(2026-11-05)를 구현 세션이 공개 문서와 대조해 등록(사용자 승인 2026-11-06). v1.4.2 항목은 1.2.0~1.4.2 누적이라 HD·Vault retriever가 처음 들어온 판은 이 근거로 정하지 않는다. \"Not available on the OSO path.\"가 HD 파생 전체인지 Ed25519 파생만인지는 문구로 갈리지 않는다 — Offline Signer 경로의 HD는 확인 전. persistent는 DFNS-ONPREM-18(감싼 blob만 DB에 저장)과 저장 위치가 다르다 — DFNS-ONPREM-18은 sealed(기본)의 모습이다. 공개 변경 기록 기준 — 받을 온프렘 release의 driver 버전은 확인 전(DQ-21). Securosys HD는 예정이라는 서면 회신(DFNS-ANS-03), 시기·release는 DQ-51 회신 대기. 지갑 API deriveFrom은 hardened 경로를 받지 않는다(DFNS-WALLET-05) — HSM 경로 Solana HD를 어떻게 만드는지는 문서에 없다(DQ-51). 온프렘 개요 p.18의 'HSM 경로 HD 불가'(DFNS-ONPREM-09, conflict)보다 뒤의 공개 기록이다."
+  note: "DQ-51 조사(2026-11-05)를 구현 세션이 공개 문서와 대조해 등록(사용자 승인 2026-11-06). v1.4.2 항목은 1.2.0~1.4.2 누적이라 HD·Vault retriever가 처음 들어온 판은 이 근거로 정하지 않는다. \"Not available on the OSO path.\"가 HD 파생 전체인지 Ed25519 파생만인지는 문구로 갈리지 않는다 — Offline Signer 경로의 HD는 확인 전. persistent는 DFNS-ONPREM-18(감싼 blob만 DB에 저장)과 저장 위치가 다르다 — DFNS-ONPREM-18은 sealed(기본)의 모습이다. 공개 변경 기록 기준 — 받을 온프렘 release의 driver 버전은 확인 전(DQ-21). Securosys HD는 예정이라는 서면 회신(DFNS-ANS-03), 시기·release는 DQ-51 회신 대기. 지갑 API deriveFrom은 hardened 경로를 받지 않는다(DFNS-WALLET-05) — HSM 경로 Solana HD를 어떻게 만드는지는 문서에 없다(DQ-51). 온프렘 개요 p.18의 'HSM 경로 HD 불가'(DFNS-ONPREM-09, 개요는 2026-09 문서)와 다르다 — HSM 경로 HD는 이 기록과 DFNS-ANS-03을 채택한다."
 
 - id: DFNS-HSM-02
   claim: "Dfns HSM 배포 모델 문서의 Supported HSMs 표는 Thales Luna(Network, PCIe, Luna Cloud HSM)·Securosys Primus(including CloudHSM)·IBM HPCS / EP11을 ECDSA·EdDSA(Ed25519) 둘 다 지원으로, AWS CloudHSM을 ECDSA만 지원(EdDSA 없음)으로 적는다. 이 페이지에는 HD 지갑 언급이 없다."
@@ -1852,7 +1851,7 @@
   source: "docs/vendor/source/dfns/DFNS-Response-OnPrem-Build-Plan-v1.0.md p.02, p.03"
   kind: vendor-answer
   checked: 2026-09-29
-  note: "Dfns 서면 회신(NDA, 2026-09-29 수령, 다른 담당자의 덱 질문에 대한 답). 적용 범위 — 온프렘 HSM 경로, 현재 driver 계열. DFNS-ONPREM-09와 충돌 — 회신을 채택. vendor-qa 세션 등록안을 구현 세션이 원문 변환본과 대조해 등록. 환경별 자산 근거가 아니다(scope 없음)."
+  note: "Dfns 서면 회신(NDA, 2026-09-29 수령, 다른 담당자의 덱 질문에 대한 답). 적용 범위 — 온프렘 HSM 경로, 현재 driver 계열. 온프렘 개요 p.18 기술(DFNS-ONPREM-09)과 다르다 — 회신을 채택. vendor-qa 세션 등록안을 구현 세션이 원문 변환본과 대조해 등록. 환경별 자산 근거가 아니다(scope 없음)."
 
 - id: DFNS-ANS-04
   claim: "validation gate는 현재 release에서 온프렘 표준 signer 설정이다(gate URL, 선택 HMAC secret, TLS·mTLS — signers Helm chart와 인스턴스별 Terraform). HTTP 200만 요청을 허용하고, 그 외 응답과 연결 실패는 막는다(fail-closed). 서명 전, MPC 경로에서는 키 export 전에도 실행된다. gate 요청에는 거래 hash·key ID·작업 종류·공개 키·HD 경로와 자식 공개 키·호출자 context가 들어 있다. platform policy engine과 User Action Signing이 그 앞에서 먼저 통과해야 한다."
