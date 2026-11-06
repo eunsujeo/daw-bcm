@@ -194,13 +194,13 @@ a { color: var(--fg); text-decoration: underline; text-underline-offset: 2px; }
   <section id="aa">
     <h2>계정 추상화란</h2>
     <ul>
-      <li>위 네 규칙을 체인 대신 <b>계정 코드</b>가 정하게 옮기는 생각입니다.</li>
+      <li>위 네 규칙을 체인 대신 <b>스마트 계정 컨트랙트(그 계정 주소에 올라간 프로그램)</b>가 정하게 옮기는 생각입니다.</li>
       <li>ERC-4337은 체인 규칙을 바꾸지 않고 컨트랙트(EntryPoint)와 번들러로 이것을 하는 표준입니다. 방법 가운데 하나입니다.</li>
     </ul>
-    <p>규칙을 계정 코드로 옮기면 할 수 있게 되는 것(대납·배치·한도·다중 서명은 규칙이 아니라 옮긴 결과로 생기는 기능입니다)</p>
+    <p>규칙을 스마트 계정으로 옮기면 할 수 있게 되는 것(대납·배치·한도·다중 서명은 규칙이 아니라 옮긴 결과로 생기는 기능입니다)</p>
     <div class="scroll">
       <table>
-        <thead><tr><th>규칙</th><th>계정 코드로 옮기면</th></tr></thead>
+        <thead><tr><th>규칙</th><th>스마트 계정으로 옮기면</th></tr></thead>
         <tbody>
           <tr><td>1. 서명</td><td>주소는 그대로 두고 서명하는 개인키 교체<br>다중 서명<br>다른 서명 방식(양자 내성(PQC) 등)</td></tr>
           <tr><td>2. 순서</td><td>줄 번호로 여러 줄(<a href="erc4337.html#nonce-key-why">왜 줄 번호가 있나</a>)</td></tr>
@@ -220,7 +220,7 @@ a { color: var(--fg); text-decoration: underline; text-underline-offset: 2px; }
       <table>
         <thead><tr><th></th><th>EOA(보통 주소)</th><th>ERC-4337 스마트 계정</th></tr></thead>
         <tbody>
-          <tr><td>무엇이 서명하나</td><td>개인키 = 주인, 바꿀 수 없음</td><td>계정 코드가 인정하는 서명. 주인 키 교체 가능(구현에 따라)</td></tr>
+          <tr><td>무엇이 서명하나</td><td>개인키 = 주인, 바꿀 수 없음</td><td>스마트 계정 컨트랙트가 인정하는 서명. 주인 키 교체 가능(구현에 따라)</td></tr>
           <tr><td>체인에 올리는 것</td><td>내가 보낸 거래</td><td>번들러가 보낸 <code>handleOps</code> 거래 안의 userOp</td></tr>
           <tr><td>한 번에 여러 호출</td><td>안 됨</td><td>됨(묶음 실행)</td></tr>
           <tr><td>가스</td><td>그 주소의 ETH</td><td>계정의 ETH 또는 대납자</td></tr>
