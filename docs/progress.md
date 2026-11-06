@@ -14,6 +14,7 @@ leader·impl이 새로 시작할 때 먼저 읽는다. 결정 내용은 여기 �
 - 2026-11-06: 집금·대납 방법 직접 시험 진행 중(S1~S11). S10 끝 — KRWK 테스트넷은 3009 선택자 없음·`permit` 선택자 있음, USDC는 둘 다(기록 `questions/token-auth-direct-test-2026-11-06.md`). 3009 집금(S3·S4) 끝 — Dfns는 입금 지갑 `Out`·옴니버스 `In`이 이동마다, Fireblocks 입금 vault `TYPED_MESSAGE`는 공용 정책에 막혀 멈춤(규칙 추가 필요, 사용자 결정), 같은 workspace vault가 낸 묶음은 옴니버스 들어온 거래 없이 `networkRecords`의 `UNKNOWN` 출발만(기록 `questions/sweep-3009-direct-test-2026-11-06.md`). S5 permit 끝 — Dfns USDC 집금 됨(거래 둘), KRWK `permit` 실행 확인, `permit`은 이동 이력·`detected`에 안 남음(기록 `questions/sweep-permit-direct-test-2026-11-06.md`). S8 끝 — ETH 0 relayer만 벤더 대납(Dfns `UserOperations`+`feeSponsorId`, Fireblocks `useGasless` `CONTRACT_CALL`)으로 3009 집금 성공, 입금 주소는 일반 EOA 유지(기록 `questions/sweep-relayer-sponsor-direct-test-2026-11-06.md`). S7 끝 — Dfns `Wallets:Sign` 정책을 지갑 태그로 걸면 태그 단 입금 지갑 서명만 막힘, 서비스 계정 승인자는 Dfns 활성화 대기. S6·S9 멈춤 — Fireblocks 공용 정책 필요(Gas Station 충전 거래가 정책에 막힘)(기록 `questions/sweep-policy-gasstation-direct-test-2026-11-06.md`).
 - 2026-11-06: AA 문서 갱신 — 4337 시험 정리본(지금 방향, 11-04 관찰, 서비스 계정 승인자 회신), 4337 설명서 세 줄, 결정 초안 8·9절에 Fireblocks Gasless 직접 시험.
 - 2026-11-06: 집금·대납 직접 시험 근거 등록(FB-TX-45·FB-TX-46·DFNS-HIST-08·DFNS-FEE-03·KRWK-TOKEN-02·DFNS-POL-02).
+- 2026-11-06: DFNS-ONPREM-09 conflict 해소 — claim을 온프렘 개요 기술로, HSM 경로 HD는 DFNS-HSM-01·DFNS-ANS-03, MPC·HSM 함께는 DFNS-ANS-17 채택.
 - 다음: API 문서 송금 부분 사용자 리뷰(다음 할 일 1).
 
 ## 끝난 것
