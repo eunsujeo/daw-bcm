@@ -1,0 +1,4884 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "노드월렛 API",
+    "description": "한국 금융기관을 위한 온프레미스 지갑 인프라.\n\n## 인증\n\n모든 요청은 Ed25519 키페어로 서명해야 한다. 다음 세 가지 헤더를 포함한다:\n\n| 헤더 | 설명 |\n|------|------|\n| `x-nw-operator-id` | 운영자 UUID (등록 시 발급) |\n| `x-nw-timestamp` | ISO 8601 UTC 현재 시각 (예: `2026-04-05T12:00:00Z`) |\n| `x-nw-signature` | Hex 인코딩된 Ed25519 서명 (128자) |\n\n### 정규 메시지 포맷\n\n아래 형식의 개행 구분 문자열에 서명한다:\n\n```\n{operator_id}\\n{METHOD}\\n{path_and_query}\\n{timestamp}\\n{sha256_hex_of_body}\n```\n\n- `operator_id`: 운영자 UUID\n- `METHOD`: 대문자 HTTP 메서드 (GET, POST 등)\n- `path_and_query`: 쿼리 스트링을 포함한 전체 요청 경로 (예: `/v1/wallets?limit=10`)\n- `timestamp`: `x-nw-timestamp` 헤더와 동일한 값\n- `sha256_hex_of_body`: 요청 본문의 SHA-256 hex 다이제스트 (빈 본문은 빈 문자열의 해시)\n\n### 제약\n\n- **타임스탬프 윈도우**: 60초 이상 과거이거나 5초 이상 미래인 요청은 거부된다.\n- **서명**: Ed25519 strict 검증을 사용하므로 변조된(malleated) 서명은 거부된다.\n\n### 시작하기\n\n1. Ed25519 키페어를 생성한다.\n2. 관리자로부터 운영자 계정을 발급받아 등록한다.\n3. 모든 요청을 비공개 키로 서명한다.\n4. 매 요청마다 위 세 개의 `x-nw-*` 헤더를 포함시킨다.",
+    "license": {
+      "name": ""
+    },
+    "version": "1.0.0"
+  },
+  "servers": [
+    {
+      "url": "http://localhost:8080",
+      "description": "로컬 개발"
+    },
+    {
+      "url": "https://api.nodewallet.example.com",
+      "description": "온프레미스 운영 (고객 호스팅)"
+    }
+  ],
+  "paths": {
+    "/v1/asset-wallets/{asset_wallet_id}/unswept-amount": {
+      "get": {
+        "tags": [
+          "지갑"
+        ],
+        "summary": "`asset_wallet`의 미스윕 입금 합계를 조회한다.",
+        "description": "스윕 의식은 `asset_wallet` 단위(민트 1종)로 수행되므로, 본\n엔드포인트도 `asset_wallet_id` 경로 파라미터를 받는다. SDK는 본\n응답으로 자신이 서명하려는 `amount`가 서버 측 상태와 일치하는지\n검증한다.",
+        "operationId": "get_unswept_amount",
+        "parameters": [
+          {
+            "name": "asset_wallet_id",
+            "in": "path",
+            "description": "자산 지갑 UUID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "미스윕 합계",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnsweptAmountResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "서명 누락 또는 무효",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "자산 지갑을 찾을 수 없음",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "operator_signature": []
+          },
+          {
+            "operator_id": []
+          },
+          {
+            "timestamp": []
+          }
+        ]
+      }
+    },
+    "/v1/deposits": {
+      "get": {
+        "tags": [
+          "입금"
+        ],
+        "summary": "입금 목록을 조회한다.",
+        "operationId": "list_deposits",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "한 페이지에서 반환할 최대 항목 수 (1–100, 기본 20).",
+            "required": false,
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "int64"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "이전 응답에서 받은 불투명 페이지네이션 커서.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "asset_wallet_id",
+            "in": "query",
+            "description": "지갑 UUID로 필터링.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "description": "상태로 필터링 (예: `ACTIVE`, `PENDING`).",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "입금 목록",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "items",
+                    "has_more"
+                  ],
+                  "properties": {
+                    "cursor": {
+                      "type": "string"
+                    },
+                    "has_more": {
+                      "type": "boolean"
+                    },
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "description": "입금 상세. 스윕 상태가 필요하면 `GET /v1/sweep-batches`를 조회한다.",
+                        "required": [
+                          "deposit_id",
+                          "asset_wallet_id",
+                          "deposit_address",
+                          "tx_hash",
+                          "amount",
+                          "token",
+                          "status",
+                          "created_at"
+                        ],
+                        "properties": {
+                          "amount": {
+                            "$ref": "#/components/schemas/BalanceValue",
+                            "description": "Per-chain wire type (see [`crate::routes::wallets::BalanceValue`]): JSON\n**number** on the Solana (`BIGINT`) ledger — byte-identical to the\nhistoric wire format — and a JSON decimal **string** on the EVM\n(`NUMERIC(78,0)`) ledger."
+                          },
+                          "asset_wallet_id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "created_at": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "deposit_address": {
+                            "$ref": "#/components/schemas/SolanaAddress"
+                          },
+                          "deposit_id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "sender_address": {
+                            "oneOf": [
+                              {
+                                "type": "null"
+                              },
+                              {
+                                "$ref": "#/components/schemas/SolanaAddress"
+                              }
+                            ]
+                          },
+                          "status": {
+                            "type": "string",
+                            "description": "입금 상태: `PENDING|CREDITED|HELD`.",
+                            "example": "CREDITED"
+                          },
+                          "token": {
+                            "$ref": "#/components/schemas/TokenId"
+                          },
+                          "tx_hash": {
+                            "$ref": "#/components/schemas/TxSignature"
+                          }
+                        },
+                        "example": {
+                          "amount": 2000000000,
+                          "asset_wallet_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+                          "created_at": "2026-04-05T11:30:00Z",
+                          "deposit_address": "7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU",
+                          "deposit_id": "e5f6a7b8-c9d0-1234-efab-345678901234",
+                          "sender_address": "3Kz9MqoGSj3nNMQZxJSRrFPMwTgBbP4qAHF2fUbYomEj",
+                          "status": "CREDITED",
+                          "token": "SOL",
+                          "tx_hash": "5UfDuX7hXBCsVkHxFCi3GwrFNGKPcvPqKE6fBVR7mMFf2YxEbLqVPRVSTZ"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "잘못된 쿼리 파라미터",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "서명 누락 또는 무효",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "업스트림 서비스 오류",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "operator_signature": []
+          },
+          {
+            "operator_id": []
+          },
+          {
+            "timestamp": []
+          }
+        ]
+      }
+    },
+    "/v1/deposits/{deposit_id}": {
+      "get": {
+        "tags": [
+          "입금"
+        ],
+        "summary": "입금 상세를 조회한다.",
+        "operationId": "get_deposit",
+        "parameters": [
+          {
+            "name": "deposit_id",
+            "in": "path",
+            "description": "입금 UUID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "입금 상세",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DepositDetail"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "서명 누락 또는 무효",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "입금을 찾을 수 없음",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "업스트림 서비스 오류",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "operator_signature": []
+          },
+          {
+            "operator_id": []
+          },
+          {
+            "timestamp": []
+          }
+        ]
+      }
+    },
+    "/v1/deposits/{deposit_id}/compliance": {
+      "get": {
+        "tags": [
+          "입금"
+        ],
+        "summary": "`GET /v1/deposits/{deposit_id}/compliance`",
+        "operationId": "get_deposit_compliance",
+        "parameters": [
+          {
+            "name": "deposit_id",
+            "in": "path",
+            "description": "입금 UUID",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "비-PII 컴플라이언스 뷰. 각 항목은 부재 시 `null`. 응답 본문에는 PII/내부 필드(`ivms101_hash`, `hmac_key_ref`, `raw_response`, `categories`, 원시 `risk_score`)가 절대 포함되지 않는다.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComplianceView"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "해당 테넌트 소유가 아닌(또는 존재하지 않는) 입금. 교차-테넌트 존재 여부 오라클을 막기 위해 403이 아닌 404를 반환한다.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "테넌트별 컴플라이언스 읽기 레이트리밋 초과. `Retry-After` 헤더 포함.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "감사 로그 기록 실패 또는 컴플라이언스 백엔드 일시 불가 — fail-closed, 데이터 미반환.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "operator_signature": []
+          },
+          {
+            "operator_id": []
+          },
+          {
+            "timestamp": []
+          }
+        ]
+      }
+    },
+    "/v1/deposits/{deposit_id}/travel-rule/pii": {
+      "get": {
+        "tags": [
+          "입금"
+        ],
+        "summary": "`GET /v1/deposits/{deposit_id}/travel-rule/pii`",
+        "operationId": "get_deposit_travel_rule_pii",
+        "parameters": [
+          {
+            "name": "deposit_id",
+            "in": "path",
+            "description": "입금 UUID",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "fields",
+            "in": "query",
+            "description": "쉼표로 구분된 PII 필드 이름. 알 수 없는 필드는 400.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "최소화된 카운터파티 PII.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MinimizedTravelRulePiiView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "알 수 없는/누락된 `fields` 선택자.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "PII 읽기 권한 비활성 또는 필드 단위 권한 부재.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "교차-테넌트 404 또는 not-available.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "PII 읽기 레이트리밋 초과(전용 버킷).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "감사 기록 실패 또는 백엔드 일시 불가 — fail-closed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "operator_signature": []
+          },
+          {
+            "operator_id": []
+          },
+          {
+            "timestamp": []
+          }
+        ]
+      }
+    },
+    "/v1/supported_tokens": {
+      "get": {
+        "tags": [
+          "테넌트"
+        ],
+        "summary": "지원 토큰 목록을 조회한다 (공개).",
+        "operationId": "list_active_tokens",
+        "responses": {
+          "200": {
+            "description": "활성 토큰 목록",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PublicTokenResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/sweep-batches": {
+      "get": {
+        "tags": [
+          "스윕"
+        ],
+        "summary": "인증된 테넌트의 스윕 배치 목록을 조회한다.",
+        "operationId": "list_sweep_batches",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "한 페이지에서 반환할 최대 항목 수 (1–100, 기본 20).",
+            "required": false,
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "int64"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "이전 응답에서 받은 불투명 페이지네이션 커서.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "asset_wallet_id",
+            "in": "query",
+            "description": "지갑 UUID로 필터링.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "description": "상태로 필터링 (예: `ACTIVE`, `PENDING`).",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "스윕 배치 목록",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "items",
+                    "has_more"
+                  ],
+                  "properties": {
+                    "cursor": {
+                      "type": "string"
+                    },
+                    "has_more": {
+                      "type": "boolean"
+                    },
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "description": "스윕 의식(ceremony)의 트랜잭션 단위 사실. `GET /v1/sweep-batches/{id}` 및\n목록 엔드포인트의 응답 형태이다.",
+                        "required": [
+                          "batch_id",
+                          "tenant_id",
+                          "status",
+                          "priority_fee_microlamports",
+                          "authorized_at"
+                        ],
+                        "properties": {
+                          "authorized_at": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "batch_id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "block_time": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "date-time"
+                          },
+                          "broadcast_at": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "date-time"
+                          },
+                          "confirmed_at": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "date-time"
+                          },
+                          "fee_lamports": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ],
+                            "format": "int64"
+                          },
+                          "priority_fee_microlamports": {
+                            "type": "integer",
+                            "format": "int64"
+                          },
+                          "status": {
+                            "type": "string",
+                            "description": "스윕 배치 상태: `PENDING|BROADCAST|CONFIRMED|FAILED|EXPIRED`."
+                          },
+                          "tenant_id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "tx_hash": {
+                            "oneOf": [
+                              {
+                                "type": "null"
+                              },
+                              {
+                                "$ref": "#/components/schemas/TxSignature"
+                              }
+                            ]
+                          }
+                        },
+                        "example": {
+                          "authorized_at": "2026-05-01T12:00:00Z",
+                          "batch_id": "11111111-2222-3333-4444-555555555555",
+                          "block_time": "2026-05-01T12:00:02Z",
+                          "broadcast_at": "2026-05-01T12:00:01Z",
+                          "confirmed_at": "2026-05-01T12:00:02Z",
+                          "fee_lamports": 5000,
+                          "priority_fee_microlamports": 1000,
+                          "status": "CONFIRMED",
+                          "tenant_id": "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
+                          "tx_hash": "5UfDuX7hXBCsVkHxFCi3GwrFNGKPcvPqKE6fBVR7mMFf2YxEbLqVPRVSTZ"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "operator_signature": []
+          },
+          {
+            "operator_id": []
+          },
+          {
+            "timestamp": []
+          }
+        ]
+      }
+    },
+    "/v1/sweep-batches/{batch_id}": {
+      "get": {
+        "tags": [
+          "스윕"
+        ],
+        "summary": "스윕 배치 상세를 조회한다 (트랜잭션 단위).",
+        "operationId": "get_sweep_batch",
+        "parameters": [
+          {
+            "name": "batch_id",
+            "in": "path",
+            "description": "스윕 배치 UUID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "스윕 배치 상세",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SweepBatchDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "배치를 찾을 수 없음",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "operator_signature": []
+          },
+          {
+            "operator_id": []
+          },
+          {
+            "timestamp": []
+          }
+        ]
+      }
+    },
+    "/v1/sweeps": {
+      "post": {
+        "tags": [
+          "스윕"
+        ],
+        "summary": "테넌트가 지갑 단위로 스윕을 인가한다.",
+        "description": "한 지갑(account)은 한 Solana 주소 한 HD 권한키와 1:1로 묶이므로,\n의식(ceremony)의 자연스러운 단위는 지갑이다. 테넌트가 한 지갑당 한 번\n서명하면, 서버는 해당 지갑 주소의 모든 `CREDITED` 미스윕 입금을 모아\n단일 `sweep_batches` 행으로 처리한다.",
+        "operationId": "create_sweeps",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateSweepsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "스윕 배치 처리 결과",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreateSweepsResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "operator_signature": []
+          },
+          {
+            "operator_id": []
+          },
+          {
+            "timestamp": []
+          }
+        ]
+      }
+    },
+    "/v1/tenant/gas-payer-wallet": {
+      "get": {
+        "tags": [
+          "테넌트"
+        ],
+        "summary": "테넌트 가스대납 지갑 조회.",
+        "operationId": "get_gas_payer_wallet",
+        "responses": {
+          "200": {
+            "description": "테넌트 가스대납 지갑",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GasPayerWalletResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "서명 누락 또는 무효",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error_code": "AUTH_MISSING",
+                  "message": "missing required header: x-nw-signature",
+                  "request_id": "019577a0-0000-7000-8000-000000000000",
+                  "status": 401
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "지갑 서비스를 일시적으로 사용할 수 없음",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error_code": "INTERNAL_ERROR",
+                  "message": "wallet service is temporarily unavailable",
+                  "request_id": "019577a0-0000-7000-8000-000000000000",
+                  "status": 503
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "operator_signature": []
+          },
+          {
+            "operator_id": []
+          },
+          {
+            "timestamp": []
+          }
+        ]
+      }
+    },
+    "/v1/tenant/omnibus-wallet": {
+      "get": {
+        "tags": [
+          "테넌트"
+        ],
+        "summary": "테넌트 집중 지갑 조회.",
+        "operationId": "get_omnibus_wallet",
+        "responses": {
+          "200": {
+            "description": "테넌트 집중 지갑",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OmnibusWalletResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "서명 누락 또는 무효",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error_code": "AUTH_MISSING",
+                  "message": "missing required header: x-nw-signature",
+                  "request_id": "019577a0-0000-7000-8000-000000000000",
+                  "status": 401
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "지갑 서비스를 일시적으로 사용할 수 없음",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error_code": "INTERNAL_ERROR",
+                  "message": "wallet service is temporarily unavailable",
+                  "request_id": "019577a0-0000-7000-8000-000000000000",
+                  "status": 503
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "operator_signature": []
+          },
+          {
+            "operator_id": []
+          },
+          {
+            "timestamp": []
+          }
+        ]
+      }
+    },
+    "/v1/transfers": {
+      "get": {
+        "tags": [
+          "내부 이체"
+        ],
+        "summary": "내부 이체 목록을 조회한다.",
+        "description": "페이지네이션된 이체 목록을 반환한다. `asset_wallet_id` 쿼리 파라미터로 지갑을\n필터링할 수 있다.",
+        "operationId": "list_transfers",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "한 페이지에서 반환할 최대 항목 수 (1–100, 기본 20).",
+            "required": false,
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "int64"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "이전 응답에서 받은 불투명 페이지네이션 커서.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "asset_wallet_id",
+            "in": "query",
+            "description": "지갑 UUID로 필터링.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "description": "상태로 필터링 (예: `ACTIVE`, `PENDING`).",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "이체 목록",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "items",
+                    "has_more"
+                  ],
+                  "properties": {
+                    "cursor": {
+                      "type": "string"
+                    },
+                    "has_more": {
+                      "type": "boolean"
+                    },
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "transfer_id",
+                          "from_asset_wallet_id",
+                          "to_asset_wallet_id",
+                          "amount",
+                          "token",
+                          "status",
+                          "created_at"
+                        ],
+                        "properties": {
+                          "amount": {
+                            "type": "integer",
+                            "format": "int64"
+                          },
+                          "created_at": {
+                            "type": "string"
+                          },
+                          "from_asset_wallet_id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "memo": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "metadata": {},
+                          "reference_id": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "status": {
+                            "type": "string"
+                          },
+                          "to_asset_wallet_id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "token": {
+                            "type": "string"
+                          },
+                          "transfer_id": {
+                            "type": "string",
+                            "format": "uuid"
+                          }
+                        },
+                        "example": {
+                          "amount": 500000000,
+                          "created_at": "2026-04-05T12:00:00Z",
+                          "from_asset_wallet_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+                          "memo": "Settlement for invoice #1234",
+                          "status": "COMPLETED",
+                          "to_asset_wallet_id": "c3d4e5f6-a7b8-9012-cdef-123456789012",
+                          "token": "SOL",
+                          "transfer_id": "d4e5f6a7-b8c9-0123-defa-234567890123"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "잘못된 쿼리 파라미터",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "invalid_cursor": {
+                    "value": {
+                      "error_code": "INVALID_CURSOR",
+                      "message": "invalid pagination cursor",
+                      "request_id": "019577a0-0000-7000-8000-000000000000",
+                      "status": 400
+                    }
+                  },
+                  "invalid_uuid": {
+                    "value": {
+                      "error_code": "INVALID_UUID",
+                      "message": "invalid UUID format",
+                      "request_id": "019577a0-0000-7000-8000-000000000000",
+                      "status": 400
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "서명 누락 또는 무효",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error_code": "AUTH_MISSING",
+                  "message": "missing required header: x-nw-signature",
+                  "request_id": "019577a0-0000-7000-8000-000000000000",
+                  "status": 401
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "업스트림 서비스 오류",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error_code": "UPSTREAM_ERROR",
+                  "message": "internal service error",
+                  "request_id": "019577a0-0000-7000-8000-000000000000",
+                  "status": 502
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "operator_signature": []
+          },
+          {
+            "operator_id": []
+          },
+          {
+            "timestamp": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "내부 이체"
+        ],
+        "summary": "두 지갑 사이의 내부 이체를 생성한다.",
+        "description": "두 지갑 간 자금을 즉시 이동시킨다 (온체인 트랜잭션을 발생시키지 않는다).\n두 지갑 모두 존재해야 하며, 출금 측 지갑에 충분한 잔액이 있어야 한다.",
+        "operationId": "create_transfer",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TransferRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "이체가 생성됨",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransferResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "잘못된 요청",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "insufficient_balance": {
+                    "value": {
+                      "details": {
+                        "available": 100,
+                        "requested": 12345
+                      },
+                      "error_code": "INSUFFICIENT_BALANCE",
+                      "message": "insufficient balance: available 100, requested 12345",
+                      "request_id": "019577a0-0000-7000-8000-000000000000",
+                      "status": 400
+                    }
+                  },
+                  "invalid_amount": {
+                    "value": {
+                      "error_code": "INVALID_AMOUNT",
+                      "message": "amount must be positive",
+                      "request_id": "019577a0-0000-7000-8000-000000000000",
+                      "status": 400
+                    }
+                  },
+                  "self_transfer": {
+                    "value": {
+                      "error_code": "SELF_TRANSFER",
+                      "message": "self-transfer not allowed",
+                      "request_id": "019577a0-0000-7000-8000-000000000000",
+                      "status": 400
+                    }
+                  },
+                  "unsupported_token": {
+                    "value": {
+                      "error_code": "UNSUPPORTED_TOKEN",
+                      "message": "unsupported token: FAKE",
+                      "request_id": "019577a0-0000-7000-8000-000000000000",
+                      "status": 400
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "서명 누락 또는 무효",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error_code": "AUTH_MISSING",
+                  "message": "missing required header: x-nw-signature",
+                  "request_id": "019577a0-0000-7000-8000-000000000000",
+                  "status": 401
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "지갑을 찾을 수 없음",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error_code": "WALLET_NOT_FOUND",
+                  "message": "wallet not found",
+                  "request_id": "019577a0-0000-7000-8000-000000000000",
+                  "status": 404
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "중복 이체",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error_code": "DUPLICATE_TRANSFER",
+                  "message": "duplicate transfer",
+                  "request_id": "019577a0-0000-7000-8000-000000000000",
+                  "status": 409
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "업스트림 서비스 오류",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error_code": "UPSTREAM_ERROR",
+                  "message": "internal service error",
+                  "request_id": "019577a0-0000-7000-8000-000000000000",
+                  "status": 502
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "operator_signature": []
+          },
+          {
+            "operator_id": []
+          },
+          {
+            "timestamp": []
+          }
+        ]
+      }
+    },
+    "/v1/transfers/{transfer_id}": {
+      "get": {
+        "tags": [
+          "내부 이체"
+        ],
+        "summary": "이체 상세를 조회한다.",
+        "description": "이체 금액, 출금·입금 지갑, 상태를 반환한다.",
+        "operationId": "get_transfer",
+        "parameters": [
+          {
+            "name": "transfer_id",
+            "in": "path",
+            "description": "이체 UUID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "이체 상세",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransferResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "서명 누락 또는 무효",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error_code": "AUTH_MISSING",
+                  "message": "missing required header: x-nw-signature",
+                  "request_id": "019577a0-0000-7000-8000-000000000000",
+                  "status": 401
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "이체를 찾을 수 없음",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error_code": "TRANSFER_NOT_FOUND",
+                  "message": "transfer not found",
+                  "request_id": "019577a0-0000-7000-8000-000000000000",
+                  "status": 404
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "업스트림 서비스 오류",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error_code": "UPSTREAM_ERROR",
+                  "message": "internal service error",
+                  "request_id": "019577a0-0000-7000-8000-000000000000",
+                  "status": 502
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "operator_signature": []
+          },
+          {
+            "operator_id": []
+          },
+          {
+            "timestamp": []
+          }
+        ]
+      }
+    },
+    "/v1/travel-rule/vasps": {
+      "get": {
+        "tags": [
+          "입금"
+        ],
+        "summary": "`GET /v1/travel-rule/vasps`",
+        "operationId": "list_vasps",
+        "responses": {
+          "200": {
+            "description": "테넌트의 비-PII VASP 디렉터리 (기관 단위 항목만). 자연인 카운터파티 정보나 시크릿은 포함되지 않는다.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/VaspView"
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "테넌트별 컴플라이언스 읽기 레이트리밋 초과. `Retry-After` 헤더 포함.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "감사 로그 기록 실패 또는 컴플라이언스 백엔드 일시 불가 — fail-closed, 데이터 미반환.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "operator_signature": []
+          },
+          {
+            "operator_id": []
+          },
+          {
+            "timestamp": []
+          }
+        ]
+      }
+    },
+    "/v1/unsafe-raw-transactions": {
+      "get": {
+        "tags": [
+          "원시 트랜잭션 (unsafe)"
+        ],
+        "summary": "원시 트랜잭션 전송 목록을 조회한다.",
+        "description": "페이지네이션된 전송 목록을 반환한다. `asset_wallet_id` 쿼리 파라미터로 지갑을\n필터링할 수 있다.",
+        "operationId": "list_sends",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "한 페이지에서 반환할 최대 항목 수 (1–100, 기본 20).",
+            "required": false,
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "int64"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "이전 응답에서 받은 불투명 페이지네이션 커서.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "asset_wallet_id",
+            "in": "query",
+            "description": "지갑 UUID로 필터링.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "description": "상태로 필터링 (예: `ACTIVE`, `PENDING`).",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "전송 목록",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "items",
+                    "has_more"
+                  ],
+                  "properties": {
+                    "cursor": {
+                      "type": "string"
+                    },
+                    "has_more": {
+                      "type": "boolean"
+                    },
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "raw_transaction_id",
+                          "asset_wallet_id",
+                          "status",
+                          "created_at"
+                        ],
+                        "properties": {
+                          "asset_wallet_id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "block_time": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "description": "Block time of the confirmed slot."
+                          },
+                          "broadcast_at": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "confirmed_at": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "created_at": {
+                            "type": "string"
+                          },
+                          "error_message": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "failure_kind": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "description": "Coarse failure category surfaced to clients when status=FAILED.\nWraps the internal `err_json.kind` (e.g. `broadcast_timeout`,\n`onchain_error`, `sign_stuck_no_broadcast`); the structured\ndetail stays server-side. Stable across SDK versions — new\nkinds may appear, but existing ones won't be renamed."
+                          },
+                          "fee_lamports": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ],
+                            "format": "int64",
+                            "description": "On-chain fee in lamports. Populated after confirmation (parity\nwith `WithdrawalDetail.fee_lamports`)."
+                          },
+                          "raw_transaction_id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "signed_at": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "status": {
+                            "type": "string"
+                          },
+                          "tx_hash": {
+                            "oneOf": [
+                              {
+                                "type": "null"
+                              },
+                              {
+                                "$ref": "#/components/schemas/TxSignature"
+                              }
+                            ]
+                          }
+                        },
+                        "example": {
+                          "asset_wallet_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+                          "created_at": "2026-04-05T12:00:00Z",
+                          "error_message": null,
+                          "raw_transaction_id": "f6a7b8c9-d0e1-2345-fabc-456789012345",
+                          "status": "CONFIRMED",
+                          "tx_hash": "5UfDuX7hXBCsVkHxFCi3GwrFNGKPcvPqKE6fBVR7mMFf2YxEbLqVPRVSTZ"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "잘못된 쿼리 파라미터",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "invalid_cursor": {
+                    "value": {
+                      "error_code": "INVALID_CURSOR",
+                      "message": "invalid pagination cursor",
+                      "request_id": "019577a0-0000-7000-8000-000000000000",
+                      "status": 400
+                    }
+                  },
+                  "invalid_status": {
+                    "value": {
+                      "error_code": "INVALID_STATUS_FILTER",
+                      "message": "invalid status filter",
+                      "request_id": "019577a0-0000-7000-8000-000000000000",
+                      "status": 400
+                    }
+                  },
+                  "invalid_uuid": {
+                    "value": {
+                      "error_code": "INVALID_UUID",
+                      "message": "invalid UUID format",
+                      "request_id": "019577a0-0000-7000-8000-000000000000",
+                      "status": 400
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "서명 누락 또는 무효",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error_code": "AUTH_MISSING",
+                  "message": "missing required header: x-nw-signature",
+                  "request_id": "019577a0-0000-7000-8000-000000000000",
+                  "status": 401
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "업스트림 서비스 오류",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error_code": "UPSTREAM_ERROR",
+                  "message": "internal service error",
+                  "request_id": "019577a0-0000-7000-8000-000000000000",
+                  "status": 502
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "operator_signature": []
+          },
+          {
+            "operator_id": []
+          },
+          {
+            "timestamp": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "원시 트랜잭션 (unsafe)"
+        ],
+        "summary": "원시 트랜잭션을 서명·브로드캐스트하기 위해 제출한다.",
+        "description": "지정된 지갑 키로 제공된 트랜잭션 바이트에 서명한 뒤 블록체인에\n브로드캐스트한다. 잔액 검사·가드레일이 없으므로 일반적인 자금 이동에는\n출금(`/v1/withdrawals`)을 사용해야 한다.",
+        "operationId": "create_send",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateSendRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "전송 요청이 처리 큐에 들어감",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreateSendResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "잘못된 요청",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "invalid_base64": {
+                    "value": {
+                      "error_code": "INVALID_BASE64",
+                      "message": "transaction must be valid base64",
+                      "request_id": "019577a0-0000-7000-8000-000000000000",
+                      "status": 400
+                    }
+                  },
+                  "validation_error": {
+                    "value": {
+                      "error_code": "VALIDATION_ERROR",
+                      "message": "transaction must not be empty",
+                      "request_id": "019577a0-0000-7000-8000-000000000000",
+                      "status": 400
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "서명 누락 또는 무효",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error_code": "AUTH_MISSING",
+                  "message": "missing required header: x-nw-signature",
+                  "request_id": "019577a0-0000-7000-8000-000000000000",
+                  "status": 401
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "중복 요청",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error_code": "DUPLICATE_REQUEST",
+                  "message": "duplicate idempotency key",
+                  "request_id": "019577a0-0000-7000-8000-000000000000",
+                  "status": 409
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "업스트림 서비스 오류",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error_code": "UPSTREAM_ERROR",
+                  "message": "internal service error",
+                  "request_id": "019577a0-0000-7000-8000-000000000000",
+                  "status": 502
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "operator_signature": []
+          },
+          {
+            "operator_id": []
+          },
+          {
+            "timestamp": []
+          }
+        ]
+      }
+    },
+    "/v1/unsafe-raw-transactions/{raw_transaction_id}": {
+      "get": {
+        "tags": [
+          "원시 트랜잭션 (unsafe)"
+        ],
+        "summary": "원시 트랜잭션 전송의 상태를 조회한다.",
+        "description": "전송 상태, 브로드캐스트 이후의 트랜잭션 해시, 오류 정보를 반환한다.",
+        "operationId": "get_send",
+        "parameters": [
+          {
+            "name": "raw_transaction_id",
+            "in": "path",
+            "description": "원시 트랜잭션 UUID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "전송 상세",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SendDetail"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "서명 누락 또는 무효",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error_code": "AUTH_MISSING",
+                  "message": "missing required header: x-nw-signature",
+                  "request_id": "019577a0-0000-7000-8000-000000000000",
+                  "status": 401
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "전송을 찾을 수 없음",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error_code": "SEND_NOT_FOUND",
+                  "message": "send not found",
+                  "request_id": "019577a0-0000-7000-8000-000000000000",
+                  "status": 404
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "업스트림 서비스 오류",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error_code": "UPSTREAM_ERROR",
+                  "message": "internal service error",
+                  "request_id": "019577a0-0000-7000-8000-000000000000",
+                  "status": 502
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "operator_signature": []
+          },
+          {
+            "operator_id": []
+          },
+          {
+            "timestamp": []
+          }
+        ]
+      }
+    },
+    "/v1/wallets": {
+      "get": {
+        "tags": [
+          "지갑"
+        ],
+        "summary": "사용자 지갑 목록을 조회한다.",
+        "description": "잔액·상태 메타데이터를 포함한 사용자 지갑 목록을 페이지네이션하여\n반환한다. `status` 쿼리 파라미터로 상태 필터링이 가능하다\n(`ACTIVE`, `SUSPENDED`, `CLOSED`). 잔액은 N+1 회피를 위해 생략된다 —\n상세 잔액은 `/v1/wallets/{address_account_id}/balance`로 조회한다.",
+        "operationId": "list_wallets",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "한 페이지에서 반환할 최대 항목 수 (1–100, 기본 20).",
+            "required": false,
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "int64"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "이전 응답에서 받은 불투명 페이지네이션 커서.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "asset_wallet_id",
+            "in": "query",
+            "description": "지갑 UUID로 필터링.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "description": "상태로 필터링 (예: `ACTIVE`, `PENDING`).",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "지갑 목록",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "items",
+                    "has_more"
+                  ],
+                  "properties": {
+                    "cursor": {
+                      "type": "string"
+                    },
+                    "has_more": {
+                      "type": "boolean"
+                    },
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "description": "사용자 지갑 응답. `address_account` 신원에 잔액 집계 정보를\n결합한 형태로 반환한다. 집중 지갑·가스대납 지갑은 별도 엔드포인트\n(`/v1/tenant/{omnibus,gas-payer}-wallet`)로 조회한다.",
+                        "required": [
+                          "address_account_id",
+                          "chain_id",
+                          "address",
+                          "status",
+                          "balances",
+                          "created_at"
+                        ],
+                        "properties": {
+                          "address": {
+                            "$ref": "#/components/schemas/SolanaAddress"
+                          },
+                          "address_account_id": {
+                            "$ref": "#/components/schemas/AddressAccountId"
+                          },
+                          "balances": {
+                            "type": "object",
+                            "description": "Aggregated balances across all `asset_wallet` children, keyed\nby canonical token id (`\"NATIVE_SOL\"` or base58 mint). Empty\nin list responses (skipped to avoid N+1) — clients use the\ndetail endpoint for balances.\n\nPer-chain-ledger PR3b-2b-i: each value is a JSON **number** on the\nSolana (`BIGINT`) ledger — byte-identical to the historic wire format —\nand a JSON decimal **string** on the EVM (`NUMERIC(78,0)`) ledger, where\na balance (e.g. 100 ETH = 1e20 wei) exceeds both `i64` and a JSON\nnumber's 2^53 safe-integer range and so is carried losslessly.",
+                            "additionalProperties": {
+                              "$ref": "#/components/schemas/BalanceValue"
+                            },
+                            "propertyNames": {
+                              "type": "string"
+                            }
+                          },
+                          "chain_id": {
+                            "type": "string"
+                          },
+                          "created_at": {
+                            "type": "string"
+                          },
+                          "external_owner_ref": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "status": {
+                            "$ref": "#/components/schemas/AddressAccountStatus"
+                          }
+                        },
+                        "example": {
+                          "address": "7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU",
+                          "address_account_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+                          "balances": {
+                            "NATIVE_SOL": 5000000000,
+                            "USDC": 100000000
+                          },
+                          "chain_id": "solana-localnet",
+                          "created_at": "2026-04-05T12:00:00Z",
+                          "external_owner_ref": "merchant-customer-42",
+                          "status": "ACTIVE"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "잘못된 쿼리 파라미터",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "invalid_cursor": {
+                    "value": {
+                      "error_code": "INVALID_CURSOR",
+                      "message": "invalid pagination cursor",
+                      "request_id": "019577a0-0000-7000-8000-000000000000",
+                      "status": 400
+                    }
+                  },
+                  "invalid_status": {
+                    "value": {
+                      "error_code": "INVALID_STATUS_FILTER",
+                      "message": "invalid status filter",
+                      "request_id": "019577a0-0000-7000-8000-000000000000",
+                      "status": 400
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "서명 누락 또는 무효",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error_code": "AUTH_MISSING",
+                  "message": "missing required header: x-nw-signature",
+                  "request_id": "019577a0-0000-7000-8000-000000000000",
+                  "status": 401
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "operator_signature": []
+          },
+          {
+            "operator_id": []
+          },
+          {
+            "timestamp": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "지갑"
+        ],
+        "summary": "신규 사용자 지갑(`address_account`)을 생성한다.",
+        "description": "입금 수령에 사용할 온체인 주소를 갖춘 새 `address_account`를\n반환한다. `(tenant_id, external_owner_ref, chain_id)` 단위로\n멱등 처리: 동일 조합으로 재호출하면 기존 행을 그대로 반환한다.",
+        "operationId": "create_wallet",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateWalletRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "지갑이 생성되었거나 기존 지갑이 반환됨",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WalletResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "잘못된 요청",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error_code": "VALIDATION_ERROR",
+                  "message": "invalid request parameters",
+                  "request_id": "019577a0-0000-7000-8000-000000000000",
+                  "status": 400
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "서명 누락 또는 무효",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error_code": "AUTH_MISSING",
+                  "message": "missing required header: x-nw-signature",
+                  "request_id": "019577a0-0000-7000-8000-000000000000",
+                  "status": 401
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "executor 서비스 오류",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error_code": "UPSTREAM_ERROR",
+                  "message": "failed to create deposit wallet",
+                  "request_id": "019577a0-0000-7000-8000-000000000000",
+                  "status": 502
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "operator_signature": []
+          },
+          {
+            "operator_id": []
+          },
+          {
+            "timestamp": []
+          }
+        ]
+      }
+    },
+    "/v1/wallets/{address_account_id}": {
+      "get": {
+        "tags": [
+          "지갑"
+        ],
+        "summary": "지갑 상세 정보를 조회한다.",
+        "description": "입금 주소, 상태, 잔액(자식 `asset_wallet` 전체 집계)을 반환한다.",
+        "operationId": "get_wallet",
+        "parameters": [
+          {
+            "name": "address_account_id",
+            "in": "path",
+            "description": "주소 계정 UUID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "지갑 상세",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WalletResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "서명 누락 또는 무효",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error_code": "AUTH_MISSING",
+                  "message": "missing required header: x-nw-signature",
+                  "request_id": "019577a0-0000-7000-8000-000000000000",
+                  "status": 401
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "지갑을 찾을 수 없음",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error_code": "WALLET_NOT_FOUND",
+                  "message": "wallet not found",
+                  "request_id": "019577a0-0000-7000-8000-000000000000",
+                  "status": 404
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "operator_signature": []
+          },
+          {
+            "operator_id": []
+          },
+          {
+            "timestamp": []
+          }
+        ]
+      }
+    },
+    "/v1/wallets/{address_account_id}/asset-wallets": {
+      "get": {
+        "tags": [
+          "지갑"
+        ],
+        "summary": "지갑 산하 자산 지갑(`asset_wallet`) 목록을 조회한다.",
+        "description": "`address_account`는 키페어 신원 하나이고, 그 아래 토큰마다\n`asset_wallet` 자리가 하나씩 달린다. 본 엔드포인트는 그 자식들을\n`asset_wallet_id`와 함께 반환하므로, SDK는 여기서 얻은 id로\n`/v1/asset-wallets/{asset_wallet_id}/unswept-amount`를 호출할 수 있다.\n\n잔액은 포함하지 않는다 — 토큰별 합계는\n`/v1/wallets/{address_account_id}/balance`로 조회한다.",
+        "operationId": "list_asset_wallets",
+        "parameters": [
+          {
+            "name": "address_account_id",
+            "in": "path",
+            "description": "주소 계정 UUID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "description": "생명주기 상태 필터: PENDING | ACTIVE | FROZEN | CLOSED",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "페이지 크기 (1~100, 기본 20)",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "이전 응답의 `cursor` 값",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "자산 지갑 목록",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListResponse_AssetWalletResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "잘못된 status 또는 cursor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error_code": "INVALID_STATUS_FILTER",
+                  "message": "invalid status: NOPE",
+                  "request_id": "019577a0-0000-7000-8000-000000000000",
+                  "status": 400
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "서명 누락 또는 무효",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error_code": "AUTH_MISSING",
+                  "message": "missing required header: x-nw-signature",
+                  "request_id": "019577a0-0000-7000-8000-000000000000",
+                  "status": 401
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "지갑을 찾을 수 없음",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error_code": "WALLET_NOT_FOUND",
+                  "message": "wallet not found",
+                  "request_id": "019577a0-0000-7000-8000-000000000000",
+                  "status": 404
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "operator_signature": []
+          },
+          {
+            "operator_id": []
+          },
+          {
+            "timestamp": []
+          }
+        ]
+      }
+    },
+    "/v1/wallets/{address_account_id}/balance": {
+      "get": {
+        "tags": [
+          "지갑"
+        ],
+        "summary": "지갑의 토큰별 잔액을 조회한다.",
+        "description": "`address_account` 산하 모든 `asset_wallet` 잔액을 토큰별로 합산해\n반환한다.",
+        "operationId": "get_balance",
+        "parameters": [
+          {
+            "name": "address_account_id",
+            "in": "path",
+            "description": "주소 계정 UUID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "지갑 잔액",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BalanceResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "서명 누락 또는 무효",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error_code": "AUTH_MISSING",
+                  "message": "missing required header: x-nw-signature",
+                  "request_id": "019577a0-0000-7000-8000-000000000000",
+                  "status": 401
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "지갑을 찾을 수 없음",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error_code": "WALLET_NOT_FOUND",
+                  "message": "wallet not found",
+                  "request_id": "019577a0-0000-7000-8000-000000000000",
+                  "status": 404
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "operator_signature": []
+          },
+          {
+            "operator_id": []
+          },
+          {
+            "timestamp": []
+          }
+        ]
+      }
+    },
+    "/v1/withdrawals": {
+      "get": {
+        "tags": [
+          "출금"
+        ],
+        "summary": "출금 목록을 조회한다.",
+        "description": "페이지네이션된 출금 목록을 반환한다. `asset_wallet_id`로 지갑을 필터링하거나\n`status`로 상태를 필터링할 수 있다 (`PENDING`, `APPROVED`, `BROADCAST`,\n`CONFIRMED`).",
+        "operationId": "list_withdrawals",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "한 페이지에서 반환할 최대 항목 수 (1–100, 기본 20).",
+            "required": false,
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "int64"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "이전 응답에서 받은 불투명 페이지네이션 커서.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "asset_wallet_id",
+            "in": "query",
+            "description": "지갑 UUID로 필터링.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "description": "상태로 필터링 (예: `ACTIVE`, `PENDING`).",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "출금 목록",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "items",
+                    "has_more"
+                  ],
+                  "properties": {
+                    "cursor": {
+                      "type": "string"
+                    },
+                    "has_more": {
+                      "type": "boolean"
+                    },
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "description": "출금 응답 (POST·GET 공통). 트랜잭션 단위 사실(`tx_hash`,\n`fee_lamports`, 각 단계 타임스탬프)이 요청 단위 `status`와 같은\n행에 평탄(flat) 구조로 노출된다.",
+                        "required": [
+                          "withdrawal_id",
+                          "asset_wallet_id",
+                          "destination",
+                          "amount",
+                          "token",
+                          "status",
+                          "created_at"
+                        ],
+                        "properties": {
+                          "amount": {
+                            "$ref": "#/components/schemas/BalanceValue",
+                            "description": "Per-chain wire type (see [`crate::routes::wallets::BalanceValue`]): JSON\n**number** on the Solana (`BIGINT`) ledger — byte-identical to the\nhistoric wire format — and a JSON decimal **string** on the EVM\n(`NUMERIC(78,0)`) ledger."
+                          },
+                          "asset_wallet_id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "block_time": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "date-time"
+                          },
+                          "broadcast_at": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "date-time"
+                          },
+                          "confirmed_at": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "date-time"
+                          },
+                          "created_at": {
+                            "type": "string",
+                            "format": "date-time",
+                            "description": "`requested_at`의 별칭 — SDK 호환을 위해 와이어에 그대로 노출한다."
+                          },
+                          "destination": {
+                            "$ref": "#/components/schemas/SolanaAddress"
+                          },
+                          "failure_reason": {
+                            "oneOf": [
+                              {
+                                "type": "null"
+                              },
+                              {
+                                "$ref": "#/components/schemas/WithdrawalFailureReason",
+                                "description": "WHY a FAILED withdrawal failed. Present only on `FAILED`.\n\nA closed set rather than free text, so a generated client gets a real\nenum and can match exhaustively — the distinction decides whether a\nretry is safe, which is not something to leave to string comparison."
+                              }
+                            ]
+                          },
+                          "fee_lamports": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ],
+                            "format": "int64"
+                          },
+                          "reference_id": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "description": "테넌트 멱등성 키 — `WithdrawalRequest`와 read-back 대칭을 이룬다."
+                          },
+                          "signed_at": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "date-time"
+                          },
+                          "status": {
+                            "type": "string",
+                            "description": "출금 FSM: `PENDING|APPROVED|SIGNED|BROADCAST|CONFIRMED|FAILED`.",
+                            "example": "CONFIRMED"
+                          },
+                          "token": {
+                            "$ref": "#/components/schemas/TokenId",
+                            "description": "토큰(민트) 식별자. 정산·대사를 위해 필수로 노출된다."
+                          },
+                          "tx_hash": {
+                            "oneOf": [
+                              {
+                                "type": "null"
+                              },
+                              {
+                                "$ref": "#/components/schemas/TxSignature"
+                              }
+                            ]
+                          },
+                          "unresolved": {
+                            "type": "boolean",
+                            "description": "COMPUTED: a SIGNED/BROADCAST row aged past the recovery window with\nno settlement evidence yet. Funds remain debited; the wallet never\nauto-refunds on inference (see withdrawal_processor module docs).\nThe tenant decides whether to RETRY with a NEW withdrawal (separately\nfunded from remaining balance) or wait for late evidence to settle\nthis one. Serialized only when true."
+                          },
+                          "withdrawal_id": {
+                            "type": "string",
+                            "format": "uuid"
+                          }
+                        },
+                        "example": {
+                          "amount": 1000000000,
+                          "asset_wallet_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+                          "block_time": "2026-04-05T12:00:04Z",
+                          "broadcast_at": "2026-04-05T12:00:02Z",
+                          "confirmed_at": "2026-04-05T12:00:05Z",
+                          "created_at": "2026-04-05T12:00:00Z",
+                          "destination": "9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM",
+                          "fee_lamports": 5000,
+                          "reference_id": "tenant-idem-key-001",
+                          "signed_at": "2026-04-05T12:00:01Z",
+                          "status": "CONFIRMED",
+                          "token": "SOL",
+                          "tx_hash": "5UfDuX7hXBCsVkHxFCi3GwrFNGKPcvPqKE6fBVR7mMFf2YxEbLqVPRVSTZ",
+                          "withdrawal_id": "b2c3d4e5-f6a7-8901-bcde-f12345678901"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "잘못된 쿼리 파라미터",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "invalid_cursor": {
+                    "value": {
+                      "error_code": "INVALID_CURSOR",
+                      "message": "invalid pagination cursor",
+                      "request_id": "019577a0-0000-7000-8000-000000000000",
+                      "status": 400
+                    }
+                  },
+                  "invalid_status": {
+                    "value": {
+                      "error_code": "INVALID_STATUS_FILTER",
+                      "message": "invalid status filter",
+                      "request_id": "019577a0-0000-7000-8000-000000000000",
+                      "status": 400
+                    }
+                  },
+                  "invalid_uuid": {
+                    "value": {
+                      "error_code": "INVALID_UUID",
+                      "message": "invalid UUID format",
+                      "request_id": "019577a0-0000-7000-8000-000000000000",
+                      "status": 400
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "서명 누락 또는 무효",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error_code": "AUTH_MISSING",
+                  "message": "missing required header: x-nw-signature",
+                  "request_id": "019577a0-0000-7000-8000-000000000000",
+                  "status": 401
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "업스트림 서비스 오류",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error_code": "UPSTREAM_ERROR",
+                  "message": "internal service error",
+                  "request_id": "019577a0-0000-7000-8000-000000000000",
+                  "status": 502
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "operator_signature": []
+          },
+          {
+            "operator_id": []
+          },
+          {
+            "timestamp": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "출금"
+        ],
+        "summary": "외부 주소로의 출금을 생성한다.",
+        "description": "지갑 잔액을 검증하고 출금을 생성한 뒤, 출금 정책으로 평가한다.\n자동 승인된 출금은 즉시 진행되고, 그렇지 않은 출금은 승인 엔드포인트를\n통해 수동 승인을 받아야 한다.",
+        "operationId": "request_withdrawal",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WithdrawalRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "출금이 생성됨",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WithdrawalDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "잘못된 요청",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "insufficient_balance": {
+                    "value": {
+                      "details": {
+                        "available": 100,
+                        "requested": 12345
+                      },
+                      "error_code": "INSUFFICIENT_BALANCE",
+                      "message": "insufficient balance: available 100, requested 12345",
+                      "request_id": "019577a0-0000-7000-8000-000000000000",
+                      "status": 400
+                    }
+                  },
+                  "invalid_amount": {
+                    "value": {
+                      "error_code": "INVALID_AMOUNT",
+                      "message": "amount must be positive",
+                      "request_id": "019577a0-0000-7000-8000-000000000000",
+                      "status": 400
+                    }
+                  },
+                  "policy_denied": {
+                    "value": {
+                      "error_code": "POLICY_DENIED",
+                      "message": "transaction denied by policy",
+                      "request_id": "019577a0-0000-7000-8000-000000000000",
+                      "status": 400
+                    }
+                  },
+                  "unsupported_token": {
+                    "value": {
+                      "error_code": "UNSUPPORTED_TOKEN",
+                      "message": "unsupported token: FAKE",
+                      "request_id": "019577a0-0000-7000-8000-000000000000",
+                      "status": 400
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "서명 누락 또는 무효",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error_code": "AUTH_MISSING",
+                  "message": "missing required header: x-nw-signature",
+                  "request_id": "019577a0-0000-7000-8000-000000000000",
+                  "status": 401
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "권한 없음",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error_code": "ACCOUNT_FROZEN",
+                  "message": "account is frozen",
+                  "request_id": "019577a0-0000-7000-8000-000000000000",
+                  "status": 403
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "지갑을 찾을 수 없음",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error_code": "WALLET_NOT_FOUND",
+                  "message": "wallet not found",
+                  "request_id": "019577a0-0000-7000-8000-000000000000",
+                  "status": 404
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "중복 출금",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error_code": "DUPLICATE_WITHDRAWAL",
+                  "message": "duplicate withdrawal",
+                  "request_id": "019577a0-0000-7000-8000-000000000000",
+                  "status": 409
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "업스트림 서비스 오류",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error_code": "UPSTREAM_ERROR",
+                  "message": "internal service error",
+                  "request_id": "019577a0-0000-7000-8000-000000000000",
+                  "status": 502
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "operator_signature": []
+          },
+          {
+            "operator_id": []
+          },
+          {
+            "timestamp": []
+          }
+        ]
+      }
+    },
+    "/v1/withdrawals/{withdrawal_id}": {
+      "get": {
+        "tags": [
+          "출금"
+        ],
+        "summary": "출금 상세를 조회한다.",
+        "description": "출금 상태, 목적지 주소, 금액, 그리고 (브로드캐스트 이후) 트랜잭션 해시를\n반환한다.",
+        "operationId": "get_withdrawal",
+        "parameters": [
+          {
+            "name": "withdrawal_id",
+            "in": "path",
+            "description": "출금 UUID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "출금 상세",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WithdrawalDetail"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "서명 누락 또는 무효",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error_code": "AUTH_MISSING",
+                  "message": "missing required header: x-nw-signature",
+                  "request_id": "019577a0-0000-7000-8000-000000000000",
+                  "status": 401
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "출금을 찾을 수 없음",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error_code": "WITHDRAWAL_NOT_FOUND",
+                  "message": "withdrawal not found",
+                  "request_id": "019577a0-0000-7000-8000-000000000000",
+                  "status": 404
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "업스트림 서비스 오류",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error_code": "UPSTREAM_ERROR",
+                  "message": "internal service error",
+                  "request_id": "019577a0-0000-7000-8000-000000000000",
+                  "status": 502
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "operator_signature": []
+          },
+          {
+            "operator_id": []
+          },
+          {
+            "timestamp": []
+          }
+        ]
+      }
+    },
+    "/v1/withdrawals/{withdrawal_id}/compliance": {
+      "get": {
+        "tags": [
+          "출금"
+        ],
+        "summary": "`GET /v1/withdrawals/{withdrawal_id}/compliance`",
+        "operationId": "get_withdrawal_compliance",
+        "parameters": [
+          {
+            "name": "withdrawal_id",
+            "in": "path",
+            "description": "출금 UUID",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "비-PII 컴플라이언스 뷰. 각 항목은 부재 시 `null`. 응답 본문에는 PII/내부 필드(`ivms101_hash`, `hmac_key_ref`, `raw_response`, `categories`, 원시 `risk_score`)가 절대 포함되지 않는다.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComplianceView"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "해당 테넌트 소유가 아닌(또는 존재하지 않는) 출금. 교차-테넌트 존재 여부 오라클을 막기 위해 403이 아닌 404를 반환한다.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "테넌트별 컴플라이언스 읽기 레이트리밋 초과. `Retry-After` 헤더 포함.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "감사 로그 기록 실패 또는 컴플라이언스 백엔드 일시 불가 — fail-closed, 데이터 미반환.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "operator_signature": []
+          },
+          {
+            "operator_id": []
+          },
+          {
+            "timestamp": []
+          }
+        ]
+      }
+    },
+    "/v1/withdrawals/{withdrawal_id}/travel-rule/pii": {
+      "get": {
+        "tags": [
+          "출금"
+        ],
+        "summary": "`GET /v1/withdrawals/{withdrawal_id}/travel-rule/pii`",
+        "operationId": "get_withdrawal_travel_rule_pii",
+        "parameters": [
+          {
+            "name": "withdrawal_id",
+            "in": "path",
+            "description": "출금 UUID",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "fields",
+            "in": "query",
+            "description": "쉼표로 구분된 PII 필드 이름 (예: `originator_nationality,originator_country_of_residence`). 알 수 없는 필드는 400.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "최소화된 카운터파티 PII. 요청+허가된 필드만 포함되며 나머지는 응답에서 생략된다.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MinimizedTravelRulePiiView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "알 수 없는/누락된 `fields` 선택자.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "테넌트의 PII 읽기 권한 비활성(`travel_rule_pii_read_enabled=false`) 또는 법적이름 필드에 대한 필드 단위 권한 부재.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "해당 테넌트 소유가 아닌 출금(교차-테넌트 404) 또는 검증 데이터 not-available(소거/미존재).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "PII 읽기 레이트리밋 초과(전용 버킷).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "감사 기록 실패 또는 백엔드 일시 불가 — fail-closed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "operator_signature": []
+          },
+          {
+            "operator_id": []
+          },
+          {
+            "timestamp": []
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AddressAccountId": {
+        "type": "string",
+        "format": "uuid",
+        "description": "Strongly-typed identifier for an `address_account` row."
+      },
+      "AddressAccountStatus": {
+        "type": "string",
+        "description": "AddressAccount lifecycle status.",
+        "enum": [
+          "ACTIVE",
+          "SUSPENDED",
+          "CLOSED"
+        ]
+      },
+      "AssetWalletId": {
+        "type": "string",
+        "format": "uuid",
+        "description": "Strongly-typed identifier for an `asset_wallet` row."
+      },
+      "AssetWalletResponse": {
+        "type": "object",
+        "description": "자산 지갑 응답. `address_account` 산하의 토큰별 자리(`asset_wallet`)\n하나를 나타낸다. 잔액은 포함하지 않으며\n`/v1/wallets/{address_account_id}/balance`로 별도 조회한다.",
+        "required": [
+          "asset_wallet_id",
+          "token_id",
+          "holder_address",
+          "is_canonical_ata",
+          "status",
+          "on_chain_frozen",
+          "opened_at"
+        ],
+        "properties": {
+          "asset_wallet_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "holder_address": {
+            "type": "string"
+          },
+          "is_canonical_ata": {
+            "type": "boolean"
+          },
+          "on_chain_frozen": {
+            "type": "boolean"
+          },
+          "opened_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "$ref": "#/components/schemas/AssetWalletStatus"
+          },
+          "token_id": {
+            "type": "string"
+          }
+        },
+        "example": {
+          "asset_wallet_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+          "holder_address": "7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU",
+          "is_canonical_ata": true,
+          "on_chain_frozen": false,
+          "opened_at": "2026-04-05T12:00:00Z",
+          "status": "ACTIVE",
+          "token_id": "So11111111111111111111111111111111111111112"
+        }
+      },
+      "AssetWalletStatus": {
+        "type": "string",
+        "description": "AssetWallet lifecycle status.",
+        "enum": [
+          "PENDING",
+          "ACTIVE",
+          "FROZEN",
+          "CLOSED"
+        ]
+      },
+      "BalanceResponse": {
+        "type": "object",
+        "required": [
+          "address_account_id",
+          "balances"
+        ],
+        "properties": {
+          "address_account_id": {
+            "$ref": "#/components/schemas/AddressAccountId"
+          },
+          "balances": {
+            "type": "object",
+            "description": "See [`WalletResponse::balances`] for the per-chain JSON-number (Solana)\nvs JSON-string (EVM) value contract.",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/BalanceValue"
+            },
+            "propertyNames": {
+              "type": "string"
+            }
+          }
+        },
+        "example": {
+          "address_account_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+          "balances": {
+            "NATIVE_SOL": 5000000000,
+            "USDC": 100000000
+          }
+        }
+      },
+      "BalanceValue": {
+        "oneOf": [
+          {
+            "type": "integer",
+            "format": "int64",
+            "description": "Solana ledger: smallest-unit integer (lamports / SPL base units), `i64`."
+          },
+          {
+            "type": "string",
+            "description": "EVM ledger: decimal string of a `NUMERIC(78,0)` wei balance (lossless > i64)."
+          }
+        ],
+        "description": "OpenAPI value schema for a single entry in a `balances` map.\n\nThe wire value is a JSON **number** on the Solana (`BIGINT`/`i64`) ledger —\nbyte-identical to the historic contract — and a JSON decimal **string** on\nthe EVM (`NUMERIC(78,0)`) ledger, where a wei balance (e.g. 100 ETH = 1e20\nwei) overflows both `i64` and a JSON number's 2^53 safe-integer range and so\nis carried losslessly as a string.\n\nThis type exists ONLY to constrain the generated OpenAPI schema: the runtime\nfield stays `serde_json::Value` (the actual per-chain value is produced by\n[`crate::LedgerKind::aggregate_balances_json`]). As an untagged enum, utoipa\nrenders it as `oneOf: [{type:integer,format:int64}, {type:string}]`, so a\n`value_type = HashMap<String, BalanceValue>` on a `balances` field emits\n`additionalProperties: { oneOf: [...] }` — tightening the prior bare\n`type: object` while still admitting the EVM decimal-string form."
+      },
+      "ComplianceView": {
+        "type": "object",
+        "description": "Combined compliance view. Each side is `null` when absent.",
+        "properties": {
+          "screening": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ScreeningView"
+              }
+            ]
+          },
+          "travel_rule": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/TravelRuleView"
+              }
+            ]
+          }
+        }
+      },
+      "CreateSendRequest": {
+        "type": "object",
+        "required": [
+          "asset_wallet_id",
+          "transaction",
+          "reference_id",
+          "destination",
+          "amount",
+          "token",
+          "nonce_hex",
+          "timestamp",
+          "initiator_cbor_signature"
+        ],
+        "properties": {
+          "amount": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Declared debit amount in base units. > 0."
+          },
+          "asset_wallet_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "destination": {
+            "$ref": "#/components/schemas/SolanaAddress",
+            "description": "Declared recipient owner address (base58 pubkey)."
+          },
+          "initiator_cbor_signature": {
+            "type": "string",
+            "description": "128-hex Ed25519 sig over CBOR_DOMAIN_TAG || CBOR(SigningPayload)."
+          },
+          "mode": {
+            "$ref": "#/components/schemas/SendValidationMode",
+            "description": "Validation mode. `transfer` (default) = strict single-transfer\ninstruction allowlist. `program` = PoC program-allowlist mode\nfor DeFi interactions: `destination` is the target program ID,\nevery instruction must hit a base program or an entry of the\n`UNSAFE_SEND_PROGRAM_ALLOWLIST` env. Refused in production and\nwhenever the env allowlist is unset."
+          },
+          "nonce_hex": {
+            "type": "string",
+            "description": "16-byte hex nonce. Approver tracks (initiator_pubkey, nonce)\nfor replay protection."
+          },
+          "reference_id": {
+            "type": "string"
+          },
+          "screening_ref": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Optional AML/CFT screening reference, forwarded end-to-end."
+          },
+          "timestamp": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Unix seconds; approver enforces ±5min freshness.",
+            "minimum": 0
+          },
+          "token": {
+            "type": "string",
+            "description": "Token id: \"SOL\" / \"NATIVE_SOL\" / base58 SPL mint."
+          },
+          "transaction": {
+            "type": "string"
+          }
+        },
+        "example": {
+          "amount": 1000000,
+          "asset_wallet_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+          "destination": "9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM",
+          "initiator_cbor_signature": "<128 hex>",
+          "nonce_hex": "00112233445566778899aabbccddeeff",
+          "timestamp": 1900000000,
+          "token": "SOL",
+          "transaction": "AQAAAAAAAAAAAAAAAAAAAAAAAAAAAAA..."
+        }
+      },
+      "CreateSendResponse": {
+        "type": "object",
+        "required": [
+          "raw_transaction_id",
+          "status",
+          "created_at"
+        ],
+        "properties": {
+          "created_at": {
+            "type": "string"
+          },
+          "raw_transaction_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "example": {
+          "created_at": "2026-04-05T12:00:00Z",
+          "raw_transaction_id": "f6a7b8c9-d0e1-2345-fabc-456789012345",
+          "status": "QUEUED"
+        }
+      },
+      "CreateSweepsRequest": {
+        "type": "object",
+        "required": [
+          "wallets"
+        ],
+        "properties": {
+          "client_request_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "선택 가능한 wrapper 단위 멱등성 키. 각 항목의 `asset_wallet_id`와 결합되어\n`sweep_batches`에 저장되는 배치별 `client_request_id`가 된다."
+          },
+          "wallets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SweepRequestItem"
+            }
+          }
+        },
+        "example": {
+          "client_request_id": "req-2026-05-01-batch-1",
+          "wallets": [
+            {
+              "asset_wallet_id": "e5f6a7b8-c9d0-1234-efab-345678901234",
+              "initiator_cbor_signature": "<128-hex-char Ed25519 sig over CBOR_DOMAIN_TAG || CBOR(authority SigningPayload)>",
+              "nonce_hex": "00112233445566778899aabbccddeeff",
+              "operator_initiator_cbor_signature": "<128-hex-char Ed25519 sig over operator-leg payload>",
+              "timestamp": 1900000000
+            }
+          ]
+        }
+      },
+      "CreateSweepsResponse": {
+        "type": "object",
+        "required": [
+          "results"
+        ],
+        "properties": {
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SweepResult"
+            }
+          }
+        }
+      },
+      "CreateWalletRequest": {
+        "type": "object",
+        "properties": {
+          "chain_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "external_owner_ref": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Tenant-supplied customer identifier. Two creates with the same\n`(external_owner_ref, chain_id)` for the same tenant collapse\nto one `address_account` row (idempotent dedup, partial unique\nindex `idx_addr_account_user_external_ref`)."
+          }
+        },
+        "example": {
+          "chain_id": "solana-localnet",
+          "external_owner_ref": "merchant-customer-42"
+        }
+      },
+      "DepositDetail": {
+        "type": "object",
+        "description": "입금 상세. 스윕 상태가 필요하면 `GET /v1/sweep-batches`를 조회한다.",
+        "required": [
+          "deposit_id",
+          "asset_wallet_id",
+          "deposit_address",
+          "tx_hash",
+          "amount",
+          "token",
+          "status",
+          "created_at"
+        ],
+        "properties": {
+          "amount": {
+            "$ref": "#/components/schemas/BalanceValue",
+            "description": "Per-chain wire type (see [`crate::routes::wallets::BalanceValue`]): JSON\n**number** on the Solana (`BIGINT`) ledger — byte-identical to the\nhistoric wire format — and a JSON decimal **string** on the EVM\n(`NUMERIC(78,0)`) ledger."
+          },
+          "asset_wallet_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "deposit_address": {
+            "$ref": "#/components/schemas/SolanaAddress"
+          },
+          "deposit_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sender_address": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SolanaAddress"
+              }
+            ]
+          },
+          "status": {
+            "type": "string",
+            "description": "입금 상태: `PENDING|CREDITED|HELD`.",
+            "example": "CREDITED"
+          },
+          "token": {
+            "$ref": "#/components/schemas/TokenId"
+          },
+          "tx_hash": {
+            "$ref": "#/components/schemas/TxSignature"
+          }
+        },
+        "example": {
+          "amount": 2000000000,
+          "asset_wallet_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+          "created_at": "2026-04-05T11:30:00Z",
+          "deposit_address": "7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU",
+          "deposit_id": "e5f6a7b8-c9d0-1234-efab-345678901234",
+          "sender_address": "3Kz9MqoGSj3nNMQZxJSRrFPMwTgBbP4qAHF2fUbYomEj",
+          "status": "CREDITED",
+          "token": "SOL",
+          "tx_hash": "5UfDuX7hXBCsVkHxFCi3GwrFNGKPcvPqKE6fBVR7mMFf2YxEbLqVPRVSTZ"
+        }
+      },
+      "ErrorCode": {
+        "type": "string",
+        "description": "사용자에게 노출되는 모든 오류 시나리오에 대응하는 기계 판독 가능한\n오류 코드. JSON 응답에서는 SCREAMING_SNAKE_CASE 문자열로 직렬화된다.\n메시지 본문을 파싱하지 않고 코드 값으로 분기할 수 있도록 코디네이터가\n일관되게 사용한다.",
+        "enum": [
+          "AUTH_MISSING",
+          "AUTH_INVALID",
+          "SIGNATURE_INVALID",
+          "SIGNATURE_EXPIRED",
+          "VALIDATION_ERROR",
+          "INVALID_UUID",
+          "INVALID_BASE64",
+          "INVALID_ADDRESS",
+          "INVALID_CURSOR",
+          "INVALID_STATUS_FILTER",
+          "INVALID_JSON",
+          "MISSING_FIELD",
+          "INVALID_AMOUNT",
+          "WALLET_NOT_FOUND",
+          "TRANSFER_NOT_FOUND",
+          "WITHDRAWAL_NOT_FOUND",
+          "DEPOSIT_NOT_FOUND",
+          "SEND_NOT_FOUND",
+          "RESOURCE_NOT_FOUND",
+          "INSUFFICIENT_BALANCE",
+          "WALLET_FROZEN",
+          "DUPLICATE_DEPOSIT",
+          "DUPLICATE_WITHDRAWAL",
+          "DUPLICATE_TRANSFER",
+          "SELF_TRANSFER",
+          "UNSUPPORTED_TOKEN",
+          "INVALID_STATE_TRANSITION",
+          "POLICY_DENIED",
+          "DUPLICATE_REQUEST",
+          "INTERNAL_ERROR",
+          "SERVICE_UNAVAILABLE",
+          "UPSTREAM_ERROR",
+          "DATA_INTEGRITY_ERROR"
+        ]
+      },
+      "ErrorResponse": {
+        "type": "object",
+        "description": "코디네이터 오류 응답 본문(envelope). 공개 API의 표준 오류 포맷과 동일하다.",
+        "required": [
+          "error_code",
+          "message",
+          "status",
+          "request_id"
+        ],
+        "properties": {
+          "details": {},
+          "error_code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "request_id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          }
+        },
+        "example": {
+          "error_code": "WALLET_NOT_FOUND",
+          "message": "wallet not found",
+          "request_id": "019577a0-0000-7000-8000-000000000000",
+          "status": 404
+        }
+      },
+      "GasPayerWalletResponse": {
+        "type": "object",
+        "description": "가스대납 지갑(GAS_PAYER) 응답 — 테넌트당 1개. 스윕·출금\n트랜잭션의 SOL 수수료를 대납한다. 운영 가정상 SOL만 보유하지만\n응답 형태는 OMNIBUS와 동일한 `balances` 맵으로 통일해, 의도치\n않게 들어온 토큰도 그대로 노출한다(운영 진단을 가리지 않는다).",
+        "required": [
+          "address_account_id",
+          "address",
+          "status",
+          "balances",
+          "created_at"
+        ],
+        "properties": {
+          "address": {
+            "$ref": "#/components/schemas/SolanaAddress"
+          },
+          "address_account_id": {
+            "$ref": "#/components/schemas/AddressAccountId"
+          },
+          "balances": {
+            "type": "object",
+            "description": "See [`super::wallets::WalletResponse::balances`] for the per-chain\nJSON-number (Solana) vs JSON decimal-string (EVM) value contract.",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/BalanceValue"
+            },
+            "propertyNames": {
+              "type": "string"
+            }
+          },
+          "created_at": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/AddressAccountStatus"
+          }
+        },
+        "example": {
+          "address": "8yLYug3DX98e98UYKTEpcE6kCkifUrB94UaSvKpthBtV",
+          "address_account_id": "22222222-2222-2222-2222-222222222222",
+          "balances": {
+            "NATIVE_SOL": 4000000000
+          },
+          "created_at": "2026-04-05T12:00:00Z",
+          "status": "ACTIVE"
+        }
+      },
+      "ListResponse_AssetWalletResponse": {
+        "type": "object",
+        "required": [
+          "items",
+          "has_more"
+        ],
+        "properties": {
+          "cursor": {
+            "type": "string"
+          },
+          "has_more": {
+            "type": "boolean"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "description": "자산 지갑 응답. `address_account` 산하의 토큰별 자리(`asset_wallet`)\n하나를 나타낸다. 잔액은 포함하지 않으며\n`/v1/wallets/{address_account_id}/balance`로 별도 조회한다.",
+              "required": [
+                "asset_wallet_id",
+                "token_id",
+                "holder_address",
+                "is_canonical_ata",
+                "status",
+                "on_chain_frozen",
+                "opened_at"
+              ],
+              "properties": {
+                "asset_wallet_id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "holder_address": {
+                  "type": "string"
+                },
+                "is_canonical_ata": {
+                  "type": "boolean"
+                },
+                "on_chain_frozen": {
+                  "type": "boolean"
+                },
+                "opened_at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "status": {
+                  "$ref": "#/components/schemas/AssetWalletStatus"
+                },
+                "token_id": {
+                  "type": "string"
+                }
+              },
+              "example": {
+                "asset_wallet_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+                "holder_address": "7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU",
+                "is_canonical_ata": true,
+                "on_chain_frozen": false,
+                "opened_at": "2026-04-05T12:00:00Z",
+                "status": "ACTIVE",
+                "token_id": "So11111111111111111111111111111111111111112"
+              }
+            }
+          }
+        }
+      },
+      "MinimizedTravelRulePiiView": {
+        "type": "object",
+        "description": "OpenAPI mirror of [`MinimizedTravelRulePii`] (from the travel-rule crate,\nwhich does not depend on utoipa). Used ONLY for schema registration; the\nhandlers return the real `MinimizedTravelRulePii`. All fields are optional —\nonly the requested+granted ones are populated, the rest omitted on the wire.",
+        "properties": {
+          "beneficiary_legal_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "originator_country_of_residence": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "originator_legal_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "originator_nationality": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "MintAddress": {
+        "type": "string",
+        "description": "SPL 토큰 민트 주소 (base58 인코딩 32바이트).",
+        "example": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"
+      },
+      "OmnibusWalletResponse": {
+        "type": "object",
+        "description": "집중 지갑(OMNIBUS) 응답 — 테넌트당 1개. 사용자 입금이 스윕되어\n모이는 핫월렛이며, 출금의 자금 출처이기도 하다.",
+        "required": [
+          "address_account_id",
+          "address",
+          "status",
+          "balances",
+          "created_at"
+        ],
+        "properties": {
+          "address": {
+            "$ref": "#/components/schemas/SolanaAddress"
+          },
+          "address_account_id": {
+            "$ref": "#/components/schemas/AddressAccountId"
+          },
+          "balances": {
+            "type": "object",
+            "description": "See [`super::wallets::WalletResponse::balances`] for the per-chain\nJSON-number (Solana) vs JSON decimal-string (EVM) value contract.",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/BalanceValue"
+            },
+            "propertyNames": {
+              "type": "string"
+            }
+          },
+          "created_at": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/AddressAccountStatus"
+          }
+        },
+        "example": {
+          "address": "7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU",
+          "address_account_id": "11111111-1111-1111-1111-111111111111",
+          "balances": {
+            "NATIVE_SOL": 12500000000,
+            "USDC": 5000000000
+          },
+          "created_at": "2026-04-05T12:00:00Z",
+          "status": "ACTIVE"
+        }
+      },
+      "ProgramId": {
+        "type": "string",
+        "description": "Solana 프로그램 식별자 (base58 인코딩 32바이트).",
+        "example": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+      },
+      "PublicTokenResponse": {
+        "type": "object",
+        "required": [
+          "token_id",
+          "chain_id",
+          "decimals",
+          "extension_mask",
+          "is_native"
+        ],
+        "properties": {
+          "chain_id": {
+            "type": "string"
+          },
+          "decimals": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "extension_mask": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "is_native": {
+            "type": "boolean"
+          },
+          "program_id": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ProgramId"
+              }
+            ]
+          },
+          "token_id": {
+            "$ref": "#/components/schemas/TokenId"
+          }
+        }
+      },
+      "ScreeningView": {
+        "type": "object",
+        "description": "Non-PII screening view — coarse verdict only. Deliberately omits\n`raw_response`, `categories`, and the raw `risk_score` (only the derived\n`risk_bucket` is exposed).",
+        "properties": {
+          "classification": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "`malicious` / `unknown` / `identified`."
+          },
+          "risk_bucket": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Coarse bucket derived from the vendor score: `low` / `medium` / `high`.\nThe raw numeric `risk_score` is NEVER exposed."
+          },
+          "screened_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "vendor": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Screening vendor: `blockaid` / `stub`."
+          }
+        }
+      },
+      "SendDetail": {
+        "type": "object",
+        "required": [
+          "raw_transaction_id",
+          "asset_wallet_id",
+          "status",
+          "created_at"
+        ],
+        "properties": {
+          "asset_wallet_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "block_time": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Block time of the confirmed slot."
+          },
+          "broadcast_at": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "confirmed_at": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "created_at": {
+            "type": "string"
+          },
+          "error_message": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "failure_kind": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Coarse failure category surfaced to clients when status=FAILED.\nWraps the internal `err_json.kind` (e.g. `broadcast_timeout`,\n`onchain_error`, `sign_stuck_no_broadcast`); the structured\ndetail stays server-side. Stable across SDK versions — new\nkinds may appear, but existing ones won't be renamed."
+          },
+          "fee_lamports": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "On-chain fee in lamports. Populated after confirmation (parity\nwith `WithdrawalDetail.fee_lamports`)."
+          },
+          "raw_transaction_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "signed_at": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "type": "string"
+          },
+          "tx_hash": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/TxSignature"
+              }
+            ]
+          }
+        },
+        "example": {
+          "asset_wallet_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+          "created_at": "2026-04-05T12:00:00Z",
+          "error_message": null,
+          "raw_transaction_id": "f6a7b8c9-d0e1-2345-fabc-456789012345",
+          "status": "CONFIRMED",
+          "tx_hash": "5UfDuX7hXBCsVkHxFCi3GwrFNGKPcvPqKE6fBVR7mMFf2YxEbLqVPRVSTZ"
+        }
+      },
+      "SendValidationMode": {
+        "type": "string",
+        "description": "Which instruction-shape check `POST /v1/unsafe-raw-transactions`\nruns. Forwarded to the approver so both sites run the SAME check\nfrom the shared `solana-tx-allowlist` crate.",
+        "enum": [
+          "transfer",
+          "program"
+        ]
+      },
+      "SolanaAddress": {
+        "type": "string",
+        "description": "Solana 지갑 주소 (base58 인코딩 32바이트).",
+        "example": "7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU"
+      },
+      "SweepBatchDetail": {
+        "type": "object",
+        "description": "스윕 의식(ceremony)의 트랜잭션 단위 사실. `GET /v1/sweep-batches/{id}` 및\n목록 엔드포인트의 응답 형태이다.",
+        "required": [
+          "batch_id",
+          "tenant_id",
+          "status",
+          "priority_fee_microlamports",
+          "authorized_at"
+        ],
+        "properties": {
+          "authorized_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "batch_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "block_time": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "broadcast_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "confirmed_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "fee_lamports": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "priority_fee_microlamports": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "status": {
+            "type": "string",
+            "description": "스윕 배치 상태: `PENDING|BROADCAST|CONFIRMED|FAILED|EXPIRED`."
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tx_hash": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/TxSignature"
+              }
+            ]
+          }
+        },
+        "example": {
+          "authorized_at": "2026-05-01T12:00:00Z",
+          "batch_id": "11111111-2222-3333-4444-555555555555",
+          "block_time": "2026-05-01T12:00:02Z",
+          "broadcast_at": "2026-05-01T12:00:01Z",
+          "confirmed_at": "2026-05-01T12:00:02Z",
+          "fee_lamports": 5000,
+          "priority_fee_microlamports": 1000,
+          "status": "CONFIRMED",
+          "tenant_id": "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
+          "tx_hash": "5UfDuX7hXBCsVkHxFCi3GwrFNGKPcvPqKE6fBVR7mMFf2YxEbLqVPRVSTZ"
+        }
+      },
+      "SweepError": {
+        "type": "object",
+        "description": "항목별 `REJECTED` 결과에 첨부되는 구조화된 오류.",
+        "required": [
+          "code",
+          "message"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        }
+      },
+      "SweepRequestItem": {
+        "type": "object",
+        "required": [
+          "asset_wallet_id",
+          "nonce_hex",
+          "timestamp",
+          "initiator_cbor_signature",
+          "operator_initiator_cbor_signature"
+        ],
+        "properties": {
+          "asset_wallet_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "initiator_cbor_signature": {
+            "type": "string",
+            "description": "`CBOR_DOMAIN_TAG || CBOR(authority_payload)`에 대한 테넌트 Ed25519 서명.\n`authority_payload.amount`는 서명 시점에 해당 지갑의\n`CREDITED` 상태 미스윕 입금 합계와 정확히 일치해야 한다."
+          },
+          "nonce_hex": {
+            "type": "string"
+          },
+          "operator_initiator_cbor_signature": {
+            "type": "string",
+            "description": "operator-leg 페이로드에 대한 테넌트 Ed25519 서명. authority leg와\n동일한 필드를 사용하되 `from_wallet=operator_address`,\n`authority_pubkey=operator_address` 바이트,\n`reference_id=\"gas-sweep-{asset_wallet_id}\"`로 바뀐다."
+          },
+          "timestamp": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "token": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Optional mint filter. Each `asset_wallet` carries one token by\nschema, so the server can infer the mint from\n`asset_wallet_id`; this field is only meaningful when callers\nwant a defensive assertion (\"I expect this wallet to hold X\").\nMulti-mint sets at one wallet are rejected unconditionally —\nthey cannot occur under the per-asset_wallet invariant."
+          }
+        }
+      },
+      "SweepResult": {
+        "type": "object",
+        "required": [
+          "asset_wallet_id",
+          "status"
+        ],
+        "properties": {
+          "amount": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "미스윕 입금 합계 금액 (lamports). `REJECTED` 결과에서는 `None`."
+          },
+          "asset_wallet_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "batch_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "새로 삽입된 (또는 멱등성 재전송에 의해 기존) `sweep_batches` 행의\n`batch_id`. `REJECTED` 결과에서는 `None`."
+          },
+          "deposit_count": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "본 배치가 스윕할 미스윕 입금 건수. `REJECTED` 결과에서는 `None`.",
+            "minimum": 0
+          },
+          "error": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SweepError"
+              }
+            ]
+          },
+          "status": {
+            "$ref": "#/components/schemas/SweepResultStatus"
+          }
+        }
+      },
+      "SweepResultStatus": {
+        "type": "string",
+        "enum": [
+          "ACCEPTED",
+          "REJECTED"
+        ]
+      },
+      "TokenId": {
+        "type": "string",
+        "description": "토큰 식별자 — 네이티브 SOL은 `NATIVE_SOL`, SPL 토큰은 base58 민트 주소, 네이티브 ETH는 `NATIVE_ETH`, ERC-20은 `0x` 컨트랙트 주소.",
+        "examples": [
+          "NATIVE_SOL"
+        ]
+      },
+      "TransferRequest": {
+        "type": "object",
+        "required": [
+          "from_asset_wallet_id",
+          "to_asset_wallet_id",
+          "amount",
+          "reference_id",
+          "nonce_hex",
+          "timestamp",
+          "initiator_cbor_signature"
+        ],
+        "properties": {
+          "amount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "from_asset_wallet_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "initiator_cbor_signature": {
+            "type": "string",
+            "description": "테넌트의 서명 키로 만든 Ed25519 서명 (hex).\n서명 대상은 `CBOR_DOMAIN_TAG || CBOR(SigningPayload)`이다.\n코디네이터는 다른 요청 필드로부터 동일한 `SigningPayload`를 재조립해\n본 서명을 검증한 뒤, (untagged CBOR + 테넌트 공개키 + 본 서명)을\napprover와 executor로 그대로 전달한다."
+          },
+          "memo": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "metadata": {},
+          "nonce_hex": {
+            "type": "string",
+            "description": "요청별 16바이트 랜덤 nonce (hex). 서명된 CBOR에 함께 봉인되어\napprover가 재전송을 거부할 수 있도록 한다."
+          },
+          "reference_id": {
+            "type": "string"
+          },
+          "timestamp": {
+            "type": "integer",
+            "format": "int64",
+            "description": "테넌트가 서명 대상 CBOR에 함께 봉인한 Unix-seconds 타임스탬프.\napprover가 ±5분의 freshness 윈도우를 강제한다 (Stage 4 연동).",
+            "minimum": 0
+          },
+          "to_asset_wallet_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "token": {
+            "type": "string"
+          }
+        },
+        "example": {
+          "amount": 500000000,
+          "from_asset_wallet_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+          "initiator_cbor_signature": "<128-hex-char Ed25519 sig over CBOR_DOMAIN_TAG || CBOR(SigningPayload)>",
+          "memo": "Settlement for invoice #1234",
+          "nonce_hex": "00112233445566778899aabbccddeeff",
+          "timestamp": 1900000000,
+          "to_asset_wallet_id": "c3d4e5f6-a7b8-9012-cdef-123456789012",
+          "token": "SOL"
+        }
+      },
+      "TransferResponse": {
+        "type": "object",
+        "required": [
+          "transfer_id",
+          "from_asset_wallet_id",
+          "to_asset_wallet_id",
+          "amount",
+          "token",
+          "status",
+          "created_at"
+        ],
+        "properties": {
+          "amount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "created_at": {
+            "type": "string"
+          },
+          "from_asset_wallet_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "memo": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "metadata": {},
+          "reference_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "type": "string"
+          },
+          "to_asset_wallet_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "token": {
+            "type": "string"
+          },
+          "transfer_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "example": {
+          "amount": 500000000,
+          "created_at": "2026-04-05T12:00:00Z",
+          "from_asset_wallet_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+          "memo": "Settlement for invoice #1234",
+          "status": "COMPLETED",
+          "to_asset_wallet_id": "c3d4e5f6-a7b8-9012-cdef-123456789012",
+          "token": "SOL",
+          "transfer_id": "d4e5f6a7-b8c9-0123-defa-234567890123"
+        }
+      },
+      "TravelRuleView": {
+        "type": "object",
+        "description": "Non-PII Travel Rule view — institution-level counterparty + outcome only.\nDeliberately omits `ivms101_hash` and `hmac_key_ref`.\n\nForeign enum / chrono fields (`result`, `direction`, `resolved_at`) carry a\n`#[schema(value_type = ...)]` override so utoipa does NOT require `ToSchema`\non the travel-rule crate types — keeping the utoipa dependency out of that\ncrate.",
+        "required": [
+          "direction",
+          "counterparty_vasp_id"
+        ],
+        "properties": {
+          "counterparty_country": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "counterparty_legal_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "counterparty_licensed_status": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "counterparty_vasp_id": {
+            "type": "string"
+          },
+          "direction": {
+            "type": "string",
+            "description": "`originator` (outbound) or `beneficiary` (inbound)."
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "release_request_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "resolved_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "result": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "`None` ⇒ pending/unresolved. One of `VERIFIED` / `DENIED` / `ERROR`."
+          }
+        }
+      },
+      "TxSignature": {
+        "type": "string",
+        "description": "블록체인 트랜잭션 서명/해시 (base58 인코딩 64바이트).",
+        "example": "5UfDuX7hXBCsVkHxFCi3GwrFNGKPcvPqKE6fBVR7mMFf2YxEbLqVPRVSTZ"
+      },
+      "UnsweptAmountResponse": {
+        "type": "object",
+        "description": "`asset_wallet` 미스윕 입금 요약. 스윕 시 SDK는 본 응답으로 자신이\n서명하려는 `amount`가 서버 측 상태와 일치하는지 검증한다. 스윕\n의식은 `asset_wallet` 단위(민트 1종)로 수행되므로, 본 엔드포인트도\n`asset_wallet_id` 경로 파라미터를 받는다.",
+        "required": [
+          "asset_wallet_id",
+          "amount",
+          "gross_amount",
+          "netted_outflow_amount",
+          "deposit_count"
+        ],
+        "properties": {
+          "amount": {
+            "$ref": "#/components/schemas/BalanceValue",
+            "description": "서명·스윕 가능한 순(net) 금액 = `gross_amount` −\n`netted_outflow_amount`, 0 미만은 0으로 클램프. 스윕 의식의\nCBOR `amount`는 정확히 이 값이어야 한다 (#121 netting).\n\nPer-chain wire type (see [`BalanceValue`]): JSON **number** on the Solana\n(`BIGINT`) ledger — byte-identical to the historic wire format — and a\nJSON decimal **string** on the EVM (`NUMERIC(78,0)`) ledger."
+          },
+          "asset_wallet_id": {
+            "$ref": "#/components/schemas/AssetWalletId"
+          },
+          "deposit_count": {
+            "type": "integer",
+            "format": "int32",
+            "description": "스윕 의식이 연결(link)하게 될 미스윕 입금 행 수.",
+            "minimum": 0
+          },
+          "gross_amount": {
+            "$ref": "#/components/schemas/BalanceValue",
+            "description": "CREDITED·미스윕 입금의 총합 (netting 이전)."
+          },
+          "netted_outflow_amount": {
+            "$ref": "#/components/schemas/BalanceValue",
+            "description": "확정된 unsafe-send가 이 지갑 주소에서 이미 온체인으로 유출한\n금액 중 아직 스윕에 반영(netting)되지 않은 합."
+          },
+          "token": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "미스윕 입금의 표준 민트. 미스윕 입금이 없으면 `None`."
+          }
+        },
+        "example": {
+          "amount": 3600000000,
+          "asset_wallet_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+          "deposit_count": 3,
+          "gross_amount": 4600000000,
+          "netted_outflow_amount": 1000000000,
+          "token": "NATIVE_SOL"
+        }
+      },
+      "VaspView": {
+        "type": "object",
+        "description": "Non-PII VASP directory entry, mirroring [`VaspEntry`] but deriving\n`utoipa::ToSchema` so the foreign `VaspEntry` (from the travel-rule crate)\nneed not depend on utoipa. Field-for-field identical; only used for the\nOpenAPI `components(schemas(...))` registration / `list_vasps` response body.",
+        "required": [
+          "vasp_id"
+        ],
+        "properties": {
+          "country": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "health": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "is_alliance": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "legal_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "licensed_status": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "vasp_id": {
+            "type": "string"
+          },
+          "vasp_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "WalletResponse": {
+        "type": "object",
+        "description": "사용자 지갑 응답. `address_account` 신원에 잔액 집계 정보를\n결합한 형태로 반환한다. 집중 지갑·가스대납 지갑은 별도 엔드포인트\n(`/v1/tenant/{omnibus,gas-payer}-wallet`)로 조회한다.",
+        "required": [
+          "address_account_id",
+          "chain_id",
+          "address",
+          "status",
+          "balances",
+          "created_at"
+        ],
+        "properties": {
+          "address": {
+            "$ref": "#/components/schemas/SolanaAddress"
+          },
+          "address_account_id": {
+            "$ref": "#/components/schemas/AddressAccountId"
+          },
+          "balances": {
+            "type": "object",
+            "description": "Aggregated balances across all `asset_wallet` children, keyed\nby canonical token id (`\"NATIVE_SOL\"` or base58 mint). Empty\nin list responses (skipped to avoid N+1) — clients use the\ndetail endpoint for balances.\n\nPer-chain-ledger PR3b-2b-i: each value is a JSON **number** on the\nSolana (`BIGINT`) ledger — byte-identical to the historic wire format —\nand a JSON decimal **string** on the EVM (`NUMERIC(78,0)`) ledger, where\na balance (e.g. 100 ETH = 1e20 wei) exceeds both `i64` and a JSON\nnumber's 2^53 safe-integer range and so is carried losslessly.",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/BalanceValue"
+            },
+            "propertyNames": {
+              "type": "string"
+            }
+          },
+          "chain_id": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string"
+          },
+          "external_owner_ref": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "$ref": "#/components/schemas/AddressAccountStatus"
+          }
+        },
+        "example": {
+          "address": "7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU",
+          "address_account_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+          "balances": {
+            "NATIVE_SOL": 5000000000,
+            "USDC": 100000000
+          },
+          "chain_id": "solana-localnet",
+          "created_at": "2026-04-05T12:00:00Z",
+          "external_owner_ref": "merchant-customer-42",
+          "status": "ACTIVE"
+        }
+      },
+      "WithdrawalDetail": {
+        "type": "object",
+        "description": "출금 응답 (POST·GET 공통). 트랜잭션 단위 사실(`tx_hash`,\n`fee_lamports`, 각 단계 타임스탬프)이 요청 단위 `status`와 같은\n행에 평탄(flat) 구조로 노출된다.",
+        "required": [
+          "withdrawal_id",
+          "asset_wallet_id",
+          "destination",
+          "amount",
+          "token",
+          "status",
+          "created_at"
+        ],
+        "properties": {
+          "amount": {
+            "$ref": "#/components/schemas/BalanceValue",
+            "description": "Per-chain wire type (see [`crate::routes::wallets::BalanceValue`]): JSON\n**number** on the Solana (`BIGINT`) ledger — byte-identical to the\nhistoric wire format — and a JSON decimal **string** on the EVM\n(`NUMERIC(78,0)`) ledger."
+          },
+          "asset_wallet_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "block_time": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "broadcast_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "confirmed_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "`requested_at`의 별칭 — SDK 호환을 위해 와이어에 그대로 노출한다."
+          },
+          "destination": {
+            "$ref": "#/components/schemas/SolanaAddress"
+          },
+          "failure_reason": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/WithdrawalFailureReason",
+                "description": "WHY a FAILED withdrawal failed. Present only on `FAILED`.\n\nA closed set rather than free text, so a generated client gets a real\nenum and can match exhaustively — the distinction decides whether a\nretry is safe, which is not something to leave to string comparison."
+              }
+            ]
+          },
+          "fee_lamports": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "reference_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "테넌트 멱등성 키 — `WithdrawalRequest`와 read-back 대칭을 이룬다."
+          },
+          "signed_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "status": {
+            "type": "string",
+            "description": "출금 FSM: `PENDING|APPROVED|SIGNED|BROADCAST|CONFIRMED|FAILED`.",
+            "example": "CONFIRMED"
+          },
+          "token": {
+            "$ref": "#/components/schemas/TokenId",
+            "description": "토큰(민트) 식별자. 정산·대사를 위해 필수로 노출된다."
+          },
+          "tx_hash": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/TxSignature"
+              }
+            ]
+          },
+          "unresolved": {
+            "type": "boolean",
+            "description": "COMPUTED: a SIGNED/BROADCAST row aged past the recovery window with\nno settlement evidence yet. Funds remain debited; the wallet never\nauto-refunds on inference (see withdrawal_processor module docs).\nThe tenant decides whether to RETRY with a NEW withdrawal (separately\nfunded from remaining balance) or wait for late evidence to settle\nthis one. Serialized only when true."
+          },
+          "withdrawal_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "example": {
+          "amount": 1000000000,
+          "asset_wallet_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+          "block_time": "2026-04-05T12:00:04Z",
+          "broadcast_at": "2026-04-05T12:00:02Z",
+          "confirmed_at": "2026-04-05T12:00:05Z",
+          "created_at": "2026-04-05T12:00:00Z",
+          "destination": "9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM",
+          "fee_lamports": 5000,
+          "reference_id": "tenant-idem-key-001",
+          "signed_at": "2026-04-05T12:00:01Z",
+          "status": "CONFIRMED",
+          "token": "SOL",
+          "tx_hash": "5UfDuX7hXBCsVkHxFCi3GwrFNGKPcvPqKE6fBVR7mMFf2YxEbLqVPRVSTZ",
+          "withdrawal_id": "b2c3d4e5-f6a7-8901-bcde-f12345678901"
+        }
+      },
+      "WithdrawalFailureReason": {
+        "type": "string",
+        "description": "Why a withdrawal reached `FAILED`.\n\nThe two real outcomes are not the same event and a tenant reconciling a\nrefund must tell them apart, because only one of them makes a retry safe.\n\nSolana has no nonce, so re-signing a transfer produces a DIFFERENT\nsignature that could settle alongside the original. A tenant may only\nretry once the original is known to be permanently dead — which is exactly\nwhat `EXPIRED_UNCONFIRMED` asserts and `ONCHAIN_ERROR` does not.",
+        "enum": [
+          "ONCHAIN_ERROR",
+          "EXPIRED_UNCONFIRMED",
+          "UNKNOWN"
+        ]
+      },
+      "WithdrawalRequest": {
+        "type": "object",
+        "required": [
+          "asset_wallet_id",
+          "destination",
+          "amount",
+          "reference_id",
+          "nonce_hex",
+          "timestamp",
+          "initiator_cbor_signature",
+          "operator_initiator_cbor_signature"
+        ],
+        "properties": {
+          "amount": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Withdrawal amount in the chain's smallest unit (lamports on Solana, wei on\nEVM). On an EVM instance this `i64` is widened to the `NUMERIC(78,0)` wei\nledger amount losslessly (see `LedgerKind::request_withdrawal`).\n\nDEFERRED LIMITATION (`> i64::MAX` wei): a native-ETH withdrawal larger than\n`i64::MAX` wei (≈ 9.2 ETH) cannot be SUBMITTED via this surface today — the\nfield is an `i64`, so the amount is not even expressible. A wei-safe\nrequest field (`amount: String`) plus threading `EvaluateRequest.amount_wei`\nthrough this request route is a tracked follow-up. The processor / confirm\npath is already wei-safe (#204); only the request-SUBMIT field is\n`i64`-bounded. In-range withdrawals (the normal Sepolia/testnet case) are\nfully supported."
+          },
+          "asset_wallet_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "destination": {
+            "type": "string",
+            "description": "Destination on-chain address. Plain `String` (not a chain-specific\nnewtype) because this surface is multi-chain: a `SolanaAddress` serde\n`try_from = base58` would reject a `0x` EVM address at the Axum Json\nextractor BEFORE the handler ever runs (REV-C1). The handler validates\nand canonicalizes the value against THIS instance's chain family\n(`state.chain_id`) at the top of `request_withdrawal`: an EVM chain uses\n`EvmAddress::new` (which lowercases the EIP-55 checksum) and a Solana\nchain uses `SolanaAddress::new`; a wrong-family or malformed address is\nrejected `400 InvalidAddress`. See the CLAUDE.md\nmulti-chain-address-as-`String` allowlist (`Wallet.address`)."
+          },
+          "initiator_cbor_signature": {
+            "type": "string",
+            "description": "`CBOR_DOMAIN_TAG || CBOR(authority_payload)`에 대한 테넌트 Ed25519 서명.\nauthority payload는 `reference_id`를 그대로 사용한다."
+          },
+          "metadata": {},
+          "nonce_hex": {
+            "type": "string",
+            "description": "요청별 16바이트 랜덤 nonce (hex). authority·operator 두 leg에서\n같은 값을 사용하므로, approver의 seen-set이 의식(ceremony) 전체를\n단일 단위로 보고 재전송을 거부한다."
+          },
+          "operator_initiator_cbor_signature": {
+            "type": "string",
+            "description": "`CBOR_DOMAIN_TAG || CBOR(operator_payload)`에 대한 테넌트 Ed25519 서명.\noperator payload는 다른 필드는 동일하지만 `reference_id`를\n`format!(\"gas-{reference_id}\")`로 바꾸고, fee-payer 계정을\n`from_wallet = \"<operator wallet id>\"`로 지정한다 (코디네이터가\n빌드 시점에 플랫폼 operator 지갑 ID로 치환; SDK는 `/v1/me` 또는\n고정 설정으로 해당 ID를 조회한다)."
+          },
+          "reference_id": {
+            "type": "string"
+          },
+          "timestamp": {
+            "type": "integer",
+            "format": "int64",
+            "description": "테넌트가 서명 대상 CBOR에 함께 봉인한 Unix-seconds 타임스탬프.\nStage 4 approver가 ±5분의 freshness 윈도우를 강제한다.",
+            "minimum": 0
+          },
+          "token": {
+            "type": "string"
+          }
+        },
+        "example": {
+          "amount": 1000000000,
+          "asset_wallet_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+          "destination": "9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM",
+          "initiator_cbor_signature": "<128 hex — authority-leg sig>",
+          "nonce_hex": "00112233445566778899aabbccddeeff",
+          "operator_initiator_cbor_signature": "<128 hex — operator-leg sig>",
+          "timestamp": 1900000000,
+          "token": "SOL"
+        }
+      }
+    },
+    "securitySchemes": {
+      "operator_id": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "x-nw-operator-id",
+        "description": "운영자 UUID (등록 시 발급)"
+      },
+      "operator_signature": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "x-nw-signature",
+        "description": "정규 메시지에 대한 Hex 인코딩 Ed25519 서명 (128자)"
+      },
+      "timestamp": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "x-nw-timestamp",
+        "description": "ISO 8601 UTC 현재 시각 (예: 2026-04-05T12:00:00Z)"
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "지갑",
+      "description": "지갑 생성·조회·잔액"
+    },
+    {
+      "name": "입금",
+      "description": "온체인 입금 조회"
+    },
+    {
+      "name": "스윕",
+      "description": "사용자 지갑에서 집중 지갑으로의 스윕 권한 위임 및 배치 조회"
+    },
+    {
+      "name": "내부 이체",
+      "description": "지갑 간 내부 이체"
+    },
+    {
+      "name": "출금",
+      "description": "외부 주소로의 온체인 출금"
+    },
+    {
+      "name": "원시 트랜잭션 (unsafe)",
+      "description": "SDK가 직접 작성한 원시 Solana 트랜잭션 서명·브로드캐스트"
+    },
+    {
+      "name": "테넌트",
+      "description": "테넌트 단일 집중 지갑·가스대납 지갑 및 지원 토큰 조회"
+    }
+  ],
+  "x-tagGroups": [
+    {
+      "name": "지갑 API",
+      "tags": [
+        "지갑",
+        "입금",
+        "스윕",
+        "내부 이체",
+        "출금",
+        "원시 트랜잭션 (unsafe)",
+        "테넌트"
+      ]
+    }
+  ]
+}
