@@ -42,4 +42,4 @@
 - spender를 Multicall3로 두고 여러 `transferFrom`을 묶는 모양은 하지 않았다. 그 경우 허용량이 Multicall3에 걸려 누구나 Multicall3를 불러 쓸 수 있다(추론, Multicall3는 호출자를 거르지 않음 ETH-MULTICALL-01).
 - `permit`과 `transferFrom` 사이에 다른 거래가 끼는 경우(허용량을 다른 곳이 쓰는 경우)는 보지 않았다. spender는 우리 relayer 주소였다.
 - KRWK `transferFrom`은 잔고가 없어 하지 않았다. KRWK 허용량 1(바깥 relayer)이 남아 있다.
-- Fireblocks는 하지 않았다(위 머리 설명).
+- Fireblocks는 하지 않았다(위 머리 설명). 규칙 게시 뒤(2026-11-06) 다시 했다: [sweep-fb-rerun-direct-test-2026-11-06.md](sweep-fb-rerun-direct-test-2026-11-06.md).
