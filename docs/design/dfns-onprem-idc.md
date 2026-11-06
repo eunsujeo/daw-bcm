@@ -83,10 +83,13 @@
 
 | 후보 | 지원 목록 | HSM 경로 HD | Offline Signer 랙 연동 |
 |---|---|---|---|
-| Thales Luna | 있음([배포 개요](../vendor/source/dfns/DFNS-On-Premise-Deployment-Overview-v1.0.md) p.08) | 지금 지원(DFNS-ANS-03) | 범위 안(DFNS-OFFLINE-02) |
-| Securosys Primus | 있음(같은 쪽, 온프렘 장비·CloudHSM) | 예정만 있음(DFNS-ANS-03) — 시기·driver release는 [DQ-51](../vendor/questions/onprem.md) 회신 대기 | 범위 안(DFNS-OFFLINE-02) |
+| Thales Luna | 있음(DFNS-ONPREM-24, DFNS-HSM-02) | 지금 지원(DFNS-HSM-01, DFNS-ANS-03) | 범위 안(DFNS-OFFLINE-02) |
+| Securosys Primus | 있음(온프렘 장비·CloudHSM, DFNS-ONPREM-24, DFNS-HSM-02) | 없음, 예정만(DFNS-HSM-01, DFNS-ANS-03) — 시기·driver release는 [DQ-51](../vendor/questions/onprem.md) 회신 대기 | 범위 안(DFNS-OFFLINE-02) |
 
-- HSM 경로 HD의 지원 HSM 목록(공개 변경 기록 조사, 근거 등록 전): [DQ-51](../vendor/questions/onprem.md) 원장.
+- HSM 경로 HD는 Thales Luna·IBM EP11만(DFNS-HSM-01).
+- HSM 경로 Ed25519 파생은 hardened 전용(DFNS-HSM-01).
+- persistent 저장 방식은 HD 전용(DFNS-HSM-01).
+- Securosys SKA 키는 export할 수 없다(SECUROSYS-SKA-01).
 - Securosys의 SKA·TSB 사용 가능 여부는 DQ-51 회신 대기.
 
 ## 5. 체인 노드

@@ -252,7 +252,7 @@
   >
   > 감사합니다.
 
-- 조사 결과(2026-11-05 조회, 공식 문서만 — 근거 ID 등록 전):
+- 조사 결과(2026-11-05 조회, 공식 문서만 — 2026-11-06 근거 등록: 지원 HSM 목록 DFNS-ONPREM-24·DFNS-HSM-02, HSM 경로 HD·Ed25519 hardened·persistent DFNS-HSM-01, SKA export 불가 SECUROSYS-SKA-01):
   - Securosys Primus는 지원 HSM 목록에 있다(온프렘 장비·CloudHSM, ECDSA·EdDSA). [HSM 배포 모델](https://docs.dfns.co/advanced/deployment-models/hsm) Supported HSMs 표 — "| Securosys Primus (including CloudHSM) | ✅ | ✅ |". [플랫폼 변경 기록](https://docs.dfns.co/changelog/platform) v1.780.6(2026-04-20 주) — "Securosys Primus is now a validated HSM option for the HSM deployment model." 받은 자료 [온프렘 개요](../source/dfns/DFNS-On-Premise-Deployment-Overview-v1.0.md) p.08에도 있고, Offline Signer 연동 범위에도 있다(DFNS-OFFLINE-02).
   - HSM 경로 HD는 Thales Luna·IBM EP11만이다. [HSM driver 변경 기록](https://docs.dfns.co/changelog/hsm-driver) v1.4.2(2026-08-03 주) — "HD wallets (BIP-32 / SLIP-0010): ... Supported on Thales Luna (V0 and V1) and IBM EP11. Ed25519 derivation is hardened-only." / "Persistent drivers are HD-only". 최신 v1.5.4(2026-09-28 주)까지 Securosys HD 언급 없음.
   - 2026-09-29 서면 회신(DFNS-ANS-03): "Thales HSMs support HD wallets today, and Securosys will follow."
