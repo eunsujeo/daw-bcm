@@ -49,6 +49,7 @@
 
 ## Fireblocks 정책에 필요한 변경 (바꾸지 않음)
 
+- 상태(사용자 2026-11-06): 공용 정책 규칙 필요 — 사용자가 workspace 관리자에게 요청 예정.
 - 공용 workspace라 바꾸지 않았다. S1·S2(Fireblocks 입금 vault 서명)를 하려면 `TYPED_MESSAGE` 허용 규칙 하나가 필요하다:
   - 출발: vault 10212·10213(이 시험의 입금 vault)
   - 시작자: 우리 API user(시험 거래를 만든 사용자)
