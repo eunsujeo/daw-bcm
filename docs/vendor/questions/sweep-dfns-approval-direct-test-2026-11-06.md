@@ -46,7 +46,7 @@
 | R11 | (추가 — 시작자의 승인·만료) 같은 정책에서 시작자의 `Approved` 결정은 HTTP 403 "User us-… is not allowed to approve the activity they initiated". 그 요청은 `expirationDate`(생성 + 2분, 09:01:41.0Z) 뒤 09:02:00.97Z에 승인 객체 `Expired`(`decisions` [])·서명 요청 `Rejected`·"blocked by policy"가 됐다. 웹훅은 R10과 같은 차례(`policy.approval.resolved` 09:02:00.970Z, `wallet.signature.rejected` 09:02:01.008Z). |
 | R12 | (추가 — 원문 읽어 자동 결정) `initiatorCanApprove` true 정책에서 이 서비스 계정이 자기 요청 여섯 건을 결정했고 모두 HTTP 200. 3009·USDC permit·KRWK permit 모두 옴니버스 → `Approved` → 서명 요청 `Signed`, 다른 주소 → `Denied` → `Rejected`·"blocked by policy". 결정에 쓴 값은 승인 대기 목록 응답의 `requestBody.message` 원문뿐이었다. |
 | R13 | (추가 — 집금 한 건) u3009-omni 서명 복원 주소 = dep1. 바깥 relayer 제출 `0x74a1…4b7f` 블록 12075556 status 0x1: logIndex 233 `AuthorizationUsed`(authorizer dep1), 234 `Transfer` dep1 → 옴니버스 1000. 잔고 dep1 1000 → 0, 옴니버스 524500 → 525500. |
-| R14 | (추가 — 웹훅 조회의 한계) 웹훅 이벤트 조회 API는 첫 쪽 100건만 돌려줬고 다음 쪽 토큰이 없었다. 정책 B 여섯 건의 웹훅은 일부만 보였다(예: upermit-omni `wallet.signature.requested`·`policy.approval.pending`·`wallet.signature.signed`). 여섯 건 전체 차례는 이 조회로 확인하지 못했다. |
+| R14 | (추가 — 웹훅 조회 범위) 웹훅 이벤트 조회는 두 번 모두 첫 쪽 100건만 읽었다. 응답에 `nextPageToken`이 있었지만 다음 쪽은 조회하지 않았다. 그 범위에서 정책 B 여섯 건의 웹훅은 일부만 보였다(예: upermit-omni `wallet.signature.requested`·`policy.approval.pending`·`wallet.signature.signed`). 여섯 건 전체 차례는 확인하지 못했다. |
 
 ## 정리
 
@@ -58,7 +58,7 @@
 | 자동 승인자 | 서비스 계정 승인자는 조직 기능이 꺼져 있어 못 만든다(R7). 시작자(서비스 계정)는 승인하지 못한다(R3) — 지금은 사람만 결정할 수 있다 |
 | 승인 대기 시간 | 정책 `autoRejectTimeout`(분)으로 만료가 잡힌다(R1·R8). 만료되면 승인 객체 `Expired`, 서명 요청 `Rejected`(R11) |
 | (추가) 서비스 계정 자동 승인 | 켜진 뒤 된다 — 서비스 계정이 승인 대기 원문의 `to`·`spender`를 읽어 옴니버스만 승인, 나머지 거절(R9·R12) |
-| (추가) 시작자 = 승인자 | 시작자 서비스 계정은 `initiatorCanApprove` false면 승인 못 함(403), 거절은 됨. true면 자기 요청을 승인할 수 있다(R10~R12). 요청하는 계정과 승인하는 계정을 나누려면 서비스 계정을 둘로 두고 `initiatorCanApprove` false로 둔다 |
+| (추가) 시작자 = 승인자 | 시작자 서비스 계정은 `initiatorCanApprove` false면 승인 못 함(403), 거절은 됨. true면 자기 요청을 승인할 수 있다(R10~R12). 서비스 계정 둘과 `initiatorCanApprove` false로 요청·승인을 나누는 구성은 검증 후보다 — 다른 계정의 승인과, 시작자의 거절이 허용되는 범위는 확인하지 않았다 |
 
 ## 정리하지 않은 것
 - 각 경우 1회 관찰이다. 사람 승인자 한 명, quorum 1만 봤다.
