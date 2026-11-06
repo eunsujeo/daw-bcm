@@ -78,7 +78,8 @@
 - 저장 방식 sealed(기본): root wrap key로 감싼 blob만 keystore DB에 둔다(DFNS-ONPREM-18, DFNS-HSM-01).
 - 저장 방식 persistent: HD 전용, HD master key를 HSM partition에 둔다(DFNS-HSM-01).
 - hsm-driver가 클러스터 안 hsm-proxy로 mTLS 연결을 먼저 연다. HSM 쪽으로 들어오는 연결은 없다(DFNS-ONPREM-13).
-- 복구에는 root wrap key와 keystore DB가 둘 다 필요하다. restore ceremony는 인도 항목이다(DFNS-ANS-09).
+- sealed 복구에는 root wrap key와 keystore DB가 둘 다 필요하다. restore ceremony는 인도 항목이다(DFNS-ANS-09).
+- persistent는 HSM partition의 HD master key도 보존·백업 대상이다. 백업·복원 절차는 벤더 확인 전(DFNS-HSM-01).
 - validation gate는 서명 영역 밖에 두고 signer·HSM driver가 부른다(DFNS-ANS-22).
 
 ### HSM 후보
@@ -114,7 +115,8 @@
 
 - 복구 묶음:
   - MPC — Keyshares DB + signer 키(DFNS-ANS-24)
-  - HSM — keystore DB + root wrap key(DFNS-ANS-09)
+  - HSM sealed — keystore DB + root wrap key(DFNS-ANS-09)
+  - HSM persistent — HSM partition의 HD master key 포함, 절차는 벤더 확인 전(DFNS-HSM-01)
 - IDC의 이중화·DR 구성, 전환 뒤 멱등·인덱서·split-brain: DQ-31 미문의.
 
 ## 8. 남은 질문
