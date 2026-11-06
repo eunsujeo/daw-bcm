@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="ko" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dfns 온프렘 IDC 구성도</title>
+<style>
+  :root {
+    --bg: #f7f7f5; --panel: #ffffff; --ink: #1d1d1f; --muted: #5b5b61; --line: #8a8a92;
+    --idc: #2f5d8a; --tbd: #b45309;
+    --k8s: #eef4ea; --k8s-b: #6f9a5b; --sign: #f1ecf7; --sign-b: #7b5ea7; --ours: #fdf1e7; --ours-b: #c07a3a; --arrow: #3d3d45; --ext-b: #2f8f83;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #161618; --panel: #1f1f22; --ink: #ececef; --muted: #a4a4ab; --line: #6c6c74;
+      --idc: #7fb0e0; --tbd: #f0a640;
+      --k8s: #1d2a1b; --k8s-b: #86b46f; --sign: #261f31; --sign-b: #a488d1; --ours: #2e2116; --ours-b: #d99456; --arrow: #cfcfd6; --ext-b: #5cc2b4;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #161618; --panel: #1f1f22; --ink: #ececef; --muted: #a4a4ab; --line: #6c6c74;
+    --idc: #7fb0e0; --tbd: #f0a640;
+    --k8s: #1d2a1b; --k8s-b: #86b46f; --sign: #261f31; --sign-b: #a488d1; --ours: #2e2116; --ours-b: #d99456; --arrow: #cfcfd6; --ext-b: #5cc2b4;
+  }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.5 -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; }
+  main { max-width: 1640px; margin: 0 auto; padding: 20px 16px 48px; position: relative; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  h2 { font-size: 16px; margin: 24px 0 8px; }
+  .sub { color: var(--muted); margin: 0 0 10px; }
+  ul.sub { padding-left: 20px; }
+  .wrap { overflow-x: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 8px; }
+  svg { display: block; width: 100%; min-width: 1100px; height: auto; }
+  svg text { fill: var(--ink); font-family: inherit; }
+  .t-title { font-size: 15px; font-weight: 700; }
+  .t-md { font-size: 12.5px; }
+  .t-sm { font-size: 11.5px; fill: var(--muted); }
+  svg text.t-tbd { font-size: 10.5px; font-weight: 700; fill: var(--tbd); }
+  .box-idc { fill: none; stroke: var(--idc); stroke-width: 1.6; }
+  .box-k8s { fill: var(--k8s); stroke: var(--tbd); stroke-width: 1.6; }
+  .box-bank { fill: var(--panel); stroke: var(--tbd); stroke-width: 1.4; }
+  .box-tbd { fill: var(--panel); stroke: var(--tbd); stroke-width: 1.3; stroke-dasharray: 5 3; }
+  .box-sign { fill: var(--sign); stroke: var(--sign-b); stroke-width: 2; }
+  .box-ours { fill: var(--ours); stroke: var(--ours-b); stroke-width: 1.5; }
+  .box-vendor { fill: var(--panel); stroke: var(--line); stroke-width: 1.2; }
+  .box-ext { fill: var(--panel); stroke: var(--ext-b); stroke-width: 1.4; }
+  .item { fill: var(--panel); stroke: var(--line); stroke-width: 0.8; }
+  .dashed { stroke-dasharray: 5 4; }
+  .panel { fill: var(--bg); stroke: var(--line); stroke-width: 1; }
+  .arr { stroke: var(--arrow); stroke-width: 1.6; fill: none; marker-end: url(#ah); }
+  .arr-d { stroke: var(--arrow); stroke-width: 1.4; fill: none; stroke-dasharray: 5 4; marker-end: url(#ah); }
+  .badge circle { fill: var(--arrow); }
+  .badge text { fill: var(--bg); font-size: 11px; font-weight: 700; text-anchor: middle; }
+  .hov { cursor: help; }
+  .hov:hover rect { stroke: var(--ink); stroke-width: 1.6; }
+  .legend { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 12px 2px 0; color: var(--muted); font-size: 13px; }
+  .sw { display: inline-block; width: 14px; height: 14px; border-radius: 3px; vertical-align: -2px; margin-right: 6px; border: 1.5px solid; }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; }
+  th, td { border-top: 1px solid var(--line); padding: 6px 8px; text-align: left; vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; white-space: nowrap; }
+  td:first-child { white-space: nowrap; }
+  .tbd { color: var(--tbd); font-weight: 600; }
+  .theme { position: absolute; top: 20px; right: 16px; font-size: 13px; color: var(--muted); }
+  .theme button { font: inherit; margin-left: 4px; padding: 3px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--ink); cursor: pointer; }
+  .theme button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+  .tip { position: fixed; z-index: 10; max-width: 360px; padding: 8px 10px; border-radius: 8px; background: var(--ink); color: var(--bg);
+         font-size: 12.5px; line-height: 1.5; pointer-events: none; box-shadow: 0 4px 14px rgba(0,0,0,.25); display: none; }
+  .sec { color: #c62828; font-size: 12.5px; font-weight: 700; border-top: 3px solid #c62828; padding: 6px 240px 0 0; margin: 0 0 10px; }
+  .sec.bottom { border-top: none; border-bottom: 3px solid #c62828; padding: 0 0 6px; margin: 18px 0 0; text-align: center; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .sec { color: #ff7b7b; border-color: #ff7b7b; } }
+  :root[data-theme="dark"] .sec { color: #ff7b7b; border-color: #ff7b7b; }
+  @media (max-width: 700px) { .theme { position: static; margin: 0 0 8px; } .sec { padding-right: 0; } }
+</style>
+</head>
+<body>
+<main>
+  <div class="sec" role="note">대외비 · 사내 한정 · NDA</div>
+  <div class="theme">화면 <button type="button" data-t="auto">자동</button><button type="button" data-t="light">라이트</button><button type="button" data-t="dark">다크</button></div>
+  <h1>Dfns 온프렘 인프라 구성도 — 은행 IDC</h1>
+  <p class="sub">Dfns 온프렘(Baseline, 비밀 저장소 Vault)을 AWS 없이 은행 데이터센터에 둘 때의 그림이다.</p>
+  <ul class="sub">
+    <li>기반 인프라는 은행이 준비한다. 설치 키트는 기반 인프라를 만들지 않는다.</li>
+    <li>주황 실선은 은행이 준비해 키트에 외부 구성 요소로 지정하는 것, 주황 점선은 외부 지정이 되는지 확인이 필요한 것이다.</li>
+    <li>망 구역·서버 배치·이중화는 자료에 없어 그리지 않았다. 칸의 위치는 실제 배치가 아니다.</li>
+  </ul>
+  <p class="sub">이전 그림: <a href="dfns-onprem-infra-baseline-idc.html">Dfns 온프렘(Baseline) 인프라 구성도 — 은행 IDC판</a></p>
+  <div class="wrap">
+<svg viewBox="0 0 1600 960" role="img" aria-label="Dfns 온프렘 인프라 구성도 — 은행 IDC">
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="var(--arrow)"/>
+    </marker>
+  </defs>
+
+  <g class="hov"><title>Dfns(벤더) — 버전마다 서명된 설치 묶음 하나를 보낸다. handbook과 runbook(Vault 초기화, HSM ceremony, 조직 초기 설정, day-2 운영 등)이 들어 있다. 새 버전도 차분이 아니라 완전한 새 묶음으로 온다.</title>
+  <rect class="box-vendor" x="470" y="8" width="320" height="50" rx="8"/>
+  <text class="t-title" x="486" y="29">Dfns (벤더)</text>
+  <text class="t-sm" x="486" y="47">버전마다 서명된 완전한 설치 묶음</text></g>
+
+  <g class="hov"><title>BCM — 수탁 지갑의 온체인 자산 이동 창구. Dfns API로 지갑을 만들고 출금을 요청하며, 웹훅으로 입금·확정 이벤트를 받는다.</title>
+  <rect class="box-ours" x="16" y="200" width="176" height="104" rx="10"/>
+  <text class="t-title" x="30" y="226">BCM</text>
+  <text class="t-sm" x="30" y="248">온체인 자산 이동 창구</text>
+  <text class="t-sm" x="30" y="268">지갑 생성·출금 요청</text>
+  <text class="t-sm" x="30" y="286">웹훅으로 이벤트 받음</text></g>
+
+  <g class="hov"><title>은행 데이터센터(IDC) — AWS와 관계없이 배포할 수 있다. 망 구역·서버 배치·이중화는 자료에 없다.</title>
+  <rect class="box-idc" x="220" y="76" width="790" height="868" rx="4"/>
+  <text class="t-title" x="236" y="99">은행 데이터센터(IDC)</text>
+  <text class="t-sm" x="400" y="99">AWS 없음 · 망 구역·서버 배치는 자료에 없음</text></g>
+
+  <text class="t-sm" x="250" y="128">기반 인프라 — 은행 준비</text>
+  <g class="hov"><title>DNS — Dfns API 주소. 은행 준비로 보이며, 키트에 외부 구성 요소로 지정할 수 있는지는 확인 필요.</title><rect class="box-tbd" x="250" y="140" width="176" height="40" rx="5"/><text class="t-md" x="260" y="157">DNS</text><text class="t-tbd" x="420" y="155" text-anchor="end">확인 필요</text><text class="t-sm" x="260" y="173">API 주소</text></g>
+  <g class="hov"><title>TLS 인증서 — 밖에서 들어오는 HTTPS 연결용. 은행 준비로 보이며, 외부 지정이 되는지와 TLS가 끝나는 위치는 확인 필요.</title><rect class="box-tbd" x="250" y="188" width="176" height="40" rx="5"/><text class="t-md" x="260" y="205">TLS 인증서</text><text class="t-tbd" x="420" y="203" text-anchor="end">확인 필요</text><text class="t-sm" x="260" y="221">HTTPS</text></g>
+  <g class="hov"><title>운영 접속 경로 — 비공개 클러스터에 닿는 길. VPN이나 내부 runner도 된다. 외부 지정이 되는지는 확인 필요.</title><rect class="box-tbd" x="250" y="236" width="176" height="40" rx="5"/><text class="t-md" x="260" y="253">운영 접속 경로</text><text class="t-tbd" x="420" y="251" text-anchor="end">확인 필요</text><text class="t-sm" x="260" y="269">VPN 등</text></g>
+
+  <g class="hov"><title>로드 밸런서 — 밖에서 온 요청을 클러스터 입구로 넘긴다. 은행 준비로 보이며, 외부 지정이 되는지와 TLS 종료 위치는 확인 필요.</title><rect class="box-tbd" x="676" y="140" width="156" height="40" rx="5"/><text class="t-md" x="686" y="157">로드 밸런서</text><text class="t-tbd" x="826" y="155" text-anchor="end">확인 필요</text><text class="t-sm" x="686" y="173">클러스터 입구로</text></g>
+  <g class="hov"><title>외부 통신 출구 — 메일, 이미지 받기, 밖에 있는 노드 RPC가 지나는 곳. IDC에서 무엇으로 두는지는 확인 필요.</title><rect class="box-tbd" x="840" y="140" width="156" height="40" rx="5"/><text class="t-md" x="850" y="157">외부 통신 출구</text><text class="t-tbd" x="990" y="155" text-anchor="end">확인 필요</text><text class="t-sm" x="850" y="173">메일·이미지·노드 RPC</text></g>
+
+  <g class="hov"><title>Kubernetes 클러스터 — 은행이 준비하고 키트에 외부 구성 요소로 지정한다. Dfns 서비스, 서명 계층, Vault가 여기서 돈다. 앱 계층은 arm64 노드가 필요하다. Kafka와 Istio는 필수다.</title>
+  <rect class="box-k8s" x="440" y="196" width="556" height="436" rx="8"/>
+  <text class="t-title" x="456" y="218">Kubernetes 클러스터</text>
+  <text class="t-tbd" x="982" y="216" text-anchor="end">은행 준비 · 키트에 외부 지정</text>
+  <text class="t-sm" x="456" y="234">앱 계층 arm64 노드 · Kafka·Istio 필수</text></g>
+  <g class="hov"><title>Istio ingress gateway — 클러스터 입구. 클러스터 안 서비스끼리는 서로 인증하고 암호화해 통신한다. Istio는 필수다.</title><rect class="item" x="454" y="244" width="528" height="26" rx="5"/><text class="t-md" x="464" y="262">Istio ingress gateway · 클러스터 입구</text></g>
+
+  <g class="hov"><title>Dfns 플랫폼 서비스 — Helm release 하나에 약 20개 workload. 핵심 API 서비스 12개, 초기화 작업 2개(DB 구조 반영·첫 조직 설정), 대시보드 2개.</title><text class="t-sm" x="454" y="290">Dfns 플랫폼 서비스 · Helm release 하나에 약 20개 workload</text></g>
+  <g class="hov"><title>인증·권한 — 인증, 조직·사용자, 권한.</title><rect class="item" x="454" y="298" width="170" height="28" rx="5"/><text class="t-md" x="464" y="317">인증 · 권한</text></g>
+  <g class="hov"><title>지갑·전송 — 지갑 생성·관리, 출금.</title><rect class="item" x="633" y="298" width="170" height="28" rx="5"/><text class="t-md" x="643" y="317">지갑 · 전송</text></g>
+  <g class="hov"><title>블록체인 연동 — 거래 만들기, 수수료 계산, 거래 브로드캐스트.</title><rect class="item" x="812" y="298" width="170" height="28" rx="5"/><text class="t-md" x="822" y="317">블록체인 연동</text></g>
+  <g class="hov"><title>정책 — 출금 승인 규칙. 승인된 거래만 서명으로 넘어간다.</title><rect class="item" x="454" y="332" width="170" height="28" rx="5"/><text class="t-md" x="464" y="351">정책(승인)</text></g>
+  <g class="hov"><title>서명 조정 — 서명 계층에 작업을 넘긴다.</title><rect class="item" x="633" y="332" width="170" height="28" rx="5"/><text class="t-md" x="643" y="351">서명 조정</text></g>
+  <g class="hov"><title>블록체인 인덱싱 — 블록을 읽어 거래를 확정한다.</title><rect class="item" x="812" y="332" width="170" height="28" rx="5"/><text class="t-md" x="822" y="351">블록체인 인덱싱</text></g>
+  <g class="hov"><title>웹훅 — 입금·확정 이벤트를 BCM으로 보낸다.</title><rect class="item" x="454" y="366" width="170" height="28" rx="5"/><text class="t-md" x="464" y="385">웹훅</text></g>
+  <g class="hov"><title>대시보드 2개(사용자용·운영용), 초기화 작업 2개.</title><rect class="item" x="633" y="366" width="170" height="28" rx="5"/><text class="t-md" x="643" y="385">대시보드 · 초기화 작업</text></g>
+  <g class="hov"><title>governance engine(선택) — 서명 요청마다 요청자의 신원·권한이 바뀌지 않았는지 확인한다. amd64 노드가 필요하다.</title><rect class="item dashed" x="812" y="366" width="170" height="28" rx="5"/><text class="t-md" x="822" y="385">governance engine (선택)</text></g>
+
+  <g class="hov"><title>서명 영역 — 키가 있는 곳. signer와 HSM driver가 먼저 연결하고, 서명 영역으로 들어오는 연결은 없다. signer는 서명만 돌려주고 노드·체인에 연결하지 않는다.</title>
+  <rect class="box-sign" x="454" y="406" width="528" height="134" rx="6"/>
+  <text class="t-md" x="466" y="425">서명 영역 · 들어오는 연결 없음 (signer·driver가 먼저 연결)</text></g>
+  <g class="hov"><title>MPC signer — 기본 5개, 3-of-5. 다른 구성은 협의. relay에서 mTLS로 작업을 가져간다.</title><rect class="item" x="466" y="434" width="190" height="44" rx="5"/><text class="t-md" x="476" y="452">MPC signer 5개 · 3-of-5</text><text class="t-sm" x="476" y="469">relay에서 작업을 가져감</text></g>
+  <g class="hov"><title>delivery relay — signer가 서명 작업을 가져가는 중계.</title><rect class="item" x="664" y="434" width="130" height="44" rx="5"/><text class="t-md" x="674" y="452">delivery relay</text><text class="t-sm" x="674" y="469">작업 중계</text></g>
+  <g class="hov"><title>Keyshares DB — MPC 키 조각을 signer 키로 암호화해 둔다. 복구에는 이 DB와 signer 키가 함께 필요하다.</title><rect class="item" x="802" y="434" width="168" height="44" rx="5"/><text class="t-md" x="812" y="452">Keyshares DB</text><text class="t-sm" x="812" y="469">키 조각(암호화)</text></g>
+  <g class="hov"><title>hsm-proxy — HSM 경로일 때 클러스터 안에 둔다. 클러스터 밖 hsm-driver가 mTLS로 먼저 연결해 온다.</title><rect class="item" x="466" y="486" width="190" height="44" rx="5"/><text class="t-md" x="476" y="504">hsm-proxy</text><text class="t-sm" x="476" y="521">driver의 mTLS 연결을 받음</text></g>
+  <g class="hov"><title>서명 계층 mTLS — 환경별 사설 CA와 중간 CA, 구성 요소별 인증서. CA와 중간 CA는 Vault에 있다.</title><rect class="item" x="664" y="486" width="306" height="44" rx="5"/><text class="t-md" x="674" y="504">서명 계층 mTLS</text><text class="t-sm" x="674" y="521">사설 CA·중간 CA는 Vault에</text></g>
+
+  <g class="hov"><title>HashiCorp Vault — 클러스터 안에서 도는 비밀 저장소. day 0에 정하고 바꿀 수 없다. 담는 것: 서비스 비밀, 서비스별 암호화 키, 서명 계층 인증서 발급(CA·중간 CA), 플랫폼 인증 발급 키(Ed25519), signer가 Keyshares DB를 암호화하는 키, 체인 RPC 주소.</title>
+  <rect class="item" x="454" y="550" width="528" height="70" rx="5"/>
+  <text class="t-md" x="466" y="569">HashiCorp Vault (클러스터 안 · day 0에 정하고 바꿀 수 없음)</text>
+  <text class="t-sm" x="466" y="588">서비스 비밀 · 서비스별 암호화 키 · 서명 계층 CA·중간 CA</text>
+  <text class="t-sm" x="466" y="606">플랫폼 인증 발급 키(Ed25519) · signer 키 · 체인 RPC 주소</text></g>
+
+  <g class="hov"><title>Vault 봉인 해제 — HSM·Transit·Shamir 가운데 은행 보안 지침대로 고른다. 봉인·봉인 해제 구성은 은행이 정한다. 방식별 세부 구성, 키트가 설정해 주는지, 초기화 때 받는 값과 복구 절차는 확인 필요.</title>
+  <rect class="box-sign" x="560" y="644" width="436" height="58" rx="6"/>
+  <text class="t-md" x="574" y="665">Vault 봉인 해제 — HSM · Transit · Shamir 중 은행이 고름</text>
+  <text class="t-tbd" x="574" y="688">방식별 세부 구성·초기화 값·복구 절차 확인 필요</text></g>
+  <path class="arr" d="M760,620 L760,642"/>
+
+  <g class="hov"><title>HSM 경로 — MPC와 함께 또는 따로 쓴다. 지갑 키는 HSM 안에서 만든다(secp256k1·Ed25519). hsm-driver는 amd64 호스트에서 돌며 클러스터 안 hsm-proxy로 먼저 연결한다. driver 연결용 로드 밸런서를 IDC에서 무엇으로 두는지는 확인 필요.</title>
+  <rect class="box-sign" x="250" y="300" width="170" height="236" rx="6"/>
+  <text class="t-md" x="262" y="321">HSM 경로</text>
+  <text class="t-sm" x="262" y="340">MPC와 함께 또는 따로</text>
+  <rect class="item" x="262" y="350" width="146" height="42" rx="5"/><text class="t-md" x="272" y="367">HSM</text><text class="t-sm" x="272" y="384">Thales Luna · Securosys</text>
+  <rect class="item" x="262" y="400" width="146" height="42" rx="5"/><text class="t-md" x="272" y="417">hsm-driver</text><text class="t-sm" x="272" y="434">amd64 호스트</text>
+  <rect class="item" x="262" y="450" width="146" height="42" rx="5"/><text class="t-md" x="272" y="467">keystore DB</text><text class="t-sm" x="272" y="484">PostgreSQL</text>
+  <text class="t-tbd" x="262" y="512">driver 연결 LB 확인 필요</text>
+  <text class="t-sm" x="262" y="528">칸 위치는 배치가 아님</text></g>
+  <path class="arr" d="M408,421 C440,421 440,508 464,508"/>
+
+  <g class="hov"><title>HSM 키 저장 방식 — sealed(기본): root wrap key로 감싼 키만 keystore DB에 둔다. persistent: HD 전용, HD master key를 HSM partition에 둔다.</title>
+  <rect class="item" x="250" y="548" width="170" height="70" rx="5"/>
+  <text class="t-md" x="262" y="567">키 저장 방식</text>
+  <text class="t-sm" x="262" y="586">sealed(기본) · 감싼 키를 DB에</text>
+  <text class="t-sm" x="262" y="604">persistent · HD 전용, HSM에 둠</text></g>
+
+  <g class="hov"><title>validation gate(선택) — 서명 직전 확인. 서명 영역 밖에 두고 signer와 HSM driver가 부른다. 200이 아니거나 연결이 안 되면 서명하지 않는다.</title>
+  <rect class="item dashed" x="250" y="630" width="170" height="58" rx="5"/>
+  <text class="t-md" x="262" y="650">validation gate (선택)</text>
+  <text class="t-sm" x="262" y="668">서명 영역 밖</text>
+  <text class="t-sm" x="262" y="682">signer·driver가 부름</text></g>
+  <path class="arr" d="M454,530 C430,560 440,650 422,656"/>
+
+  <text class="t-sm" x="440" y="726">데이터 · 이벤트</text>
+  <g class="hov"><title>PostgreSQL — 서비스별 논리 DB 9개. 비밀번호 인증. 은행이 준비하고 키트에 외부 구성 요소로 지정한다.</title><rect class="box-bank" x="440" y="734" width="136" height="50" rx="5"/><text class="t-md" x="450" y="753">PostgreSQL</text><text class="t-sm" x="450" y="772">논리 DB 9개</text></g>
+  <g class="hov"><title>Kafka — 서비스 사이 이벤트 통로. 필수이고 바꿀 수 없다. SCRAM 인증. 외부 지정이 되는지는 확인 필요.</title><rect class="box-tbd" x="584" y="734" width="136" height="50" rx="5"/><text class="t-md" x="594" y="753">Kafka (필수)</text><text class="t-tbd" x="714" y="751" text-anchor="end">확인 필요</text><text class="t-sm" x="594" y="772">이벤트 통로</text></g>
+  <g class="hov"><title>Redis — 캐시. 비밀번호 인증. 외부 지정이 되는지는 확인 필요.</title><rect class="box-tbd" x="728" y="734" width="136" height="50" rx="5"/><text class="t-md" x="738" y="753">Redis</text><text class="t-tbd" x="858" y="751" text-anchor="end">확인 필요</text><text class="t-sm" x="738" y="772">캐시</text></g>
+  <path class="arr" d="M540,622 L540,732"/>
+
+  <text class="t-sm" x="440" y="812">저장소 · 백업</text>
+  <g class="hov"><title>컨테이너 저장소 — Dfns 이미지를 두는 은행 registry. 받는 방식은 오프라인 tarball 반입, 복제, Dfns registry에서 받기 중 하나다.</title><rect class="box-bank" x="440" y="820" width="168" height="50" rx="5"/><text class="t-md" x="450" y="839">컨테이너 저장소</text><text class="t-sm" x="450" y="858">은행 registry</text></g>
+  <g class="hov"><title>Terraform 상태 저장소 — 계층별 Terraform 상태. IDC에서 어디에 두는지, 외부 지정이 되는지 확인 필요.</title><rect class="box-tbd" x="616" y="820" width="168" height="50" rx="5"/><text class="t-md" x="626" y="839">Terraform 상태</text><text class="t-tbd" x="778" y="837" text-anchor="end">확인 필요</text><text class="t-sm" x="626" y="858">저장 위치</text></g>
+  <g class="hov"><title>MPC 백업(선택) — 키 조각을 은행 공개키로 한 번 더 암호화한 백업. Dfns 없이 복구할 수 있다. 저장 위치는 확인 필요.</title><rect class="box-tbd" x="792" y="820" width="168" height="50" rx="5"/><text class="t-md" x="802" y="839">MPC 백업 (선택)</text><text class="t-tbd" x="954" y="837" text-anchor="end">확인 필요</text><text class="t-sm" x="802" y="858">저장 위치</text></g>
+  <path class="arr-d" d="M790,40 L1026,40 L1026,906 L524,906 L524,872"/>
+
+  <g class="hov"><title>Offline Signer(선택) — 네트워크 경로가 없는 서명 방식. 승인된 batch를 SD 카드로 서명 장치에 옮기고, 서명 응답은 API로 올린다. 랙 HSM 연동은 Thales Luna·Securosys 모두 범위 안이다.</title>
+  <rect class="box-sign dashed" x="16" y="700" width="190" height="96" rx="8"/>
+  <text class="t-md" x="28" y="722">Offline Signer (선택)</text>
+  <text class="t-sm" x="28" y="742">네트워크 경로 없음</text>
+  <text class="t-sm" x="28" y="760">batch는 SD 카드로</text>
+  <text class="t-sm" x="28" y="778">응답은 API로 올림</text></g>
+
+  <rect class="box-ours" x="1040" y="196" width="210" height="300" rx="10"/>
+  <g class="hov"><title>체인 노드 — 은행이 네트워크마다 RPC 엔드포인트를 하나 이상 준비한다. 외부 노드 제공자를 써도 된다. 서명된 거래는 이 노드로 브로드캐스트된다. 노드 요구 조건과 노드 장애 때 동작은 확인 필요.</title>
+  <text class="t-title" x="1054" y="220">체인 노드</text>
+  <text class="t-sm" x="1054" y="238">네트워크마다 은행 준비</text>
+  <text class="t-sm" x="1054" y="254">외부 노드 제공자도 가능</text></g>
+  <rect class="item" x="1054" y="266" width="182" height="34" rx="5"/><text class="t-md" x="1064" y="288">Ethereum</text>
+  <rect class="item" x="1054" y="308" width="182" height="34" rx="5"/><text class="t-md" x="1064" y="330">Base</text>
+  <rect class="item" x="1054" y="350" width="182" height="34" rx="5"/><text class="t-md" x="1064" y="372">Solana</text>
+  <rect class="item" x="1054" y="392" width="182" height="34" rx="5"/><text class="t-md" x="1064" y="414">Tron</text>
+  <text class="t-tbd" x="1054" y="452">요구 조건·장애 때 동작</text>
+  <text class="t-tbd" x="1054" y="468">확인 필요</text>
+  <path class="arr" d="M982,312 C1010,312 1020,300 1052,300"/>
+  <path class="arr" d="M982,346 C1010,346 1020,340 1052,340"/>
+
+  <rect class="box-ext" x="1040" y="520" width="210" height="232" rx="10"/>
+  <text class="t-title" x="1054" y="544">외부 연동</text>
+  <g class="hov"><title>메일 — SMTP 또는 SendGrid. 필수.</title><rect class="item" x="1054" y="556" width="182" height="38" rx="5"/><text class="t-md" x="1064" y="572">메일 (필수)</text><text class="t-sm" x="1064" y="587">SMTP · SendGrid</text></g>
+  <g class="hov"><title>관측 수집기(선택) — trace·metric은 OTLP, 로그는 컨테이너 stdout.</title><rect class="item dashed" x="1054" y="602" width="182" height="38" rx="5"/><text class="t-md" x="1064" y="618">관측 수집기 (선택)</text><text class="t-sm" x="1064" y="633">OTLP</text></g>
+  <g class="hov"><title>OIDC(선택) — 배포 뒤 대시보드 조직 설정에서 켠다.</title><rect class="item dashed" x="1054" y="648" width="182" height="38" rx="5"/><text class="t-md" x="1064" y="664">OIDC (선택)</text><text class="t-sm" x="1064" y="679">배포 뒤 켬</text></g>
+  <g class="hov"><title>시세 API·captcha·Slack(선택).</title><rect class="item dashed" x="1054" y="694" width="182" height="38" rx="5"/><text class="t-md" x="1064" y="710">시세 · captcha · Slack</text><text class="t-sm" x="1064" y="725">(선택)</text></g>
+
+  <path class="arr" d="M110,200 C110,130 640,120 690,138"/>
+  <path class="arr" d="M754,180 L754,242"/>
+  <path class="arr" d="M454,380 C432,380 436,286 194,286"/>
+  <path class="arr" d="M982,250 C1000,250 1000,190 990,182"/>
+
+  <g class="badge"><circle cx="560" cy="126" r="9"/><text x="560" y="130">1</text></g>
+  <g class="badge"><circle cx="440" cy="508" r="9"/><text x="440" y="512">2</text></g>
+  <g class="badge"><circle cx="1001" cy="330" r="8"/><text x="1001" y="334">3</text></g>
+  <g class="badge"><circle cx="300" cy="286" r="9"/><text x="300" y="290">4</text></g>
+  <g class="badge"><circle cx="782" cy="632" r="9"/><text x="782" y="636">5</text></g>
+  <g class="badge"><circle cx="1026" cy="508" r="9"/><text x="1026" y="512">6</text></g>
+  <g class="badge"><circle cx="210" cy="712" r="9"/><text x="210" y="716">7</text></g>
+
+  <rect class="panel" x="1276" y="76" width="308" height="868" rx="8"/>
+  <text class="t-title" x="1296" y="104">흐름</text>
+  <g class="badge"><circle cx="1306" cy="134" r="9"/><text x="1306" y="138">1</text></g><text class="t-md" x="1324" y="138">API 호출</text><text class="t-sm" x="1324" y="156">BCM → 로드 밸런서 → 클러스터 입구</text>
+  <g class="badge"><circle cx="1306" cy="196" r="9"/><text x="1306" y="200">2</text></g><text class="t-md" x="1324" y="200">HSM 연결</text><text class="t-sm" x="1324" y="218">hsm-driver → hsm-proxy (mTLS)</text><text class="t-sm" x="1324" y="234">driver가 먼저 연결, HSM 쪽 들어옴 없음</text>
+  <g class="badge"><circle cx="1306" cy="274" r="9"/><text x="1306" y="278">3</text></g><text class="t-md" x="1324" y="278">블록 조회·브로드캐스트</text><text class="t-sm" x="1324" y="296">인덱싱·블록체인 연동 → 체인 노드</text>
+  <g class="badge"><circle cx="1306" cy="336" r="9"/><text x="1306" y="340">4</text></g><text class="t-md" x="1324" y="340">웹훅</text><text class="t-sm" x="1324" y="358">Dfns → BCM (입금·확정)</text>
+  <g class="badge"><circle cx="1306" cy="398" r="9"/><text x="1306" y="402">5</text></g><text class="t-md" x="1324" y="402">비밀값 · 봉인 해제</text><text class="t-sm" x="1324" y="420">서비스·signer → Vault</text><text class="t-sm" x="1324" y="436">Vault 봉인 해제는 은행이 고른 방식</text>
+  <g class="badge"><circle cx="1306" cy="476" r="9"/><text x="1306" y="480">6</text></g><text class="t-md" x="1324" y="480">설치·새 버전 (점선)</text><text class="t-sm" x="1324" y="498">Dfns → 컨테이너 저장소</text><text class="t-sm" x="1324" y="514">풀기 전에 서명·checksum 확인</text>
+  <g class="badge"><circle cx="1306" cy="554" r="9"/><text x="1306" y="558">7</text></g><text class="t-md" x="1324" y="558">오프라인 서명</text><text class="t-sm" x="1324" y="576">SD 카드로 batch, 응답은 API로</text>
+  <text class="t-sm" x="1296" y="920">칸에 마우스를 올리면 설명이 보인다</text>
+</svg>
+  </div>
+  <div class="legend">
+    <span><i class="sw" style="border-color:var(--idc)"></i>은행 데이터센터(IDC)</span>
+    <span><i class="sw" style="background:var(--k8s);border-color:var(--tbd)"></i>Kubernetes 클러스터</span>
+    <span><i class="sw" style="background:var(--sign);border-color:var(--sign-b)"></i>서명 영역·HSM·Vault 봉인 해제</span>
+    <span><i class="sw" style="background:var(--ours);border-color:var(--ours-b)"></i>BCM · 체인 노드</span>
+    <span><i class="sw" style="border-color:var(--ext-b)"></i>외부 연동(위치는 자료에 없음)</span>
+    <span><i class="sw" style="border-color:var(--tbd)"></i>주황 실선: 은행 준비, 키트에 외부 지정</span>
+    <span><i class="sw" style="border-color:var(--tbd);border-style:dashed"></i>주황 점선: 외부 지정이 되는지 확인 필요</span>
+    <span><i class="sw" style="border-color:var(--line);border-style:dashed"></i>회색 점선: 선택 항목</span>
+  </div>
+
+  <h2>누가 무엇을 준비하나</h2>
+  <table>
+    <tr><th>준비</th><th>항목</th></tr>
+    <tr><td>은행</td><td>
+      Kubernetes 클러스터(앱 계층 arm64 노드)<br>
+      PostgreSQL(논리 DB 9개)<br>
+      체인 RPC 엔드포인트(네트워크마다 하나 이상, Vault에 둠)<br>
+      메일(SMTP 또는 SendGrid)<br>
+      컨테이너 저장소<br>
+      관측 수집기(선택)<br>
+      Vault 봉인 해제 방식<br>
+      HSM 경로를 쓰면 HSM(partition·user·PIN), PKCS#11 클라이언트 설정, amd64 driver 호스트, keystore용 PostgreSQL, root wrap key 백업 방안
+    </td></tr>
+    <tr><td>Dfns 키트</td><td>
+      버전마다 서명된 설치 묶음(handbook·runbook 포함)<br>
+      Helm release 하나에 약 20개 workload<br>
+      Kafka·Istio는 필수, 바꾸거나 미룰 수 없음
+    </td></tr>
+    <tr><td class="tbd">확인 필요</td><td>
+      Kafka·Redis·로드 밸런서·DNS·TLS 인증서·운영 접속 경로·외부 통신 출구·Terraform 상태 저장소를 키트에 외부 지정할 수 있는지<br>
+      TLS가 끝나는 위치<br>
+      HSM driver 연결용 로드 밸런서<br>
+      MPC 백업 저장 위치<br>
+      IDC 규모
+    </td></tr>
+  </table>
+
+  <h2>HSM 후보</h2>
+  <table>
+    <tr><th>후보</th><th>지원 목록</th><th>HSM 경로 HD</th><th>Offline Signer 랙 연동</th></tr>
+    <tr><td>Thales Luna</td><td>있음</td><td>지금 지원</td><td>범위 안</td></tr>
+    <tr><td>Securosys Primus</td><td>있음(온프렘 장비·CloudHSM)</td><td>지금은 없음, 예정만 — <span class="tbd">시기 확인 필요</span></td><td>범위 안</td></tr>
+  </table>
+  <ul class="sub">
+    <li>HSM 경로 Ed25519 파생은 hardened만 된다.</li>
+    <li>Securosys SKA 키는 꺼낼(export) 수 없다.</li>
+    <li><span class="tbd">확인 필요</span>: Securosys SKA·TSB를 쓸 수 있는지, Offline Signer 경로의 HD.</li>
+    <li>IBM HPCS는 후보에서 뺐다.</li>
+  </ul>
+
+  <h2>복구에 함께 있어야 하는 것</h2>
+  <table>
+    <tr><th>서명 방식</th><th>함께 필요한 것</th></tr>
+    <tr><td>MPC</td><td>Keyshares DB + signer 키</td></tr>
+    <tr><td>HSM sealed</td><td>keystore DB + root wrap key</td></tr>
+    <tr><td>HSM persistent</td><td>HSM partition의 HD master key 포함 — <span class="tbd">백업·복원 절차 확인 필요</span></td></tr>
+  </table>
+  <ul class="sub">
+    <li><span class="tbd">확인 필요</span>: IDC 이중화·DR 구성, 전환 뒤 상태 이어짐.</li>
+  </ul>
+  <div class="sec bottom" role="note">대외비 · 사내 한정 · NDA</div>
+</main>
+<script>
+(function () {
+  var KEY = "dfns-diagram-theme", root = document.documentElement;
+  function apply(t) {
+    if (t === "light" || t === "dark") root.setAttribute("data-theme", t); else root.removeAttribute("data-theme");
+    document.querySelectorAll(".theme button").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.t === (t || "auto"))); });
+  }
+  var saved = "light";
+  try { saved = localStorage.getItem(KEY) || "light"; } catch (e) {}
+  apply(saved);
+  document.querySelectorAll(".theme button").forEach(function (b) {
+    b.addEventListener("click", function () {
+      apply(b.dataset.t);
+      try { localStorage.setItem(KEY, b.dataset.t); } catch (e) {}
+    });
+  });
+})();
+</script>
+<script>
+(function () {
+  var tip = document.createElement("div"); tip.className = "tip"; tip.setAttribute("role", "tooltip"); document.body.appendChild(tip);
+  var cur = null;
+  function place(e) {
+    var x = e.clientX + 14, y = e.clientY + 16, r = tip.getBoundingClientRect();
+    if (x + r.width > window.innerWidth - 8) x = e.clientX - r.width - 14;
+    if (y + r.height > window.innerHeight - 8) y = e.clientY - r.height - 16;
+    tip.style.left = Math.max(8, x) + "px"; tip.style.top = Math.max(8, y) + "px";
+  }
+  function show(g, e) { cur = g; tip.textContent = g.getAttribute("data-tip"); tip.style.display = "block"; place(e); }
+  function hide() { cur = null; tip.style.display = "none"; }
+  document.querySelectorAll("svg g").forEach(function (g) {
+    var t = g.querySelector(":scope > title");
+    if (!t) return;
+    g.setAttribute("data-tip", t.textContent); g.setAttribute("aria-label", t.textContent); t.remove();
+    g.addEventListener("mouseenter", function (e) { show(g, e); });
+    g.addEventListener("mousemove", place);
+    g.addEventListener("mouseleave", hide);
+    g.addEventListener("click", function (e) { if (cur === g) hide(); else show(g, e); e.stopPropagation(); });
+  });
+  document.addEventListener("click", hide);
+})();
+</script>
+</body>
+</html>
