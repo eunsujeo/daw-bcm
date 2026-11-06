@@ -12,6 +12,7 @@ Fireblocks 공용 정책 규칙(S1·S6·S9): 게시됨(사용자 2026-11-06) —
 | 2 (끝) | sweep-3009 | S3·S4(Dfns), S1(Fireblocks 입금 vault 서명 — 정책에 막혀 멈춤), S2를 바꾼 시험(Dfns 서명 + vault 92 묶음) | sweep-3009-direct-test-2026-11-06.md | 원래 S1·S2는 `TYPED_MESSAGE` 규칙이 생긴 뒤 다시 |
 | 3 (끝) | sweep-fb-rerun | S1·S2 다시, S5 Fireblocks 쪽, S9 다시, S6 정책 읽기 — 공용 규칙 게시 뒤 | sweep-fb-rerun-direct-test-2026-11-06.md | 없음(S6 Co-Signer 검사는 서명자 변경이 필요해 안 함 → 아래 3b) |
 | 3b (끝) | sweep-fb-cosigner | S6 — 규칙 서명자를 Co-Signer API user로 바꾼 뒤 콜백이 3009 받는 주소로 승인·거절 | sweep-fb-cosigner-direct-test-2026-11-06.md | 콜백 서버 배포(사용자) |
+| 3c (끝) | sweep-dfns-approval | Dfns 집금 서명 통제 — 지갑 태그 `RequestApproval`(사람 승인자)로 3009·permit 서명 승인·거절, 서비스 계정 승인자 다시 시도 | sweep-dfns-approval-direct-test-2026-11-06.md | 사람 결정(사용자 대시보드), 서비스 계정 승인자는 Dfns 켜기 대기 |
 | 4 (끝) | sweep-permit | S5 — Dfns USDC `Permit` 둘(바깥·같은 org relayer)·KRWK `permit` 하나. Fireblocks는 입금 vault 서명 정책 막힘으로 뺌 | sweep-permit-direct-test-2026-11-06.md | Fireblocks 쪽은 `TYPED_MESSAGE` 규칙이 생긴 뒤 |
 | 5 (끝) | sweep-relayer-sponsor | S8 — relayer 자신만 벤더 대납(Fireblocks `useGasless` `CONTRACT_CALL` aggregate3, Dfns `UserOperations`+`feeSponsorId`) | sweep-relayer-sponsor-direct-test-2026-11-06.md | Gasless가 workspace 설정 변경을 요구하면 멈춤 |
 | 6 (끝·합침) | sweep-policy-gasstation | S7 — `Wallets:Sign` 정책 `walletTags` 범위, 서비스 계정 승인자(꺼져 있으면 "Dfns 활성화 대기") | sweep-policy-gasstation-direct-test-2026-11-06.md | 승인자 기능 |
