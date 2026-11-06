@@ -75,7 +75,7 @@ h2 { font-size:14px; margin:0 0 6px; color:var(--accent); }
 
   <section>
     <h2>5. 출금 추적</h2>
-    <div class="q"><b>NW-23</b><span class="tag hi">상</span><p>EVM에서 mempool에서 빠진 거래·대체된 거래·앞 nonce에 막힌 거래는 어느 상태·사유입니까?</p><ul class="ans"><li>빠짐</li><li>대체됨</li><li>막힘</li></ul></div>
+    <div class="q"><b>NW-23</b><span class="tag hi">상</span><p>EVM에서 mempool에서 빠진 거래·대체된 거래·앞 nonce에 막힌 거래는 어느 상태·사유입니까? <code>EXPIRED_UNCONFIRMED</code>는 EVM에서 무슨 뜻입니까?</p><ul class="ans"><li>빠짐</li><li>대체됨</li><li>막힘</li><li>EXPIRED_UNCONFIRMED 뜻</li></ul></div>
     <div class="q"><b>NW-24</b><span class="tag hi">상</span><p>같은 요청 키로 다시 요청하면 기존 출금 ID를 줍니까? 요청 키로 조회할 수 있습니까?</p><ul class="ans"><li>기존 ID 반환</li><li>요청 키 조회</li><li>내용 다를 때</li></ul></div>
     <div class="q"><b>NW-25</b><span class="tag hi">상</span><p>EVM 거래를 수수료 올려 다시 보내는(가속) 기능과, 원래·새 거래 해시를 같은 출금에 묶어 주는지?</p><ul class="ans"><li>가속 있음</li><li>두 해시 연결</li></ul></div>
     <div class="q"><b>NW-59</b><span class="tag hi">상</span><span class="tag new">새</span><p>서명만 하고 다른 곳에서 제출한 거래로 돈이 나가면 입금 주소 쪽 출금 기록이 생깁니까? 아니면 무엇으로 알 수 있습니까?</p><ul class="ans"><li>출금 기록 생김</li><li>보낸 주소·해시·로그 번호</li><li>서명 요청과 연결</li></ul></div>
@@ -84,7 +84,7 @@ h2 { font-size:14px; margin:0 0 6px; color:var(--accent); }
   <section>
     <h2>6. 집금·가스 대납</h2>
     <div class="q"><b>NW-30</b><span class="tag hi">상</span><p>EVM에서 가스대납 지갑은 어떻게 동작합니까? 입금 주소에 ETH를 채웁니까, 대신 냅니까?</p><ul class="ans"><li>ETH 충전</li><li>대신 냄(방식)</li></ul></div>
-    <div class="q"><b>NW-60</b><span class="tag hi">상</span><span class="tag new">새</span><p>입금 주소 ETH 없이 토큰 서명(ERC-3009, ERC-2612 permit)으로 집금하는 방식을 지원합니까?</p><ul class="ans"><li>3009</li><li>permit</li><li>EIP-712 서명 API</li><li>계획</li></ul></div>
+    <div class="q"><b>NW-60</b><span class="tag hi">상</span><span class="tag new">새</span><p>스윕에서 입금 주소 ETH 없이 토큰 서명(ERC-3009, ERC-2612 permit)으로 집금합니까? 입금 주소가 EIP-712로 서명하고 다른 주소가 제출하는 흐름입니다.</p><ul class="ans"><li>스윕 기능 지원(3009·permit)</li><li>서명 API만 제공</li><li>계획</li></ul></div>
     <div class="q"><b>NW-61</b><span class="tag hi">상</span><span class="tag new">새</span><p>입금 주소에 가스용 ETH를 자동으로 채우는 기능이 있습니까?</p><ul class="ans"><li>자동 충전</li><li>조건·한도 설정</li></ul></div>
     <div class="q"><b>NW-62</b><span class="tag new">새</span><p>3009·permit 없는 토큰(USDT 등)은 어떻게 집금합니까?</p><ul class="ans"><li>ETH 충전</li><li>다른 방법</li></ul></div>
     <div class="q"><b>NW-63</b><span class="tag new">새</span><p>토큰마다 서명 집금이 되는지 어떻게 확인·관리합니까? USDC·RLUSD·USDT·JPYC는?</p><ul class="ans"><li>토큰별 지원표</li><li>서명 이름·버전 관리</li></ul></div>
@@ -93,9 +93,9 @@ h2 { font-size:14px; margin:0 0 6px; color:var(--accent); }
   <section>
     <h2>7. 정책·승인</h2>
     <div class="q"><b>NW-36</b><span class="tag hi">상</span><p>한도·제재 판단을 은행 정책 엔진에 맡기고, 서명 전에 은행 시스템을 불러 승인을 받는 연동(callback)이 있습니까?</p><ul class="ans"><li>callback 있음</li><li>응답 없을 때 막음</li></ul></div>
-    <div class="q"><b>NW-64</b><span class="tag hi">상</span><span class="tag new">새</span><p>서명할 원문(받는 주소·금액)을 은행 프로그램이 보고 자동 승인·거절할 수 있습니까?</p><ul class="ans"><li>원문 전달</li><li>풀어 쓴 값 전달</li><li>자동 승인·거절</li></ul></div>
+    <div class="q"><b>NW-64</b><span class="tag hi">상</span><span class="tag new">새</span><p>EIP-712 서명 메시지(토큰 서명)의 원문·받는 주소·금액을 은행 프로그램이 보고 자동 승인·거절할 수 있습니까?</p><ul class="ans"><li>EIP-712 원문 전달</li><li>받는 주소·금액 해석 값 전달</li><li>자동 승인·거절</li></ul></div>
     <div class="q"><b>NW-65</b><span class="tag new">새</span><p>요청 주체와 승인 주체를 나누고, 승인 주체에게 승인만 하는 최소 권한을 줄 수 있습니까? 자기 요청 승인을 막습니까?</p><ul class="ans"><li>주체 분리</li><li>최소 권한</li><li>자기 승인 금지</li></ul></div>
-    <div class="q"><b>NW-66</b><span class="tag new">새</span><p>정책 규칙이 서명할 메시지 안의 받는 주소·금액을 보고 거를 수 있습니까?</p><ul class="ans"><li>받는 주소</li><li>금액</li><li>못 봄</li></ul></div>
+    <div class="q"><b>NW-66</b><span class="tag new">새</span><p>정책 규칙이 EIP-712 서명 메시지(typed message) 안의 받는 주소·금액을 보고 거를 수 있습니까?</p><ul class="ans"><li>메시지 안 받는 주소 검사</li><li>메시지 안 금액 검사</li><li>못 봄</li></ul></div>
   </section>
 
   <section>
