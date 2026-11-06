@@ -74,7 +74,9 @@
 ### HSM
 
 - MPC와 한 배포에서 함께 돌 수 있다(DFNS-ANS-17, DFNS-ANS-22).
-- 지갑 비밀키는 HSM 안에서 만들고, root wrap key로 감싼 blob만 keystore DB에 둔다. secp256k1·Ed25519 모두(DFNS-ONPREM-18).
+- 지갑 비밀키는 HSM 안에서 만든다. secp256k1·Ed25519 모두(DFNS-ONPREM-18).
+- 저장 방식 sealed(기본): root wrap key로 감싼 blob만 keystore DB에 둔다(DFNS-ONPREM-18, DFNS-HSM-01).
+- 저장 방식 persistent: HD 전용, HD master key를 HSM partition에 둔다(DFNS-HSM-01).
 - hsm-driver가 클러스터 안 hsm-proxy로 mTLS 연결을 먼저 연다. HSM 쪽으로 들어오는 연결은 없다(DFNS-ONPREM-13).
 - 복구에는 root wrap key와 keystore DB가 둘 다 필요하다. restore ceremony는 인도 항목이다(DFNS-ANS-09).
 - validation gate는 서명 영역 밖에 두고 signer·HSM driver가 부른다(DFNS-ANS-22).
@@ -88,7 +90,8 @@
 
 - HSM 경로 HD는 Thales Luna·IBM EP11만(DFNS-HSM-01).
 - HSM 경로 Ed25519 파생은 hardened 전용(DFNS-HSM-01).
-- persistent 저장 방식은 HD 전용(DFNS-HSM-01).
+- Offline Signer 경로의 HD는 확인 전(DFNS-HSM-01).
+- IBM HPCS는 후보에서 뺀다(DFNS-HSM-01).
 - Securosys SKA 키는 export할 수 없다(SECUROSYS-SKA-01).
 - Securosys의 SKA·TSB 사용 가능 여부는 DQ-51 회신 대기.
 
