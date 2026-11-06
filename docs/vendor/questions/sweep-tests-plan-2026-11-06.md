@@ -1,6 +1,6 @@
 # 집금·대납 직접 시험 S1~S11 — 단계 목록 (2026-11-06)
 
-근거 조사: [sweep-gas-vendor-fit-2026-11-06.md](sweep-gas-vendor-fit-2026-11-06.md). 고객 입금 주소 = 일반 EOA, 7702는 운영 주소만.
+근거 조사: [sweep-gas-vendor-fit-2026-11-06.md](sweep-gas-vendor-fit-2026-11-06.md). 고객 입금 주소 = 일반 EOA(EIP-7702 위임은 허용 — 주소 그대로, 사용자 2026-11-06). 이 계획의 7702 시험은 운영 주소 relayer만.
 도구: ~/Workspace/aa-test(nonce-test lib, 원 기록 runs/), 웹훅은 기존 Worker 저장본. 네트워크 Ethereum Sepolia(필요하면 Base Sepolia).
 sweep(집금)은 이번 범위 밖이지만 필수 기능이다(사용자 2026-11-06).
 Fireblocks 공용 정책 규칙(S1·S6·S9): 게시됨(사용자 2026-11-06) — `TYPED_MESSAGE` 입금 vault 서명 규칙, Gas Station 충전 `TRANSFER` 규칙.
