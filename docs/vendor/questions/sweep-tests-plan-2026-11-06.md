@@ -11,9 +11,9 @@
 | 3 | (2단계에 합침) | S1·S2 다시 — Fireblocks `TYPED_MESSAGE` 규칙이 생긴 뒤 | sweep-3009-direct-test-2026-11-06.md에 이어 씀 | 정책 변경(사용자·workspace 관리자) |
 | 4 (끝) | sweep-permit | S5 — Dfns USDC `Permit` 둘(바깥·같은 org relayer)·KRWK `permit` 하나. Fireblocks는 입금 vault 서명 정책 막힘으로 뺌 | sweep-permit-direct-test-2026-11-06.md | Fireblocks 쪽은 `TYPED_MESSAGE` 규칙이 생긴 뒤 |
 | 5 (끝) | sweep-relayer-sponsor | S8 — relayer 자신만 벤더 대납(Fireblocks `useGasless` `CONTRACT_CALL` aggregate3, Dfns `UserOperations`+`feeSponsorId`) | sweep-relayer-sponsor-direct-test-2026-11-06.md | Gasless가 workspace 설정 변경을 요구하면 멈춤 |
-| 6 | sweep-dfns-sign-policy | S7 — `Wallets:Sign` 정책 `walletTags` 범위, 서비스 계정 승인자(꺼져 있으면 "Dfns 활성화 대기") | sweep-dfns-sign-policy-direct-test-2026-11-06.md | 승인자 기능 |
-| 7 | sweep-fb-typed-policy | S6 — Message parameters 규칙 가능 여부 확인(설정 변경 필요하면 멈춤) + Co-Signer callback 검사(콜백 수정이 공용 설정이면 멈춤) | sweep-fb-typed-policy-direct-test-2026-11-06.md | workspace 설정 |
-| 8 | sweep-gas-station | S9 — Gas Station 설정 읽기, 켜져 있지 않으면 바꾸지 않고 멈춤 | sweep-gas-station-direct-test-2026-11-06.md | workspace 설정 |
+| 6 (끝·합침) | sweep-policy-gasstation | S7 — `Wallets:Sign` 정책 `walletTags` 범위, 서비스 계정 승인자(꺼져 있으면 "Dfns 활성화 대기") | sweep-policy-gasstation-direct-test-2026-11-06.md | 승인자 기능 |
+| 7 (멈춤 — 정책 필요, 합침) | sweep-policy-gasstation | S6 — Message parameters 규칙 가능 여부 확인(설정 변경 필요하면 멈춤) + Co-Signer callback 검사(콜백 수정이 공용 설정이면 멈춤) | sweep-policy-gasstation-direct-test-2026-11-06.md | workspace 설정 |
+| 8 (멈춤 — 충전 거래가 정책에 막힘, 합침) | sweep-policy-gasstation | S9 — Gas Station 설정 읽기, 켜져 있지 않으면 바꾸지 않고 멈춤 | sweep-policy-gasstation-direct-test-2026-11-06.md | workspace 설정 |
 | 9 | sweep-7702-mc3 (선택) | S11 — 7702 실행 메시지를 relayer = Multicall3로 직접 서명 | sweep-7702-mc3-direct-test-2026-11-06.md | 시간·자금 |
 
 단계마다: 브랜치 → 시험 → 기록(T·R 행) → `:checks:test` → Codex 리뷰(Critical 0·Major 0) → progress 갱신 → main 병합(push 안 함) → 단계 보고.
