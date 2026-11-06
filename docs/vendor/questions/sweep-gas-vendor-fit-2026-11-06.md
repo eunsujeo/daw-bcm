@@ -128,3 +128,17 @@
 - Fireblocks Typed Message policy rules는 2026-05 사본 기준(Early Access). 현재 상태 [모름].
 - Circle USDC의 3009·2612는 Circle 블로그 기준(https://www.circle.com/blog/four-ways-to-authorize-usdc-smart-contract-interactions-with-circle-sdk). Ethereum·Base 배포본별 확인은 S10과 함께.
 - 온프렘 Dfns에서 `Eip712` 서명·정책 동작은 확인 전(aa-decision-draft 6절과 같음).
+
+## 8. 토큰 집금 호환 확인 항목
+
+- 운영용 KRWK는 아직 없다(사용자 2026-11-06).
+- 테스트넷 KRWK는 임의로 만든 것이다. 테스트넷 결과는 운영 KRWK의 근거가 아니다.
+- 토큰마다 확인할 것:
+  - ERC-3009 `transferWithAuthorization` 유무 — 있으면 서명 하나로 집금.
+  - ERC-2612 `permit` 유무 — 있으면 `permit` + `transferFrom`으로 집금.
+  - 둘 다 없으면 입금 주소에 가스를 채워 직접 송금.
+  - EIP-712 도메인 `name`·`version` — 체인마다 다를 수 있다. 테스트넷 KRWK는 Ethereum Sepolia "StableCoin"·"1", Base Sepolia "MobBaseCoin"·"1"(KRWK-TOKEN-02).
+  - `decimals` — 테스트넷 KRWK는 18(KRWK-TOKEN-01).
+  - 프록시 여부 — 구현이 바뀌면 기능도 바뀐다. 테스트넷 KRWK는 두 체인이 같은 구현 주소를 쓴다(KRWK-TOKEN-02).
+- 테스트넷 KRWK는 ERC-3009 없음, ERC-2612 `permit` 있음(KRWK-TOKEN-02).
+- 권고: 운영 KRWK를 만들 때 ERC-3009·ERC-2612 둘 다 넣도록 요청한다.
