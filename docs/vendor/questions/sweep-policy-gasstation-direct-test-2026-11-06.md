@@ -1,7 +1,7 @@
 # 기록 — 직접 시험: 집금 서명 정책(Dfns 지갑 태그)과 Fireblocks Gas Station 자동 충전 (2026-11-06)
 
 > 집금 방법을 고를 때 필요한 정책·설정 동작을 보려고 사용자 지시(2026-11-06, 집금·대납 방법 직접 시험 S6·S7·S9, 두 벤더 sandbox 실호출 허가, 테스트넷만, Fireblocks 공용 workspace 설정은 바꾸지 않음)로 impl 세션이 실행했다. 조사 결과는 [sweep-gas-vendor-fit-2026-11-06.md](sweep-gas-vendor-fit-2026-11-06.md) 1·3절, 3009 시험은 [sweep-3009-direct-test-2026-11-06.md](sweep-3009-direct-test-2026-11-06.md).
-> 실행: 2026-11-06 00:43:56Z~00:53:59Z. 환경: Ethereum Sepolia, Dfns SaaS sandbox, Fireblocks 테스트넷 workspace(API 환경 US). 온프렘 release·메인넷은 보지 않았다.
+> 실행: 2026-11-06 00:43:55Z~00:54:30Z(첫 태그 요청부터 정책 읽기까지). vault 10214 ETH·충전 거래 목록은 00:53:59Z까지 지켜봤다. 환경: Ethereum Sepolia, Dfns SaaS sandbox, Fireblocks 테스트넷 workspace(API 환경 US). 온프렘 release·메인넷은 보지 않았다.
 > 주소: Dfns 입금 지갑 dep1 `0x20fa…4d46`·dep2 `0x4186…5655`(3009 기록과 같음). Fireblocks 새 시험 vault 10214(이 시험에서 `autoFuel` true로 만듦), Gas Station 탱크 = MOB_TEST(23).
 > 관찰은 이 workspace·sandbox·이 시점의 몇 건이며 벤더 보장이 아니다(questions/README "직접 시험 먼저"). 자금 이동 자동화의 근거로 쓰지 않는다.
 > 원 기록: `~/Workspace/aa-test/runs/20261106T004*-sweep-s7-*`·`*-sweep-s9-*`·`*-sweep-fbpol*`·`runs/sweep-kv7`(Worker 저장본)·`state.json`의 `SWEEP_G`, 시험 코드 `sweep/s7.py`·`sweep/s7seen.py`·`sweep/s9.py`·`sweep/s9read.py`·`sweep/fbpol.py`·`sweep/fbpol2.py`·`sweep/gtx.py`. 저장소 밖이라 커밋하지 않는다.
@@ -35,7 +35,7 @@
 - S9: Gas Station 자동 충전 거래가 공용 workspace 정책에 막힌다(R5). 충전을 거쳐 일반 `TRANSFER`로 집금하는 흐름은 보지 못했다. workspace 관리자가 Gas Station이 시작하는 충전 `TRANSFER`(시작자 gas-station, 출발 Gas Station 탱크 vault)가 통과하는 규칙을 확인·추가해야 한다. 어느 규칙이 막았는지는 이 시험으로 모른다(R6).
 - S6: `TYPED_MESSAGE` 규칙의 Message parameters와 Co-Signer 콜백 검사는 공용 정책에 새 규칙을 넣어야 해서 시작하지 않았다. 필요한 것:
   - 먼저 3009 기록의 `TYPED_MESSAGE` 허용 규칙(입금 vault 서명)
-  - 그 규칙의 Message parameters(advanced)로 `to` = 옴니버스 주소만 허용 — workspace에서 Early Access가 켜져 있는지부터 관리자 확인
+  - 그 규칙의 Message parameters(advanced)로 `to` = 옴니버스 주소만 허용 — workspace에서 Early Access가 켜져 있는지, 켜져 있어도 USDC 도메인·3009 `message.to`를 조건으로 지정할 수 있는지부터 확인(지원 여부와 거르는 효과는 확인 전)
   - Co-Signer 콜백 검사는 그 규칙의 서명자를 콜백이 걸린 API user로 지정하고, 콜백 서버가 3009 `message`의 `to`·`value`를 보고 APPROVE·REJECT하도록 고침([cosigner-direct-test-2026-11-03.md](cosigner-direct-test-2026-11-03.md))
 
 ## 정리
