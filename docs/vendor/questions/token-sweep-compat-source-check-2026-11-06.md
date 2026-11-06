@@ -31,4 +31,4 @@
 ## 정리하지 않은 것
 - 온체인 호출을 하지 않았다 — 현재 구현 주소, name·decimals 실제 값, 도메인 구분자 값은 확인하지 않았다.
 - Sourcify `proxyResolution`이 언제 기준인지는 응답에 없다. 구현이 바뀌면 함수 유무도 바뀔 수 있다.
-- USDT의 다른 체인, JPYC의 Polygon 등 소스, RLUSD의 Base 밖 체인은 보지 않았다.
+- USDT의 다른 체인, JPYC의 Polygon 등 소스, RLUSD의 Ethereum·Base 이외 체인은 보지 않았다.
