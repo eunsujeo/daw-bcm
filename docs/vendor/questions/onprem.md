@@ -219,7 +219,7 @@
 - 회신(2026-10-21 Slack, 사용자 전달): 키트는 기반 계층을 만들어 주지 않는다("it would not provision the infra"). 키트에 외부에서 관리하는 기반 구성 요소(Kubernetes·Postgres 등)를 지정하는 우회 방법이 있다("the platform kit has an escape hatch that allows to specify externally managed infrastructure components"). 자세한 것은 Dfns 다른 담당자가 돕는다고 했다. 그래서: 은행 IDC에서는 Kubernetes·PostgreSQL·Kafka·Redis 등 기반 계층을 은행이 준비하고, 키트는 그 위에 Dfns 플랫폼을 올린다. 배포 개요 p.18의 "손으로 만든 클러스터 미지원"과의 관계(우회 방법의 지원 범위)와 Kafka·Redis·로드 밸런서·DNS·인증서까지 지정할 수 있는지는 설치 협의에서 확인. 원문: [send/dfns-followup-2026-10-20.en.md](send/dfns-followup-2026-10-20.en.md). 근거: DFNS-ANS-35(사용자 결정 2026-11-06 등록).
 - 영향: ADR-0007 배치 전제(AWS·IDC 둘 다 — 2026-10-19 바뀜), Dfns 온프렘 Baseline 구성도(AWS판은 AWS 서비스 위). IDC판 구성도: [../diagrams/dfns-onprem-infra-baseline-idc.html](../diagrams/dfns-onprem-infra-baseline-idc.html) — 기반 계층은 은행 준비로 표시(Kubernetes·PostgreSQL은 키트에 외부 관리 구성 요소로 지정, 나머지는 키트에서 외부 지정이 되는지 확인 필요).
 
-### DQ-51 (P1) HSM 경로 Securosys Primus — HD·Solana·SKA·TSB · 상태: 회신 받음(2026-11-08), 우리 답 필요
+### DQ-51 (P1) HSM 경로 Securosys Primus — HD·Solana·SKA·TSB · 상태: 회신 받음(2026-11-08), 우리 답 보냄(2026-11-08), Dfns 회신 대기(문서·일정)
 
 > Securosys Primus를 HSM으로 쓸 때 ① HSM 경로 HD(SLIP-10)는 언제·어느 driver release로 오는가, secp256k1·Ed25519 둘 다인가, sealed·persistent 중 어느 저장 방식인가 ② HSM의 Ed25519 파생은 hardened 전용인데 지갑 API `deriveFrom`은 hardened 경로를 받지 않는다 — HSM 경로에서 Solana HD 지갑은 어떻게 만드는가 ③ driver가 Securosys SKA 키(HSM이 강제하는 승인 정책이 걸린 키)를 만들고 쓸 수 있는가, export가 안 되는 SKA 키가 sealed 저장과 함께 되는가, SKA 승인을 기다리는 서명은 어떻게 다루는가 ④ HD·SKA가 안 되면 PKCS#11 대신 Securosys TSB(REST)를 HashiCorp Vault 또는 driver에 붙여 HSM proxy로 쓸 수 있는가, 지금 되는가 계획인가.
 
@@ -302,8 +302,29 @@
 - 조사 때 '추론' 두 줄이 회신으로 어떻게 됐나
   - "SKA 키는 sealed 저장에 못 들어가 Dfns + Securosys에서 SKA를 쓸 길이 안 보인다": sealed 불가는 맞음. HD는 sealed 대신 동적 파생으로 대부분 해결된다고 했고, SKA는 TSB 연동으로 개발 중.
   - "TSB를 Vault나 driver에 붙이려면 Dfns가 새 백엔드를 만들어야 한다": Vault 쪽은 검토 안 함. driver ↔ TSB를 HSM proxy 흐름으로 개발 중(9월 PoC, 4분기).
-- 회신이 되물은 것(우리 답 필요)
+- 회신이 되물은 것(당시 — 우리 답은 아래 2026-11-08 답장)
   - 쓰임새와 SKA로 승인할 작업.
   - SKA를 온라인(핫)·에어갭(콜드)·둘 다 중 어디에 쓰려 하는지.
   - Securosys HD 지원의 우리 쪽 시험 일정.
 - 그 밖에 회신이 알려 준 것: Securosys와 hsm-driver를 온라인 서버 구성으로 실제 운영하는 배포가 있음. Securosys·SKA·TSB를 쓰는 에어갭 Offline Signer 변형을 만드는 중이고, 거기서 승인자 키를 YubiKey에서 만드는 것을 지원할 예정.
+- 우리 답 보냄(2026-11-08, 같은 대화) — 보낸 원문:
+
+  > Thank you for the detailed update.
+  >
+  > On HD support, we do not have a testing timeline yet because our on-premise HSM setup is still under review. We will let you know once we have one. We would appreciate the documentation when it is ready.
+  >
+  > On SKA, nothing is decided yet, and we are looking at several cases. We are considering SKA for both online (hot) and air-gapped (cold) wallets. For example, key management operations such as blocking, unblocking, and policy changes would need SKA approval in both, while signing would need human approval only in cold wallets.
+  >
+  > Thank you.
+
+- 그대로 옮긴 번역:
+
+  > 자세한 진행 상황을 알려 주셔서 감사합니다.
+  >
+  > HD 지원은 우리 온프레미스 HSM 구성이 아직 검토 중이라 시험 일정이 아직 없습니다. 일정이 생기면 알려 드리겠습니다. 문서가 준비되면 받아 볼 수 있으면 좋겠습니다.
+  >
+  > SKA는 아직 정해진 것이 없고, 여러 경우를 살펴보고 있습니다. 우리는 SKA를 온라인(핫)과 에어갭(콜드) 지갑 둘 다에 쓰는 것을 검토하고 있습니다. 예를 들어 잠금, 해제, 정책 변경 같은 키 관리 작업은 둘 다에서 SKA 승인이 필요하고, 서명은 콜드 지갑에서만 사람 승인이 필요한 식입니다.
+  >
+  > 감사합니다.
+
+- 메모: 아직 답 없는 것(HD 저장 방식 직접 답, SKA 승인 대기 서명 처리)은 남은 질문으로 둔다.
