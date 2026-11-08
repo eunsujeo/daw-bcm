@@ -9,7 +9,7 @@ leader·impl이 새로 시작할 때 먼저 읽는다. 결정 내용은 여기 �
 - 2026-11-05: Fireblocks Universal Gasless 질문 FQ-34 등록(미문의, P2 — 위임 계약 주소·변경·멈춤 장치, 위임 해제, 둘째 송금 gasUsed, `gaslessInfo`), 발송 문안 없음.
 - 2026-11-05: DQ-48 이어진 대화(Tron·Solana) 기록, 가스 대납 체인은 EVM 먼저·Tron·Solana도 반드시 고려(AA 결정 초안 10절).
 - 2026-11-05: Dfns HSM 경로 Securosys 질문 DQ-51 문의함(HD 계획·Solana hardened·SKA·TSB) — 원장 `questions/onprem.md`.
-- 2026-11-08: DQ-51 회신 받음(근거 ID 등록 전) — Securosys HD 개발 완료·hsm-driver 다음 release(secp256k1·Ed25519), Solana는 hardened 파생·지갑 API 수정 필요, TSB·SKA 9월 PoC·4분기 개발, SKA 키 sealed 불가, Vault 검토 안 함. 우리 답 필요: 쓰임새·SKA로 승인할 작업, 핫/콜드/둘 다, HD 시험 일정.
+- 2026-11-08: DQ-51 회신 받음(근거 등록 DFNS-ANS-36 HD·Solana, DFNS-ANS-37 TSB·SKA) — Securosys HD 개발 완료·hsm-driver 다음 release(secp256k1·Ed25519), Solana는 hardened 파생·지갑 API 수정 필요, TSB·SKA 9월 PoC·4분기 개발, SKA 키 sealed 불가, Vault 검토 안 함. 우리 답 필요: 쓰임새·SKA로 승인할 작업, 핫/콜드/둘 다, HD 시험 일정.
 - 2026-11-08: DQ-51 우리 답 보냄 — HD 시험 일정 아직 없음(온프렘 HSM 구성 검토 중)·문서 요청, SKA는 핫·콜드 둘 다 검토(잠금·해제·정책 변경은 둘 다 SKA 승인, 서명 사람 승인은 콜드만). Dfns 회신 대기(문서·일정), 남은 질문: HD 저장 방식, SKA 승인 대기 서명 처리.
 - 2026-11-06: Dfns IDC 회신(10-20·10-21) 근거 등록(DFNS-ANS-34·DFNS-ANS-35), 은행 IDC 설치 정리본 [dfns-onprem-idc.md](design/dfns-onprem-idc.md) 추가.
 - 2026-11-06: DQ-51 조사 근거 등록(DFNS-ONPREM-24·DFNS-HSM-01·DFNS-HSM-02·SECUROSYS-SKA-01), IDC 정리본 4절 — HSM 경로 HD는 Thales Luna·IBM EP11만, persistent는 HSM partition에 HD master key, HPCS는 후보에서 뺌.

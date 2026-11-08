@@ -266,7 +266,7 @@
   - SaaS sandbox로 시험할 것은 없다(HSM 배포 모델은 조직에 따로 켜야 함).
 - 메모: 온프렘 개요 p.18 "Hierarchical-deterministic (HD) wallets are not currently available on the HSM signing path."(DFNS-ONPREM-09)와 다르다 — 8월 driver 변경 기록(DFNS-HSM-01)과 9-29 회신(DFNS-ANS-03)을 채택한다.
 - 영향: Dfns HD는 나중 일(키 관리 부담 줄이기, 지금 구현 안 함) — HSM을 Securosys로 고르면 HSM 경로 HD가 되는지가 이 답에 달렸다. Tron·Solana는 반드시 고려하므로 Ed25519 HD(Solana)가 HSM 경로에서 되는지가 필요하다. SKA·TSB는 하드웨어가 강제하는 승인을 쓸 수 있는지 판단할 때 쓴다.
-- Dfns 회신(2026-11-08, AA 질문과 같은 대화, 근거 ID 등록 전) — 원문:
+- Dfns 회신(2026-11-08, AA 질문과 같은 대화, 근거 등록: HD·Solana DFNS-ANS-36, TSB·SKA DFNS-ANS-37) — 원문:
 
   > Thank you for reaching out regarding Securosys support; we have PKCS#11 support already in the driver as well as wrapped keys but we have multiple threads of active work on Securosys that are relevant to your questions above.
   >
