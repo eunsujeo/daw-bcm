@@ -126,6 +126,11 @@ a { color: var(--fg); text-decoration: underline; text-underline-offset: 2px; }
   .toc summary { display: none; }
   .toc-body { margin-top: 0; }
 }
+@media print {
+  main, section { display: block; }
+  main > section { margin-bottom: 32px; }
+  section > * + * { margin-top: 14px; }
+}
 </style>
 </head>
 <body>
@@ -359,7 +364,7 @@ a { color: var(--fg); text-decoration: underline; text-underline-offset: 2px; }
         <thead><tr><th>이름</th><th>무엇인가</th></tr></thead>
         <tbody>
           <tr><td>Binance 14<br><code class="addr">0x28C6c06298d514Db089934071355E5743bf21d60</code></td><td>EOA, 핫 지갑</td></tr>
-          <tr><td>Hot Wallet 34<br><code class="addr">0xEe7aE85f2Fe2239E27D9c1E23fFFe168D63b4055</code></td><td>ERC-4337 smart account(<code>validateUserOp</code>·<code>execute</code>·<code>executeBatch</code>)<br>ERC-1967 프록시, 구현체 <code class="addr">0xD206aC7fEf53d83ED4563E770b28Dba90D0D9eC8</code>(Circle의 SingleOwnerMSCA)<br>2025-07-29 번들러 거래로 생성<br>owner = Binance 14</td></tr>
+          <tr><td>Hot Wallet 34<br><code class="addr">0xEe7aE85f2Fe2239E27D9c1E23fFFe168D63b4055</code></td><td>ERC-4337 smart account(<code>validateUserOp</code>·<code>execute</code>·<code>executeBatch</code>)<br>ERC-1967 프록시, 구현체 <code class="addr">0xD206aC7fEf53d83ED4563E770b28Dba90D0D9eC8</code>(Circle의 SingleOwnerMSCA, 바이트코드에 "Circle Internet Financial")<br>2025-07-29 번들러 거래로 생성<br>owner = Binance 14</td></tr>
           <tr><td>악성 위임 컨트랙트(이름 Target)<br><code class="addr">0x63e842B054Bd624a465454D533C33F573e9c6fAe</code></td><td>함수 <code>callExecute(target, to, value, data)</code>·<code>sweep</code>·<code>withdrawETH</code>·<code>withdrawToken</code></td></tr>
         </tbody>
       </table>
