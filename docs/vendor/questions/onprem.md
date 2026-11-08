@@ -219,7 +219,7 @@
 - 회신(2026-10-21 Slack, 사용자 전달): 키트는 기반 계층을 만들어 주지 않는다("it would not provision the infra"). 키트에 외부에서 관리하는 기반 구성 요소(Kubernetes·Postgres 등)를 지정하는 우회 방법이 있다("the platform kit has an escape hatch that allows to specify externally managed infrastructure components"). 자세한 것은 Dfns 다른 담당자가 돕는다고 했다. 그래서: 은행 IDC에서는 Kubernetes·PostgreSQL·Kafka·Redis 등 기반 계층을 은행이 준비하고, 키트는 그 위에 Dfns 플랫폼을 올린다. 배포 개요 p.18의 "손으로 만든 클러스터 미지원"과의 관계(우회 방법의 지원 범위)와 Kafka·Redis·로드 밸런서·DNS·인증서까지 지정할 수 있는지는 설치 협의에서 확인. 원문: [send/dfns-followup-2026-10-20.en.md](send/dfns-followup-2026-10-20.en.md). 근거: DFNS-ANS-35(사용자 결정 2026-11-06 등록).
 - 영향: ADR-0007 배치 전제(AWS·IDC 둘 다 — 2026-10-19 바뀜), Dfns 온프렘 Baseline 구성도(AWS판은 AWS 서비스 위). IDC판 구성도: [../diagrams/dfns-onprem-infra-baseline-idc.html](../diagrams/dfns-onprem-infra-baseline-idc.html) — 기반 계층은 은행 준비로 표시(Kubernetes·PostgreSQL은 키트에 외부 관리 구성 요소로 지정, 나머지는 키트에서 외부 지정이 되는지 확인 필요).
 
-### DQ-51 (P1) HSM 경로 Securosys Primus — HD·Solana·SKA·TSB · 상태: 문의함(2026-11-05)
+### DQ-51 (P1) HSM 경로 Securosys Primus — HD·Solana·SKA·TSB · 상태: 회신 받음(2026-11-08), 우리 답 필요
 
 > Securosys Primus를 HSM으로 쓸 때 ① HSM 경로 HD(SLIP-10)는 언제·어느 driver release로 오는가, secp256k1·Ed25519 둘 다인가, sealed·persistent 중 어느 저장 방식인가 ② HSM의 Ed25519 파생은 hardened 전용인데 지갑 API `deriveFrom`은 hardened 경로를 받지 않는다 — HSM 경로에서 Solana HD 지갑은 어떻게 만드는가 ③ driver가 Securosys SKA 키(HSM이 강제하는 승인 정책이 걸린 키)를 만들고 쓸 수 있는가, export가 안 되는 SKA 키가 sealed 저장과 함께 되는가, SKA 승인을 기다리는 서명은 어떻게 다루는가 ④ HD·SKA가 안 되면 PKCS#11 대신 Securosys TSB(REST)를 HashiCorp Vault 또는 driver에 붙여 HSM proxy로 쓸 수 있는가, 지금 되는가 계획인가.
 
@@ -266,3 +266,44 @@
   - SaaS sandbox로 시험할 것은 없다(HSM 배포 모델은 조직에 따로 켜야 함).
 - 메모: 온프렘 개요 p.18 "Hierarchical-deterministic (HD) wallets are not currently available on the HSM signing path."(DFNS-ONPREM-09)와 다르다 — 8월 driver 변경 기록(DFNS-HSM-01)과 9-29 회신(DFNS-ANS-03)을 채택한다.
 - 영향: Dfns HD는 나중 일(키 관리 부담 줄이기, 지금 구현 안 함) — HSM을 Securosys로 고르면 HSM 경로 HD가 되는지가 이 답에 달렸다. Tron·Solana는 반드시 고려하므로 Ed25519 HD(Solana)가 HSM 경로에서 되는지가 필요하다. SKA·TSB는 하드웨어가 강제하는 승인을 쓸 수 있는지 판단할 때 쓴다.
+- Dfns 회신(2026-11-08, AA 질문과 같은 대화, 근거 ID 등록 전) — 원문:
+
+  > Thank you for reaching out regarding Securosys support; we have PKCS#11 support already in the driver as well as wrapped keys but we have multiple threads of active work on Securosys that are relevant to your questions above.
+  >
+  > First, our Securosys HD support is tested and development complete. It will be in the next release of hsm-driver. HD will cover both secp256k1 and Ed25519. We should be able to furnish documentation shortly given your interest. The driver will support HD wallets for Solana via hardened derivation; you correctly point out that our product APIs will need updates before this is available through the wallet API. Please advise on any testing timelines on your side for this HD support.
+  >
+  > Second, we completed a proof of concept integration for Securosys TSB and SKA support in September and have begun development on full support in hsm-driver. To use this you would need as you describe: first, to acquire a license for the TSB and second to generate one or many SKA keys to serve as per message request approvers. This is a solid model for reducing single points of failure in an HSM deployment and we have recommended it to multiple customers.
+  >
+  > Regarding SKA and exportability: SKA-protected keys must remain on the HSM; they cannot use sealed storage, this is a Securosys limitation but in the case of HD derivation the internal storage constraint is mostly solved through use of dynamic derivation instead of sealed storage. We have not looked specifically into HashiCorp Vault as a signing integration or SKA approver. Our planned integration connects hsm-driver directly to TSB through the existing HSM proxy flow.
+  >
+  > To advise you directly, it would help to understand your use case and which operations you want SKAs to authorize. We have live deployments of hsm-driver with Securosys in an online server setup and we are currently building an Offline Signer variant for air-gapped transaction processing using Securosys, SKA approvals and TSB. In the air-gapped variant we will support generation of the approver keys on YubiKeys.  Would you be looking for SKA usage in online (hot) wallets, air-gapped (cold) wallets or both?
+  >
+  > The TSB and SKA work is under active development and a committed priority for us in Q4; please do advise on the setups you are interested in and we can come back with clearer timeline expectations.
+
+- 그대로 옮긴 번역:
+
+  > Securosys 지원에 관해 연락 주셔서 감사합니다. 우리는 driver에 PKCS#11 지원과 wrapped 키를 이미 갖추고 있지만, 위 질문들과 관련된 Securosys 작업을 여러 갈래로 활발히 진행하고 있습니다.
+  >
+  > 첫째, 우리의 Securosys HD 지원은 시험을 마쳤고 개발이 완료됐습니다. hsm-driver의 다음 release에 들어갑니다. HD는 secp256k1과 Ed25519 둘 다를 다룹니다. 귀사의 관심을 고려해 곧 문서를 드릴 수 있을 것입니다. driver는 hardened 파생으로 Solana HD 지갑을 지원합니다. 귀사가 정확히 지적했듯, 이것이 지갑 API로 쓸 수 있게 되기 전에 우리 제품 API의 수정이 필요합니다. 이 HD 지원에 대한 귀사 쪽 시험 일정이 있으면 알려 주십시오.
+  >
+  > 둘째, 우리는 9월에 Securosys TSB와 SKA 지원의 개념 증명(PoC) 연동을 마쳤고 hsm-driver에서 전체 지원 개발을 시작했습니다. 이것을 쓰려면 귀사가 설명한 대로 첫째, TSB 라이선스를 취득하고 둘째, 메시지 요청마다의 승인자 역할을 할 SKA 키를 하나 또는 여러 개 생성해야 합니다. 이것은 HSM 배포에서 단일 장애 지점을 줄이는 견고한 모델이며 우리는 여러 고객에게 이를 권했습니다.
+  >
+  > SKA와 export 가능성에 관해: SKA로 보호되는 키는 HSM 안에 남아 있어야 합니다. 그 키는 sealed 저장을 쓸 수 없습니다. 이것은 Securosys의 제약이지만, HD 파생의 경우에는 sealed 저장 대신 동적 파생을 써서 내부 저장 제약이 대부분 해결됩니다. 우리는 HashiCorp Vault를 서명 연동이나 SKA 승인자로 특별히 검토하지 않았습니다. 우리가 계획한 연동은 기존 HSM proxy 흐름을 통해 hsm-driver를 TSB에 직접 연결합니다.
+  >
+  > 직접 조언드리려면 귀사의 쓰임새와 SKA로 승인하고 싶은 작업이 무엇인지 이해하는 것이 도움이 됩니다. 우리는 온라인 서버 구성에서 Securosys와 함께 hsm-driver를 실제 운영하는 배포들이 있고, 지금 Securosys, SKA 승인, TSB를 써서 에어갭 거래 처리를 위한 Offline Signer 변형을 만들고 있습니다. 에어갭 변형에서는 승인자 키를 YubiKey에서 생성하는 것을 지원할 예정입니다. 귀사는 SKA를 온라인(핫) 지갑, 에어갭(콜드) 지갑, 또는 둘 다에서 쓰려 하십니까?
+  >
+  > TSB와 SKA 작업은 활발히 개발 중이고 우리에게 4분기에 약속된 우선순위입니다. 관심 있는 구성을 알려 주시면 더 분명한 일정 예상을 드리겠습니다.
+
+- 질문별 답
+  - ① HD: 시험·개발 완료, hsm-driver 다음 release에 들어감. secp256k1·Ed25519 둘 다. 문서는 곧 줄 수 있음. 저장 방식은 sealed 대신 동적 파생(③의 문장)이라 했고, sealed·persistent 중 무엇인지 그대로 답하지는 않았다.
+  - ② Solana: driver는 hardened 파생으로 Solana HD를 지원. 지갑 API로 쓰려면 Dfns 제품 API 수정이 먼저 필요(시기는 말하지 않음).
+  - ③ SKA: 9월 TSB·SKA PoC 연동 완료, hsm-driver 전체 지원 개발 중(4분기 우선순위). SKA 키는 HSM 안에 남아야 하고 sealed 저장을 쓸 수 없음(Securosys 제약). 쓰려면 TSB 라이선스 + 메시지 요청마다 승인자 역할의 SKA 키. 승인 대기 서명을 어떻게 다루는지는 답하지 않았다.
+  - ④ TSB: Vault는 서명 연동·SKA 승인자로 검토하지 않음. 계획은 기존 HSM proxy 흐름으로 hsm-driver ↔ TSB 직접 연결. 지금은 개발 중(전체 지원 전).
+- 조사 때 '추론' 두 줄이 회신으로 어떻게 됐나
+  - "SKA 키는 sealed 저장에 못 들어가 Dfns + Securosys에서 SKA를 쓸 길이 안 보인다": sealed 불가는 맞음. HD는 sealed 대신 동적 파생으로 대부분 해결된다고 했고, SKA는 TSB 연동으로 개발 중.
+  - "TSB를 Vault나 driver에 붙이려면 Dfns가 새 백엔드를 만들어야 한다": Vault 쪽은 검토 안 함. driver ↔ TSB를 HSM proxy 흐름으로 개발 중(9월 PoC, 4분기).
+- 회신이 되물은 것(우리 답 필요)
+  - 쓰임새와 SKA로 승인할 작업.
+  - SKA를 온라인(핫)·에어갭(콜드)·둘 다 중 어디에 쓰려 하는지.
+  - Securosys HD 지원의 우리 쪽 시험 일정.
+- 그 밖에 회신이 알려 준 것: Securosys와 hsm-driver를 온라인 서버 구성으로 실제 운영하는 배포가 있음. Securosys·SKA·TSB를 쓰는 에어갭 Offline Signer 변형을 만드는 중이고, 거기서 승인자 키를 YubiKey에서 만드는 것을 지원할 예정.
