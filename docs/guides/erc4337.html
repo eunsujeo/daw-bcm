@@ -990,6 +990,7 @@ a { color: var(--fg); text-decoration: underline; text-underline-offset: 2px; }
       <li>smart account 구현을 골라야 하고, 그 코드의 보안 위험을 떠안습니다.
         <ul>
           <li>smart account 컨트랙트에 결함이 있으면 자산이 위험합니다. 외부 감사를 받은 구현을 고릅니다.</li>
+          <li>smart account owner를 EOA 하나로 두면, 그 EOA에 EIP-7702 위임이 한 번 걸리는 것으로 smart account까지 같이 넘어갑니다(<a href="eip7702.html#incident">실제 사고: 바이낸스</a>).</li>
         </ul>
       </li>
     </ul>

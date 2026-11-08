@@ -58,6 +58,9 @@ ul, ol { padding-left: 1.3em; display: grid; gap: 4px; }
 .lead { color: var(--muted); font-size: 1.05rem; }
 .eyebrow { font-size: .78rem; letter-spacing: .08em; color: var(--muted); font-weight: 600; }
 code { font-family: var(--font-mono); font-size: .88em; background: var(--accent-soft); color: var(--fg); padding: 1px 5px; border-radius: 4px; }
+code.addr { word-break: break-all; }
+pre { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; overflow-x: auto; }
+pre code { background: none; padding: 0; }
 .scroll { overflow-x: auto; min-width: 0; }
 table { border-collapse: collapse; width: 100%; font-size: .94rem; background: var(--surface); }
 th, td { text-align: left; vertical-align: top; padding: 9px 12px; border: 1px solid var(--line); }
@@ -139,7 +142,7 @@ a { color: var(--fg); text-decoration: underline; text-underline-offset: 2px; }
       <div><b>개념</b><ol start="1"><li><a href="#intro">무엇인가</a></li><li><a href="#terms">등장하는 것 — 집으로 비유하면</a></li><li><a href="#delegation-vs-call">무엇이 미리 있고, 무엇을 매번 내나</a></li></ol></div>
       <div><b>흐름</b><ol start="4"><li><a href="#self">흐름 (가) — 위임하면서 두 토큰을 한 번에 보내기</a></li><li><a href="#relay">흐름 (나) — 다른 사람이 가스를 내고 대신 보내기</a></li><li><a href="#fail">실패는 어떻게 보이나</a></li></ol></div>
       <div><b>세부</b><ol start="7"><li><a href="#auth">authorization 안에 무엇이 있나</a></li><li><a href="#persist">위임은 풀 때까지 남는다</a></li></ol></div>
-      <div><b>주의점·비교</b><ol start="9"><li><a href="#key">원래 키는 계속 주인이다</a></li><li><a href="#risks">주의할 점</a></li><li><a href="#with4337">ERC-4337과 함께 쓰기</a></li></ol></div>
+      <div><b>주의점·비교</b><ol start="9"><li><a href="#key">원래 키는 계속 주인이다</a></li><li><a href="#risks">주의할 점</a></li><li><a href="#incident">실제 사고: 바이낸스(2026-10-29)</a></li><li><a href="#with4337">ERC-4337과 함께 쓰기</a></li></ol></div>
     </nav>
   </details>
 <main>
@@ -345,6 +348,48 @@ a { color: var(--fg); text-decoration: underline; text-underline-offset: 2px; }
         </tbody>
       </table>
     </div>
+  </section>
+
+  <section id="incident">
+    <h2>실제 사고: 바이낸스(2026-10-29)</h2>
+    <p>EOA 하나에 악성 위임이 걸리자, 그 EOA가 owner인 smart account의 USDC까지 빠져나간 사고입니다.</p>
+    <h3>등장하는 주소</h3>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>이름</th><th>무엇인가</th></tr></thead>
+        <tbody>
+          <tr><td>Binance 14<br><code class="addr">0x28C6c06298d514Db089934071355E5743bf21d60</code></td><td>EOA, 핫 지갑</td></tr>
+          <tr><td>Hot Wallet 34<br><code class="addr">0xEe7aE85f2Fe2239E27D9c1E23fFFe168D63b4055</code></td><td>ERC-4337 smart account(<code>validateUserOp</code>·<code>execute</code>·<code>executeBatch</code>)<br>ERC-1967 프록시, 구현체 <code class="addr">0xD206aC7fEf53d83ED4563E770b28Dba90D0D9eC8</code>(Circle의 SingleOwnerMSCA)<br>2025-07-29 번들러 거래로 생성<br>owner = Binance 14</td></tr>
+          <tr><td>악성 위임 컨트랙트(이름 Target)<br><code class="addr">0x63e842B054Bd624a465454D533C33F573e9c6fAe</code></td><td>함수 <code>callExecute(target, to, value, data)</code>·<code>sweep</code>·<code>withdrawETH</code>·<code>withdrawToken</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <h3>흐름</h3>
+    <ol class="steps">
+      <li><div><b><span class="where off">체인 밖</span>운영 환경이 뚫립니다.</b><p>개발·운영 PC를 거쳐 서명 권한이 있는 환경에 들어갔습니다.</p></div></li>
+      <li><div><b><span class="where on">체인 위</span>Binance 14에 악성 위임을 설치합니다.</b><p>10-29 20:20:59 UTC, type 4 거래 <code class="addr">0xad99264d5532ae0dd04b2004eebda05f25657e70dacb764f7ac8d4ccd051298b</code>.</p><p>Binance 14의 위임 서명 50개(nonce 18914775~18914824)가 들어 있었고, 그중 nonce 18914809 하나만 유효했습니다.</p><p>Binance 14의 코드 = <code>0xef0100</code> + 악성 컨트랙트 주소가 됐습니다.</p></div></li>
+      <li><div><b><span class="where on">체인 위</span>USDC를 꺼냅니다.</b><p>20:41:23 UTC, 거래 <code class="addr">0xdc102dd89dded5a83f1008906883ffb7c81ff3b7d7965d8c7277d170b5e17481</code>.</p><p>공격자 → Binance 14(악성 코드의 <code>callExecute</code>) → Hot Wallet 34의 <code>execute</code> → USDC <code>transfer</code> 780,000,000 USDC.</p></div></li>
+    </ol>
+    <h3>왜 통과했나</h3>
+    <p>Hot Wallet 34는 EntryPoint를 거치지 않는 직접 호출을 이렇게 확인합니다(Circle SingleOwnerMSCA 원문).</p>
+    <pre><code>// the msg.sender should be the owner of the account or itself
+if (msg.sender == owner || msg.sender == address(this)) {
+    return;
+} else {
+    revert UnauthorizedCaller();
+}</code></pre>
+    <ul>
+      <li>부른 주소는 Binance 14, 곧 owner였습니다. 그래서 검사를 통과했습니다.</li>
+      <li>owner 키의 새 서명 없이 실행됐습니다. 위임 코드가 owner 주소에서 대신 부른 것입니다.</li>
+    </ul>
+    <p class="small">owner 값은 체인에서 직접 읽지 않았습니다. 인출 거래가 성공한 것으로 판단했습니다.</p>
+    <h3>교훈</h3>
+    <ul>
+      <li>smart account를 써도 owner가 EOA 하나면, 그 EOA에 7702 위임이 걸리는 순간 smart account까지 넘어갑니다.</li>
+      <li>위임 서명은 허용한 대상(벤더 위임 컨트랙트)에만 하도록 서명 정책으로 막습니다.</li>
+      <li>운영 주소가 다른 컨트랙트의 owner·승인자가 되지 않게 합니다. 꼭 그래야 하면 부른 주소만 보지 말고 별도 서명·승인을 확인합니다.</li>
+      <li>위임 해제 절차를 미리 둡니다. 바이낸스는 출금 중단만으로 막지 못해 해제 절차를 따로 만들었습니다.</li>
+    </ul>
   </section>
 
   <section id="with4337">
