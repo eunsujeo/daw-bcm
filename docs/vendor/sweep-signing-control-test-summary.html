@@ -199,7 +199,7 @@ ul.obs { font-size: .92rem; color: var(--muted); }
         </ul>
       </li>
       <li>걸린 정책 규칙 전체(이름·서명자 포함)</li>
-      <li>거래 금액 칸은 0입니다(원래 단위 "0.0", 달러 0). 금액은 풀어 둔 내용에만 있습니다.</li>
+      <li>거래 금액 칸은 0입니다(원래 단위 "0.0", 달러 0). 서명 금액은 원문의 value와 Fireblocks가 풀어 둔 내용에서 봅니다.</li>
       <li>테스트넷이라 Fireblocks 보안 검사는 건너뛰었습니다.</li>
     </ul>
     <p class="small">이번 콜백은 원문의 받는 주소·spender만 보고 판단했습니다.</p>
@@ -299,7 +299,7 @@ ul.obs { font-size: .92rem; color: var(--muted); }
           <tr><td>거절 결과</td><td data-label="Fireblocks"><code>CANCELLED</code> / <code>REJECTED_BY_USER</code>, 서명값 없음</td><td data-label="Dfns"><code>Rejected</code>, "blocked by policy", 서명값 없음</td></tr>
           <tr><td>요청자의 자기 승인</td><td data-label="Fireblocks">요청자가 결정하는 단계가 없음 — 콜백이 판단</td><td data-label="Dfns">설정으로 막거나 허용. 막아도 거절은 됨</td></tr>
           <tr><td>요청·승인 나누기</td><td data-label="Fireblocks">정책 규칙의 서명자를 Co-Signer로 지정</td><td data-label="Dfns">읽기·결정 권한만 가진 승인 전용 계정</td></tr>
-          <tr><td>기다리는 시간</td><td data-label="Fireblocks">콜백 응답 1초 안팎. 응답이 없거나 늦은 경우는 보지 않음</td><td data-label="Dfns">정책에 분 단위 기한, 지나면 만료 → 거절</td></tr>
+          <tr><td>기다리는 시간</td><td data-label="Fireblocks">콜백 받은 뒤 응답까지 약 0.03~0.1초, 거절 응답 뒤 취소까지 약 1초. 응답이 없거나 늦은 경우는 보지 않음</td><td data-label="Dfns">정책에 분 단위 기한, 지나면 만료 → 거절</td></tr>
           <tr><td>웹훅</td><td data-label="Fireblocks">거래 상태 변경으로 옴</td><td data-label="Dfns">승인 대기·결정·서명 결과가 따로 옴</td></tr>
         </tbody>
       </table>
@@ -321,7 +321,7 @@ ul.obs { font-size: .92rem; color: var(--muted); }
           <li>콜백이 응답하지 않거나 늦을 때, 재시도·무시 응답을 줄 때</li>
           <li>풀어 둔 내용에 붙은 서명을 콜백이 검증하는 방법</li>
           <li>3009 함수가 없는 토큰도 3009로 푸는 기준</li>
-          <li>permit 다섯 건은 콜백 판단 로그를 받지 못해, 결과는 Fireblocks 상태로만 봤습니다.</li>
+          <li>추가 서명 요청 다섯 건은 콜백 판단 로그를 받지 못해, 결과는 Fireblocks 상태로만 봤습니다.</li>
         </ul>
       </li>
       <li>Dfns
