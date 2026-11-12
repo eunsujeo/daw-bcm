@@ -40,6 +40,9 @@ td { overflow-wrap: anywhere; }
 /* 그림마다 style="--w:<viewBox 폭>px" — 그 폭보다 크게 늘리지 않고, 640px 아래로는 줄이지 않는다. */
 .seq svg { display: block; width: 100%; max-width: var(--w, none); min-width: min(var(--w, 640px), 640px); height: auto; }
 .seq text { font-family: var(--font-body); font-size: 13px; fill: var(--fg); }
+/* 참여자 묶음 띠: 왼쪽 오프체인, 오른쪽 온체인 */
+.seq .band rect { fill: var(--soft); }
+.seq .band text { font-size: 11px; fill: var(--muted); }
 .seq .actor rect { fill: var(--bg); stroke: var(--fg); }
 .seq .actor text { text-anchor: middle; }
 .seq .life { stroke: var(--rule); stroke-dasharray: 4 4; }
@@ -48,7 +51,7 @@ td { overflow-wrap: anywhere; }
 .seq .msg text { font-size: 12px; }
 .seq .msg.back line { stroke-dasharray: 5 4; }
 .seq .msg.fail line { stroke-dasharray: 2 3; }
-.seq .note rect { fill: var(--soft); stroke: var(--rule); }
+.seq .note rect { fill: var(--bg); stroke: var(--rule); }
 .seq .note text { font-size: 12px; }
 
 @media print {

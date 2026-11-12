@@ -21,27 +21,29 @@
       <h2>Dfns — 바깥 relayer가 permit·transferFrom 제출</h2>
       <p class="meta">00:24~00:29 UTC 사이, 0.005 USDC</p>
       <div class="seq">
-        <svg viewBox="0 0 790 412" style="--w:790px" role="img" aria-label="Dfns 입금 지갑 permit 서명 뒤 바깥 relayer가 permit과 transferFrom 제출">
-          <g class="actor"><rect x="15" y="10" width="110" height="32" rx="6"/><text x="70" y="31">시험 코드</text></g>
-          <g class="actor"><rect x="145" y="10" width="110" height="32" rx="6"/><text x="200" y="31">Dfns</text></g>
-          <g class="actor"><rect x="275" y="10" width="110" height="32" rx="6"/><text x="330" y="31">바깥 relayer</text></g>
-          <g class="actor"><rect x="405" y="10" width="110" height="32" rx="6"/><text x="460" y="31">USDC</text></g>
-          <g class="actor"><rect x="535" y="10" width="110" height="32" rx="6"/><text x="590" y="31">입금 지갑</text></g>
-          <g class="actor"><rect x="665" y="10" width="110" height="32" rx="6"/><text x="720" y="31">옴니버스 지갑</text></g>
-          <line class="life" x1="70" y1="42" x2="70" y2="402"/>
-          <line class="life" x1="200" y1="42" x2="200" y2="402"/>
-          <line class="life" x1="330" y1="42" x2="330" y2="402"/>
-          <line class="life" x1="460" y1="42" x2="460" y2="402"/>
-          <line class="life" x1="590" y1="42" x2="590" y2="402"/>
-          <line class="life" x1="720" y1="42" x2="720" y2="402"/>
-          <g class="msg"><line x1="70" y1="82" x2="194" y2="82"/><polygon points="200,82 190,77 190,87"/><text x="76" y="74">입금 지갑 Eip712 서명 요청(Permit)</text></g>
-          <g class="msg back"><line x1="200" y1="122" x2="76" y2="122"/><polygon points="70,122 80,117 80,127"/><text x="76" y="114">Signed</text></g>
-          <g class="msg"><line x1="70" y1="162" x2="324" y2="162"/><polygon points="330,162 320,157 320,167"/><text x="76" y="154">서명 전달</text></g>
-          <g class="msg"><line x1="330" y1="202" x2="454" y2="202"/><polygon points="460,202 450,197 450,207"/><text x="336" y="194">permit</text></g>
-          <g class="note"><rect x="405" y="220" width="240" height="34" rx="6"/><text x="417" y="242">Approval: 바깥 relayer에 0.005</text></g>
-          <g class="msg"><line x1="330" y1="282" x2="454" y2="282"/><polygon points="460,282 450,277 450,287"/><text x="336" y="274">transferFrom</text></g>
-          <g class="msg"><line x1="590" y1="322" x2="714" y2="322"/><polygon points="720,322 710,317 710,327"/><text x="596" y="314">0.005 USDC</text></g>
-          <g class="note"><rect x="145" y="340" width="630" height="54" rx="6"/><text x="157" y="362">이력: 입금 지갑 Out, 옴니버스 In</text><text x="157" y="382">permit 거래는 이력에 없음</text></g>
+        <svg viewBox="0 0 790 436" style="--w:790px" role="img" aria-label="Dfns 입금 지갑 permit 서명 뒤 바깥 relayer가 permit과 transferFrom 제출">
+          <g class="band"><rect x="4" y="4" width="387" height="428"/><text x="12" y="21">오프체인</text></g>
+          <g class="band"><rect x="399" y="4" width="387" height="428"/><text x="407" y="21">온체인</text></g>
+          <g class="actor"><rect x="15" y="34" width="110" height="32" rx="6"/><text x="70" y="55">시험 코드</text></g>
+          <g class="actor"><rect x="145" y="34" width="110" height="32" rx="6"/><text x="200" y="55">Dfns</text></g>
+          <g class="actor"><rect x="275" y="34" width="110" height="32" rx="6"/><text x="330" y="55">바깥 relayer</text></g>
+          <g class="actor"><rect x="405" y="34" width="110" height="32" rx="6"/><text x="460" y="55">USDC</text></g>
+          <g class="actor"><rect x="535" y="34" width="110" height="32" rx="6"/><text x="590" y="55">입금 지갑</text></g>
+          <g class="actor"><rect x="665" y="34" width="110" height="32" rx="6"/><text x="720" y="55">옴니버스 지갑</text></g>
+          <line class="life" x1="70" y1="66" x2="70" y2="426"/>
+          <line class="life" x1="200" y1="66" x2="200" y2="426"/>
+          <line class="life" x1="330" y1="66" x2="330" y2="426"/>
+          <line class="life" x1="460" y1="66" x2="460" y2="426"/>
+          <line class="life" x1="590" y1="66" x2="590" y2="426"/>
+          <line class="life" x1="720" y1="66" x2="720" y2="426"/>
+          <g class="msg"><line x1="70" y1="106" x2="194" y2="106"/><polygon points="200,106 190,101 190,111"/><text x="76" y="98">입금 지갑 Eip712 서명 요청(Permit)</text></g>
+          <g class="msg back"><line x1="200" y1="146" x2="76" y2="146"/><polygon points="70,146 80,141 80,151"/><text x="76" y="138">Signed</text></g>
+          <g class="msg"><line x1="70" y1="186" x2="324" y2="186"/><polygon points="330,186 320,181 320,191"/><text x="76" y="178">서명 전달</text></g>
+          <g class="msg"><line x1="330" y1="226" x2="454" y2="226"/><polygon points="460,226 450,221 450,231"/><text x="336" y="218">permit</text></g>
+          <g class="note"><rect x="405" y="244" width="240" height="34" rx="6"/><text x="417" y="266">Approval: 바깥 relayer에 0.005</text></g>
+          <g class="msg"><line x1="330" y1="306" x2="454" y2="306"/><polygon points="460,306 450,301 450,311"/><text x="336" y="298">transferFrom</text></g>
+          <g class="msg"><line x1="590" y1="346" x2="714" y2="346"/><polygon points="720,346 710,341 710,351"/><text x="596" y="338">0.005 USDC</text></g>
+          <g class="note"><rect x="145" y="364" width="630" height="54" rx="6"/><text x="157" y="386">이력: 입금 지갑 Out, 옴니버스 In</text><text x="157" y="406">permit 거래는 이력에 없음</text></g>
         </svg>
       </div>
       <ul>
@@ -57,27 +59,29 @@
       <h2>Dfns — 같은 조직 relayer 지갑이 permit·transferFrom 제출</h2>
       <p class="meta">00:24~00:29 UTC 사이, 0.006 USDC</p>
       <div class="seq">
-        <svg viewBox="0 0 790 412" style="--w:790px" role="img" aria-label="Dfns relayer 지갑이 permit과 transferFrom을 각각 Broadcast로 제출">
-          <g class="actor"><rect x="15" y="10" width="110" height="32" rx="6"/><text x="70" y="31">시험 코드</text></g>
-          <g class="actor"><rect x="145" y="10" width="110" height="32" rx="6"/><text x="200" y="31">Dfns</text></g>
-          <g class="actor"><rect x="275" y="10" width="110" height="32" rx="6"/><text x="330" y="31">relayer 지갑</text></g>
-          <g class="actor"><rect x="405" y="10" width="110" height="32" rx="6"/><text x="460" y="31">USDC</text></g>
-          <g class="actor"><rect x="535" y="10" width="110" height="32" rx="6"/><text x="590" y="31">입금 지갑</text></g>
-          <g class="actor"><rect x="665" y="10" width="110" height="32" rx="6"/><text x="720" y="31">옴니버스 지갑</text></g>
-          <line class="life" x1="70" y1="42" x2="70" y2="402"/>
-          <line class="life" x1="200" y1="42" x2="200" y2="402"/>
-          <line class="life" x1="330" y1="42" x2="330" y2="402"/>
-          <line class="life" x1="460" y1="42" x2="460" y2="402"/>
-          <line class="life" x1="590" y1="42" x2="590" y2="402"/>
-          <line class="life" x1="720" y1="42" x2="720" y2="402"/>
-          <g class="msg"><line x1="70" y1="82" x2="194" y2="82"/><polygon points="200,82 190,77 190,87"/><text x="76" y="74">입금 지갑 Eip712 서명 요청(Permit)</text></g>
-          <g class="msg back"><line x1="200" y1="122" x2="76" y2="122"/><polygon points="70,122 80,117 80,127"/><text x="76" y="114">Signed</text></g>
-          <g class="msg"><line x1="70" y1="162" x2="194" y2="162"/><polygon points="200,162 190,157 190,167"/><text x="76" y="154">relayer 지갑으로 Broadcast</text></g>
-          <g class="msg"><line x1="330" y1="202" x2="454" y2="202"/><polygon points="460,202 450,197 450,207"/><text x="336" y="194">permit</text></g>
-          <g class="msg"><line x1="70" y1="242" x2="194" y2="242"/><polygon points="200,242 190,237 190,247"/><text x="76" y="234">relayer 지갑으로 Broadcast</text></g>
-          <g class="msg"><line x1="330" y1="282" x2="454" y2="282"/><polygon points="460,282 450,277 450,287"/><text x="336" y="274">transferFrom</text></g>
-          <g class="msg"><line x1="590" y1="322" x2="714" y2="322"/><polygon points="720,322 710,317 710,327"/><text x="596" y="314">0.006 USDC</text></g>
-          <g class="note"><rect x="145" y="340" width="630" height="54" rx="6"/><text x="157" y="362">relayer 거래 둘 Confirmed</text><text x="157" y="382">이력: 입금 지갑 Out, 옴니버스 In</text></g>
+        <svg viewBox="0 0 790 436" style="--w:790px" role="img" aria-label="Dfns relayer 지갑이 permit과 transferFrom을 각각 Broadcast로 제출">
+          <g class="band"><rect x="4" y="4" width="257" height="428"/><text x="12" y="21">오프체인</text></g>
+          <g class="band"><rect x="269" y="4" width="517" height="428"/><text x="277" y="21">온체인</text></g>
+          <g class="actor"><rect x="15" y="34" width="110" height="32" rx="6"/><text x="70" y="55">시험 코드</text></g>
+          <g class="actor"><rect x="145" y="34" width="110" height="32" rx="6"/><text x="200" y="55">Dfns</text></g>
+          <g class="actor"><rect x="275" y="34" width="110" height="32" rx="6"/><text x="330" y="55">relayer 지갑</text></g>
+          <g class="actor"><rect x="405" y="34" width="110" height="32" rx="6"/><text x="460" y="55">USDC</text></g>
+          <g class="actor"><rect x="535" y="34" width="110" height="32" rx="6"/><text x="590" y="55">입금 지갑</text></g>
+          <g class="actor"><rect x="665" y="34" width="110" height="32" rx="6"/><text x="720" y="55">옴니버스 지갑</text></g>
+          <line class="life" x1="70" y1="66" x2="70" y2="426"/>
+          <line class="life" x1="200" y1="66" x2="200" y2="426"/>
+          <line class="life" x1="330" y1="66" x2="330" y2="426"/>
+          <line class="life" x1="460" y1="66" x2="460" y2="426"/>
+          <line class="life" x1="590" y1="66" x2="590" y2="426"/>
+          <line class="life" x1="720" y1="66" x2="720" y2="426"/>
+          <g class="msg"><line x1="70" y1="106" x2="194" y2="106"/><polygon points="200,106 190,101 190,111"/><text x="76" y="98">입금 지갑 Eip712 서명 요청(Permit)</text></g>
+          <g class="msg back"><line x1="200" y1="146" x2="76" y2="146"/><polygon points="70,146 80,141 80,151"/><text x="76" y="138">Signed</text></g>
+          <g class="msg"><line x1="70" y1="186" x2="194" y2="186"/><polygon points="200,186 190,181 190,191"/><text x="76" y="178">relayer 지갑으로 Broadcast</text></g>
+          <g class="msg"><line x1="330" y1="226" x2="454" y2="226"/><polygon points="460,226 450,221 450,231"/><text x="336" y="218">permit</text></g>
+          <g class="msg"><line x1="70" y1="266" x2="194" y2="266"/><polygon points="200,266 190,261 190,271"/><text x="76" y="258">relayer 지갑으로 Broadcast</text></g>
+          <g class="msg"><line x1="330" y1="306" x2="454" y2="306"/><polygon points="460,306 450,301 450,311"/><text x="336" y="298">transferFrom</text></g>
+          <g class="msg"><line x1="590" y1="346" x2="714" y2="346"/><polygon points="720,346 710,341 710,351"/><text x="596" y="338">0.006 USDC</text></g>
+          <g class="note"><rect x="145" y="364" width="630" height="54" rx="6"/><text x="157" y="386">relayer 거래 둘 Confirmed</text><text x="157" y="406">이력: 입금 지갑 Out, 옴니버스 In</text></g>
         </svg>
       </div>
       <ul>
@@ -92,22 +96,24 @@
       <h2>Dfns — KRWK permit만 실행</h2>
       <p class="meta">00:24~00:29 UTC 사이, value 1(입금 지갑 KRWK 잔고 0)</p>
       <div class="seq">
-        <svg viewBox="0 0 660 272" style="--w:660px" role="img" aria-label="Dfns 입금 지갑 KRWK permit 서명 뒤 바깥 relayer가 permit 제출">
-          <g class="actor"><rect x="15" y="10" width="110" height="32" rx="6"/><text x="70" y="31">시험 코드</text></g>
-          <g class="actor"><rect x="145" y="10" width="110" height="32" rx="6"/><text x="200" y="31">Dfns</text></g>
-          <g class="actor"><rect x="275" y="10" width="110" height="32" rx="6"/><text x="330" y="31">바깥 relayer</text></g>
-          <g class="actor"><rect x="405" y="10" width="110" height="32" rx="6"/><text x="460" y="31">KRWK</text></g>
-          <g class="actor"><rect x="535" y="10" width="110" height="32" rx="6"/><text x="590" y="31">입금 지갑</text></g>
-          <line class="life" x1="70" y1="42" x2="70" y2="262"/>
-          <line class="life" x1="200" y1="42" x2="200" y2="262"/>
-          <line class="life" x1="330" y1="42" x2="330" y2="262"/>
-          <line class="life" x1="460" y1="42" x2="460" y2="262"/>
-          <line class="life" x1="590" y1="42" x2="590" y2="262"/>
-          <g class="msg"><line x1="70" y1="82" x2="194" y2="82"/><polygon points="200,82 190,77 190,87"/><text x="76" y="74">입금 지갑 Eip712 서명 요청(Permit)</text></g>
-          <g class="msg back"><line x1="200" y1="122" x2="76" y2="122"/><polygon points="70,122 80,117 80,127"/><text x="76" y="114">Signed</text></g>
-          <g class="msg"><line x1="70" y1="162" x2="324" y2="162"/><polygon points="330,162 320,157 320,167"/><text x="76" y="154">서명 전달</text></g>
-          <g class="msg"><line x1="330" y1="202" x2="454" y2="202"/><polygon points="460,202 450,197 450,207"/><text x="336" y="194">permit</text></g>
-          <g class="note"><rect x="405" y="220" width="240" height="34" rx="6"/><text x="417" y="242">Approval: 바깥 relayer에 1</text></g>
+        <svg viewBox="0 0 660 296" style="--w:660px" role="img" aria-label="Dfns 입금 지갑 KRWK permit 서명 뒤 바깥 relayer가 permit 제출">
+          <g class="band"><rect x="4" y="4" width="387" height="288"/><text x="12" y="21">오프체인</text></g>
+          <g class="band"><rect x="399" y="4" width="257" height="288"/><text x="407" y="21">온체인</text></g>
+          <g class="actor"><rect x="15" y="34" width="110" height="32" rx="6"/><text x="70" y="55">시험 코드</text></g>
+          <g class="actor"><rect x="145" y="34" width="110" height="32" rx="6"/><text x="200" y="55">Dfns</text></g>
+          <g class="actor"><rect x="275" y="34" width="110" height="32" rx="6"/><text x="330" y="55">바깥 relayer</text></g>
+          <g class="actor"><rect x="405" y="34" width="110" height="32" rx="6"/><text x="460" y="55">KRWK</text></g>
+          <g class="actor"><rect x="535" y="34" width="110" height="32" rx="6"/><text x="590" y="55">입금 지갑</text></g>
+          <line class="life" x1="70" y1="66" x2="70" y2="286"/>
+          <line class="life" x1="200" y1="66" x2="200" y2="286"/>
+          <line class="life" x1="330" y1="66" x2="330" y2="286"/>
+          <line class="life" x1="460" y1="66" x2="460" y2="286"/>
+          <line class="life" x1="590" y1="66" x2="590" y2="286"/>
+          <g class="msg"><line x1="70" y1="106" x2="194" y2="106"/><polygon points="200,106 190,101 190,111"/><text x="76" y="98">입금 지갑 Eip712 서명 요청(Permit)</text></g>
+          <g class="msg back"><line x1="200" y1="146" x2="76" y2="146"/><polygon points="70,146 80,141 80,151"/><text x="76" y="138">Signed</text></g>
+          <g class="msg"><line x1="70" y1="186" x2="324" y2="186"/><polygon points="330,186 320,181 320,191"/><text x="76" y="178">서명 전달</text></g>
+          <g class="msg"><line x1="330" y1="226" x2="454" y2="226"/><polygon points="460,226 450,221 450,231"/><text x="336" y="218">permit</text></g>
+          <g class="note"><rect x="405" y="244" width="240" height="34" rx="6"/><text x="417" y="266">Approval: 바깥 relayer에 1</text></g>
         </svg>
       </div>
       <ul>
@@ -120,27 +126,29 @@
       <h2>Fireblocks — 입금 vault 서명, 바깥 relayer가 permit·transferFrom 제출</h2>
       <p class="meta">01:58~02:10 UTC 사이(공용 정책 규칙 게시 뒤), 0.005 USDC</p>
       <div class="seq">
-        <svg viewBox="0 0 790 412" style="--w:790px" role="img" aria-label="Fireblocks 입금 vault permit 서명 뒤 바깥 relayer가 permit과 transferFrom 제출">
-          <g class="actor"><rect x="15" y="10" width="110" height="32" rx="6"/><text x="70" y="31">시험 코드</text></g>
-          <g class="actor"><rect x="145" y="10" width="110" height="32" rx="6"/><text x="200" y="31">Fireblocks</text></g>
-          <g class="actor"><rect x="275" y="10" width="110" height="32" rx="6"/><text x="330" y="31">바깥 relayer</text></g>
-          <g class="actor"><rect x="405" y="10" width="110" height="32" rx="6"/><text x="460" y="31">USDC</text></g>
-          <g class="actor"><rect x="535" y="10" width="110" height="32" rx="6"/><text x="590" y="31">입금 vault</text></g>
-          <g class="actor"><rect x="665" y="10" width="110" height="32" rx="6"/><text x="720" y="31">옴니버스 vault</text></g>
-          <line class="life" x1="70" y1="42" x2="70" y2="402"/>
-          <line class="life" x1="200" y1="42" x2="200" y2="402"/>
-          <line class="life" x1="330" y1="42" x2="330" y2="402"/>
-          <line class="life" x1="460" y1="42" x2="460" y2="402"/>
-          <line class="life" x1="590" y1="42" x2="590" y2="402"/>
-          <line class="life" x1="720" y1="42" x2="720" y2="402"/>
-          <g class="msg"><line x1="70" y1="82" x2="194" y2="82"/><polygon points="200,82 190,77 190,87"/><text x="76" y="74">입금 vault TYPED_MESSAGE(Permit)</text></g>
-          <g class="note"><rect x="145" y="100" width="110" height="34" rx="6"/><text x="157" y="122">정책 규칙 통과</text></g>
-          <g class="msg back"><line x1="200" y1="162" x2="76" y2="162"/><polygon points="70,162 80,157 80,167"/><text x="76" y="154">COMPLETED</text></g>
-          <g class="msg"><line x1="70" y1="202" x2="324" y2="202"/><polygon points="330,202 320,197 320,207"/><text x="76" y="194">서명 전달</text></g>
-          <g class="msg"><line x1="330" y1="242" x2="454" y2="242"/><polygon points="460,242 450,237 450,247"/><text x="336" y="234">permit</text></g>
-          <g class="msg"><line x1="330" y1="282" x2="454" y2="282"/><polygon points="460,282 450,277 450,287"/><text x="336" y="274">transferFrom</text></g>
-          <g class="msg"><line x1="590" y1="322" x2="714" y2="322"/><polygon points="720,322 710,317 710,327"/><text x="596" y="314">0.005 USDC</text></g>
-          <g class="note"><rect x="145" y="340" width="630" height="54" rx="6"/><text x="157" y="362">옴니버스 vault에 들어온 TRANSFER 하나</text><text x="157" y="382">permit 거래는 기록 없음</text></g>
+        <svg viewBox="0 0 790 436" style="--w:790px" role="img" aria-label="Fireblocks 입금 vault permit 서명 뒤 바깥 relayer가 permit과 transferFrom 제출">
+          <g class="band"><rect x="4" y="4" width="387" height="428"/><text x="12" y="21">오프체인</text></g>
+          <g class="band"><rect x="399" y="4" width="387" height="428"/><text x="407" y="21">온체인</text></g>
+          <g class="actor"><rect x="15" y="34" width="110" height="32" rx="6"/><text x="70" y="55">시험 코드</text></g>
+          <g class="actor"><rect x="145" y="34" width="110" height="32" rx="6"/><text x="200" y="55">Fireblocks</text></g>
+          <g class="actor"><rect x="275" y="34" width="110" height="32" rx="6"/><text x="330" y="55">바깥 relayer</text></g>
+          <g class="actor"><rect x="405" y="34" width="110" height="32" rx="6"/><text x="460" y="55">USDC</text></g>
+          <g class="actor"><rect x="535" y="34" width="110" height="32" rx="6"/><text x="590" y="55">입금 vault</text></g>
+          <g class="actor"><rect x="665" y="34" width="110" height="32" rx="6"/><text x="720" y="55">옴니버스 vault</text></g>
+          <line class="life" x1="70" y1="66" x2="70" y2="426"/>
+          <line class="life" x1="200" y1="66" x2="200" y2="426"/>
+          <line class="life" x1="330" y1="66" x2="330" y2="426"/>
+          <line class="life" x1="460" y1="66" x2="460" y2="426"/>
+          <line class="life" x1="590" y1="66" x2="590" y2="426"/>
+          <line class="life" x1="720" y1="66" x2="720" y2="426"/>
+          <g class="msg"><line x1="70" y1="106" x2="194" y2="106"/><polygon points="200,106 190,101 190,111"/><text x="76" y="98">입금 vault TYPED_MESSAGE(Permit)</text></g>
+          <g class="note"><rect x="145" y="124" width="110" height="34" rx="6"/><text x="157" y="146">정책 규칙 통과</text></g>
+          <g class="msg back"><line x1="200" y1="186" x2="76" y2="186"/><polygon points="70,186 80,181 80,191"/><text x="76" y="178">COMPLETED</text></g>
+          <g class="msg"><line x1="70" y1="226" x2="324" y2="226"/><polygon points="330,226 320,221 320,231"/><text x="76" y="218">서명 전달</text></g>
+          <g class="msg"><line x1="330" y1="266" x2="454" y2="266"/><polygon points="460,266 450,261 450,271"/><text x="336" y="258">permit</text></g>
+          <g class="msg"><line x1="330" y1="306" x2="454" y2="306"/><polygon points="460,306 450,301 450,311"/><text x="336" y="298">transferFrom</text></g>
+          <g class="msg"><line x1="590" y1="346" x2="714" y2="346"/><polygon points="720,346 710,341 710,351"/><text x="596" y="338">0.005 USDC</text></g>
+          <g class="note"><rect x="145" y="364" width="630" height="54" rx="6"/><text x="157" y="386">옴니버스 vault에 들어온 TRANSFER 하나</text><text x="157" y="406">permit 거래는 기록 없음</text></g>
         </svg>
       </div>
       <ul>
@@ -155,27 +163,29 @@
       <h2>Fireblocks — 같은 workspace relayer vault가 permit·transferFrom 제출</h2>
       <p class="meta">01:58~02:10 UTC 사이, 0.006 USDC</p>
       <div class="seq">
-        <svg viewBox="0 0 790 412" style="--w:790px" role="img" aria-label="Fireblocks relayer vault가 permit과 transferFrom을 각각 CONTRACT_CALL로 제출">
-          <g class="actor"><rect x="15" y="10" width="110" height="32" rx="6"/><text x="70" y="31">시험 코드</text></g>
-          <g class="actor"><rect x="145" y="10" width="110" height="32" rx="6"/><text x="200" y="31">Fireblocks</text></g>
-          <g class="actor"><rect x="275" y="10" width="110" height="32" rx="6"/><text x="330" y="31">relayer vault</text></g>
-          <g class="actor"><rect x="405" y="10" width="110" height="32" rx="6"/><text x="460" y="31">USDC</text></g>
-          <g class="actor"><rect x="535" y="10" width="110" height="32" rx="6"/><text x="590" y="31">입금 vault</text></g>
-          <g class="actor"><rect x="665" y="10" width="110" height="32" rx="6"/><text x="720" y="31">옴니버스 vault</text></g>
-          <line class="life" x1="70" y1="42" x2="70" y2="402"/>
-          <line class="life" x1="200" y1="42" x2="200" y2="402"/>
-          <line class="life" x1="330" y1="42" x2="330" y2="402"/>
-          <line class="life" x1="460" y1="42" x2="460" y2="402"/>
-          <line class="life" x1="590" y1="42" x2="590" y2="402"/>
-          <line class="life" x1="720" y1="42" x2="720" y2="402"/>
-          <g class="msg"><line x1="70" y1="82" x2="194" y2="82"/><polygon points="200,82 190,77 190,87"/><text x="76" y="74">입금 vault TYPED_MESSAGE(Permit)</text></g>
-          <g class="msg back"><line x1="200" y1="122" x2="76" y2="122"/><polygon points="70,122 80,117 80,127"/><text x="76" y="114">COMPLETED</text></g>
-          <g class="msg"><line x1="70" y1="162" x2="194" y2="162"/><polygon points="200,162 190,157 190,167"/><text x="76" y="154">relayer vault CONTRACT_CALL</text></g>
-          <g class="msg"><line x1="330" y1="202" x2="454" y2="202"/><polygon points="460,202 450,197 450,207"/><text x="336" y="194">permit</text></g>
-          <g class="msg"><line x1="70" y1="242" x2="194" y2="242"/><polygon points="200,242 190,237 190,247"/><text x="76" y="234">relayer vault CONTRACT_CALL</text></g>
-          <g class="msg"><line x1="330" y1="282" x2="454" y2="282"/><polygon points="460,282 450,277 450,287"/><text x="336" y="274">transferFrom</text></g>
-          <g class="msg"><line x1="590" y1="322" x2="714" y2="322"/><polygon points="720,322 710,317 710,327"/><text x="596" y="314">0.006 USDC</text></g>
-          <g class="note"><rect x="145" y="340" width="630" height="54" rx="6"/><text x="157" y="362">relayer 거래 둘 COMPLETED</text><text x="157" y="382">이동은 relayer vault 거래 networkRecords에만</text></g>
+        <svg viewBox="0 0 790 436" style="--w:790px" role="img" aria-label="Fireblocks relayer vault가 permit과 transferFrom을 각각 CONTRACT_CALL로 제출">
+          <g class="band"><rect x="4" y="4" width="257" height="428"/><text x="12" y="21">오프체인</text></g>
+          <g class="band"><rect x="269" y="4" width="517" height="428"/><text x="277" y="21">온체인</text></g>
+          <g class="actor"><rect x="15" y="34" width="110" height="32" rx="6"/><text x="70" y="55">시험 코드</text></g>
+          <g class="actor"><rect x="145" y="34" width="110" height="32" rx="6"/><text x="200" y="55">Fireblocks</text></g>
+          <g class="actor"><rect x="275" y="34" width="110" height="32" rx="6"/><text x="330" y="55">relayer vault</text></g>
+          <g class="actor"><rect x="405" y="34" width="110" height="32" rx="6"/><text x="460" y="55">USDC</text></g>
+          <g class="actor"><rect x="535" y="34" width="110" height="32" rx="6"/><text x="590" y="55">입금 vault</text></g>
+          <g class="actor"><rect x="665" y="34" width="110" height="32" rx="6"/><text x="720" y="55">옴니버스 vault</text></g>
+          <line class="life" x1="70" y1="66" x2="70" y2="426"/>
+          <line class="life" x1="200" y1="66" x2="200" y2="426"/>
+          <line class="life" x1="330" y1="66" x2="330" y2="426"/>
+          <line class="life" x1="460" y1="66" x2="460" y2="426"/>
+          <line class="life" x1="590" y1="66" x2="590" y2="426"/>
+          <line class="life" x1="720" y1="66" x2="720" y2="426"/>
+          <g class="msg"><line x1="70" y1="106" x2="194" y2="106"/><polygon points="200,106 190,101 190,111"/><text x="76" y="98">입금 vault TYPED_MESSAGE(Permit)</text></g>
+          <g class="msg back"><line x1="200" y1="146" x2="76" y2="146"/><polygon points="70,146 80,141 80,151"/><text x="76" y="138">COMPLETED</text></g>
+          <g class="msg"><line x1="70" y1="186" x2="194" y2="186"/><polygon points="200,186 190,181 190,191"/><text x="76" y="178">relayer vault CONTRACT_CALL</text></g>
+          <g class="msg"><line x1="330" y1="226" x2="454" y2="226"/><polygon points="460,226 450,221 450,231"/><text x="336" y="218">permit</text></g>
+          <g class="msg"><line x1="70" y1="266" x2="194" y2="266"/><polygon points="200,266 190,261 190,271"/><text x="76" y="258">relayer vault CONTRACT_CALL</text></g>
+          <g class="msg"><line x1="330" y1="306" x2="454" y2="306"/><polygon points="460,306 450,301 450,311"/><text x="336" y="298">transferFrom</text></g>
+          <g class="msg"><line x1="590" y1="346" x2="714" y2="346"/><polygon points="720,346 710,341 710,351"/><text x="596" y="338">0.006 USDC</text></g>
+          <g class="note"><rect x="145" y="364" width="630" height="54" rx="6"/><text x="157" y="386">relayer 거래 둘 COMPLETED</text><text x="157" y="406">이동은 relayer vault 거래 networkRecords에만</text></g>
         </svg>
       </div>
       <ul>
@@ -189,22 +199,24 @@
       <h2>Fireblocks — KRWK permit만 실행</h2>
       <p class="meta">01:58~02:10 UTC 사이, value 1(입금 vault KRWK 잔고 0)</p>
       <div class="seq">
-        <svg viewBox="0 0 660 272" style="--w:660px" role="img" aria-label="Fireblocks 입금 vault KRWK permit 서명 뒤 바깥 relayer가 permit 제출">
-          <g class="actor"><rect x="15" y="10" width="110" height="32" rx="6"/><text x="70" y="31">시험 코드</text></g>
-          <g class="actor"><rect x="145" y="10" width="110" height="32" rx="6"/><text x="200" y="31">Fireblocks</text></g>
-          <g class="actor"><rect x="275" y="10" width="110" height="32" rx="6"/><text x="330" y="31">바깥 relayer</text></g>
-          <g class="actor"><rect x="405" y="10" width="110" height="32" rx="6"/><text x="460" y="31">KRWK</text></g>
-          <g class="actor"><rect x="535" y="10" width="110" height="32" rx="6"/><text x="590" y="31">입금 vault</text></g>
-          <line class="life" x1="70" y1="42" x2="70" y2="262"/>
-          <line class="life" x1="200" y1="42" x2="200" y2="262"/>
-          <line class="life" x1="330" y1="42" x2="330" y2="262"/>
-          <line class="life" x1="460" y1="42" x2="460" y2="262"/>
-          <line class="life" x1="590" y1="42" x2="590" y2="262"/>
-          <g class="msg"><line x1="70" y1="82" x2="194" y2="82"/><polygon points="200,82 190,77 190,87"/><text x="76" y="74">입금 vault TYPED_MESSAGE(Permit)</text></g>
-          <g class="msg back"><line x1="200" y1="122" x2="76" y2="122"/><polygon points="70,122 80,117 80,127"/><text x="76" y="114">COMPLETED</text></g>
-          <g class="msg"><line x1="70" y1="162" x2="324" y2="162"/><polygon points="330,162 320,157 320,167"/><text x="76" y="154">서명 전달</text></g>
-          <g class="msg"><line x1="330" y1="202" x2="454" y2="202"/><polygon points="460,202 450,197 450,207"/><text x="336" y="194">permit</text></g>
-          <g class="note"><rect x="405" y="220" width="240" height="34" rx="6"/><text x="417" y="242">Approval: 바깥 relayer에 1</text></g>
+        <svg viewBox="0 0 660 296" style="--w:660px" role="img" aria-label="Fireblocks 입금 vault KRWK permit 서명 뒤 바깥 relayer가 permit 제출">
+          <g class="band"><rect x="4" y="4" width="387" height="288"/><text x="12" y="21">오프체인</text></g>
+          <g class="band"><rect x="399" y="4" width="257" height="288"/><text x="407" y="21">온체인</text></g>
+          <g class="actor"><rect x="15" y="34" width="110" height="32" rx="6"/><text x="70" y="55">시험 코드</text></g>
+          <g class="actor"><rect x="145" y="34" width="110" height="32" rx="6"/><text x="200" y="55">Fireblocks</text></g>
+          <g class="actor"><rect x="275" y="34" width="110" height="32" rx="6"/><text x="330" y="55">바깥 relayer</text></g>
+          <g class="actor"><rect x="405" y="34" width="110" height="32" rx="6"/><text x="460" y="55">KRWK</text></g>
+          <g class="actor"><rect x="535" y="34" width="110" height="32" rx="6"/><text x="590" y="55">입금 vault</text></g>
+          <line class="life" x1="70" y1="66" x2="70" y2="286"/>
+          <line class="life" x1="200" y1="66" x2="200" y2="286"/>
+          <line class="life" x1="330" y1="66" x2="330" y2="286"/>
+          <line class="life" x1="460" y1="66" x2="460" y2="286"/>
+          <line class="life" x1="590" y1="66" x2="590" y2="286"/>
+          <g class="msg"><line x1="70" y1="106" x2="194" y2="106"/><polygon points="200,106 190,101 190,111"/><text x="76" y="98">입금 vault TYPED_MESSAGE(Permit)</text></g>
+          <g class="msg back"><line x1="200" y1="146" x2="76" y2="146"/><polygon points="70,146 80,141 80,151"/><text x="76" y="138">COMPLETED</text></g>
+          <g class="msg"><line x1="70" y1="186" x2="324" y2="186"/><polygon points="330,186 320,181 320,191"/><text x="76" y="178">서명 전달</text></g>
+          <g class="msg"><line x1="330" y1="226" x2="454" y2="226"/><polygon points="460,226 450,221 450,231"/><text x="336" y="218">permit</text></g>
+          <g class="note"><rect x="405" y="244" width="240" height="34" rx="6"/><text x="417" y="266">Approval: 바깥 relayer에 1</text></g>
         </svg>
       </div>
       <ul>

@@ -20,30 +20,32 @@
       <h2>Dfns — Fee Sponsor 대납 송금</h2>
       <p class="meta">2026-11-04 07:42~07:45 UTC, ETH 0인 새 지갑에서 0.01 USDC 두 번</p>
       <div class="seq">
-        <svg viewBox="0 0 790 512" style="--w:790px" role="img" aria-label="Dfns Fee Sponsor 대납 송금: 첫 송금은 type 4로 위임, 두 번째는 type 2">
-          <g class="actor"><rect x="15" y="10" width="110" height="32" rx="6"/><text x="70" y="31">시험 코드</text></g>
-          <g class="actor"><rect x="145" y="10" width="110" height="32" rx="6"/><text x="200" y="31">Dfns</text></g>
-          <g class="actor"><rect x="275" y="10" width="110" height="32" rx="6"/><text x="330" y="31">대납 지갑</text></g>
-          <g class="actor"><rect x="405" y="10" width="110" height="32" rx="6"/><text x="460" y="31">보낸 지갑</text></g>
-          <g class="actor"><rect x="535" y="10" width="110" height="32" rx="6"/><text x="590" y="31">USDC</text></g>
-          <g class="actor"><rect x="665" y="10" width="110" height="32" rx="6"/><text x="720" y="31">받는 vault</text></g>
-          <line class="life" x1="70" y1="42" x2="70" y2="502"/>
-          <line class="life" x1="200" y1="42" x2="200" y2="502"/>
-          <line class="life" x1="330" y1="42" x2="330" y2="502"/>
-          <line class="life" x1="460" y1="42" x2="460" y2="502"/>
-          <line class="life" x1="590" y1="42" x2="590" y2="502"/>
-          <line class="life" x1="720" y1="42" x2="720" y2="502"/>
-          <g class="msg"><line x1="70" y1="82" x2="194" y2="82"/><polygon points="200,82 190,77 190,87"/><text x="76" y="74">Transfer Erc20 + feeSponsorId</text></g>
-          <g class="msg"><line x1="330" y1="122" x2="454" y2="122"/><polygon points="460,122 450,117 450,127"/><text x="336" y="114">type 4 handleOps, 위임 0xa34e…f5c3</text></g>
-          <g class="msg"><line x1="460" y1="162" x2="584" y2="162"/><polygon points="590,162 580,157 580,167"/><text x="466" y="154">transfer</text></g>
-          <g class="msg"><line x1="460" y1="202" x2="714" y2="202"/><polygon points="720,202 710,197 710,207"/><text x="466" y="194">0.01 USDC</text></g>
-          <g class="msg back"><line x1="200" y1="242" x2="76" y2="242"/><polygon points="70,242 80,237 80,247"/><text x="76" y="234">Confirmed</text></g>
-          <g class="msg"><line x1="70" y1="282" x2="194" y2="282"/><polygon points="200,282 190,277 190,287"/><text x="76" y="274">같은 송금 한 번 더</text></g>
-          <g class="msg"><line x1="330" y1="322" x2="454" y2="322"/><polygon points="460,322 450,317 450,327"/><text x="336" y="314">type 2 handleOps</text></g>
-          <g class="msg"><line x1="460" y1="362" x2="584" y2="362"/><polygon points="590,362 580,357 580,367"/><text x="466" y="354">transfer</text></g>
-          <g class="msg back"><line x1="200" y1="402" x2="76" y2="402"/><polygon points="70,402 80,397 80,407"/><text x="76" y="394">Confirmed</text></g>
-          <g class="msg"><line x1="70" y1="442" x2="194" y2="442"/><polygon points="200,442 190,437 190,447"/><text x="76" y="434">feeSponsorId 없이</text></g>
-          <g class="msg fail"><line x1="200" y1="482" x2="76" y2="482"/><polygon points="70,482 80,477 80,487"/><text x="76" y="474">Failed, txHash 없음</text></g>
+        <svg viewBox="0 0 790 536" style="--w:790px" role="img" aria-label="Dfns Fee Sponsor 대납 송금: 첫 송금은 type 4로 위임, 두 번째는 type 2">
+          <g class="band"><rect x="4" y="4" width="257" height="528"/><text x="12" y="21">오프체인</text></g>
+          <g class="band"><rect x="269" y="4" width="517" height="528"/><text x="277" y="21">온체인</text></g>
+          <g class="actor"><rect x="15" y="34" width="110" height="32" rx="6"/><text x="70" y="55">시험 코드</text></g>
+          <g class="actor"><rect x="145" y="34" width="110" height="32" rx="6"/><text x="200" y="55">Dfns</text></g>
+          <g class="actor"><rect x="275" y="34" width="110" height="32" rx="6"/><text x="330" y="55">대납 지갑</text></g>
+          <g class="actor"><rect x="405" y="34" width="110" height="32" rx="6"/><text x="460" y="55">보낸 지갑</text></g>
+          <g class="actor"><rect x="535" y="34" width="110" height="32" rx="6"/><text x="590" y="55">USDC</text></g>
+          <g class="actor"><rect x="665" y="34" width="110" height="32" rx="6"/><text x="720" y="55">받는 vault</text></g>
+          <line class="life" x1="70" y1="66" x2="70" y2="526"/>
+          <line class="life" x1="200" y1="66" x2="200" y2="526"/>
+          <line class="life" x1="330" y1="66" x2="330" y2="526"/>
+          <line class="life" x1="460" y1="66" x2="460" y2="526"/>
+          <line class="life" x1="590" y1="66" x2="590" y2="526"/>
+          <line class="life" x1="720" y1="66" x2="720" y2="526"/>
+          <g class="msg"><line x1="70" y1="106" x2="194" y2="106"/><polygon points="200,106 190,101 190,111"/><text x="76" y="98">Transfer Erc20 + feeSponsorId</text></g>
+          <g class="msg"><line x1="330" y1="146" x2="454" y2="146"/><polygon points="460,146 450,141 450,151"/><text x="336" y="138">type 4 handleOps, 위임 0xa34e…f5c3</text></g>
+          <g class="msg"><line x1="460" y1="186" x2="584" y2="186"/><polygon points="590,186 580,181 580,191"/><text x="466" y="178">transfer</text></g>
+          <g class="msg"><line x1="460" y1="226" x2="714" y2="226"/><polygon points="720,226 710,221 710,231"/><text x="466" y="218">0.01 USDC</text></g>
+          <g class="msg back"><line x1="200" y1="266" x2="76" y2="266"/><polygon points="70,266 80,261 80,271"/><text x="76" y="258">Confirmed</text></g>
+          <g class="msg"><line x1="70" y1="306" x2="194" y2="306"/><polygon points="200,306 190,301 190,311"/><text x="76" y="298">같은 송금 한 번 더</text></g>
+          <g class="msg"><line x1="330" y1="346" x2="454" y2="346"/><polygon points="460,346 450,341 450,351"/><text x="336" y="338">type 2 handleOps</text></g>
+          <g class="msg"><line x1="460" y1="386" x2="584" y2="386"/><polygon points="590,386 580,381 580,391"/><text x="466" y="378">transfer</text></g>
+          <g class="msg back"><line x1="200" y1="426" x2="76" y2="426"/><polygon points="70,426 80,421 80,431"/><text x="76" y="418">Confirmed</text></g>
+          <g class="msg"><line x1="70" y1="466" x2="194" y2="466"/><polygon points="200,466 190,461 190,471"/><text x="76" y="458">feeSponsorId 없이</text></g>
+          <g class="msg fail"><line x1="200" y1="506" x2="76" y2="506"/><polygon points="70,506 80,501 80,511"/><text x="76" y="498">Failed, txHash 없음</text></g>
         </svg>
       </div>
       <ul>
@@ -60,28 +62,30 @@
       <h2>Dfns — 대납 묶음 송금(UserOperations)</h2>
       <p class="meta">2026-11-02, ETH 0인 지갑에서 USDC 0.01·TKRW 1을 한 번에(TKRW는 이 시험에서 배포한 시험 토큰)</p>
       <div class="seq">
-        <svg viewBox="0 0 920 352" style="--w:920px" role="img" aria-label="Dfns UserOperations 묶음을 대납으로 실행, 잔고 초과 묶음은 체인에 나가기 전 실패">
-          <g class="actor"><rect x="15" y="10" width="110" height="32" rx="6"/><text x="70" y="31">시험 코드</text></g>
-          <g class="actor"><rect x="145" y="10" width="110" height="32" rx="6"/><text x="200" y="31">Dfns</text></g>
-          <g class="actor"><rect x="275" y="10" width="110" height="32" rx="6"/><text x="330" y="31">대납 지갑</text></g>
-          <g class="actor"><rect x="405" y="10" width="110" height="32" rx="6"/><text x="460" y="31">보낸 지갑</text></g>
-          <g class="actor"><rect x="535" y="10" width="110" height="32" rx="6"/><text x="590" y="31">USDC</text></g>
-          <g class="actor"><rect x="665" y="10" width="110" height="32" rx="6"/><text x="720" y="31">TKRW</text></g>
-          <g class="actor"><rect x="795" y="10" width="110" height="32" rx="6"/><text x="850" y="31">받는 지갑</text></g>
-          <line class="life" x1="70" y1="42" x2="70" y2="342"/>
-          <line class="life" x1="200" y1="42" x2="200" y2="342"/>
-          <line class="life" x1="330" y1="42" x2="330" y2="342"/>
-          <line class="life" x1="460" y1="42" x2="460" y2="342"/>
-          <line class="life" x1="590" y1="42" x2="590" y2="342"/>
-          <line class="life" x1="720" y1="42" x2="720" y2="342"/>
-          <line class="life" x1="850" y1="42" x2="850" y2="342"/>
-          <g class="msg"><line x1="70" y1="82" x2="194" y2="82"/><polygon points="200,82 190,77 190,87"/><text x="76" y="74">UserOperations(USDC·TKRW) + feeSponsorId</text></g>
-          <g class="msg"><line x1="330" y1="122" x2="454" y2="122"/><polygon points="460,122 450,117 450,127"/><text x="336" y="114">type 4, 위임 0xa34e…f5c3</text></g>
-          <g class="msg"><line x1="460" y1="162" x2="584" y2="162"/><polygon points="590,162 580,157 580,167"/><text x="466" y="154">transfer 0.01</text></g>
-          <g class="msg"><line x1="460" y1="202" x2="714" y2="202"/><polygon points="720,202 710,197 710,207"/><text x="466" y="194">transfer 1</text></g>
-          <g class="note"><rect x="535" y="220" width="370" height="34" rx="6"/><text x="547" y="242">받는 지갑에 두 이동 모두 도착</text></g>
-          <g class="msg"><line x1="70" y1="282" x2="194" y2="282"/><polygon points="200,282 190,277 190,287"/><text x="76" y="274">UserOperations(TKRW 잔고 초과)</text></g>
-          <g class="msg fail"><line x1="200" y1="322" x2="76" y2="322"/><polygon points="70,322 80,317 80,327"/><text x="76" y="314">Failed, reason "balance"</text></g>
+        <svg viewBox="0 0 920 376" style="--w:920px" role="img" aria-label="Dfns UserOperations 묶음을 대납으로 실행, 잔고 초과 묶음은 체인에 나가기 전 실패">
+          <g class="band"><rect x="4" y="4" width="257" height="368"/><text x="12" y="21">오프체인</text></g>
+          <g class="band"><rect x="269" y="4" width="647" height="368"/><text x="277" y="21">온체인</text></g>
+          <g class="actor"><rect x="15" y="34" width="110" height="32" rx="6"/><text x="70" y="55">시험 코드</text></g>
+          <g class="actor"><rect x="145" y="34" width="110" height="32" rx="6"/><text x="200" y="55">Dfns</text></g>
+          <g class="actor"><rect x="275" y="34" width="110" height="32" rx="6"/><text x="330" y="55">대납 지갑</text></g>
+          <g class="actor"><rect x="405" y="34" width="110" height="32" rx="6"/><text x="460" y="55">보낸 지갑</text></g>
+          <g class="actor"><rect x="535" y="34" width="110" height="32" rx="6"/><text x="590" y="55">USDC</text></g>
+          <g class="actor"><rect x="665" y="34" width="110" height="32" rx="6"/><text x="720" y="55">TKRW</text></g>
+          <g class="actor"><rect x="795" y="34" width="110" height="32" rx="6"/><text x="850" y="55">받는 지갑</text></g>
+          <line class="life" x1="70" y1="66" x2="70" y2="366"/>
+          <line class="life" x1="200" y1="66" x2="200" y2="366"/>
+          <line class="life" x1="330" y1="66" x2="330" y2="366"/>
+          <line class="life" x1="460" y1="66" x2="460" y2="366"/>
+          <line class="life" x1="590" y1="66" x2="590" y2="366"/>
+          <line class="life" x1="720" y1="66" x2="720" y2="366"/>
+          <line class="life" x1="850" y1="66" x2="850" y2="366"/>
+          <g class="msg"><line x1="70" y1="106" x2="194" y2="106"/><polygon points="200,106 190,101 190,111"/><text x="76" y="98">UserOperations(USDC·TKRW) + feeSponsorId</text></g>
+          <g class="msg"><line x1="330" y1="146" x2="454" y2="146"/><polygon points="460,146 450,141 450,151"/><text x="336" y="138">type 4, 위임 0xa34e…f5c3</text></g>
+          <g class="msg"><line x1="460" y1="186" x2="584" y2="186"/><polygon points="590,186 580,181 580,191"/><text x="466" y="178">transfer 0.01</text></g>
+          <g class="msg"><line x1="460" y1="226" x2="714" y2="226"/><polygon points="720,226 710,221 710,231"/><text x="466" y="218">transfer 1</text></g>
+          <g class="note"><rect x="535" y="244" width="370" height="34" rx="6"/><text x="547" y="266">받는 지갑에 두 이동 모두 도착</text></g>
+          <g class="msg"><line x1="70" y1="306" x2="194" y2="306"/><polygon points="200,306 190,301 190,311"/><text x="76" y="298">UserOperations(TKRW 잔고 초과)</text></g>
+          <g class="msg fail"><line x1="200" y1="346" x2="76" y2="346"/><polygon points="70,346 80,341 80,351"/><text x="76" y="338">Failed, reason "balance"</text></g>
         </svg>
       </div>
       <ul>
@@ -95,32 +99,34 @@
       <h2>Fireblocks — Universal Gasless 대납 송금</h2>
       <p class="meta">2026-11-05 00:44~00:52 UTC, ETH 0인 vault에서 0.01 USDC. relay는 같은 workspace vault</p>
       <div class="seq">
-        <svg viewBox="0 0 790 592" style="--w:790px" role="img" aria-label="Fireblocks Universal Gasless: 설정 전 1455, 첫 송금 type 4 위임, 두 번째 type 2">
-          <g class="actor"><rect x="15" y="10" width="110" height="32" rx="6"/><text x="70" y="31">시험 코드</text></g>
-          <g class="actor"><rect x="145" y="10" width="110" height="32" rx="6"/><text x="200" y="31">Fireblocks</text></g>
-          <g class="actor"><rect x="275" y="10" width="110" height="32" rx="6"/><text x="330" y="31">relay vault</text></g>
-          <g class="actor"><rect x="405" y="10" width="110" height="32" rx="6"/><text x="460" y="31">보낸 vault</text></g>
-          <g class="actor"><rect x="535" y="10" width="110" height="32" rx="6"/><text x="590" y="31">USDC</text></g>
-          <g class="actor"><rect x="665" y="10" width="110" height="32" rx="6"/><text x="720" y="31">받는 지갑</text></g>
-          <line class="life" x1="70" y1="42" x2="70" y2="582"/>
-          <line class="life" x1="200" y1="42" x2="200" y2="582"/>
-          <line class="life" x1="330" y1="42" x2="330" y2="582"/>
-          <line class="life" x1="460" y1="42" x2="460" y2="582"/>
-          <line class="life" x1="590" y1="42" x2="590" y2="582"/>
-          <line class="life" x1="720" y1="42" x2="720" y2="582"/>
-          <g class="msg"><line x1="70" y1="82" x2="194" y2="82"/><polygon points="200,82 190,77 190,87"/><text x="76" y="74">TRANSFER useGasless</text></g>
-          <g class="msg fail"><line x1="200" y1="122" x2="76" y2="122"/><polygon points="70,122 80,117 80,127"/><text x="76" y="114">400 code 1455</text></g>
-          <g class="note"><rect x="15" y="140" width="240" height="34" rx="6"/><text x="27" y="162">콘솔에서 usage를 Off by default로</text></g>
-          <g class="msg"><line x1="70" y1="202" x2="194" y2="202"/><polygon points="200,202 190,197 190,207"/><text x="76" y="194">TRANSFER useGasless</text></g>
-          <g class="msg"><line x1="330" y1="242" x2="454" y2="242"/><polygon points="460,242 450,237 450,247"/><text x="336" y="234">type 4 execute, 위임 0x0000fb77…b16b</text></g>
-          <g class="msg"><line x1="460" y1="282" x2="584" y2="282"/><polygon points="590,282 580,277 580,287"/><text x="466" y="274">transfer</text></g>
-          <g class="msg"><line x1="460" y1="322" x2="714" y2="322"/><polygon points="720,322 710,317 710,327"/><text x="466" y="314">0.01 USDC</text></g>
-          <g class="msg back"><line x1="200" y1="362" x2="76" y2="362"/><polygon points="70,362 80,357 80,367"/><text x="76" y="354">COMPLETED</text></g>
-          <g class="msg"><line x1="70" y1="402" x2="194" y2="402"/><polygon points="200,402 190,397 190,407"/><text x="76" y="394">같은 송금 한 번 더</text></g>
-          <g class="msg"><line x1="330" y1="442" x2="454" y2="442"/><polygon points="460,442 450,437 450,447"/><text x="336" y="434">type 2 execute</text></g>
-          <g class="msg back"><line x1="200" y1="482" x2="76" y2="482"/><polygon points="70,482 80,477 80,487"/><text x="76" y="474">COMPLETED</text></g>
-          <g class="msg"><line x1="70" y1="522" x2="194" y2="522"/><polygon points="200,522 190,517 190,527"/><text x="76" y="514">useGasless false</text></g>
-          <g class="msg fail"><line x1="200" y1="562" x2="76" y2="562"/><polygon points="70,562 80,557 80,567"/><text x="76" y="554">FAILED</text></g>
+        <svg viewBox="0 0 790 616" style="--w:790px" role="img" aria-label="Fireblocks Universal Gasless: 설정 전 1455, 첫 송금 type 4 위임, 두 번째 type 2">
+          <g class="band"><rect x="4" y="4" width="257" height="608"/><text x="12" y="21">오프체인</text></g>
+          <g class="band"><rect x="269" y="4" width="517" height="608"/><text x="277" y="21">온체인</text></g>
+          <g class="actor"><rect x="15" y="34" width="110" height="32" rx="6"/><text x="70" y="55">시험 코드</text></g>
+          <g class="actor"><rect x="145" y="34" width="110" height="32" rx="6"/><text x="200" y="55">Fireblocks</text></g>
+          <g class="actor"><rect x="275" y="34" width="110" height="32" rx="6"/><text x="330" y="55">relay vault</text></g>
+          <g class="actor"><rect x="405" y="34" width="110" height="32" rx="6"/><text x="460" y="55">보낸 vault</text></g>
+          <g class="actor"><rect x="535" y="34" width="110" height="32" rx="6"/><text x="590" y="55">USDC</text></g>
+          <g class="actor"><rect x="665" y="34" width="110" height="32" rx="6"/><text x="720" y="55">받는 지갑</text></g>
+          <line class="life" x1="70" y1="66" x2="70" y2="606"/>
+          <line class="life" x1="200" y1="66" x2="200" y2="606"/>
+          <line class="life" x1="330" y1="66" x2="330" y2="606"/>
+          <line class="life" x1="460" y1="66" x2="460" y2="606"/>
+          <line class="life" x1="590" y1="66" x2="590" y2="606"/>
+          <line class="life" x1="720" y1="66" x2="720" y2="606"/>
+          <g class="msg"><line x1="70" y1="106" x2="194" y2="106"/><polygon points="200,106 190,101 190,111"/><text x="76" y="98">TRANSFER useGasless</text></g>
+          <g class="msg fail"><line x1="200" y1="146" x2="76" y2="146"/><polygon points="70,146 80,141 80,151"/><text x="76" y="138">400 code 1455</text></g>
+          <g class="note"><rect x="15" y="164" width="240" height="34" rx="6"/><text x="27" y="186">콘솔에서 usage를 Off by default로</text></g>
+          <g class="msg"><line x1="70" y1="226" x2="194" y2="226"/><polygon points="200,226 190,221 190,231"/><text x="76" y="218">TRANSFER useGasless</text></g>
+          <g class="msg"><line x1="330" y1="266" x2="454" y2="266"/><polygon points="460,266 450,261 450,271"/><text x="336" y="258">type 4 execute, 위임 0x0000fb77…b16b</text></g>
+          <g class="msg"><line x1="460" y1="306" x2="584" y2="306"/><polygon points="590,306 580,301 580,311"/><text x="466" y="298">transfer</text></g>
+          <g class="msg"><line x1="460" y1="346" x2="714" y2="346"/><polygon points="720,346 710,341 710,351"/><text x="466" y="338">0.01 USDC</text></g>
+          <g class="msg back"><line x1="200" y1="386" x2="76" y2="386"/><polygon points="70,386 80,381 80,391"/><text x="76" y="378">COMPLETED</text></g>
+          <g class="msg"><line x1="70" y1="426" x2="194" y2="426"/><polygon points="200,426 190,421 190,431"/><text x="76" y="418">같은 송금 한 번 더</text></g>
+          <g class="msg"><line x1="330" y1="466" x2="454" y2="466"/><polygon points="460,466 450,461 450,471"/><text x="336" y="458">type 2 execute</text></g>
+          <g class="msg back"><line x1="200" y1="506" x2="76" y2="506"/><polygon points="70,506 80,501 80,511"/><text x="76" y="498">COMPLETED</text></g>
+          <g class="msg"><line x1="70" y1="546" x2="194" y2="546"/><polygon points="200,546 190,541 190,551"/><text x="76" y="538">useGasless false</text></g>
+          <g class="msg fail"><line x1="200" y1="586" x2="76" y2="586"/><polygon points="70,586 80,581 80,591"/><text x="76" y="578">FAILED</text></g>
         </svg>
       </div>
       <ul>
@@ -139,28 +145,30 @@
       <h2>Dfns — 대납으로 relayer가 3009 집금 제출</h2>
       <p class="meta">2026-11-06 00:37~00:42 UTC, 입금 지갑 둘에서 0.003·0.004 USDC</p>
       <div class="seq">
-        <svg viewBox="0 0 920 352" style="--w:920px" role="img" aria-label="Dfns 대납으로 ETH 없는 relayer 지갑이 위임받고 3009 두 건 제출">
-          <g class="actor"><rect x="15" y="10" width="110" height="32" rx="6"/><text x="70" y="31">시험 코드</text></g>
-          <g class="actor"><rect x="145" y="10" width="110" height="32" rx="6"/><text x="200" y="31">Dfns</text></g>
-          <g class="actor"><rect x="275" y="10" width="110" height="32" rx="6"/><text x="330" y="31">대납 지갑</text></g>
-          <g class="actor"><rect x="405" y="10" width="110" height="32" rx="6"/><text x="460" y="31">relayer 지갑</text></g>
-          <g class="actor"><rect x="535" y="10" width="110" height="32" rx="6"/><text x="590" y="31">USDC</text></g>
-          <g class="actor"><rect x="665" y="10" width="110" height="32" rx="6"/><text x="720" y="31">입금 지갑</text></g>
-          <g class="actor"><rect x="795" y="10" width="110" height="32" rx="6"/><text x="850" y="31">옴니버스 지갑</text></g>
-          <line class="life" x1="70" y1="42" x2="70" y2="342"/>
-          <line class="life" x1="200" y1="42" x2="200" y2="342"/>
-          <line class="life" x1="330" y1="42" x2="330" y2="342"/>
-          <line class="life" x1="460" y1="42" x2="460" y2="342"/>
-          <line class="life" x1="590" y1="42" x2="590" y2="342"/>
-          <line class="life" x1="720" y1="42" x2="720" y2="342"/>
-          <line class="life" x1="850" y1="42" x2="850" y2="342"/>
-          <g class="msg"><line x1="70" y1="82" x2="194" y2="82"/><polygon points="200,82 190,77 190,87"/><text x="76" y="74">입금 지갑 둘 Eip712 서명(3009)</text></g>
-          <g class="msg back"><line x1="200" y1="122" x2="76" y2="122"/><polygon points="70,122 80,117 80,127"/><text x="76" y="114">Signed</text></g>
-          <g class="msg"><line x1="70" y1="162" x2="194" y2="162"/><polygon points="200,162 190,157 190,167"/><text x="76" y="154">relayer UserOperations + feeSponsorId</text></g>
-          <g class="msg"><line x1="330" y1="202" x2="454" y2="202"/><polygon points="460,202 450,197 450,207"/><text x="336" y="194">type 4, 위임 0xa34e…f5c3</text></g>
-          <g class="msg"><line x1="460" y1="242" x2="584" y2="242"/><polygon points="590,242 580,237 580,247"/><text x="466" y="234">transferWithAuthorization ×2</text></g>
-          <g class="msg"><line x1="720" y1="282" x2="844" y2="282"/><polygon points="850,282 840,277 840,287"/><text x="726" y="274">0.003·0.004 USDC</text></g>
-          <g class="msg back"><line x1="200" y1="322" x2="76" y2="322"/><polygon points="70,322 80,317 80,327"/><text x="76" y="314">Confirmed</text></g>
+        <svg viewBox="0 0 920 376" style="--w:920px" role="img" aria-label="Dfns 대납으로 ETH 없는 relayer 지갑이 위임받고 3009 두 건 제출">
+          <g class="band"><rect x="4" y="4" width="257" height="368"/><text x="12" y="21">오프체인</text></g>
+          <g class="band"><rect x="269" y="4" width="647" height="368"/><text x="277" y="21">온체인</text></g>
+          <g class="actor"><rect x="15" y="34" width="110" height="32" rx="6"/><text x="70" y="55">시험 코드</text></g>
+          <g class="actor"><rect x="145" y="34" width="110" height="32" rx="6"/><text x="200" y="55">Dfns</text></g>
+          <g class="actor"><rect x="275" y="34" width="110" height="32" rx="6"/><text x="330" y="55">대납 지갑</text></g>
+          <g class="actor"><rect x="405" y="34" width="110" height="32" rx="6"/><text x="460" y="55">relayer 지갑</text></g>
+          <g class="actor"><rect x="535" y="34" width="110" height="32" rx="6"/><text x="590" y="55">USDC</text></g>
+          <g class="actor"><rect x="665" y="34" width="110" height="32" rx="6"/><text x="720" y="55">입금 지갑</text></g>
+          <g class="actor"><rect x="795" y="34" width="110" height="32" rx="6"/><text x="850" y="55">옴니버스 지갑</text></g>
+          <line class="life" x1="70" y1="66" x2="70" y2="366"/>
+          <line class="life" x1="200" y1="66" x2="200" y2="366"/>
+          <line class="life" x1="330" y1="66" x2="330" y2="366"/>
+          <line class="life" x1="460" y1="66" x2="460" y2="366"/>
+          <line class="life" x1="590" y1="66" x2="590" y2="366"/>
+          <line class="life" x1="720" y1="66" x2="720" y2="366"/>
+          <line class="life" x1="850" y1="66" x2="850" y2="366"/>
+          <g class="msg"><line x1="70" y1="106" x2="194" y2="106"/><polygon points="200,106 190,101 190,111"/><text x="76" y="98">입금 지갑 둘 Eip712 서명(3009)</text></g>
+          <g class="msg back"><line x1="200" y1="146" x2="76" y2="146"/><polygon points="70,146 80,141 80,151"/><text x="76" y="138">Signed</text></g>
+          <g class="msg"><line x1="70" y1="186" x2="194" y2="186"/><polygon points="200,186 190,181 190,191"/><text x="76" y="178">relayer UserOperations + feeSponsorId</text></g>
+          <g class="msg"><line x1="330" y1="226" x2="454" y2="226"/><polygon points="460,226 450,221 450,231"/><text x="336" y="218">type 4, 위임 0xa34e…f5c3</text></g>
+          <g class="msg"><line x1="460" y1="266" x2="584" y2="266"/><polygon points="590,266 580,261 580,271"/><text x="466" y="258">transferWithAuthorization ×2</text></g>
+          <g class="msg"><line x1="720" y1="306" x2="844" y2="306"/><polygon points="850,306 840,301 840,311"/><text x="726" y="298">0.003·0.004 USDC</text></g>
+          <g class="msg back"><line x1="200" y1="346" x2="76" y2="346"/><polygon points="70,346 80,341 80,351"/><text x="76" y="338">Confirmed</text></g>
         </svg>
       </div>
       <ul>
@@ -174,29 +182,31 @@
       <h2>Dfns — 대납자 끄기·다시 켜기</h2>
       <p class="meta">2026-11-04 23:34~23:46 UTC 사이, 새 대납자·ETH 0인 새 지갑, 0.01 USDC씩</p>
       <div class="seq">
-        <svg viewBox="0 0 530 632" style="--w:530px" role="img" aria-label="Dfns 대납자를 끄면 송금이 400, 다시 켜면 type 2로 보냄">
-          <g class="actor"><rect x="15" y="10" width="110" height="32" rx="6"/><text x="70" y="31">시험 코드</text></g>
-          <g class="actor"><rect x="145" y="10" width="110" height="32" rx="6"/><text x="200" y="31">Dfns</text></g>
-          <g class="actor"><rect x="275" y="10" width="110" height="32" rx="6"/><text x="330" y="31">대납 지갑</text></g>
-          <g class="actor"><rect x="405" y="10" width="110" height="32" rx="6"/><text x="460" y="31">보낸 지갑</text></g>
-          <line class="life" x1="70" y1="42" x2="70" y2="622"/>
-          <line class="life" x1="200" y1="42" x2="200" y2="622"/>
-          <line class="life" x1="330" y1="42" x2="330" y2="622"/>
-          <line class="life" x1="460" y1="42" x2="460" y2="622"/>
-          <g class="msg"><line x1="70" y1="82" x2="194" y2="82"/><polygon points="200,82 190,77 190,87"/><text x="76" y="74">대납자 만들기</text></g>
-          <g class="msg back"><line x1="200" y1="122" x2="76" y2="122"/><polygon points="70,122 80,117 80,127"/><text x="76" y="114">Active</text></g>
-          <g class="msg"><line x1="70" y1="162" x2="194" y2="162"/><polygon points="200,162 190,157 190,167"/><text x="76" y="154">송금 + feeSponsorId</text></g>
-          <g class="msg"><line x1="330" y1="202" x2="454" y2="202"/><polygon points="460,202 450,197 450,207"/><text x="336" y="194">type 4, 위임</text></g>
-          <g class="msg"><line x1="70" y1="242" x2="194" y2="242"/><polygon points="200,242 190,237 190,247"/><text x="76" y="234">PUT …/deactivate</text></g>
-          <g class="msg back"><line x1="200" y1="282" x2="76" y2="282"/><polygon points="70,282 80,277 80,287"/><text x="76" y="274">Deactivated</text></g>
-          <g class="msg"><line x1="70" y1="322" x2="194" y2="322"/><polygon points="200,322 190,317 190,327"/><text x="76" y="314">송금 + feeSponsorId</text></g>
-          <g class="msg fail"><line x1="200" y1="362" x2="76" y2="362"/><polygon points="70,362 80,357 80,367"/><text x="76" y="354">400 must be active</text></g>
-          <g class="note"><rect x="275" y="380" width="240" height="34" rx="6"/><text x="287" y="402">보낸 지갑 code 그대로</text></g>
-          <g class="msg"><line x1="70" y1="442" x2="194" y2="442"/><polygon points="200,442 190,437 190,447"/><text x="76" y="434">PUT …/activate</text></g>
-          <g class="msg back"><line x1="200" y1="482" x2="76" y2="482"/><polygon points="70,482 80,477 80,487"/><text x="76" y="474">Active</text></g>
-          <g class="msg"><line x1="70" y1="522" x2="194" y2="522"/><polygon points="200,522 190,517 190,527"/><text x="76" y="514">송금 + feeSponsorId</text></g>
-          <g class="msg"><line x1="330" y1="562" x2="454" y2="562"/><polygon points="460,562 450,557 450,567"/><text x="336" y="554">type 2</text></g>
-          <g class="msg back"><line x1="200" y1="602" x2="76" y2="602"/><polygon points="70,602 80,597 80,607"/><text x="76" y="594">Confirmed</text></g>
+        <svg viewBox="0 0 530 656" style="--w:530px" role="img" aria-label="Dfns 대납자를 끄면 송금이 400, 다시 켜면 type 2로 보냄">
+          <g class="band"><rect x="4" y="4" width="257" height="648"/><text x="12" y="21">오프체인</text></g>
+          <g class="band"><rect x="269" y="4" width="257" height="648"/><text x="277" y="21">온체인</text></g>
+          <g class="actor"><rect x="15" y="34" width="110" height="32" rx="6"/><text x="70" y="55">시험 코드</text></g>
+          <g class="actor"><rect x="145" y="34" width="110" height="32" rx="6"/><text x="200" y="55">Dfns</text></g>
+          <g class="actor"><rect x="275" y="34" width="110" height="32" rx="6"/><text x="330" y="55">대납 지갑</text></g>
+          <g class="actor"><rect x="405" y="34" width="110" height="32" rx="6"/><text x="460" y="55">보낸 지갑</text></g>
+          <line class="life" x1="70" y1="66" x2="70" y2="646"/>
+          <line class="life" x1="200" y1="66" x2="200" y2="646"/>
+          <line class="life" x1="330" y1="66" x2="330" y2="646"/>
+          <line class="life" x1="460" y1="66" x2="460" y2="646"/>
+          <g class="msg"><line x1="70" y1="106" x2="194" y2="106"/><polygon points="200,106 190,101 190,111"/><text x="76" y="98">대납자 만들기</text></g>
+          <g class="msg back"><line x1="200" y1="146" x2="76" y2="146"/><polygon points="70,146 80,141 80,151"/><text x="76" y="138">Active</text></g>
+          <g class="msg"><line x1="70" y1="186" x2="194" y2="186"/><polygon points="200,186 190,181 190,191"/><text x="76" y="178">송금 + feeSponsorId</text></g>
+          <g class="msg"><line x1="330" y1="226" x2="454" y2="226"/><polygon points="460,226 450,221 450,231"/><text x="336" y="218">type 4, 위임</text></g>
+          <g class="msg"><line x1="70" y1="266" x2="194" y2="266"/><polygon points="200,266 190,261 190,271"/><text x="76" y="258">PUT …/deactivate</text></g>
+          <g class="msg back"><line x1="200" y1="306" x2="76" y2="306"/><polygon points="70,306 80,301 80,311"/><text x="76" y="298">Deactivated</text></g>
+          <g class="msg"><line x1="70" y1="346" x2="194" y2="346"/><polygon points="200,346 190,341 190,351"/><text x="76" y="338">송금 + feeSponsorId</text></g>
+          <g class="msg fail"><line x1="200" y1="386" x2="76" y2="386"/><polygon points="70,386 80,381 80,391"/><text x="76" y="378">400 must be active</text></g>
+          <g class="note"><rect x="275" y="404" width="240" height="34" rx="6"/><text x="287" y="426">보낸 지갑 code 그대로</text></g>
+          <g class="msg"><line x1="70" y1="466" x2="194" y2="466"/><polygon points="200,466 190,461 190,471"/><text x="76" y="458">PUT …/activate</text></g>
+          <g class="msg back"><line x1="200" y1="506" x2="76" y2="506"/><polygon points="70,506 80,501 80,511"/><text x="76" y="498">Active</text></g>
+          <g class="msg"><line x1="70" y1="546" x2="194" y2="546"/><polygon points="200,546 190,541 190,551"/><text x="76" y="538">송금 + feeSponsorId</text></g>
+          <g class="msg"><line x1="330" y1="586" x2="454" y2="586"/><polygon points="460,586 450,581 450,591"/><text x="336" y="578">type 2</text></g>
+          <g class="msg back"><line x1="200" y1="626" x2="76" y2="626"/><polygon points="70,626 80,621 80,631"/><text x="76" y="618">Confirmed</text></g>
         </svg>
       </div>
       <ul>
@@ -209,24 +219,26 @@
       <h2>Dfns — 대납자 지우기</h2>
       <p class="meta">같은 시험 이어서, 같은 지갑</p>
       <div class="seq">
-        <svg viewBox="0 0 530 432" style="--w:530px" role="img" aria-label="Dfns 대납자를 지우면 Archived, 같은 계약에 위임된 지갑은 다른 대납자로 바로 보냄">
-          <g class="actor"><rect x="15" y="10" width="110" height="32" rx="6"/><text x="70" y="31">시험 코드</text></g>
-          <g class="actor"><rect x="145" y="10" width="110" height="32" rx="6"/><text x="200" y="31">Dfns</text></g>
-          <g class="actor"><rect x="275" y="10" width="110" height="32" rx="6"/><text x="330" y="31">다른 대납 지갑</text></g>
-          <g class="actor"><rect x="405" y="10" width="110" height="32" rx="6"/><text x="460" y="31">보낸 지갑</text></g>
-          <line class="life" x1="70" y1="42" x2="70" y2="422"/>
-          <line class="life" x1="200" y1="42" x2="200" y2="422"/>
-          <line class="life" x1="330" y1="42" x2="330" y2="422"/>
-          <line class="life" x1="460" y1="42" x2="460" y2="422"/>
-          <g class="msg"><line x1="70" y1="82" x2="194" y2="82"/><polygon points="200,82 190,77 190,87"/><text x="76" y="74">DELETE 대납자</text></g>
-          <g class="msg back"><line x1="200" y1="122" x2="76" y2="122"/><polygon points="70,122 80,117 80,127"/><text x="76" y="114">Archived</text></g>
-          <g class="msg"><line x1="70" y1="162" x2="194" y2="162"/><polygon points="200,162 190,157 190,167"/><text x="76" y="154">송금(지운 대납자)</text></g>
-          <g class="msg fail"><line x1="200" y1="202" x2="76" y2="202"/><polygon points="70,202 80,197 80,207"/><text x="76" y="194">400 must be active</text></g>
-          <g class="msg"><line x1="70" y1="242" x2="194" y2="242"/><polygon points="200,242 190,237 190,247"/><text x="76" y="234">송금(다른 대납자)</text></g>
-          <g class="msg"><line x1="330" y1="282" x2="454" y2="282"/><polygon points="460,282 450,277 450,287"/><text x="336" y="274">type 2</text></g>
-          <g class="msg back"><line x1="200" y1="322" x2="76" y2="322"/><polygon points="70,322 80,317 80,327"/><text x="76" y="314">Confirmed</text></g>
-          <g class="msg"><line x1="70" y1="362" x2="194" y2="362"/><polygon points="200,362 190,357 190,367"/><text x="76" y="354">PUT …/activate(지운 대납자)</text></g>
-          <g class="msg fail"><line x1="200" y1="402" x2="76" y2="402"/><polygon points="70,402 80,397 80,407"/><text x="76" y="394">422 archived</text></g>
+        <svg viewBox="0 0 530 456" style="--w:530px" role="img" aria-label="Dfns 대납자를 지우면 Archived, 같은 계약에 위임된 지갑은 다른 대납자로 바로 보냄">
+          <g class="band"><rect x="4" y="4" width="257" height="448"/><text x="12" y="21">오프체인</text></g>
+          <g class="band"><rect x="269" y="4" width="257" height="448"/><text x="277" y="21">온체인</text></g>
+          <g class="actor"><rect x="15" y="34" width="110" height="32" rx="6"/><text x="70" y="55">시험 코드</text></g>
+          <g class="actor"><rect x="145" y="34" width="110" height="32" rx="6"/><text x="200" y="55">Dfns</text></g>
+          <g class="actor"><rect x="275" y="34" width="110" height="32" rx="6"/><text x="330" y="55">다른 대납 지갑</text></g>
+          <g class="actor"><rect x="405" y="34" width="110" height="32" rx="6"/><text x="460" y="55">보낸 지갑</text></g>
+          <line class="life" x1="70" y1="66" x2="70" y2="446"/>
+          <line class="life" x1="200" y1="66" x2="200" y2="446"/>
+          <line class="life" x1="330" y1="66" x2="330" y2="446"/>
+          <line class="life" x1="460" y1="66" x2="460" y2="446"/>
+          <g class="msg"><line x1="70" y1="106" x2="194" y2="106"/><polygon points="200,106 190,101 190,111"/><text x="76" y="98">DELETE 대납자</text></g>
+          <g class="msg back"><line x1="200" y1="146" x2="76" y2="146"/><polygon points="70,146 80,141 80,151"/><text x="76" y="138">Archived</text></g>
+          <g class="msg"><line x1="70" y1="186" x2="194" y2="186"/><polygon points="200,186 190,181 190,191"/><text x="76" y="178">송금(지운 대납자)</text></g>
+          <g class="msg fail"><line x1="200" y1="226" x2="76" y2="226"/><polygon points="70,226 80,221 80,231"/><text x="76" y="218">400 must be active</text></g>
+          <g class="msg"><line x1="70" y1="266" x2="194" y2="266"/><polygon points="200,266 190,261 190,271"/><text x="76" y="258">송금(다른 대납자)</text></g>
+          <g class="msg"><line x1="330" y1="306" x2="454" y2="306"/><polygon points="460,306 450,301 450,311"/><text x="336" y="298">type 2</text></g>
+          <g class="msg back"><line x1="200" y1="346" x2="76" y2="346"/><polygon points="70,346 80,341 80,351"/><text x="76" y="338">Confirmed</text></g>
+          <g class="msg"><line x1="70" y1="386" x2="194" y2="386"/><polygon points="200,386 190,381 190,391"/><text x="76" y="378">PUT …/activate(지운 대납자)</text></g>
+          <g class="msg fail"><line x1="200" y1="426" x2="76" y2="426"/><polygon points="70,426 80,421 80,431"/><text x="76" y="418">422 archived</text></g>
         </svg>
       </div>
       <ul>
@@ -240,33 +252,35 @@
       <h2>Dfns — 위임 풀기</h2>
       <p class="meta">같은 시험 이어서, 보낸 지갑 ETH 0</p>
       <div class="seq">
-        <svg viewBox="0 0 660 712" style="--w:660px" role="img" aria-label="Dfns 위임 풀기: ETH 없는 지갑은 스스로 못 내고, 가스 있는 다른 지갑이 0 주소 위임을 실어 냄">
-          <g class="actor"><rect x="15" y="10" width="110" height="32" rx="6"/><text x="70" y="31">시험 코드</text></g>
-          <g class="actor"><rect x="145" y="10" width="110" height="32" rx="6"/><text x="200" y="31">Dfns</text></g>
-          <g class="actor"><rect x="275" y="10" width="110" height="32" rx="6"/><text x="330" y="31">가스 있는 지갑</text></g>
-          <g class="actor"><rect x="405" y="10" width="110" height="32" rx="6"/><text x="460" y="31">대납 지갑</text></g>
-          <g class="actor"><rect x="535" y="10" width="110" height="32" rx="6"/><text x="590" y="31">보낸 지갑</text></g>
-          <line class="life" x1="70" y1="42" x2="70" y2="702"/>
-          <line class="life" x1="200" y1="42" x2="200" y2="702"/>
-          <line class="life" x1="330" y1="42" x2="330" y2="702"/>
-          <line class="life" x1="460" y1="42" x2="460" y2="702"/>
-          <line class="life" x1="590" y1="42" x2="590" y2="702"/>
-          <g class="msg"><line x1="70" y1="82" x2="194" y2="82"/><polygon points="200,82 190,77 190,87"/><text x="76" y="74">Eip7702 서명(0 주소, nonce 2)</text></g>
-          <g class="msg back"><line x1="200" y1="122" x2="76" y2="122"/><polygon points="70,122 80,117 80,127"/><text x="76" y="114">Signed</text></g>
-          <g class="msg"><line x1="70" y1="162" x2="194" y2="162"/><polygon points="200,162 190,157 190,167"/><text x="76" y="154">보낸 지갑 Transaction type 4</text></g>
-          <g class="msg fail"><line x1="200" y1="202" x2="76" y2="202"/><polygon points="70,202 80,197 80,207"/><text x="76" y="194">Failed, insufficient funds</text></g>
-          <g class="msg"><line x1="70" y1="242" x2="194" y2="242"/><polygon points="200,242 190,237 190,247"/><text x="76" y="234">Eip7702 서명(0 주소, nonce 1)</text></g>
-          <g class="msg back"><line x1="200" y1="282" x2="76" y2="282"/><polygon points="70,282 80,277 80,287"/><text x="76" y="274">Signed</text></g>
-          <g class="msg"><line x1="70" y1="322" x2="194" y2="322"/><polygon points="200,322 190,317 190,327"/><text x="76" y="314">Transaction type 4 + feeSponsorId</text></g>
-          <g class="msg fail"><line x1="200" y1="362" x2="76" y2="362"/><polygon points="70,362 80,357 80,367"/><text x="76" y="354">400 unrecognized_keys</text></g>
-          <g class="msg"><line x1="70" y1="402" x2="194" y2="402"/><polygon points="200,402 190,397 190,407"/><text x="76" y="394">Eip7702 서명(0 주소, nonce 1)</text></g>
-          <g class="msg back"><line x1="200" y1="442" x2="76" y2="442"/><polygon points="70,442 80,437 80,447"/><text x="76" y="434">Signed</text></g>
-          <g class="msg"><line x1="70" y1="482" x2="194" y2="482"/><polygon points="200,482 190,477 190,487"/><text x="76" y="474">가스 있는 지갑 Transaction type 4</text></g>
-          <g class="msg"><line x1="330" y1="522" x2="584" y2="522"/><polygon points="590,522 580,517 580,527"/><text x="336" y="514">type 4, 위임 0 주소</text></g>
-          <g class="note"><rect x="405" y="540" width="240" height="34" rx="6"/><text x="417" y="562">보낸 지갑 code 0x(비었음)</text></g>
-          <g class="msg"><line x1="70" y1="602" x2="194" y2="602"/><polygon points="200,602 190,597 190,607"/><text x="76" y="594">송금 + feeSponsorId</text></g>
-          <g class="msg"><line x1="460" y1="642" x2="584" y2="642"/><polygon points="590,642 580,637 580,647"/><text x="466" y="634">type 4, 위임 0xa34e…f5c3</text></g>
-          <g class="note"><rect x="405" y="660" width="240" height="34" rx="6"/><text x="417" y="682">code 다시 0xef0100…f5c3</text></g>
+        <svg viewBox="0 0 660 736" style="--w:660px" role="img" aria-label="Dfns 위임 풀기: ETH 없는 지갑은 스스로 못 내고, 가스 있는 다른 지갑이 0 주소 위임을 실어 냄">
+          <g class="band"><rect x="4" y="4" width="257" height="728"/><text x="12" y="21">오프체인</text></g>
+          <g class="band"><rect x="269" y="4" width="387" height="728"/><text x="277" y="21">온체인</text></g>
+          <g class="actor"><rect x="15" y="34" width="110" height="32" rx="6"/><text x="70" y="55">시험 코드</text></g>
+          <g class="actor"><rect x="145" y="34" width="110" height="32" rx="6"/><text x="200" y="55">Dfns</text></g>
+          <g class="actor"><rect x="275" y="34" width="110" height="32" rx="6"/><text x="330" y="55">가스 있는 지갑</text></g>
+          <g class="actor"><rect x="405" y="34" width="110" height="32" rx="6"/><text x="460" y="55">대납 지갑</text></g>
+          <g class="actor"><rect x="535" y="34" width="110" height="32" rx="6"/><text x="590" y="55">보낸 지갑</text></g>
+          <line class="life" x1="70" y1="66" x2="70" y2="726"/>
+          <line class="life" x1="200" y1="66" x2="200" y2="726"/>
+          <line class="life" x1="330" y1="66" x2="330" y2="726"/>
+          <line class="life" x1="460" y1="66" x2="460" y2="726"/>
+          <line class="life" x1="590" y1="66" x2="590" y2="726"/>
+          <g class="msg"><line x1="70" y1="106" x2="194" y2="106"/><polygon points="200,106 190,101 190,111"/><text x="76" y="98">Eip7702 서명(0 주소, nonce 2)</text></g>
+          <g class="msg back"><line x1="200" y1="146" x2="76" y2="146"/><polygon points="70,146 80,141 80,151"/><text x="76" y="138">Signed</text></g>
+          <g class="msg"><line x1="70" y1="186" x2="194" y2="186"/><polygon points="200,186 190,181 190,191"/><text x="76" y="178">보낸 지갑 Transaction type 4</text></g>
+          <g class="msg fail"><line x1="200" y1="226" x2="76" y2="226"/><polygon points="70,226 80,221 80,231"/><text x="76" y="218">Failed, insufficient funds</text></g>
+          <g class="msg"><line x1="70" y1="266" x2="194" y2="266"/><polygon points="200,266 190,261 190,271"/><text x="76" y="258">Eip7702 서명(0 주소, nonce 1)</text></g>
+          <g class="msg back"><line x1="200" y1="306" x2="76" y2="306"/><polygon points="70,306 80,301 80,311"/><text x="76" y="298">Signed</text></g>
+          <g class="msg"><line x1="70" y1="346" x2="194" y2="346"/><polygon points="200,346 190,341 190,351"/><text x="76" y="338">Transaction type 4 + feeSponsorId</text></g>
+          <g class="msg fail"><line x1="200" y1="386" x2="76" y2="386"/><polygon points="70,386 80,381 80,391"/><text x="76" y="378">400 unrecognized_keys</text></g>
+          <g class="msg"><line x1="70" y1="426" x2="194" y2="426"/><polygon points="200,426 190,421 190,431"/><text x="76" y="418">Eip7702 서명(0 주소, nonce 1)</text></g>
+          <g class="msg back"><line x1="200" y1="466" x2="76" y2="466"/><polygon points="70,466 80,461 80,471"/><text x="76" y="458">Signed</text></g>
+          <g class="msg"><line x1="70" y1="506" x2="194" y2="506"/><polygon points="200,506 190,501 190,511"/><text x="76" y="498">가스 있는 지갑 Transaction type 4</text></g>
+          <g class="msg"><line x1="330" y1="546" x2="584" y2="546"/><polygon points="590,546 580,541 580,551"/><text x="336" y="538">type 4, 위임 0 주소</text></g>
+          <g class="note"><rect x="405" y="564" width="240" height="34" rx="6"/><text x="417" y="586">보낸 지갑 code 0x(비었음)</text></g>
+          <g class="msg"><line x1="70" y1="626" x2="194" y2="626"/><polygon points="200,626 190,621 190,631"/><text x="76" y="618">송금 + feeSponsorId</text></g>
+          <g class="msg"><line x1="460" y1="666" x2="584" y2="666"/><polygon points="590,666 580,661 580,671"/><text x="466" y="658">type 4, 위임 0xa34e…f5c3</text></g>
+          <g class="note"><rect x="405" y="684" width="240" height="34" rx="6"/><text x="417" y="706">code 다시 0xef0100…f5c3</text></g>
         </svg>
       </div>
       <ul>
@@ -282,21 +296,23 @@
       <h2>Dfns — 다른 계약에 위임된 지갑으로 대납 송금</h2>
       <p class="meta">같은 시험 이어서, 맨 위 Fee Sponsor 경우의 보낸 지갑(USDC 0.01)</p>
       <div class="seq">
-        <svg viewBox="0 0 530 312" style="--w:530px" role="img" aria-label="Simple7702Account에 위임된 지갑은 Dfns 대납 송금이 거래 전 실패">
-          <g class="actor"><rect x="15" y="10" width="110" height="32" rx="6"/><text x="70" y="31">시험 코드</text></g>
-          <g class="actor"><rect x="145" y="10" width="110" height="32" rx="6"/><text x="200" y="31">Dfns</text></g>
-          <g class="actor"><rect x="275" y="10" width="110" height="32" rx="6"/><text x="330" y="31">가스 있는 지갑</text></g>
-          <g class="actor"><rect x="405" y="10" width="110" height="32" rx="6"/><text x="460" y="31">보낸 지갑</text></g>
-          <line class="life" x1="70" y1="42" x2="70" y2="302"/>
-          <line class="life" x1="200" y1="42" x2="200" y2="302"/>
-          <line class="life" x1="330" y1="42" x2="330" y2="302"/>
-          <line class="life" x1="460" y1="42" x2="460" y2="302"/>
-          <g class="msg"><line x1="70" y1="82" x2="194" y2="82"/><polygon points="200,82 190,77 190,87"/><text x="76" y="74">Eip7702 서명(Simple7702Account)</text></g>
-          <g class="msg back"><line x1="200" y1="122" x2="76" y2="122"/><polygon points="70,122 80,117 80,127"/><text x="76" y="114">Signed</text></g>
-          <g class="msg"><line x1="70" y1="162" x2="194" y2="162"/><polygon points="200,162 190,157 190,167"/><text x="76" y="154">가스 있는 지갑 Transaction type 4</text></g>
-          <g class="msg"><line x1="330" y1="202" x2="454" y2="202"/><polygon points="460,202 450,197 450,207"/><text x="336" y="194">type 4, 위임 0x4cd2…66c9</text></g>
-          <g class="msg"><line x1="70" y1="242" x2="194" y2="242"/><polygon points="200,242 190,237 190,247"/><text x="76" y="234">송금 + feeSponsorId</text></g>
-          <g class="msg fail"><line x1="200" y1="282" x2="76" y2="282"/><polygon points="70,282 80,277 80,287"/><text x="76" y="274">Failed, already delegated</text></g>
+        <svg viewBox="0 0 530 336" style="--w:530px" role="img" aria-label="Simple7702Account에 위임된 지갑은 Dfns 대납 송금이 거래 전 실패">
+          <g class="band"><rect x="4" y="4" width="257" height="328"/><text x="12" y="21">오프체인</text></g>
+          <g class="band"><rect x="269" y="4" width="257" height="328"/><text x="277" y="21">온체인</text></g>
+          <g class="actor"><rect x="15" y="34" width="110" height="32" rx="6"/><text x="70" y="55">시험 코드</text></g>
+          <g class="actor"><rect x="145" y="34" width="110" height="32" rx="6"/><text x="200" y="55">Dfns</text></g>
+          <g class="actor"><rect x="275" y="34" width="110" height="32" rx="6"/><text x="330" y="55">가스 있는 지갑</text></g>
+          <g class="actor"><rect x="405" y="34" width="110" height="32" rx="6"/><text x="460" y="55">보낸 지갑</text></g>
+          <line class="life" x1="70" y1="66" x2="70" y2="326"/>
+          <line class="life" x1="200" y1="66" x2="200" y2="326"/>
+          <line class="life" x1="330" y1="66" x2="330" y2="326"/>
+          <line class="life" x1="460" y1="66" x2="460" y2="326"/>
+          <g class="msg"><line x1="70" y1="106" x2="194" y2="106"/><polygon points="200,106 190,101 190,111"/><text x="76" y="98">Eip7702 서명(Simple7702Account)</text></g>
+          <g class="msg back"><line x1="200" y1="146" x2="76" y2="146"/><polygon points="70,146 80,141 80,151"/><text x="76" y="138">Signed</text></g>
+          <g class="msg"><line x1="70" y1="186" x2="194" y2="186"/><polygon points="200,186 190,181 190,191"/><text x="76" y="178">가스 있는 지갑 Transaction type 4</text></g>
+          <g class="msg"><line x1="330" y1="226" x2="454" y2="226"/><polygon points="460,226 450,221 450,231"/><text x="336" y="218">type 4, 위임 0x4cd2…66c9</text></g>
+          <g class="msg"><line x1="70" y1="266" x2="194" y2="266"/><polygon points="200,266 190,261 190,271"/><text x="76" y="258">송금 + feeSponsorId</text></g>
+          <g class="msg fail"><line x1="200" y1="306" x2="76" y2="306"/><polygon points="70,306 80,301 80,311"/><text x="76" y="298">Failed, already delegated</text></g>
         </svg>
       </div>
       <ul>
@@ -308,25 +324,27 @@
       <h2>Dfns — 지갑이 스스로 위임하고 묶음 실행</h2>
       <p class="meta">2026-11-02, HD 시험 지갑, USDC 0.01·TKRW 1을 자기 type 4 거래로</p>
       <div class="seq">
-        <svg viewBox="0 0 660 392" style="--w:660px" role="img" aria-label="Dfns 지갑이 Simple7702Account 위임과 executeBatch를 한 type 4 거래로">
-          <g class="actor"><rect x="15" y="10" width="110" height="32" rx="6"/><text x="70" y="31">시험 코드</text></g>
-          <g class="actor"><rect x="145" y="10" width="110" height="32" rx="6"/><text x="200" y="31">Dfns</text></g>
-          <g class="actor"><rect x="275" y="10" width="110" height="32" rx="6"/><text x="330" y="31">보낸 지갑</text></g>
-          <g class="actor"><rect x="405" y="10" width="110" height="32" rx="6"/><text x="460" y="31">USDC</text></g>
-          <g class="actor"><rect x="535" y="10" width="110" height="32" rx="6"/><text x="590" y="31">TKRW</text></g>
-          <line class="life" x1="70" y1="42" x2="70" y2="382"/>
-          <line class="life" x1="200" y1="42" x2="200" y2="382"/>
-          <line class="life" x1="330" y1="42" x2="330" y2="382"/>
-          <line class="life" x1="460" y1="42" x2="460" y2="382"/>
-          <line class="life" x1="590" y1="42" x2="590" y2="382"/>
-          <g class="msg"><line x1="70" y1="82" x2="194" y2="82"/><polygon points="200,82 190,77 190,87"/><text x="76" y="74">Eip7702 서명(Simple7702Account)</text></g>
-          <g class="msg back"><line x1="200" y1="122" x2="76" y2="122"/><polygon points="70,122 80,117 80,127"/><text x="76" y="114">Signed</text></g>
-          <g class="msg"><line x1="70" y1="162" x2="194" y2="162"/><polygon points="200,162 190,157 190,167"/><text x="76" y="154">Transaction type 4 + authorizationList</text></g>
-          <g class="note"><rect x="145" y="180" width="370" height="34" rx="6"/><text x="157" y="202">to = 자기 자신, data = executeBatch</text></g>
-          <g class="msg"><line x1="330" y1="242" x2="454" y2="242"/><polygon points="460,242 450,237 450,247"/><text x="336" y="234">transfer 0.01</text></g>
-          <g class="msg"><line x1="330" y1="282" x2="584" y2="282"/><polygon points="590,282 580,277 580,287"/><text x="336" y="274">transfer 1</text></g>
-          <g class="msg"><line x1="70" y1="322" x2="194" y2="322"/><polygon points="200,322 190,317 190,327"/><text x="76" y="314">type 2, TKRW 잔고 초과</text></g>
-          <g class="msg fail"><line x1="200" y1="362" x2="76" y2="362"/><polygon points="70,362 80,357 80,367"/><text x="76" y="354">Failed, execution reverted</text></g>
+        <svg viewBox="0 0 660 416" style="--w:660px" role="img" aria-label="Dfns 지갑이 Simple7702Account 위임과 executeBatch를 한 type 4 거래로">
+          <g class="band"><rect x="4" y="4" width="257" height="408"/><text x="12" y="21">오프체인</text></g>
+          <g class="band"><rect x="269" y="4" width="387" height="408"/><text x="277" y="21">온체인</text></g>
+          <g class="actor"><rect x="15" y="34" width="110" height="32" rx="6"/><text x="70" y="55">시험 코드</text></g>
+          <g class="actor"><rect x="145" y="34" width="110" height="32" rx="6"/><text x="200" y="55">Dfns</text></g>
+          <g class="actor"><rect x="275" y="34" width="110" height="32" rx="6"/><text x="330" y="55">보낸 지갑</text></g>
+          <g class="actor"><rect x="405" y="34" width="110" height="32" rx="6"/><text x="460" y="55">USDC</text></g>
+          <g class="actor"><rect x="535" y="34" width="110" height="32" rx="6"/><text x="590" y="55">TKRW</text></g>
+          <line class="life" x1="70" y1="66" x2="70" y2="406"/>
+          <line class="life" x1="200" y1="66" x2="200" y2="406"/>
+          <line class="life" x1="330" y1="66" x2="330" y2="406"/>
+          <line class="life" x1="460" y1="66" x2="460" y2="406"/>
+          <line class="life" x1="590" y1="66" x2="590" y2="406"/>
+          <g class="msg"><line x1="70" y1="106" x2="194" y2="106"/><polygon points="200,106 190,101 190,111"/><text x="76" y="98">Eip7702 서명(Simple7702Account)</text></g>
+          <g class="msg back"><line x1="200" y1="146" x2="76" y2="146"/><polygon points="70,146 80,141 80,151"/><text x="76" y="138">Signed</text></g>
+          <g class="msg"><line x1="70" y1="186" x2="194" y2="186"/><polygon points="200,186 190,181 190,191"/><text x="76" y="178">Transaction type 4 + authorizationList</text></g>
+          <g class="note"><rect x="145" y="204" width="370" height="34" rx="6"/><text x="157" y="226">to = 자기 자신, data = executeBatch</text></g>
+          <g class="msg"><line x1="330" y1="266" x2="454" y2="266"/><polygon points="460,266 450,261 450,271"/><text x="336" y="258">transfer 0.01</text></g>
+          <g class="msg"><line x1="330" y1="306" x2="584" y2="306"/><polygon points="590,306 580,301 580,311"/><text x="336" y="298">transfer 1</text></g>
+          <g class="msg"><line x1="70" y1="346" x2="194" y2="346"/><polygon points="200,346 190,341 190,351"/><text x="76" y="338">type 2, TKRW 잔고 초과</text></g>
+          <g class="msg fail"><line x1="200" y1="386" x2="76" y2="386"/><polygon points="70,386 80,381 80,391"/><text x="76" y="378">Failed, execution reverted</text></g>
         </svg>
       </div>
       <ul>
@@ -339,33 +357,35 @@
       <h2>Dfns — 위임된 지갑으로 EntryPoint userOp</h2>
       <p class="meta">2026-11-06 05:14~05:36 UTC, Simple7702Account에 위임된 지갑, EntryPoint v0.8, 공개 번들러</p>
       <div class="seq">
-        <svg viewBox="0 0 1050 472" style="--w:1050px" role="img" aria-label="Simple7702Account 위임 지갑의 userOp: 번들러는 가스 부족으로 실패, 직접 handleOps로 실행">
-          <g class="actor"><rect x="15" y="10" width="110" height="32" rx="6"/><text x="70" y="31">시험 코드</text></g>
-          <g class="actor"><rect x="145" y="10" width="110" height="32" rx="6"/><text x="200" y="31">Dfns</text></g>
-          <g class="actor"><rect x="275" y="10" width="110" height="32" rx="6"/><text x="330" y="31">번들러</text></g>
-          <g class="actor"><rect x="405" y="10" width="110" height="32" rx="6"/><text x="460" y="31">가스 있는 지갑</text></g>
-          <g class="actor"><rect x="535" y="10" width="110" height="32" rx="6"/><text x="590" y="31">EntryPoint</text></g>
-          <g class="actor"><rect x="665" y="10" width="110" height="32" rx="6"/><text x="720" y="31">위임된 지갑</text></g>
-          <g class="actor"><rect x="795" y="10" width="110" height="32" rx="6"/><text x="850" y="31">USDC</text></g>
-          <g class="actor"><rect x="925" y="10" width="110" height="32" rx="6"/><text x="980" y="31">옴니버스 지갑</text></g>
-          <line class="life" x1="70" y1="42" x2="70" y2="462"/>
-          <line class="life" x1="200" y1="42" x2="200" y2="462"/>
-          <line class="life" x1="330" y1="42" x2="330" y2="462"/>
-          <line class="life" x1="460" y1="42" x2="460" y2="462"/>
-          <line class="life" x1="590" y1="42" x2="590" y2="462"/>
-          <line class="life" x1="720" y1="42" x2="720" y2="462"/>
-          <line class="life" x1="850" y1="42" x2="850" y2="462"/>
-          <line class="life" x1="980" y1="42" x2="980" y2="462"/>
-          <g class="msg"><line x1="70" y1="82" x2="194" y2="82"/><polygon points="200,82 190,77 190,87"/><text x="76" y="74">Eip712 서명(PackedUserOperation)</text></g>
-          <g class="msg back"><line x1="200" y1="122" x2="76" y2="122"/><polygon points="70,122 80,117 80,127"/><text x="76" y="114">Signed</text></g>
-          <g class="msg"><line x1="70" y1="162" x2="324" y2="162"/><polygon points="330,162 320,157 320,167"/><text x="76" y="154">eth_sendUserOperation</text></g>
-          <g class="msg fail"><line x1="330" y1="202" x2="584" y2="202"/><polygon points="590,202 580,197 580,207"/><text x="336" y="194">handleOps 세 번, out of gas</text></g>
-          <g class="msg back"><line x1="330" y1="242" x2="76" y2="242"/><polygon points="70,242 80,237 80,247"/><text x="76" y="234">rejected</text></g>
-          <g class="msg"><line x1="70" y1="282" x2="194" y2="282"/><polygon points="200,282 190,277 190,287"/><text x="76" y="274">가스 있는 지갑 Transaction</text></g>
-          <g class="msg"><line x1="460" y1="322" x2="584" y2="322"/><polygon points="590,322 580,317 580,327"/><text x="466" y="314">handleOps([userOp])</text></g>
-          <g class="msg"><line x1="590" y1="362" x2="714" y2="362"/><polygon points="720,362 710,357 710,367"/><text x="596" y="354">executeBatch</text></g>
-          <g class="msg"><line x1="720" y1="402" x2="844" y2="402"/><polygon points="850,402 840,397 840,407"/><text x="726" y="394">transfer ×2</text></g>
-          <g class="msg"><line x1="720" y1="442" x2="974" y2="442"/><polygon points="980,442 970,437 970,447"/><text x="726" y="434">0.004·0.001 USDC</text></g>
+        <svg viewBox="0 0 1050 496" style="--w:1050px" role="img" aria-label="Simple7702Account 위임 지갑의 userOp: 번들러는 가스 부족으로 실패, 직접 handleOps로 실행">
+          <g class="band"><rect x="4" y="4" width="387" height="488"/><text x="12" y="21">오프체인</text></g>
+          <g class="band"><rect x="399" y="4" width="647" height="488"/><text x="407" y="21">온체인</text></g>
+          <g class="actor"><rect x="15" y="34" width="110" height="32" rx="6"/><text x="70" y="55">시험 코드</text></g>
+          <g class="actor"><rect x="145" y="34" width="110" height="32" rx="6"/><text x="200" y="55">Dfns</text></g>
+          <g class="actor"><rect x="275" y="34" width="110" height="32" rx="6"/><text x="330" y="55">번들러</text></g>
+          <g class="actor"><rect x="405" y="34" width="110" height="32" rx="6"/><text x="460" y="55">가스 있는 지갑</text></g>
+          <g class="actor"><rect x="535" y="34" width="110" height="32" rx="6"/><text x="590" y="55">EntryPoint</text></g>
+          <g class="actor"><rect x="665" y="34" width="110" height="32" rx="6"/><text x="720" y="55">위임된 지갑</text></g>
+          <g class="actor"><rect x="795" y="34" width="110" height="32" rx="6"/><text x="850" y="55">USDC</text></g>
+          <g class="actor"><rect x="925" y="34" width="110" height="32" rx="6"/><text x="980" y="55">옴니버스 지갑</text></g>
+          <line class="life" x1="70" y1="66" x2="70" y2="486"/>
+          <line class="life" x1="200" y1="66" x2="200" y2="486"/>
+          <line class="life" x1="330" y1="66" x2="330" y2="486"/>
+          <line class="life" x1="460" y1="66" x2="460" y2="486"/>
+          <line class="life" x1="590" y1="66" x2="590" y2="486"/>
+          <line class="life" x1="720" y1="66" x2="720" y2="486"/>
+          <line class="life" x1="850" y1="66" x2="850" y2="486"/>
+          <line class="life" x1="980" y1="66" x2="980" y2="486"/>
+          <g class="msg"><line x1="70" y1="106" x2="194" y2="106"/><polygon points="200,106 190,101 190,111"/><text x="76" y="98">Eip712 서명(PackedUserOperation)</text></g>
+          <g class="msg back"><line x1="200" y1="146" x2="76" y2="146"/><polygon points="70,146 80,141 80,151"/><text x="76" y="138">Signed</text></g>
+          <g class="msg"><line x1="70" y1="186" x2="324" y2="186"/><polygon points="330,186 320,181 320,191"/><text x="76" y="178">eth_sendUserOperation</text></g>
+          <g class="msg fail"><line x1="330" y1="226" x2="584" y2="226"/><polygon points="590,226 580,221 580,231"/><text x="336" y="218">handleOps 세 번, out of gas</text></g>
+          <g class="msg back"><line x1="330" y1="266" x2="76" y2="266"/><polygon points="70,266 80,261 80,271"/><text x="76" y="258">rejected</text></g>
+          <g class="msg"><line x1="70" y1="306" x2="194" y2="306"/><polygon points="200,306 190,301 190,311"/><text x="76" y="298">가스 있는 지갑 Transaction</text></g>
+          <g class="msg"><line x1="460" y1="346" x2="584" y2="346"/><polygon points="590,346 580,341 580,351"/><text x="466" y="338">handleOps([userOp])</text></g>
+          <g class="msg"><line x1="590" y1="386" x2="714" y2="386"/><polygon points="720,386 710,381 710,391"/><text x="596" y="378">executeBatch</text></g>
+          <g class="msg"><line x1="720" y1="426" x2="844" y2="426"/><polygon points="850,426 840,421 840,431"/><text x="726" y="418">transfer ×2</text></g>
+          <g class="msg"><line x1="720" y1="466" x2="974" y2="466"/><polygon points="980,466 970,461 970,471"/><text x="726" y="458">0.004·0.001 USDC</text></g>
         </svg>
       </div>
       <ul>
