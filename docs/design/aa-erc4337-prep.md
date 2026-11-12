@@ -3,7 +3,7 @@
 채택 결정이 아니다. AA 채택 범위를 정할 때 볼 판단·후보·남은 결정을 모은다.
 - 사용자 결정(2026-11-05): 고객 입금 주소는 AA로 만들지 않음, EIP-7702 먼저, 4337은 나중 시험 때 다시 — [결정 초안](aa-decision-draft.md) '정함(11-05)' 절.
 - 시험마다의 결과·그림: 정리본 [tests/erc4337.html](../vendor/tests/erc4337.html), 서명 정책·Co-Signer 콜백은 [tests/eip712.html](../vendor/tests/eip712.html)
-- 동작 원리: [ERC-4337](../guides/erc4337.html) · [EIP-7702](../guides/eip7702.html)
+- 동작 원리: [ERC-4337](../vendor/tests/erc4337.html) · [EIP-7702](../vendor/tests/eip7702.html)
 
 목차
 1. [한눈 요약](#1-한눈-요약)
@@ -42,7 +42,7 @@
 ## 2. 배경·낱말
 
 - 전제: 키와 주소를 나눈다(주인 키를 바꿔도 주소는 그대로).
-- 낱말(설명 문서 [ERC-4337](../guides/erc4337.html)과 같은 말)
+- 낱말(설명 문서 [ERC-4337](../vendor/tests/erc4337.html)과 같은 말)
   - 스마트 계정: 돈이 들어 있는 컨트랙트. 어떤 서명을 인정할지, 무엇을 실행할지를 계정 코드가 정한다.
   - userOp: 스마트 계정이 할 일을 적고 주인이 서명한 데이터. 체인 거래가 아니다.
   - 번들러: userOp를 모아 EntryPoint `handleOps`를 부르는 체인 거래(바깥 거래) 하나에 담아 올린다.
@@ -270,10 +270,10 @@ flowchart LR
 | 항목 | 동작 |
 |---|---|
 | 주소 | 같은 팩토리·같은 주인이어도 salt가 다르면 다른 주소다.<br>관찰: 같은 Dfns 키, salt 20261103·20261104로 Safe 주소가 달랐다(11-03 기록 머리). |
-| 잔고·nonce | 계정마다 따로다([ERC-4337](../guides/erc4337.html)). |
-| 서명 | 서명하는 해시에 sender가 들어간다 → A용 서명을 B에 쓸 수 없다([ERC-4337](../guides/erc4337.html)).<br>시험 전. |
+| 잔고·nonce | 계정마다 따로다([ERC-4337](../vendor/tests/erc4337.html)). |
+| 서명 | 서명하는 해시에 sender가 들어간다 → A용 서명을 B에 쓸 수 없다([ERC-4337](../vendor/tests/erc4337.html)).<br>시험 전. |
 | 주인 EOA | ETH·체인 거래가 필요 없다.<br>관찰: 주인 Dfns 지갑의 Base Sepolia ETH는 0이었고, 그 키로 서명한 userOp가 실행됐다(11-03 R13). |
-| 바깥 거래 | 여러 계정의 userOp를 바깥 거래 하나에 실을 수 있다. 성공·실패는 userOp마다 따로다([ERC-4337](../guides/erc4337.html)).<br>관찰: 한 계정의 userOp 여럿이 바깥 거래 하나에 들어갔다(11-03 R6·R8). 여러 계정 섞임은 시험 전. |
+| 바깥 거래 | 여러 계정의 userOp를 바깥 거래 하나에 실을 수 있다. 성공·실패는 userOp마다 따로다([ERC-4337](../vendor/tests/erc4337.html)).<br>관찰: 한 계정의 userOp 여럿이 바깥 거래 하나에 들어갔다(11-03 R6·R8). 여러 계정 섞임은 시험 전. |
 
 좋은 점
 - 벤더 키는 적게, 주소는 많이.

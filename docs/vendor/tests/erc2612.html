@@ -14,6 +14,7 @@
       <option value="index.html">전체 목차</option>
       <option value="aa.html">AA 기초</option>
       <option value="erc3009.html">ERC-3009</option>
+      <option value="token-collection.html">토큰 서명 집금</option>
       <option value="eip7702.html">EIP-7702</option>
       <option value="erc4337.html">ERC-4337</option>
       <option value="eip712.html">EIP-712</option>
@@ -21,6 +22,10 @@
     <h1>ERC-2612</h1>
   </header>
   <nav class="side" aria-label="이 문서">
+    <p>설명</p>
+    <ul>
+      <li><a href="#erc2612">ERC-2612 permit + transferFrom</a></li>
+    </ul>
     <p>시험</p>
     <ul>
       <li><a href="#dfns-outside">Dfns — 바깥 relayer가 permit·transferFrom 제출</a></li>
@@ -33,6 +38,29 @@
     </ul>
   </nav>
   <main>
+  <div class="part" id="part-explain">
+    <p class="part-title">설명</p>
+  <section id="erc2612">
+    <h2>ERC-2612 permit + transferFrom</h2>
+    <ul>
+      <li>토큰의 <code>permit</code> 함수입니다. 입금 주소 개인키가 "spender가 얼마까지 꺼내도 됨"을 EIP-712로 서명합니다. 서명 안: 주인(owner)·spender·금액(value)·nonce·기한(deadline).</li>
+      <li>nonce는 토큰이 주소마다 세는 순번입니다(<code>nonces(주인)</code>). 순서대로만 쓰여서 여러 서명을 만들 때 순서를 지켜야 합니다.</li>
+      <li>거래가 둘입니다.
+        <ul>
+          <li><code>permit</code>: 서명으로 허용량(allowance)을 정함. 아무나 제출할 수 있습니다.</li>
+          <li><code>transferFrom</code>: spender가 입금 주소 → 옴니버스로 꺼냄. spender만 부를 수 있습니다.</li>
+        </ul>
+      </li>
+      <li>relayer를 spender로 두면 두 거래 모두 relayer가 가스를 냅니다.</li>
+    </ul>
+    <ol class="steps">
+      <li><div><b><span class="where off">체인 밖</span>permit 서명</b><p>입금 주소 개인키가 spender = relayer, 금액을 서명합니다.</p></div></li>
+      <li><div><b><span class="where on">체인 위</span><code>permit</code> 제출</b><p>허용량이 생기고 토큰 nonce가 1 오릅니다. 기록: <code>Approval</code>.</p></div></li>
+      <li><div><b><span class="where on">체인 위</span><code>transferFrom</code></b><p>relayer가 꺼내 옴니버스로 보냅니다. 기록: <code>Transfer</code>. 허용량이 줄어듭니다.</p></div></li>
+    </ol>
+    <p>관찰: USDC는 바깥 relayer·벤더 지갑 relayer 두 경우 모두 집금됐습니다. 테스트넷 KRWK는 <code>permit</code>이 실행됐습니다.</p>
+  </section>
+  </div>
   <div class="part" id="part-test">
     <p class="part-title">시험</p>
     <div class="part-lead">

@@ -14,6 +14,7 @@
       <option value="index.html">전체 목차</option>
       <option value="aa.html">AA 기초</option>
       <option value="erc2612.html">ERC-2612</option>
+      <option value="token-collection.html">토큰 서명 집금</option>
       <option value="eip7702.html">EIP-7702</option>
       <option value="erc4337.html">ERC-4337</option>
       <option value="eip712.html">EIP-712</option>
@@ -21,6 +22,10 @@
     <h1>ERC-3009</h1>
   </header>
   <nav class="side" aria-label="이 문서">
+    <p>설명</p>
+    <ul>
+      <li><a href="#erc3009">ERC-3009 — 서명 하나로 옮기기</a></li>
+    </ul>
     <p>시험</p>
     <ul>
       <li><a href="#dfns-outside">Dfns — 바깥 relayer가 제출</a></li>
@@ -35,6 +40,27 @@
     </ul>
   </nav>
   <main>
+  <div class="part" id="part-explain">
+    <p class="part-title">설명</p>
+  <section id="erc3009">
+    <h2>ERC-3009 — 서명 하나로 옮기기</h2>
+    <ul>
+      <li>토큰의 <code>transferWithAuthorization</code> 함수입니다.</li>
+      <li>입금 주소 개인키가 EIP-712로 서명합니다. 서명 안: 보내는 주소(from)·받는 주소(to)·금액(value)·유효 시작·끝 시각(validAfter·validBefore)·nonce.</li>
+      <li>nonce는 순번이 아니라 아무 값(32바이트)입니다. 같은 nonce는 한 번만 쓰입니다. 쓰이면 <code>AuthorizationUsed</code> 기록이 남습니다.</li>
+      <li>서명만 있으면 <b>누구나</b> 제출할 수 있습니다. 받는 주소는 서명에 고정이라 돈이 다른 곳으로 가지는 않습니다.</li>
+      <li>그래서 집금 거래의 txHash만으로는 추적이 모자랍니다. 토큰·보낸 주소·nonce로 추적합니다.</li>
+      <li>비슷한 <code>receiveWithAuthorization</code>은 받는 주소만 제출할 수 있습니다. 이때는 받는 쪽이 가스를 내고, 다른 주소가 묶어 낼 수 없습니다.</li>
+    </ul>
+    <p>흐름</p>
+    <ol class="steps">
+      <li><div><b><span class="where off">체인 밖</span>서명</b><p>입금 주소 개인키가 "옴니버스로 얼마"를 EIP-712로 서명합니다. 거래가 아니라 가스가 들지 않습니다.</p></div></li>
+      <li><div><b><span class="where on">체인 위</span>relayer가 제출</b><p>relayer가 토큰의 <code>transferWithAuthorization</code>을 부르는 거래를 자기 ETH로 보냅니다.</p></div></li>
+      <li><div><b><span class="where on">체인 위</span>토큰이 확인하고 옮김</b><p>토큰이 서명에서 보낸 주소를 확인하고, 입금 주소 → 옴니버스로 옮깁니다. 기록: <code>AuthorizationUsed</code>, <code>Transfer</code>.</p></div></li>
+    </ol>
+    <p>관찰: 두 벤더 모두 입금 주소 서명(Fireblocks 타입 메시지 서명, Dfns EIP-712 서명)과 다른 주소 제출로 USDC가 옴니버스로 옮겨졌습니다.</p>
+  </section>
+  </div>
   <div class="part" id="part-test">
     <p class="part-title">시험</p>
     <div class="part-lead">
