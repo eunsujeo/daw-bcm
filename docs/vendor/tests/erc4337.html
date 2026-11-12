@@ -54,7 +54,7 @@
         </svg>
       </div>
       <ul>
-        <li>Dfns 서명 <code>Hash</code>는 <code>network</code> 없이 됐다. <code>Eip191</code>·<code>Eip712</code>·<code>Eip7702</code>는 <code>network</code>가 없으면 400 "missing 'network' or 'blockchainKind'", <code>EthereumSepolia</code>를 넣으면 <code>Signed</code>.</li>
+        <li>Dfns 서명 <code>Hash</code>는 <code>network</code> 없이 됐다. <code>Eip191</code>·<code>Eip712</code>는 <code>network</code>가 없으면 400 "missing 'network' or 'blockchainKind'", <code>EthereumSepolia</code>를 넣으면 <code>Signed</code>.</li>
         <li>EntryPoint <code>getUserOpHash</code>와 로컬 EIP-712 해시(도메인 <code>ERC4337</code>·<code>1</code>)가 같았다. 번들러 가스 추정엔 복원되는 더미 서명이 필요했다(아니면 AA23).</li>
         <li>성공 묶음은 거래 하나에서 계정 생성과 두 이동. 가스 약 0.00155 ETH는 계정이 냈다. Dfns엔 서명 요청만 남고, 체인 거래는 Dfns 거래가 아니다.</li>
         <li>실패 묶음은 공개 번들러가 받지 않았다. Dfns 지갑이 같은 userOp로 <code>handleOps</code>를 보내자 Dfns <code>Confirmed</code>, 두 토큰 모두 안 움직이고 계정 ETH만 줄었다. Dfns 지갑 이력엔 EntryPoint가 돌려준 가스(<code>NativeTransfer</code> In, index <code>internal:3</code>).</li>
@@ -93,7 +93,7 @@
         </svg>
       </div>
       <ul>
-        <li>자금 vault의 <code>RAW</code>(해시·7702 위임 해시)·<code>TYPED_MESSAGE</code>(<code>EIP191</code>·<code>EIP712</code>)는 넷 다 <code>BLOCKED_BY_POLICY</code>. 정책에 <code>RAW_SIGNING</code> 규칙은 0개, <code>TYPED_MESSAGE</code> 규칙은 정해진 vault 둘뿐.</li>
+        <li>자금 vault의 <code>RAW</code>(해시)·<code>TYPED_MESSAGE</code>(<code>EIP191</code>·<code>EIP712</code>)는 모두 <code>BLOCKED_BY_POLICY</code>. 정책에 <code>RAW_SIGNING</code> 규칙은 0개, <code>TYPED_MESSAGE</code> 규칙은 정해진 vault 둘뿐.</li>
         <li>허용된 vault의 <code>TYPED_MESSAGE</code> <code>EIP712</code>는 <code>COMPLETED</code>, <code>signedMessages</code> 서명이 그 vault 주소로 복원됐다. Fireblocks엔 <code>TYPED_MESSAGE</code> 거래만 남았다.</li>
         <li>실패 묶음은 Dfns 키 경우와 같았다 — 번들러가 받지 않아 Dfns 지갑이 <code>handleOps</code>, success false, 둘 다 안 움직임.</li>
         <li>받는 vault에 USDC 0.01이 <code>TRANSFER</code>·<code>COMPLETED</code>, <code>source.type</code> <code>UNKNOWN</code>, <code>sourceAddress</code> = 스마트 계정, <code>blockchainIndex</code> 16. TKRW는 workspace 자산이 아니라 없음.</li>
@@ -182,7 +182,7 @@
         <li>교체 전 <code>getOwners()</code> = Dfns 지갑 주소, 교체 뒤 = Fireblocks vault 주소. Safe 주소와 코드 길이(171바이트)는 그대로.</li>
         <li>새 주인 서명 userOp로 USDC 0.01이 움직였다. 옛 주인 서명은 가스 추정은 됐고 제출에서 AA24로 거절, 잔고 그대로.</li>
         <li>주인 Dfns 지갑의 Base Sepolia ETH는 0이었고, 그 키의 서명으로 userOp가 실행됐다. 시험 뒤 Safe의 EntryPoint 예치금 296482450000 wei.</li>
-        <li>SimpleAccount v0.8 구현엔 <code>transferOwnership</code>·<code>changeOwner</code>·<code>setOwner</code>가 없고 <code>upgradeToAndCall</code>·<code>initialize</code>가 있다(11-02 코드 확인). Simple7702Account엔 셋 다 없다.</li>
+        <li>SimpleAccount v0.8 구현엔 <code>transferOwnership</code>·<code>changeOwner</code>·<code>setOwner</code>가 없고 <code>upgradeToAndCall</code>·<code>initialize</code>가 있다(11-02 코드 확인).</li>
       </ul>
     </section>
     <section id="safe-nonce">
@@ -256,7 +256,7 @@
         <li>바깥 거래의 <code>from</code>은 번들러 EOA, <code>to</code>는 EntryPoint. USDC <code>Transfer</code> 로그의 <code>from</code>은 Safe.</li>
         <li>Dfns 지갑 이력 한 줄: <code>Erc20Transfer</code>·<code>In</code>·<code>Confirmed</code>, <code>from</code> = Safe, <code>index</code> "7" = logIndex, <code>txHash</code> = 바깥 거래, <code>fee</code> 있음. 웹훅 <code>wallet.blockchainevent.detected</code>도 같은 칸.</li>
         <li>Fireblocks 들어온 거래: <code>TRANSFER</code>·<code>COMPLETED</code>, <code>source.type</code> <code>UNKNOWN</code>(name "External"), <code>sourceAddress</code> = Safe, <code>blockchainIndex</code> "21", <code>networkFee</code> 있음, <code>signedBy</code>·<code>createdBy</code> 빈 값.</li>
-        <li>번들러 EOA는 두 벤더 응답·웹훅 어디에도 없었다.</li>
+        <li>번들러 EOA는 두 벤더 조회 응답과 Dfns 웹훅에 없었다.</li>
         <li>Fireblocks 알림 목록·상세엔 <code>id</code>·<code>eventType</code>·<code>resourceId</code>·<code>status</code>·시각만, 본문 없음.</li>
         <li>Dfns 웹훅은 사건 04:53:20 UTC, 보냄 05:00:34 UTC — 이 시험 동안 수 분씩 늦었다.</li>
       </ul>
@@ -302,7 +302,7 @@
     </section>
     <section id="guard-v150">
       <h2>Safe v1.5.0 — 모듈 가드로 받는 주소·한도 거르기</h2>
-      <p class="meta">2026-11-03 06:53~06:57 UTC, Base Sepolia, 새 Safe v1.5.0 + Safe4337Module, 모듈 가드는 시험용 계약(감사 없음): USDC transfer만, 받는 주소 하나, 1회 0.005 USDC까지, Safe 자신 호출·DelegateCall 거부</p>
+      <p class="meta">2026-11-03 06:53~06:57 UTC, Base Sepolia, 새 Safe v1.5.0 + Safe4337Module, 모듈 가드는 시험용 계약(감사 없음): EntryPoint 선납금 송금과 USDC transfer만, 받는 주소 하나, 1회 0.005 USDC까지, Safe 자신 호출·DelegateCall 거부</p>
       <div class="seq">
         <svg viewBox="0 0 790 776" style="--w:790px" role="img" aria-label="Safe v1.5.0 모듈 가드: userOp의 받는 주소·한도·떼기를 거르고, 주인 거래 길은 막지 않음">
           <g class="band"><rect x="4" y="4" width="257" height="768"/><text x="12" y="21">오프체인</text></g>
