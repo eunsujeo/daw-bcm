@@ -3,28 +3,24 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>EIP-712 서명 통제 시험</title>
+<title>EIP-712 서명 통제</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <div class="page">
   <header>
-    <select class="toc" aria-label="다른 시험" onchange="if(this.value)location.href=this.value;this.selectedIndex=0">
-      <option value="" disabled selected>다른 시험</option>
+    <select class="toc" aria-label="다른 문서" onchange="if(this.value)location.href=this.value;this.selectedIndex=0">
+      <option value="" disabled selected>다른 문서</option>
       <option value="index.html">전체 목차</option>
       <option value="erc3009.html">ERC-3009</option>
       <option value="erc2612.html">ERC-2612</option>
       <option value="eip7702.html">EIP-7702</option>
       <option value="erc4337.html">ERC-4337</option>
     </select>
-    <h1>EIP-712 서명 통제 시험</h1>
-    <p class="meta">2026-11-03 · 11-06, Ethereum Sepolia(SafeOp는 Base Sepolia용, 체인에 내지 않음), USDC·KRWK 테스트넷, Dfns SaaS sandbox · Fireblocks 테스트넷 workspace</p>
-    <p>서명할 EIP-712 내용을 벤더 밖에서 보고 승인·거절한다. Fireblocks는 정책 규칙의 서명자를 Co-Signer로 지정해 콜백 서버가 판단하고,
-      Dfns는 지갑에 건 정책이 서명을 막거나 승인 대기로 세운 뒤 승인자가 결정한다.
-      판단 규칙은 3009 <code>to</code>, permit <code>spender</code>가 옴니버스면 승인, 아니면 거절.</p>
+    <h1>EIP-712 서명 통제</h1>
   </header>
   <nav class="side" aria-label="이 문서">
-    <p>이 문서</p>
+    <p>시험</p>
     <ul>
       <li><a href="#fb-3009-approve">Fireblocks — 콜백이 3009 받는 주소를 보고 승인, 집금</a></li>
       <li><a href="#fb-3009-reject">Fireblocks — 받는 주소가 다른 주소라 콜백이 거절</a></li>
@@ -41,6 +37,14 @@
     </ul>
   </nav>
   <main>
+  <div class="part" id="part-test">
+    <p class="part-title">시험</p>
+    <div class="part-lead">
+      <p class="meta">2026-11-03 · 11-06, Ethereum Sepolia(SafeOp는 Base Sepolia용, 체인에 내지 않음), USDC·KRWK 테스트넷, Dfns SaaS sandbox · Fireblocks 테스트넷 workspace</p>
+      <p>서명할 EIP-712 내용을 벤더 밖에서 보고 승인·거절한다. Fireblocks는 정책 규칙의 서명자를 Co-Signer로 지정해 콜백 서버가 판단하고,
+      Dfns는 지갑에 건 정책이 서명을 막거나 승인 대기로 세운 뒤 승인자가 결정한다.
+      판단 규칙은 3009 <code>to</code>, permit <code>spender</code>가 옴니버스면 승인, 아니면 거절.</p>
+    </div>
     <section id="fb-3009-approve">
       <h2>Fireblocks — 콜백이 3009 받는 주소를 보고 승인, 집금</h2>
       <p class="meta">2026-11-06 04:01 UTC, 0.01 USDC, 입금 vault → 옴니버스</p>
@@ -426,6 +430,7 @@
         </table>
       </div>
     </section>
+  </div>
   </main>
 </div>
 </body>
