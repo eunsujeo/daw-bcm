@@ -34,6 +34,7 @@ leader·impl이 새로 시작할 때 먼저 읽는다. 결정 내용은 여기 �
 - 2026-11-12: 표준별 시험 정리본 시리즈(ERC-3009·ERC-2612·EIP-7702·ERC-4337·EIP-712) 1단계 — 목차 `vendor/tests/index.html`·공통 `style.css`·시퀀스 그림 예시. 다음: 주제 문서 하나씩, 그 주제의 옛 정리본은 그때 지움.
 - 2026-11-12: 시리즈 2단계 — `vendor/tests/erc3009.html`(경우마다 시퀀스 그림, 토큰별 3009 함수 표), 옛 `sweep-3009-test-summary.html`·시퀀스 그림 예시 지움. 다음: ERC-2612.
 - 2026-11-12: 시리즈 3단계 — `vendor/tests/erc2612.html`(Dfns·Fireblocks permit 집금 경우마다 시퀀스 그림, 토큰별 permit 함수 표). 다음: EIP-7702.
+- 2026-11-12: 시리즈 4단계 — `vendor/tests/eip7702.html`(Dfns Fee Sponsor·Fireblocks Gasless 대납, 대납 relayer 3009, 대납자 끄기·지우기, 위임 풀기·다른 계약 위임, 스스로 위임, 위임 지갑 userOp — 경우마다 시퀀스 그림). 다음: ERC-4337.
 - 다음: API 문서 송금 부분 사용자 리뷰(다음 할 일 1).
 
 ## 끝난 것
