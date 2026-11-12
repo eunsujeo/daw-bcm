@@ -2,7 +2,7 @@
 
 채택 결정이 아니다. AA 채택 범위를 정할 때 볼 판단·후보·남은 결정을 모은다.
 - 사용자 결정(2026-11-05): 고객 입금 주소는 AA로 만들지 않음, EIP-7702 먼저, 4337은 나중 시험 때 다시 — [결정 초안](aa-decision-draft.md) '정함(11-05)' 절.
-- 시험마다의 결과·그림: 정리본 [erc4337-test-summary.html](../vendor/erc4337-test-summary.html)
+- 시험마다의 결과·그림: 정리본 [tests/erc4337.html](../vendor/tests/erc4337.html)
 - 동작 원리: [ERC-4337](../guides/erc4337.html) · [EIP-7702](../guides/eip7702.html)
 
 목차

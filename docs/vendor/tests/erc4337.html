@@ -1,0 +1,608 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ERC-4337 시험</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="page">
+  <header>
+    <p><a href="index.html">목차</a></p>
+    <h1>ERC-4337 시험</h1>
+    <p class="meta">2026-11-02 ~ 11-04, Ethereum Sepolia · Base Sepolia, USDC 테스트넷, Dfns SaaS sandbox · Fireblocks 테스트넷 workspace, 공개 번들러, paymaster 없음</p>
+    <p>스마트 계정의 주인 키가 userOp에 서명하면 번들러가 EntryPoint <code>handleOps</code> 거래로 실행한다. 바깥 거래를 내는 주소는 번들러 EOA, 토큰을 보내는 주소는 스마트 계정이다.
+      이번 시험의 계정은 SimpleAccount(EntryPoint v0.8)와 Safe v1.4.1·v1.5.0 + Safe4337Module v0.3.0(EntryPoint v0.7). TKRW는 시험에서 배포한 시험 토큰이다.</p>
+  </header>
+  <main>
+    <section id="dfns-simple">
+      <h2>Dfns 키 — SimpleAccount 계정 생성과 두 이동</h2>
+      <p class="meta">2026-11-02 08:15~08:38 UTC, Ethereum Sepolia, EntryPoint v0.8, USDC 0.01 · TKRW 1(이 시험에서 배포한 시험 토큰) → Dfns 받는 지갑</p>
+      <div class="seq">
+        <svg viewBox="0 0 920 656" style="--w:920px" role="img" aria-label="Dfns 키가 주인인 SimpleAccount: 첫 userOp에서 계정 생성과 두 이동, 실패 묶음은 Dfns 지갑이 직접 handleOps">
+          <g class="band"><rect x="4" y="4" width="387" height="648"/><text x="12" y="21">오프체인</text></g>
+          <g class="band"><rect x="399" y="4" width="517" height="648"/><text x="407" y="21">온체인</text></g>
+          <g class="actor"><rect x="15" y="34" width="110" height="32" rx="6"/><text x="70" y="55">시험 코드</text></g>
+          <g class="actor"><rect x="145" y="34" width="110" height="32" rx="6"/><text x="200" y="55">Dfns</text></g>
+          <g class="actor"><rect x="275" y="34" width="110" height="32" rx="6"/><text x="330" y="55">번들러</text></g>
+          <g class="actor"><rect x="405" y="34" width="110" height="32" rx="6"/><text x="460" y="55">Dfns 지갑</text></g>
+          <g class="actor"><rect x="535" y="34" width="110" height="32" rx="6"/><text x="590" y="55">EntryPoint</text></g>
+          <g class="actor"><rect x="665" y="34" width="110" height="32" rx="6"/><text x="720" y="55">스마트 계정</text></g>
+          <g class="actor"><rect x="795" y="34" width="110" height="32" rx="6"/><text x="850" y="55">USDC·TKRW</text></g>
+          <line class="life" x1="70" y1="66" x2="70" y2="646"/>
+          <line class="life" x1="200" y1="66" x2="200" y2="646"/>
+          <line class="life" x1="330" y1="66" x2="330" y2="646"/>
+          <line class="life" x1="460" y1="66" x2="460" y2="646"/>
+          <line class="life" x1="590" y1="66" x2="590" y2="646"/>
+          <line class="life" x1="720" y1="66" x2="720" y2="646"/>
+          <line class="life" x1="850" y1="66" x2="850" y2="646"/>
+          <g class="msg"><line x1="70" y1="106" x2="194" y2="106"/><polygon points="200,106 190,101 190,111"/><text x="76" y="98">Hash 서명(userOpHash)</text></g>
+          <g class="msg back"><line x1="200" y1="146" x2="76" y2="146"/><polygon points="70,146 80,141 80,151"/><text x="76" y="138">Signed</text></g>
+          <g class="msg"><line x1="70" y1="186" x2="324" y2="186"/><polygon points="330,186 320,181 320,191"/><text x="76" y="178">eth_sendUserOperation(initCode 포함)</text></g>
+          <g class="msg"><line x1="330" y1="226" x2="584" y2="226"/><polygon points="590,226 580,221 580,231"/><text x="336" y="218">handleOps</text></g>
+          <g class="msg"><line x1="590" y1="266" x2="714" y2="266"/><polygon points="720,266 710,261 710,271"/><text x="596" y="258">계정 생성, executeBatch</text></g>
+          <g class="msg"><line x1="720" y1="306" x2="844" y2="306"/><polygon points="850,306 840,301 840,311"/><text x="726" y="298">transfer 0.01 · 1</text></g>
+          <g class="msg"><line x1="70" y1="346" x2="194" y2="346"/><polygon points="200,346 190,341 190,351"/><text x="76" y="338">Eip712 서명(TKRW 잔고 초과 묶음)</text></g>
+          <g class="msg"><line x1="70" y1="386" x2="324" y2="386"/><polygon points="330,386 320,381 320,391"/><text x="76" y="378">eth_sendUserOperation</text></g>
+          <g class="msg fail"><line x1="330" y1="426" x2="76" y2="426"/><polygon points="70,426 80,421 80,431"/><text x="76" y="418">-32603 Internal error from bundler</text></g>
+          <g class="msg"><line x1="70" y1="466" x2="194" y2="466"/><polygon points="200,466 190,461 190,471"/><text x="76" y="458">Transaction(handleOps)</text></g>
+          <g class="msg"><line x1="460" y1="506" x2="584" y2="506"/><polygon points="590,506 580,501 580,511"/><text x="466" y="498">handleOps</text></g>
+          <g class="msg"><line x1="590" y1="546" x2="714" y2="546"/><polygon points="720,546 710,541 710,551"/><text x="596" y="538">executeBatch</text></g>
+          <g class="msg fail"><line x1="720" y1="586" x2="844" y2="586"/><polygon points="850,586 840,581 840,591"/><text x="726" y="578">되돌림</text></g>
+          <g class="note"><rect x="535" y="604" width="370" height="34" rx="6"/><text x="547" y="626">거래 status 1, UserOperationEvent success false</text></g>
+        </svg>
+      </div>
+      <ul>
+        <li>Dfns 서명 <code>Hash</code>는 <code>network</code> 없이 됐다. <code>Eip191</code>·<code>Eip712</code>·<code>Eip7702</code>는 <code>network</code>가 없으면 400 "missing 'network' or 'blockchainKind'", <code>EthereumSepolia</code>를 넣으면 <code>Signed</code>.</li>
+        <li>EntryPoint <code>getUserOpHash</code>와 로컬 EIP-712 해시(도메인 <code>ERC4337</code>·<code>1</code>)가 같았다. 번들러 가스 추정엔 복원되는 더미 서명이 필요했다(아니면 AA23).</li>
+        <li>성공 묶음은 거래 하나에서 계정 생성과 두 이동. 가스 약 0.00155 ETH는 계정이 냈다. Dfns엔 서명 요청만 남고, 체인 거래는 Dfns 거래가 아니다.</li>
+        <li>실패 묶음은 공개 번들러가 받지 않았다. Dfns 지갑이 같은 userOp로 <code>handleOps</code>를 보내자 Dfns <code>Confirmed</code>, 두 토큰 모두 안 움직이고 계정 ETH만 줄었다. Dfns 지갑 이력엔 EntryPoint가 돌려준 가스(<code>NativeTransfer</code> In, index <code>internal:3</code>).</li>
+        <li>받는 Dfns 지갑 이력엔 이동마다 <code>Erc20Transfer</code> In 한 줄(<code>from</code> = 스마트 계정, index = 로그 번호), 웹훅 <code>wallet.blockchainevent.detected</code>.</li>
+        <li>이 시험의 스마트 계정 둘에 만든 Dfns 주소 감시는 <code>Active</code>. 자산 조회가 체인 잔고와 같았고, 이력에 userOp 안의 이동(계정 → EntryPoint 가스 <code>NativeTransfer</code>, index <code>internal:1.1.2</code>)도 있었다. 웹훅 <code>address_watch.blockchain_event.transfer.confirmed</code>, <code>/blockchain-events</code>는 빈 목록.</li>
+      </ul>
+    </section>
+    <section id="fb-simple">
+      <h2>Fireblocks 키 — SimpleAccount</h2>
+      <p class="meta">2026-11-02, Ethereum Sepolia, EntryPoint v0.8, 주인 = TYPED_MESSAGE가 허용된 vault의 키(서명만), USDC 0.01 · TKRW 1 → 받는 vault</p>
+      <div class="seq">
+        <svg viewBox="0 0 790 456" style="--w:790px" role="img" aria-label="Fireblocks vault 키가 주인인 SimpleAccount: TYPED_MESSAGE 서명으로 userOp 실행">
+          <g class="band"><rect x="4" y="4" width="387" height="448"/><text x="12" y="21">오프체인</text></g>
+          <g class="band"><rect x="399" y="4" width="387" height="448"/><text x="407" y="21">온체인</text></g>
+          <g class="actor"><rect x="15" y="34" width="110" height="32" rx="6"/><text x="70" y="55">시험 코드</text></g>
+          <g class="actor"><rect x="145" y="34" width="110" height="32" rx="6"/><text x="200" y="55">Fireblocks</text></g>
+          <g class="actor"><rect x="275" y="34" width="110" height="32" rx="6"/><text x="330" y="55">번들러</text></g>
+          <g class="actor"><rect x="405" y="34" width="110" height="32" rx="6"/><text x="460" y="55">EntryPoint</text></g>
+          <g class="actor"><rect x="535" y="34" width="110" height="32" rx="6"/><text x="590" y="55">스마트 계정</text></g>
+          <g class="actor"><rect x="665" y="34" width="110" height="32" rx="6"/><text x="720" y="55">USDC·TKRW</text></g>
+          <line class="life" x1="70" y1="66" x2="70" y2="446"/>
+          <line class="life" x1="200" y1="66" x2="200" y2="446"/>
+          <line class="life" x1="330" y1="66" x2="330" y2="446"/>
+          <line class="life" x1="460" y1="66" x2="460" y2="446"/>
+          <line class="life" x1="590" y1="66" x2="590" y2="446"/>
+          <line class="life" x1="720" y1="66" x2="720" y2="446"/>
+          <g class="msg"><line x1="70" y1="106" x2="194" y2="106"/><polygon points="200,106 190,101 190,111"/><text x="76" y="98">자금 vault: RAW·TYPED_MESSAGE</text></g>
+          <g class="msg fail"><line x1="200" y1="146" x2="76" y2="146"/><polygon points="70,146 80,141 80,151"/><text x="76" y="138">BLOCKED_BY_POLICY</text></g>
+          <g class="msg"><line x1="70" y1="186" x2="194" y2="186"/><polygon points="200,186 190,181 190,191"/><text x="76" y="178">허용된 vault: TYPED_MESSAGE EIP712</text></g>
+          <g class="msg back"><line x1="200" y1="226" x2="76" y2="226"/><polygon points="70,226 80,221 80,231"/><text x="76" y="218">COMPLETED, signedMessages</text></g>
+          <g class="msg"><line x1="70" y1="266" x2="324" y2="266"/><polygon points="330,266 320,261 320,271"/><text x="76" y="258">eth_sendUserOperation</text></g>
+          <g class="msg"><line x1="330" y1="306" x2="454" y2="306"/><polygon points="460,306 450,301 450,311"/><text x="336" y="298">handleOps</text></g>
+          <g class="msg"><line x1="460" y1="346" x2="584" y2="346"/><polygon points="590,346 580,341 580,351"/><text x="466" y="338">계정 생성, executeBatch</text></g>
+          <g class="msg"><line x1="590" y1="386" x2="714" y2="386"/><polygon points="720,386 710,381 710,391"/><text x="596" y="378">transfer 0.01 · 1</text></g>
+          <g class="msg back"><line x1="200" y1="426" x2="76" y2="426"/><polygon points="70,426 80,421 80,431"/><text x="76" y="418">받는 vault 들어온 거래: USDC만</text></g>
+        </svg>
+      </div>
+      <ul>
+        <li>자금 vault의 <code>RAW</code>(해시·7702 위임 해시)·<code>TYPED_MESSAGE</code>(<code>EIP191</code>·<code>EIP712</code>)는 넷 다 <code>BLOCKED_BY_POLICY</code>. 정책에 <code>RAW_SIGNING</code> 규칙은 0개, <code>TYPED_MESSAGE</code> 규칙은 정해진 vault 둘뿐.</li>
+        <li>허용된 vault의 <code>TYPED_MESSAGE</code> <code>EIP712</code>는 <code>COMPLETED</code>, <code>signedMessages</code> 서명이 그 vault 주소로 복원됐다. Fireblocks엔 <code>TYPED_MESSAGE</code> 거래만 남았다.</li>
+        <li>실패 묶음은 Dfns 키 경우와 같았다 — 번들러가 받지 않아 Dfns 지갑이 <code>handleOps</code>, success false, 둘 다 안 움직임.</li>
+        <li>받는 vault에 USDC 0.01이 <code>TRANSFER</code>·<code>COMPLETED</code>, <code>source.type</code> <code>UNKNOWN</code>, <code>sourceAddress</code> = 스마트 계정, <code>blockchainIndex</code> 16. TKRW는 workspace 자산이 아니라 없음.</li>
+        <li>스마트 계정 주소 자체를 감시하는 Fireblocks API는 찾지 못했다.</li>
+      </ul>
+    </section>
+    <section id="base-two">
+      <h2>Base Sepolia — 두 계정, 첫 userOp에 계정 생성과 토큰 배포</h2>
+      <p class="meta">2026-11-02, Base Sepolia, EntryPoint v0.8, Dfns 키 계정·Fireblocks 키 계정(주소는 Ethereum Sepolia와 같음), 받는 vault</p>
+      <div class="seq">
+        <svg viewBox="0 0 660 536" style="--w:660px" role="img" aria-label="Base Sepolia에서 두 계정: 계정 생성과 토큰 배포를 첫 userOp로, 실패 묶음은 번들러가 체인에 올림">
+          <g class="band"><rect x="4" y="4" width="257" height="528"/><text x="12" y="21">오프체인</text></g>
+          <g class="band"><rect x="269" y="4" width="387" height="528"/><text x="277" y="21">온체인</text></g>
+          <g class="actor"><rect x="15" y="34" width="110" height="32" rx="6"/><text x="70" y="55">시험 코드</text></g>
+          <g class="actor"><rect x="145" y="34" width="110" height="32" rx="6"/><text x="200" y="55">번들러</text></g>
+          <g class="actor"><rect x="275" y="34" width="110" height="32" rx="6"/><text x="330" y="55">EntryPoint</text></g>
+          <g class="actor"><rect x="405" y="34" width="110" height="32" rx="6"/><text x="460" y="55">스마트 계정</text></g>
+          <g class="actor"><rect x="535" y="34" width="110" height="32" rx="6"/><text x="590" y="55">USDC·TKRW</text></g>
+          <line class="life" x1="70" y1="66" x2="70" y2="526"/>
+          <line class="life" x1="200" y1="66" x2="200" y2="526"/>
+          <line class="life" x1="330" y1="66" x2="330" y2="526"/>
+          <line class="life" x1="460" y1="66" x2="460" y2="526"/>
+          <line class="life" x1="590" y1="66" x2="590" y2="526"/>
+          <g class="msg"><line x1="70" y1="106" x2="194" y2="106"/><polygon points="200,106 190,101 190,111"/><text x="76" y="98">userOp: initCode + CREATE2 TKRW 배포</text></g>
+          <g class="msg"><line x1="200" y1="146" x2="324" y2="146"/><polygon points="330,146 320,141 320,151"/><text x="206" y="138">handleOps</text></g>
+          <g class="msg"><line x1="330" y1="186" x2="454" y2="186"/><polygon points="460,186 450,181 450,191"/><text x="336" y="178">계정 생성, execute</text></g>
+          <g class="msg"><line x1="460" y1="226" x2="584" y2="226"/><polygon points="590,226 580,221 580,231"/><text x="466" y="218">TKRW 배포, 자기에게 발행</text></g>
+          <g class="msg"><line x1="70" y1="266" x2="194" y2="266"/><polygon points="200,266 190,261 190,271"/><text x="76" y="258">성공 묶음</text></g>
+          <g class="msg"><line x1="200" y1="306" x2="324" y2="306"/><polygon points="330,306 320,301 320,311"/><text x="206" y="298">handleOps</text></g>
+          <g class="msg"><line x1="460" y1="346" x2="584" y2="346"/><polygon points="590,346 580,341 580,351"/><text x="466" y="338">transfer 0.01 · 1</text></g>
+          <g class="msg"><line x1="70" y1="386" x2="194" y2="386"/><polygon points="200,386 190,381 190,391"/><text x="76" y="378">실패 묶음(TKRW 잔고 초과)</text></g>
+          <g class="msg"><line x1="200" y1="426" x2="324" y2="426"/><polygon points="330,426 320,421 320,431"/><text x="206" y="418">handleOps(이번엔 받음)</text></g>
+          <g class="msg"><line x1="330" y1="466" x2="454" y2="466"/><polygon points="460,466 450,461 450,471"/><text x="336" y="458">executeBatch</text></g>
+          <g class="msg fail"><line x1="460" y1="506" x2="584" y2="506"/><polygon points="590,506 580,501 580,511"/><text x="466" y="498">되돌림, success false</text></g>
+        </svg>
+      </div>
+      <ul>
+        <li>두 계정 모두 계정 생성 + TKRW 배포가 userOp 하나로 됐다. 성공 묶음은 둘 다 움직였다.</li>
+        <li>실패 묶음은 Ethereum Sepolia와 달리 공개 번들러가 받아 체인에 올렸다. userOp success false, 둘 다 안 움직임.</li>
+        <li>받는 vault에 두 계정의 USDC 0.01이 <code>UNKNOWN</code> 출발 들어온 거래로.</li>
+        <li>영수증의 userOp 가스 비용은 약 0.00000077~0.00000097 ETH, 같은 실행에서 읽은 계정 ETH 잔고 차이는 0.</li>
+      </ul>
+    </section>
+    <section id="safe-owner">
+      <h2>Safe — 주인 키를 Dfns에서 Fireblocks로</h2>
+      <p class="meta">2026-11-03 04:43~04:51 UTC, Base Sepolia, Safe v1.4.1 + Safe4337Module v0.3.0, EntryPoint v0.7, 주인 1명·문턱 1</p>
+      <div class="seq">
+        <svg viewBox="0 0 920 776" style="--w:920px" role="img" aria-label="Safe 주인 키 교체: 교체 뒤 새 주인 서명만 통함">
+          <g class="band"><rect x="4" y="4" width="517" height="768"/><text x="12" y="21">오프체인</text></g>
+          <g class="band"><rect x="529" y="4" width="387" height="768"/><text x="537" y="21">온체인</text></g>
+          <g class="actor"><rect x="15" y="34" width="110" height="32" rx="6"/><text x="70" y="55">시험 코드</text></g>
+          <g class="actor"><rect x="145" y="34" width="110" height="32" rx="6"/><text x="200" y="55">Dfns</text></g>
+          <g class="actor"><rect x="275" y="34" width="110" height="32" rx="6"/><text x="330" y="55">Fireblocks</text></g>
+          <g class="actor"><rect x="405" y="34" width="110" height="32" rx="6"/><text x="460" y="55">번들러</text></g>
+          <g class="actor"><rect x="535" y="34" width="110" height="32" rx="6"/><text x="590" y="55">EntryPoint</text></g>
+          <g class="actor"><rect x="665" y="34" width="110" height="32" rx="6"/><text x="720" y="55">Safe</text></g>
+          <g class="actor"><rect x="795" y="34" width="110" height="32" rx="6"/><text x="850" y="55">USDC</text></g>
+          <line class="life" x1="70" y1="66" x2="70" y2="766"/>
+          <line class="life" x1="200" y1="66" x2="200" y2="766"/>
+          <line class="life" x1="330" y1="66" x2="330" y2="766"/>
+          <line class="life" x1="460" y1="66" x2="460" y2="766"/>
+          <line class="life" x1="590" y1="66" x2="590" y2="766"/>
+          <line class="life" x1="720" y1="66" x2="720" y2="766"/>
+          <line class="life" x1="850" y1="66" x2="850" y2="766"/>
+          <g class="msg"><line x1="70" y1="106" x2="194" y2="106"/><polygon points="200,106 190,101 190,111"/><text x="76" y="98">Eip712 서명(SafeOp)</text></g>
+          <g class="msg"><line x1="70" y1="146" x2="454" y2="146"/><polygon points="460,146 450,141 450,151"/><text x="76" y="138">userOp: 계정 생성 + USDC 0.01</text></g>
+          <g class="msg"><line x1="460" y1="186" x2="584" y2="186"/><polygon points="590,186 580,181 580,191"/><text x="466" y="178">handleOps</text></g>
+          <g class="msg"><line x1="590" y1="226" x2="714" y2="226"/><polygon points="720,226 710,221 710,231"/><text x="596" y="218">계정 생성, 실행</text></g>
+          <g class="msg"><line x1="720" y1="266" x2="844" y2="266"/><polygon points="850,266 840,261 840,271"/><text x="726" y="258">transfer 0.01 → 받는 vault</text></g>
+          <g class="msg"><line x1="70" y1="306" x2="194" y2="306"/><polygon points="200,306 190,301 190,311"/><text x="76" y="298">Eip712 서명</text></g>
+          <g class="msg"><line x1="70" y1="346" x2="454" y2="346"/><polygon points="460,346 450,341 450,351"/><text x="76" y="338">userOp: swapOwner</text></g>
+          <g class="msg"><line x1="460" y1="386" x2="584" y2="386"/><polygon points="590,386 580,381 580,391"/><text x="466" y="378">handleOps</text></g>
+          <g class="msg"><line x1="590" y1="426" x2="714" y2="426"/><polygon points="720,426 710,421 710,431"/><text x="596" y="418">swapOwner(Dfns 키 → vault 키)</text></g>
+          <g class="msg"><line x1="70" y1="466" x2="324" y2="466"/><polygon points="330,466 320,461 320,471"/><text x="76" y="458">TYPED_MESSAGE EIP712</text></g>
+          <g class="msg back"><line x1="330" y1="506" x2="76" y2="506"/><polygon points="70,506 80,501 80,511"/><text x="76" y="498">COMPLETED</text></g>
+          <g class="msg"><line x1="70" y1="546" x2="454" y2="546"/><polygon points="460,546 450,541 450,551"/><text x="76" y="538">userOp: USDC 0.01</text></g>
+          <g class="msg"><line x1="460" y1="586" x2="584" y2="586"/><polygon points="590,586 580,581 580,591"/><text x="466" y="578">handleOps</text></g>
+          <g class="msg"><line x1="720" y1="626" x2="844" y2="626"/><polygon points="850,626 840,621 840,631"/><text x="726" y="618">transfer 0.01</text></g>
+          <g class="msg"><line x1="70" y1="666" x2="194" y2="666"/><polygon points="200,666 190,661 190,671"/><text x="76" y="658">옛 주인 Eip712 서명</text></g>
+          <g class="msg"><line x1="70" y1="706" x2="454" y2="706"/><polygon points="460,706 450,701 450,711"/><text x="76" y="698">userOp: USDC 0.01</text></g>
+          <g class="msg fail"><line x1="460" y1="746" x2="76" y2="746"/><polygon points="70,746 80,741 80,751"/><text x="76" y="738">-32507 AA24 signature error</text></g>
+        </svg>
+      </div>
+      <ul>
+        <li>Safe4337Module <code>getOperationHash</code>와 로컬 SafeOp EIP-712 해시가 같았다. 가스 추정은 주인이 아닌 키의 임시 서명으로 됐다.</li>
+        <li>교체 전 <code>getOwners()</code> = Dfns 지갑 주소, 교체 뒤 = Fireblocks vault 주소. Safe 주소와 코드 길이(171바이트)는 그대로.</li>
+        <li>새 주인 서명 userOp로 USDC 0.01이 움직였다. 옛 주인 서명은 가스 추정은 됐고 제출에서 AA24로 거절, 잔고 그대로.</li>
+        <li>주인 Dfns 지갑의 Base Sepolia ETH는 0이었고, 그 키의 서명으로 userOp가 실행됐다. 시험 뒤 Safe의 EntryPoint 예치금 296482450000 wei.</li>
+        <li>SimpleAccount v0.8 구현엔 <code>transferOwnership</code>·<code>changeOwner</code>·<code>setOwner</code>가 없고 <code>upgradeToAndCall</code>·<code>initialize</code>가 있다(11-02 코드 확인). Simple7702Account엔 셋 다 없다.</li>
+      </ul>
+    </section>
+    <section id="safe-nonce">
+      <h2>Safe — nonce 키를 달리해 나란히</h2>
+      <p class="meta">2026-11-03 04:43~04:51 UTC, Base Sepolia, Safe v1.4.1 + Safe4337Module v0.3.0, 주인 = Dfns 키, USDC 몇 단위씩</p>
+      <div class="seq">
+        <svg viewBox="0 0 790 456" style="--w:790px" role="img" aria-label="Safe에서 nonce 키가 다른 userOp를 동시에 제출">
+          <g class="band"><rect x="4" y="4" width="387" height="448"/><text x="12" y="21">오프체인</text></g>
+          <g class="band"><rect x="399" y="4" width="387" height="448"/><text x="407" y="21">온체인</text></g>
+          <g class="actor"><rect x="15" y="34" width="110" height="32" rx="6"/><text x="70" y="55">시험 코드</text></g>
+          <g class="actor"><rect x="145" y="34" width="110" height="32" rx="6"/><text x="200" y="55">Dfns</text></g>
+          <g class="actor"><rect x="275" y="34" width="110" height="32" rx="6"/><text x="330" y="55">번들러</text></g>
+          <g class="actor"><rect x="405" y="34" width="110" height="32" rx="6"/><text x="460" y="55">EntryPoint</text></g>
+          <g class="actor"><rect x="535" y="34" width="110" height="32" rx="6"/><text x="590" y="55">Safe</text></g>
+          <g class="actor"><rect x="665" y="34" width="110" height="32" rx="6"/><text x="720" y="55">USDC</text></g>
+          <line class="life" x1="70" y1="66" x2="70" y2="446"/>
+          <line class="life" x1="200" y1="66" x2="200" y2="446"/>
+          <line class="life" x1="330" y1="66" x2="330" y2="446"/>
+          <line class="life" x1="460" y1="66" x2="460" y2="446"/>
+          <line class="life" x1="590" y1="66" x2="590" y2="446"/>
+          <line class="life" x1="720" y1="66" x2="720" y2="446"/>
+          <g class="msg"><line x1="70" y1="106" x2="194" y2="106"/><polygon points="200,106 190,101 190,111"/><text x="76" y="98">Eip712 서명 5개(키 다름, 순번 0)</text></g>
+          <g class="msg"><line x1="70" y1="146" x2="324" y2="146"/><polygon points="330,146 320,141 320,151"/><text x="76" y="138">5개 동시 제출</text></g>
+          <g class="msg"><line x1="330" y1="186" x2="454" y2="186"/><polygon points="460,186 450,181 450,191"/><text x="336" y="178">handleOps 거래 3개, 블록 2개</text></g>
+          <g class="msg"><line x1="460" y1="226" x2="584" y2="226"/><polygon points="590,226 580,221 580,231"/><text x="466" y="218">키 0·4·2·1·3 차례</text></g>
+          <g class="msg"><line x1="590" y1="266" x2="714" y2="266"/><polygon points="720,266 710,261 710,271"/><text x="596" y="258">1~5단위</text></g>
+          <g class="msg"><line x1="70" y1="306" x2="324" y2="306"/><polygon points="330,306 320,301 320,311"/><text x="76" y="298">24개 동시: 다른 키 16 + 한 키 순번 0~7</text></g>
+          <g class="msg fail"><line x1="330" y1="346" x2="76" y2="346"/><polygon points="70,346 80,341 80,351"/><text x="76" y="338">한 키 순번 1~7: -32500 AA25</text></g>
+          <g class="msg"><line x1="330" y1="386" x2="454" y2="386"/><polygon points="460,386 450,381 450,391"/><text x="336" y="378">17개, 한 블록의 거래 3개</text></g>
+          <g class="msg"><line x1="460" y1="426" x2="584" y2="426"/><polygon points="590,426 580,421 580,431"/><text x="466" y="418">17개 모두 success true</text></g>
+        </svg>
+      </div>
+      <ul>
+        <li>키 다른 5개는 모두 받았고 모두 success true. 들어간 차례(키 0·4·2·1·3)는 제출 차례와 달랐다. Safe USDC −15단위.</li>
+        <li>같은 키 순번 0·1, 0~3을 앞 응답을 받자마자 보냈을 때도 모두 받았고, 순번마다 다른 블록에 차례대로 들어갔다.</li>
+        <li>24개 동시 제출에서 같은 키 순번 1~7은 "AA25 invalid account nonce". 받은 17개는 블록 하나의 거래 셋(10·5·2개)에 들어갔다.</li>
+        <li><code>pimlico_getUserOperationGasPrice</code>를 userOp마다(약 25번) 부르자 "Public API key rate limit exceeded".</li>
+        <li>Dfns <code>Eip712</code> message의 uint를 JSON 숫자로 주면 2^53 이상은 400 "overflow", 10진 문자열이면 <code>Signed</code>. 키가 0이 아닌 nonce는 2^64 이상이라 문자열로 넣었다.</li>
+      </ul>
+    </section>
+    <section id="safe-from">
+      <h2>Safe가 보낸 입금 — 벤더 기록의 보낸 주소</h2>
+      <p class="meta">2026-11-03 04:53~05:01 UTC, Base Sepolia, Safe → Dfns 지갑 USDC 0.001, Safe → 받는 vault USDC 0.002</p>
+      <div class="seq">
+        <svg viewBox="0 0 920 336" style="--w:920px" role="img" aria-label="Safe userOp 입금이 두 벤더 기록에 Safe 주소로 남음">
+          <g class="band"><rect x="4" y="4" width="517" height="328"/><text x="12" y="21">오프체인</text></g>
+          <g class="band"><rect x="529" y="4" width="387" height="328"/><text x="537" y="21">온체인</text></g>
+          <g class="actor"><rect x="15" y="34" width="110" height="32" rx="6"/><text x="70" y="55">시험 코드</text></g>
+          <g class="actor"><rect x="145" y="34" width="110" height="32" rx="6"/><text x="200" y="55">Dfns</text></g>
+          <g class="actor"><rect x="275" y="34" width="110" height="32" rx="6"/><text x="330" y="55">Fireblocks</text></g>
+          <g class="actor"><rect x="405" y="34" width="110" height="32" rx="6"/><text x="460" y="55">번들러</text></g>
+          <g class="actor"><rect x="535" y="34" width="110" height="32" rx="6"/><text x="590" y="55">EntryPoint</text></g>
+          <g class="actor"><rect x="665" y="34" width="110" height="32" rx="6"/><text x="720" y="55">Safe</text></g>
+          <g class="actor"><rect x="795" y="34" width="110" height="32" rx="6"/><text x="850" y="55">USDC</text></g>
+          <line class="life" x1="70" y1="66" x2="70" y2="326"/>
+          <line class="life" x1="200" y1="66" x2="200" y2="326"/>
+          <line class="life" x1="330" y1="66" x2="330" y2="326"/>
+          <line class="life" x1="460" y1="66" x2="460" y2="326"/>
+          <line class="life" x1="590" y1="66" x2="590" y2="326"/>
+          <line class="life" x1="720" y1="66" x2="720" y2="326"/>
+          <line class="life" x1="850" y1="66" x2="850" y2="326"/>
+          <g class="msg"><line x1="70" y1="106" x2="454" y2="106"/><polygon points="460,106 450,101 450,111"/><text x="76" y="98">userOp 둘</text></g>
+          <g class="msg"><line x1="460" y1="146" x2="584" y2="146"/><polygon points="590,146 580,141 580,151"/><text x="466" y="138">handleOps 거래 둘(번들러 EOA 다름)</text></g>
+          <g class="msg"><line x1="590" y1="186" x2="714" y2="186"/><polygon points="720,186 710,181 710,191"/><text x="596" y="178">실행</text></g>
+          <g class="msg"><line x1="720" y1="226" x2="844" y2="226"/><polygon points="850,226 840,221 840,231"/><text x="726" y="218">transfer 0.001 · 0.002</text></g>
+          <g class="msg back"><line x1="200" y1="266" x2="76" y2="266"/><polygon points="70,266 80,261 80,271"/><text x="76" y="258">이력 In, from = Safe</text></g>
+          <g class="msg back"><line x1="330" y1="306" x2="76" y2="306"/><polygon points="70,306 80,301 80,311"/><text x="76" y="298">TRANSFER, sourceAddress = Safe</text></g>
+        </svg>
+      </div>
+      <ul>
+        <li>바깥 거래의 <code>from</code>은 번들러 EOA, <code>to</code>는 EntryPoint. USDC <code>Transfer</code> 로그의 <code>from</code>은 Safe.</li>
+        <li>Dfns 지갑 이력 한 줄: <code>Erc20Transfer</code>·<code>In</code>·<code>Confirmed</code>, <code>from</code> = Safe, <code>index</code> "7" = logIndex, <code>txHash</code> = 바깥 거래, <code>fee</code> 있음. 웹훅 <code>wallet.blockchainevent.detected</code>도 같은 칸.</li>
+        <li>Fireblocks 들어온 거래: <code>TRANSFER</code>·<code>COMPLETED</code>, <code>source.type</code> <code>UNKNOWN</code>(name "External"), <code>sourceAddress</code> = Safe, <code>blockchainIndex</code> "21", <code>networkFee</code> 있음, <code>signedBy</code>·<code>createdBy</code> 빈 값.</li>
+        <li>번들러 EOA는 두 벤더 응답·웹훅 어디에도 없었다.</li>
+        <li>Fireblocks 알림 목록·상세엔 <code>id</code>·<code>eventType</code>·<code>resourceId</code>·<code>status</code>·시각만, 본문 없음.</li>
+        <li>Dfns 웹훅은 사건 04:53:20 UTC, 보냄 05:00:34 UTC — 이 시험 동안 수 분씩 늦었다.</li>
+      </ul>
+    </section>
+    <section id="guard-v141">
+      <h2>Safe v1.4.1 — 거래 가드와 userOp</h2>
+      <p class="meta">2026-11-03 06:53~06:57 UTC, Base Sepolia, Safe v1.4.1 + Safe4337Module, 가드는 늘 revert하는 시험용 계약(감사 없음), 서명은 Dfns Eip712</p>
+      <div class="seq">
+        <svg viewBox="0 0 790 576" style="--w:790px" role="img" aria-label="Safe v1.4.1 거래 가드: execTransaction은 막히고 userOp는 통함">
+          <g class="band"><rect x="4" y="4" width="257" height="568"/><text x="12" y="21">오프체인</text></g>
+          <g class="band"><rect x="269" y="4" width="517" height="568"/><text x="277" y="21">온체인</text></g>
+          <g class="actor"><rect x="15" y="34" width="110" height="32" rx="6"/><text x="70" y="55">시험 코드</text></g>
+          <g class="actor"><rect x="145" y="34" width="110" height="32" rx="6"/><text x="200" y="55">번들러</text></g>
+          <g class="actor"><rect x="275" y="34" width="110" height="32" rx="6"/><text x="330" y="55">EntryPoint</text></g>
+          <g class="actor"><rect x="405" y="34" width="110" height="32" rx="6"/><text x="460" y="55">Safe</text></g>
+          <g class="actor"><rect x="535" y="34" width="110" height="32" rx="6"/><text x="590" y="55">거래 가드</text></g>
+          <g class="actor"><rect x="665" y="34" width="110" height="32" rx="6"/><text x="720" y="55">USDC</text></g>
+          <line class="life" x1="70" y1="66" x2="70" y2="566"/>
+          <line class="life" x1="200" y1="66" x2="200" y2="566"/>
+          <line class="life" x1="330" y1="66" x2="330" y2="566"/>
+          <line class="life" x1="460" y1="66" x2="460" y2="566"/>
+          <line class="life" x1="590" y1="66" x2="590" y2="566"/>
+          <line class="life" x1="720" y1="66" x2="720" y2="566"/>
+          <g class="msg"><line x1="70" y1="106" x2="194" y2="106"/><polygon points="200,106 190,101 190,111"/><text x="76" y="98">userOp: setGuard(거래 가드)</text></g>
+          <g class="msg"><line x1="200" y1="146" x2="324" y2="146"/><polygon points="330,146 320,141 320,151"/><text x="206" y="138">handleOps</text></g>
+          <g class="msg"><line x1="330" y1="186" x2="454" y2="186"/><polygon points="460,186 450,181 450,191"/><text x="336" y="178">setGuard</text></g>
+          <g class="msg"><line x1="70" y1="226" x2="454" y2="226"/><polygon points="460,226 450,221 450,231"/><text x="76" y="218">주인 서명 execTransaction (eth_call)</text></g>
+          <g class="msg"><line x1="460" y1="266" x2="584" y2="266"/><polygon points="590,266 580,261 580,271"/><text x="466" y="258">checkTransaction</text></g>
+          <g class="msg fail"><line x1="590" y1="306" x2="466" y2="306"/><polygon points="460,306 470,301 470,311"/><text x="466" y="298">DenyAllGuard: blocked</text></g>
+          <g class="msg"><line x1="70" y1="346" x2="194" y2="346"/><polygon points="200,346 190,341 190,351"/><text x="76" y="338">userOp: USDC 0.001</text></g>
+          <g class="msg"><line x1="200" y1="386" x2="324" y2="386"/><polygon points="330,386 320,381 320,391"/><text x="206" y="378">handleOps</text></g>
+          <g class="msg"><line x1="330" y1="426" x2="454" y2="426"/><polygon points="460,426 450,421 450,431"/><text x="336" y="418">실행</text></g>
+          <g class="msg"><line x1="460" y1="466" x2="714" y2="466"/><polygon points="720,466 710,461 710,471"/><text x="466" y="458">transfer 0.001</text></g>
+          <g class="msg"><line x1="70" y1="506" x2="194" y2="506"/><polygon points="200,506 190,501 190,511"/><text x="76" y="498">userOp: setGuard(0)</text></g>
+          <g class="msg"><line x1="330" y1="546" x2="454" y2="546"/><polygon points="460,546 450,541 450,551"/><text x="336" y="538">setGuard(0)</text></g>
+        </svg>
+      </div>
+      <ul>
+        <li>가드 칸이 거래 가드 주소인 상태에서 주인 서명 <code>execTransaction</code> 시뮬레이션은 "DenyAllGuard: blocked".</li>
+        <li>같은 상태에서 userOp USDC 송금은 success true(Safe −1000).</li>
+        <li>userOp로 <code>setGuard(0)</code>도 됐고 가드 칸이 0으로 돌아왔다.</li>
+      </ul>
+    </section>
+    <section id="guard-v150">
+      <h2>Safe v1.5.0 — 모듈 가드로 받는 주소·한도 거르기</h2>
+      <p class="meta">2026-11-03 06:53~06:57 UTC, Base Sepolia, 새 Safe v1.5.0 + Safe4337Module, 모듈 가드는 시험용 계약(감사 없음): USDC transfer만, 받는 주소 하나, 1회 0.005 USDC까지, Safe 자신 호출·DelegateCall 거부</p>
+      <div class="seq">
+        <svg viewBox="0 0 790 776" style="--w:790px" role="img" aria-label="Safe v1.5.0 모듈 가드: userOp의 받는 주소·한도·떼기를 거르고, 주인 거래 길은 막지 않음">
+          <g class="band"><rect x="4" y="4" width="257" height="768"/><text x="12" y="21">오프체인</text></g>
+          <g class="band"><rect x="269" y="4" width="517" height="768"/><text x="277" y="21">온체인</text></g>
+          <g class="actor"><rect x="15" y="34" width="110" height="32" rx="6"/><text x="70" y="55">시험 코드</text></g>
+          <g class="actor"><rect x="145" y="34" width="110" height="32" rx="6"/><text x="200" y="55">번들러</text></g>
+          <g class="actor"><rect x="275" y="34" width="110" height="32" rx="6"/><text x="330" y="55">EntryPoint</text></g>
+          <g class="actor"><rect x="405" y="34" width="110" height="32" rx="6"/><text x="460" y="55">Safe</text></g>
+          <g class="actor"><rect x="535" y="34" width="110" height="32" rx="6"/><text x="590" y="55">모듈 가드</text></g>
+          <g class="actor"><rect x="665" y="34" width="110" height="32" rx="6"/><text x="720" y="55">USDC</text></g>
+          <line class="life" x1="70" y1="66" x2="70" y2="766"/>
+          <line class="life" x1="200" y1="66" x2="200" y2="766"/>
+          <line class="life" x1="330" y1="66" x2="330" y2="766"/>
+          <line class="life" x1="460" y1="66" x2="460" y2="766"/>
+          <line class="life" x1="590" y1="66" x2="590" y2="766"/>
+          <line class="life" x1="720" y1="66" x2="720" y2="766"/>
+          <g class="msg"><line x1="70" y1="106" x2="194" y2="106"/><polygon points="200,106 190,101 190,111"/><text x="76" y="98">userOp: setModuleGuard</text></g>
+          <g class="msg"><line x1="330" y1="146" x2="454" y2="146"/><polygon points="460,146 450,141 450,151"/><text x="336" y="138">setModuleGuard</text></g>
+          <g class="msg"><line x1="70" y1="186" x2="194" y2="186"/><polygon points="200,186 190,181 190,191"/><text x="76" y="178">userOp: 허용 주소 0.001</text></g>
+          <g class="msg"><line x1="200" y1="226" x2="324" y2="226"/><polygon points="330,226 320,221 320,231"/><text x="206" y="218">handleOps</text></g>
+          <g class="msg"><line x1="330" y1="266" x2="454" y2="266"/><polygon points="460,266 450,261 450,271"/><text x="336" y="258">실행</text></g>
+          <g class="msg"><line x1="460" y1="306" x2="584" y2="306"/><polygon points="590,306 580,301 580,311"/><text x="466" y="298">검사 통과</text></g>
+          <g class="msg"><line x1="460" y1="346" x2="714" y2="346"/><polygon points="720,346 710,341 710,351"/><text x="466" y="338">transfer 0.001</text></g>
+          <g class="msg"><line x1="70" y1="386" x2="194" y2="386"/><polygon points="200,386 190,381 190,391"/><text x="76" y="378">허용 밖 주소·0.006 가스 추정</text></g>
+          <g class="msg fail"><line x1="200" y1="426" x2="76" y2="426"/><polygon points="70,426 80,421 80,431"/><text x="76" y="418">-32521 G: recipient · G: amount</text></g>
+          <g class="msg"><line x1="70" y1="466" x2="194" y2="466"/><polygon points="200,466 190,461 190,471"/><text x="76" y="458">고정 가스로 제출</text></g>
+          <g class="msg"><line x1="200" y1="506" x2="324" y2="506"/><polygon points="330,506 320,501 320,511"/><text x="206" y="498">handleOps</text></g>
+          <g class="msg"><line x1="330" y1="546" x2="454" y2="546"/><polygon points="460,546 450,541 450,551"/><text x="336" y="538">실행</text></g>
+          <g class="msg fail"><line x1="590" y1="586" x2="466" y2="586"/><polygon points="460,586 470,581 470,591"/><text x="466" y="578">G: recipient · G: amount</text></g>
+          <g class="msg"><line x1="70" y1="626" x2="194" y2="626"/><polygon points="200,626 190,621 190,631"/><text x="76" y="618">가드·모듈 떼기, DelegateCall</text></g>
+          <g class="msg fail"><line x1="590" y1="666" x2="466" y2="666"/><polygon points="460,666 470,661 470,671"/><text x="466" y="658">G: self call · G: delegatecall</text></g>
+          <g class="msg"><line x1="70" y1="706" x2="454" y2="706"/><polygon points="460,706 450,701 450,711"/><text x="76" y="698">주인 서명 execTransaction (eth_call)</text></g>
+          <g class="msg back"><line x1="460" y1="746" x2="76" y2="746"/><polygon points="70,746 80,741 80,751"/><text x="76" y="738">true — 모듈 가드가 막지 않음</text></g>
+        </svg>
+      </div>
+      <ul>
+        <li>첫 userOp에서 계정 생성과 USDC 0.001 이동. <code>VERSION()</code> "1.5.0". userOp로 <code>setModuleGuard</code>가 됐다.</li>
+        <li>허용 주소는 success true. 예치금이 모자라 선납금 송금이 나는 때도 번들러가 받았다(가드가 전역 저장소 칸을 읽는데도).</li>
+        <li>허용 밖 주소·한도 넘음은 가스 추정에서 거절. 고정 가스로 제출하면 번들러가 받아 블록에 들어갔고 success false, <code>UserOperationRevertReason</code>에 "G: recipient"·"G: amount". USDC는 안 움직이고 가스(각 약 0.0000016 ETH)는 예치금에서.</li>
+        <li><code>setModuleGuard(0)</code>·<code>setGuard(0)</code>·<code>disableModule</code>은 "G: self call", DelegateCall은 "G: delegatecall" — 고정 가스로 제출해도 success false. 모듈 가드·Safe4337Module 그대로.</li>
+        <li>주인 서명 <code>execTransaction(setModuleGuard(0))</code> 시뮬레이션은 <code>true</code>. 실제로 보내지는 않았다(주인 EOA에 ETH 없음).</li>
+      </ul>
+    </section>
+    <section id="watch-safe">
+      <h2>Dfns — 배포된 Safe 주소 감시, 웹훅 시각</h2>
+      <p class="meta">2026-11-03 06:10~06:31 UTC, Base Sepolia, 보내는 Safe에서 userOp 둘을 동시에(받는 Safe·Dfns 지갑에 USDC 0.001씩), 세 번</p>
+      <div class="seq">
+        <svg viewBox="0 0 790 456" style="--w:790px" role="img" aria-label="Dfns 주소 감시 웹훅과 지갑 웹훅의 시각">
+          <g class="band"><rect x="4" y="4" width="387" height="448"/><text x="12" y="21">오프체인</text></g>
+          <g class="band"><rect x="399" y="4" width="387" height="448"/><text x="407" y="21">온체인</text></g>
+          <g class="actor"><rect x="15" y="34" width="110" height="32" rx="6"/><text x="70" y="55">시험 코드</text></g>
+          <g class="actor"><rect x="145" y="34" width="110" height="32" rx="6"/><text x="200" y="55">Dfns</text></g>
+          <g class="actor"><rect x="275" y="34" width="110" height="32" rx="6"/><text x="330" y="55">번들러</text></g>
+          <g class="actor"><rect x="405" y="34" width="110" height="32" rx="6"/><text x="460" y="55">EntryPoint</text></g>
+          <g class="actor"><rect x="535" y="34" width="110" height="32" rx="6"/><text x="590" y="55">보내는 Safe</text></g>
+          <g class="actor"><rect x="665" y="34" width="110" height="32" rx="6"/><text x="720" y="55">USDC</text></g>
+          <line class="life" x1="70" y1="66" x2="70" y2="446"/>
+          <line class="life" x1="200" y1="66" x2="200" y2="446"/>
+          <line class="life" x1="330" y1="66" x2="330" y2="446"/>
+          <line class="life" x1="460" y1="66" x2="460" y2="446"/>
+          <line class="life" x1="590" y1="66" x2="590" y2="446"/>
+          <line class="life" x1="720" y1="66" x2="720" y2="446"/>
+          <g class="msg"><line x1="70" y1="106" x2="194" y2="106"/><polygon points="200,106 190,101 190,111"/><text x="76" y="98">주소 감시 만들기(받는 Safe)</text></g>
+          <g class="msg back"><line x1="200" y1="146" x2="76" y2="146"/><polygon points="70,146 80,141 80,151"/><text x="76" y="138">Active</text></g>
+          <g class="msg"><line x1="70" y1="186" x2="324" y2="186"/><polygon points="330,186 320,181 320,191"/><text x="76" y="178">userOp 둘 동시</text></g>
+          <g class="msg"><line x1="330" y1="226" x2="454" y2="226"/><polygon points="460,226 450,221 450,231"/><text x="336" y="218">handleOps, 같은 블록</text></g>
+          <g class="msg"><line x1="460" y1="266" x2="584" y2="266"/><polygon points="590,266 580,261 580,271"/><text x="466" y="258">실행</text></g>
+          <g class="msg"><line x1="590" y1="306" x2="714" y2="306"/><polygon points="720,306 710,301 710,311"/><text x="541" y="298">0.001 → 받는 Safe, 0.001 → Dfns 지갑</text></g>
+          <g class="note"><rect x="145" y="324" width="240" height="34" rx="6"/><text x="157" y="346">사건: 블록 뒤 약 3~4초</text></g>
+          <g class="msg back"><line x1="200" y1="386" x2="76" y2="386"/><polygon points="70,386 80,381 80,391"/><text x="76" y="378">address_watch …transfer.confirmed</text></g>
+          <g class="msg back"><line x1="200" y1="426" x2="76" y2="426"/><polygon points="70,426 80,421 80,431"/><text x="76" y="418">wallet.blockchainevent.detected</text></g>
+        </svg>
+      </div>
+      <ul>
+        <li>회마다 주소 감시 웹훅 1건, 지갑 웹훅 1건, 모두 1차 전달에 응답 200. 블록 시각 기준(사건 / 보냄):</li>
+        <li>1회 — 주소 감시 +3.7초 / +23초, 지갑 +3.7초 / +50초</li>
+        <li>2회 — 주소 감시 +3.2초 / +44초, 지갑 +2.9초 / +44초</li>
+        <li>3회 — 주소 감시 +3.4초 / +20초, 지갑 +3.4초 / +41초</li>
+        <li>보낸 시각과 우리 수신 시각 차이는 1초 안. 같은 때 서명 웹훅도 0.1초에 온 것과 20~60초 뒤 온 것이 섞였고, 받은 차례가 사건 차례와 달랐다.</li>
+        <li>주소 감시 이력의 시각 칸은 <code>timestamp</code>(블록 시각) 하나뿐. 블록 뒤 약 10초에 읽었을 때 줄이 이미 있었다.</li>
+        <li>주소 감시 웹훅 <code>data</code>는 <code>addressWatch</code>와 <code>blockchainEvent</code>(이력 줄과 같은 칸, <code>status</code> <code>Confirmed</code>).</li>
+      </ul>
+    </section>
+    <section id="watch-undeployed">
+      <h2>Dfns — 배포 안 한 Safe 계산 주소 감시</h2>
+      <p class="meta">2026-11-04 03:35~04:12 UTC, Base Sepolia, Safe v1.5.0 계산 주소 둘(계정은 끝까지 배포 안 함), 입금은 Fireblocks vault에서 USDC 0.01씩</p>
+      <div class="seq">
+        <svg viewBox="0 0 790 656" style="--w:790px" role="img" aria-label="배포 안 한 Safe 계산 주소에도 Dfns 주소 감시가 만들어지고, 감시 전 입금은 보이지 않음">
+          <g class="band"><rect x="4" y="4" width="387" height="648"/><text x="12" y="21">오프체인</text></g>
+          <g class="band"><rect x="399" y="4" width="387" height="648"/><text x="407" y="21">온체인</text></g>
+          <g class="actor"><rect x="15" y="34" width="110" height="32" rx="6"/><text x="70" y="55">시험 코드</text></g>
+          <g class="actor"><rect x="145" y="34" width="110" height="32" rx="6"/><text x="200" y="55">Dfns</text></g>
+          <g class="actor"><rect x="275" y="34" width="110" height="32" rx="6"/><text x="330" y="55">Fireblocks</text></g>
+          <g class="actor"><rect x="405" y="34" width="110" height="32" rx="6"/><text x="460" y="55">보내는 vault</text></g>
+          <g class="actor"><rect x="535" y="34" width="110" height="32" rx="6"/><text x="590" y="55">USDC</text></g>
+          <g class="actor"><rect x="665" y="34" width="110" height="32" rx="6"/><text x="720" y="55">Safe 팩토리</text></g>
+          <line class="life" x1="70" y1="66" x2="70" y2="646"/>
+          <line class="life" x1="200" y1="66" x2="200" y2="646"/>
+          <line class="life" x1="330" y1="66" x2="330" y2="646"/>
+          <line class="life" x1="460" y1="66" x2="460" y2="646"/>
+          <line class="life" x1="590" y1="66" x2="590" y2="646"/>
+          <line class="life" x1="720" y1="66" x2="720" y2="646"/>
+          <g class="msg"><line x1="70" y1="106" x2="714" y2="106"/><polygon points="720,106 710,101 710,111"/><text x="76" y="98">createProxyWithNonce (eth_call)</text></g>
+          <g class="msg back"><line x1="720" y1="146" x2="76" y2="146"/><polygon points="70,146 80,141 80,151"/><text x="76" y="138">공식 계산과 같은 주소</text></g>
+          <g class="note"><rect x="15" y="164" width="370" height="34" rx="6"/><text x="27" y="186">첫 주소: 감시 먼저</text></g>
+          <g class="msg"><line x1="70" y1="226" x2="194" y2="226"/><polygon points="200,226 190,221 190,231"/><text x="76" y="218">주소 감시(코드 0x, nonce 0)</text></g>
+          <g class="msg back"><line x1="200" y1="266" x2="76" y2="266"/><polygon points="70,266 80,261 80,271"/><text x="76" y="258">Active</text></g>
+          <g class="msg"><line x1="70" y1="306" x2="324" y2="306"/><polygon points="330,306 320,301 320,311"/><text x="76" y="298">USDC 0.01 → 계산 주소</text></g>
+          <g class="msg"><line x1="460" y1="346" x2="584" y2="346"/><polygon points="590,346 580,341 580,351"/><text x="466" y="338">transfer</text></g>
+          <g class="msg back"><line x1="200" y1="386" x2="76" y2="386"/><polygon points="70,386 80,381 80,391"/><text x="76" y="378">transfer.confirmed, 블록 뒤 약 4초</text></g>
+          <g class="note"><rect x="15" y="404" width="370" height="34" rx="6"/><text x="27" y="426">둘째 주소: 입금 먼저</text></g>
+          <g class="msg"><line x1="460" y1="466" x2="584" y2="466"/><polygon points="590,466 580,461 580,471"/><text x="466" y="458">transfer 0.01</text></g>
+          <g class="msg"><line x1="70" y1="506" x2="194" y2="506"/><polygon points="200,506 190,501 190,511"/><text x="76" y="498">주소 감시(입금 약 70초 뒤)</text></g>
+          <g class="msg fail"><line x1="200" y1="546" x2="76" y2="546"/><polygon points="70,546 80,541 80,551"/><text x="76" y="538">감시 전 입금: 이력·웹훅 없음</text></g>
+          <g class="msg"><line x1="460" y1="586" x2="584" y2="586"/><polygon points="590,586 580,581 580,591"/><text x="466" y="578">transfer 0.01 한 번 더</text></g>
+          <g class="msg back"><line x1="200" y1="626" x2="76" y2="626"/><polygon points="70,626 80,621 80,631"/><text x="76" y="618">새 입금만 이력·웹훅</text></g>
+        </svg>
+      </div>
+      <ul>
+        <li>Safe 주소 공식(CREATE2) 직접 계산과 팩토리 <code>eth_call</code>이 두 번 다 같은 주소를 냈다.</li>
+        <li>체인 활동 없는 주소도 감시가 200 <code>Active</code>로 만들어졌다(오류 없음).</li>
+        <li>첫 주소: 입금 뒤 자산에 USDC "10000"(체인과 같음), 이력에 한 줄(<code>In</code>·<code>Confirmed</code>·index "0"), 웹훅 <code>address_watch.blockchain_event.transfer.confirmed</code> 1건. <code>/blockchain-events</code>는 빈 목록.</li>
+        <li>둘째 주소: 감시 뒤 약 5초·2분·10분 조회 모두 자산은 Native "0"만, 이력 비어 있음(체인 USDC 10000). Dfns 웹훅 없음.</li>
+        <li>감시 약 17분 뒤 새 입금: 자산 USDC "20000"(체인과 같음, 감시 전 입금 포함). 이력·웹훅엔 새 입금 한 줄만, 감시 전 입금은 없음.</li>
+      </ul>
+    </section>
+    <section id="safe-multisend">
+      <h2>Safe userOp 하나에 이동 여덟 — 두 벤더의 건수·순번</h2>
+      <p class="meta">2026-11-03 23:33 UTC, Base Sepolia, Safe v1.4.1 + Safe4337Module, MultiSendCallOnly를 delegatecall, USDC 6건·TKRW 2건을 Dfns 지갑·받는 vault에 섞어서(금액은 일부러 크기 순이 아니게)</p>
+      <div class="seq">
+        <svg viewBox="0 0 1050 456" style="--w:1050px" role="img" aria-label="Safe userOp 하나에 이동 여덟: 두 벤더 모두 이동마다 한 건">
+          <g class="band"><rect x="4" y="4" width="517" height="448"/><text x="12" y="21">오프체인</text></g>
+          <g class="band"><rect x="529" y="4" width="517" height="448"/><text x="537" y="21">온체인</text></g>
+          <g class="actor"><rect x="15" y="34" width="110" height="32" rx="6"/><text x="70" y="55">시험 코드</text></g>
+          <g class="actor"><rect x="145" y="34" width="110" height="32" rx="6"/><text x="200" y="55">Dfns</text></g>
+          <g class="actor"><rect x="275" y="34" width="110" height="32" rx="6"/><text x="330" y="55">Fireblocks</text></g>
+          <g class="actor"><rect x="405" y="34" width="110" height="32" rx="6"/><text x="460" y="55">번들러</text></g>
+          <g class="actor"><rect x="535" y="34" width="110" height="32" rx="6"/><text x="590" y="55">EntryPoint</text></g>
+          <g class="actor"><rect x="665" y="34" width="110" height="32" rx="6"/><text x="720" y="55">Safe</text></g>
+          <g class="actor"><rect x="795" y="34" width="110" height="32" rx="6"/><text x="850" y="55">MultiSend</text></g>
+          <g class="actor"><rect x="925" y="34" width="110" height="32" rx="6"/><text x="980" y="55">USDC·TKRW</text></g>
+          <line class="life" x1="70" y1="66" x2="70" y2="446"/>
+          <line class="life" x1="200" y1="66" x2="200" y2="446"/>
+          <line class="life" x1="330" y1="66" x2="330" y2="446"/>
+          <line class="life" x1="460" y1="66" x2="460" y2="446"/>
+          <line class="life" x1="590" y1="66" x2="590" y2="446"/>
+          <line class="life" x1="720" y1="66" x2="720" y2="446"/>
+          <line class="life" x1="850" y1="66" x2="850" y2="446"/>
+          <line class="life" x1="980" y1="66" x2="980" y2="446"/>
+          <g class="msg"><line x1="70" y1="106" x2="194" y2="106"/><polygon points="200,106 190,101 190,111"/><text x="76" y="98">Eip712 서명</text></g>
+          <g class="msg"><line x1="70" y1="146" x2="454" y2="146"/><polygon points="460,146 450,141 450,151"/><text x="76" y="138">userOp(이동 8건)</text></g>
+          <g class="msg"><line x1="460" y1="186" x2="584" y2="186"/><polygon points="590,186 580,181 580,191"/><text x="466" y="178">handleOps</text></g>
+          <g class="msg"><line x1="590" y1="226" x2="714" y2="226"/><polygon points="720,226 710,221 710,231"/><text x="596" y="218">실행</text></g>
+          <g class="msg"><line x1="720" y1="266" x2="844" y2="266"/><polygon points="850,266 840,261 840,271"/><text x="726" y="258">delegatecall multiSend</text></g>
+          <g class="msg"><line x1="850" y1="306" x2="974" y2="306"/><polygon points="980,306 970,301 970,311"/><text x="856" y="298">transfer ×8</text></g>
+          <g class="note"><rect x="795" y="324" width="240" height="34" rx="6"/><text x="807" y="346">로그 16~23, from 모두 Safe</text></g>
+          <g class="msg back"><line x1="200" y1="386" x2="76" y2="386"/><polygon points="70,386 80,381 80,391"/><text x="76" y="378">Dfns 지갑 몫 4줄(USDC 3·TKRW 1)</text></g>
+          <g class="msg back"><line x1="330" y1="426" x2="76" y2="426"/><polygon points="70,426 80,421 80,431"/><text x="76" y="418">받는 vault 몫 USDC 3건, TKRW 없음</text></g>
+        </svg>
+      </div>
+      <ul>
+        <li>넣은 차례와 logIndex 차례가 같았다(16~23).</li>
+        <li>Dfns 지갑 이력: 이동마다 한 줄, 같은 에셋·같은 받는 지갑도 합쳐지지 않음. <code>index</code> = logIndex. 응답 차례는 19·21·16·18.</li>
+        <li>Dfns 웹훅 <code>wallet.blockchainevent.detected</code> 이동마다 1건. 수신은 18(+14.2초) → 16(+15.8초) → 21(+21.2초) → 19 TKRW(+59.1초).</li>
+        <li>Fireblocks: USDC 로그마다 들어온 거래, <code>blockchainIndex</code> 17·20·22 = logIndex, <code>index</code> 0·1·2. 목록은 <code>createdAt</code> 내림차순이라 22·20·17. TKRW(미등록)는 거래 없음.</li>
+        <li>Fireblocks 웹훅은 거래마다 <code>created</code>·<code>status.updated</code>, 같은 종류끼리는 logIndex 차례, 블록 뒤 2.6~3.8초.</li>
+      </ul>
+    </section>
+    <section id="two-to-dfns">
+      <h2>계정 둘을 거래 하나로 — Dfns 지갑이 받음</h2>
+      <p class="meta">2026-11-04 04:23~04:26 UTC, Base Sepolia, SimpleAccount(EntryPoint v0.8) 계정 A(주인 Dfns 키)·B(주인 Fireblocks vault 키), 계정마다 USDC 0.01 · 그 계정의 TKRW 1</p>
+      <div class="seq">
+        <svg viewBox="0 0 1050 616" style="--w:1050px" role="img" aria-label="두 계정의 userOp가 번들러 거래 하나에 묶이고 Dfns 지갑에 이동마다 한 줄">
+          <g class="band"><rect x="4" y="4" width="517" height="608"/><text x="12" y="21">오프체인</text></g>
+          <g class="band"><rect x="529" y="4" width="517" height="608"/><text x="537" y="21">온체인</text></g>
+          <g class="actor"><rect x="15" y="34" width="110" height="32" rx="6"/><text x="70" y="55">시험 코드</text></g>
+          <g class="actor"><rect x="145" y="34" width="110" height="32" rx="6"/><text x="200" y="55">Dfns</text></g>
+          <g class="actor"><rect x="275" y="34" width="110" height="32" rx="6"/><text x="330" y="55">Fireblocks</text></g>
+          <g class="actor"><rect x="405" y="34" width="110" height="32" rx="6"/><text x="460" y="55">번들러</text></g>
+          <g class="actor"><rect x="535" y="34" width="110" height="32" rx="6"/><text x="590" y="55">EntryPoint</text></g>
+          <g class="actor"><rect x="665" y="34" width="110" height="32" rx="6"/><text x="720" y="55">계정 A</text></g>
+          <g class="actor"><rect x="795" y="34" width="110" height="32" rx="6"/><text x="850" y="55">계정 B</text></g>
+          <g class="actor"><rect x="925" y="34" width="110" height="32" rx="6"/><text x="980" y="55">USDC·TKRW</text></g>
+          <line class="life" x1="70" y1="66" x2="70" y2="606"/>
+          <line class="life" x1="200" y1="66" x2="200" y2="606"/>
+          <line class="life" x1="330" y1="66" x2="330" y2="606"/>
+          <line class="life" x1="460" y1="66" x2="460" y2="606"/>
+          <line class="life" x1="590" y1="66" x2="590" y2="606"/>
+          <line class="life" x1="720" y1="66" x2="720" y2="606"/>
+          <line class="life" x1="850" y1="66" x2="850" y2="606"/>
+          <line class="life" x1="980" y1="66" x2="980" y2="606"/>
+          <g class="msg"><line x1="70" y1="106" x2="194" y2="106"/><polygon points="200,106 190,101 190,111"/><text x="76" y="98">A: Hash 서명</text></g>
+          <g class="msg"><line x1="70" y1="146" x2="324" y2="146"/><polygon points="330,146 320,141 320,151"/><text x="76" y="138">B: TYPED_MESSAGE</text></g>
+          <g class="msg"><line x1="70" y1="186" x2="454" y2="186"/><polygon points="460,186 450,181 450,191"/><text x="76" y="178">A·B 동시 제출</text></g>
+          <g class="msg"><line x1="460" y1="226" x2="584" y2="226"/><polygon points="590,226 580,221 580,231"/><text x="466" y="218">handleOps([A, B]) 거래 하나</text></g>
+          <g class="msg"><line x1="590" y1="266" x2="714" y2="266"/><polygon points="720,266 710,261 710,271"/><text x="596" y="258">executeBatch</text></g>
+          <g class="msg"><line x1="720" y1="306" x2="974" y2="306"/><polygon points="980,306 970,301 970,311"/><text x="726" y="298">로그 3·4</text></g>
+          <g class="msg"><line x1="590" y1="346" x2="844" y2="346"/><polygon points="850,346 840,341 840,351"/><text x="596" y="338">executeBatch</text></g>
+          <g class="msg"><line x1="850" y1="386" x2="974" y2="386"/><polygon points="980,386 970,381 970,391"/><text x="856" y="378">로그 6·7</text></g>
+          <g class="msg back"><line x1="200" y1="426" x2="76" y2="426"/><polygon points="70,426 80,421 80,431"/><text x="76" y="418">detected 4건, index 3·4·6·7</text></g>
+          <g class="msg"><line x1="70" y1="466" x2="454" y2="466"/><polygon points="460,466 450,461 450,471"/><text x="76" y="458">A 실패 묶음(TKRW 잔고 초과)</text></g>
+          <g class="msg"><line x1="460" y1="506" x2="584" y2="506"/><polygon points="590,506 580,501 580,511"/><text x="466" y="498">handleOps 따로</text></g>
+          <g class="msg"><line x1="590" y1="546" x2="714" y2="546"/><polygon points="720,546 710,541 710,551"/><text x="596" y="538">executeBatch</text></g>
+          <g class="msg fail"><line x1="720" y1="586" x2="974" y2="586"/><polygon points="980,586 970,581 970,591"/><text x="726" y="578">되돌림, success false</text></g>
+        </svg>
+      </div>
+      <ul>
+        <li>두 userOp가 같은 바깥 거래에 들어갔고 둘 다 success true. Dfns 지갑 USDC +0.02, 두 TKRW +1씩.</li>
+        <li>Dfns 지갑 이력 4줄 — 이동마다 한 줄, <code>index</code> = logIndex, <code>from</code> = 각 계정. TKRW도 <code>symbol</code> "TKRW"로. 응답 차례 7·3·4·6.</li>
+        <li>네 줄의 <code>fee</code>는 모두 바깥 거래 수수료 전체(gasUsed × effectiveGasPrice + l1Fee).</li>
+        <li>웹훅 <code>detected</code> 4건, 사건은 블록 뒤 약 3.1~3.3초. 수신은 3(+3.2초) → 4(+12.6초) → 7(+12.6초) → 6(+33.5초).</li>
+        <li>실패 묶음은 공개 번들러가 체인에 올렸다(다른 번들러 EOA). <code>Transfer</code> 로그 없음, Dfns 이력·웹훅 없음.</li>
+        <li>번들러 EOA는 Dfns 이력·웹훅 어디에도 없었다. userOpHash에 해당하는 칸도 없었다.</li>
+      </ul>
+    </section>
+    <section id="two-to-fb">
+      <h2>계정 둘을 거래 하나로 — Fireblocks vault가 받음</h2>
+      <p class="meta">2026-11-04 04:34~04:36 UTC, 앞 경우와 같은 계정 A·B, 받는 쪽만 Fireblocks vault. 계정 A의 TKRW만 workspace 자산으로 등록</p>
+      <div class="seq">
+        <svg viewBox="0 0 1050 456" style="--w:1050px" role="img" aria-label="두 계정의 userOp가 한 거래로 Fireblocks vault에: 이동마다 거래 한 건, 미등록 토큰은 없음">
+          <g class="band"><rect x="4" y="4" width="517" height="448"/><text x="12" y="21">오프체인</text></g>
+          <g class="band"><rect x="529" y="4" width="517" height="448"/><text x="537" y="21">온체인</text></g>
+          <g class="actor"><rect x="15" y="34" width="110" height="32" rx="6"/><text x="70" y="55">시험 코드</text></g>
+          <g class="actor"><rect x="145" y="34" width="110" height="32" rx="6"/><text x="200" y="55">Dfns</text></g>
+          <g class="actor"><rect x="275" y="34" width="110" height="32" rx="6"/><text x="330" y="55">Fireblocks</text></g>
+          <g class="actor"><rect x="405" y="34" width="110" height="32" rx="6"/><text x="460" y="55">번들러</text></g>
+          <g class="actor"><rect x="535" y="34" width="110" height="32" rx="6"/><text x="590" y="55">EntryPoint</text></g>
+          <g class="actor"><rect x="665" y="34" width="110" height="32" rx="6"/><text x="720" y="55">계정 A</text></g>
+          <g class="actor"><rect x="795" y="34" width="110" height="32" rx="6"/><text x="850" y="55">계정 B</text></g>
+          <g class="actor"><rect x="925" y="34" width="110" height="32" rx="6"/><text x="980" y="55">USDC·TKRW</text></g>
+          <line class="life" x1="70" y1="66" x2="70" y2="446"/>
+          <line class="life" x1="200" y1="66" x2="200" y2="446"/>
+          <line class="life" x1="330" y1="66" x2="330" y2="446"/>
+          <line class="life" x1="460" y1="66" x2="460" y2="446"/>
+          <line class="life" x1="590" y1="66" x2="590" y2="446"/>
+          <line class="life" x1="720" y1="66" x2="720" y2="446"/>
+          <line class="life" x1="850" y1="66" x2="850" y2="446"/>
+          <line class="life" x1="980" y1="66" x2="980" y2="446"/>
+          <g class="msg"><line x1="70" y1="106" x2="194" y2="106"/><polygon points="200,106 190,101 190,111"/><text x="76" y="98">A: Hash 서명</text></g>
+          <g class="msg"><line x1="70" y1="146" x2="324" y2="146"/><polygon points="330,146 320,141 320,151"/><text x="76" y="138">B: TYPED_MESSAGE</text></g>
+          <g class="msg"><line x1="70" y1="186" x2="454" y2="186"/><polygon points="460,186 450,181 450,191"/><text x="76" y="178">A·B 동시 제출</text></g>
+          <g class="msg"><line x1="460" y1="226" x2="584" y2="226"/><polygon points="590,226 580,221 580,231"/><text x="466" y="218">handleOps([A, B]) 거래 하나</text></g>
+          <g class="msg"><line x1="590" y1="266" x2="714" y2="266"/><polygon points="720,266 710,261 710,271"/><text x="596" y="258">executeBatch</text></g>
+          <g class="msg"><line x1="720" y1="306" x2="974" y2="306"/><polygon points="980,306 970,301 970,311"/><text x="726" y="298">로그 3·4</text></g>
+          <g class="msg"><line x1="590" y1="346" x2="844" y2="346"/><polygon points="850,346 840,341 840,351"/><text x="596" y="338">executeBatch</text></g>
+          <g class="msg"><line x1="850" y1="386" x2="974" y2="386"/><polygon points="980,386 970,381 970,391"/><text x="856" y="378">로그 6·7</text></g>
+          <g class="msg back"><line x1="330" y1="426" x2="76" y2="426"/><polygon points="70,426 80,421 80,431"/><text x="76" y="418">들어온 거래 3건</text></g>
+        </svg>
+      </div>
+      <ul>
+        <li>첫 제출에서 거래 하나에 묶였고 둘 다 success true.</li>
+        <li>들어온 거래 3건 — A USDC(<code>blockchainIndex</code> "3"), B USDC("6"), A TKRW("4"). 합쳐지지 않음. 등록 안 한 B TKRW(로그 7)는 거래 없음.</li>
+        <li>셋 모두 <code>TRANSFER</code>·<code>COMPLETED</code>, <code>source.type</code> <code>UNKNOWN</code>, <code>sourceAddress</code> = 각 계정. <code>index</code>는 A USDC 0, B USDC 1, A TKRW 0.</li>
+        <li>세 건의 <code>feeInfo.networkFee</code>는 모두 바깥 거래 수수료 전체.</li>
+        <li>웹훅은 거래마다 <code>created</code>(<code>CONFIRMING</code>)·<code>status.updated</code>(<code>COMPLETED</code>), 블록 뒤 약 2.1~3.2초, 차례는 3 → 6 → 4.</li>
+        <li>번들러 EOA·userOpHash는 조회·웹훅 어디에도 없었다.</li>
+      </ul>
+    </section>
+    <section id="mixed">
+      <h2>한 거래에 성공 userOp와 실패 userOp</h2>
+      <p class="meta">2026-11-04 04:38~04:41 UTC, 같은 계정 A·B. A는 USDC 0.001씩 Dfns 지갑·받는 vault로, B는 0.001 → Dfns 지갑 뒤 잔고 초과 → 받는 vault</p>
+      <div class="seq">
+        <svg viewBox="0 0 1050 416" style="--w:1050px" role="img" aria-label="한 번들러 거래 안에서 A는 성공, B는 실패: 벤더 기록엔 A 이동만">
+          <g class="band"><rect x="4" y="4" width="517" height="408"/><text x="12" y="21">오프체인</text></g>
+          <g class="band"><rect x="529" y="4" width="517" height="408"/><text x="537" y="21">온체인</text></g>
+          <g class="actor"><rect x="15" y="34" width="110" height="32" rx="6"/><text x="70" y="55">시험 코드</text></g>
+          <g class="actor"><rect x="145" y="34" width="110" height="32" rx="6"/><text x="200" y="55">Dfns</text></g>
+          <g class="actor"><rect x="275" y="34" width="110" height="32" rx="6"/><text x="330" y="55">Fireblocks</text></g>
+          <g class="actor"><rect x="405" y="34" width="110" height="32" rx="6"/><text x="460" y="55">번들러</text></g>
+          <g class="actor"><rect x="535" y="34" width="110" height="32" rx="6"/><text x="590" y="55">EntryPoint</text></g>
+          <g class="actor"><rect x="665" y="34" width="110" height="32" rx="6"/><text x="720" y="55">계정 A</text></g>
+          <g class="actor"><rect x="795" y="34" width="110" height="32" rx="6"/><text x="850" y="55">계정 B</text></g>
+          <g class="actor"><rect x="925" y="34" width="110" height="32" rx="6"/><text x="980" y="55">USDC</text></g>
+          <line class="life" x1="70" y1="66" x2="70" y2="406"/>
+          <line class="life" x1="200" y1="66" x2="200" y2="406"/>
+          <line class="life" x1="330" y1="66" x2="330" y2="406"/>
+          <line class="life" x1="460" y1="66" x2="460" y2="406"/>
+          <line class="life" x1="590" y1="66" x2="590" y2="406"/>
+          <line class="life" x1="720" y1="66" x2="720" y2="406"/>
+          <line class="life" x1="850" y1="66" x2="850" y2="406"/>
+          <line class="life" x1="980" y1="66" x2="980" y2="406"/>
+          <g class="msg"><line x1="70" y1="106" x2="454" y2="106"/><polygon points="460,106 450,101 450,111"/><text x="76" y="98">A·B 동시 제출</text></g>
+          <g class="msg"><line x1="460" y1="146" x2="584" y2="146"/><polygon points="590,146 580,141 580,151"/><text x="466" y="138">handleOps([A, B]) 거래 하나</text></g>
+          <g class="msg"><line x1="590" y1="186" x2="714" y2="186"/><polygon points="720,186 710,181 710,191"/><text x="596" y="178">executeBatch</text></g>
+          <g class="msg"><line x1="720" y1="226" x2="974" y2="226"/><polygon points="980,226 970,221 970,231"/><text x="726" y="218">로그 3·4</text></g>
+          <g class="msg"><line x1="590" y1="266" x2="844" y2="266"/><polygon points="850,266 840,261 840,271"/><text x="596" y="258">executeBatch</text></g>
+          <g class="msg fail"><line x1="850" y1="306" x2="974" y2="306"/><polygon points="980,306 970,301 970,311"/><text x="846" y="298">둘째 이동 실패, 첫 이동도 되돌림</text></g>
+          <g class="msg back"><line x1="200" y1="346" x2="76" y2="346"/><polygon points="70,346 80,341 80,351"/><text x="76" y="338">A 이동 1줄(index 3)</text></g>
+          <g class="msg back"><line x1="330" y1="386" x2="76" y2="386"/><polygon points="70,386 80,381 80,391"/><text x="76" y="378">A 이동 1건(blockchainIndex 4)</text></g>
+        </svg>
+      </div>
+      <ul>
+        <li>바깥 거래 status 1. 로그는 <code>Deposited</code> 둘, <code>BeforeExecution</code>, A <code>Transfer</code> 둘, A <code>UserOperationEvent</code> success true, B <code>UserOperationRevertReason</code>, B <code>UserOperationEvent</code> success false.</li>
+        <li>B의 실패 사유는 <code>ExecuteError(1, "ERC20: transfer amount exceeds balance")</code>. B도 가스(<code>actualGasCost</code> 697885650000 wei)는 냈다.</li>
+        <li>B의 두 이동은 Dfns·Fireblocks 조회·웹훅 어디에도 없었다.</li>
+        <li>A의 이동은 Dfns 이력 한 줄·웹훅 1건, Fireblocks 들어온 거래 1건·웹훅 2건. 수수료 칸은 둘 다 바깥 거래 수수료 전체.</li>
+        <li>B를 실제 실패 callData로 가스 추정만 하면 번들러가 -32521로 거절했다. 성공 값으로 추정한 가스를 붙여 제출하면 받았다.</li>
+      </ul>
+    </section>
+  </main>
+</div>
+</body>
+</html>
