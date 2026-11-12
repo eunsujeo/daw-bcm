@@ -1,0 +1,58 @@
+/* 표준별 시험 정리본(docs/vendor/tests/*.html)이 함께 쓰는 스타일. 흰 바탕, 강조색은 --accent 하나. */
+:root {
+  --bg: #ffffff; --fg: #1d1d1f; --muted: #5b5b61; --rule: #d6d6da; --soft: #f4f4f5;
+  --accent: #1f4e8c;
+  --font-body: -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  color-scheme: light;
+}
+body {
+  margin: 0;
+  background: var(--bg); color: var(--fg);
+  font-family: var(--font-body); font-size: 16px; line-height: 1.7;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 32px 64px;
+}
+.page { max-width: 880px; margin: 0 auto; display: grid; gap: 28px; grid-template-columns: minmax(0, 1fr); }
+.page > header { display: grid; gap: 6px; min-width: 0; }
+main { display: grid; gap: 40px; min-width: 0; }
+section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; min-width: 0; }
+h1, h2, h3 { line-height: 1.35; margin: 0; font-weight: 600; }
+h1 { font-size: 1.6rem; }
+h2 { font-size: 1.2rem; }
+h3 { font-size: 1rem; }
+p, ul, ol { margin: 0; }
+ul, ol { padding-left: 1.3em; }
+a { color: var(--accent); text-underline-offset: 2px; }
+code { font-family: var(--font-mono); font-size: .88em; }
+.meta { color: var(--muted); font-size: .92rem; }
+
+/* 표 */
+.scroll { overflow-x: auto; min-width: 0; }
+table { border-collapse: collapse; width: 100%; font-size: .92rem; }
+th, td { text-align: left; vertical-align: top; padding: 6px 10px; border: 1px solid var(--rule); }
+th { color: var(--accent); font-weight: 600; }
+td { overflow-wrap: anywhere; }
+
+/* 시퀀스 다이어그램(inline SVG). 휴대폰 폭에선 상자 안에서 가로 스크롤. */
+.seq { overflow-x: auto; border: 1px solid var(--rule); padding: 8px; }
+.seq svg { display: block; width: 100%; min-width: 640px; height: auto; }
+.seq text { font-family: var(--font-body); font-size: 13px; fill: var(--fg); }
+.seq .actor rect { fill: var(--bg); stroke: var(--fg); }
+.seq .actor text { text-anchor: middle; }
+.seq .life { stroke: var(--rule); stroke-dasharray: 4 4; }
+.seq .msg line { stroke: var(--fg); stroke-width: 1.3; }
+.seq .msg polygon { fill: var(--fg); }
+.seq .msg text { font-size: 12px; }
+.seq .msg.back line { stroke-dasharray: 5 4; }
+.seq .msg.fail line { stroke-dasharray: 2 3; }
+.seq .note rect { fill: var(--soft); stroke: var(--rule); }
+.seq .note text { font-size: 12px; }
+
+@media print {
+  body { padding-block: 0; }
+  .seq { overflow: visible; }
+  .seq svg { min-width: 0; }
+  .seq, table { break-inside: avoid; }
+}
