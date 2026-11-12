@@ -20,25 +20,27 @@
       <h2>Dfns — 바깥 relayer가 제출</h2>
       <p class="meta">00:17 UTC, 0.01 USDC</p>
       <div class="seq">
-        <svg viewBox="0 0 790 332" style="--w:790px" role="img" aria-label="Dfns 입금 지갑 서명 뒤 바깥 relayer가 제출">
-          <g class="actor"><rect x="15" y="10" width="110" height="32" rx="6"/><text x="70" y="31">시험 코드</text></g>
-          <g class="actor"><rect x="145" y="10" width="110" height="32" rx="6"/><text x="200" y="31">Dfns</text></g>
-          <g class="actor"><rect x="275" y="10" width="110" height="32" rx="6"/><text x="330" y="31">바깥 relayer</text></g>
-          <g class="actor"><rect x="405" y="10" width="110" height="32" rx="6"/><text x="460" y="31">USDC</text></g>
-          <g class="actor"><rect x="535" y="10" width="110" height="32" rx="6"/><text x="590" y="31">입금 지갑</text></g>
-          <g class="actor"><rect x="665" y="10" width="110" height="32" rx="6"/><text x="720" y="31">옴니버스 지갑</text></g>
-          <line class="life" x1="70" y1="42" x2="70" y2="322"/>
-          <line class="life" x1="200" y1="42" x2="200" y2="322"/>
-          <line class="life" x1="330" y1="42" x2="330" y2="322"/>
-          <line class="life" x1="460" y1="42" x2="460" y2="322"/>
-          <line class="life" x1="590" y1="42" x2="590" y2="322"/>
-          <line class="life" x1="720" y1="42" x2="720" y2="322"/>
-          <g class="msg"><line x1="70" y1="82" x2="194" y2="82"/><polygon points="200,82 190,77 190,87"/><text x="76" y="74">입금 지갑 Eip712 서명 요청</text></g>
-          <g class="msg back"><line x1="200" y1="122" x2="76" y2="122"/><polygon points="70,122 80,117 80,127"/><text x="76" y="114">Signed</text></g>
-          <g class="msg"><line x1="70" y1="162" x2="324" y2="162"/><polygon points="330,162 320,157 320,167"/><text x="76" y="154">서명 전달</text></g>
-          <g class="msg"><line x1="330" y1="202" x2="454" y2="202"/><polygon points="460,202 450,197 450,207"/><text x="336" y="194">transferWithAuthorization</text></g>
-          <g class="msg"><line x1="590" y1="242" x2="714" y2="242"/><polygon points="720,242 710,237 710,247"/><text x="596" y="234">0.01 USDC</text></g>
-          <g class="note"><rect x="145" y="260" width="630" height="54" rx="6"/><text x="157" y="282">이력: 입금 지갑 Out, 옴니버스 In</text><text x="157" y="302">웹훅: detected Out, detected In</text></g>
+        <svg viewBox="0 0 790 356" style="--w:790px" role="img" aria-label="Dfns 입금 지갑 서명 뒤 바깥 relayer가 제출">
+          <g class="band"><rect x="4" y="4" width="387" height="348"/><text x="12" y="21">오프체인</text></g>
+          <g class="band"><rect x="399" y="4" width="387" height="348"/><text x="407" y="21">온체인</text></g>
+          <g class="actor"><rect x="15" y="34" width="110" height="32" rx="6"/><text x="70" y="55">시험 코드</text></g>
+          <g class="actor"><rect x="145" y="34" width="110" height="32" rx="6"/><text x="200" y="55">Dfns</text></g>
+          <g class="actor"><rect x="275" y="34" width="110" height="32" rx="6"/><text x="330" y="55">바깥 relayer</text></g>
+          <g class="actor"><rect x="405" y="34" width="110" height="32" rx="6"/><text x="460" y="55">USDC</text></g>
+          <g class="actor"><rect x="535" y="34" width="110" height="32" rx="6"/><text x="590" y="55">입금 지갑</text></g>
+          <g class="actor"><rect x="665" y="34" width="110" height="32" rx="6"/><text x="720" y="55">옴니버스 지갑</text></g>
+          <line class="life" x1="70" y1="66" x2="70" y2="346"/>
+          <line class="life" x1="200" y1="66" x2="200" y2="346"/>
+          <line class="life" x1="330" y1="66" x2="330" y2="346"/>
+          <line class="life" x1="460" y1="66" x2="460" y2="346"/>
+          <line class="life" x1="590" y1="66" x2="590" y2="346"/>
+          <line class="life" x1="720" y1="66" x2="720" y2="346"/>
+          <g class="msg"><line x1="70" y1="106" x2="194" y2="106"/><polygon points="200,106 190,101 190,111"/><text x="76" y="98">입금 지갑 Eip712 서명 요청</text></g>
+          <g class="msg back"><line x1="200" y1="146" x2="76" y2="146"/><polygon points="70,146 80,141 80,151"/><text x="76" y="138">Signed</text></g>
+          <g class="msg"><line x1="70" y1="186" x2="324" y2="186"/><polygon points="330,186 320,181 320,191"/><text x="76" y="178">서명 전달</text></g>
+          <g class="msg"><line x1="330" y1="226" x2="454" y2="226"/><polygon points="460,226 450,221 450,231"/><text x="336" y="218">transferWithAuthorization</text></g>
+          <g class="msg"><line x1="590" y1="266" x2="714" y2="266"/><polygon points="720,266 710,261 710,271"/><text x="596" y="258">0.01 USDC</text></g>
+          <g class="note"><rect x="145" y="284" width="630" height="54" rx="6"/><text x="157" y="306">이력: 입금 지갑 Out, 옴니버스 In</text><text x="157" y="326">웹훅: detected Out, detected In</text></g>
         </svg>
       </div>
       <ul>
@@ -53,27 +55,29 @@
       <h2>Dfns — 같은 조직 relayer 지갑이 서명 셋을 묶어 제출</h2>
       <p class="meta">00:17 UTC, A 0.011 · B 0.012 · C 1000 USDC(C는 잔고 초과)</p>
       <div class="seq">
-        <svg viewBox="0 0 790 412" style="--w:790px" role="img" aria-label="Dfns relayer 지갑이 서명 셋을 Multicall3로 묶어 제출, 한 건 실패">
-          <g class="actor"><rect x="15" y="10" width="110" height="32" rx="6"/><text x="70" y="31">시험 코드</text></g>
-          <g class="actor"><rect x="145" y="10" width="110" height="32" rx="6"/><text x="200" y="31">Dfns</text></g>
-          <g class="actor"><rect x="275" y="10" width="110" height="32" rx="6"/><text x="330" y="31">Multicall3</text></g>
-          <g class="actor"><rect x="405" y="10" width="110" height="32" rx="6"/><text x="460" y="31">USDC</text></g>
-          <g class="actor"><rect x="535" y="10" width="110" height="32" rx="6"/><text x="590" y="31">입금 지갑</text></g>
-          <g class="actor"><rect x="665" y="10" width="110" height="32" rx="6"/><text x="720" y="31">옴니버스 지갑</text></g>
-          <line class="life" x1="70" y1="42" x2="70" y2="402"/>
-          <line class="life" x1="200" y1="42" x2="200" y2="402"/>
-          <line class="life" x1="330" y1="42" x2="330" y2="402"/>
-          <line class="life" x1="460" y1="42" x2="460" y2="402"/>
-          <line class="life" x1="590" y1="42" x2="590" y2="402"/>
-          <line class="life" x1="720" y1="42" x2="720" y2="402"/>
-          <g class="msg"><line x1="70" y1="82" x2="194" y2="82"/><polygon points="200,82 190,77 190,87"/><text x="76" y="74">서명 A·B·C 요청</text></g>
-          <g class="msg back"><line x1="200" y1="122" x2="76" y2="122"/><polygon points="70,122 80,117 80,127"/><text x="76" y="114">Signed ×3</text></g>
-          <g class="msg"><line x1="70" y1="162" x2="194" y2="162"/><polygon points="200,162 190,157 190,167"/><text x="76" y="154">relayer 지갑으로 Broadcast</text></g>
-          <g class="msg"><line x1="200" y1="202" x2="324" y2="202"/><polygon points="330,202 320,197 320,207"/><text x="206" y="194">aggregate3(allowFailure)</text></g>
-          <g class="msg"><line x1="330" y1="242" x2="454" y2="242"/><polygon points="460,242 450,237 450,247"/><text x="336" y="234">transferWithAuthorization A·B·C</text></g>
-          <g class="msg fail"><line x1="460" y1="282" x2="336" y2="282"/><polygon points="330,282 340,277 340,287"/><text x="336" y="274">C 잔고 초과로 실패</text></g>
-          <g class="msg"><line x1="590" y1="322" x2="714" y2="322"/><polygon points="720,322 710,317 710,327"/><text x="596" y="314">A 0.011, B 0.012</text></g>
-          <g class="note"><rect x="145" y="340" width="630" height="54" rx="6"/><text x="157" y="362">거래 Confirmed</text><text x="157" y="382">이력·detected는 A·B만, C는 없음</text></g>
+        <svg viewBox="0 0 790 436" style="--w:790px" role="img" aria-label="Dfns relayer 지갑이 서명 셋을 Multicall3로 묶어 제출, 한 건 실패">
+          <g class="band"><rect x="4" y="4" width="257" height="428"/><text x="12" y="21">오프체인</text></g>
+          <g class="band"><rect x="269" y="4" width="517" height="428"/><text x="277" y="21">온체인</text></g>
+          <g class="actor"><rect x="15" y="34" width="110" height="32" rx="6"/><text x="70" y="55">시험 코드</text></g>
+          <g class="actor"><rect x="145" y="34" width="110" height="32" rx="6"/><text x="200" y="55">Dfns</text></g>
+          <g class="actor"><rect x="275" y="34" width="110" height="32" rx="6"/><text x="330" y="55">Multicall3</text></g>
+          <g class="actor"><rect x="405" y="34" width="110" height="32" rx="6"/><text x="460" y="55">USDC</text></g>
+          <g class="actor"><rect x="535" y="34" width="110" height="32" rx="6"/><text x="590" y="55">입금 지갑</text></g>
+          <g class="actor"><rect x="665" y="34" width="110" height="32" rx="6"/><text x="720" y="55">옴니버스 지갑</text></g>
+          <line class="life" x1="70" y1="66" x2="70" y2="426"/>
+          <line class="life" x1="200" y1="66" x2="200" y2="426"/>
+          <line class="life" x1="330" y1="66" x2="330" y2="426"/>
+          <line class="life" x1="460" y1="66" x2="460" y2="426"/>
+          <line class="life" x1="590" y1="66" x2="590" y2="426"/>
+          <line class="life" x1="720" y1="66" x2="720" y2="426"/>
+          <g class="msg"><line x1="70" y1="106" x2="194" y2="106"/><polygon points="200,106 190,101 190,111"/><text x="76" y="98">서명 A·B·C 요청</text></g>
+          <g class="msg back"><line x1="200" y1="146" x2="76" y2="146"/><polygon points="70,146 80,141 80,151"/><text x="76" y="138">Signed ×3</text></g>
+          <g class="msg"><line x1="70" y1="186" x2="194" y2="186"/><polygon points="200,186 190,181 190,191"/><text x="76" y="178">relayer 지갑으로 Broadcast</text></g>
+          <g class="msg"><line x1="200" y1="226" x2="324" y2="226"/><polygon points="330,226 320,221 320,231"/><text x="206" y="218">aggregate3(allowFailure)</text></g>
+          <g class="msg"><line x1="330" y1="266" x2="454" y2="266"/><polygon points="460,266 450,261 450,271"/><text x="336" y="258">transferWithAuthorization A·B·C</text></g>
+          <g class="msg fail"><line x1="460" y1="306" x2="336" y2="306"/><polygon points="330,306 340,301 340,311"/><text x="336" y="298">C 잔고 초과로 실패</text></g>
+          <g class="msg"><line x1="590" y1="346" x2="714" y2="346"/><polygon points="720,346 710,341 710,351"/><text x="596" y="338">A 0.011, B 0.012</text></g>
+          <g class="note"><rect x="145" y="364" width="630" height="54" rx="6"/><text x="157" y="386">거래 Confirmed</text><text x="157" y="406">이력·detected는 A·B만, C는 없음</text></g>
         </svg>
       </div>
       <ul>
@@ -87,29 +91,31 @@
       <h2>Dfns — ETH 없는 relayer 지갑, Fee Sponsor 대납</h2>
       <p class="meta">00:38 UTC, 0.003 · 0.004 USDC, relayer 지갑은 새로 만든 지갑(ETH 0)</p>
       <div class="seq">
-        <svg viewBox="0 0 920 432" style="--w:920px" role="img" aria-label="Dfns Fee Sponsor 대납으로 ETH 없는 relayer 지갑이 3009 집금 제출">
-          <g class="actor"><rect x="15" y="10" width="110" height="32" rx="6"/><text x="70" y="31">시험 코드</text></g>
-          <g class="actor"><rect x="145" y="10" width="110" height="32" rx="6"/><text x="200" y="31">Dfns</text></g>
-          <g class="actor"><rect x="275" y="10" width="110" height="32" rx="6"/><text x="330" y="31">대납자 지갑</text></g>
-          <g class="actor"><rect x="405" y="10" width="110" height="32" rx="6"/><text x="460" y="31">relayer 지갑</text></g>
-          <g class="actor"><rect x="535" y="10" width="110" height="32" rx="6"/><text x="590" y="31">USDC</text></g>
-          <g class="actor"><rect x="665" y="10" width="110" height="32" rx="6"/><text x="720" y="31">입금 지갑</text></g>
-          <g class="actor"><rect x="795" y="10" width="110" height="32" rx="6"/><text x="850" y="31">옴니버스 지갑</text></g>
-          <line class="life" x1="70" y1="42" x2="70" y2="422"/>
-          <line class="life" x1="200" y1="42" x2="200" y2="422"/>
-          <line class="life" x1="330" y1="42" x2="330" y2="422"/>
-          <line class="life" x1="460" y1="42" x2="460" y2="422"/>
-          <line class="life" x1="590" y1="42" x2="590" y2="422"/>
-          <line class="life" x1="720" y1="42" x2="720" y2="422"/>
-          <line class="life" x1="850" y1="42" x2="850" y2="422"/>
-          <g class="msg"><line x1="70" y1="82" x2="194" y2="82"/><polygon points="200,82 190,77 190,87"/><text x="76" y="74">서명 둘 요청</text></g>
-          <g class="msg back"><line x1="200" y1="122" x2="76" y2="122"/><polygon points="70,122 80,117 80,127"/><text x="76" y="114">Signed ×2</text></g>
-          <g class="msg"><line x1="70" y1="162" x2="194" y2="162"/><polygon points="200,162 190,157 190,167"/><text x="76" y="154">UserOperations + feeSponsorId</text></g>
-          <g class="note"><rect x="145" y="180" width="110" height="54" rx="6"/><text x="157" y="202">대납자 키</text><text x="157" y="222">서명 생김</text></g>
-          <g class="msg"><line x1="330" y1="262" x2="454" y2="262"/><polygon points="460,262 450,257 450,267"/><text x="336" y="254">type 4 거래, relayer 위임</text></g>
-          <g class="msg"><line x1="460" y1="302" x2="584" y2="302"/><polygon points="590,302 580,297 580,307"/><text x="466" y="294">transferWithAuthorization ×2</text></g>
-          <g class="msg"><line x1="720" y1="342" x2="844" y2="342"/><polygon points="850,342 840,337 840,347"/><text x="726" y="334">0.003, 0.004</text></g>
-          <g class="note"><rect x="405" y="360" width="500" height="54" rx="6"/><text x="417" y="382">거래 Confirmed</text><text x="417" y="402">relayer 지갑 ETH 0 그대로</text></g>
+        <svg viewBox="0 0 920 456" style="--w:920px" role="img" aria-label="Dfns Fee Sponsor 대납으로 ETH 없는 relayer 지갑이 3009 집금 제출">
+          <g class="band"><rect x="4" y="4" width="257" height="448"/><text x="12" y="21">오프체인</text></g>
+          <g class="band"><rect x="269" y="4" width="647" height="448"/><text x="277" y="21">온체인</text></g>
+          <g class="actor"><rect x="15" y="34" width="110" height="32" rx="6"/><text x="70" y="55">시험 코드</text></g>
+          <g class="actor"><rect x="145" y="34" width="110" height="32" rx="6"/><text x="200" y="55">Dfns</text></g>
+          <g class="actor"><rect x="275" y="34" width="110" height="32" rx="6"/><text x="330" y="55">대납자 지갑</text></g>
+          <g class="actor"><rect x="405" y="34" width="110" height="32" rx="6"/><text x="460" y="55">relayer 지갑</text></g>
+          <g class="actor"><rect x="535" y="34" width="110" height="32" rx="6"/><text x="590" y="55">USDC</text></g>
+          <g class="actor"><rect x="665" y="34" width="110" height="32" rx="6"/><text x="720" y="55">입금 지갑</text></g>
+          <g class="actor"><rect x="795" y="34" width="110" height="32" rx="6"/><text x="850" y="55">옴니버스 지갑</text></g>
+          <line class="life" x1="70" y1="66" x2="70" y2="446"/>
+          <line class="life" x1="200" y1="66" x2="200" y2="446"/>
+          <line class="life" x1="330" y1="66" x2="330" y2="446"/>
+          <line class="life" x1="460" y1="66" x2="460" y2="446"/>
+          <line class="life" x1="590" y1="66" x2="590" y2="446"/>
+          <line class="life" x1="720" y1="66" x2="720" y2="446"/>
+          <line class="life" x1="850" y1="66" x2="850" y2="446"/>
+          <g class="msg"><line x1="70" y1="106" x2="194" y2="106"/><polygon points="200,106 190,101 190,111"/><text x="76" y="98">서명 둘 요청</text></g>
+          <g class="msg back"><line x1="200" y1="146" x2="76" y2="146"/><polygon points="70,146 80,141 80,151"/><text x="76" y="138">Signed ×2</text></g>
+          <g class="msg"><line x1="70" y1="186" x2="194" y2="186"/><polygon points="200,186 190,181 190,191"/><text x="76" y="178">UserOperations + feeSponsorId</text></g>
+          <g class="note"><rect x="145" y="204" width="110" height="54" rx="6"/><text x="157" y="226">대납자 키</text><text x="157" y="246">서명 생김</text></g>
+          <g class="msg"><line x1="330" y1="286" x2="454" y2="286"/><polygon points="460,286 450,281 450,291"/><text x="336" y="278">type 4 거래, relayer 위임</text></g>
+          <g class="msg"><line x1="460" y1="326" x2="584" y2="326"/><polygon points="590,326 580,321 580,331"/><text x="466" y="318">transferWithAuthorization ×2</text></g>
+          <g class="msg"><line x1="720" y1="366" x2="844" y2="366"/><polygon points="850,366 840,361 840,371"/><text x="726" y="358">0.003, 0.004</text></g>
+          <g class="note"><rect x="405" y="384" width="500" height="54" rx="6"/><text x="417" y="406">거래 Confirmed</text><text x="417" y="426">relayer 지갑 ETH 0 그대로</text></g>
         </svg>
       </div>
       <ul>
@@ -126,16 +132,18 @@
       <h2>Fireblocks — 입금 vault 서명, 정책에 막힘</h2>
       <p class="meta">00:13~00:30 UTC 사이, 공용 정책 규칙 추가 전</p>
       <div class="seq">
-        <svg viewBox="0 0 400 212" style="--w:400px" role="img" aria-label="Fireblocks 입금 vault 서명이 공용 정책에 막힘">
-          <g class="actor"><rect x="15" y="10" width="110" height="32" rx="6"/><text x="70" y="31">시험 코드</text></g>
-          <g class="actor"><rect x="145" y="10" width="110" height="32" rx="6"/><text x="200" y="31">Fireblocks</text></g>
-          <g class="actor"><rect x="275" y="10" width="110" height="32" rx="6"/><text x="330" y="31">입금 vault</text></g>
-          <line class="life" x1="70" y1="42" x2="70" y2="202"/>
-          <line class="life" x1="200" y1="42" x2="200" y2="202"/>
-          <line class="life" x1="330" y1="42" x2="330" y2="202"/>
-          <g class="msg"><line x1="70" y1="82" x2="194" y2="82"/><polygon points="200,82 190,77 190,87"/><text x="76" y="74">TYPED_MESSAGE(3009)</text></g>
-          <g class="note"><rect x="145" y="100" width="240" height="54" rx="6"/><text x="157" y="122">PENDING_ENRICHMENT</text><text x="157" y="142">→ BLOCKED</text></g>
-          <g class="msg fail"><line x1="200" y1="182" x2="76" y2="182"/><polygon points="70,182 80,177 80,187"/><text x="76" y="174">BLOCKED_BY_POLICY</text></g>
+        <svg viewBox="0 0 400 236" style="--w:400px" role="img" aria-label="Fireblocks 입금 vault 서명이 공용 정책에 막힘">
+          <g class="band"><rect x="4" y="4" width="257" height="228"/><text x="12" y="21">오프체인</text></g>
+          <g class="band"><rect x="269" y="4" width="127" height="228"/><text x="277" y="21">온체인</text></g>
+          <g class="actor"><rect x="15" y="34" width="110" height="32" rx="6"/><text x="70" y="55">시험 코드</text></g>
+          <g class="actor"><rect x="145" y="34" width="110" height="32" rx="6"/><text x="200" y="55">Fireblocks</text></g>
+          <g class="actor"><rect x="275" y="34" width="110" height="32" rx="6"/><text x="330" y="55">입금 vault</text></g>
+          <line class="life" x1="70" y1="66" x2="70" y2="226"/>
+          <line class="life" x1="200" y1="66" x2="200" y2="226"/>
+          <line class="life" x1="330" y1="66" x2="330" y2="226"/>
+          <g class="msg"><line x1="70" y1="106" x2="194" y2="106"/><polygon points="200,106 190,101 190,111"/><text x="76" y="98">TYPED_MESSAGE(3009)</text></g>
+          <g class="note"><rect x="145" y="124" width="240" height="54" rx="6"/><text x="157" y="146">PENDING_ENRICHMENT</text><text x="157" y="166">→ BLOCKED</text></g>
+          <g class="msg fail"><line x1="200" y1="206" x2="76" y2="206"/><polygon points="70,206 80,201 80,211"/><text x="76" y="198">BLOCKED_BY_POLICY</text></g>
         </svg>
       </div>
       <ul>
@@ -148,26 +156,28 @@
       <h2>Fireblocks — 입금 vault 서명, 바깥 relayer가 제출</h2>
       <p class="meta">01:58 UTC, 0.01 USDC</p>
       <div class="seq">
-        <svg viewBox="0 0 790 372" style="--w:790px" role="img" aria-label="Fireblocks 입금 vault 서명 뒤 바깥 relayer가 제출">
-          <g class="actor"><rect x="15" y="10" width="110" height="32" rx="6"/><text x="70" y="31">시험 코드</text></g>
-          <g class="actor"><rect x="145" y="10" width="110" height="32" rx="6"/><text x="200" y="31">Fireblocks</text></g>
-          <g class="actor"><rect x="275" y="10" width="110" height="32" rx="6"/><text x="330" y="31">바깥 relayer</text></g>
-          <g class="actor"><rect x="405" y="10" width="110" height="32" rx="6"/><text x="460" y="31">USDC</text></g>
-          <g class="actor"><rect x="535" y="10" width="110" height="32" rx="6"/><text x="590" y="31">입금 vault</text></g>
-          <g class="actor"><rect x="665" y="10" width="110" height="32" rx="6"/><text x="720" y="31">옴니버스 vault</text></g>
-          <line class="life" x1="70" y1="42" x2="70" y2="362"/>
-          <line class="life" x1="200" y1="42" x2="200" y2="362"/>
-          <line class="life" x1="330" y1="42" x2="330" y2="362"/>
-          <line class="life" x1="460" y1="42" x2="460" y2="362"/>
-          <line class="life" x1="590" y1="42" x2="590" y2="362"/>
-          <line class="life" x1="720" y1="42" x2="720" y2="362"/>
-          <g class="msg"><line x1="70" y1="82" x2="194" y2="82"/><polygon points="200,82 190,77 190,87"/><text x="76" y="74">입금 vault TYPED_MESSAGE</text></g>
-          <g class="note"><rect x="145" y="100" width="110" height="34" rx="6"/><text x="157" y="122">정책 규칙 통과</text></g>
-          <g class="msg back"><line x1="200" y1="162" x2="76" y2="162"/><polygon points="70,162 80,157 80,167"/><text x="76" y="154">COMPLETED</text></g>
-          <g class="msg"><line x1="70" y1="202" x2="324" y2="202"/><polygon points="330,202 320,197 320,207"/><text x="76" y="194">서명 전달</text></g>
-          <g class="msg"><line x1="330" y1="242" x2="454" y2="242"/><polygon points="460,242 450,237 450,247"/><text x="336" y="234">transferWithAuthorization</text></g>
-          <g class="msg"><line x1="590" y1="282" x2="714" y2="282"/><polygon points="720,282 710,277 710,287"/><text x="596" y="274">0.01 USDC</text></g>
-          <g class="note"><rect x="145" y="300" width="630" height="54" rx="6"/><text x="157" y="322">옴니버스 vault에 들어온 TRANSFER 하나</text><text x="157" y="342">입금 vault 출금 거래는 없음</text></g>
+        <svg viewBox="0 0 790 396" style="--w:790px" role="img" aria-label="Fireblocks 입금 vault 서명 뒤 바깥 relayer가 제출">
+          <g class="band"><rect x="4" y="4" width="387" height="388"/><text x="12" y="21">오프체인</text></g>
+          <g class="band"><rect x="399" y="4" width="387" height="388"/><text x="407" y="21">온체인</text></g>
+          <g class="actor"><rect x="15" y="34" width="110" height="32" rx="6"/><text x="70" y="55">시험 코드</text></g>
+          <g class="actor"><rect x="145" y="34" width="110" height="32" rx="6"/><text x="200" y="55">Fireblocks</text></g>
+          <g class="actor"><rect x="275" y="34" width="110" height="32" rx="6"/><text x="330" y="55">바깥 relayer</text></g>
+          <g class="actor"><rect x="405" y="34" width="110" height="32" rx="6"/><text x="460" y="55">USDC</text></g>
+          <g class="actor"><rect x="535" y="34" width="110" height="32" rx="6"/><text x="590" y="55">입금 vault</text></g>
+          <g class="actor"><rect x="665" y="34" width="110" height="32" rx="6"/><text x="720" y="55">옴니버스 vault</text></g>
+          <line class="life" x1="70" y1="66" x2="70" y2="386"/>
+          <line class="life" x1="200" y1="66" x2="200" y2="386"/>
+          <line class="life" x1="330" y1="66" x2="330" y2="386"/>
+          <line class="life" x1="460" y1="66" x2="460" y2="386"/>
+          <line class="life" x1="590" y1="66" x2="590" y2="386"/>
+          <line class="life" x1="720" y1="66" x2="720" y2="386"/>
+          <g class="msg"><line x1="70" y1="106" x2="194" y2="106"/><polygon points="200,106 190,101 190,111"/><text x="76" y="98">입금 vault TYPED_MESSAGE</text></g>
+          <g class="note"><rect x="145" y="124" width="110" height="34" rx="6"/><text x="157" y="146">정책 규칙 통과</text></g>
+          <g class="msg back"><line x1="200" y1="186" x2="76" y2="186"/><polygon points="70,186 80,181 80,191"/><text x="76" y="178">COMPLETED</text></g>
+          <g class="msg"><line x1="70" y1="226" x2="324" y2="226"/><polygon points="330,226 320,221 320,231"/><text x="76" y="218">서명 전달</text></g>
+          <g class="msg"><line x1="330" y1="266" x2="454" y2="266"/><polygon points="460,266 450,261 450,271"/><text x="336" y="258">transferWithAuthorization</text></g>
+          <g class="msg"><line x1="590" y1="306" x2="714" y2="306"/><polygon points="720,306 710,301 710,311"/><text x="596" y="298">0.01 USDC</text></g>
+          <g class="note"><rect x="145" y="324" width="630" height="54" rx="6"/><text x="157" y="346">옴니버스 vault에 들어온 TRANSFER 하나</text><text x="157" y="366">입금 vault 출금 거래는 없음</text></g>
         </svg>
       </div>
       <ul>
@@ -182,27 +192,29 @@
       <h2>Fireblocks — 입금 vault 서명 셋, 같은 workspace relayer vault가 묶어 제출</h2>
       <p class="meta">01:59 UTC, A 0.011 · B 0.012 · C 1000 USDC(C는 잔고 초과)</p>
       <div class="seq">
-        <svg viewBox="0 0 790 412" style="--w:790px" role="img" aria-label="Fireblocks relayer vault가 입금 vault 서명 셋을 묶어 제출, 한 건 실패">
-          <g class="actor"><rect x="15" y="10" width="110" height="32" rx="6"/><text x="70" y="31">시험 코드</text></g>
-          <g class="actor"><rect x="145" y="10" width="110" height="32" rx="6"/><text x="200" y="31">Fireblocks</text></g>
-          <g class="actor"><rect x="275" y="10" width="110" height="32" rx="6"/><text x="330" y="31">Multicall3</text></g>
-          <g class="actor"><rect x="405" y="10" width="110" height="32" rx="6"/><text x="460" y="31">USDC</text></g>
-          <g class="actor"><rect x="535" y="10" width="110" height="32" rx="6"/><text x="590" y="31">입금 vault</text></g>
-          <g class="actor"><rect x="665" y="10" width="110" height="32" rx="6"/><text x="720" y="31">옴니버스 vault</text></g>
-          <line class="life" x1="70" y1="42" x2="70" y2="402"/>
-          <line class="life" x1="200" y1="42" x2="200" y2="402"/>
-          <line class="life" x1="330" y1="42" x2="330" y2="402"/>
-          <line class="life" x1="460" y1="42" x2="460" y2="402"/>
-          <line class="life" x1="590" y1="42" x2="590" y2="402"/>
-          <line class="life" x1="720" y1="42" x2="720" y2="402"/>
-          <g class="msg"><line x1="70" y1="82" x2="194" y2="82"/><polygon points="200,82 190,77 190,87"/><text x="76" y="74">TYPED_MESSAGE A·B·C</text></g>
-          <g class="msg back"><line x1="200" y1="122" x2="76" y2="122"/><polygon points="70,122 80,117 80,127"/><text x="76" y="114">COMPLETED ×3</text></g>
-          <g class="msg"><line x1="70" y1="162" x2="194" y2="162"/><polygon points="200,162 190,157 190,167"/><text x="76" y="154">relayer vault CONTRACT_CALL</text></g>
-          <g class="msg"><line x1="200" y1="202" x2="324" y2="202"/><polygon points="330,202 320,197 320,207"/><text x="206" y="194">relayer vault: aggregate3(allowFailure)</text></g>
-          <g class="msg"><line x1="330" y1="242" x2="454" y2="242"/><polygon points="460,242 450,237 450,247"/><text x="336" y="234">transferWithAuthorization A·B·C</text></g>
-          <g class="msg fail"><line x1="460" y1="282" x2="336" y2="282"/><polygon points="330,282 340,277 340,287"/><text x="336" y="274">C 잔고 초과로 실패</text></g>
-          <g class="msg"><line x1="590" y1="322" x2="714" y2="322"/><polygon points="720,322 710,317 710,327"/><text x="596" y="314">A 0.011, B 0.012</text></g>
-          <g class="note"><rect x="145" y="340" width="630" height="54" rx="6"/><text x="157" y="362">묶음 COMPLETED</text><text x="157" y="382">이동은 relayer vault 거래 networkRecords에만</text></g>
+        <svg viewBox="0 0 790 436" style="--w:790px" role="img" aria-label="Fireblocks relayer vault가 입금 vault 서명 셋을 묶어 제출, 한 건 실패">
+          <g class="band"><rect x="4" y="4" width="257" height="428"/><text x="12" y="21">오프체인</text></g>
+          <g class="band"><rect x="269" y="4" width="517" height="428"/><text x="277" y="21">온체인</text></g>
+          <g class="actor"><rect x="15" y="34" width="110" height="32" rx="6"/><text x="70" y="55">시험 코드</text></g>
+          <g class="actor"><rect x="145" y="34" width="110" height="32" rx="6"/><text x="200" y="55">Fireblocks</text></g>
+          <g class="actor"><rect x="275" y="34" width="110" height="32" rx="6"/><text x="330" y="55">Multicall3</text></g>
+          <g class="actor"><rect x="405" y="34" width="110" height="32" rx="6"/><text x="460" y="55">USDC</text></g>
+          <g class="actor"><rect x="535" y="34" width="110" height="32" rx="6"/><text x="590" y="55">입금 vault</text></g>
+          <g class="actor"><rect x="665" y="34" width="110" height="32" rx="6"/><text x="720" y="55">옴니버스 vault</text></g>
+          <line class="life" x1="70" y1="66" x2="70" y2="426"/>
+          <line class="life" x1="200" y1="66" x2="200" y2="426"/>
+          <line class="life" x1="330" y1="66" x2="330" y2="426"/>
+          <line class="life" x1="460" y1="66" x2="460" y2="426"/>
+          <line class="life" x1="590" y1="66" x2="590" y2="426"/>
+          <line class="life" x1="720" y1="66" x2="720" y2="426"/>
+          <g class="msg"><line x1="70" y1="106" x2="194" y2="106"/><polygon points="200,106 190,101 190,111"/><text x="76" y="98">TYPED_MESSAGE A·B·C</text></g>
+          <g class="msg back"><line x1="200" y1="146" x2="76" y2="146"/><polygon points="70,146 80,141 80,151"/><text x="76" y="138">COMPLETED ×3</text></g>
+          <g class="msg"><line x1="70" y1="186" x2="194" y2="186"/><polygon points="200,186 190,181 190,191"/><text x="76" y="178">relayer vault CONTRACT_CALL</text></g>
+          <g class="msg"><line x1="200" y1="226" x2="324" y2="226"/><polygon points="330,226 320,221 320,231"/><text x="206" y="218">relayer vault: aggregate3(allowFailure)</text></g>
+          <g class="msg"><line x1="330" y1="266" x2="454" y2="266"/><polygon points="460,266 450,261 450,271"/><text x="336" y="258">transferWithAuthorization A·B·C</text></g>
+          <g class="msg fail"><line x1="460" y1="306" x2="336" y2="306"/><polygon points="330,306 340,301 340,311"/><text x="336" y="298">C 잔고 초과로 실패</text></g>
+          <g class="msg"><line x1="590" y1="346" x2="714" y2="346"/><polygon points="720,346 710,341 710,351"/><text x="596" y="338">A 0.011, B 0.012</text></g>
+          <g class="note"><rect x="145" y="364" width="630" height="54" rx="6"/><text x="157" y="386">묶음 COMPLETED</text><text x="157" y="406">이동은 relayer vault 거래 networkRecords에만</text></g>
         </svg>
       </div>
       <ul>
@@ -217,29 +229,31 @@
       <h2>Fireblocks — relayer vault가 Dfns 입금 지갑 서명 셋을 묶어 제출</h2>
       <p class="meta">00:22 UTC, A 0.013 · B 0.014 · C 1000 USDC(C는 잔고 초과), Fireblocks 입금 vault 서명이 막혀 있던 때</p>
       <div class="seq">
-        <svg viewBox="0 0 920 412" style="--w:920px" role="img" aria-label="Fireblocks relayer vault가 Dfns 입금 지갑 서명 셋을 묶어 Fireblocks 옴니버스로 제출">
-          <g class="actor"><rect x="15" y="10" width="110" height="32" rx="6"/><text x="70" y="31">시험 코드</text></g>
-          <g class="actor"><rect x="145" y="10" width="110" height="32" rx="6"/><text x="200" y="31">Dfns</text></g>
-          <g class="actor"><rect x="275" y="10" width="110" height="32" rx="6"/><text x="330" y="31">Fireblocks</text></g>
-          <g class="actor"><rect x="405" y="10" width="110" height="32" rx="6"/><text x="460" y="31">Multicall3</text></g>
-          <g class="actor"><rect x="535" y="10" width="110" height="32" rx="6"/><text x="590" y="31">USDC</text></g>
-          <g class="actor"><rect x="665" y="10" width="110" height="32" rx="6"/><text x="720" y="31">입금 지갑</text></g>
-          <g class="actor"><rect x="795" y="10" width="110" height="32" rx="6"/><text x="850" y="31">옴니버스 vault</text></g>
-          <line class="life" x1="70" y1="42" x2="70" y2="402"/>
-          <line class="life" x1="200" y1="42" x2="200" y2="402"/>
-          <line class="life" x1="330" y1="42" x2="330" y2="402"/>
-          <line class="life" x1="460" y1="42" x2="460" y2="402"/>
-          <line class="life" x1="590" y1="42" x2="590" y2="402"/>
-          <line class="life" x1="720" y1="42" x2="720" y2="402"/>
-          <line class="life" x1="850" y1="42" x2="850" y2="402"/>
-          <g class="msg"><line x1="70" y1="82" x2="194" y2="82"/><polygon points="200,82 190,77 190,87"/><text x="76" y="74">서명 A·B·C 요청</text></g>
-          <g class="msg back"><line x1="200" y1="122" x2="76" y2="122"/><polygon points="70,122 80,117 80,127"/><text x="76" y="114">Signed ×3</text></g>
-          <g class="msg"><line x1="70" y1="162" x2="324" y2="162"/><polygon points="330,162 320,157 320,167"/><text x="76" y="154">relayer vault CONTRACT_CALL</text></g>
-          <g class="msg"><line x1="330" y1="202" x2="454" y2="202"/><polygon points="460,202 450,197 450,207"/><text x="336" y="194">relayer vault: aggregate3(allowFailure)</text></g>
-          <g class="msg"><line x1="460" y1="242" x2="584" y2="242"/><polygon points="590,242 580,237 580,247"/><text x="466" y="234">transferWithAuthorization A·B·C</text></g>
-          <g class="msg fail"><line x1="590" y1="282" x2="466" y2="282"/><polygon points="460,282 470,277 470,287"/><text x="466" y="274">C 잔고 초과로 실패</text></g>
-          <g class="msg"><line x1="720" y1="322" x2="844" y2="322"/><polygon points="850,322 840,317 840,327"/><text x="726" y="314">A 0.013, B 0.014</text></g>
-          <g class="note"><rect x="275" y="340" width="630" height="54" rx="6"/><text x="287" y="362">묶음 COMPLETED</text><text x="287" y="382">이동은 relayer vault 거래 networkRecords에만</text></g>
+        <svg viewBox="0 0 920 436" style="--w:920px" role="img" aria-label="Fireblocks relayer vault가 Dfns 입금 지갑 서명 셋을 묶어 Fireblocks 옴니버스로 제출">
+          <g class="band"><rect x="4" y="4" width="387" height="428"/><text x="12" y="21">오프체인</text></g>
+          <g class="band"><rect x="399" y="4" width="517" height="428"/><text x="407" y="21">온체인</text></g>
+          <g class="actor"><rect x="15" y="34" width="110" height="32" rx="6"/><text x="70" y="55">시험 코드</text></g>
+          <g class="actor"><rect x="145" y="34" width="110" height="32" rx="6"/><text x="200" y="55">Dfns</text></g>
+          <g class="actor"><rect x="275" y="34" width="110" height="32" rx="6"/><text x="330" y="55">Fireblocks</text></g>
+          <g class="actor"><rect x="405" y="34" width="110" height="32" rx="6"/><text x="460" y="55">Multicall3</text></g>
+          <g class="actor"><rect x="535" y="34" width="110" height="32" rx="6"/><text x="590" y="55">USDC</text></g>
+          <g class="actor"><rect x="665" y="34" width="110" height="32" rx="6"/><text x="720" y="55">입금 지갑</text></g>
+          <g class="actor"><rect x="795" y="34" width="110" height="32" rx="6"/><text x="850" y="55">옴니버스 vault</text></g>
+          <line class="life" x1="70" y1="66" x2="70" y2="426"/>
+          <line class="life" x1="200" y1="66" x2="200" y2="426"/>
+          <line class="life" x1="330" y1="66" x2="330" y2="426"/>
+          <line class="life" x1="460" y1="66" x2="460" y2="426"/>
+          <line class="life" x1="590" y1="66" x2="590" y2="426"/>
+          <line class="life" x1="720" y1="66" x2="720" y2="426"/>
+          <line class="life" x1="850" y1="66" x2="850" y2="426"/>
+          <g class="msg"><line x1="70" y1="106" x2="194" y2="106"/><polygon points="200,106 190,101 190,111"/><text x="76" y="98">서명 A·B·C 요청</text></g>
+          <g class="msg back"><line x1="200" y1="146" x2="76" y2="146"/><polygon points="70,146 80,141 80,151"/><text x="76" y="138">Signed ×3</text></g>
+          <g class="msg"><line x1="70" y1="186" x2="324" y2="186"/><polygon points="330,186 320,181 320,191"/><text x="76" y="178">relayer vault CONTRACT_CALL</text></g>
+          <g class="msg"><line x1="330" y1="226" x2="454" y2="226"/><polygon points="460,226 450,221 450,231"/><text x="336" y="218">relayer vault: aggregate3(allowFailure)</text></g>
+          <g class="msg"><line x1="460" y1="266" x2="584" y2="266"/><polygon points="590,266 580,261 580,271"/><text x="466" y="258">transferWithAuthorization A·B·C</text></g>
+          <g class="msg fail"><line x1="590" y1="306" x2="466" y2="306"/><polygon points="460,306 470,301 470,311"/><text x="466" y="298">C 잔고 초과로 실패</text></g>
+          <g class="msg"><line x1="720" y1="346" x2="844" y2="346"/><polygon points="850,346 840,341 840,351"/><text x="726" y="338">A 0.013, B 0.014</text></g>
+          <g class="note"><rect x="275" y="364" width="630" height="54" rx="6"/><text x="287" y="386">묶음 COMPLETED</text><text x="287" y="406">이동은 relayer vault 거래 networkRecords에만</text></g>
         </svg>
       </div>
       <ul>
@@ -255,30 +269,32 @@
       <h2>Fireblocks — ETH 없는 relayer vault, gasless 대납</h2>
       <p class="meta">00:38~00:42 UTC, 0.002 · 0.0025 USDC, 서명은 Dfns 입금 지갑, relayer vault는 전날 시험에서 이미 위임됨(ETH 0)</p>
       <div class="seq">
-        <svg viewBox="0 0 1050 372" style="--w:1050px" role="img" aria-label="Fireblocks gasless로 ETH 없는 relayer vault가 3009 집금 제출">
-          <g class="actor"><rect x="15" y="10" width="110" height="32" rx="6"/><text x="70" y="31">시험 코드</text></g>
-          <g class="actor"><rect x="145" y="10" width="110" height="32" rx="6"/><text x="200" y="31">Fireblocks</text></g>
-          <g class="actor"><rect x="275" y="10" width="110" height="32" rx="6"/><text x="330" y="31">relay vault</text></g>
-          <g class="actor"><rect x="405" y="10" width="110" height="32" rx="6"/><text x="460" y="31">relayer vault</text></g>
-          <g class="actor"><rect x="535" y="10" width="110" height="32" rx="6"/><text x="590" y="31">Multicall3</text></g>
-          <g class="actor"><rect x="665" y="10" width="110" height="32" rx="6"/><text x="720" y="31">USDC</text></g>
-          <g class="actor"><rect x="795" y="10" width="110" height="32" rx="6"/><text x="850" y="31">입금 지갑</text></g>
-          <g class="actor"><rect x="925" y="10" width="110" height="32" rx="6"/><text x="980" y="31">옴니버스 vault</text></g>
-          <line class="life" x1="70" y1="42" x2="70" y2="362"/>
-          <line class="life" x1="200" y1="42" x2="200" y2="362"/>
-          <line class="life" x1="330" y1="42" x2="330" y2="362"/>
-          <line class="life" x1="460" y1="42" x2="460" y2="362"/>
-          <line class="life" x1="590" y1="42" x2="590" y2="362"/>
-          <line class="life" x1="720" y1="42" x2="720" y2="362"/>
-          <line class="life" x1="850" y1="42" x2="850" y2="362"/>
-          <line class="life" x1="980" y1="42" x2="980" y2="362"/>
-          <g class="msg"><line x1="70" y1="82" x2="194" y2="82"/><polygon points="200,82 190,77 190,87"/><text x="76" y="74">CONTRACT_CALL, useGasless</text></g>
-          <g class="note"><rect x="145" y="100" width="240" height="34" rx="6"/><text x="157" y="122">relay vault 거래를 따로 만듦</text></g>
-          <g class="msg"><line x1="330" y1="162" x2="454" y2="162"/><polygon points="460,162 450,157 450,167"/><text x="336" y="154">type 2 거래</text></g>
-          <g class="msg"><line x1="460" y1="202" x2="584" y2="202"/><polygon points="590,202 580,197 580,207"/><text x="466" y="194">aggregate3(allowFailure)</text></g>
-          <g class="msg"><line x1="590" y1="242" x2="714" y2="242"/><polygon points="720,242 710,237 710,247"/><text x="596" y="234">transferWithAuthorization ×2</text></g>
-          <g class="msg"><line x1="850" y1="282" x2="974" y2="282"/><polygon points="980,282 970,277 970,287"/><text x="856" y="274">0.002, 0.0025</text></g>
-          <g class="note"><rect x="405" y="300" width="630" height="54" rx="6"/><text x="417" y="322">COMPLETED</text><text x="417" y="342">relayer vault ETH 0 그대로</text></g>
+        <svg viewBox="0 0 1050 396" style="--w:1050px" role="img" aria-label="Fireblocks gasless로 ETH 없는 relayer vault가 3009 집금 제출">
+          <g class="band"><rect x="4" y="4" width="257" height="388"/><text x="12" y="21">오프체인</text></g>
+          <g class="band"><rect x="269" y="4" width="777" height="388"/><text x="277" y="21">온체인</text></g>
+          <g class="actor"><rect x="15" y="34" width="110" height="32" rx="6"/><text x="70" y="55">시험 코드</text></g>
+          <g class="actor"><rect x="145" y="34" width="110" height="32" rx="6"/><text x="200" y="55">Fireblocks</text></g>
+          <g class="actor"><rect x="275" y="34" width="110" height="32" rx="6"/><text x="330" y="55">relay vault</text></g>
+          <g class="actor"><rect x="405" y="34" width="110" height="32" rx="6"/><text x="460" y="55">relayer vault</text></g>
+          <g class="actor"><rect x="535" y="34" width="110" height="32" rx="6"/><text x="590" y="55">Multicall3</text></g>
+          <g class="actor"><rect x="665" y="34" width="110" height="32" rx="6"/><text x="720" y="55">USDC</text></g>
+          <g class="actor"><rect x="795" y="34" width="110" height="32" rx="6"/><text x="850" y="55">입금 지갑</text></g>
+          <g class="actor"><rect x="925" y="34" width="110" height="32" rx="6"/><text x="980" y="55">옴니버스 vault</text></g>
+          <line class="life" x1="70" y1="66" x2="70" y2="386"/>
+          <line class="life" x1="200" y1="66" x2="200" y2="386"/>
+          <line class="life" x1="330" y1="66" x2="330" y2="386"/>
+          <line class="life" x1="460" y1="66" x2="460" y2="386"/>
+          <line class="life" x1="590" y1="66" x2="590" y2="386"/>
+          <line class="life" x1="720" y1="66" x2="720" y2="386"/>
+          <line class="life" x1="850" y1="66" x2="850" y2="386"/>
+          <line class="life" x1="980" y1="66" x2="980" y2="386"/>
+          <g class="msg"><line x1="70" y1="106" x2="194" y2="106"/><polygon points="200,106 190,101 190,111"/><text x="76" y="98">CONTRACT_CALL, useGasless</text></g>
+          <g class="note"><rect x="145" y="124" width="240" height="34" rx="6"/><text x="157" y="146">relay vault 거래를 따로 만듦</text></g>
+          <g class="msg"><line x1="330" y1="186" x2="454" y2="186"/><polygon points="460,186 450,181 450,191"/><text x="336" y="178">type 2 거래</text></g>
+          <g class="msg"><line x1="460" y1="226" x2="584" y2="226"/><polygon points="590,226 580,221 580,231"/><text x="466" y="218">aggregate3(allowFailure)</text></g>
+          <g class="msg"><line x1="590" y1="266" x2="714" y2="266"/><polygon points="720,266 710,261 710,271"/><text x="596" y="258">transferWithAuthorization ×2</text></g>
+          <g class="msg"><line x1="850" y1="306" x2="974" y2="306"/><polygon points="980,306 970,301 970,311"/><text x="856" y="298">0.002, 0.0025</text></g>
+          <g class="note"><rect x="405" y="324" width="630" height="54" rx="6"/><text x="417" y="346">COMPLETED</text><text x="417" y="366">relayer vault ETH 0 그대로</text></g>
         </svg>
       </div>
       <ul>
