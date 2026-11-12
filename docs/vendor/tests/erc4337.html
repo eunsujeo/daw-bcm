@@ -398,21 +398,21 @@
       <h2>Dfns — 배포 안 한 Safe 계산 주소 감시</h2>
       <p class="meta">2026-11-04 03:35~04:12 UTC, Base Sepolia, Safe v1.5.0 계산 주소 둘(계정은 끝까지 배포 안 함), 입금은 Fireblocks vault에서 USDC 0.01씩</p>
       <div class="seq">
-        <svg viewBox="0 0 790 976" style="--w:790px" role="img" aria-label="배포 안 한 Safe 계산 주소에도 Dfns 주소 감시가 만들어지고, 감시 전 입금은 보이지 않음">
-          <g class="band"><rect x="4" y="4" width="387" height="968"/><text x="12" y="21">오프체인</text></g>
-          <g class="band"><rect x="399" y="4" width="387" height="968"/><text x="407" y="21">온체인</text></g>
+        <svg viewBox="0 0 790 1216" style="--w:790px" role="img" aria-label="배포 안 한 Safe 계산 주소에도 Dfns 주소 감시가 만들어지고, 감시 전 입금은 보이지 않음">
+          <g class="band"><rect x="4" y="4" width="387" height="1208"/><text x="12" y="21">오프체인</text></g>
+          <g class="band"><rect x="399" y="4" width="387" height="1208"/><text x="407" y="21">온체인</text></g>
           <g class="actor"><rect x="15" y="34" width="110" height="32" rx="6"/><text x="70" y="55">시험 코드</text></g>
           <g class="actor"><rect x="145" y="34" width="110" height="32" rx="6"/><text x="200" y="55">Dfns</text></g>
           <g class="actor"><rect x="275" y="34" width="110" height="32" rx="6"/><text x="330" y="55">Fireblocks</text></g>
           <g class="actor"><rect x="405" y="34" width="110" height="32" rx="6"/><text x="460" y="55">보내는 vault</text></g>
           <g class="actor"><rect x="535" y="34" width="110" height="32" rx="6"/><text x="590" y="55">USDC</text></g>
           <g class="actor"><rect x="665" y="34" width="110" height="32" rx="6"/><text x="720" y="55">Safe 팩토리</text></g>
-          <line class="life" x1="70" y1="66" x2="70" y2="966"/>
-          <line class="life" x1="200" y1="66" x2="200" y2="966"/>
-          <line class="life" x1="330" y1="66" x2="330" y2="966"/>
-          <line class="life" x1="460" y1="66" x2="460" y2="966"/>
-          <line class="life" x1="590" y1="66" x2="590" y2="966"/>
-          <line class="life" x1="720" y1="66" x2="720" y2="966"/>
+          <line class="life" x1="70" y1="66" x2="70" y2="1206"/>
+          <line class="life" x1="200" y1="66" x2="200" y2="1206"/>
+          <line class="life" x1="330" y1="66" x2="330" y2="1206"/>
+          <line class="life" x1="460" y1="66" x2="460" y2="1206"/>
+          <line class="life" x1="590" y1="66" x2="590" y2="1206"/>
+          <line class="life" x1="720" y1="66" x2="720" y2="1206"/>
           <g class="msg"><line x1="70" y1="106" x2="714" y2="106"/><polygon points="720,106 710,101 710,111"/><text x="76" y="98">createProxyWithNonce (eth_call)</text></g>
           <g class="msg back"><line x1="720" y1="146" x2="76" y2="146"/><polygon points="70,146 80,141 80,151"/><text x="76" y="138">공식 계산과 같은 주소</text></g>
           <g class="note"><rect x="15" y="164" width="370" height="34" rx="6"/><text x="27" y="186">첫 주소: 감시 먼저</text></g>
@@ -422,19 +422,25 @@
           <g class="note"><rect x="226" y="324" width="159" height="34" rx="6"/><text x="238" y="346">보내는 vault 키: 거래</text></g>
           <g class="msg"><line x1="330" y1="386" x2="454" y2="386"/><polygon points="460,386 450,381 450,391"/><text x="336" y="378">거래 제출</text></g>
           <g class="msg"><line x1="460" y1="426" x2="584" y2="426"/><polygon points="590,426 580,421 580,431"/><text x="466" y="418">transfer</text></g>
-          <g class="msg back"><line x1="200" y1="466" x2="76" y2="466"/><polygon points="70,466 80,461 80,471"/><text x="76" y="458">transfer.confirmed, 블록 뒤 약 4초</text></g>
-          <g class="note"><rect x="15" y="484" width="370" height="34" rx="6"/><text x="27" y="506">둘째 주소: 입금 먼저</text></g>
-          <g class="msg"><line x1="70" y1="546" x2="324" y2="546"/><polygon points="330,546 320,541 320,551"/><text x="76" y="538">USDC 0.01 → 둘째 주소</text></g>
-          <g class="note"><rect x="226" y="564" width="159" height="34" rx="6"/><text x="238" y="586">보내는 vault 키: 거래</text></g>
-          <g class="msg"><line x1="330" y1="626" x2="454" y2="626"/><polygon points="460,626 450,621 450,631"/><text x="336" y="618">거래 제출</text></g>
-          <g class="msg"><line x1="460" y1="666" x2="584" y2="666"/><polygon points="590,666 580,661 580,671"/><text x="466" y="658">transfer 0.01</text></g>
-          <g class="msg"><line x1="70" y1="706" x2="194" y2="706"/><polygon points="200,706 190,701 190,711"/><text x="76" y="698">주소 감시(입금 약 70초 뒤)</text></g>
-          <g class="msg fail"><line x1="200" y1="746" x2="76" y2="746"/><polygon points="70,746 80,741 80,751"/><text x="76" y="738">감시 전 입금: 이력·웹훅 없음</text></g>
-          <g class="msg"><line x1="70" y1="786" x2="324" y2="786"/><polygon points="330,786 320,781 320,791"/><text x="76" y="778">USDC 0.01 → 둘째 주소 한 번 더</text></g>
-          <g class="note"><rect x="226" y="804" width="159" height="34" rx="6"/><text x="238" y="826">보내는 vault 키: 거래</text></g>
-          <g class="msg"><line x1="330" y1="866" x2="454" y2="866"/><polygon points="460,866 450,861 450,871"/><text x="336" y="858">거래 제출</text></g>
-          <g class="msg"><line x1="460" y1="906" x2="584" y2="906"/><polygon points="590,906 580,901 580,911"/><text x="466" y="898">transfer 0.01</text></g>
-          <g class="msg back"><line x1="200" y1="946" x2="76" y2="946"/><polygon points="70,946 80,941 80,951"/><text x="76" y="938">새 입금만 이력·웹훅</text></g>
+          <g class="msg back"><line x1="460" y1="466" x2="336" y2="466"/><polygon points="330,466 340,461 340,471"/><text x="336" y="458">블록에 들어감</text></g>
+          <g class="msg back"><line x1="330" y1="506" x2="76" y2="506"/><polygon points="70,506 80,501 80,511"/><text x="76" y="498">COMPLETED</text></g>
+          <g class="msg back"><line x1="200" y1="546" x2="76" y2="546"/><polygon points="70,546 80,541 80,551"/><text x="76" y="538">transfer.confirmed, 블록 뒤 약 4초</text></g>
+          <g class="note"><rect x="15" y="564" width="370" height="34" rx="6"/><text x="27" y="586">둘째 주소: 입금 먼저</text></g>
+          <g class="msg"><line x1="70" y1="626" x2="324" y2="626"/><polygon points="330,626 320,621 320,631"/><text x="76" y="618">USDC 0.01 → 둘째 주소</text></g>
+          <g class="note"><rect x="226" y="644" width="159" height="34" rx="6"/><text x="238" y="666">보내는 vault 키: 거래</text></g>
+          <g class="msg"><line x1="330" y1="706" x2="454" y2="706"/><polygon points="460,706 450,701 450,711"/><text x="336" y="698">거래 제출</text></g>
+          <g class="msg"><line x1="460" y1="746" x2="584" y2="746"/><polygon points="590,746 580,741 580,751"/><text x="466" y="738">transfer 0.01</text></g>
+          <g class="msg back"><line x1="460" y1="786" x2="336" y2="786"/><polygon points="330,786 340,781 340,791"/><text x="336" y="778">블록에 들어감</text></g>
+          <g class="msg back"><line x1="330" y1="826" x2="76" y2="826"/><polygon points="70,826 80,821 80,831"/><text x="76" y="818">COMPLETED</text></g>
+          <g class="msg"><line x1="70" y1="866" x2="194" y2="866"/><polygon points="200,866 190,861 190,871"/><text x="76" y="858">주소 감시(입금 약 70초 뒤)</text></g>
+          <g class="msg fail"><line x1="200" y1="906" x2="76" y2="906"/><polygon points="70,906 80,901 80,911"/><text x="76" y="898">감시 전 입금: 이력·웹훅 없음</text></g>
+          <g class="msg"><line x1="70" y1="946" x2="324" y2="946"/><polygon points="330,946 320,941 320,951"/><text x="76" y="938">USDC 0.01 → 둘째 주소 한 번 더</text></g>
+          <g class="note"><rect x="226" y="964" width="159" height="34" rx="6"/><text x="238" y="986">보내는 vault 키: 거래</text></g>
+          <g class="msg"><line x1="330" y1="1026" x2="454" y2="1026"/><polygon points="460,1026 450,1021 450,1031"/><text x="336" y="1018">거래 제출</text></g>
+          <g class="msg"><line x1="460" y1="1066" x2="584" y2="1066"/><polygon points="590,1066 580,1061 580,1071"/><text x="466" y="1058">transfer 0.01</text></g>
+          <g class="msg back"><line x1="460" y1="1106" x2="336" y2="1106"/><polygon points="330,1106 340,1101 340,1111"/><text x="336" y="1098">블록에 들어감</text></g>
+          <g class="msg back"><line x1="330" y1="1146" x2="76" y2="1146"/><polygon points="70,1146 80,1141 80,1151"/><text x="76" y="1138">COMPLETED</text></g>
+          <g class="msg back"><line x1="200" y1="1186" x2="76" y2="1186"/><polygon points="70,1186 80,1181 80,1191"/><text x="76" y="1178">새 입금만 이력·웹훅</text></g>
         </svg>
       </div>
       <ul>

@@ -210,29 +210,33 @@
       <h2>Dfns — 금액 한도·받는 주소 규칙과 SafeOp 서명</h2>
       <p class="meta">2026-11-03 05:16~05:19 UTC, Base Sepolia용 SafeOp(안쪽 USDC transfer) <code>Eip712</code> 서명, 비교로 Ethereum Sepolia Transfer API, 정책 범위 = 지갑 id, 동작 <code>Block</code></p>
       <div class="seq">
-        <svg viewBox="0 0 400 656" style="--w:400px" role="img" aria-label="Dfns 금액 한도·허용 목록 규칙: SafeOp 서명은 값과 상관없이 412, Transfer API는 값대로 갈림">
-          <g class="band"><rect x="4" y="4" width="257" height="648"/><text x="12" y="21">오프체인</text></g>
-          <g class="band"><rect x="269" y="4" width="127" height="648"/><text x="277" y="21">온체인</text></g>
+        <svg viewBox="0 0 400 816" style="--w:400px" role="img" aria-label="Dfns 금액 한도·허용 목록 규칙: SafeOp 서명은 값과 상관없이 412, Transfer API는 값대로 갈림">
+          <g class="band"><rect x="4" y="4" width="257" height="808"/><text x="12" y="21">오프체인</text></g>
+          <g class="band"><rect x="269" y="4" width="127" height="808"/><text x="277" y="21">온체인</text></g>
           <g class="actor"><rect x="15" y="34" width="110" height="32" rx="6"/><text x="70" y="55">시험 코드</text></g>
           <g class="actor"><rect x="145" y="34" width="110" height="32" rx="6"/><text x="200" y="55">Dfns</text></g>
           <g class="actor"><rect x="275" y="34" width="110" height="32" rx="6"/><text x="330" y="55">USDC</text></g>
-          <line class="life" x1="70" y1="66" x2="70" y2="646"/>
-          <line class="life" x1="200" y1="66" x2="200" y2="646"/>
-          <line class="life" x1="330" y1="66" x2="330" y2="646"/>
+          <line class="life" x1="70" y1="66" x2="70" y2="806"/>
+          <line class="life" x1="200" y1="66" x2="200" y2="806"/>
+          <line class="life" x1="330" y1="66" x2="330" y2="806"/>
           <g class="note"><rect x="15" y="84" width="240" height="34" rx="6"/><text x="27" y="106">금액 한도 0.005 USDC</text></g>
           <g class="msg"><line x1="70" y1="146" x2="194" y2="146"/><polygon points="200,146 190,141 190,151"/><text x="76" y="138">SafeOp 서명 0.001 · 0.01</text></g>
           <g class="msg fail"><line x1="200" y1="186" x2="76" y2="186"/><polygon points="70,186 80,181 80,191"/><text x="76" y="178">둘 다 412</text></g>
           <g class="msg"><line x1="70" y1="226" x2="194" y2="226"/><polygon points="200,226 190,221 190,231"/><text x="76" y="218">Transfer 0.001 · 0.01</text></g>
           <g class="note"><rect x="150" y="244" width="105" height="34" rx="6"/><text x="162" y="266">지갑 키: 거래</text></g>
-          <g class="msg"><line x1="200" y1="306" x2="324" y2="306"/><polygon points="330,306 320,301 320,311"/><text x="206" y="298">0.001 transfer</text></g>
-          <g class="msg fail"><line x1="200" y1="346" x2="76" y2="346"/><polygon points="70,346 80,341 80,351"/><text x="76" y="338">0.01은 412</text></g>
-          <g class="note"><rect x="15" y="364" width="240" height="34" rx="6"/><text x="27" y="386">받는 주소 허용 목록</text></g>
-          <g class="msg"><line x1="70" y1="426" x2="194" y2="426"/><polygon points="200,426 190,421 190,431"/><text x="76" y="418">SafeOp 서명 허용 · 밖 주소</text></g>
-          <g class="msg fail"><line x1="200" y1="466" x2="76" y2="466"/><polygon points="70,466 80,461 80,471"/><text x="76" y="458">둘 다 412</text></g>
-          <g class="msg"><line x1="70" y1="506" x2="194" y2="506"/><polygon points="200,506 190,501 190,511"/><text x="76" y="498">Transfer 허용 · 밖 주소</text></g>
-          <g class="note"><rect x="150" y="524" width="105" height="34" rx="6"/><text x="162" y="546">지갑 키: 거래</text></g>
-          <g class="msg"><line x1="200" y1="586" x2="324" y2="586"/><polygon points="330,586 320,581 320,591"/><text x="206" y="578">허용 주소로 transfer</text></g>
-          <g class="msg fail"><line x1="200" y1="626" x2="76" y2="626"/><polygon points="70,626 80,621 80,631"/><text x="76" y="618">밖 주소는 412</text></g>
+          <g class="msg"><line x1="200" y1="306" x2="324" y2="306"/><polygon points="330,306 320,301 320,311"/><text x="206" y="298">거래 제출: 0.001 transfer</text></g>
+          <g class="msg back"><line x1="330" y1="346" x2="206" y2="346"/><polygon points="200,346 210,341 210,351"/><text x="206" y="338">블록에 들어감</text></g>
+          <g class="msg back"><line x1="200" y1="386" x2="76" y2="386"/><polygon points="70,386 80,381 80,391"/><text x="76" y="378">0.001은 Confirmed</text></g>
+          <g class="msg fail"><line x1="200" y1="426" x2="76" y2="426"/><polygon points="70,426 80,421 80,431"/><text x="76" y="418">0.01은 412</text></g>
+          <g class="note"><rect x="15" y="444" width="240" height="34" rx="6"/><text x="27" y="466">받는 주소 허용 목록</text></g>
+          <g class="msg"><line x1="70" y1="506" x2="194" y2="506"/><polygon points="200,506 190,501 190,511"/><text x="76" y="498">SafeOp 서명 허용 · 밖 주소</text></g>
+          <g class="msg fail"><line x1="200" y1="546" x2="76" y2="546"/><polygon points="70,546 80,541 80,551"/><text x="76" y="538">둘 다 412</text></g>
+          <g class="msg"><line x1="70" y1="586" x2="194" y2="586"/><polygon points="200,586 190,581 190,591"/><text x="76" y="578">Transfer 허용 · 밖 주소</text></g>
+          <g class="note"><rect x="150" y="604" width="105" height="34" rx="6"/><text x="162" y="626">지갑 키: 거래</text></g>
+          <g class="msg"><line x1="200" y1="666" x2="324" y2="666"/><polygon points="330,666 320,661 320,671"/><text x="196" y="658">거래 제출: 허용 주소로 transfer</text></g>
+          <g class="msg back"><line x1="330" y1="706" x2="206" y2="706"/><polygon points="200,706 210,701 210,711"/><text x="206" y="698">블록에 들어감</text></g>
+          <g class="msg back"><line x1="200" y1="746" x2="76" y2="746"/><polygon points="70,746 80,741 80,751"/><text x="76" y="738">허용 주소는 Confirmed</text></g>
+          <g class="msg fail"><line x1="200" y1="786" x2="76" y2="786"/><polygon points="70,786 80,781 80,791"/><text x="76" y="778">밖 주소는 412</text></g>
         </svg>
       </div>
       <ul>
