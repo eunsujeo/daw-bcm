@@ -82,7 +82,7 @@
       <ul>
         <li>REJECT 응답 04:02:01.9, <code>CANCELLED</code> 04:02:02.9. 웹훅도 같은 상태 차례.</li>
         <li><code>rejectedBy</code> = Co-Signer API user, <code>signedBy</code> [], <code>signedMessages</code> [], <code>txHash</code> "".</li>
-        <li>제출할 서명이 없어 체인 거래 없음. 입금 vault USDC 0.032 그대로.</li>
+        <li>체인 제출 없음. 입금 vault USDC 0.032 그대로.</li>
       </ul>
     </section>
     <section id="fb-permit">
@@ -111,7 +111,7 @@
         </svg>
       </div>
       <ul>
-        <li>결과는 Fireblocks 상태로 봤다(이번 다섯 건은 콜백 판단 로그를 받지 못함).</li>
+        <li>Fireblocks 조회: <code>COMPLETED</code> 셋, <code>CANCELLED</code> / <code>REJECTED_BY_USER</code> 둘(<code>rejectedBy</code> = Co-Signer API user).</li>
         <li>Permit의 <code>trustedEnrichment</code>: <code>messageType</code> "Permit (ERC-2612)", <code>spenderLabel</code> "Allow", <code>spender</code> = 서명의 spender, <code>permitExpiryDate</code> = <code>deadline</code> 시각.</li>
         <li>USDC는 <code>amount</code> "0.01". KRWK는 value 1(소수점 18자리)이 <code>amount</code> "0", <code>contractAsset</code> "sc".</li>
         <li>KRWK 테스트넷 컨트랙트엔 3009 함수가 없는데, 그 도메인의 3009 모양 서명도 <code>messageType</code> "TransferWithAuthorization (EIP-3009)"·<code>spenderLabel</code> "Transfer to"로 풀렸다.</li>
@@ -143,14 +143,14 @@
         <li><code>signedBy</code> = 규칙이 서명자로 지정한 API user. 서명은 SafeOp EIP-712 digest(<code>signedMessages[0].content</code>와 같음)에서 시험 vault 주소로 복원됐다.</li>
         <li>콜백 본문(08:12 요청에서 봄) <code>rawMessageData</code>에 SafeOp <code>types</code>·<code>domain</code>·<code>primaryType</code>·<code>message</code>가 요청과 같게(<code>callData</code> 포함). 서명할 digest 칸은 없음. <code>requestId</code> = txId.</li>
         <li>Fireblocks가 푼 칸: <code>verifyingContractName</code> "Safe4337Module", <code>trustedEnrichment</code> <code>primaryType</code> SafeOp·<code>destination</code> = USDC 컨트랙트, <code>callData</code>는 bytes 그대로. <code>policyEnrichment</code>는 <code>dst</code> = USDC 컨트랙트, <code>amount</code> = uint256 최대 — 안쪽 transfer의 받는 주소·금액은 풀리지 않았다.</li>
-        <li>이 SafeOp의 Safe 주인은 Dfns 키라 이 서명은 그 Safe에서 쓰지 못한다. 서명 경로까지만 봤다.</li>
+        <li>이 SafeOp의 Safe 주인은 Dfns 키다.</li>
       </ul>
     </section>
     <section id="fb-safeop-fail">
-      <h2>Fireblocks — 같은 메시지 다시, 콜백이 유효한 답을 못 줄 때</h2>
+      <h2>Fireblocks — 같은 메시지 다시, AUTHORIZATION_FAILED 두 건</h2>
       <p class="meta">2026-11-03 07:43~08:12 UTC, 같은 SafeOp 시험</p>
       <div class="seq">
-        <svg viewBox="0 0 530 616" style="--w:530px" role="img" aria-label="같은 메시지는 앞 서명이 곧바로 돌아옴, 콜백 서버 배포 전·DB 오류 때는 AUTHORIZATION_FAILED">
+        <svg viewBox="0 0 530 616" style="--w:530px" role="img" aria-label="같은 메시지는 앞 서명이 곧바로 돌아옴, 새 메시지 두 건은 AUTHORIZATION_FAILED(한 건은 콜백 서버 DB 저장 실패)">
           <g class="band"><rect x="4" y="4" width="522" height="608"/><text x="12" y="21">오프체인</text></g>
           <g class="actor"><rect x="15" y="34" width="110" height="32" rx="6"/><text x="70" y="55">시험 코드</text></g>
           <g class="actor"><rect x="145" y="34" width="110" height="32" rx="6"/><text x="200" y="55">Fireblocks</text></g>
@@ -178,9 +178,9 @@
       <ul>
         <li>규칙 서명자가 시작자일 때 생성부터 약 4.5초에 <code>COMPLETED</code>, <code>signedBy</code> = 우리 API user.</li>
         <li>서명자를 바꾼 뒤 같은 메시지 두 건은 생성 응답부터 <code>COMPLETED</code>(0.2~0.4초). 서명·공개키가 앞 서명과 같고, <code>signedBy</code>도 앞 서명자.</li>
-        <li>08:03 새 메시지: <code>QUEUED</code> → <code>PENDING_SIGNATURE</code> → <code>FAILED</code> / <code>AUTHORIZATION_FAILED</code>, 약 8초, <code>errorDescription</code> 없음. 그때 콜백 서버는 배포돼 있지 않은 것으로 보였다.</li>
-        <li>08:12 새 메시지: 콜백 요청이 서버에 닿았고, 서버는 DB 저장에서 예외가 났다. 서버 코드는 이때 <code>requestId</code> 없이 REJECT만 서명해 돌려준다. 결과 <code>FAILED</code> / <code>AUTHORIZATION_FAILED</code>.</li>
-        <li>유효한 REJECT는 <code>CANCELLED</code> / <code>REJECTED_BY_USER</code>였다(3009 거절 경우).</li>
+        <li>08:03 새 메시지: <code>QUEUED</code> → <code>PENDING_SIGNATURE</code> → <code>FAILED</code> / <code>AUTHORIZATION_FAILED</code>, 약 8초, <code>errorDescription</code> 없음.</li>
+        <li>08:12 새 메시지: 콜백 요청이 서버에 닿았고, 서버 로그엔 DB 저장 예외. 결과 <code>FAILED</code> / <code>AUTHORIZATION_FAILED</code>.</li>
+        <li>콜백 REJECT는 <code>CANCELLED</code> / <code>REJECTED_BY_USER</code>였다(3009 거절 경우).</li>
       </ul>
     </section>
     <section id="dfns-tag-block">
@@ -391,7 +391,7 @@
             <tr><td>받는 정보</td><td>원문 + Fireblocks가 풀어 둔 받는 주소·금액·토큰</td><td>원문만, 받는 주소·금액은 직접 읽음</td></tr>
             <tr><td>필요한 자격</td><td>Co-Signer와 콜백 서버</td><td>읽기·결정 권한만 가진 승인 전용 서비스 계정(이번엔 대시보드에서 만듦)</td></tr>
             <tr><td>응답 시간</td><td>콜백 받은 뒤 응답까지 약 0.03~0.1초</td><td>정책에 정한 만료 시간 안</td></tr>
-            <tr><td>결정이 없을 때</td><td>유효한 응답이 없으면 <code>FAILED</code> / <code>AUTHORIZATION_FAILED</code>(서버 배포 전·DB 오류 때). 응답이 늦는 경우는 보지 않음</td><td>만료되면 <code>Expired</code> → 서명 <code>Rejected</code></td></tr>
+            <tr><td>결정이 없을 때</td><td>11-03 새 메시지 두 건 <code>FAILED</code> / <code>AUTHORIZATION_FAILED</code>, 한 건은 콜백 서버 DB 오류</td><td>만료되면 <code>Expired</code> → 서명 <code>Rejected</code></td></tr>
           </tbody>
         </table>
       </div>
