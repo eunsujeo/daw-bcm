@@ -37,7 +37,8 @@ td { overflow-wrap: anywhere; }
 
 /* 시퀀스 다이어그램(inline SVG). 휴대폰 폭에선 상자 안에서 가로 스크롤. */
 .seq { overflow-x: auto; border: 1px solid var(--rule); padding: 8px; }
-.seq svg { display: block; width: 100%; min-width: 640px; height: auto; }
+/* 그림마다 style="--w:<viewBox 폭>px" — 그 폭보다 크게 늘리지 않고, 640px 아래로는 줄이지 않는다. */
+.seq svg { display: block; width: 100%; max-width: var(--w, none); min-width: min(var(--w, 640px), 640px); height: auto; }
 .seq text { font-family: var(--font-body); font-size: 13px; fill: var(--fg); }
 .seq .actor rect { fill: var(--bg); stroke: var(--fg); }
 .seq .actor text { text-anchor: middle; }
@@ -53,6 +54,6 @@ td { overflow-wrap: anywhere; }
 @media print {
   body { padding-block: 0; }
   .seq { overflow: visible; }
-  .seq svg { min-width: 0; }
+  .seq svg { min-width: 0; max-width: 100%; }
   .seq, table { break-inside: avoid; }
 }
