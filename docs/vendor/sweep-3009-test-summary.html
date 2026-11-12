@@ -132,7 +132,7 @@ ul.obs { font-size: .92rem; color: var(--muted); }
           <li>Fireblocks 옴니버스 쪽은 누가 제출했느냐에 따라 달랐습니다(아래 Fireblocks 절).</li>
         </ul>
       </li>
-      <li>여러 서명을 한 거래로 묶으면, 실패한 건은 조용히 빠지고 묶음 거래는 성공으로 끝났습니다.
+      <li>호출마다 실패를 허용한 묶음(Multicall3)으로 여러 서명을 내면, 실패한 건은 조용히 빠지고 묶음 거래는 성공으로 끝났습니다.
         <ul>
           <li>이동마다의 결과는 체인 영수증으로 봐야 합니다.</li>
         </ul>
@@ -302,7 +302,7 @@ ul.obs { font-size: .92rem; color: var(--muted); }
     <h3>눈여겨볼 점</h3>
     <ul>
       <li>묶음 거래 응답에 우리가 보낸 호출 내용(입금 주소·금액·nonce)은 있지만, 어느 호출이 실제로 실행됐는지는 이어 주지 않습니다.</li>
-      <li>정책 규칙의 칸에는 메시지 내용(받는 주소 등)으로 거르는 칸이 없었습니다. 받는 주소로 거르는 것은 Co-Signer 콜백으로 했습니다(<a href="sweep-signing-control-test-summary.html">집금 서명 통제 시험</a>).</li>
+      <li>정책 규칙의 칸에는 메시지 내용(받는 주소 등)으로 거르는 칸이 없었습니다.</li>
       <li>permit 비교
         <ul>
           <li>USDC permit 집금도 됐습니다. 허락 올리기와 옮기기, 거래 둘입니다.</li>
@@ -324,7 +324,7 @@ ul.obs { font-size: .92rem; color: var(--muted); }
           <tr><td>입금 주소 쪽 출금 기록</td><td data-label="Dfns">이력 "나감"과 <code>detected</code> 웹훅, 이동마다</td><td data-label="Fireblocks" class="no">출금 거래 없음. 서명 거래만 있고 잔고는 줄어듦</td></tr>
           <tr><td>옴니버스 입금 기록</td><td data-label="Dfns">이력 "들어옴"과 <code>detected</code> 웹훅, 제출자와 관계없이</td><td data-label="Fireblocks">바깥 relayer면 들어온 거래(보낸 쪽 "모름"). 벤더 안 relayer면 들어온 거래 없이 relayer 거래 기록 목록에만</td></tr>
           <tr><td>이동별 체인 로그 순번</td><td data-label="Dfns">이력·웹훅에 있음</td><td data-label="Fireblocks">들어온 거래에는 있음, relayer 거래 기록 목록에는 없음</td></tr>
-          <tr><td>묶음 한 건 실패</td><td data-label="Dfns">묶음 성공, 실패 건은 서명 기록만</td><td data-label="Fireblocks">묶음 성공, 실패 건 기록 없음</td></tr>
+          <tr><td>묶음 한 건 실패(호출마다 실패를 허용한 묶음)</td><td data-label="Dfns">묶음 성공, 실패 건은 서명 기록만</td><td data-label="Fireblocks">묶음 성공, 실패 건 기록 없음</td></tr>
           <tr><td>대납 거래 기록</td><td data-label="Dfns">relayer 거래 하나 + 대납자 키 서명</td><td data-label="Fireblocks">같은 txHash로 거래 둘(우리 것, relay vault 것)</td></tr>
         </tbody>
       </table>
@@ -345,7 +345,7 @@ ul.obs { font-size: .92rem; color: var(--muted); }
           <tr><td>JPYC</td><td data-label="3009" class="ok">있음</td><td data-label="permit" class="ok">있음</td><td data-label="본 곳">운영 Ethereum(소스)</td></tr>
           <tr><td>RLUSD</td><td data-label="3009" class="no">없음</td><td data-label="permit" class="ok">있음</td><td data-label="본 곳">운영 Ethereum·Base(소스)</td></tr>
           <tr><td>USDT</td><td data-label="3009" class="no">없음</td><td data-label="permit" class="no">없음</td><td data-label="본 곳">운영 Ethereum(소스)</td></tr>
-          <tr><td>KRWK(테스트넷)</td><td data-label="3009" class="no">없음</td><td data-label="permit" class="ok">있음, 실제로 실행됨</td><td data-label="본 곳">테스트넷 Ethereum Sepolia·Base Sepolia(체인)</td></tr>
+          <tr><td>KRWK(테스트넷)</td><td data-label="3009" class="no">없음</td><td data-label="permit" class="ok">있음</td><td data-label="본 곳">테스트넷 Ethereum Sepolia·Base Sepolia(체인 읽기), permit 실행은 Ethereum Sepolia에서만</td></tr>
           <tr><td>KRWK(운영)</td><td data-label="3009">운영 토큰이 아직 없어 볼 수 없음</td><td data-label="permit">운영 토큰이 아직 없어 볼 수 없음</td><td data-label="본 곳">테스트넷 KRWK는 시험용으로 만든 것</td></tr>
         </tbody>
       </table>
