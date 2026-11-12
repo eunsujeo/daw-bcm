@@ -38,6 +38,7 @@ leader·impl이 새로 시작할 때 먼저 읽는다. 결정 내용은 여기 �
 - 2026-11-12: 시퀀스 그림 참여자를 왼쪽 오프체인·오른쪽 온체인 띠로 나눔(erc3009·erc2612·eip7702, 앞으로 erc4337·eip712도). 다음: ERC-4337.
 - 2026-11-12: 시리즈 5단계 — `vendor/tests/erc4337.html`(SimpleAccount 두 벤더 키, Base Sepolia 계정 둘, Safe 주인 키 교체·nonce 키 병렬·보낸 주소, Safe 거래 가드·모듈 가드, Dfns 주소 감시 둘, userOp 하나에 이동 여덟, 계정 둘 한 거래(Dfns·Fireblocks), 성공·실패 섞임 — 경우마다 시퀀스 그림), 옛 `erc4337-test-summary.html` 지움. 다음: EIP-712.
 - 2026-11-12: 시리즈 6단계(마지막) — `vendor/tests/eip712.html`(Fireblocks Co-Signer 콜백 3009 승인·거절·permit·KRWK·SafeOp·콜백 실패, Dfns 지갑 태그 막기·금액 한도·허용 목록 규칙과 SafeOp 서명·사람 승인자·서비스 계정 승인자·자동 결정·승인 전용 계정 — 경우마다 시퀀스 그림, 끝에 판단 프로그램 비교 표), 옛 `sweep-signing-control-test-summary.html` 지움. 다섯 주제 모두 끝.
+- 2026-11-12: 시험 정리본 그림 — 벤더(Dfns·Fireblocks)가 체인에 거래를 내는 곳마다 오프체인→온체인 "거래 제출" 화살표, 서명은 벤더 생명선 메모, 결과는 체인→벤더→시험 코드(erc3009·erc2612·eip7702·erc4337·eip712).
 - 다음: API 문서 송금 부분 사용자 리뷰(다음 할 일 1).
 
 ## 끝난 것

@@ -20,9 +20,9 @@
       <h2>Dfns 키 — SimpleAccount 계정 생성과 두 이동</h2>
       <p class="meta">2026-11-02 08:15~08:38 UTC, Ethereum Sepolia, EntryPoint v0.8, USDC 0.01 · TKRW 1(이 시험에서 배포한 시험 토큰) → Dfns 받는 지갑</p>
       <div class="seq">
-        <svg viewBox="0 0 920 656" style="--w:920px" role="img" aria-label="Dfns 키가 주인인 SimpleAccount: 첫 userOp에서 계정 생성과 두 이동, 실패 묶음은 Dfns 지갑이 직접 handleOps">
-          <g class="band"><rect x="4" y="4" width="387" height="648"/><text x="12" y="21">오프체인</text></g>
-          <g class="band"><rect x="399" y="4" width="517" height="648"/><text x="407" y="21">온체인</text></g>
+        <svg viewBox="0 0 920 816" style="--w:920px" role="img" aria-label="Dfns 키가 주인인 SimpleAccount: 첫 userOp에서 계정 생성과 두 이동, 실패 묶음은 Dfns 지갑이 직접 handleOps">
+          <g class="band"><rect x="4" y="4" width="387" height="808"/><text x="12" y="21">오프체인</text></g>
+          <g class="band"><rect x="399" y="4" width="517" height="808"/><text x="407" y="21">온체인</text></g>
           <g class="actor"><rect x="15" y="34" width="110" height="32" rx="6"/><text x="70" y="55">시험 코드</text></g>
           <g class="actor"><rect x="145" y="34" width="110" height="32" rx="6"/><text x="200" y="55">Dfns</text></g>
           <g class="actor"><rect x="275" y="34" width="110" height="32" rx="6"/><text x="330" y="55">번들러</text></g>
@@ -30,13 +30,13 @@
           <g class="actor"><rect x="535" y="34" width="110" height="32" rx="6"/><text x="590" y="55">EntryPoint</text></g>
           <g class="actor"><rect x="665" y="34" width="110" height="32" rx="6"/><text x="720" y="55">스마트 계정</text></g>
           <g class="actor"><rect x="795" y="34" width="110" height="32" rx="6"/><text x="850" y="55">USDC·TKRW</text></g>
-          <line class="life" x1="70" y1="66" x2="70" y2="646"/>
-          <line class="life" x1="200" y1="66" x2="200" y2="646"/>
-          <line class="life" x1="330" y1="66" x2="330" y2="646"/>
-          <line class="life" x1="460" y1="66" x2="460" y2="646"/>
-          <line class="life" x1="590" y1="66" x2="590" y2="646"/>
-          <line class="life" x1="720" y1="66" x2="720" y2="646"/>
-          <line class="life" x1="850" y1="66" x2="850" y2="646"/>
+          <line class="life" x1="70" y1="66" x2="70" y2="806"/>
+          <line class="life" x1="200" y1="66" x2="200" y2="806"/>
+          <line class="life" x1="330" y1="66" x2="330" y2="806"/>
+          <line class="life" x1="460" y1="66" x2="460" y2="806"/>
+          <line class="life" x1="590" y1="66" x2="590" y2="806"/>
+          <line class="life" x1="720" y1="66" x2="720" y2="806"/>
+          <line class="life" x1="850" y1="66" x2="850" y2="806"/>
           <g class="msg"><line x1="70" y1="106" x2="194" y2="106"/><polygon points="200,106 190,101 190,111"/><text x="76" y="98">Hash 서명(userOpHash)</text></g>
           <g class="msg back"><line x1="200" y1="146" x2="76" y2="146"/><polygon points="70,146 80,141 80,151"/><text x="76" y="138">Signed</text></g>
           <g class="msg"><line x1="70" y1="186" x2="324" y2="186"/><polygon points="330,186 320,181 320,191"/><text x="76" y="178">eth_sendUserOperation(initCode 포함)</text></g>
@@ -47,10 +47,14 @@
           <g class="msg"><line x1="70" y1="386" x2="324" y2="386"/><polygon points="330,386 320,381 320,391"/><text x="76" y="378">eth_sendUserOperation</text></g>
           <g class="msg fail"><line x1="330" y1="426" x2="76" y2="426"/><polygon points="70,426 80,421 80,431"/><text x="76" y="418">-32603 Internal error from bundler</text></g>
           <g class="msg"><line x1="70" y1="466" x2="194" y2="466"/><polygon points="200,466 190,461 190,471"/><text x="76" y="458">Transaction(handleOps)</text></g>
-          <g class="msg"><line x1="460" y1="506" x2="584" y2="506"/><polygon points="590,506 580,501 580,511"/><text x="466" y="498">handleOps</text></g>
-          <g class="msg"><line x1="590" y1="546" x2="714" y2="546"/><polygon points="720,546 710,541 710,551"/><text x="596" y="538">executeBatch</text></g>
-          <g class="msg fail"><line x1="720" y1="586" x2="844" y2="586"/><polygon points="850,586 840,581 840,591"/><text x="726" y="578">되돌림</text></g>
-          <g class="note"><rect x="535" y="604" width="370" height="34" rx="6"/><text x="547" y="626">거래 status 1, UserOperationEvent success false</text></g>
+          <g class="note"><rect x="115" y="484" width="140" height="34" rx="6"/><text x="127" y="506">Dfns 지갑 키: 거래</text></g>
+          <g class="msg"><line x1="200" y1="546" x2="454" y2="546"/><polygon points="460,546 450,541 450,551"/><text x="206" y="538">거래 제출</text></g>
+          <g class="msg"><line x1="460" y1="586" x2="584" y2="586"/><polygon points="590,586 580,581 580,591"/><text x="466" y="578">handleOps</text></g>
+          <g class="msg"><line x1="590" y1="626" x2="714" y2="626"/><polygon points="720,626 710,621 710,631"/><text x="596" y="618">executeBatch</text></g>
+          <g class="msg fail"><line x1="720" y1="666" x2="844" y2="666"/><polygon points="850,666 840,661 840,671"/><text x="726" y="658">되돌림</text></g>
+          <g class="msg back"><line x1="460" y1="706" x2="206" y2="706"/><polygon points="200,706 210,701 210,711"/><text x="206" y="698">블록에 들어감</text></g>
+          <g class="msg back"><line x1="200" y1="746" x2="76" y2="746"/><polygon points="70,746 80,741 80,751"/><text x="76" y="738">Confirmed</text></g>
+          <g class="note"><rect x="535" y="764" width="370" height="34" rx="6"/><text x="547" y="786">거래 status 1, UserOperationEvent success false</text></g>
         </svg>
       </div>
       <ul>
@@ -265,21 +269,21 @@
       <h2>Safe v1.4.1 — 거래 가드와 userOp</h2>
       <p class="meta">2026-11-03 06:53~06:57 UTC, Base Sepolia, Safe v1.4.1 + Safe4337Module, 가드는 늘 revert하는 시험용 계약(감사 없음), 서명은 Dfns Eip712</p>
       <div class="seq">
-        <svg viewBox="0 0 790 576" style="--w:790px" role="img" aria-label="Safe v1.4.1 거래 가드: execTransaction은 막히고 userOp는 통함">
-          <g class="band"><rect x="4" y="4" width="257" height="568"/><text x="12" y="21">오프체인</text></g>
-          <g class="band"><rect x="269" y="4" width="517" height="568"/><text x="277" y="21">온체인</text></g>
+        <svg viewBox="0 0 790 616" style="--w:790px" role="img" aria-label="Safe v1.4.1 거래 가드: execTransaction은 막히고 userOp는 통함">
+          <g class="band"><rect x="4" y="4" width="257" height="608"/><text x="12" y="21">오프체인</text></g>
+          <g class="band"><rect x="269" y="4" width="517" height="608"/><text x="277" y="21">온체인</text></g>
           <g class="actor"><rect x="15" y="34" width="110" height="32" rx="6"/><text x="70" y="55">시험 코드</text></g>
           <g class="actor"><rect x="145" y="34" width="110" height="32" rx="6"/><text x="200" y="55">번들러</text></g>
           <g class="actor"><rect x="275" y="34" width="110" height="32" rx="6"/><text x="330" y="55">EntryPoint</text></g>
           <g class="actor"><rect x="405" y="34" width="110" height="32" rx="6"/><text x="460" y="55">Safe</text></g>
           <g class="actor"><rect x="535" y="34" width="110" height="32" rx="6"/><text x="590" y="55">거래 가드</text></g>
           <g class="actor"><rect x="665" y="34" width="110" height="32" rx="6"/><text x="720" y="55">USDC</text></g>
-          <line class="life" x1="70" y1="66" x2="70" y2="566"/>
-          <line class="life" x1="200" y1="66" x2="200" y2="566"/>
-          <line class="life" x1="330" y1="66" x2="330" y2="566"/>
-          <line class="life" x1="460" y1="66" x2="460" y2="566"/>
-          <line class="life" x1="590" y1="66" x2="590" y2="566"/>
-          <line class="life" x1="720" y1="66" x2="720" y2="566"/>
+          <line class="life" x1="70" y1="66" x2="70" y2="606"/>
+          <line class="life" x1="200" y1="66" x2="200" y2="606"/>
+          <line class="life" x1="330" y1="66" x2="330" y2="606"/>
+          <line class="life" x1="460" y1="66" x2="460" y2="606"/>
+          <line class="life" x1="590" y1="66" x2="590" y2="606"/>
+          <line class="life" x1="720" y1="66" x2="720" y2="606"/>
           <g class="msg"><line x1="70" y1="106" x2="194" y2="106"/><polygon points="200,106 190,101 190,111"/><text x="76" y="98">userOp: setGuard(거래 가드)</text></g>
           <g class="msg"><line x1="200" y1="146" x2="324" y2="146"/><polygon points="330,146 320,141 320,151"/><text x="206" y="138">handleOps</text></g>
           <g class="msg"><line x1="330" y1="186" x2="454" y2="186"/><polygon points="460,186 450,181 450,191"/><text x="336" y="178">setGuard</text></g>
@@ -291,7 +295,8 @@
           <g class="msg"><line x1="330" y1="426" x2="454" y2="426"/><polygon points="460,426 450,421 450,431"/><text x="336" y="418">실행</text></g>
           <g class="msg"><line x1="460" y1="466" x2="714" y2="466"/><polygon points="720,466 710,461 710,471"/><text x="466" y="458">transfer 0.001</text></g>
           <g class="msg"><line x1="70" y1="506" x2="194" y2="506"/><polygon points="200,506 190,501 190,511"/><text x="76" y="498">userOp: setGuard(0)</text></g>
-          <g class="msg"><line x1="330" y1="546" x2="454" y2="546"/><polygon points="460,546 450,541 450,551"/><text x="336" y="538">setGuard(0)</text></g>
+          <g class="msg"><line x1="200" y1="546" x2="324" y2="546"/><polygon points="330,546 320,541 320,551"/><text x="206" y="538">handleOps</text></g>
+          <g class="msg"><line x1="330" y1="586" x2="454" y2="586"/><polygon points="460,586 450,581 450,591"/><text x="336" y="578">setGuard(0)</text></g>
         </svg>
       </div>
       <ul>
@@ -304,38 +309,41 @@
       <h2>Safe v1.5.0 — 모듈 가드로 받는 주소·한도 거르기</h2>
       <p class="meta">2026-11-03 06:53~06:57 UTC, Base Sepolia, 새 Safe v1.5.0 + Safe4337Module, 모듈 가드는 시험용 계약(감사 없음): EntryPoint 선납금 송금과 USDC transfer만, 받는 주소 하나, 1회 0.005 USDC까지, Safe 자신 호출·DelegateCall 거부</p>
       <div class="seq">
-        <svg viewBox="0 0 790 776" style="--w:790px" role="img" aria-label="Safe v1.5.0 모듈 가드: userOp의 받는 주소·한도·떼기를 거르고, 주인 거래 길은 막지 않음">
-          <g class="band"><rect x="4" y="4" width="257" height="768"/><text x="12" y="21">오프체인</text></g>
-          <g class="band"><rect x="269" y="4" width="517" height="768"/><text x="277" y="21">온체인</text></g>
+        <svg viewBox="0 0 790 896" style="--w:790px" role="img" aria-label="Safe v1.5.0 모듈 가드: userOp의 받는 주소·한도·떼기를 거르고, 주인 거래 길은 막지 않음">
+          <g class="band"><rect x="4" y="4" width="257" height="888"/><text x="12" y="21">오프체인</text></g>
+          <g class="band"><rect x="269" y="4" width="517" height="888"/><text x="277" y="21">온체인</text></g>
           <g class="actor"><rect x="15" y="34" width="110" height="32" rx="6"/><text x="70" y="55">시험 코드</text></g>
           <g class="actor"><rect x="145" y="34" width="110" height="32" rx="6"/><text x="200" y="55">번들러</text></g>
           <g class="actor"><rect x="275" y="34" width="110" height="32" rx="6"/><text x="330" y="55">EntryPoint</text></g>
           <g class="actor"><rect x="405" y="34" width="110" height="32" rx="6"/><text x="460" y="55">Safe</text></g>
           <g class="actor"><rect x="535" y="34" width="110" height="32" rx="6"/><text x="590" y="55">모듈 가드</text></g>
           <g class="actor"><rect x="665" y="34" width="110" height="32" rx="6"/><text x="720" y="55">USDC</text></g>
-          <line class="life" x1="70" y1="66" x2="70" y2="766"/>
-          <line class="life" x1="200" y1="66" x2="200" y2="766"/>
-          <line class="life" x1="330" y1="66" x2="330" y2="766"/>
-          <line class="life" x1="460" y1="66" x2="460" y2="766"/>
-          <line class="life" x1="590" y1="66" x2="590" y2="766"/>
-          <line class="life" x1="720" y1="66" x2="720" y2="766"/>
+          <line class="life" x1="70" y1="66" x2="70" y2="886"/>
+          <line class="life" x1="200" y1="66" x2="200" y2="886"/>
+          <line class="life" x1="330" y1="66" x2="330" y2="886"/>
+          <line class="life" x1="460" y1="66" x2="460" y2="886"/>
+          <line class="life" x1="590" y1="66" x2="590" y2="886"/>
+          <line class="life" x1="720" y1="66" x2="720" y2="886"/>
           <g class="msg"><line x1="70" y1="106" x2="194" y2="106"/><polygon points="200,106 190,101 190,111"/><text x="76" y="98">userOp: setModuleGuard</text></g>
-          <g class="msg"><line x1="330" y1="146" x2="454" y2="146"/><polygon points="460,146 450,141 450,151"/><text x="336" y="138">setModuleGuard</text></g>
-          <g class="msg"><line x1="70" y1="186" x2="194" y2="186"/><polygon points="200,186 190,181 190,191"/><text x="76" y="178">userOp: 허용 주소 0.001</text></g>
-          <g class="msg"><line x1="200" y1="226" x2="324" y2="226"/><polygon points="330,226 320,221 320,231"/><text x="206" y="218">handleOps</text></g>
-          <g class="msg"><line x1="330" y1="266" x2="454" y2="266"/><polygon points="460,266 450,261 450,271"/><text x="336" y="258">실행</text></g>
-          <g class="msg"><line x1="460" y1="306" x2="584" y2="306"/><polygon points="590,306 580,301 580,311"/><text x="466" y="298">검사 통과</text></g>
-          <g class="msg"><line x1="460" y1="346" x2="714" y2="346"/><polygon points="720,346 710,341 710,351"/><text x="466" y="338">transfer 0.001</text></g>
-          <g class="msg"><line x1="70" y1="386" x2="194" y2="386"/><polygon points="200,386 190,381 190,391"/><text x="76" y="378">허용 밖 주소·0.006 가스 추정</text></g>
-          <g class="msg fail"><line x1="200" y1="426" x2="76" y2="426"/><polygon points="70,426 80,421 80,431"/><text x="76" y="418">-32521 G: recipient · G: amount</text></g>
-          <g class="msg"><line x1="70" y1="466" x2="194" y2="466"/><polygon points="200,466 190,461 190,471"/><text x="76" y="458">고정 가스로 제출</text></g>
-          <g class="msg"><line x1="200" y1="506" x2="324" y2="506"/><polygon points="330,506 320,501 320,511"/><text x="206" y="498">handleOps</text></g>
-          <g class="msg"><line x1="330" y1="546" x2="454" y2="546"/><polygon points="460,546 450,541 450,551"/><text x="336" y="538">실행</text></g>
-          <g class="msg fail"><line x1="590" y1="586" x2="466" y2="586"/><polygon points="460,586 470,581 470,591"/><text x="466" y="578">G: recipient · G: amount</text></g>
-          <g class="msg"><line x1="70" y1="626" x2="194" y2="626"/><polygon points="200,626 190,621 190,631"/><text x="76" y="618">가드·모듈 떼기, DelegateCall</text></g>
-          <g class="msg fail"><line x1="590" y1="666" x2="466" y2="666"/><polygon points="460,666 470,661 470,671"/><text x="466" y="658">G: self call · G: delegatecall</text></g>
-          <g class="msg"><line x1="70" y1="706" x2="454" y2="706"/><polygon points="460,706 450,701 450,711"/><text x="76" y="698">주인 서명 execTransaction (eth_call)</text></g>
-          <g class="msg back"><line x1="460" y1="746" x2="76" y2="746"/><polygon points="70,746 80,741 80,751"/><text x="76" y="738">true — 모듈 가드가 막지 않음</text></g>
+          <g class="msg"><line x1="200" y1="146" x2="324" y2="146"/><polygon points="330,146 320,141 320,151"/><text x="206" y="138">handleOps</text></g>
+          <g class="msg"><line x1="330" y1="186" x2="454" y2="186"/><polygon points="460,186 450,181 450,191"/><text x="336" y="178">setModuleGuard</text></g>
+          <g class="msg"><line x1="70" y1="226" x2="194" y2="226"/><polygon points="200,226 190,221 190,231"/><text x="76" y="218">userOp: 허용 주소 0.001</text></g>
+          <g class="msg"><line x1="200" y1="266" x2="324" y2="266"/><polygon points="330,266 320,261 320,271"/><text x="206" y="258">handleOps</text></g>
+          <g class="msg"><line x1="330" y1="306" x2="454" y2="306"/><polygon points="460,306 450,301 450,311"/><text x="336" y="298">실행</text></g>
+          <g class="msg"><line x1="460" y1="346" x2="584" y2="346"/><polygon points="590,346 580,341 580,351"/><text x="466" y="338">검사 통과</text></g>
+          <g class="msg"><line x1="460" y1="386" x2="714" y2="386"/><polygon points="720,386 710,381 710,391"/><text x="466" y="378">transfer 0.001</text></g>
+          <g class="msg"><line x1="70" y1="426" x2="194" y2="426"/><polygon points="200,426 190,421 190,431"/><text x="76" y="418">허용 밖 주소·0.006 가스 추정</text></g>
+          <g class="msg fail"><line x1="200" y1="466" x2="76" y2="466"/><polygon points="70,466 80,461 80,471"/><text x="76" y="458">-32521 G: recipient · G: amount</text></g>
+          <g class="msg"><line x1="70" y1="506" x2="194" y2="506"/><polygon points="200,506 190,501 190,511"/><text x="76" y="498">고정 가스로 제출</text></g>
+          <g class="msg"><line x1="200" y1="546" x2="324" y2="546"/><polygon points="330,546 320,541 320,551"/><text x="206" y="538">handleOps</text></g>
+          <g class="msg"><line x1="330" y1="586" x2="454" y2="586"/><polygon points="460,586 450,581 450,591"/><text x="336" y="578">실행</text></g>
+          <g class="msg fail"><line x1="590" y1="626" x2="466" y2="626"/><polygon points="460,626 470,621 470,631"/><text x="466" y="618">G: recipient · G: amount</text></g>
+          <g class="msg"><line x1="70" y1="666" x2="194" y2="666"/><polygon points="200,666 190,661 190,671"/><text x="76" y="658">가드·모듈 떼기, DelegateCall(고정 가스)</text></g>
+          <g class="msg"><line x1="200" y1="706" x2="324" y2="706"/><polygon points="330,706 320,701 320,711"/><text x="206" y="698">handleOps</text></g>
+          <g class="msg"><line x1="330" y1="746" x2="454" y2="746"/><polygon points="460,746 450,741 450,751"/><text x="336" y="738">실행</text></g>
+          <g class="msg fail"><line x1="590" y1="786" x2="466" y2="786"/><polygon points="460,786 470,781 470,791"/><text x="466" y="778">G: self call · G: delegatecall</text></g>
+          <g class="msg"><line x1="70" y1="826" x2="454" y2="826"/><polygon points="460,826 450,821 450,831"/><text x="76" y="818">주인 서명 execTransaction (eth_call)</text></g>
+          <g class="msg back"><line x1="460" y1="866" x2="76" y2="866"/><polygon points="70,866 80,861 80,871"/><text x="76" y="858">true — 모듈 가드가 막지 않음</text></g>
         </svg>
       </div>
       <ul>
@@ -390,35 +398,49 @@
       <h2>Dfns — 배포 안 한 Safe 계산 주소 감시</h2>
       <p class="meta">2026-11-04 03:35~04:12 UTC, Base Sepolia, Safe v1.5.0 계산 주소 둘(계정은 끝까지 배포 안 함), 입금은 Fireblocks vault에서 USDC 0.01씩</p>
       <div class="seq">
-        <svg viewBox="0 0 790 656" style="--w:790px" role="img" aria-label="배포 안 한 Safe 계산 주소에도 Dfns 주소 감시가 만들어지고, 감시 전 입금은 보이지 않음">
-          <g class="band"><rect x="4" y="4" width="387" height="648"/><text x="12" y="21">오프체인</text></g>
-          <g class="band"><rect x="399" y="4" width="387" height="648"/><text x="407" y="21">온체인</text></g>
+        <svg viewBox="0 0 790 1216" style="--w:790px" role="img" aria-label="배포 안 한 Safe 계산 주소에도 Dfns 주소 감시가 만들어지고, 감시 전 입금은 보이지 않음">
+          <g class="band"><rect x="4" y="4" width="387" height="1208"/><text x="12" y="21">오프체인</text></g>
+          <g class="band"><rect x="399" y="4" width="387" height="1208"/><text x="407" y="21">온체인</text></g>
           <g class="actor"><rect x="15" y="34" width="110" height="32" rx="6"/><text x="70" y="55">시험 코드</text></g>
           <g class="actor"><rect x="145" y="34" width="110" height="32" rx="6"/><text x="200" y="55">Dfns</text></g>
           <g class="actor"><rect x="275" y="34" width="110" height="32" rx="6"/><text x="330" y="55">Fireblocks</text></g>
           <g class="actor"><rect x="405" y="34" width="110" height="32" rx="6"/><text x="460" y="55">보내는 vault</text></g>
           <g class="actor"><rect x="535" y="34" width="110" height="32" rx="6"/><text x="590" y="55">USDC</text></g>
           <g class="actor"><rect x="665" y="34" width="110" height="32" rx="6"/><text x="720" y="55">Safe 팩토리</text></g>
-          <line class="life" x1="70" y1="66" x2="70" y2="646"/>
-          <line class="life" x1="200" y1="66" x2="200" y2="646"/>
-          <line class="life" x1="330" y1="66" x2="330" y2="646"/>
-          <line class="life" x1="460" y1="66" x2="460" y2="646"/>
-          <line class="life" x1="590" y1="66" x2="590" y2="646"/>
-          <line class="life" x1="720" y1="66" x2="720" y2="646"/>
+          <line class="life" x1="70" y1="66" x2="70" y2="1206"/>
+          <line class="life" x1="200" y1="66" x2="200" y2="1206"/>
+          <line class="life" x1="330" y1="66" x2="330" y2="1206"/>
+          <line class="life" x1="460" y1="66" x2="460" y2="1206"/>
+          <line class="life" x1="590" y1="66" x2="590" y2="1206"/>
+          <line class="life" x1="720" y1="66" x2="720" y2="1206"/>
           <g class="msg"><line x1="70" y1="106" x2="714" y2="106"/><polygon points="720,106 710,101 710,111"/><text x="76" y="98">createProxyWithNonce (eth_call)</text></g>
           <g class="msg back"><line x1="720" y1="146" x2="76" y2="146"/><polygon points="70,146 80,141 80,151"/><text x="76" y="138">공식 계산과 같은 주소</text></g>
           <g class="note"><rect x="15" y="164" width="370" height="34" rx="6"/><text x="27" y="186">첫 주소: 감시 먼저</text></g>
           <g class="msg"><line x1="70" y1="226" x2="194" y2="226"/><polygon points="200,226 190,221 190,231"/><text x="76" y="218">주소 감시(코드 0x, nonce 0)</text></g>
           <g class="msg back"><line x1="200" y1="266" x2="76" y2="266"/><polygon points="70,266 80,261 80,271"/><text x="76" y="258">Active</text></g>
           <g class="msg"><line x1="70" y1="306" x2="324" y2="306"/><polygon points="330,306 320,301 320,311"/><text x="76" y="298">USDC 0.01 → 계산 주소</text></g>
-          <g class="msg"><line x1="460" y1="346" x2="584" y2="346"/><polygon points="590,346 580,341 580,351"/><text x="466" y="338">transfer</text></g>
-          <g class="msg back"><line x1="200" y1="386" x2="76" y2="386"/><polygon points="70,386 80,381 80,391"/><text x="76" y="378">transfer.confirmed, 블록 뒤 약 4초</text></g>
-          <g class="note"><rect x="15" y="404" width="370" height="34" rx="6"/><text x="27" y="426">둘째 주소: 입금 먼저</text></g>
-          <g class="msg"><line x1="460" y1="466" x2="584" y2="466"/><polygon points="590,466 580,461 580,471"/><text x="466" y="458">transfer 0.01</text></g>
-          <g class="msg"><line x1="70" y1="506" x2="194" y2="506"/><polygon points="200,506 190,501 190,511"/><text x="76" y="498">주소 감시(입금 약 70초 뒤)</text></g>
-          <g class="msg fail"><line x1="200" y1="546" x2="76" y2="546"/><polygon points="70,546 80,541 80,551"/><text x="76" y="538">감시 전 입금: 이력·웹훅 없음</text></g>
-          <g class="msg"><line x1="460" y1="586" x2="584" y2="586"/><polygon points="590,586 580,581 580,591"/><text x="466" y="578">transfer 0.01 한 번 더</text></g>
-          <g class="msg back"><line x1="200" y1="626" x2="76" y2="626"/><polygon points="70,626 80,621 80,631"/><text x="76" y="618">새 입금만 이력·웹훅</text></g>
+          <g class="note"><rect x="226" y="324" width="159" height="34" rx="6"/><text x="238" y="346">보내는 vault 키: 거래</text></g>
+          <g class="msg"><line x1="330" y1="386" x2="454" y2="386"/><polygon points="460,386 450,381 450,391"/><text x="336" y="378">거래 제출</text></g>
+          <g class="msg"><line x1="460" y1="426" x2="584" y2="426"/><polygon points="590,426 580,421 580,431"/><text x="466" y="418">transfer</text></g>
+          <g class="msg back"><line x1="460" y1="466" x2="336" y2="466"/><polygon points="330,466 340,461 340,471"/><text x="336" y="458">블록에 들어감</text></g>
+          <g class="msg back"><line x1="330" y1="506" x2="76" y2="506"/><polygon points="70,506 80,501 80,511"/><text x="76" y="498">COMPLETED</text></g>
+          <g class="msg back"><line x1="200" y1="546" x2="76" y2="546"/><polygon points="70,546 80,541 80,551"/><text x="76" y="538">transfer.confirmed, 블록 뒤 약 4초</text></g>
+          <g class="note"><rect x="15" y="564" width="370" height="34" rx="6"/><text x="27" y="586">둘째 주소: 입금 먼저</text></g>
+          <g class="msg"><line x1="70" y1="626" x2="324" y2="626"/><polygon points="330,626 320,621 320,631"/><text x="76" y="618">USDC 0.01 → 둘째 주소</text></g>
+          <g class="note"><rect x="226" y="644" width="159" height="34" rx="6"/><text x="238" y="666">보내는 vault 키: 거래</text></g>
+          <g class="msg"><line x1="330" y1="706" x2="454" y2="706"/><polygon points="460,706 450,701 450,711"/><text x="336" y="698">거래 제출</text></g>
+          <g class="msg"><line x1="460" y1="746" x2="584" y2="746"/><polygon points="590,746 580,741 580,751"/><text x="466" y="738">transfer 0.01</text></g>
+          <g class="msg back"><line x1="460" y1="786" x2="336" y2="786"/><polygon points="330,786 340,781 340,791"/><text x="336" y="778">블록에 들어감</text></g>
+          <g class="msg back"><line x1="330" y1="826" x2="76" y2="826"/><polygon points="70,826 80,821 80,831"/><text x="76" y="818">COMPLETED</text></g>
+          <g class="msg"><line x1="70" y1="866" x2="194" y2="866"/><polygon points="200,866 190,861 190,871"/><text x="76" y="858">주소 감시(입금 약 70초 뒤)</text></g>
+          <g class="msg fail"><line x1="200" y1="906" x2="76" y2="906"/><polygon points="70,906 80,901 80,911"/><text x="76" y="898">감시 전 입금: 이력·웹훅 없음</text></g>
+          <g class="msg"><line x1="70" y1="946" x2="324" y2="946"/><polygon points="330,946 320,941 320,951"/><text x="76" y="938">USDC 0.01 → 둘째 주소 한 번 더</text></g>
+          <g class="note"><rect x="226" y="964" width="159" height="34" rx="6"/><text x="238" y="986">보내는 vault 키: 거래</text></g>
+          <g class="msg"><line x1="330" y1="1026" x2="454" y2="1026"/><polygon points="460,1026 450,1021 450,1031"/><text x="336" y="1018">거래 제출</text></g>
+          <g class="msg"><line x1="460" y1="1066" x2="584" y2="1066"/><polygon points="590,1066 580,1061 580,1071"/><text x="466" y="1058">transfer 0.01</text></g>
+          <g class="msg back"><line x1="460" y1="1106" x2="336" y2="1106"/><polygon points="330,1106 340,1101 340,1111"/><text x="336" y="1098">블록에 들어감</text></g>
+          <g class="msg back"><line x1="330" y1="1146" x2="76" y2="1146"/><polygon points="70,1146 80,1141 80,1151"/><text x="76" y="1138">COMPLETED</text></g>
+          <g class="msg back"><line x1="200" y1="1186" x2="76" y2="1186"/><polygon points="70,1186 80,1181 80,1191"/><text x="76" y="1178">새 입금만 이력·웹훅</text></g>
         </svg>
       </div>
       <ul>
