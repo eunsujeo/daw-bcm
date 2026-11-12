@@ -9,32 +9,33 @@
 <body>
 <div class="page">
   <header>
-    <select class="toc" aria-label="목차" onchange="if(this.value)location.href=this.value;this.selectedIndex=0">
-      <option value="" disabled selected>목차</option>
-      <optgroup label="이 문서">
-        <option value="#dfns-outside">Dfns — 바깥 relayer가 제출</option>
-        <option value="#dfns-batch">Dfns — 같은 조직 relayer 지갑이 서명 셋을 묶어 제출</option>
-        <option value="#dfns-sponsor">Dfns — ETH 없는 relayer 지갑, Fee Sponsor 대납</option>
-        <option value="#fb-blocked">Fireblocks — 입금 vault 서명, 정책에 막힘</option>
-        <option value="#fb-outside">Fireblocks — 입금 vault 서명, 바깥 relayer가 제출</option>
-        <option value="#fb-batch">Fireblocks — 입금 vault 서명 셋, 같은 workspace relayer vault가 묶어 제출</option>
-        <option value="#fb-dfns-sign">Fireblocks — relayer vault가 Dfns 입금 지갑 서명 셋을 묶어 제출</option>
-        <option value="#fb-gasless">Fireblocks — ETH 없는 relayer vault, gasless 대납</option>
-        <option value="#tokens">토큰별 3009 함수</option>
-      </optgroup>
-      <optgroup label="다른 시험">
-        <option value="index.html">전체 목차</option>
-        <option value="erc2612.html">ERC-2612</option>
-        <option value="eip7702.html">EIP-7702</option>
-        <option value="erc4337.html">ERC-4337</option>
-        <option value="eip712.html">EIP-712</option>
-      </optgroup>
+    <select class="toc" aria-label="다른 시험" onchange="if(this.value)location.href=this.value;this.selectedIndex=0">
+      <option value="" disabled selected>다른 시험</option>
+      <option value="index.html">전체 목차</option>
+      <option value="erc2612.html">ERC-2612</option>
+      <option value="eip7702.html">EIP-7702</option>
+      <option value="erc4337.html">ERC-4337</option>
+      <option value="eip712.html">EIP-712</option>
     </select>
     <h1>ERC-3009 시험</h1>
     <p class="meta">2026-11-06, Ethereum Sepolia, USDC 테스트넷(소수점 6자리), Dfns SaaS sandbox · Fireblocks 테스트넷 workspace</p>
     <p>입금 주소가 <code>TransferWithAuthorization</code>(EIP-712)에 서명하고, relayer가 <code>transferWithAuthorization</code>으로 제출해 옴니버스로 옮긴다.
       서명은 <code>validAfter</code> 0, <code>validBefore</code> 서명 + 1시간, <code>nonce</code> 무작위.</p>
   </header>
+  <nav class="side" aria-label="이 문서">
+    <p>이 문서</p>
+    <ul>
+      <li><a href="#dfns-outside">Dfns — 바깥 relayer가 제출</a></li>
+      <li><a href="#dfns-batch">Dfns — 같은 조직 relayer 지갑이 서명 셋을 묶어 제출</a></li>
+      <li><a href="#dfns-sponsor">Dfns — ETH 없는 relayer 지갑, Fee Sponsor 대납</a></li>
+      <li><a href="#fb-blocked">Fireblocks — 입금 vault 서명, 정책에 막힘</a></li>
+      <li><a href="#fb-outside">Fireblocks — 입금 vault 서명, 바깥 relayer가 제출</a></li>
+      <li><a href="#fb-batch">Fireblocks — 입금 vault 서명 셋, 같은 workspace relayer vault가 묶어 제출</a></li>
+      <li><a href="#fb-dfns-sign">Fireblocks — relayer vault가 Dfns 입금 지갑 서명 셋을 묶어 제출</a></li>
+      <li><a href="#fb-gasless">Fireblocks — ETH 없는 relayer vault, gasless 대납</a></li>
+      <li><a href="#tokens">토큰별 3009 함수</a></li>
+    </ul>
+  </nav>
   <main>
     <section id="dfns-outside">
       <h2>Dfns — 바깥 relayer가 제출</h2>

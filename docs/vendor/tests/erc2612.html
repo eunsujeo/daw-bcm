@@ -9,24 +9,13 @@
 <body>
 <div class="page">
   <header>
-    <select class="toc" aria-label="목차" onchange="if(this.value)location.href=this.value;this.selectedIndex=0">
-      <option value="" disabled selected>목차</option>
-      <optgroup label="이 문서">
-        <option value="#dfns-outside">Dfns — 바깥 relayer가 permit·transferFrom 제출</option>
-        <option value="#dfns-relayer">Dfns — 같은 조직 relayer 지갑이 permit·transferFrom 제출</option>
-        <option value="#dfns-krwk">Dfns — KRWK permit만 실행</option>
-        <option value="#fb-outside">Fireblocks — 입금 vault 서명, 바깥 relayer가 permit·transferFrom 제출</option>
-        <option value="#fb-relayer">Fireblocks — 같은 workspace relayer vault가 permit·transferFrom 제출</option>
-        <option value="#fb-krwk">Fireblocks — KRWK permit만 실행</option>
-        <option value="#tokens">토큰별 permit 함수</option>
-      </optgroup>
-      <optgroup label="다른 시험">
-        <option value="index.html">전체 목차</option>
-        <option value="erc3009.html">ERC-3009</option>
-        <option value="eip7702.html">EIP-7702</option>
-        <option value="erc4337.html">ERC-4337</option>
-        <option value="eip712.html">EIP-712</option>
-      </optgroup>
+    <select class="toc" aria-label="다른 시험" onchange="if(this.value)location.href=this.value;this.selectedIndex=0">
+      <option value="" disabled selected>다른 시험</option>
+      <option value="index.html">전체 목차</option>
+      <option value="erc3009.html">ERC-3009</option>
+      <option value="eip7702.html">EIP-7702</option>
+      <option value="erc4337.html">ERC-4337</option>
+      <option value="eip712.html">EIP-712</option>
     </select>
     <h1>ERC-2612 시험</h1>
     <p class="meta">2026-11-06, Ethereum Sepolia, USDC·KRWK 테스트넷, Dfns SaaS sandbox · Fireblocks 테스트넷 workspace</p>
@@ -34,6 +23,18 @@
       이번 시험에서는 허락(<code>permit</code>)과 이동(<code>transferFrom</code>)을 두 거래로 나눠 냈다.
       서명의 spender는 제출하는 relayer, <code>nonce</code>는 서명 직전 <code>nonces(owner)</code>, <code>deadline</code>은 서명 + 1시간.</p>
   </header>
+  <nav class="side" aria-label="이 문서">
+    <p>이 문서</p>
+    <ul>
+      <li><a href="#dfns-outside">Dfns — 바깥 relayer가 permit·transferFrom 제출</a></li>
+      <li><a href="#dfns-relayer">Dfns — 같은 조직 relayer 지갑이 permit·transferFrom 제출</a></li>
+      <li><a href="#dfns-krwk">Dfns — KRWK permit만 실행</a></li>
+      <li><a href="#fb-outside">Fireblocks — 입금 vault 서명, 바깥 relayer가 permit·transferFrom 제출</a></li>
+      <li><a href="#fb-relayer">Fireblocks — 같은 workspace relayer vault가 permit·transferFrom 제출</a></li>
+      <li><a href="#fb-krwk">Fireblocks — KRWK permit만 실행</a></li>
+      <li><a href="#tokens">토큰별 permit 함수</a></li>
+    </ul>
+  </nav>
   <main>
     <section id="dfns-outside">
       <h2>Dfns — 바깥 relayer가 permit·transferFrom 제출</h2>
