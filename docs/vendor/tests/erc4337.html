@@ -9,7 +9,32 @@
 <body>
 <div class="page">
   <header>
-    <p><a href="index.html">목차</a></p>
+    <select class="toc" aria-label="목차" onchange="if(this.value)location.href=this.value;this.selectedIndex=0">
+      <option value="" disabled selected>목차</option>
+      <optgroup label="이 문서">
+        <option value="#dfns-simple">Dfns 키 — SimpleAccount 계정 생성과 두 이동</option>
+        <option value="#fb-simple">Fireblocks 키 — SimpleAccount</option>
+        <option value="#base-two">Base Sepolia — 두 계정, 첫 userOp에 계정 생성과 토큰 배포</option>
+        <option value="#safe-owner">Safe — 주인 키를 Dfns에서 Fireblocks로</option>
+        <option value="#safe-nonce">Safe — nonce 키를 달리해 나란히</option>
+        <option value="#safe-from">Safe가 보낸 입금 — 벤더 기록의 보낸 주소</option>
+        <option value="#guard-v141">Safe v1.4.1 — 거래 가드와 userOp</option>
+        <option value="#guard-v150">Safe v1.5.0 — 모듈 가드로 받는 주소·한도 거르기</option>
+        <option value="#watch-safe">Dfns — 배포된 Safe 주소 감시, 웹훅 시각</option>
+        <option value="#watch-undeployed">Dfns — 배포 안 한 Safe 계산 주소 감시</option>
+        <option value="#safe-multisend">Safe userOp 하나에 이동 여덟 — 두 벤더의 건수·순번</option>
+        <option value="#two-to-dfns">계정 둘을 거래 하나로 — Dfns 지갑이 받음</option>
+        <option value="#two-to-fb">계정 둘을 거래 하나로 — Fireblocks vault가 받음</option>
+        <option value="#mixed">한 거래에 성공 userOp와 실패 userOp</option>
+      </optgroup>
+      <optgroup label="다른 시험">
+        <option value="index.html">전체 목차</option>
+        <option value="erc3009.html">ERC-3009</option>
+        <option value="erc2612.html">ERC-2612</option>
+        <option value="eip7702.html">EIP-7702</option>
+        <option value="eip712.html">EIP-712</option>
+      </optgroup>
+    </select>
     <h1>ERC-4337 시험</h1>
     <p class="meta">2026-11-02 ~ 11-04, Ethereum Sepolia · Base Sepolia, USDC 테스트넷, Dfns SaaS sandbox · Fireblocks 테스트넷 workspace, 공개 번들러, paymaster 없음</p>
     <p>스마트 계정의 주인 키가 userOp에 서명하면 번들러가 EntryPoint <code>handleOps</code> 거래로 실행한다. 바깥 거래를 내는 주소는 번들러 EOA, 토큰을 보내는 주소는 스마트 계정이다.

@@ -28,6 +28,9 @@ a { color: var(--accent); text-underline-offset: 2px; }
 code { font-family: var(--font-mono); font-size: .88em; }
 .meta { color: var(--muted); font-size: .92rem; }
 
+/* 머리 목차 select */
+.toc { justify-self: start; max-width: 100%; font: inherit; font-size: .92rem; padding: 4px 8px; color: var(--accent); background: var(--bg); border: 1px solid var(--rule); border-radius: 4px; }
+
 /* 표 */
 .scroll { overflow-x: auto; min-width: 0; }
 table { border-collapse: collapse; width: 100%; font-size: .92rem; }
