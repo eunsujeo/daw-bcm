@@ -4,7 +4,7 @@
 - 1·3·4·5·6절과 7절 `legSeq`는 ERC-4337 기준이다. 4337 시험 때 다시 본다.
 - 판단·후보 상세: 검토 메모 [aa-erc4337-prep.md](aa-erc4337-prep.md)
 - 시험 결과: 정리본 [tests/erc4337.html](../vendor/tests/erc4337.html), 서명 정책·Co-Signer 콜백은 [tests/eip712.html](../vendor/tests/eip712.html)
-- 동작 원리: [ERC-4337](../guides/erc4337.html) · [EIP-7702](../guides/eip7702.html)
+- 동작 원리: [ERC-4337](../vendor/tests/erc4337.html) · [EIP-7702](../vendor/tests/eip7702.html)
 - 근거 표시: "관찰 (기록 R 번호)"는 검토 메모 2절의 직접 시험 기록, "문서"는 공식 문서, "(추론)"은 근거 없는 판단. 직접 시험 기록은 모두 근거 ID 등록 전이다.
 - 추천은 지금까지 근거로 본 것이고, 확신 정도(높음·중간·낮음)를 함께 적는다.
 
@@ -143,7 +143,7 @@ CORE가 보는 칸·상태를 바꾸려면 먼저 사용자 확인(CLAUDE.md).
 
 - AA에서 `legSeq`(같은 거래 안 BCTX 번호, CORE와 정함 — [asyncapi](../api/asyncapi.yaml)) — 결정 전
   - 번들러가 어떤 userOp를 한 바깥 거래에 묶을지 보장하는 문서는 찾지 못했다(추론: BCM이 만들 때 번호를 정할 수 없다).
-  - userOp마다 따로 성공·실패한다([ERC-4337](../guides/erc4337.html)). 관찰: 한 계정의 userOp 여럿이 바깥 거래 하나에 들어갔다(11-03 R8).
+  - userOp마다 따로 성공·실패한다([ERC-4337](../vendor/tests/erc4337.html)). 관찰: 한 계정의 userOp 여럿이 바깥 거래 하나에 들어갔다(11-03 R8).
   - (추론) 그래서 바깥 거래가 체인에 들어간 뒤 그 거래 안 BCTX에 번호를 매긴다.
   - 지금 계약은 'BCM이 만든 거래는 만들 때 정한 차례'라 이 안과 다르다 — 번호를 매기는 시점·차례 기준·같은 `txHash` 안 유일성을 CORE와 다시 확인해야 한다(미결).
   - (추론) 함께 성공·실패해야 하는 묶음은 userOp 하나에 담는다(Safe 묶음 실행). 관찰: Safe userOp 하나에 이동 8건을 담아 실행했다([묶음 거래 시험](../vendor/questions/batch-tx-events-direct-test-2026-11-04.md) T2).
