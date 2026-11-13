@@ -424,7 +424,7 @@
           <tbody>
             <tr><td>요청이 오는 방식</td><td>Co-Signer가 서명 직전에 콜백으로 부름</td><td>승인 대기 웹훅을 받거나 승인 대기 목록을 읽음(이번 시험은 목록 읽기)</td></tr>
             <tr><td>답하는 방식</td><td>콜백 응답 APPROVE·REJECT</td><td>승인 API로 <code>Approved</code>·<code>Denied</code></td></tr>
-            <tr><td>받는 정보</td><td>원문 + Fireblocks가 풀어 둔 받는 주소·금액·토큰</td><td>원문만, 받는 주소·금액은 직접 읽음</td></tr>
+            <tr><td>받는 정보</td><td>원문 + Fireblocks가 풀어 둔 값(3009는 받는 주소, permit은 spender, 금액·토큰. SafeOp 안쪽 transfer는 안 풀림)</td><td>원문만, 받는 주소·금액은 직접 읽음</td></tr>
             <tr><td>필요한 자격</td><td>Co-Signer와 콜백 서버</td><td>읽기·결정 권한만 가진 승인 전용 서비스 계정(이번엔 대시보드에서 만듦)</td></tr>
             <tr><td>응답 시간</td><td>콜백 받은 뒤 응답까지 약 0.03~0.1초</td><td>정책에 정한 만료 시간 안</td></tr>
             <tr><td>결정이 없을 때</td><td>11-03 새 메시지 두 건 <code>FAILED</code> / <code>AUTHORIZATION_FAILED</code>, 한 건은 콜백 서버 DB 오류</td><td>만료되면 <code>Expired</code> → 서명 <code>Rejected</code></td></tr>
