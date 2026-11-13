@@ -57,6 +57,7 @@ leader·impl이 새로 시작할 때 먼저 읽는다. 결정 내용은 여기 �
 - 2026-11-13: Fireblocks IDC 요구사항을 Fireblocks 전달용 필수 요구만으로 다시 씀(인프라 기준, BCM·근거·회신 요청·배경 없음).
 - 2026-11-13: Fireblocks IDC 요구사항 다듬기(체인 확장 가능, 보안 지침 추측 뺌, 퍼블릭 클라우드·외부 통신은 1절 한 곳).
 - 2026-11-13: Fireblocks IDC 요구사항 9절 — 고객 쪽 설치 방식의 클라우드 구성 요소별 IDC 대체 예, 제품 고정 말고 호환 조건, 기술 용어 원어.
+- 2026-11-13: Fireblocks IDC 요구사항 문서 `design/fireblocks-onprem-idc-requirements.md` 삭제(BCM 범위 밖).
 - 다음: API 문서 송금 부분 사용자 리뷰(다음 할 일 1).
 
 ## 끝난 것
