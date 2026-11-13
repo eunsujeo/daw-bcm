@@ -882,7 +882,7 @@ IN PRODUCTION — [Reference customer 로고 4개] — 규제받는 수탁 기�
 Governance Engine이 검증하고 Audit Logs가 기록할 수 있는, 암호로 서명된 사람의 동의. 다른 모듈은 이 서명 위에 만들어집니다.
 
 그림(코드 창과 화면, 코드 창은 오른쪽이 가려짐):
-- `// Sign on device — We` · `POST /v2/auth/challeng` · `{` · `"action": "transfer.` · `"device": "passkey"` · `}` · `201 Created` · `{` · `"id": "ch_1d9` · `"signature": "0x3f_a` · `"status": "Verifi` · `}`
+- `// Sign on device — We` · `POST /v2/auth/challeng` · `{` · `"action": "transfer.` · `"device": "passkey"` · `}` · `201 Created` · `{` · `"id": "ch_1d9` · `"signature": "0x3f…a` · `"status": "Verifi` · `}`
 - Sign with your passkey(passkey로 서명)
 - Passkey는 고객과 고객의 사용자가 DFNS 인증용으로 만들 수 있는 자격 증명 유형입니다
 - MacBook Pro · Secure Enclave — signed 0x3f…a2

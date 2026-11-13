@@ -886,7 +886,7 @@ Every action carries a signature bound to a specific human and device. Who appro
 Cryptographically signed, human consent that the Governance Engine can verify and Audit Logs can record. The other modules build on this signature.
 
 그림(코드 창과 화면, 코드 창은 오른쪽이 가려짐):
-- `// Sign on device — We` · `POST /v2/auth/challeng` · `{` · `"action": "transfer.` · `"device": "passkey"` · `}` · `201 Created` · `{` · `"id": "ch_1d9` · `"signature": "0x3f_a` · `"status": "Verifi` · `}`
+- `// Sign on device — We` · `POST /v2/auth/challeng` · `{` · `"action": "transfer.` · `"device": "passkey"` · `}` · `201 Created` · `{` · `"id": "ch_1d9` · `"signature": "0x3f…a` · `"status": "Verifi` · `}`
 - Sign with your passkey
 - Passkeys is a type of credential you — and your users can create to authenticate with DFNS
 - MacBook Pro · Secure Enclave — signed 0x3f…a2
