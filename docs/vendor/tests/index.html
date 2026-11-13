@@ -23,11 +23,11 @@
     <nav class="nav" aria-label="문서">
       <a href="index.html" aria-current="page">목차</a>
       <a href="aa.html">AA 기초</a>
-      <a href="erc3009.html">ERC-3009</a>
-      <a href="erc2612.html">ERC-2612</a>
-      <a href="token-collection.html">토큰 서명 집금</a>
       <a href="eip7702.html">EIP-7702</a>
       <a href="erc4337.html">ERC-4337</a>
+      <a href="erc3009.html">ERC-3009</a>
+      <a href="erc2612.html">ERC-2612</a>
+      <a href="token-collection.html">토큰 서명 방식</a>
       <a href="eip712.html">EIP-712</a>
     </nav>
     </div>
@@ -37,7 +37,7 @@
   </header>
   <main>
   <section class="group">
-    <div class="group-head"><h2>먼저 읽기</h2></div>
+    <div class="group-head"><h2>Account Abstraction</h2></div>
     <ul class="pages">
       <li class="card">
         <h3><a href="aa.html">Account Abstraction 기초</a></h3>
@@ -45,10 +45,22 @@
         <p class="d">EOA 규칙·AA·ERC-4337과 EIP-7702 비교, 먼저 읽기</p>
         <p class="meta">설명 4절</p>
       </li>
+      <li class="card">
+        <h3><a href="eip7702.html">EIP-7702</a></h3>
+        <span class="type">설명 · 시험</span>
+        <p class="d">일반 주소에 계약 코드를 위임해 쓰는 대납·묶음 송금</p>
+        <p class="meta">설명 12절 · 시험 10절</p>
+      </li>
+      <li class="card">
+        <h3><a href="erc4337.html">ERC-4337</a></h3>
+        <span class="type">설명 · 시험</span>
+        <p class="d">스마트 계정의 userOp를 번들러·EntryPoint로 실행</p>
+        <p class="meta">설명 20절 · 시험 14절</p>
+      </li>
     </ul>
   </section>
   <section class="group">
-    <div class="group-head"><h2>토큰 서명으로 집금</h2></div>
+    <div class="group-head"><h2>토큰 서명으로 집금 (AA 없이)</h2></div>
     <ul class="pages">
       <li class="card">
         <h3><a href="erc3009.html">ERC-3009</a></h3>
@@ -67,23 +79,6 @@
         <span class="type">설명 · 시험</span>
         <p class="d">자체 Permit2·Multicall3·ETH 채우기, 토큰 호환, Gas Station 자동 충전 시험, 벤더에서 보인 모양</p>
         <p class="meta">설명 6절 · 시험 4절</p>
-      </li>
-    </ul>
-  </section>
-  <section class="group">
-    <div class="group-head"><h2>주소에 코드 붙이기</h2></div>
-    <ul class="pages">
-      <li class="card">
-        <h3><a href="eip7702.html">EIP-7702</a></h3>
-        <span class="type">설명 · 시험</span>
-        <p class="d">일반 주소에 계약 코드를 위임해 쓰는 대납·묶음 송금</p>
-        <p class="meta">설명 12절 · 시험 10절</p>
-      </li>
-      <li class="card">
-        <h3><a href="erc4337.html">ERC-4337</a></h3>
-        <span class="type">설명 · 시험</span>
-        <p class="d">스마트 계정의 userOp를 번들러·EntryPoint로 실행</p>
-        <p class="meta">설명 20절 · 시험 14절</p>
       </li>
     </ul>
   </section>
