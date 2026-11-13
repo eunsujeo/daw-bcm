@@ -85,7 +85,7 @@
       <li>집금할 때마다: 입금 주소는 서명하지 않습니다. relayer가 컨트랙트를 불러 여러 주소에서 한 번에 꺼냅니다(<code>transferFrom</code>).</li>
       <li>주의
         <ul>
-          <li>한 거래가 여러 주소를 비우므로, 벤더 정책의 주소별 금액 규칙이 이 이동을 읽을 수 있는지 따로 확인해야 합니다. Dfns 금액 한도 규칙은 컨트랙트 호출의 금액을 읽지 못해 HTTP 412로 막았습니다.</li>
+          <li>한 거래가 여러 주소를 비우므로, 벤더 정책의 주소별 금액 규칙이 이 이동을 읽을 수 있는지 따로 확인해야 합니다.</li>
           <li>꺼내는 한도는 그 컨트랙트 코드가 지켜야 합니다. 컨트랙트 감사·배포가 필요합니다.</li>
         </ul>
       </li>
@@ -201,35 +201,35 @@
       <h2>Fireblocks Gas Station — 충전 뒤 보통 송금으로 집금</h2>
       <p class="meta">2026-11-06 02:04~02:07 UTC, 공용 정책에 충전 규칙을 넣은 뒤, 앞 경우의 vault(ETH 0)</p>
       <div class="seq">
-        <svg viewBox="0 0 660 736" style="--w:660px" role="img" aria-label="Fireblocks Gas Station: 입금 뒤 자동 충전, 그 ETH로 입금 vault가 집금">
-          <g class="band"><rect x="4" y="4" width="257" height="728"/><text x="12" y="21">오프체인</text></g>
-          <g class="band"><rect x="269" y="4" width="387" height="728"/><text x="277" y="21">온체인</text></g>
+        <svg viewBox="0 0 660 756" style="--w:660px" role="img" aria-label="Fireblocks Gas Station: 입금 뒤 자동 충전, 그 ETH로 입금 vault가 집금">
+          <g class="band"><rect x="4" y="4" width="257" height="748"/><text x="12" y="21">오프체인</text></g>
+          <g class="band"><rect x="269" y="4" width="387" height="748"/><text x="277" y="21">온체인</text></g>
           <g class="actor"><rect x="15" y="34" width="110" height="32" rx="6"/><text x="70" y="55">시험 코드</text></g>
           <g class="actor"><rect x="145" y="34" width="110" height="32" rx="6"/><text x="200" y="55">Fireblocks</text></g>
           <g class="actor"><rect x="275" y="34" width="110" height="32" rx="6"/><text x="330" y="55">탱크 vault</text></g>
           <g class="actor"><rect x="405" y="34" width="110" height="32" rx="6"/><text x="460" y="55">입금 vault</text></g>
           <g class="actor"><rect x="535" y="34" width="110" height="32" rx="6"/><text x="590" y="55">옴니버스 vault</text></g>
-          <line class="life" x1="70" y1="66" x2="70" y2="726"/>
-          <line class="life" x1="200" y1="66" x2="200" y2="726"/>
-          <line class="life" x1="330" y1="66" x2="330" y2="726"/>
-          <line class="life" x1="460" y1="66" x2="460" y2="726"/>
-          <line class="life" x1="590" y1="66" x2="590" y2="726"/>
+          <line class="life" x1="70" y1="66" x2="70" y2="746"/>
+          <line class="life" x1="200" y1="66" x2="200" y2="746"/>
+          <line class="life" x1="330" y1="66" x2="330" y2="746"/>
+          <line class="life" x1="460" y1="66" x2="460" y2="746"/>
+          <line class="life" x1="590" y1="66" x2="590" y2="746"/>
           <g class="msg"><line x1="70" y1="106" x2="194" y2="106"/><polygon points="200,106 190,101 190,111"/><text x="76" y="98">USDC 0.01 TRANSFER(탱크 → 입금 vault)</text></g>
-          <g class="note"><rect x="108" y="124" width="147" height="34" rx="6"/><text x="120" y="146">탱크 vault 키: 거래</text></g>
-          <g class="msg"><line x1="200" y1="186" x2="324" y2="186"/><polygon points="330,186 320,181 320,191"/><text x="206" y="178">거래 제출</text></g>
-          <g class="msg"><line x1="330" y1="226" x2="454" y2="226"/><polygon points="460,226 450,221 450,231"/><text x="336" y="218">USDC 0.01</text></g>
-          <g class="note"><rect x="145" y="244" width="240" height="34" rx="6"/><text x="157" y="266">1.75초 뒤 충전 거래 생김</text></g>
-          <g class="note"><rect x="77" y="284" width="178" height="34" rx="6"/><text x="89" y="306">탱크 vault 키: 충전 거래</text></g>
-          <g class="msg"><line x1="200" y1="346" x2="324" y2="346"/><polygon points="330,346 320,341 320,351"/><text x="206" y="338">거래 제출(충전)</text></g>
-          <g class="msg"><line x1="330" y1="386" x2="454" y2="386"/><polygon points="460,386 450,381 450,391"/><text x="336" y="378">ETH 0.01</text></g>
-          <g class="msg back"><line x1="330" y1="426" x2="206" y2="426"/><polygon points="200,426 210,421 210,431"/><text x="206" y="418">블록에 들어감</text></g>
-          <g class="msg back"><line x1="200" y1="466" x2="76" y2="466"/><polygon points="70,466 80,461 80,471"/><text x="76" y="458">COMPLETED ×2</text></g>
-          <g class="msg"><line x1="70" y1="506" x2="194" y2="506"/><polygon points="200,506 190,501 190,511"/><text x="76" y="498">USDC 0.04 TRANSFER(입금 → 옴니버스)</text></g>
-          <g class="note"><rect x="108" y="524" width="147" height="34" rx="6"/><text x="120" y="546">입금 vault 키: 거래</text></g>
-          <g class="msg"><line x1="200" y1="586" x2="454" y2="586"/><polygon points="460,586 450,581 450,591"/><text x="206" y="578">거래 제출</text></g>
-          <g class="msg"><line x1="460" y1="626" x2="584" y2="626"/><polygon points="590,626 580,621 580,631"/><text x="466" y="618">USDC 0.04</text></g>
-          <g class="msg back"><line x1="460" y1="666" x2="206" y2="666"/><polygon points="200,666 210,661 210,671"/><text x="206" y="658">블록에 들어감</text></g>
-          <g class="msg back"><line x1="200" y1="706" x2="76" y2="706"/><polygon points="70,706 80,701 80,711"/><text x="76" y="698">COMPLETED</text></g>
+          <g class="note"><rect x="145" y="124" width="240" height="54" rx="6"/><text x="157" y="146">1.75초 뒤 충전 거래 생김</text><text x="157" y="166">입금 거래는 아직 QUEUED</text></g>
+          <g class="note"><rect x="108" y="184" width="147" height="34" rx="6"/><text x="120" y="206">탱크 vault 키: 거래</text></g>
+          <g class="msg"><line x1="200" y1="246" x2="324" y2="246"/><polygon points="330,246 320,241 320,251"/><text x="206" y="238">거래 제출</text></g>
+          <g class="msg"><line x1="330" y1="286" x2="454" y2="286"/><polygon points="460,286 450,281 450,291"/><text x="336" y="278">USDC 0.01</text></g>
+          <g class="note"><rect x="77" y="304" width="178" height="34" rx="6"/><text x="89" y="326">탱크 vault 키: 충전 거래</text></g>
+          <g class="msg"><line x1="200" y1="366" x2="324" y2="366"/><polygon points="330,366 320,361 320,371"/><text x="206" y="358">거래 제출(충전)</text></g>
+          <g class="msg"><line x1="330" y1="406" x2="454" y2="406"/><polygon points="460,406 450,401 450,411"/><text x="336" y="398">ETH 0.01</text></g>
+          <g class="msg back"><line x1="330" y1="446" x2="206" y2="446"/><polygon points="200,446 210,441 210,451"/><text x="206" y="438">블록에 들어감</text></g>
+          <g class="msg back"><line x1="200" y1="486" x2="76" y2="486"/><polygon points="70,486 80,481 80,491"/><text x="76" y="478">COMPLETED ×2</text></g>
+          <g class="msg"><line x1="70" y1="526" x2="194" y2="526"/><polygon points="200,526 190,521 190,531"/><text x="76" y="518">USDC 0.04 TRANSFER(입금 → 옴니버스)</text></g>
+          <g class="note"><rect x="108" y="544" width="147" height="34" rx="6"/><text x="120" y="566">입금 vault 키: 거래</text></g>
+          <g class="msg"><line x1="200" y1="606" x2="454" y2="606"/><polygon points="460,606 450,601 450,611"/><text x="206" y="598">거래 제출</text></g>
+          <g class="msg"><line x1="460" y1="646" x2="584" y2="646"/><polygon points="590,646 580,641 580,651"/><text x="466" y="638">USDC 0.04</text></g>
+          <g class="msg back"><line x1="460" y1="686" x2="206" y2="686"/><polygon points="200,686 210,681 210,691"/><text x="206" y="678">블록에 들어감</text></g>
+          <g class="msg back"><line x1="200" y1="726" x2="76" y2="726"/><polygon points="70,726 80,721 80,731"/><text x="76" y="718">COMPLETED</text></g>
         </svg>
       </div>
       <ul>
@@ -245,6 +245,7 @@
       <h3>서명을 거르기</h3>
       <ul>
         <li>Dfns: 금액·받는 주소 정책 규칙은 EIP-712 서명에서 값을 뽑지 못해 값과 관계없이 늘 막습니다. 정책으로는 입금 주소의 서명을 허용하거나 막는 것까지만 됩니다.</li>
+        <li>Dfns 금액 한도 규칙은 컨트랙트 호출(Broadcast로 낸 USDC <code>transfer</code>·<code>execTransaction</code>)의 금액을 읽지 못해 HTTP 412로 막았습니다(2026-11-03 거래 정책 시험). 자체 집금 컨트랙트 호출은 시험하지 않았습니다.</li>
         <li>Fireblocks: 타입 메시지 서명 정책에 메시지 칸으로 거르는 기능이 문서에 있지만(Early Access), USDC 3009·permit에 쓸 수 있는지는 확인하지 못했습니다. 시험한 규칙에서는 내용으로 거르는 칸이 없었고, 아래 콜백으로 승인·거절했습니다.</li>
         <li>Fireblocks Co-Signer 콜백: 서명 요청이 오면 우리 서버를 부릅니다. 같은 메시지를 다시 요청하면 앞 서명이 곧바로 돌아왔습니다. 본문에 서명할 원문과, Fireblocks가 풀어 준 값이 옵니다 — 3009는 받는 주소, permit은 꺼낼 권한을 받는 주소(spender), 그리고 금액·토큰. permit에는 최종으로 받는 주소가 들어 있지 않습니다. 우리가 승인하면 서명되고, 거절하면 취소됩니다(<code>CANCELLED</code>/<code>REJECTED_BY_USER</code>).</li>
         <li>Dfns 승인 정책: 입금 주소 서명을 승인 대기로 세우고 사람이 승인하면 서명, 거절하면 거부(<code>Rejected</code>)됩니다. 승인 화면·웹훅엔 서명 원문만 있어, 받는 주소는 원문에서 읽어야 합니다. service account가 자동으로 승인하는 기능은 Dfns가 켜 줘야 합니다. 처음엔 꺼져 있었고, 켠 뒤 서비스 계정이 원문을 읽어 자동 승인·거절했고 요청 계정과 승인 계정을 나눌 수 있었습니다(EIP-712 문서).</li>
