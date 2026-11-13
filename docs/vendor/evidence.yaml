@@ -2284,7 +2284,7 @@
 
 - id: DFNS-HSM-07
   claim: "Dfns HSM 서명 소개서의 오프라인·하드웨어 승인 모델: C Offline Signer는 네트워크에 연결하지 않는 Apple Silicon MacBook + YubiHSM 2 + YubiKey, SD 카드로 batch를 주고받고, 운영 fleet은 사이트를 나눈 clone 스테이션 최소 4대와 관리자 YubiKey 4개이며 early-access 프로그램으로 제공한다. D Securosys SKA는 DESIGNED(아키텍처 정의, 개별 계약으로 제공)이고 Transaction Security Broker가 승인을 HSM에 전달하며 변형은 air-gapped approval·true air gap 두 가지다. E Thales Luna offline은 Linux 서버의 AMD SEV-SNP confidential VM 안에서 signer가 돌고, Dfns 랩 검증은 secp256k1이며 Ed25519·제품화 시기는 개별 계약으로 정한다."
-  source: "docs/vendor/source/dfns/DFNS-HSM-Signing-Solutions-Overview-v1.2.md p.09, p.10, p.11"
+  source: "docs/vendor/source/dfns/DFNS-HSM-Signing-Solutions-Overview-v1.2.md p.06, p.09, p.10, p.11"
   checked: 2026-11-13
   note: "벤더 제공 소개서 변환본, 인쇄 쪽 번호. 사용자 승인(2026-11-13)으로 구현 세션이 원문과 대조해 등록. Securosys의 에어갭 형태는 SKA 모델 D의 true air gap 변형이며(p.10, p.13 Air-gapped signing hardware \"Variant\"), Offline Signer 소개서 V2.1의 랙 HSM 연동 구성(Thales Luna·Securosys Primus, DFNS-OFFLINE-02)과의 관계는 확인 필요. SKA 키 export 불가는 SECUROSYS-SKA-01. 설계 근거로만 쓰고 자동화 근거가 아니다(scope 없음)."
 
