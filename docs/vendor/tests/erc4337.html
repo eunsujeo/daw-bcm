@@ -975,7 +975,7 @@
       <ul>
         <li>Dfns 서명 <code>Hash</code>는 <code>network</code> 없이 됐다. <code>Eip191</code>·<code>Eip712</code>는 <code>network</code>가 없으면 400 "missing 'network' or 'blockchainKind'", <code>EthereumSepolia</code>를 넣으면 <code>Signed</code>.</li>
         <li>EntryPoint <code>getUserOpHash</code>와 로컬 EIP-712 해시(도메인 <code>ERC4337</code>·<code>1</code>)가 같았다. 번들러 가스 추정엔 복원되는 더미 서명이 필요했다(아니면 AA23).</li>
-        <li>성공 묶음은 거래 하나에서 계정 생성과 두 이동. 가스 약 0.00155 ETH는 계정이 냈다. Dfns엔 서명 요청만 남고, 체인 거래는 Dfns 거래가 아니다.</li>
+        <li>성공 묶음은 거래 하나에서 계정 생성과 두 이동. userOp 가스비는 약 0.00122 ETH(<code>actualGasCost</code>), 계정 ETH는 약 0.00155 줄었다. 차액은 EntryPoint 예치금으로 남았다. Dfns엔 서명 요청만 남고, 체인 거래는 Dfns 거래가 아니다.</li>
         <li>실패 묶음은 공개 번들러가 받지 않았다. Dfns 지갑이 같은 userOp로 <code>handleOps</code>를 보내자 Dfns <code>Confirmed</code>, 두 토큰 모두 안 움직이고 계정 ETH만 줄었다. Dfns 지갑 이력엔 EntryPoint가 돌려준 가스(<code>NativeTransfer</code> In, index <code>internal:3</code>).</li>
         <li>받는 Dfns 지갑 이력엔 이동마다 <code>Erc20Transfer</code> In 한 줄(<code>from</code> = 스마트 계정, index = 로그 번호), 웹훅 <code>wallet.blockchainevent.detected</code>.</li>
         <li>이 시험의 스마트 계정 둘에 만든 Dfns 주소 감시는 <code>Active</code>. 자산 조회가 체인 잔고와 같았고, 이력에 userOp 안의 이동(계정 → EntryPoint 가스 <code>NativeTransfer</code>, index <code>internal:1.1.2</code>)도 있었다. 웹훅 <code>address_watch.blockchain_event.transfer.confirmed</code>, <code>/blockchain-events</code>는 빈 목록.</li>
@@ -1126,7 +1126,7 @@
           <g class="msg"><line x1="70" y1="106" x2="194" y2="106"/><polygon points="200,106 190,101 190,111"/><text x="76" y="98">Eip712 서명 5개(키 다름, 순번 0)</text></g>
           <g class="msg"><line x1="70" y1="146" x2="324" y2="146"/><polygon points="330,146 320,141 320,151"/><text x="76" y="138">5개 동시 제출</text></g>
           <g class="msg"><line x1="330" y1="186" x2="454" y2="186"/><polygon points="460,186 450,181 450,191"/><text x="336" y="178">handleOps 거래 3개, 블록 2개</text></g>
-          <g class="msg"><line x1="460" y1="226" x2="584" y2="226"/><polygon points="590,226 580,221 580,231"/><text x="466" y="218">키 0·4·2·1·3 차례</text></g>
+          <g class="msg"><line x1="460" y1="226" x2="584" y2="226"/><polygon points="590,226 580,221 580,231"/><text x="466" y="218">키 …19·…23·…21·…20·…22 차례</text></g>
           <g class="msg"><line x1="590" y1="266" x2="714" y2="266"/><polygon points="720,266 710,261 710,271"/><text x="596" y="258">1~5단위</text></g>
           <g class="msg"><line x1="70" y1="306" x2="324" y2="306"/><polygon points="330,306 320,301 320,311"/><text x="76" y="298">24개 동시: 다른 키 16 + 한 키 순번 0~7</text></g>
           <g class="msg fail"><line x1="330" y1="346" x2="76" y2="346"/><polygon points="70,346 80,341 80,351"/><text x="76" y="338">한 키 순번 1~7: -32500 AA25</text></g>
@@ -1135,7 +1135,7 @@
         </svg>
       </div>
       <ul>
-        <li>키 다른 5개는 모두 받았고 모두 success true. 들어간 차례(키 0·4·2·1·3)는 제출 차례와 달랐다. Safe USDC −15단위.</li>
+        <li>키 다른 5개는 모두 받았고 모두 success true. 키는 1103044719~23, 들어간 차례(키 끝 …19·…23·…21·…20·…22)는 제출 차례(…19~…23)와 달랐다. Safe USDC −15단위.</li>
         <li>같은 키 순번 0·1, 0~3을 앞 응답을 받자마자 보냈을 때도 모두 받았고, 순번마다 다른 블록에 차례대로 들어갔다.</li>
         <li>24개 동시 제출에서 같은 키 순번 1~7은 "AA25 invalid account nonce". 받은 17개는 블록 하나의 거래 셋(10·5·2개)에 들어갔다.</li>
         <li><code>pimlico_getUserOperationGasPrice</code>를 userOp마다(약 25번) 부르자 "Public API key rate limit exceeded".</li>
