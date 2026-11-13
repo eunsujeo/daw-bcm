@@ -1,25 +1,39 @@
 <!doctype html>
-<html lang="ko">
+<html lang="ko" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ERC-2612</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap">
+<script>
+(function () {
+  // 테마: 기본 라이트, 고른 것은 이 브라우저에 기억(localStorage "dg-theme")
+  var t = null;
+  try { t = localStorage.getItem("dg-theme"); } catch (e) {}
+  document.documentElement.setAttribute("data-theme", t === "dark" ? "dark" : "light");
+})();
+</script>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <div class="page">
   <header>
-    <select class="toc" aria-label="다른 문서" onchange="if(this.value)location.href=this.value;this.selectedIndex=0">
-      <option value="" disabled selected>다른 문서</option>
-      <option value="index.html">전체 목차</option>
-      <option value="aa.html">AA 기초</option>
-      <option value="erc3009.html">ERC-3009</option>
-      <option value="token-collection.html">토큰 서명 집금</option>
-      <option value="eip7702.html">EIP-7702</option>
-      <option value="erc4337.html">ERC-4337</option>
-      <option value="eip712.html">EIP-712</option>
-    </select>
+    <div class="tools">
+    <nav class="nav" aria-label="문서">
+      <a href="index.html">목차</a>
+      <a href="aa.html">AA 기초</a>
+      <a href="erc3009.html">ERC-3009</a>
+      <a href="erc2612.html" aria-current="page">ERC-2612</a>
+      <a href="token-collection.html">토큰 서명 집금</a>
+      <a href="eip7702.html">EIP-7702</a>
+      <a href="erc4337.html">ERC-4337</a>
+      <a href="eip712.html">EIP-712</a>
+    </nav>
+    </div>
+    <div class="eyebrow">daw-bcm · 표준별 설명·시험</div>
     <h1>ERC-2612</h1>
+    <div class="legend" aria-label="그림 읽는 법"><span><i class="swatch"></i>왼쪽 띠 오프체인 · 오른쪽 띠 온체인</span><span><i class="line-swatch"></i>요청·제출</span><span><i class="line-swatch back"></i>응답·결과</span><span><i class="line-swatch fail"></i>실패</span></div>
   </header>
   <nav class="side" aria-label="이 문서">
     <p>설명</p>
@@ -41,7 +55,7 @@
   <div class="part" id="part-explain">
     <p class="part-title">설명</p>
   <section id="erc2612">
-    <h2>ERC-2612 permit + transferFrom</h2>
+    <div class="sec-head"><h2>ERC-2612 permit + transferFrom</h2></div>
     <ul>
       <li>토큰의 <code>permit</code> 함수입니다. 입금 주소 개인키가 "spender가 얼마까지 꺼내도 됨"을 EIP-712(구조가 정해진 데이터에 서명하는 형식)로 서명합니다. 서명 안: 주인(owner)·spender·금액(value)·nonce·기한(deadline).</li>
       <li>말: 옴니버스 = 여러 입금 주소의 돈을 모으는 주소, relayer = 서명을 받아 거래를 내고 가스를 내는 주소, spender = 꺼낼 권한을 받는 주소.</li>
@@ -70,8 +84,8 @@
       서명의 spender는 제출하는 relayer, <code>nonce</code>는 서명 직전 <code>nonces(owner)</code>, <code>deadline</code>은 서명 + 1시간.</p>
     </div>
     <section id="dfns-outside">
-      <h2>Dfns — 바깥 relayer가 permit·transferFrom 제출</h2>
-      <p class="meta">00:24~00:29 UTC 사이, 0.005 USDC</p>
+      <div class="sec-head"><h2>Dfns — 바깥 relayer가 permit·transferFrom 제출</h2>
+      <p class="meta">00:24~00:29 UTC 사이, 0.005 USDC</p></div>
       <div class="seq">
         <svg viewBox="0 0 790 436" style="--w:790px" role="img" aria-label="Dfns 입금 지갑 permit 서명 뒤 바깥 relayer가 permit과 transferFrom 제출">
           <g class="band"><rect x="4" y="4" width="387" height="428"/><text x="12" y="21">오프체인</text></g>
@@ -108,8 +122,8 @@
       </ul>
     </section>
     <section id="dfns-relayer">
-      <h2>Dfns — 같은 조직 relayer 지갑이 permit·transferFrom 제출</h2>
-      <p class="meta">00:24~00:29 UTC 사이, 0.006 USDC</p>
+      <div class="sec-head"><h2>Dfns — 같은 조직 relayer 지갑이 permit·transferFrom 제출</h2>
+      <p class="meta">00:24~00:29 UTC 사이, 0.006 USDC</p></div>
       <div class="seq">
         <svg viewBox="0 0 790 736" style="--w:790px" role="img" aria-label="Dfns relayer 지갑이 permit과 transferFrom을 각각 Broadcast로 제출">
           <g class="band"><rect x="4" y="4" width="257" height="728"/><text x="12" y="21">오프체인</text></g>
@@ -153,8 +167,8 @@
       </ul>
     </section>
     <section id="dfns-krwk">
-      <h2>Dfns — KRWK permit만 실행</h2>
-      <p class="meta">00:24~00:29 UTC 사이, value 1(입금 지갑 KRWK 잔고 0)</p>
+      <div class="sec-head"><h2>Dfns — KRWK permit만 실행</h2>
+      <p class="meta">00:24~00:29 UTC 사이, value 1(입금 지갑 KRWK 잔고 0)</p></div>
       <div class="seq">
         <svg viewBox="0 0 660 296" style="--w:660px" role="img" aria-label="Dfns 입금 지갑 KRWK permit 서명 뒤 바깥 relayer가 permit 제출">
           <g class="band"><rect x="4" y="4" width="387" height="288"/><text x="12" y="21">오프체인</text></g>
@@ -183,8 +197,8 @@
       </ul>
     </section>
     <section id="fb-outside">
-      <h2>Fireblocks — 입금 vault 서명, 바깥 relayer가 permit·transferFrom 제출</h2>
-      <p class="meta">01:58~02:10 UTC 사이(공용 정책 규칙 게시 뒤), 0.005 USDC</p>
+      <div class="sec-head"><h2>Fireblocks — 입금 vault 서명, 바깥 relayer가 permit·transferFrom 제출</h2>
+      <p class="meta">01:58~02:10 UTC 사이(공용 정책 규칙 게시 뒤), 0.005 USDC</p></div>
       <div class="seq">
         <svg viewBox="0 0 790 436" style="--w:790px" role="img" aria-label="Fireblocks 입금 vault permit 서명 뒤 바깥 relayer가 permit과 transferFrom 제출">
           <g class="band"><rect x="4" y="4" width="387" height="428"/><text x="12" y="21">오프체인</text></g>
@@ -220,8 +234,8 @@
       </ul>
     </section>
     <section id="fb-relayer">
-      <h2>Fireblocks — 같은 workspace relayer vault가 permit·transferFrom 제출</h2>
-      <p class="meta">01:58~02:10 UTC 사이, 0.006 USDC</p>
+      <div class="sec-head"><h2>Fireblocks — 같은 workspace relayer vault가 permit·transferFrom 제출</h2>
+      <p class="meta">01:58~02:10 UTC 사이, 0.006 USDC</p></div>
       <div class="seq">
         <svg viewBox="0 0 790 736" style="--w:790px" role="img" aria-label="Fireblocks relayer vault가 permit과 transferFrom을 각각 CONTRACT_CALL로 제출">
           <g class="band"><rect x="4" y="4" width="257" height="728"/><text x="12" y="21">오프체인</text></g>
@@ -264,8 +278,8 @@
       </ul>
     </section>
     <section id="fb-krwk">
-      <h2>Fireblocks — KRWK permit만 실행</h2>
-      <p class="meta">01:58~02:10 UTC 사이, value 1(입금 vault KRWK 잔고 0)</p>
+      <div class="sec-head"><h2>Fireblocks — KRWK permit만 실행</h2>
+      <p class="meta">01:58~02:10 UTC 사이, value 1(입금 vault KRWK 잔고 0)</p></div>
       <div class="seq">
         <svg viewBox="0 0 660 296" style="--w:660px" role="img" aria-label="Fireblocks 입금 vault KRWK permit 서명 뒤 바깥 relayer가 permit 제출">
           <g class="band"><rect x="4" y="4" width="387" height="288"/><text x="12" y="21">오프체인</text></g>
@@ -293,8 +307,8 @@
       </ul>
     </section>
     <section id="tokens">
-      <h2>토큰별 permit 함수</h2>
-      <p class="meta">테스트넷은 2026-11-06 체인에서 함수·도메인 읽기, 운영은 같은 날 공개 검증 소스 읽기(체인 호출 없음)</p>
+      <div class="sec-head"><h2>토큰별 permit 함수</h2>
+      <p class="meta">테스트넷은 2026-11-06 체인에서 함수·도메인 읽기, 운영은 같은 날 공개 검증 소스 읽기(체인 호출 없음)</p></div>
       <div class="scroll">
         <table>
           <thead><tr><th>토큰</th><th>permit</th><th>도메인 version</th><th>본 방법</th></tr></thead>
@@ -314,5 +328,174 @@
   </div>
   </main>
 </div>
+<script>
+(function () {
+  var PAD = 16, MAX = 6, STEP = 1.25;
+  function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+  function btn(label, title, fn) { var b = el("button", null, label); b.type = "button"; b.title = title; b.setAttribute("aria-label", title); b.addEventListener("click", fn); return b; }
+  function clamp(v, lo, hi) { return Math.min(hi, Math.max(lo, v)); }
+
+  // 테마 토글: 머리 .tools 끝에 붙인다
+  function theme() {
+    var tools = document.querySelector(".tools");
+    if (!tools) return;
+    var box = el("div", "theme-toggle");
+    box.setAttribute("role", "group"); box.setAttribute("aria-label", "화면 테마");
+    var cur = function () { return document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light"; };
+    [["light", "라이트"], ["dark", "다크"]].forEach(function (p) {
+      var b = btn(p[1], p[1] + " 화면", function () {
+        document.documentElement.setAttribute("data-theme", p[0]);
+        try { localStorage.setItem("dg-theme", p[0]); } catch (e) {}
+        box.querySelectorAll("button").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); });
+      });
+      b.setAttribute("aria-pressed", String(cur() === p[0]));
+      box.appendChild(b);
+    });
+    tools.appendChild(box);
+  }
+
+  // 그림 보기: 폭 맞춤 뷰포트 안에서 끌기·확대, 전체 화면은 창 맞춤
+  function Viewer(vp, mode) {
+    this.vp = vp; this.mode = mode; this.canvas = el("div", "dg-canvas"); vp.appendChild(this.canvas);
+    this.scale = 1; this.x = 0; this.y = 0; this.size = { w: 1, h: 1 }; this.atFit = true; this.onChange = null; this.bind();
+  }
+  Viewer.prototype.setSvg = function (svg, size, kind) {
+    this.svg = svg; this.size = size; this.kind = kind;
+    this.canvas.className = "dg-canvas " + kind; // 그림 스타일(.seq·.diagram 아래 규칙)이 모달에서도 먹게
+    svg.style.width = size.w + "px"; svg.style.height = size.h + "px";
+    this.canvas.appendChild(svg);
+  };
+  Viewer.prototype.fitScale = function () {
+    var vw = Math.max(1, this.vp.clientWidth - PAD * 2), vh = Math.max(1, this.vp.clientHeight - PAD * 2);
+    var s = vw / this.size.w;
+    s = this.mode === "contain" ? Math.min(s, vh / this.size.h) : Math.min(s, 1);
+    return clamp(s, 0.05, MAX);
+  };
+  Viewer.prototype.fit = function () {
+    var s = this.fitScale();
+    this.scale = s;
+    this.x = Math.round((this.vp.clientWidth - this.size.w * s) / 2);
+    this.y = this.mode === "contain" ? Math.round((this.vp.clientHeight - this.size.h * s) / 2) : PAD;
+    this.atFit = true; this.apply();
+  };
+  Viewer.prototype.apply = function () {
+    this.canvas.style.transform = "translate(" + this.x + "px, " + this.y + "px) scale(" + this.scale + ")";
+    if (this.onChange) this.onChange(this.scale);
+  };
+  Viewer.prototype.constrain = function () {
+    var vw = this.vp.clientWidth, vh = this.vp.clientHeight, cw = this.size.w * this.scale, ch = this.size.h * this.scale, m = 80;
+    this.x = clamp(this.x, m - cw, vw - m); this.y = clamp(this.y, m - ch, vh - m);
+  };
+  Viewer.prototype.zoomTo = function (s, cx, cy) {
+    s = clamp(s, Math.min(this.fitScale(), 1) * 0.5, MAX);
+    if (cx == null) { cx = this.vp.clientWidth / 2; cy = this.vp.clientHeight / 2; }
+    var k = s / this.scale;
+    this.x = cx - (cx - this.x) * k; this.y = cy - (cy - this.y) * k; this.scale = s;
+    this.atFit = false; this.constrain(); this.apply();
+  };
+  Viewer.prototype.zoomBy = function (k, cx, cy) { this.zoomTo(this.scale * k, cx, cy); };
+  Viewer.prototype.refresh = function () { if (this.atFit) this.fit(); else { this.constrain(); this.apply(); } };
+  Viewer.prototype.bind = function () {
+    var self = this, vp = this.vp, drag = null;
+    var local = function (e) { var r = vp.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+    vp.addEventListener("wheel", function (e) {
+      if (self.mode !== "contain" && !e.ctrlKey && !e.metaKey) return; // 본문에선 Ctrl/⌘+휠만 확대(페이지 스크롤 보존)
+      e.preventDefault();
+      var p = local(e); self.zoomBy(Math.exp(-e.deltaY * (e.ctrlKey ? 0.005 : 0.0015)), p.x, p.y);
+    }, { passive: false });
+    vp.addEventListener("pointerdown", function (e) {
+      if (e.button !== 0) return;
+      drag = { id: e.pointerId, px: e.clientX, py: e.clientY, x: self.x, y: self.y };
+      vp.setPointerCapture(e.pointerId); vp.classList.add("is-dragging");
+    });
+    vp.addEventListener("pointermove", function (e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      self.x = drag.x + (e.clientX - drag.px); self.y = drag.y + (e.clientY - drag.py);
+      self.atFit = false; self.constrain(); self.apply();
+    });
+    var end = function (e) { if (drag && e.pointerId === drag.id) { drag = null; vp.classList.remove("is-dragging"); } };
+    vp.addEventListener("pointerup", end); vp.addEventListener("pointercancel", end);
+    vp.addEventListener("dblclick", function (e) { var p = local(e); self.zoomBy(1.5, p.x, p.y); });
+    vp.addEventListener("keydown", function (e) {
+      var k = e.key, done = true;
+      if (k === "+" || k === "=") self.zoomBy(STEP); else if (k === "-" || k === "_") self.zoomBy(1 / STEP);
+      else if (k === "0") self.fit(); else done = false;
+      if (done) e.preventDefault();
+    });
+  };
+  function toolbar(v, hint, extra) {
+    var bar = el("div", "dg-toolbar");
+    bar.appendChild(el("span", "dg-hint", hint));
+    bar.appendChild(btn("−", "축소", function () { v.zoomBy(1 / STEP); }));
+    var lv = el("span", "dg-zoom", "100%"); lv.setAttribute("aria-live", "polite"); bar.appendChild(lv);
+    bar.appendChild(btn("+", "확대", function () { v.zoomBy(STEP); }));
+    bar.appendChild(btn("맞춤", "화면에 맞추기", function () { v.fit(); }));
+    bar.appendChild(el("span", "dg-sep"));
+    extra.forEach(function (b) { bar.appendChild(b); });
+    v.onChange = function (s) { lv.textContent = Math.round(s * 100) + "%"; };
+    return bar;
+  }
+  function modal() {
+    var root = el("div", "dg-modal"); root.hidden = true; root.setAttribute("role", "dialog"); root.setAttribute("aria-modal", "true");
+    var head = el("div", "dg-modal-head"), title = el("p", "dg-modal-title"), vp = el("div", "dg-viewport");
+    vp.tabIndex = 0; vp.setAttribute("aria-label", "그림 전체 화면. 끌어서 이동, 휠로 확대, Esc로 닫기");
+    var v = new Viewer(vp, "contain"), st = null;
+    function close() {
+      if (!st) return;
+      st.src.setSvg(st.svg, st.size, st.src.kind); st.src.apply();
+      root.hidden = true; document.body.classList.remove("dg-modal-open");
+      if (st.focus && st.focus.focus) st.focus.focus(); st = null;
+    }
+    function open(src, t) {
+      if (st) close();
+      st = { src: src, svg: src.svg, size: src.size, focus: document.activeElement };
+      title.textContent = t; root.hidden = false; document.body.classList.add("dg-modal-open");
+      v.setSvg(src.svg, src.size, src.kind); v.fit(); vp.focus();
+    }
+    head.appendChild(title);
+    head.appendChild(toolbar(v, "끌어서 이동 · 휠 확대 · Esc 닫기", [btn("닫기", "전체 화면 닫기 (Esc)", close)]));
+    root.appendChild(head); root.appendChild(vp); document.body.appendChild(root);
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape" && st) { e.preventDefault(); close(); } });
+    window.addEventListener("resize", function () { if (st) v.refresh(); });
+    return { open: open };
+  }
+  function figures() {
+    var m = null, list = [];
+    document.querySelectorAll(".seq, .diagram").forEach(function (box) {
+      var svg = box.querySelector("svg"), vb = svg && svg.viewBox && svg.viewBox.baseVal;
+      if (!vb || !vb.width) return;
+      if (!m) m = modal();
+      var size = { w: vb.width, h: vb.height };
+      box.classList.add("panel");
+      var vp = el("div", "dg-viewport"); vp.tabIndex = 0;
+      vp.setAttribute("aria-label", "그림. 끌어서 이동, Ctrl 또는 ⌘와 휠로 확대, 두 번 눌러 확대");
+      box.appendChild(vp);
+      var v = new Viewer(vp, "width"); v.setSvg(svg, size, box.classList.contains("seq") ? "seq" : "diagram");
+      v.layout = function () {
+        var s = Math.min(1, Math.max(1, vp.clientWidth - PAD * 2) / size.w);
+        vp.style.height = Math.round(size.h * s + PAD * 2) + "px"; this.refresh();
+      };
+      var sec = box.closest("section"), h = sec && sec.querySelector("h2");
+      var t = (h ? h.textContent : document.title).trim();
+      box.insertBefore(toolbar(v, "끌어서 이동 · Ctrl/⌘+휠 확대", [btn("전체 화면", "전체 화면으로 보기", function () { m.open(v, t); })]), vp);
+      v.layout(); list.push(v);
+    });
+    window.addEventListener("resize", function () { list.forEach(function (v) { v.layout(); }); });
+    if (location.hash) { var g = document.getElementById(location.hash.slice(1)); if (g) g.scrollIntoView(); }
+  }
+  function toTop() {
+    var b = el("button", "to-top", "TOP"); b.type = "button"; b.setAttribute("aria-label", "맨 위로");
+    b.addEventListener("click", function () {
+      var smooth = !(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+      window.scrollTo({ top: 0, behavior: smooth ? "smooth" : "auto" });
+    });
+    document.body.appendChild(b);
+    var up = function () { b.classList.toggle("is-visible", window.scrollY > window.innerHeight * 0.8); };
+    window.addEventListener("scroll", up, { passive: true }); up();
+  }
+  function setup() { theme(); figures(); toTop(); }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", setup); else setup();
+})();
+</script>
 </body>
 </html>
