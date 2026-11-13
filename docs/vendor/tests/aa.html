@@ -116,7 +116,7 @@
         <tbody>
           <tr><td>무엇이 서명하나</td><td>개인키 = 주인, 바꿀 수 없음</td><td>smart account 컨트랙트가 인정하는 서명. 주인 키 교체 가능(구현에 따라)</td></tr>
           <tr><td>체인에 올리는 것</td><td>내가 보낸 거래</td><td>번들러가 보낸 <code>handleOps</code> 거래 안의 userOp</td></tr>
-          <tr><td>한 번에 여러 호출</td><td>안 됨</td><td>됨(묶음 실행)</td></tr>
+          <tr><td>한 번에 여러 호출</td><td>직접은 안 됨. Multicall3 같은 컨트랙트를 거치면 되지만, 안쪽 호출의 호출자는 그 컨트랙트</td><td>됨(묶음 실행)</td></tr>
           <tr><td>가스</td><td>그 주소의 ETH</td><td>smart account의 ETH 또는 대납자</td></tr>
           <tr><td>결과 확인</td><td>거래 상태</td><td><code>UserOperationEvent</code>의 <code>success</code></td></tr>
           <tr><td>추적 기준</td><td><code>txHash</code></td><td><code>userOpHash</code>(체인 거래 해시는 나중에 정해짐)</td></tr>
@@ -134,7 +134,7 @@
           <tr><td>체인에 올리는 것</td><td>위임할 때 type 4 거래, 그 뒤 내 주소를 부르는 보통 거래</td><td>번들러가 보낸 <code>handleOps</code> 거래 안의 userOp</td></tr>
           <tr><td>결과 확인</td><td>거래 상태(실패하면 되돌리는 위임 코드일 때)</td><td><code>UserOperationEvent</code>의 <code>success</code></td></tr>
           <tr><td>대납</td><td>다른 사람이 거래를 대신 보냄. 비용 돌려받는 방식은 표준 없음</td><td>paymaster로 표준화됨</td></tr>
-          <tr><td>smart account 배포 비용</td><td>없음. authorization 하나에 가스 25,000을 먼저 매기고, 적용된 항목이 이미 쓰던 주소(잔고나 nonce가 있음)면 12,500을 돌려받음(거래 전체 환급 한도 안에서)</td><td>첫 userOp에 smart account 배포 비용이 붙음</td></tr>
+          <tr><td>smart account 배포 비용</td><td>없음. authorization 하나에 가스 25,000을 먼저 매기고, 적용된 항목이 이미 쓰던 주소(잔고나 nonce가 있음)면 12,500을 돌려받음(거래 전체 환급 한도 안에서)</td><td>아직 없는 계정이면 첫 userOp에 smart account 배포 비용이 붙음</td></tr>
         </tbody>
       </table>
     </div>

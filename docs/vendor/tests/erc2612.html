@@ -45,7 +45,7 @@
     <ul>
       <li>토큰의 <code>permit</code> 함수입니다. 입금 주소 개인키가 "spender가 얼마까지 꺼내도 됨"을 EIP-712로 서명합니다. 서명 안: 주인(owner)·spender·금액(value)·nonce·기한(deadline).</li>
       <li>nonce는 토큰이 주소마다 세는 순번입니다(<code>nonces(주인)</code>). 순서대로만 쓰여서 여러 서명을 만들 때 순서를 지켜야 합니다.</li>
-      <li>거래가 둘입니다.
+      <li>호출이 둘입니다. relayer가 EOA면 거래 둘이고, spender가 컨트랙트면 한 거래에서 둘 다 부를 수도 있습니다.
         <ul>
           <li><code>permit</code>: 서명으로 허용량(allowance)을 정함. 아무나 제출할 수 있습니다.</li>
           <li><code>transferFrom</code>: spender가 입금 주소 → 옴니버스로 꺼냄. spender만 부를 수 있습니다.</li>

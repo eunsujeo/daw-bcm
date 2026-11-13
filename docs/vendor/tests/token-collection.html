@@ -59,7 +59,7 @@
           <tr><td>ERC-3009</td><td>서명 하나(받는 주소·금액·기간·nonce)</td><td>relayer</td><td>집금 거래 하나</td></tr>
           <tr><td>ERC-2612 permit</td><td>permit 서명 하나(spender·금액·기한·nonce)</td><td>relayer(spender)</td><td><code>permit</code> + <code>transferFrom</code></td></tr>
           <tr><td>자체 Permit2(집금 컨트랙트)</td><td>처음 한 번: 토큰 승인 + 컨트랙트 허용 서명<br>집금 때: 없음</td><td>처음 승인: 입금 주소(ETH 필요) 또는 permit이면 relayer<br>집금 때: relayer</td><td>처음 승인 + 집금마다 relayer 거래</td></tr>
-          <tr><td>Multicall3 묶음</td><td>(위 서명들)</td><td>relayer</td><td>여러 주소를 거래 하나로</td></tr>
+          <tr><td>Multicall3 묶음</td><td>(위 3009 서명들. relayer가 spender인 permit은 못 묶음 — 토큰을 부르는 주소가 Multicall3가 됨)</td><td>relayer</td><td>여러 주소를 거래 하나로</td></tr>
           <tr><td>ETH 채우기</td><td>보통 토큰 송금</td><td>입금 주소(채워 받은 ETH)</td><td>충전 거래 + 송금 거래</td></tr>
         </tbody>
       </table>
@@ -80,7 +80,7 @@
       <li>집금할 때마다: 입금 주소는 서명하지 않습니다. relayer가 컨트랙트를 불러 여러 주소에서 한 번에 꺼냅니다(<code>transferFrom</code>).</li>
       <li>주의
         <ul>
-          <li>한 거래가 여러 주소를 비우므로, 벤더 정책의 주소별 금액 통제가 사라집니다. <code>approve</code>는 금액 0인 컨트랙트 호출로 보여 금액 규칙에 잡히지 않습니다.</li>
+          <li>한 거래가 여러 주소를 비우므로, 벤더 정책의 주소별 금액 규칙이 이 이동을 읽을 수 있는지 따로 확인해야 합니다. Dfns 금액 한도 규칙은 컨트랙트 호출의 금액을 읽지 못해 HTTP 412로 막았습니다.</li>
           <li>꺼내는 한도는 그 컨트랙트 코드가 지켜야 합니다. 컨트랙트 감사·배포가 필요합니다.</li>
         </ul>
       </li>
@@ -91,7 +91,7 @@
   <section id="multicall3">
     <h2>Multicall3로 묶기</h2>
     <ul>
-      <li>Multicall3의 <code>aggregate3</code>로 여러 호출을 거래 하나에 넣습니다. ERC-3009는 제출하는 주소가 누구든 되므로 여러 입금 주소의 서명을 한 거래로 묶을 수 있습니다.</li>
+      <li>Multicall3의 <code>aggregate3</code>로 여러 호출을 거래 하나에 넣습니다. ERC-3009의 <code>transferWithAuthorization</code>은 제출하는 주소가 누구든 되므로 여러 입금 주소의 서명을 한 거래로 묶을 수 있습니다.</li>
       <li><code>allowFailure</code>를 true로 두면 한 건이 실패해도 나머지는 진행됩니다.</li>
       <li>이때 거래 상태는 성공입니다. 어느 건이 옮겨졌는지는 거래 안 기록(<code>Transfer</code>·<code>AuthorizationUsed</code>)으로 봅니다.</li>
       <li>관찰: 서명 셋(하나는 잔고 초과)을 묶었더니 거래는 성공, 두 건만 옮겨졌고 실패 건은 벤더 기록에 흔적이 없었습니다.</li>
@@ -112,7 +112,7 @@
   <section id="tokens">
     <h2>토큰마다 되는지</h2>
     <ul>
-      <li>ERC-20 토큰이어도 ERC-3009·ERC-2612가 없을 수 있습니다. 둘 다 없으면 ETH 채우기만 됩니다.</li>
+      <li>ERC-20 토큰이어도 ERC-3009·ERC-2612가 없을 수 있습니다. 둘 다 없으면 서명만으로는 못 옮깁니다. ETH 채우기, 또는 처음 한 번 <code>approve</code> 뒤 집금 컨트랙트(자체 Permit2)로 합니다.</li>
       <li>EIP-712 서명에 넣는 토큰 이름(name)·버전(version)은 토큰·체인마다 다릅니다.</li>
       <li>프록시 토큰은 구현을 바꾸면 기능도 바뀔 수 있습니다.</li>
     </ul>
@@ -129,7 +129,7 @@
       </table>
     </div>
     <ul>
-      <li>USDT는 서명으로 옮길 수 없어 ETH 채우기로 합니다. RLUSD는 permit + <code>transferFrom</code>으로 합니다.</li>
+      <li>USDT는 서명으로 옮길 수 없어 ETH 채우기나, <code>approve</code> 뒤 집금 컨트랙트로 합니다. RLUSD는 permit + <code>transferFrom</code>으로 합니다.</li>
       <li>KRWK: 운영 토큰은 아직 없습니다. 테스트넷 KRWK는 임의로 만든 것이라 운영 근거가 아닙니다(테스트넷 KRWK는 ERC-3009 없음, permit 있음).</li>
     </ul>
   </section>
