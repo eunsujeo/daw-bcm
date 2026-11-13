@@ -198,7 +198,7 @@ DFNS는 플랫폼을 제공한다. [Customer]는 수탁 사업, 지갑 키, make
 온체인 업무 절차를 보유·이동·통제·증명하는 모듈의 묶음. 지갑부터 노드, 거래, 자금(treasury), 발행, 정책, 거버넌스, 워크플로, 인증, 인증서, 키, 로그까지.
 
 **무엇이 다른가**
-첫날 스타트업부터 IBM과 [Reference customer]까지, 수백 곳의 핀테크와 기관. 은행, 브로커, 결제 서비스, 자산운용사, 청산소, 공공 부문.
+첫날 스타트업부터 [Reference customer]과 [Reference customer]까지, 수백 곳의 핀테크와 기관. 은행, 브로커, 결제 서비스, 자산운용사, 청산소, 공공 부문.
 
 **누가 운영하는가**
 프로그래밍 가능하고, 상호 운용되며, 모듈형이고, 보안과 확장성을 위해 만들어졌다. 우리 코드와 인증받은 암호 기술로 동작한다. 의도적으로 기술만 하므로 고객과 경쟁하지 않는다.
@@ -221,7 +221,7 @@ DFNS는 플랫폼을 제공한다. [Customer]는 수탁 사업, 지갑 키, make
 
 | 은행 | 결제 | 핀테크 | 트레이딩 | 토큰화 | 인프라 |
 |---|---|---|---|---|---|
-| [Reference customer] | [Reference customer] | [Reference customer] | [Reference customer] | [Reference customer] | IBM |
+| [Reference customer] | [Reference customer] | [Reference customer] | [Reference customer] | [Reference customer] | [Reference customer] |
 | [Reference customer] | [Reference customer] | [Reference customer] | [Reference customer] | [Reference customer] | [Reference customer] |
 | [Reference customer] | [Reference customer] | [Reference customer] | [Reference customer] | [Reference customer] | [Reference customer] |
 | [Reference customer] | [Reference customer] | [Reference customer] | [Reference customer] | [Reference customer] | [Reference customer] |
@@ -264,7 +264,7 @@ DFNS는 플랫폼을 제공한다. [Customer]는 수탁 사업, 지갑 키, make
 
 | 고객 | 설명 | 역할 | 배치 범위 |
 |---|---|---|---|
-| IBM Digital Asset Haven | DFNS가 메가뱅크를 위해 온프레미스로 배치 | DFNS가 구축·배치 | IBM 하드웨어용 전체 플랫폼 온프레미스 |
+| [Reference customer] | DFNS가 메가뱅크를 위해 온프레미스로 배치 | DFNS가 구축·배치 | [Reference customer] 하드웨어용 전체 플랫폼 온프레미스 |
 | [Reference customer] | [Reference customer] | DFNS가 구축·배치 | 한국 내 전체 플랫폼 온프레미스 |
 | [Reference customer] | 일본 은행을 위한 재수탁 | DFNS가 배치 | 일본 내 오프라인 서명기 온프레미스와 API |
 
@@ -357,7 +357,7 @@ DORA는 기술 제공자를 규제 범위 안으로 끌어들인다. 은행은 �
 
 ## DFNS는 온체인 금융을 위한 코어 뱅킹 플랫폼이다
 
-코어 뱅킹 시스템이 주로 하는 일은 네 가지다. (1) 계정을 보유하고, (2) 자산을 옮기고, (3) 규칙을 집행하고, (4) 감사인에게 모든 것을 증명한다. DFNS는 블록체인과 토큰 중심 운영을 위해 다시 만든 그런 시스템이다. 모든 기능은 프로그래밍 가능하고, 하나의 컨트롤 플레인이 통제하며, 어디에나 배치할 수 있다. 첫날 스타트업부터 IBM과 [Reference customer]까지 500개 기관이 오늘 운영 환경에서 이를 쓴다.
+코어 뱅킹 시스템이 주로 하는 일은 네 가지다. (1) 계정을 보유하고, (2) 자산을 옮기고, (3) 규칙을 집행하고, (4) 감사인에게 모든 것을 증명한다. DFNS는 블록체인과 토큰 중심 운영을 위해 다시 만든 그런 시스템이다. 모든 기능은 프로그래밍 가능하고, 하나의 컨트롤 플레인이 통제하며, 어디에나 배치할 수 있다. 첫날 스타트업부터 [Reference customer]와 [Reference customer]까지 500개 기관이 오늘 운영 환경에서 이를 쓴다.
 
 **보유(Hold)**
 모든 것은 계정에서 시작한다. 어떤 고객에게든 계정을 열고, 어떤 자산이든 보유하고, 누가 무엇을 소유하는지 확정 기록을 남긴다. 온체인에서 계정은 지갑이다.
@@ -632,7 +632,7 @@ POST /v2/keys
 - distributed across 3 shares · Add
 
 운영 사례(IN PRODUCTION)
-- IBM Digital Asset Haven은 DFNS 위에서 동작하며 자체 HSM과 VM을 같은 컨트롤 플레인에 연결한다
+- [Reference customer]은 DFNS 위에서 동작하며 자체 HSM과 VM을 같은 컨트롤 플레인에 연결한다
 
 <!-- Page 27 — 머리말: 02.1 플랫폼과 은행 연동 / 기능. 이미지 쪽, 렌더한 이미지에서 옮김 -->
 
@@ -951,7 +951,7 @@ AWS Nitro, IBM HPVS 및 기타 VM이, 실행 중인 코드가 격리된 enclave 
 - Running code = configured code
 - 하드웨어 신뢰 뿌리 · 감사인·규제 기관을 위한 특정 시점 증명
 
-IN PRODUCTION — IBM은 confidential VM을 DFNS에 연결하며, attestation이 기관 자산을 지키는 환경이 승인된 환경임을 감사인이 검증할 수 있게 증명합니다.
+IN PRODUCTION — [Reference customer]은 confidential VM을 DFNS에 연결하며, attestation이 기관 자산을 지키는 환경이 승인된 환경임을 감사인이 검증할 수 있게 증명합니다.
 
 <!-- Page 36 — 머리말: 02.1 PLATFORM & BANK INTEGRATION / CAPABILITIES. 이미지 쪽, 렌더한 그림에서 글자를 옮김 -->
 
@@ -1514,7 +1514,7 @@ Full on-premises가 기준안입니다. Dedicated AWS Korea는 검토용 대안�
 은행이 운영합니다. DFNS는 소프트웨어 업데이트를 공급합니다.
 DFNS는 서명된 릴리스, 지원, Terraform + Helm 배포 도구를 공급합니다.
 
-Shared SaaS는 계정 요청 범위 밖입니다. 한국 내 보관(residency)은 개인 데이터, 백업, 합의된 지원 접근을 포함합니다.
+Shared SaaS는 계정 요청 범위 밖입니다. 한국 내 보관(residency)은 비공개 데이터, 백업, 합의된 지원 접근을 포함합니다.
 
 출처: DFNS On-Premise Deployment Overview, v1.0 (2026년 9월), 01–03, 05, 09절.
 
@@ -1918,7 +1918,7 @@ AUM이나 basis-point 요금 없음.
 
 | 수탁사 | 은행 | 은행 | 엔터프라이즈 기술 | 네오뱅크 / 결제 제공자 | 은행 + 하위 수탁사 |
 |---|---|---|---|---|---|
-| [Reference customer] / [Reference customer] | 영국 Tier 1 은행 | 미국 Tier 1 은행 | IBM | [Reference customer] | [Reference customer] + 일본 메가뱅크 |
+| [Reference customer] / [Reference customer] | 영국 Tier 1 은행 | 미국 Tier 1 은행 | [Reference customer] | [Reference customer] | [Reference customer] + 일본 메가뱅크 |
 | 자체 구축 → DFNS 파트너 | 처음부터 파트너 | 파트너 전환 | 화이트 라벨 | 수탁사 전환 → DFNS 파트너 | 자체 구축 → DFNS 파트너 |
 
 <!-- Page 91 (인쇄 95) — 머리말: 08 CLIENT REFERENCES -->
@@ -1977,26 +1977,26 @@ DFNS는 HSM 서명에 연결된 control plane과 Governance Engine을 공급한�
 
 고객 사례
 
-## IBM Digital Asset Haven
+## [Reference customer]
 
-DFNS 소프트웨어와 IBM 인프라를 결합한 온프레미스 화이트 라벨 배치.
+DFNS 소프트웨어와 [Reference customer] 인프라를 결합한 온프레미스 화이트 라벨 배치.
 
-DFNS 화이트 라벨 파트너 · DFNS 소프트웨어 + IBM 인프라 · 온프레미스
+DFNS 화이트 라벨 파트너 · DFNS 소프트웨어 + [Reference customer] 인프라 · 온프레미스
 
 **사용 사례**
-화이트 라벨 디지털 자산 플랫폼: DFNS 소프트웨어와 IBM 메인프레임 인프라.
+화이트 라벨 디지털 자산 플랫폼: DFNS 소프트웨어와 [Reference customer] 메인프레임 인프라.
 
 **이 방식을 택한 이유**
-IBM 인프라 위의 단일 제품으로 IBM 하드웨어 안에서 DFNS 디지털 자산 소프트웨어를 활용한다.
+[Reference customer] 인프라 위의 단일 제품으로 [Reference customer] 하드웨어 안에서 DFNS 디지털 자산 소프트웨어를 활용한다.
 
 **DFNS 지원 방식**
-DFNS는 SWIFT 연동을 포함해 Digital Asset Haven용 화이트 라벨 소프트웨어 플랫폼을 만들고 계속 개발한다.
+DFNS는 SWIFT 연동을 포함해 [Reference customer]용 화이트 라벨 소프트웨어 플랫폼을 만들고 계속 개발한다.
 
-**기술 스택** — IBM 메인프레임 인프라
+**기술 스택** — [Reference customer] 메인프레임 인프라
 - 100% DFNS 화이트 라벨 플랫폼 — DFNS가 만들고 계속 개발
-- IBM 하드웨어 — 메인프레임 배치
+- [Reference customer] 하드웨어 — 메인프레임 배치
 
-IBM은 자체 인프라와 DFNS가 개발·발전시키는 화이트 라벨 소프트웨어 플랫폼을 결합한다.
+[Reference customer]은 자체 인프라와 DFNS가 개발·발전시키는 화이트 라벨 소프트웨어 플랫폼을 결합한다.
 
 <!-- Page 94 (인쇄 98) — 머리말: 08 CLIENT REFERENCES. 고객사 이름·로고는 [Reference customer]로 적었다 -->
 
@@ -2114,7 +2114,7 @@ DFNS는 지갑 제품, 체인 연동, 지갑 애플리케이션 계층을 공급
 | 토큰화 실물 자산 | 수익형 RWA 발행 | [Reference customer] | 2년 동안 21억 달러 | 더 효율적으로 |
 | 토큰화 레포와 담보 | 느린 결제에 묶인 담보 | [Reference customer] | Canton에서 DTCC와 거래 | 더 효율적으로 |
 | 여러 관할 은행 수탁 | 여러 규제 기관 아래 고객 응대 | [Reference customer] | EU, HK, UAE, SG 인가 | 더 효율적으로 |
-| 주권 디지털 자산 플랫폼 | 주권 통제, 외국 SaaS 없음 | IBM | IBM Digital Asset Haven 출시 | 더 효율적으로 |
+| 주권 디지털 자산 플랫폼 | 주권 통제, 외국 SaaS 없음 | [Reference customer] | [Reference customer] 출시 | 더 효율적으로 |
 
 <!-- Page 99 (인쇄 114) — 머리말: 09 VENDOR COMPARISON / WRAP-UP (뒤표지) -->
 

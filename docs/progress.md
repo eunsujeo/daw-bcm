@@ -142,6 +142,7 @@ leader·impl이 새로 시작할 때 먼저 읽는다. 결정 내용은 여기 �
 - 2026-11-05 AA 결정 초안에 사용자 결정 반영: 고객 입금 주소는 AA로 만들지 않음(주소 미리 계산·주소 감시 관련 절 보류), EIP-7702 먼저·4337은 나중 시험 때, 7702 관찰 요약(9절)·가스비 법정화폐 정산(10절, DQ-48).
 - 2026-11-13 Dfns 새 문서 3개 변환본(영문·한국어): HSM 서명 소개서 v1.2(14쪽)·솔루션 제안서(99쪽, 이미지 쪽은 렌더해 옮김)·거래 서명 보안 흐름(1쪽) — `docs/vendor/source/dfns/`, 원본 PDF 미커밋, 고객사 이름 가림. IDC 문서와의 비교는 보고서에만(문서 수정은 사용자 확인 뒤).
 - 2026-11-13 Dfns IDC 정리(`dfns-onprem-idc.md`·IDC 구성도 2개)에 새 문서 3개 사실 반영 — 근거 DFNS-HSM-03~DFNS-HSM-08·DFNS-PROP-01·DFNS-PROP-02·DFNS-FLOW-01 등록, Validation Gate 위치·Governance Engine 검증 범위·Securosys 에어갭·TDX signer·IDC 키트 범위는 Dfns 질문 후보.
+- 2026-11-13 Dfns 새 자료(변환본 6개·IDC 정리·근거 9개) 전체 검토 3회: 고객 사례 이름 가림 보강, Governance Engine 지금 검증·roadmap 나눔, 그림 3 순서·번역·근거 쪽 고침.
 
 ## 다음 할 일
 1. API 문서 송금 부분 사용자 리뷰 계속(openapi 출금·내부 이동·송금 조회·송금 운영, asyncapi TRANSFER·INTERNAL) → 수정은 모아서 한 브랜치.

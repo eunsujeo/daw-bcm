@@ -97,7 +97,9 @@
 - validation gate는 서명 영역 밖에 두고 signer·HSM driver가 서명 전에 부른다(DFNS-ANS-22, DFNS-HSM-08).
 - 오프라인 모델(Offline Signer·Thales offline)에는 validation gate가 없다(DFNS-HSM-08).
 - validation gate 위치: 거래 서명 보안 흐름 그림은 서명 뒤·브로드캐스트 전으로 그린다 — Dfns 문서끼리 다름, 확인 필요(DFNS-FLOW-01).
-- Governance Engine 검증 범위: 흐름 그림은 독립 서명 키가 DB 상태를 intent와 대조한다고 적고, 제안서는 정책·거래 해시 확인을 roadmap으로 적는다 — Dfns 문서끼리 다름, 확인 필요(DFNS-FLOW-01, DFNS-PROP-02).
+- Governance Engine 지금 검증: governed identity(사용자·credential 증명을 서명된 Merkle root와 대조), signed API intent·credential·권한을 governed records와 대조. signer는 지갑 키 사용 전에 engine 서명을 확인한다(DFNS-PROP-02).
+- Governance Engine roadmap: 독립된 정책·승인 검증, 정확한 거래 해시 binding(DFNS-PROP-02).
+- Governance Engine 규칙(rule) 검증: 흐름 그림은 검증 항목에 rule validation을 넣는다 — 제안서의 정책 검증 roadmap과 Dfns 문서끼리 다름, 확인 필요(DFNS-FLOW-01, DFNS-PROP-02).
 
 ### HSM 후보
 
@@ -160,7 +162,7 @@
 | DQ-34 | 새 버전 전달 경로·오프라인 전달 | 미문의 |
 | DQ-51 | Securosys Primus의 HSM 경로 HD·Solana·SKA·TSB | 회신 대기 |
 | 새 질문 후보 | validation gate 위치(서명 전·서명 뒤) | 미문의 |
-| 새 질문 후보 | Governance Engine의 intent·거래 해시 검증 범위 | 미문의 |
+| 새 질문 후보 | Governance Engine의 규칙(rule)·정책 검증 지원 여부 | 미문의 |
 | 새 질문 후보 | Securosys SKA true air gap 변형과 Offline Signer 랙 연동 구성의 관계 | 미문의 |
 | 새 질문 후보 | 은행 사이트 MPC signer의 TDX TEE 지원 | 미문의 |
 | 새 질문 후보 | 은행 데이터센터 키트의 개별 계약 범위 | 미문의 |
