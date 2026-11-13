@@ -91,7 +91,7 @@
 - sealed root key 백업은 HSM 벤더 도구로 만든다. keystore DB와 함께 있으면 호환 HSM 어느 것으로든 서명을 재개한다(DFNS-HSM-06).
 - 같은 root key를 공유하는 driver·HSM은 active-active로 돌릴 수 있다(DFNS-HSM-06).
 - 기존 키 import는 표준 절차가 아니다. 키는 HSM 안에서 만든다(DFNS-HSM-04).
-- root key 교체: Q4 2026 예정, 운영자 수동 절차(DFNS-HSM-05).
+- root key 교체: Q4 2026 예정, 운영자 수동 절차. Thales Luna는 application-key 모드만, IBM은 card-led, YubiHSM 2·Thales Luna USB는 없음(DFNS-HSM-05).
 - Schnorr(Taproot)·Stark·BLS 서명은 HSM 경로에서 안 된다(DFNS-HSM-05).
 - HSM CLI(break-glass): Dfns 없이 운영자 키로 HSM에서 직접 서명, Dfns 쪽 통제를 모두 우회한다. Connected HSM만 지원, 다른 모델은 개별 계약(DFNS-HSM-03, DFNS-HSM-08).
 - validation gate는 서명 영역 밖에 두고 signer·HSM driver가 서명 전에 부른다(DFNS-ANS-22, DFNS-HSM-08).
@@ -104,7 +104,7 @@
 | 후보 | 지원 목록 | 키 보관 | HSM 경로 HD | 오프라인 서명 |
 |---|---|---|---|---|
 | Thales Luna | 있음(DFNS-ONPREM-24, DFNS-HSM-02, DFNS-HSM-05) | sealed 또는 HSM-resident(DFNS-HSM-05) | 지금 지원(DFNS-HSM-01, DFNS-ANS-03) | 모델 E(Thales Luna USB·Linux 서버), PRODUCTION ROLL-OUT(DFNS-HSM-07) |
-| Securosys Primus | 있음(온프렘 장비·CloudHSM, DFNS-ONPREM-24, DFNS-HSM-02, DFNS-HSM-05) | sealed만(DFNS-HSM-05) | 없음, 예정만(DFNS-HSM-01, DFNS-ANS-03) — 시기·driver release는 [DQ-51](../vendor/questions/onprem.md) 회신 대기 | 오프라인 서명 모델 없음(DFNS-HSM-07). Offline Signer 소개서 V2.1은 랙 연동 범위 안(DFNS-OFFLINE-02) — 확인 필요 |
+| Securosys Primus | 있음(온프렘 장비·CloudHSM, DFNS-ONPREM-24, DFNS-HSM-02, DFNS-HSM-05) | sealed만(DFNS-HSM-05) | 없음, 예정만(DFNS-HSM-01, DFNS-ANS-03) — 시기·driver release는 [DQ-51](../vendor/questions/onprem.md) 회신 대기 | SKA 모델 D의 true air gap 변형, DESIGNED·개별 계약(DFNS-HSM-07). Offline Signer 소개서 V2.1 랙 연동 구성(DFNS-OFFLINE-02)과의 관계 확인 필요 |
 
 - HSM 경로 HD는 Thales Luna·IBM EP11만(DFNS-HSM-01). IBM은 sealed master key 방식(DFNS-HSM-04).
 - Thales Luna는 strict FIPS 모드 밖 partition이 필요하다(DFNS-HSM-05).
@@ -161,7 +161,7 @@
 | DQ-51 | Securosys Primus의 HSM 경로 HD·Solana·SKA·TSB | 회신 대기 |
 | 새 질문 후보 | validation gate 위치(서명 전·서명 뒤) | 미문의 |
 | 새 질문 후보 | Governance Engine의 intent·거래 해시 검증 범위 | 미문의 |
-| 새 질문 후보 | Securosys Primus 오프라인(랙) 서명 지원 | 미문의 |
+| 새 질문 후보 | Securosys SKA true air gap 변형과 Offline Signer 랙 연동 구성의 관계 | 미문의 |
 | 새 질문 후보 | 은행 사이트 MPC signer의 TDX TEE 지원 | 미문의 |
 | 새 질문 후보 | 은행 데이터센터 키트의 개별 계약 범위 | 미문의 |
 
