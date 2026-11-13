@@ -41,6 +41,10 @@
     <p>설명</p>
     <ul>
       <li><a href="#eip712">EIP-712 서명 — 원문과 해시</a></li>
+      <li><a href="#eip712-why">왜 생겼나</a></li>
+      <li><a href="#eip712-where">어디서 쓰나</a></li>
+      <li><a href="#eip712-sign-submit">서명과 제출이 나뉜다</a></li>
+      <li><a href="#eip712-control">서명 종류와 통제</a></li>
     </ul>
     </div>
     <div class="side-group" data-part="part-test">
@@ -82,6 +86,45 @@
       <li>서명은 체인 거래가 아닙니다. 서명만으로 자산은 움직이지 않고, 누군가 그 서명을 실은 거래를 내야 실행됩니다.</li>
       <li>SafeOp: Safe 계정이 ERC-4337 userOp를 실행할 때 주인이 서명하는 데이터입니다. 안쪽 호출(<code>callData</code>)은 바이트로 들어 있습니다.</li>
       <li>이 문서의 시험은 서명을 내기 전에 벤더 밖에서 원문을 보고 승인·거절하는 두 장치입니다 — Fireblocks Co-Signer 콜백, Dfns 승인 정책.</li>
+    </ul>
+  </section>
+
+  <section id="eip712-why">
+    <div class="sec-head"><h2>왜 생겼나</h2></div>
+    <ul>
+      <li>전에는 뜻을 알 수 없는 16진수에 서명했습니다. 사람이 무엇에 서명하는지 볼 수 없었습니다.</li>
+      <li>EIP-712는 내용을 이름 붙은 칸(받는 주소·금액·기한 등)으로 나눕니다. 지갑·프로그램이 칸을 읽어 보여 줄 수 있습니다.</li>
+      <li><code>domain</code>(이름·버전·<code>chainId</code>·컨트랙트 주소)을 함께 묶어 서명합니다. <code>chainId</code>·컨트랙트 주소를 domain에 넣고 그 값으로 검증하면, 다른 체인·다른 컨트랙트용 서명과 구분됩니다.</li>
+      <li>컨트랙트가 같은 규칙으로 해시를 다시 만들어, 서명한 주소를 체인 위에서 확인합니다.</li>
+    </ul>
+  </section>
+
+  <section id="eip712-where">
+    <div class="sec-head"><h2>어디서 쓰나</h2></div>
+    <ul>
+      <li>토큰 승인·송금: ERC-2612 <code>permit</code>, ERC-3009, Permit2.</li>
+      <li>거래소 주문 서명: 주문에 서명해 두고, 체결은 나중에 다른 주소가 제출합니다.</li>
+      <li>Safe 거래 승인 서명.</li>
+      <li>가스 대납: 주인은 서명만 하고, 제출은 다른 주소가 합니다.</li>
+      <li>서명으로 하는 투표.</li>
+    </ul>
+  </section>
+
+  <section id="eip712-sign-submit">
+    <div class="sec-head"><h2>서명과 제출이 나뉜다</h2></div>
+    <ul>
+      <li>서명하는 쪽은 거래를 내지 않습니다. 가스·ETH가 필요 없습니다.</li>
+      <li>다른 주소가 나중에 그 서명을 실은 거래를 제출합니다. 집금(입금 주소가 서명 → relayer가 제출)이 이 구조입니다.</li>
+      <li>서명하는 순간에는 체인에 아무것도 남지 않습니다. 그래도 제출되면 컨트랙트가 서명을 검증하고 그대로 실행해 돈이 나갑니다. permit 서명만 받아 내 토큰을 빼 가는 사기도 이 구조를 씁니다.</li>
+    </ul>
+  </section>
+
+  <section id="eip712-control">
+    <div class="sec-head"><h2>서명 종류와 통제</h2></div>
+    <ul>
+      <li>보통 송금 거래: 벤더가 거래를 만들어 받는 주소·금액을 압니다. 송금 정책으로 통제합니다. 시험에서 Dfns Transfer API는 한도·허용 주소 규칙이 값대로 갈렸습니다(한도 아래·허용 주소는 <code>Confirmed</code>, 넘으면 412).</li>
+      <li>EIP-712 메시지: 송금 정책에 송금으로 잡히지 않습니다. 서명 전에 승인을 판단합니다(Fireblocks Co-Signer 콜백, Dfns 승인 정책). Dfns 정책 규칙은 서명 요청의 금액·받는 주소를 읽지 못해 412로 막았습니다. 그래서 승인 프로그램이 원문을 읽어 판단합니다.</li>
+      <li>해시만 주는 서명(RAW)·<code>personal_sign</code> 방식의 임의 메시지 서명(벤더 요청의 <code>EIP191</code>): 이름 붙은 칸이 없어 내용을 판단할 수 없으므로 막아 둡니다. 시험한 Fireblocks vault에는 <code>RAW_SIGNING</code> 규칙과 그 vault용 <code>TYPED_MESSAGE</code> 허용 규칙이 없어, RAW·<code>EIP191</code>·<code>EIP712</code> 서명 요청이 모두 <code>BLOCKED_BY_POLICY</code>였습니다.</li>
     </ul>
   </section>
   </div>
