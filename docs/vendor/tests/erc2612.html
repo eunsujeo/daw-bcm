@@ -33,13 +33,17 @@
     </div>
     <div class="eyebrow">daw-bcm · 표준별 설명·시험</div>
     <h1>ERC-2612</h1>
+    <div class="tabs" role="tablist" aria-label="설명·시험"><button type="button" role="tab" id="tab-part-explain" aria-controls="part-explain" aria-selected="true">설명</button><button type="button" role="tab" id="tab-part-test" aria-controls="part-test" aria-selected="false" tabindex="-1">시험</button></div>
     <div class="legend" aria-label="그림 읽는 법"><span><i class="swatch"></i>왼쪽 띠 오프체인 · 오른쪽 띠 온체인</span><span><i class="line-swatch"></i>요청·제출</span><span><i class="line-swatch back"></i>응답·결과</span><span><i class="line-swatch fail"></i>실패</span></div>
   </header>
   <nav class="side" aria-label="이 문서">
+    <div class="side-group" data-part="part-explain">
     <p>설명</p>
     <ul>
       <li><a href="#erc2612">ERC-2612 permit + transferFrom</a></li>
     </ul>
+    </div>
+    <div class="side-group" data-part="part-test">
     <p>시험</p>
     <ul>
       <li><a href="#dfns-outside">Dfns — 바깥 relayer가 permit·transferFrom 제출</a></li>
@@ -50,9 +54,10 @@
       <li><a href="#fb-krwk">Fireblocks — KRWK permit만 실행</a></li>
       <li><a href="#tokens">토큰별 permit 함수</a></li>
     </ul>
+    </div>
   </nav>
   <main>
-  <div class="part" id="part-explain">
+  <div class="part" id="part-explain" role="tabpanel" aria-labelledby="tab-part-explain">
     <p class="part-title">설명</p>
   <section id="erc2612">
     <div class="sec-head"><h2>ERC-2612 permit + transferFrom</h2></div>
@@ -75,7 +80,7 @@
     </ol>
   </section>
   </div>
-  <div class="part" id="part-test">
+  <div class="part" id="part-test" role="tabpanel" aria-labelledby="tab-part-test">
     <p class="part-title">시험</p>
     <div class="part-lead">
       <p class="meta">2026-11-06, Ethereum Sepolia, USDC·KRWK 테스트넷, Dfns SaaS sandbox · Fireblocks 테스트넷 workspace</p>
@@ -480,8 +485,54 @@
       box.insertBefore(toolbar(v, "끌어서 이동 · Ctrl/⌘+휠 확대", [btn("전체 화면", "전체 화면으로 보기", function () { m.open(v, t); })]), vp);
       v.layout(); list.push(v);
     });
-    window.addEventListener("resize", function () { list.forEach(function (v) { v.layout(); }); });
-    if (location.hash) { var g = document.getElementById(location.hash.slice(1)); if (g) g.scrollIntoView(); }
+    relayout = function () { list.forEach(function (v) { if (v.vp.offsetParent) v.layout(); }); };
+    window.addEventListener("resize", relayout);
+  }
+  var relayout = function () {};
+  // 설명|시험 탭: 한 번에 한쪽, 주소 hash로 기억(#test·#explain 또는 절 id)
+  function tabs() {
+    var bar = document.querySelector(".tabs"), page = document.querySelector(".page");
+    var go = function (id) { var g = id && document.getElementById(id); if (g) g.scrollIntoView(); };
+    if (!bar) { if (location.hash) go(location.hash.slice(1)); return; }
+    var btns = Array.prototype.slice.call(bar.querySelectorAll('[role="tab"]'));
+    function select(part, focus) {
+      page.setAttribute("data-tab", part);
+      btns.forEach(function (b) {
+        var on = b.getAttribute("aria-controls") === part;
+        b.setAttribute("aria-selected", String(on)); b.tabIndex = on ? 0 : -1;
+        if (on && focus) b.focus();
+      });
+      relayout();
+    }
+    function fromHash() {
+      var h = location.hash.slice(1), part = "part-explain", target = null;
+      if (h === "test") part = "part-test";
+      else if (h && h !== "explain") {
+        target = document.getElementById(h);
+        var p = target && target.closest(".part");
+        if (p) part = p.id;
+      }
+      select(part, false);
+      if (target) target.scrollIntoView();
+    }
+    page.classList.add("has-tabs");
+    btns.forEach(function (b, i) {
+      b.addEventListener("click", function () {
+        var part = b.getAttribute("aria-controls");
+        select(part, false);
+        history.replaceState(null, "", part === "part-test" ? "#test" : "#explain");
+      });
+      b.addEventListener("keydown", function (e) {
+        var j = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: btns.length - 1 }[e.key];
+        if (j == null) return;
+        e.preventDefault();
+        var n = btns[(j + btns.length) % btns.length];
+        select(n.getAttribute("aria-controls"), true);
+        history.replaceState(null, "", n.getAttribute("aria-controls") === "part-test" ? "#test" : "#explain");
+      });
+    });
+    window.addEventListener("hashchange", fromHash);
+    fromHash();
   }
   function toTop() {
     var b = el("button", "to-top", "TOP"); b.type = "button"; b.setAttribute("aria-label", "맨 위로");
@@ -493,7 +544,7 @@
     var up = function () { b.classList.toggle("is-visible", window.scrollY > window.innerHeight * 0.8); };
     window.addEventListener("scroll", up, { passive: true }); up();
   }
-  function setup() { theme(); figures(); toTop(); }
+  function setup() { theme(); figures(); tabs(); toTop(); }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", setup); else setup();
 })();
 </script>
