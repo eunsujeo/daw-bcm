@@ -8,32 +8,41 @@
 - 같은 축의 Dfns 정리: [dfns-onprem-idc.md](dfns-onprem-idc.md), 문의 원장 [onprem.md](../vendor/questions/onprem.md).
 - 이름 구분: Fireblocks의 "Business Continuity Module"은 이 문서에서 **연속성 모듈**로 적는다. "BCM"은 우리 서비스(daw-bcm)만 가리킨다.
 
+## 전제(사용자 결정)
+
+- 사유: 규제. 규제 사유가 많고 절차가 복잡해진다. 특정 은행이 아니라 일반적인 대비다.
+- 범위: Fireblocks 플랫폼 전체가 아니라 **BCM이 쓰는 기능만** IDC에 둔다. 3절 기능 목록이 곧 제안 범위이고, 안 쓰는 기능은 넣지 않는다.
+- Fireblocks 클라우드 사용 불가: 서명·정책·거래 처리·API·웹훅 어느 것도 Fireblocks 클라우드에 의존하지 않는다.
+- 배포도 Dfns 온프렘과 같게 외부 의존이 없다. 설치·업그레이드는 오프라인이고, 라이선스 확인·텔레메트리용 외부 통신도 없다.
+- AWS 등 퍼블릭 클라우드 사용 불가. IDC 제품과 호환해야 한다(일반 Kubernetes·VM, 범용 DB·메시지 큐, 은행 HSM, 사내 비밀 저장소, 사내 모니터링). 특정 클라우드 서비스(KMS·Nitro·클라우드 SGX 등)를 전제하지 않는다.
+
 ## 결론
 
 - 지금 Fireblocks 구조에서 Fireblocks 클라우드에 있는 것(문서 "Fireblocks cloud architecture"):
   - API gateway·웹 콘솔·거래 관리(Transaction Manager)
   - 정책(Policy Service·TAP)·MPC 조정·Co-Signer 엔진
   - 블록체인 노드
-  - DR 서비스: 확장 비밀키(xprv·fprv)를 재구성하며, 오프라인 에어갭 기계에 보관하고 평소 쓰지 말라고 한다. 이 복구에 클라우드가 필요한지는 문서에 없다.
-- 고객 쪽에 둘 수 있는 것:
-  - API Co-Signer: SGX 서버로 온프렘 설치가 된다(문서 "Install SGX On-prem API Co-signer"). 기본 구성에선 MPC 키 조각 셋 중 하나를 갖는다(FB-COSIGN-02).
-  - Hosted MPC: Co-Signer 셋을 모두 고객 환경에 둔다. Fireblocks는 키 조각을 갖지 않는다(문서 "Hosted MPC Overview").
-  - Key Link: 서명 키를 고객 HSM에 둔다. Agent가 Fireblocks로 바깥 연결을 연다(CSM 회신 2026-08-28).
-  - 연속성 모듈: Hosted MPC 고객 전용이다. Fireblocks 클라우드가 멈췄을 때 고객 쪽 스택으로 서명만 이어 간다(문서 "Business Continuity Module").
-- 읽은 문서에서 찾지 못한 것: API·정책 엔진·거래 처리·웹훅·노드 연결까지 플랫폼 전체를 고객 IDC에 두는 제품.
+- DR 서비스는 확장 비밀키(xprv·fprv)를 재구성한다. 오프라인 에어갭 기계에 보관하고 평소 쓰지 말라고 한다. 이 복구에 클라우드가 필요한지는 문서에 없다.
+- 고객 쪽에 둘 수 있는 것과, 전제를 채우지 못하는 까닭:
+  - API Co-Signer(온프렘 SGX 서버): 키 조각 하나를 갖고 Fireblocks 클라우드와 함께 서명한다(FB-COSIGN-02). 설치·운영에 Fireblocks 도메인으로 나가는 연결이 필요하다(문서 "Install SGX On-prem API Co-signer"). → 클라우드에 붙는 구조라 전제를 못 채운다.
+  - Hosted MPC: Co-Signer 셋을 모두 고객 환경에 두고 Fireblocks는 키 조각을 갖지 않는다(문서 "Hosted MPC Overview"). 연속성 모듈이 "SaaS가 멈췄을 때" 서명을 잇는 별도 제품이므로(문서 "Business Continuity Module"), 평소 거래 처리는 Fireblocks 클라우드를 쓴다. → 전제를 못 채운다.
+  - Key Link: 서명 키를 고객 HSM에 두고, Agent가 Fireblocks 엔드포인트로 나가는 연결을 연다(CSM 회신 2026-08-28). → 클라우드에 붙는 구조라 전제를 못 채운다.
+  - 연속성 모듈: Hosted MPC 고객 전용이다. 클라우드가 멈췄을 때 고객 쪽 스택(자체 API·aggregator·Redis·오프라인 서명 콘솔)으로 서명만 잇는다(문서 "Business Continuity Module"). 정책·웹훅·노드 연결을 고객 쪽에서 하는지는 문서에 없다.
+- 읽은 문서에서 찾지 못한 것: BCM이 쓰는 기능(서명·정책·거래 처리·API·웹훅·노드 연결)을 Fireblocks 클라우드 없이 고객 IDC에서 돌리는 제품.
 - 그래서 제안의 핵심 요구:
-  1. 플랫폼 전체를 IDC 안에 두고, 운영 중 Fireblocks 클라우드에 의존하지 않는다.
-  2. 키 재료는 IDC 밖으로 나가지 않는다(은행 HSM 또는 IDC 안 Co-Signer). HD 구조는 유지한다.
+  1. BCM이 쓰는 기능 전체를 IDC 안에서 돌리고, Fireblocks 클라우드와 퍼블릭 클라우드에 의존하지 않는다.
+  2. 키 재료는 IDC 밖으로 나가지 않는다(은행 HSM). HD 구조는 유지한다.
   3. SaaS와 같은 API·웹훅·SDK를 쓴다. BCM의 Fireblocks 어댑터를 그대로 쓴다.
   4. 은행 자체 노드에 연결한다.
-  5. 설치·업그레이드를 오프라인으로 전달받는다.
+  5. 설치·업그레이드는 오프라인으로 받고, 운영 중 외부 통신이 없다.
+  6. 기반 계층은 IDC 범용 제품으로 꾸린다(2-1절).
 
 ## 1. 배치 범위
 
 | 필수 요구 | 지금 Fireblocks 구조 | 왜 |
 |---|---|---|
-| 서명·정책 엔진·거래 처리·API·웹훅이 모두 IDC 안에 있어야 한다. | 클라우드에 있다(Azure 핵심·SGX, AWS gateway·노드, GCP 캐시 — 문서 "Fireblocks cloud architecture"). 고객 쪽은 Co-Signer·Key Link Agent·연속성 모듈뿐이다. | 거래 처리·정책이 밖에 있으면 키를 IDC에 둬도 송금 판단과 기록이 IDC 밖에서 이루어진다. |
-| 운영 중 외부 통신 목록과 방향을 문서로 받는다. 기본은 IDC에서 밖으로 나가는 연결이 없어야 한다. | 온프렘 Co-Signer는 설치·운영에 Fireblocks 도메인·AWS S3·GitLab registry·Docker·PyPI·Intel 저장소로 나가는 443·5000 포트가 필요하다(문서 "Install SGX On-prem API Co-signer"). Key Link Agent는 Fireblocks 엔드포인트로 나가는 연결이 필요하다(CSM 회신). | 은행 망 분리에서 허용할 연결을 정해야 한다. |
+| BCM이 쓰는 기능의 서명·정책 엔진·거래 처리·API·웹훅이 모두 IDC 안에 있어야 한다. | 클라우드에 있다(Azure 핵심·SGX, AWS gateway·노드, GCP 캐시 — 문서 "Fireblocks cloud architecture"). 고객 쪽은 Co-Signer·Key Link Agent·연속성 모듈뿐이다. | 거래 처리·정책이 밖에 있으면 키를 IDC에 둬도 송금 판단과 기록이 IDC 밖에서 이루어진다. |
+| 운영 중 IDC 밖으로 나가는 연결이 없다(라이선스 확인·텔레메트리 포함). 필요한 내부 통신 목록·방향을 문서로 받는다. | 온프렘 Co-Signer는 설치·운영에 Fireblocks 도메인·AWS S3·GitLab registry·Docker·PyPI·Intel 저장소로 나가는 443·5000 포트가 필요하다(문서 "Install SGX On-prem API Co-signer"). Key Link Agent는 Fireblocks 엔드포인트로 나가는 연결이 필요하다(CSM 회신). | 은행 망 분리에서 허용할 연결을 정해야 한다. |
 | 체인 노드로 가는 연결만 예외로 두고, 그 목적지는 은행이 정한다. | 노드는 Fireblocks 클라우드에 있다(같은 문서). | 4절. |
 
 ## 2. 키
@@ -45,7 +54,19 @@
 | 백업·복구를 은행이 통제한다. 복구에 Fireblocks 클라우드가 필요 없다. | Hosted MPC 백업 키트는 조각 셋(모바일 조각 1 + Guard Co-Signer 조각 2)과 에어갭 기계 두 대로 만든다(문서 "Hosted MPC Backup and Recovery"). Key Link는 HSM 자체 기능으로 백업한다(CSM 회신). Fireblocks DR 서비스는 확장 비밀키(xprv·fprv)를 재구성하며 평소 쓰지 말라고 한다(문서 "Fireblocks cloud architecture"). | 복구 경로가 밖에 있으면 키 통제가 완결되지 않는다. |
 | HD 구조(마스터 키 하나에서 주소 파생)를 유지한다. | 워크스페이스는 BIP32 HD 구조다(FB-COSIGN-02). vault 주소의 BIP44 경로를 API로 읽는다(FB-VAULT-07, FB-VAULT-19). Key Link·Hosted MPC에서 같은 HD 구조인지는 읽은 문서에 없다. | 입금 주소를 미리 대량으로 만들고, 키 관리 부담을 줄인다. |
 
-## 3. 기능 동등 — BCM이 쓰는 기능
+## 2-1. 기반 계층 — IDC 범용 제품
+
+- Dfns IDC 정리([dfns-onprem-idc.md](dfns-onprem-idc.md) 2절 "은행 준비")와 같은 축이다.
+
+| 필수 요구 | 지금 Fireblocks 구조 | 왜 |
+|---|---|---|
+| 실행 환경은 일반 Kubernetes 또는 VM이다. | 연속성 모듈은 Docker·Docker Compose(선택 Kubernetes), VM RAM 16GB(문서 "Business Continuity Module"). Key Link Agent는 Docker(CSM 회신). 플랫폼 전체의 실행 환경은 문서에 없다. | 은행 IDC 표준 장비에 올린다. |
+| DB·메시지 큐·캐시는 은행이 고른 범용 제품을 쓴다. | 연속성 모듈은 Redis 6.2 이상(클러스터 아님)을 쓴다(같은 문서). 그 밖은 문서에 없다. | 은행이 운영·감사하는 제품만 쓴다. |
+| 키는 은행 HSM(PKCS#11 등), 비밀은 사내 비밀 저장소에 둔다. | Key Link는 PKCS#11 HSM에 연결한다(CSM 회신). 서비스 비밀 저장 방식은 문서에 없다. | 키·비밀 통제를 은행 안에 둔다. |
+| 특정 클라우드 서비스(KMS·Nitro·클라우드 SGX 등)를 전제하지 않는다. | Co-Signer 설치 안내는 클라우드별(AWS Nitro·GCP·Azure·IBM·Alibaba)과 온프렘 SGX 서버(SGX 지원 Intel CPU, BIOS 설정)로 나뉜다(문서 "Install SGX On-prem API Co-signer" 등). | 퍼블릭 클라우드를 쓰지 않는다. 온프렘 SGX 서버를 은행 장비로 들일 수 있는지는 은행이 따로 정한다. |
+| 로그·지표는 사내 모니터링으로 보낸다. | 8절. | 은행 관제. |
+
+## 3. 기능 동등 — BCM이 쓰는 기능(= 제안 범위)
 
 - 필수 요구: 온프렘에서 SaaS와 같은 API·웹훅·SDK가 동작해야 한다. BCM의 Fireblocks 어댑터를 바꾸지 않는다.
 - 지금 상태: 아래 기능은 SaaS 테스트넷 workspace에서 쓰거나 시험했다. 온프렘에서 같은지는 문서가 없다.
@@ -87,7 +108,7 @@
 
 | 필수 요구 | 지금 Fireblocks 구조 | 왜 |
 |---|---|---|
-| 설치·업그레이드 묶음을 오프라인으로 받는다. | 온프렘 Co-Signer 설치 스크립트는 Fireblocks·AWS·GitLab·Docker·PyPI에서 내려받는다(문서 "Install SGX On-prem API Co-signer"). 오프라인 전달은 읽은 문서에 없다. | IDC가 인터넷에 연결되지 않을 수 있다. |
+| 설치·업그레이드 묶음을 오프라인으로 받는다. 라이선스 확인도 오프라인이다. | 온프렘 Co-Signer 설치 스크립트는 Fireblocks·AWS·GitLab·Docker·PyPI에서 내려받는다(문서 "Install SGX On-prem API Co-signer"). 오프라인 전달은 읽은 문서에 없다. | IDC가 인터넷에 연결되지 않을 수 있다. |
 | release별 API 명세와 바뀐 점 공지를 받고, 업그레이드 시점은 은행이 정한다. | SDK는 짧은 주기로 major 버전을 낸다(FB-SDK-02). 온프렘 release 주기는 읽은 문서에 없다. | 어댑터 시험·배포 일정을 맞춘다. |
 | 하드웨어 요구를 문서로 받는다. | 온프렘 Co-Signer: SGX 지원 Intel CPU, 4코어 이상, RAM 16GB, 저장 128GB, EPC 2GB, Ubuntu 22.04·24.04(같은 문서). 연속성 모듈: VM RAM 16GB, Docker(문서 "Business Continuity Module"). Key Link Agent: Linux·Docker, RAM 8GB, 암호화 SSD 100GB(CSM 회신). | 은행 IDC 장비 조달. |
 
@@ -109,12 +130,13 @@
 
 ## 9. 남은 질문(Fireblocks에)
 
-1. 플랫폼 전체(API·정책 엔진·거래 처리·웹훅·노드 연결)를 고객 IDC에 설치하는 제품이 있는가? 없으면 고객 IDC에 둘 수 있는 제품(Hosted MPC·연속성 모듈·Key Link 등)마다 운영 중 Fireblocks 클라우드에 기대는 범위는 무엇인가?
-2. 그 구성에서 3절 기능이 SaaS와 같은 API·웹훅으로 동작하는가? 다르면 목록을 달라.
-3. 고객 노드 연결을 지원하는가(체인별 엔드포인트, 장애 시 동작)?
-4. Key Link·Hosted MPC에서 HD(BIP32) 파생 주소와 bulk 주소 만들기를 지원하는가?
-5. 오프라인 설치·업그레이드 묶음과 release별 API 명세를 제공하는가? 묶음의 무결성은 어떻게 검증하는가?
-6. DR 전환 때 진행 중 거래·nonce 상태가 어떻게 이어지는가?
-7. 로그·지표·감사 기록을 고객 시스템으로 내보내는 방법은?
-8. 라이선스·가격·지원 범위(Key Link는 별도 유료이고 구현 지원 패키지는 따로 견적 — CSM 회신. 온프렘 전체는?).
-9. 규제 요구(위탁·망 분리·데이터 위치 등)는 은행 규제 담당에게 따로 확인한다. Fireblocks에는 확인된 요구만 묻는다.
+1. 3절 기능(서명·정책·거래 처리·API·웹훅·노드 연결)을 Fireblocks 클라우드·퍼블릭 클라우드 없이 고객 IDC에서 돌리는 제품이 있는가? 없으면 고객 IDC에 둘 수 있는 제품(Hosted MPC·연속성 모듈·Key Link 등)마다 운영 중 Fireblocks 클라우드에 기대는 범위는 무엇인가?
+2. 라이선스 확인·텔레메트리 등 운영 중 외부 통신 없이 동작하는가?
+3. 그 구성에서 3절 기능이 SaaS와 같은 API·웹훅으로 동작하는가? 다르면 목록을 달라.
+4. 고객 노드 연결을 지원하는가(체인별 엔드포인트, 장애 시 동작)?
+5. Key Link·Hosted MPC에서 HD(BIP32) 파생 주소와 bulk 주소 만들기를 지원하는가?
+6. 오프라인 설치·업그레이드 묶음과 release별 API 명세를 제공하는가? 묶음의 무결성은 어떻게 검증하는가?
+7. DR 전환 때 진행 중 거래·nonce 상태가 어떻게 이어지는가?
+8. 로그·지표·감사 기록을 고객 시스템으로 내보내는 방법은?
+9. 라이선스·가격·지원 범위(Key Link는 별도 유료이고 구현 지원 패키지는 따로 견적 — CSM 회신. 온프렘 전체는?).
+10. 규제 요구는 은행 규제 담당에게 따로 확인한다. Fireblocks에는 확인된 요구만 묻는다.
