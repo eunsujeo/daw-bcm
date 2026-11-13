@@ -361,7 +361,7 @@ FINANCE NEEDS A NEW CORE
 
 ## DFNS is the core banking platform for onchain finance
 
-A core banking system does mainly four things: (1) holds accounts, (2) moves assets, (3) enforces the rules, and (4) proves everything to auditors. DFNS is that system, rebuilt for blockchains and token-first operations. Every capability is programmable, governed by one control plane, deployable anywhere. Five hundred institutions, from day-one startups to IBM and [Reference customer], run on it in production today.
+A core banking system does mainly four things: (1) holds accounts, (2) moves assets, (3) enforces the rules, and (4) proves everything to auditors. DFNS is that system, rebuilt for blockchains and token-first operations. Every capability is programmable, governed by one control plane, deployable anywhere. Five hundred institutions, from day-one startups to [Reference customer] and [Reference customer], run on it in production today.
 
 **Hold**
 Everything starts with an account. Open one for any client, hold any asset, keep the definitive record of who owns what. Onchain, the account is a wallet.
@@ -1994,7 +1994,7 @@ White-label digital asset platform: DFNS software and [Reference customer] mainf
 Leverage DFNS digital asset software within [Reference customer] hardware in one offering on [Reference customer] infrastructure.
 
 **HOW DFNS SUPPORTS IT**
-DFNS builds and continues to develop the white-label software platform for Digital Asset Haven, including SWIFT integration.
+DFNS builds and continues to develop the white-label software platform for [Reference customer], including SWIFT integration.
 
 **TECHNOLOGY STACK** — [Reference customer] mainframe infrastructure
 - 100% DFNS white-label platform — Built and continuously developed by DFNS
