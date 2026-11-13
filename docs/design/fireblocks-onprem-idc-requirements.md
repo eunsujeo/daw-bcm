@@ -79,3 +79,24 @@
 ## 8. 운영
 
 - 로그·지표를 사내 수집기로 보낸다.
+
+## 9. 고객 쪽 설치 방식의 클라우드 구성 요소와 IDC 대체 예
+
+| Fireblocks 방식 | 지금 쓰는 클라우드 구성 요소 | IDC 대체 예 |
+|---|---|---|
+| API Co-Signer(AWS Nitro) | Nitro를 쓰는 EC2 | 사내 Kubernetes·VM |
+| API Co-Signer(AWS Nitro) | KMS 고객 관리 키(MPC 키 조각 보호) | 은행 HSM(예: Thales Luna·Securosys Primus) |
+| API Co-Signer(AWS Nitro) | S3 버킷(Co-Signer 영구 저장) | 사내 오브젝트 저장소 |
+| API Co-Signer(AWS Nitro) | IAM 역할 | 사내 비밀 저장소(예: Vault)·사내 접근 관리 |
+| API Co-Signer(Google Cloud Confidential Space) | Confidential Space VM(workload container) | 사내 Kubernetes·VM |
+| API Co-Signer(Google Cloud Confidential Space) | Cloud KMS 고객 관리 키 | 은행 HSM(예: Thales Luna·Securosys Primus) |
+| API Co-Signer(Google Cloud Confidential Space) | 버킷 | 사내 오브젝트 저장소 |
+| API Co-Signer(Google Cloud Confidential Space) | IAM 역할·Workload Identity Pool provider | 사내 비밀 저장소(예: Vault)·사내 접근 관리 |
+| API Co-Signer(Google Cloud Confidential Space) | Cloud Logging | 사내 모니터링 |
+| API Co-Signer(SGX) | Azure·IBM Cloud·Alibaba Cloud의 SGX 서버 | 사내 Kubernetes·VM과 은행 HSM |
+| API Co-Signer 설치(모든 방식) | Fireblocks S3·GitLab registry·Docker·PyPI·Intel 저장소에서 내려받기 | 사내 registry·사내 파일 저장소에 오프라인 반입 |
+| Hosted MPC | SGX Co-Signer 셋(클라우드 또는 온프렘) | 사내 Kubernetes·VM과 은행 HSM |
+| Key Link | 클라우드 HSM 또는 다른 키 관리 시스템 | 은행 HSM(예: Thales Luna·Securosys Primus) |
+| Key Link | Fireblocks 쪽 서명 요청 큐(Agent가 받아 감) | IDC 안 Fireblocks 구성 요소로 옮김 |
+| Business Continuity Module | Fireblocks가 서명한 TLS 인증서 | 사내 인증서 발급 |
+| 모든 방식 | Fireblocks 클라우드(정책·거래 처리·API·웹훅·노드 연결) | IDC 안 Fireblocks 구성 요소로 옮김(노드는 5절) |
