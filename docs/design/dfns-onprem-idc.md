@@ -1,4 +1,4 @@
-# Dfns 온프렘 — 은행 데이터센터(IDC) 설치 정리 (2026-11-06)
+# Dfns 온프렘 — 은행 데이터센터(IDC) 설치 정리 (2026-11-13)
 
 - 구성도: [IDC판 Baseline 인프라](../vendor/diagrams/dfns-onprem-infra-baseline-idc.html)
 - 구성도(11-06 확정 내용 반영): [IDC 인프라 구성도](../vendor/diagrams/dfns-onprem-infra-idc.html)
@@ -10,6 +10,8 @@
 
 - 대상: Dfns 온프렘 Baseline 프로필, 은행 자체 데이터센터, AWS 없음.
 - AWS와 무관하게 배포할 수 있다(DFNS-ANS-34).
+- 문서화된 온프렘 키트는 운영자 AWS 계정 대상이다. 은행 데이터센터는 개별 계약·별도 범위다(DFNS-HSM-03, DFNS-PROP-01).
+- Dfns 제안 기준 구성: control plane, PostgreSQL·Kafka·Redis·Vault, 서명 계층(MPC 참여자 또는 HSM proxy·driver)(DFNS-PROP-01).
 - Baseline 비밀 백엔드는 HashiCorp Vault다. day 0에 고정되고 이후 전환할 수 없다(DFNS-ONPREM-03).
 - Baseline의 인증 방식(DFNS-ONPREM-19):
   - 비밀 저장 Vault KV, envelope 암호화 Vault Transit, PKI·mTLS Vault PKI
@@ -17,6 +19,7 @@
   - Kafka SCRAM, PostgreSQL 비밀번호, Redis 비밀번호
 - 이미지·서명 모델·데이터 모델은 AWS-Native와 같다(DFNS-ONPREM-03).
 - Nitro Enclave signer: 쓸 수 없음(DFNS-ANS-08).
+- 제안서 목표 그림의 은행 사이트 MPC signer는 TEE(Nitro 또는 TDX) 안에 있다. TDX signer는 다른 근거 없음 — 확인 필요(DFNS-PROP-02).
 - AWS-Native 배포는 이 문서 범위 밖이다.
 
 ## 2. 누가 무엇을 준비하나
@@ -27,6 +30,9 @@
 - Kubernetes 클러스터, PostgreSQL — 은행이 준비하고 키트에 외부 관리 구성 요소로 지정한다(DFNS-ANS-35).
 - PostgreSQL 논리 DB 9개(DFNS-ONPREM-14).
 - 앱 계층은 arm64 노드(DFNS-ONPREM-14), HSM driver는 amd64 호스트(DFNS-ONPREM-13).
+- HSM driver 호스트: 데이터센터의 Linux·Windows 서버 또는 컨테이너 호스트, HSM 장비 옆(DFNS-HSM-06).
+- HSM driver 신원 인증서: Dfns와 certificate signing ceremony로 발급(DFNS-HSM-06).
+- HSM driver의 나가는 연결은 회사 HTTP proxy를 거칠 수 있다. HSM 영역으로 들어오는 방화벽은 열지 않는다(DFNS-HSM-03).
 - 체인 RPC 엔드포인트 — 활성 네트워크마다 하나 이상, 비밀 저장소에 둔다(DFNS-ONPREM-02, DFNS-ONPREM-15).
 - 메일(SMTP 또는 SendGrid) — 필수(DFNS-ONPREM-15).
 - 컨테이너 registry(DFNS-ONPREM-15).
@@ -39,6 +45,7 @@
 - 서명된 버전별 release 번들 하나 — handbook과 runbook(Vault initialization, HSM ceremony, organization bootstrap, day-2 operations 등) 포함(DFNS-ONPREM-11).
 - Helm umbrella release 하나에 약 20개 workload(DFNS-ONPREM-14).
 - 키트는 플랫폼 독립적으로 설계됐다(DFNS-ANS-34).
+- 서명된 릴리스·지원·Terraform + Helm 배포 도구(DFNS-PROP-01).
 - Kafka·Istio는 필수이고 바꾸거나 미룰 수 없다([배포 개요](../vendor/source/dfns/DFNS-On-Premise-Deployment-Overview-v1.0.md) p.18).
 
 ### 확인 필요
@@ -80,28 +87,43 @@
 - 저장 방식 persistent: HD 전용, HD master key를 HSM partition에 둔다(DFNS-HSM-01).
 - hsm-driver가 클러스터 안 hsm-proxy로 mTLS 연결을 먼저 연다. HSM 쪽으로 들어오는 연결은 없다(DFNS-ONPREM-13).
 - sealed 복구에는 root wrap key와 keystore DB가 둘 다 필요하다. restore ceremony는 인도 항목이다(DFNS-ANS-09).
-- persistent는 HSM partition의 HD master key도 보존·백업 대상이다. 백업·복원 절차는 벤더 확인 전(DFNS-HSM-01).
-- validation gate는 서명 영역 밖에 두고 signer·HSM driver가 부른다(DFNS-ANS-22).
+- persistent는 키 DB가 없다. 백업은 HSM 벤더 백업 절차를 따른다(DFNS-HSM-04).
+- sealed root key 백업은 HSM 벤더 도구로 만든다. keystore DB와 함께 있으면 호환 HSM 어느 것으로든 서명을 재개한다(DFNS-HSM-06).
+- 같은 root key를 공유하는 driver·HSM은 active-active로 돌릴 수 있다(DFNS-HSM-06).
+- 기존 키 import는 표준 절차가 아니다. 키는 HSM 안에서 만든다(DFNS-HSM-04).
+- root key 교체: Q4 2026 예정, 운영자 수동 절차. Thales Luna는 application-key 모드만, IBM은 card-led, YubiHSM 2·Thales Luna USB는 없음(DFNS-HSM-05).
+- Schnorr(Taproot)·Stark·BLS 서명은 HSM 경로에서 안 된다(DFNS-HSM-05).
+- HSM CLI(break-glass): Dfns 없이 운영자 키로 HSM에서 직접 서명, Dfns 쪽 통제를 모두 우회한다. Connected HSM만 지원, 다른 모델은 개별 계약(DFNS-HSM-03, DFNS-HSM-08).
+- validation gate는 서명 영역 밖에 두고 signer·HSM driver가 서명 전에 부른다(DFNS-ANS-22, DFNS-HSM-08).
+- 오프라인 모델(Offline Signer·Thales offline)에는 validation gate가 없다(DFNS-HSM-08).
+- validation gate 위치: 거래 서명 보안 흐름 그림은 서명 뒤·브로드캐스트 전으로 그린다 — Dfns 문서끼리 다름, 확인 필요(DFNS-FLOW-01).
+- Governance Engine 검증 범위: 흐름 그림은 독립 서명 키가 DB 상태를 intent와 대조한다고 적고, 제안서는 정책·거래 해시 확인을 roadmap으로 적는다 — Dfns 문서끼리 다름, 확인 필요(DFNS-FLOW-01, DFNS-PROP-02).
 
 ### HSM 후보
 
-| 후보 | 지원 목록 | HSM 경로 HD | Offline Signer 랙 연동 |
-|---|---|---|---|
-| Thales Luna | 있음(DFNS-ONPREM-24, DFNS-HSM-02) | 지금 지원(DFNS-HSM-01, DFNS-ANS-03) | 범위 안(DFNS-OFFLINE-02) |
-| Securosys Primus | 있음(온프렘 장비·CloudHSM, DFNS-ONPREM-24, DFNS-HSM-02) | 없음, 예정만(DFNS-HSM-01, DFNS-ANS-03) — 시기·driver release는 [DQ-51](../vendor/questions/onprem.md) 회신 대기 | 범위 안(DFNS-OFFLINE-02) |
+| 후보 | 지원 목록 | 키 보관 | HSM 경로 HD | 오프라인 서명 |
+|---|---|---|---|---|
+| Thales Luna | 있음(DFNS-ONPREM-24, DFNS-HSM-02, DFNS-HSM-05) | sealed 또는 HSM-resident(DFNS-HSM-05) | 지금 지원(DFNS-HSM-01, DFNS-ANS-03) | 모델 E(Thales Luna USB·Linux 서버), PRODUCTION ROLL-OUT(DFNS-HSM-07) |
+| Securosys Primus | 있음(온프렘 장비·CloudHSM, DFNS-ONPREM-24, DFNS-HSM-02, DFNS-HSM-05) | sealed만(DFNS-HSM-05) | 없음, 예정만(DFNS-HSM-01, DFNS-ANS-03) — 시기·driver release는 [DQ-51](../vendor/questions/onprem.md) 회신 대기 | SKA 모델 D의 true air gap 변형, DESIGNED·개별 계약(DFNS-HSM-07). Offline Signer 소개서 V2.1 랙 연동 구성(DFNS-OFFLINE-02)과의 관계 확인 필요 |
 
-- HSM 경로 HD는 Thales Luna·IBM EP11만(DFNS-HSM-01).
+- HSM 경로 HD는 Thales Luna·IBM EP11만(DFNS-HSM-01). IBM은 sealed master key 방식(DFNS-HSM-04).
+- Thales Luna는 strict FIPS 모드 밖 partition이 필요하다(DFNS-HSM-05).
+- Thales offline(모델 E): Dfns 랩 검증은 secp256k1만, Ed25519는 아직(DFNS-HSM-05, DFNS-HSM-07).
+- Offline Signer(모델 C): MacBook + YubiHSM 2, early-access, 운영 fleet은 스테이션 최소 4대·관리자 YubiKey 4개(DFNS-HSM-07).
+- 제안서 목표 그림의 콜드 계층: 은행 콜드 사이트 2곳, 각 Linux 또는 macOS 워크스테이션 + HSM(Yubico·Thales·Securosys), 확인 대상(DFNS-PROP-02).
+- Utimaco u.trust GP: 2027 예정(DFNS-HSM-05).
 - HSM 경로 Ed25519 파생은 hardened 전용(DFNS-HSM-01).
 - Offline Signer 경로의 HD는 확인 전(DFNS-HSM-01).
 - IBM HPCS는 후보에서 뺀다(DFNS-HSM-01).
 - Securosys SKA 키는 export할 수 없다(SECUROSYS-SKA-01).
-- Securosys의 SKA·TSB 사용 가능 여부는 DQ-51 회신 대기.
+- Securosys SKA(모델 D): DESIGNED(개별 계약), Transaction Security Broker가 승인을 HSM에 전달, 변형은 air-gapped approval·true air gap(DFNS-HSM-07). 지원 시기는 DQ-51 회신 대기.
 
 ## 5. 체인 노드
 
 - 노드 RPC 엔드포인트는 은행이 네트워크마다 제공한다(DFNS-ONPREM-02).
 - 서명된 거래는 그 노드로 브로드캐스트된다(DFNS-ONPREM-02).
 - 자체 노드 대신 외부 노드 제공자를 써도 된다(DFNS-ANS-33).
+- 제안서 목표 그림은 인덱싱·블록체인 노드를 전용 플랫폼 안에 둔다(DFNS-PROP-02).
 - 구성도의 노드: Ethereum·Base·Solana·Tron([구성도](../vendor/diagrams/dfns-onprem-infra-baseline-idc.html)).
 - 노드 요구 조건은 DQ-23, 노드 장애 시 동작은 DQ-24 — 둘 다 미문의.
 
@@ -110,6 +132,7 @@
 - 업그레이드는 release마다 차분이 아닌 완전한 새 서명 번들로 온다(DFNS-ONPREM-08, DFNS-ONPREM-12).
 - 번들은 풀기 전에 서명된 checksum 목록·release 공개키·cosign 공개키로 검증한다(DFNS-ONPREM-12).
 - 이미지 채널은 pull-through·복제·오프라인 OCI tarball 중 하나다(DFNS-ONPREM-12).
+- 릴리스 반영 순서: 서명된 릴리스 받기 → 무결성 검사 → 은행 스테이징 시험 → 변경 통제 승인 → 롤백 준비 뒤 반영(DFNS-PROP-01).
 - 전달 경로·JFrog 접속 조건: DQ-34 미문의.
 
 ## 7. 이중화·DR·백업
@@ -117,7 +140,9 @@
 - 복구 묶음:
   - MPC — Keyshares DB + signer 키(DFNS-ANS-24)
   - HSM sealed — keystore DB + root wrap key(DFNS-ANS-09)
-  - HSM persistent — HSM partition의 HD master key 포함, 절차는 벤더 확인 전(DFNS-HSM-01)
+  - HSM persistent — HSM partition의 HD master key, HSM 벤더 백업 절차(DFNS-HSM-04)
+- HSM driver·HSM active-active: 같은 root key 공유(DFNS-HSM-06).
+- 연속성 안: 소스 코드 escrow, 백업·복원·서명 예행 연습(DFNS-PROP-01).
 - IDC의 이중화·DR 구성, 전환 뒤 멱등·인덱서·split-brain: DQ-31 미문의.
 
 ## 8. 남은 질문
@@ -134,5 +159,10 @@
 | DQ-31 | DR 전환 시 상태 연속성 | 미문의 |
 | DQ-34 | 새 버전 전달 경로·오프라인 전달 | 미문의 |
 | DQ-51 | Securosys Primus의 HSM 경로 HD·Solana·SKA·TSB | 회신 대기 |
+| 새 질문 후보 | validation gate 위치(서명 전·서명 뒤) | 미문의 |
+| 새 질문 후보 | Governance Engine의 intent·거래 해시 검증 범위 | 미문의 |
+| 새 질문 후보 | Securosys SKA true air gap 변형과 Offline Signer 랙 연동 구성의 관계 | 미문의 |
+| 새 질문 후보 | 은행 사이트 MPC signer의 TDX TEE 지원 | 미문의 |
+| 새 질문 후보 | 은행 데이터센터 키트의 개별 계약 범위 | 미문의 |
 
 - 각 질문의 원문·회신: [onprem.md](../vendor/questions/onprem.md)

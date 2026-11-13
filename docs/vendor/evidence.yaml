@@ -1185,14 +1185,14 @@
   claim: "Dfns HSM driver 변경 기록의 v1.4.2 항목(Week of August 3rd, 2026, \"This entry covers everything delivered since: 1.2.0 through 1.4.2.\")에 HD 지갑(BIP-32 / SLIP-0010) 키 생성·서명이 들어 있고 지원 HSM은 Thales Luna(V0·V1)와 IBM EP11이다(on-token HD 파생). 같은 줄에 \"Ed25519 derivation is hardened-only. Not available on the OSO path.\"라고 적는다. 저장 방식 — persistent에서는 HD master key가 DB의 감싼 blob 대신 HSM partition에 있고(CKA_LABEL로 찾음), sealed가 기본이며(\"The legacy sealed mode remains the default.\"), persistent driver는 HD 전용이다(\"Persistent drivers are HD-only\"). 같은 항목에 HashiCorp Vault secrets retriever가 들어 있다. 확인 시점 최신 v1.5.4(Week of September 28th, 2026)까지 Securosys HD 언급은 없고, Securosys는 v0.1.46(Week of May 25th, 2026) \"Securosys Primus CloudHSM support added.\"에만 나온다. v1.5.4는 중단된 IBM HPCS 백엔드를 이미지에서 뺐다(\"only an HPCS deployment needs to move to EP11\")."
   source: https://docs.dfns.co/changelog/hsm-driver
   checked: 2026-11-06
-  note: "DQ-51 조사(2026-11-05)를 구현 세션이 공개 문서와 대조해 등록(사용자 승인 2026-11-06). v1.4.2 항목은 1.2.0~1.4.2 누적이라 HD·Vault retriever가 처음 들어온 판은 이 근거로 정하지 않는다. \"Not available on the OSO path.\"가 HD 파생 전체인지 Ed25519 파생만인지는 문구로 갈리지 않는다 — Offline Signer 경로의 HD는 확인 전. persistent는 DFNS-ONPREM-18(감싼 blob만 DB에 저장)과 저장 위치가 다르다 — DFNS-ONPREM-18은 sealed(기본)의 모습이다. 공개 변경 기록 기준 — 받을 온프렘 release의 driver 버전은 확인 전(DQ-21). Securosys HD는 예정이라는 서면 회신(DFNS-ANS-03), 시기·release는 DQ-51 회신 대기. 지갑 API deriveFrom은 hardened 경로를 받지 않는다(DFNS-WALLET-05) — HSM 경로 Solana HD를 어떻게 만드는지는 문서에 없다(DQ-51). 온프렘 개요 p.18의 'HSM 경로 HD 불가'(DFNS-ONPREM-09, 개요는 2026-09 문서)와 다르다 — HSM 경로 HD는 이 기록과 DFNS-ANS-03을 채택한다."
+  note: "DQ-51 조사(2026-11-05)를 구현 세션이 공개 문서와 대조해 등록(사용자 승인 2026-11-06). v1.4.2 항목은 1.2.0~1.4.2 누적이라 HD·Vault retriever가 처음 들어온 판은 이 근거로 정하지 않는다. \"Not available on the OSO path.\"가 HD 파생 전체인지 Ed25519 파생만인지는 문구로 갈리지 않는다 — Offline Signer 경로의 HD는 확인 전. persistent는 DFNS-ONPREM-18(감싼 blob만 DB에 저장)과 저장 위치가 다르다 — DFNS-ONPREM-18은 sealed(기본)의 모습이다. 공개 변경 기록 기준 — 받을 온프렘 release의 driver 버전은 확인 전(DQ-21). Securosys HD는 예정이라는 서면 회신(DFNS-ANS-03), 시기·release는 DQ-51 회신 대기. 지갑 API deriveFrom은 hardened 경로를 받지 않는다(DFNS-WALLET-05) — HSM 경로 Solana HD를 어떻게 만드는지는 문서에 없다(DQ-51). 온프렘 개요 p.18의 'HSM 경로 HD 불가'(DFNS-ONPREM-09, 개요는 2026-09 문서)와 다르다 — HSM 경로 HD는 이 기록과 DFNS-ANS-03을 채택한다. HSM 서명 소개서(DFNS-HSM-04)는 IBM Crypto Express HD를 sealed master key 방식으로 적는다(2026-11-13 추가)."
 
 - id: DFNS-HSM-02
   claim: "Dfns HSM 배포 모델 문서의 Supported HSMs 표는 Thales Luna(Network, PCIe, Luna Cloud HSM)·Securosys Primus(including CloudHSM)·IBM HPCS / EP11을 ECDSA·EdDSA(Ed25519) 둘 다 지원으로, AWS CloudHSM을 ECDSA만 지원(EdDSA 없음)으로 적는다. 이 페이지에는 HD 지갑 언급이 없다."
   source: https://docs.dfns.co/advanced/deployment-models/hsm
   also: [https://docs.dfns.co/changelog/platform]
   checked: 2026-11-06
-  note: "DQ-51 조사(2026-11-05)를 구현 세션이 공개 문서와 대조해 등록(사용자 승인 2026-11-06). 플랫폼 변경 기록 v1.780.6(2026-04-20 주) \"Securosys Primus is now a validated HSM option for the HSM deployment model.\"(2026-11-06 다시 확인). SaaS 공개 문서 기준 — 온프렘 지원 목록은 DFNS-ONPREM-24. HD 지원 HSM은 DFNS-HSM-01. 표는 IBM HPCS를 EP11과 한 줄로 적지만 driver v1.5.4는 HPCS 백엔드를 뺐다(DFNS-HSM-01) — HPCS는 지원으로 보지 않고, 받을 온프렘 release에서의 지원은 확인 전."
+  note: "DQ-51 조사(2026-11-05)를 구현 세션이 공개 문서와 대조해 등록(사용자 승인 2026-11-06). 플랫폼 변경 기록 v1.780.6(2026-04-20 주) \"Securosys Primus is now a validated HSM option for the HSM deployment model.\"(2026-11-06 다시 확인). SaaS 공개 문서 기준 — 온프렘 지원 목록은 DFNS-ONPREM-24. HD 지원 HSM은 DFNS-HSM-01. 표는 IBM HPCS를 EP11과 한 줄로 적지만 driver v1.5.4는 HPCS 백엔드를 뺐다(DFNS-HSM-01) — HPCS는 지원으로 보지 않고, 받을 온프렘 release에서의 지원은 확인 전. HSM 서명 소개서(DFNS-HSM-05)는 AWS CloudHSM Ed25519를 Q4 2026(non-FIPS 클러스터) 예정으로 적는다(2026-11-13 추가)."
 
 - id: SECUROSYS-SKA-01
   claim: "Securosys Primus HSM의 SKA(Smart Key Attributes) 키는 export할 수 없다(\"SKA keys can not be exported.\") — SKA 정책이 독자 메타데이터 형식에 들어 있어 PEM 같은 표준 형식으로 내보내면 사라지기 때문이다. SKA 키도 일반 HSM 장비·파티션 백업에는 들어간다."
@@ -2027,7 +2027,7 @@
   claim: "Offline Signer 배치는 두 형태다 — 데스크톱(Mac + YubiHSM, 서명 세션 사이에는 금고나 보안실에 보관)과 랙(AMD SEV-SNP HSM Controller + 고객 HSM, 보안 데이터센터 랙). 두 형태 모두 서명 지시를 받고 응답을 돌려줄 때 SD 카드만 쓰고 네트워크로는 주고받지 않는다. 랙은 랙 공간·전원과 airgap 구성을 위한 최소한의 사설 네트워크가 필요하다. 권장 데스크톱 fleet은 서로 독립된 4개 장소에 하나씩 둔 4대이고, 한 대는 Apple Silicon MacBook 1대와 YubiHSM 2 1대를 clone 작업으로 묶은 것이다(YubiKey·SD 카드 별도). 하드웨어 조달 목표는 4개 장소 fleet 전체 $25k 미만이다(배송·물리 보안 공사 제외). 랙 참조 구성은 두 보안 시설에 주·보조 한 대씩이고, 고객 HSM 연동 범위는 Thales Luna와 Securosys Primus다."
   source: "docs/vendor/source/dfns/DFNS-Offline-Signer-Factsheet-v2.1.md p.02, p.05, p.06"
   checked: 2026-10-02
-  note: "벤더 제공 소개서 V2.1(2026-09) 변환본 — 표지 꼬리말 \"DFNS.CO · EXTERNAL · SHAREABLE\", 인쇄 쪽 번호. vendor-qa 세션 등록안을 사용자 승인(2026-10-02)으로 구현 세션이 원문과 대조해 등록. 설계 근거로만 쓰고 자동화 근거가 아니다(scope 없음). 랙의 사설 네트워크 문장은 원문 p.05(\"minimal private networks for the airgaped setup\")를 등록안에 더한 것이다."
+  note: "벤더 제공 소개서 V2.1(2026-09) 변환본 — 표지 꼬리말 \"DFNS.CO · EXTERNAL · SHAREABLE\", 인쇄 쪽 번호. vendor-qa 세션 등록안을 사용자 승인(2026-10-02)으로 구현 세션이 원문과 대조해 등록. 설계 근거로만 쓰고 자동화 근거가 아니다(scope 없음). 랙의 사설 네트워크 문장은 원문 p.05(\"minimal private networks for the airgaped setup\")를 등록안에 더한 것이다. HSM 서명 소개서(DFNS-HSM-07, 2026-11)는 오프라인 스테이션 모델로 MacBook + YubiHSM 2(C)와 Thales Luna USB(E)를, Securosys 에어갭 형태로 SKA 모델 D의 true air gap 변형(DESIGNED)을 적는다 — 이 소개서의 랙 연동 구성과의 관계는 확인 필요(2026-11-13 추가)."
 
 - id: DFNS-OFFLINE-03
   claim: "소개서의 상세 보안·운영 예시는 데스크톱 모델(Mac + YubiHSM)이다(p.05 \"The detailed security and operating examples that follow use the desktop model.\") — 그 예시에서: 서명 키는 평문으로 디스크에 쓰이지 않는다. 1층은 YubiHSM 하드웨어 안에만 있는 wrap key(clone으로 fleet에 공유)로 감싼 인증된 AES-256-CCM 암호문이다. 2층은 등록된 MacBook의 Apple Secure Enclave 안 내보낼 수 없는 P-256 키로 한 번 더 감싸며, 풀려면 Touch ID가 필요하다. 서명마다 airgap Mac의 Touch ID와 YubiKey 터치, 두 하드웨어 요소가 필요하고 batch마다 짧은 의식 한 번이다. 일상 운영자는 재사용할 수 있는 HSM 서명·관리 자격 증명을 받지 않는다. 랙 모델의 키 보호 방식은 이 예시가 설명하지 않는다."
@@ -2202,7 +2202,7 @@
   also: ["docs/vendor/questions/send/dfns-followup-2026-10-20.en.md"]
   kind: vendor-answer
   checked: 2026-11-06
-  note: "Dfns Slack 회신 원문은 send 문서의 'Dfns reply received (2026-10-20)' 인용에 있다. 적용 범위 — 온프렘 Baseline 프로필, release 명시 없음. 봉인 해제 방식별 구성·초기화·복구 절차, IDC 규모, TLS 종단 위치는 말하지 않는다. '플랫폼 독립'이 기반 계층까지 만들어 준다는 뜻이 아니라는 점은 DFNS-ANS-35. 배포 개요 문서(AWS 기준)의 '고객 AWS 계정'은 DFNS-ONPREM-01, AWS 기준 인프라 계층은 DFNS-ONPREM-20. 사용자 결정(2026-11-06 'IDC 회신은 근거로 등록')으로 구현 세션이 원문과 대조해 등록. 설계 근거로만 쓰고 자동화 근거가 아니다(scope 없음)."
+  note: "Dfns Slack 회신 원문은 send 문서의 'Dfns reply received (2026-10-20)' 인용에 있다. 적용 범위 — 온프렘 Baseline 프로필, release 명시 없음. 봉인 해제 방식별 구성·초기화·복구 절차, IDC 규모, TLS 종단 위치는 말하지 않는다. '플랫폼 독립'이 기반 계층까지 만들어 준다는 뜻이 아니라는 점은 DFNS-ANS-35. 배포 개요 문서(AWS 기준)의 '고객 AWS 계정'은 DFNS-ONPREM-01, AWS 기준 인프라 계층은 DFNS-ONPREM-20. 사용자 결정(2026-11-06 'IDC 회신은 근거로 등록')으로 구현 세션이 원문과 대조해 등록. 설계 근거로만 쓰고 자동화 근거가 아니다(scope 없음). HSM 서명 소개서(DFNS-HSM-03)와 제안서(DFNS-PROP-01)는 문서화된 온프렘 키트가 AWS 계정 대상이고 물리 데이터센터는 개별 계약·별도 범위라고 적는다(2026-11-13 추가)."
 
 - id: DFNS-ANS-35
   claim: "Dfns 회신(2026-10-21, DQ-40 후속): 은행 데이터센터에서 플랫폼 키트는 기반 인프라를 만들지 않는다(\"it would not provision the infra\"). 키트에는 외부에서 관리하는 기반 구성 요소(Kubernetes, Postgres 등)를 지정하는 escape hatch가 있다(\"the platform kit has an escape hatch that allows to specify externally managed infrastructure components (kubernetes, Postgres, etc)\")."
@@ -2257,3 +2257,57 @@
   source: https://support.fireblocks.io/hc/en-us/articles/360012832959-User-roles
   checked: 2026-10-17
   note: "공개 페이지가 열리지 않아 이전 프로젝트 waas-wiki의 변환본(sources/fireblocks/markdown/2026-05-18__support-fireblocks-io__user-roles.md, 13,320 bytes, 2026-05-18 받음 — 저장소에 옮기지 않음)과 구현 세션이 대조했다. 그 날짜 기준이며 이후 바뀌었을 수 있다. 같은 문서는 Sandbox workspace에서 Non-Signing Admin이 서명 등 테스트넷·메인넷에 없는 능력을 갖는다고 적는다 — PS2는 테스트넷 workspace에서 한다. Editor의 거래 시작이 정책(TAP)으로 막히는지는 문서로 알 수 없다 — 직접 시험 PS2. 사용자 승인(2026-10-17 — 등록안 P5). 자금 이동 자동화 근거가 아니다(scope 없음)."
+
+- id: DFNS-HSM-03
+  claim: "Dfns HSM 서명 소개서: 서명 모델은 다섯 가지다 — A Connected HSM(온라인, AVAILABLE), B IBM Offline Signing Orchestrator(AVAILABLE), C DFNS Offline Signer(MacBook + YubiHSM 2, AVAILABLE), D Securosys SKA(온라인 HSM·오프라인 승인자, DESIGNED), E Thales Luna offline signer(Linux 호스트의 Thales Luna USB HSM, PRODUCTION ROLL-OUT). 서명 영역의 Dfns 구성 요소는 HSM proxy(Dfns 플랫폼과 함께 돎, driver로 작업 분배·장애 조치), HSM driver(운영자 환경 HSM 옆, PKCS#11 또는 벤더 인터페이스, proxy로 mTLS를 먼저 엶, 수신 포트 없음, 회사 HTTP proxy를 거칠 수 있음), HSM CLI(운영자가 보관하는 break-glass 도구, Dfns 없이 HSM으로 직접 서명)다. full on-premise는 운영자가 control plane도 Dfns 온프렘 키트로 운영하며, 키트는 지금 운영자 AWS 계정용으로 제공되고 다른 환경은 개별 계약(by engagement)이다. Dfns 호스팅 하드웨어의 HSM 서명은 제공하지 않는다."
+  source: "docs/vendor/source/dfns/DFNS-HSM-Signing-Solutions-Overview-v1.2.md p.02, p.03"
+  checked: 2026-11-13
+  note: "벤더 제공 소개서(표지 V1.1·3 November 2026, 원본 파일 이름 v1.2 2026-11-11) 변환본, 인쇄 쪽 번호. 사용자 승인(2026-11-13)으로 구현 세션이 원문과 대조해 등록. 상태 값은 소개서 기준(2026-11-03)이며 Q4 2026·2027 일정은 계약 전 약속이 아니다(p.14). 온프렘 키트 AWS 기준은 DFNS-ANS-34(AWS와 무관하게 배포 가능)와 함께 읽는다 — IDC는 개별 계약 범위다(DFNS-PROP-01). 설계 근거로만 쓰고 자동화 근거가 아니다(scope 없음)."
+
+- id: DFNS-HSM-04
+  claim: "Dfns HSM 서명 소개서의 키 보관 방식: Sealed keys(기본, 모든 벤더) — 지갑 키를 HSM 안에서 만들고 내보낼 수 없는 root key로 감싼 암호문만 운영자 DB에 둔다, 복구에는 DB와 root key 백업이 둘 다 필요하다. HSM-resident HD master(Thales Luna) — HD master key가 HSM partition에 영구히 있고 지갑 키는 HSM 안에서 파생한다(secp256k1은 BIP-32, Ed25519는 SLIP-10), 키 DB가 없고 백업은 벤더 HSM 백업 절차를 따른다. Offline sealed keys(Offline Signer) — YubiHSM 2 wrap key와 MacBook Secure Enclave 두 층. HSM을 거친 HD 파생은 IBM Crypto Express에서도 sealed master key 방식으로 된다. 기존 키를 HSM 경로로 가져오는(import) 표준 절차는 없고 키는 하드웨어 안에서 만든다."
+  source: "docs/vendor/source/dfns/DFNS-HSM-Signing-Solutions-Overview-v1.2.md p.04"
+  checked: 2026-11-13
+  note: "벤더 제공 소개서 변환본, 인쇄 쪽 번호. 사용자 승인(2026-11-13)으로 구현 세션이 원문과 대조해 등록. HSM 경로 HD 지원 HSM(Thales Luna·IBM EP11)은 DFNS-HSM-01과 같다 — IBM은 HSM-resident가 아니라 sealed master key다. 설계 근거로만 쓰고 자동화 근거가 아니다(scope 없음)."
+
+- id: DFNS-HSM-05
+  claim: "Dfns HSM 서명 소개서의 지원 하드웨어 표: Securosys Primus(장비 또는 CloudsHSM) secp256k1·Ed25519, Sealed, AVAILABLE. Thales Luna(Network·PCIe) secp256k1·Ed25519, Sealed 또는 HSM-resident, AVAILABLE. IBM Crypto Express(EP11) secp256k1·Ed25519, Sealed, AVAILABLE. AWS CloudHSM secp256k1, Ed25519는 Q4 2026(non-FIPS 클러스터), Sealed, AVAILABLE. YubiHSM 2(Offline Signer 전용) Offline sealed, AVAILABLE. Utimaco u.trust GP는 2027. Thales Luna USB(모델 E) secp256k1은 Dfns 랩에서만, Ed25519 아직, HSM-resident, PRODUCTION ROLL-OUT. root key 교체는 Q4 2026 예정이고 운영자 수동 절차다 — Securosys·AWS CloudHSM Q4 2026, Thales Luna는 application-key 모드만 Q4 2026, IBM은 card-led Q4 2026, YubiHSM 2·Thales Luna USB는 No, Utimaco는 Not yet. Schnorr(Taproot)·Stark·BLS 서명은 어느 HSM에서도 안 된다. Thales Luna는 쓰는 wrapping 방식 때문에 strict FIPS 모드 밖의 partition이 필요하다. Thales Luna Cloud HSM 등 호스팅형은 개별 계약마다 검증한다."
+  source: "docs/vendor/source/dfns/DFNS-HSM-Signing-Solutions-Overview-v1.2.md p.06"
+  checked: 2026-11-13
+  note: "벤더 제공 소개서 변환본, 인쇄 쪽 번호. 사용자 승인(2026-11-13)으로 구현 세션이 원문과 대조해 등록. AWS CloudHSM EdDSA 없음(DFNS-HSM-02)은 지금 지원 기준으로 이 표와 같고, Q4 2026은 예정이다. 표에 IBM HPCS는 없다(DFNS-HSM-01 — HPCS 백엔드 빠짐). 설계 근거로만 쓰고 자동화 근거가 아니다(scope 없음)."
+
+- id: DFNS-HSM-06
+  claim: "Dfns HSM 서명 소개서 모델 A(Connected HSM): driver는 운영자 데이터센터의 Linux·Windows 서버나 컨테이너 호스트에서 HSM 장비 옆에 돌고(Securosys Primus·Thales Luna·IBM LinuxONE), 신원 인증서는 Dfns와의 certificate signing ceremony로 발급한다. 같은 root key를 공유하면 여러 driver·HSM을 active-active로 돌릴 수 있고 proxy가 아픈 driver를 우회한다. 복구에는 운영자가 가진 두 가지 — 벤더 도구로 만든 root key HSM 백업과 sealed key DB — 가 필요하고, 둘이 있으면 호환 HSM 어느 것으로든 서명을 재개할 수 있다. driver는 서명 전에 운영자 Validation Gate를 부르고 Signing Integrity 증명을 확인할 수 있다."
+  source: "docs/vendor/source/dfns/DFNS-HSM-Signing-Solutions-Overview-v1.2.md p.07"
+  checked: 2026-11-13
+  note: "벤더 제공 소개서 변환본, 인쇄 쪽 번호. 사용자 승인(2026-11-13)으로 구현 세션이 원문과 대조해 등록. sealed 복구 묶음은 DFNS-ANS-09와 같다. 설계 근거로만 쓰고 자동화 근거가 아니다(scope 없음)."
+
+- id: DFNS-HSM-07
+  claim: "Dfns HSM 서명 소개서의 오프라인·하드웨어 승인 모델: C Offline Signer는 네트워크에 연결하지 않는 Apple Silicon MacBook + YubiHSM 2 + YubiKey, SD 카드로 batch를 주고받고, 운영 fleet은 사이트를 나눈 clone 스테이션 최소 4대와 관리자 YubiKey 4개이며 early-access 프로그램으로 제공한다. D Securosys SKA는 DESIGNED(아키텍처 정의, 개별 계약으로 제공)이고 Transaction Security Broker가 승인을 HSM에 전달하며 변형은 air-gapped approval·true air gap 두 가지다. E Thales Luna offline은 Linux 서버의 AMD SEV-SNP confidential VM 안에서 signer가 돌고, Dfns 랩 검증은 secp256k1이며 Ed25519·제품화 시기는 개별 계약으로 정한다."
+  source: "docs/vendor/source/dfns/DFNS-HSM-Signing-Solutions-Overview-v1.2.md p.09, p.10, p.11"
+  checked: 2026-11-13
+  note: "벤더 제공 소개서 변환본, 인쇄 쪽 번호. 사용자 승인(2026-11-13)으로 구현 세션이 원문과 대조해 등록. Securosys의 에어갭 형태는 SKA 모델 D의 true air gap 변형이며(p.10, p.13 Air-gapped signing hardware \"Variant\"), Offline Signer 소개서 V2.1의 랙 HSM 연동 구성(Thales Luna·Securosys Primus, DFNS-OFFLINE-02)과의 관계는 확인 필요. SKA 키 export 불가는 SECUROSYS-SKA-01. 설계 근거로만 쓰고 자동화 근거가 아니다(scope 없음)."
+
+- id: DFNS-HSM-08
+  claim: "Dfns HSM 서명 소개서의 서명 통제 표: Validation Gate는 운영자가 운영하는 HTTP 엔드포인트로 driver가 서명 전에 거래 내용을 보내고 명시적 승인이 아니면 서명하지 않는다 — 모델별로 A Yes, B 개별 계약, C No, D 설계상, E No. Signing Integrity enforcement는 A Yes, B Yes, C 2027, D 설계상, E DESIGNED. Dfns 없는 break-glass 서명은 A Yes, 나머지 개별 계약이며, HSM CLI break-glass 서명은 Dfns 쪽 통제를 모두 우회한다."
+  source: "docs/vendor/source/dfns/DFNS-HSM-Signing-Solutions-Overview-v1.2.md p.12"
+  checked: 2026-11-13
+  note: "벤더 제공 소개서 변환본, 인쇄 쪽 번호. 사용자 승인(2026-11-13)으로 구현 세션이 원문과 대조해 등록. Validation Gate를 서명 전에 부른다는 것은 DFNS-ANS-22와 같고, 거래 서명 보안 흐름 그림(DFNS-FLOW-01)과는 다르다. 설계 근거로만 쓰고 자동화 근거가 아니다(scope 없음)."
+
+- id: DFNS-PROP-01
+  claim: "Dfns 솔루션 제안서의 배치 안: Full on-premises가 기준안(은행이 애플리케이션·Governance Engine·signer를 한국에서 호스팅, private cloud 또는 별도 범위의 은행 데이터센터), Dedicated AWS Korea는 은행 승인 조건의 대안, Shared SaaS는 범위 밖이다. 온프렘에서는 은행이 운영하고 Dfns는 서명된 릴리스·지원·Terraform + Helm 배포 도구를 준다. 문서화된 키트는 은행 소유 AWS 계정 대상이고, 물리 데이터센터와 다른 클라우드는 별도 범위로 제공한다(\"Physical data centres and other clouds require scoped delivery\"). 전체 온프렘 기준 구성은 Dfns control plane, PostgreSQL·Kafka·Redis·Vault 또는 AWS secrets, 서명 계층(MPC 참여자 또는 HSM proxy·driver)이다. 릴리스 반영은 서명된 릴리스 받기 → 무결성 검사 → 은행 스테이징 시험 → 변경 통제 승인 → 롤백 준비 뒤 반영이고, 연속성 안으로 소스 코드 escrow와 백업·복원·서명 예행 연습을 둔다."
+  source: "docs/vendor/source/dfns/DFNS-Solution-Proposal-2026-11.md p.41, p.63, p.64, p.66, p.67, p.86"
+  checked: 2026-11-13
+  note: "벤더 제공 제안서(PDF 생성 2026-11-11) 변환본. 쪽은 인쇄 번호이고 변환본 쪽 주석은 PDF 번호다(인쇄 63·64·66·67·86 = PDF 64·65·67·68·82). 사용자 승인(2026-11-13)으로 구현 세션이 원문과 대조해 등록. 제안 문서라 범위·조건은 계약 협의 대상이다. 'AWS와 무관하게 배포 가능'(DFNS-ANS-34)과 함께 읽는다. 설계 근거로만 쓰고 자동화 근거가 아니다(scope 없음)."
+
+- id: DFNS-PROP-02
+  claim: "Dfns 솔루션 제안서의 목표 구성 그림: 은행 환경(한국) 안에 선택형 연결 MPC 계층(은행 사이트 2곳, TEE(Nitro 또는 TDX) 안 MPC signer, 구성·사이트는 합의), Governance Engine·Governance key store(은행 보유 engine 키, HSM 기반 참조)·Validation Gate(지갑 키 사용 전에 engine 서명 확인), 전용 플랫폼(control plane, 인덱싱·블록체인 노드, 감사 로그), 물리 에어갭(통제된 매체만, 실시간 네트워크 세션 없음), 에어갭 콜드 계층(은행 운영·은행 보유 키, 콜드 사이트 2곳, 각 Linux 또는 macOS 워크스테이션 + HSM(Yubico·Thales·Securosys))이다. 정책·거래 해시 확인은 roadmap이다. 콜드 사이트·HSM 모델·운영 범위는 확인 대상으로 적혀 있다."
+  source: "docs/vendor/source/dfns/DFNS-Solution-Proposal-2026-11.md p.87"
+  checked: 2026-11-13
+  note: "벤더 제공 제안서 변환본, 인쇄 쪽 87(PDF 83). 사용자 승인(2026-11-13)으로 구현 세션이 원문과 대조해 등록. 예시 그림이다. Nitro signer가 AWS-Native 비밀 백엔드를 요구한다는 것은 DFNS-ANS-08, TDX signer는 다른 근거에 없다. 설계 근거로만 쓰고 자동화 근거가 아니다(scope 없음)."
+
+- id: DFNS-FLOW-01
+  claim: "Dfns 거래 서명 보안 흐름 그림(다른 고객용으로 만든 그림을 다시 씀): 거래 요청 → intent 생성 → WebAuthn passkey 서명 → 권한 엔진 → Policy Engine → 컴플라이언스 사전 검사 → 거래 바이트 생성 → Governance Engine 검증(Merkle tree 무결성·권한·규칙, 독립 서명 키가 DB 상태를 intent와 대조) → tier 갈림(HSM 콜드 서명: 에어갭·온프레미스·고객 자산 95% / MPC: 운영 tier 5%) → Validation Gate(브로드캐스트 전 마지막 확인) → 온체인 브로드캐스트."
+  source: "docs/vendor/source/dfns/DFNS-Transaction-Signing-Security-Flow-2026-11.md p.1"
+  checked: 2026-11-13
+  note: "벤더 제공 1쪽 그림(PDF 생성 2026-11-04) 변환본, 인쇄 번호 없음. 사용자 승인(2026-11-13)으로 구현 세션이 원문과 대조해 등록. 그림 하단에 비율·검증 범위는 고객별 확인 대상이라고 적혀 있다. Validation Gate 위치(서명 뒤)는 DFNS-HSM-08·DFNS-ANS-22(서명 전)와 다르고, Governance Engine의 intent 대조는 제안서의 'policy / transaction-hash checks remain roadmap'(DFNS-PROP-02)과 다르다 — 확인 필요. 설계 근거로만 쓰고 자동화 근거가 아니다(scope 없음)."
