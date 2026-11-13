@@ -103,7 +103,7 @@
   <text class="t-sm" x="30" y="288">지갑 생성·출금 요청</text>
   <text class="t-sm" x="30" y="304">웹훅으로 이벤트 수신</text></g>
 
-  <g class="hov"><title>은행 데이터센터(IDC) — 규제에 따라 AWS가 아니라 은행 자체 데이터센터에 설치하는 경우의 테두리. Dfns는 AWS와 무관하게 배포할 수 있고 Baseline 프로필 구성 요소는 받은 자료에 있다고 답했다(Dfns 회신 2026-10-20(DQ-40), 원문 "Yes you can deploy independent of AWS, you have the baseline profile components listed"). 망 구역·서버 배치·이중화 구성은 자료에 없어 그리지 않았다.</title><rect class="box-idc" x="220" y="76" width="770" height="820" rx="4"/>
+  <g class="hov"><title>은행 데이터센터(IDC) — 규제에 따라 AWS가 아니라 은행 자체 데이터센터에 설치하는 경우의 테두리. Dfns는 AWS와 무관하게 배포할 수 있고 Baseline 프로필 구성 요소는 받은 자료에 있다고 답했다(Dfns 회신 2026-10-20(DQ-40), 원문 "Yes you can deploy independent of AWS, you have the baseline profile components listed"). 문서화된 온프렘 키트는 운영자 AWS 계정 대상이고 은행 데이터센터는 개별 계약·별도 범위다(HSM 서명 소개서·제안서, 2026-11). 망 구역·서버 배치·이중화 구성은 자료에 없어 그리지 않았다.</title><rect class="box-idc" x="220" y="76" width="770" height="820" rx="4"/>
   <text class="t-title" x="236" y="99">은행 데이터센터(IDC)</text>
   <text class="t-sm" x="400" y="99">AWS 계정·리전·VPC 대신 · 망 구역·서버 배치는 자료에 없음</text></g>
 
@@ -221,7 +221,7 @@
   <h2>AWS판에서 바뀐 자리</h2>
   <table>
     <tr><th>AWS판(Baseline)</th><th>IDC판</th><th>상태</th></tr>
-    <tr><td>고객 전용 AWS 계정 · 서울 리전 · VPC</td><td>은행 데이터센터(IDC) 테두리</td><td>AWS와 무관하게 배포 가능(Dfns 회신 2026-10-20(DQ-40)). 망 구역·서버 배치는 자료에 없음</td></tr>
+    <tr><td>고객 전용 AWS 계정 · 서울 리전 · VPC</td><td>은행 데이터센터(IDC) 테두리</td><td>AWS와 무관하게 배포 가능(Dfns 회신 2026-10-20(DQ-40)). 키트는 AWS 계정 대상, 은행 데이터센터는 개별 계약·별도 범위(2026-11 자료). 망 구역·서버 배치는 자료에 없음</td></tr>
     <tr><td>Amazon EKS</td><td>Kubernetes 클러스터</td><td>은행 준비, 키트에 외부 관리 구성 요소로 지정(Dfns 회신 2026-10-21(DQ-40)). 배포 개요(AWS 기준)는 손으로 만든 클러스터를 지원하지 않는다고 적음(p.18) — 지원 범위는 설치 협의에서 확인</td></tr>
     <tr><td>Aurora PostgreSQL</td><td>PostgreSQL(비밀번호 인증)</td><td>은행 준비, 키트에 외부 관리 구성 요소로 지정(Dfns 회신 2026-10-21(DQ-40)). 인증 방식은 Baseline 열(DFNS-ONPREM-19)</td></tr>
     <tr><td>Amazon MSK</td><td>Kafka(SCRAM)</td><td>은행 준비로 보임 — 키트에서 외부 지정이 되는지 설치 협의에서 확인. 인증 방식은 Baseline 열(DFNS-ONPREM-19)</td></tr>
@@ -245,7 +245,7 @@
     <tr><th>구성 요소</th><th>역할</th></tr>
     <tr><td>Dfns (벤더)</td><td>설치 묶음(서명된 버전별 release 번들 — handbook·runbook 포함)을 전달한다(DFNS-ONPREM-11). 번들에는 무결성 자료(서명된 checksum 목록·release 공개키·cosign 공개키)가 들어 있다. 컨테이너 이미지는 세 채널 중 하나로 받는다 — Dfns 제공 registry 자격 증명(pull-through), 우리 저장소로 복제(replication), 오프라인 OCI tarball을 제공 스크립트로 우리 registry에 넣기. 문서는 망이 분리된 운영 환경에 오프라인 방식을 권한다(DFNS-ONPREM-12). 새 버전을 JFrog Artifactory로 받는다는 것은 Slack 회신에만 있다(DQ-30 회신 2026-09-30, DFNS-ANS-13) — 세 채널 중 어느 것인지는 DQ-34로 물을 항목이다(아직 묻지 않음). 배포 뒤에는 Dfns 인프라에 런타임 의존이 없다(DFNS-ONPREM-01 — 문서는 AWS 계정 기준).</td></tr>
     <tr><td>BCM</td><td>수탁 지갑의 온체인 자산 이동을 한곳에서 처리하는 서비스. Java SDK로 Dfns API를 불러 지갑을 만들고 출금을 요청하며, 웹훅으로 입금·확정 알림을 받는다. Dfns API를 부를 때 쓰는 계정 토큰·서명 키와 웹훅 확인용 비밀값을 보관한다.</td></tr>
-    <tr><td>은행 데이터센터(IDC)</td><td>규제에 따라 AWS가 아니라 은행 자체 데이터센터에 설치하는 경우의 테두리. Dfns는 AWS와 무관하게 배포할 수 있고 Baseline 프로필 구성 요소는 받은 자료에 있다고 답했다(Dfns 회신 2026-10-20(DQ-40), 원문 "Yes you can deploy independent of AWS, you have the baseline profile components listed"). 망 구역·서버 배치·이중화 구성은 자료에 없어 그리지 않았다.</td></tr>
+    <tr><td>은행 데이터센터(IDC)</td><td>규제에 따라 AWS가 아니라 은행 자체 데이터센터에 설치하는 경우의 테두리. Dfns는 AWS와 무관하게 배포할 수 있고 Baseline 프로필 구성 요소는 받은 자료에 있다고 답했다(Dfns 회신 2026-10-20(DQ-40), 원문 "Yes you can deploy independent of AWS, you have the baseline profile components listed"). 문서화된 온프렘 키트는 운영자 AWS 계정 대상이고 은행 데이터센터는 개별 계약·별도 범위다(HSM 서명 소개서·제안서, 2026-11). 망 구역·서버 배치·이중화 구성은 자료에 없어 그리지 않았다.</td></tr>
     <tr><td>DNS</td><td>Dfns API 주소(도메인)를 관리한다. AWS판은 Route53 hosted zone이다(DFNS-ONPREM-20). 배포 개요(AWS 기준 문서)는 edge TLS에 실제 DNS 위임이 필요하고, edge TLS 없는 내부 전용 도메인도 지원하는 대안이라고 적는다(배포 개요 p.18). 준비 주체 — 은행 준비로 보인다. 키트는 기반 계층을 만들어 주지 않는다고 했다(Dfns 회신 2026-10-21(DQ-40), 원문 "it would not provision the infra"). 외부 관리 구성 요소 지정(escape hatch)의 예로 회신이 이름을 든 것은 Kubernetes·Postgres뿐이고 나머지는 "etc"라, 이 구성 요소를 키트에서 외부로 지정할 수 있는지는 설치 협의에서 확인.</td></tr>
     <tr><td>TLS 인증서</td><td>밖에서 들어오는 HTTPS 연결에 쓰는 인증서. AWS판은 ACM TLS 인증서다(DFNS-ONPREM-20). 배포 개요(AWS 기준 문서)는 edge TLS의 인증서 확인에 실제 DNS 위임이 필요하다고 적는다(배포 개요 p.18). 준비 주체 — 은행 준비로 보인다. 키트는 기반 계층을 만들어 주지 않는다고 했다(Dfns 회신 2026-10-21(DQ-40), 원문 "it would not provision the infra"). 외부 관리 구성 요소 지정(escape hatch)의 예로 회신이 이름을 든 것은 Kubernetes·Postgres뿐이고 나머지는 "etc"라, 이 구성 요소를 키트에서 외부로 지정할 수 있는지는 설치 협의에서 확인.</td></tr>
     <tr><td>캐시·웹 방화벽</td><td>(선택) 밖에서 오는 요청을 먼저 받아 캐시하고(CDN), 나쁜 요청을 걸러 낸다(웹 방화벽). AWS판은 CloudFront CDN과 WAF다(DFNS-ONPREM-20). 쓸지는 day 0 결정 항목이다(배포 개요 p.15). 준비 주체 — 은행 준비로 보인다. 키트는 기반 계층을 만들어 주지 않는다고 했다(Dfns 회신 2026-10-21(DQ-40), 원문 "it would not provision the infra"). 외부 관리 구성 요소 지정(escape hatch)의 예로 회신이 이름을 든 것은 Kubernetes·Postgres뿐이고 나머지는 "etc"라, 이 구성 요소를 키트에서 외부로 지정할 수 있는지는 설치 협의에서 확인.</td></tr>
@@ -291,7 +291,7 @@
     <tr><td>OIDC</td><td>(선택) 우리 인증 시스템(IdP)으로 로그인하게 한다. OIDC를 강제한 조직은 가입 메일 없이 온보딩한다. 배포 단계에서 넣는 값이 아니라, 배포 뒤 대시보드의 조직 설정으로 켠다(DFNS-ANS-18).</td></tr>
     <tr><td>시세 API · captcha · Slack</td><td>(선택) 수수료 추정·시세·스테이킹 데이터 API, 로그인 보호용 captcha(reCAPTCHA), 운영 알림용 Slack.</td></tr>
   </table>
-<p class="sub" style="margin-top:10px">근거: AWS와 무관한 배포·Vault 봉인 해제 방식·키트의 플랫폼 독립은 Dfns 회신 2026-10-20(DQ-40, DFNS-ANS-34), 키트가 기반 계층을 만들지 않고 외부 관리 구성 요소를 지정하는 우회 방법이 있다는 것은 Dfns 회신 2026-10-21(DQ-40, DFNS-ANS-35)(원문은 docs/vendor/questions/send/dfns-followup-2026-10-20.en.md). AWS판 기반 계층 구성(L1·L2)은 DFNS-ONPREM-20, Baseline 열의 대응(Vault KV·Transit·Kubernetes auth·Agent injector·PKI, Kafka SCRAM·PostgreSQL·Redis 비밀번호)은 DFNS-ONPREM-19, Vault가 담는 것은 DFNS-ONPREM-21·DFNS-ONPREM-22·DFNS-ONPREM-17, Vault 초기화는 DFNS-ONPREM-23·DFNS-ONPREM-11, 비밀 백엔드 고정은 DFNS-ONPREM-03. 근거 ID가 없는 문장(표준 Kubernetes p.05, 논리 DB 9개 p.07, 운영 접속 p.12, 고객 준비 항목 p.15, 범위 제한 p.18)은 배포 개요 원문 쪽으로 적었다. 앱 계층·서명 계층·노드·외부 연동의 근거는 AWS판 Baseline 그림과 같다. 서명 영역은 따로 그린 서명 영역 상세(dfns-onprem-signing.html)에서 자세히 본다 — 그 그림은 AWS-Native 기준이며, 그 안의 Nitro는 해당 없다.</p>
+<p class="sub" style="margin-top:10px">근거: AWS와 무관한 배포·Vault 봉인 해제 방식·키트의 플랫폼 독립은 Dfns 회신 2026-10-20(DQ-40, DFNS-ANS-34), 키트가 기반 계층을 만들지 않고 외부 관리 구성 요소를 지정하는 우회 방법이 있다는 것은 Dfns 회신 2026-10-21(DQ-40, DFNS-ANS-35), 키트의 AWS 계정 대상·은행 데이터센터 별도 범위는 DFNS-HSM-03·DFNS-PROP-01(원문은 docs/vendor/questions/send/dfns-followup-2026-10-20.en.md). AWS판 기반 계층 구성(L1·L2)은 DFNS-ONPREM-20, Baseline 열의 대응(Vault KV·Transit·Kubernetes auth·Agent injector·PKI, Kafka SCRAM·PostgreSQL·Redis 비밀번호)은 DFNS-ONPREM-19, Vault가 담는 것은 DFNS-ONPREM-21·DFNS-ONPREM-22·DFNS-ONPREM-17, Vault 초기화는 DFNS-ONPREM-23·DFNS-ONPREM-11, 비밀 백엔드 고정은 DFNS-ONPREM-03. 근거 ID가 없는 문장(표준 Kubernetes p.05, 논리 DB 9개 p.07, 운영 접속 p.12, 고객 준비 항목 p.15, 범위 제한 p.18)은 배포 개요 원문 쪽으로 적었다. 앱 계층·서명 계층·노드·외부 연동의 근거는 AWS판 Baseline 그림과 같다. 서명 영역은 따로 그린 서명 영역 상세(dfns-onprem-signing.html)에서 자세히 본다 — 그 그림은 AWS-Native 기준이며, 그 안의 Nitro는 해당 없다.</p>
   <div class="sec bottom" role="note">대외비 · 사내 한정 · Dfns NDA 자료 기반</div>
 </main>
 <script>
