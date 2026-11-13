@@ -42,7 +42,7 @@
   <section id="intro">
     <h2>무엇을 다루나</h2>
     <ul>
-      <li>입금 주소는 일반 EOA입니다. 토큰을 옮기려면 보통 그 주소가 자기 ETH로 가스를 내야 합니다(EOA 규칙의 3. 가스).</li>
+      <li>입금 주소는 일반 EOA입니다. 토큰을 옮기려면 보통 그 주소가 자기 ETH로 가스를 내야 합니다(Account Abstraction 기초의 EOA 규칙 3. 가스).</li>
       <li>여기서는 그 주소의 개인키가 <b>서명만</b> 하고, 거래와 가스는 다른 주소(relayer)가 내는 방법을 봅니다. 토큰 컨트랙트에 그런 함수가 있어야 합니다.</li>
       <li>또 하나는 가스용 ETH를 입금 주소에 채워 주고 보통 송금을 하는 방법입니다.</li>
       <li>AA(ERC-4337·EIP-7702)와 다릅니다. 입금 주소에 코드를 붙이지 않습니다. AA는 Account Abstraction 기초에 있습니다.</li>
@@ -157,7 +157,7 @@
     </ul>
     <h3>벤더 대납 상품은 다른 길</h3>
     <ul>
-      <li>Fireblocks 가스리스(Universal Gasless)·Dfns 수수료 대납(Fee Sponsor)은 EVM에서 그 주소를 EIP-7702로 위임해서 동작합니다(EIP-7702 동작 원리). 이 문서의 방법들은 입금 주소에 위임을 걸지 않습니다.</li>
+      <li>Fireblocks 가스리스(Universal Gasless)·Dfns 수수료 대납(Fee Sponsor)은 EVM에서 그 주소를 EIP-7702로 위임해서 동작합니다(EIP-7702 문서). 이 문서와 ERC-3009·ERC-2612 문서의 방법들은 입금 주소에 위임을 걸지 않습니다.</li>
     </ul>
   </section>
   </div>
