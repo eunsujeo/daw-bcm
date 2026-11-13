@@ -264,7 +264,7 @@
         b.setAttribute("aria-selected", String(on)); b.tabIndex = on ? 0 : -1;
         if (on && focus) b.focus();
       });
-      relayout();
+      relayout(); spy();
     }
     function fromHash() {
       var h = location.hash.slice(1), part = "part-explain", target = null;
@@ -276,6 +276,7 @@
       }
       select(part, false);
       if (target) target.scrollIntoView();
+      spy();
     }
     page.classList.add("has-tabs");
     btns.forEach(function (b, i) {
@@ -296,6 +297,39 @@
     window.addEventListener("hashchange", fromHash);
     fromHash();
   }
+  // 사이드바: 지금 읽는 절 표시(스크롤 위치 기준), 누른 항목은 바로 표시
+  var spy = function () {};
+  function sideSpy() {
+    var side = document.querySelector(".side");
+    if (!side) return;
+    var links = Array.prototype.slice.call(side.querySelectorAll('a[href^="#"]'));
+    var mark = function (a) {
+      links.forEach(function (x) { x.classList.toggle("is-current", x === a); if (x === a) x.setAttribute("aria-current", "true"); else x.removeAttribute("aria-current"); });
+      if (!a || side.scrollHeight <= side.clientHeight) return;
+      var r = a.getBoundingClientRect(), b = side.getBoundingClientRect();
+      if (r.top < b.top + 8) side.scrollTop -= b.top + 8 - r.top;
+      else if (r.bottom > b.bottom - 8) side.scrollTop += r.bottom - (b.bottom - 8);
+    };
+    spy = function () {
+      var cur = null;
+      links.forEach(function (a) {
+        if (!a.offsetParent) return;
+        var t = document.getElementById(a.getAttribute("href").slice(1));
+        if (t && t.offsetParent && t.getBoundingClientRect().top <= 120) cur = a;
+      });
+      var shown = links.filter(function (a) { return a.offsetParent; });
+      if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2 && shown.length) cur = shown[shown.length - 1]; // 끝까지 내리면 마지막 절
+      if (!cur) cur = shown[0] || null;
+      mark(cur);
+    };
+    links.forEach(function (a) { a.addEventListener("click", function () { mark(a); }); });
+    var tick = false;
+    window.addEventListener("scroll", function () {
+      if (tick) return; tick = true;
+      requestAnimationFrame(function () { tick = false; spy(); });
+    }, { passive: true });
+    spy();
+  }
   function toTop() {
     var b = el("button", "to-top", "TOP"); b.type = "button"; b.setAttribute("aria-label", "맨 위로");
     b.addEventListener("click", function () {
@@ -306,7 +340,7 @@
     var up = function () { b.classList.toggle("is-visible", window.scrollY > window.innerHeight * 0.8); };
     window.addEventListener("scroll", up, { passive: true }); up();
   }
-  function setup() { theme(); figures(); tabs(); toTop(); }
+  function setup() { theme(); figures(); sideSpy(); tabs(); toTop(); }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", setup); else setup();
 })();
 </script>
