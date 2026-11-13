@@ -321,8 +321,7 @@ if (msg.sender == owner || msg.sender == address(this)) {
     <p class="part-title">시험</p>
     <div class="part-lead">
       <p class="meta">2026-11-02 ~ 11-06, Ethereum Sepolia, USDC 테스트넷, Dfns SaaS sandbox · Fireblocks 테스트넷 workspace</p>
-      <p>일반 주소가 authorization에 서명하면 type 4 거래로 계약 코드를 위임받는다. 위임 뒤 주소의 code는 <code>0xef0100</code> + 위임 계약 주소이고, 주소는 그대로다.
-      이번 시험의 위임 계약은 Dfns Fee Sponsor 0xa34e…f5c3, Fireblocks Gasless 0x0000fb77…b16b, Simple7702Account 0x4cd2…66c9.</p>
+      <p>이번 시험의 위임 계약은 Dfns Fee Sponsor 0xa34e…f5c3, Fireblocks Gasless 0x0000fb77…b16b, Simple7702Account 0x4cd2…66c9.</p>
     </div>
     <section id="dfns-sponsor">
       <h2>Dfns — Fee Sponsor 대납 송금</h2>
@@ -374,7 +373,7 @@ if (msg.sender == owner || msg.sender == address(this)) {
     </section>
     <section id="dfns-sponsor-batch">
       <h2>Dfns — 대납 묶음 송금(UserOperations)</h2>
-      <p class="meta">2026-11-02, ETH 0인 지갑에서 USDC 0.01·TKRW 1을 한 번에(TKRW는 이 시험에서 배포한 시험 토큰)</p>
+      <p class="meta">2026-11-02, ETH 0인 지갑에서 USDC 0.01·TKRW 1을 한 번에(TKRW는 이 시험에서 배포한 시험 토큰). UserOperations는 Dfns의 묶음 호출 요청 종류 — EntryPoint·번들러를 거치지 않고 위임된 지갑의 <code>handleOps</code>를 대납 지갑이 직접 부른다</p>
       <div class="seq">
         <svg viewBox="0 0 920 556" style="--w:920px" role="img" aria-label="Dfns UserOperations 묶음을 대납으로 실행, 잔고 초과 묶음은 체인에 나가기 전 실패">
           <g class="band"><rect x="4" y="4" width="257" height="548"/><text x="12" y="21">오프체인</text></g>
@@ -715,9 +714,9 @@ if (msg.sender == owner || msg.sender == address(this)) {
       <h2>Dfns — 위임된 지갑으로 EntryPoint userOp</h2>
       <p class="meta">2026-11-06 05:14~05:36 UTC, Simple7702Account에 위임된 지갑, EntryPoint v0.8, 공개 번들러</p>
       <div class="seq">
-        <svg viewBox="0 0 1050 656" style="--w:1050px" role="img" aria-label="Simple7702Account 위임 지갑의 userOp: 번들러는 가스 부족으로 실패, 직접 handleOps로 실행">
-          <g class="band"><rect x="4" y="4" width="387" height="648"/><text x="12" y="21">오프체인</text></g>
-          <g class="band"><rect x="399" y="4" width="647" height="648"/><text x="407" y="21">온체인</text></g>
+        <svg viewBox="0 0 1050 1116" style="--w:1050px" role="img" aria-label="Simple7702Account 위임 지갑의 userOp: 번들러는 가스 부족으로 실패, 직접 handleOps로 실행, 잔고 초과 userOp는 거래 성공·userOp 실패">
+          <g class="band"><rect x="4" y="4" width="387" height="1108"/><text x="12" y="21">오프체인</text></g>
+          <g class="band"><rect x="399" y="4" width="647" height="1108"/><text x="407" y="21">온체인</text></g>
           <g class="actor"><rect x="15" y="34" width="110" height="32" rx="6"/><text x="70" y="55">시험 코드</text></g>
           <g class="actor"><rect x="145" y="34" width="110" height="32" rx="6"/><text x="200" y="55">Dfns</text></g>
           <g class="actor"><rect x="275" y="34" width="110" height="32" rx="6"/><text x="330" y="55">번들러</text></g>
@@ -726,14 +725,14 @@ if (msg.sender == owner || msg.sender == address(this)) {
           <g class="actor"><rect x="665" y="34" width="110" height="32" rx="6"/><text x="720" y="55">위임된 지갑</text></g>
           <g class="actor"><rect x="795" y="34" width="110" height="32" rx="6"/><text x="850" y="55">USDC</text></g>
           <g class="actor"><rect x="925" y="34" width="110" height="32" rx="6"/><text x="980" y="55">옴니버스 지갑</text></g>
-          <line class="life" x1="70" y1="66" x2="70" y2="646"/>
-          <line class="life" x1="200" y1="66" x2="200" y2="646"/>
-          <line class="life" x1="330" y1="66" x2="330" y2="646"/>
-          <line class="life" x1="460" y1="66" x2="460" y2="646"/>
-          <line class="life" x1="590" y1="66" x2="590" y2="646"/>
-          <line class="life" x1="720" y1="66" x2="720" y2="646"/>
-          <line class="life" x1="850" y1="66" x2="850" y2="646"/>
-          <line class="life" x1="980" y1="66" x2="980" y2="646"/>
+          <line class="life" x1="70" y1="66" x2="70" y2="1106"/>
+          <line class="life" x1="200" y1="66" x2="200" y2="1106"/>
+          <line class="life" x1="330" y1="66" x2="330" y2="1106"/>
+          <line class="life" x1="460" y1="66" x2="460" y2="1106"/>
+          <line class="life" x1="590" y1="66" x2="590" y2="1106"/>
+          <line class="life" x1="720" y1="66" x2="720" y2="1106"/>
+          <line class="life" x1="850" y1="66" x2="850" y2="1106"/>
+          <line class="life" x1="980" y1="66" x2="980" y2="1106"/>
           <g class="msg"><line x1="70" y1="106" x2="194" y2="106"/><polygon points="200,106 190,101 190,111"/><text x="76" y="98">Eip712 서명(PackedUserOperation)</text></g>
           <g class="msg back"><line x1="200" y1="146" x2="76" y2="146"/><polygon points="70,146 80,141 80,151"/><text x="76" y="138">Signed</text></g>
           <g class="msg"><line x1="70" y1="186" x2="324" y2="186"/><polygon points="330,186 320,181 320,191"/><text x="76" y="178">eth_sendUserOperation</text></g>
@@ -748,6 +747,17 @@ if (msg.sender == owner || msg.sender == address(this)) {
           <g class="msg"><line x1="720" y1="546" x2="974" y2="546"/><polygon points="980,546 970,541 970,551"/><text x="726" y="538">0.004·0.001 USDC</text></g>
           <g class="msg back"><line x1="460" y1="586" x2="206" y2="586"/><polygon points="200,586 210,581 210,591"/><text x="206" y="578">블록에 들어감</text></g>
           <g class="msg back"><line x1="200" y1="626" x2="76" y2="626"/><polygon points="70,626 80,621 80,631"/><text x="76" y="618">Confirmed</text></g>
+          <g class="msg"><line x1="70" y1="666" x2="194" y2="666"/><polygon points="200,666 190,661 190,671"/><text x="76" y="658">두 번째 userOp 서명(잔고 초과 묶음)</text></g>
+          <g class="msg back"><line x1="200" y1="706" x2="76" y2="706"/><polygon points="70,706 80,701 80,711"/><text x="76" y="698">Signed</text></g>
+          <g class="msg"><line x1="70" y1="746" x2="194" y2="746"/><polygon points="200,746 190,741 190,751"/><text x="76" y="738">가스 있는 지갑 Transaction</text></g>
+          <g class="note"><rect x="88" y="764" width="167" height="34" rx="6"/><text x="100" y="786">가스 있는 지갑 키: 거래</text></g>
+          <g class="msg"><line x1="200" y1="826" x2="454" y2="826"/><polygon points="460,826 450,821 450,831"/><text x="206" y="818">거래 제출</text></g>
+          <g class="msg"><line x1="460" y1="866" x2="584" y2="866"/><polygon points="590,866 580,861 580,871"/><text x="466" y="858">handleOps([userOp])</text></g>
+          <g class="msg"><line x1="590" y1="906" x2="714" y2="906"/><polygon points="720,906 710,901 710,911"/><text x="596" y="898">executeBatch</text></g>
+          <g class="msg fail"><line x1="850" y1="946" x2="726" y2="946"/><polygon points="720,946 730,941 730,951"/><text x="726" y="938">두 번째 transfer 잔고 초과, 묶음 되돌림</text></g>
+          <g class="note"><rect x="535" y="964" width="240" height="54" rx="6"/><text x="547" y="986">거래 status 1</text><text x="547" y="1006">userOp success false</text></g>
+          <g class="msg back"><line x1="460" y1="1046" x2="206" y2="1046"/><polygon points="200,1046 210,1041 210,1051"/><text x="206" y="1038">블록에 들어감</text></g>
+          <g class="msg back"><line x1="200" y1="1086" x2="76" y2="1086"/><polygon points="70,1086 80,1081 80,1091"/><text x="76" y="1078">Confirmed</text></g>
         </svg>
       </div>
       <ul>
@@ -755,7 +765,7 @@ if (msg.sender == owner || msg.sender == address(this)) {
         <li>initCode 없이 제출. EntryPoint <code>getUserOpHash</code>와 로컬 EIP-712 해시가 같았고, Dfns <code>Eip712</code>·<code>Hash</code> 서명 둘 다 복원 주소가 위임된 지갑.</li>
         <li>번들러 거래 셋 모두 status 0, gasUsed 325,275. 같은 입력을 <code>eth_call</code>하면 325,275에선 out of gas, 400,000에선 성공.</li>
         <li>직접 <code>handleOps</code>: status 1, gasUsed 338,266, 블록 12074524. USDC 0.004·0.001이 옴니버스로, 선불 ETH가 지갑 → EntryPoint.</li>
-        <li>잔고 초과 두 번째 userOp: 거래 status 1, <code>UserOperationEvent</code> success false, <code>UserOperationRevertReason</code> <code>ExecuteError(index 1, …exceeds balance)</code>. <code>Transfer</code> 로그 없음 — 첫 이동도 되돌려졌다.</li>
+        <li>잔고 초과 두 번째 userOp(USDC 0.001 + 잔고 초과, 직접 <code>handleOps</code>): 거래 status 1, 블록 12074532, <code>UserOperationEvent</code> success false, <code>UserOperationRevertReason</code> <code>ExecuteError(index 1, …exceeds balance)</code>. <code>Transfer</code> 로그 없음 — 첫 이동도 되돌려졌다.</li>
         <li>Dfns 지갑 이력엔 <code>Erc20Transfer</code> Out 둘과 EntryPoint로 간 <code>NativeTransfer</code>(index "internal:1.2"). 지갑 거래 목록은 비어 있었다.</li>
       </ul>
     </section>

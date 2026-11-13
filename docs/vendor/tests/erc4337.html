@@ -647,6 +647,7 @@
   <section id="create">
     <h2>smart account가 만들어지는 과정</h2>
     <p>smart account는 주소가 먼저 정해지고, 코드는 나중에 올라갑니다.</p>
+    <p><code>initCode</code>는 팩토리 주소 뒤에 <code>factoryData</code>를 이어 붙인 값입니다. 번들러 RPC(v0.7부터)는 <code>factory</code>·<code>factoryData</code> 두 칸으로 받고, EntryPoint에 넘기는 packed userOp에는 <code>initCode</code> 하나로 이어 붙여 넣습니다.</p>
 
     <h3>주소 계산부터 첫 실행까지</h3>
     <div class="diagram">
@@ -954,7 +955,7 @@
           <line class="life" x1="850" y1="66" x2="850" y2="806"/>
           <g class="msg"><line x1="70" y1="106" x2="194" y2="106"/><polygon points="200,106 190,101 190,111"/><text x="76" y="98">Hash 서명(userOpHash)</text></g>
           <g class="msg back"><line x1="200" y1="146" x2="76" y2="146"/><polygon points="70,146 80,141 80,151"/><text x="76" y="138">Signed</text></g>
-          <g class="msg"><line x1="70" y1="186" x2="324" y2="186"/><polygon points="330,186 320,181 320,191"/><text x="76" y="178">eth_sendUserOperation(initCode 포함)</text></g>
+          <g class="msg"><line x1="70" y1="186" x2="324" y2="186"/><polygon points="330,186 320,181 320,191"/><text x="76" y="178">eth_sendUserOperation(factory·factoryData 포함)</text></g>
           <g class="msg"><line x1="330" y1="226" x2="584" y2="226"/><polygon points="590,226 580,221 580,231"/><text x="336" y="218">handleOps</text></g>
           <g class="msg"><line x1="590" y1="266" x2="714" y2="266"/><polygon points="720,266 710,261 710,271"/><text x="596" y="258">계정 생성, executeBatch</text></g>
           <g class="msg"><line x1="720" y1="306" x2="844" y2="306"/><polygon points="850,306 840,301 840,311"/><text x="726" y="298">transfer 0.01 · 1</text></g>
@@ -1036,7 +1037,7 @@
           <line class="life" x1="330" y1="66" x2="330" y2="526"/>
           <line class="life" x1="460" y1="66" x2="460" y2="526"/>
           <line class="life" x1="590" y1="66" x2="590" y2="526"/>
-          <g class="msg"><line x1="70" y1="106" x2="194" y2="106"/><polygon points="200,106 190,101 190,111"/><text x="76" y="98">userOp: initCode + CREATE2 TKRW 배포</text></g>
+          <g class="msg"><line x1="70" y1="106" x2="194" y2="106"/><polygon points="200,106 190,101 190,111"/><text x="76" y="98">userOp: factory·factoryData + CREATE2 TKRW 배포</text></g>
           <g class="msg"><line x1="200" y1="146" x2="324" y2="146"/><polygon points="330,146 320,141 320,151"/><text x="206" y="138">handleOps</text></g>
           <g class="msg"><line x1="330" y1="186" x2="454" y2="186"/><polygon points="460,186 450,181 450,191"/><text x="336" y="178">계정 생성, execute</text></g>
           <g class="msg"><line x1="460" y1="226" x2="584" y2="226"/><polygon points="590,226 580,221 580,231"/><text x="466" y="218">TKRW 배포, 자기에게 발행</text></g>
@@ -1106,7 +1107,7 @@
     </section>
     <section id="safe-nonce">
       <h2>Safe — nonce 키를 달리해 나란히</h2>
-      <p class="meta">2026-11-03 04:43~04:51 UTC, Base Sepolia, Safe v1.4.1 + Safe4337Module v0.3.0, 주인 = Dfns 키, USDC 몇 단위씩</p>
+      <p class="meta">2026-11-03 04:43~04:51 UTC, Base Sepolia, Safe v1.4.1 + Safe4337Module v0.3.0, 주인 = Dfns 키, USDC 0.000001~0.000005씩(최소 단위 1~5)</p>
       <div class="seq">
         <svg viewBox="0 0 790 456" style="--w:790px" role="img" aria-label="Safe에서 nonce 키가 다른 userOp를 동시에 제출">
           <g class="band"><rect x="4" y="4" width="387" height="448"/><text x="12" y="21">오프체인</text></g>
@@ -1127,7 +1128,7 @@
           <g class="msg"><line x1="70" y1="146" x2="324" y2="146"/><polygon points="330,146 320,141 320,151"/><text x="76" y="138">5개 동시 제출</text></g>
           <g class="msg"><line x1="330" y1="186" x2="454" y2="186"/><polygon points="460,186 450,181 450,191"/><text x="336" y="178">handleOps 거래 3개, 블록 2개</text></g>
           <g class="msg"><line x1="460" y1="226" x2="584" y2="226"/><polygon points="590,226 580,221 580,231"/><text x="466" y="218">키 …19·…23·…21·…20·…22 차례</text></g>
-          <g class="msg"><line x1="590" y1="266" x2="714" y2="266"/><polygon points="720,266 710,261 710,271"/><text x="596" y="258">1~5단위</text></g>
+          <g class="msg"><line x1="590" y1="266" x2="714" y2="266"/><polygon points="720,266 710,261 710,271"/><text x="596" y="258">0.000001~0.000005</text></g>
           <g class="msg"><line x1="70" y1="306" x2="324" y2="306"/><polygon points="330,306 320,301 320,311"/><text x="76" y="298">24개 동시: 다른 키 16 + 한 키 순번 0~7</text></g>
           <g class="msg fail"><line x1="330" y1="346" x2="76" y2="346"/><polygon points="70,346 80,341 80,351"/><text x="76" y="338">한 키 순번 1~7: -32500 AA25</text></g>
           <g class="msg"><line x1="330" y1="386" x2="454" y2="386"/><polygon points="460,386 450,381 450,391"/><text x="336" y="378">17개, 한 블록의 거래 3개</text></g>
@@ -1135,7 +1136,7 @@
         </svg>
       </div>
       <ul>
-        <li>키 다른 5개는 모두 받았고 모두 success true. 키는 1103044719~23, 들어간 차례(키 끝 …19·…23·…21·…20·…22)는 제출 차례(…19~…23)와 달랐다. Safe USDC −15단위.</li>
+        <li>키 다른 5개는 모두 받았고 모두 success true. 키는 1103044719~23, 들어간 차례(키 끝 …19·…23·…21·…20·…22)는 제출 차례(…19~…23)와 달랐다. Safe USDC −0.000015.</li>
         <li>같은 키 순번 0·1, 0~3을 앞 응답을 받자마자 보냈을 때도 모두 받았고, 순번마다 다른 블록에 차례대로 들어갔다.</li>
         <li>24개 동시 제출에서 같은 키 순번 1~7은 "AA25 invalid account nonce". 받은 17개는 블록 하나의 거래 셋(10·5·2개)에 들어갔다.</li>
         <li><code>pimlico_getUserOperationGasPrice</code>를 userOp마다(약 25번) 부르자 "Public API key rate limit exceeded".</li>
@@ -1182,7 +1183,7 @@
     </section>
     <section id="guard-v141">
       <h2>Safe v1.4.1 — 거래 가드와 userOp</h2>
-      <p class="meta">2026-11-03 06:53~06:57 UTC, Base Sepolia, Safe v1.4.1 + Safe4337Module, 가드는 늘 revert하는 시험용 계약(감사 없음), 서명은 Dfns Eip712</p>
+      <p class="meta">2026-11-03 06:53~06:57 UTC, Base Sepolia, Safe v1.4.1 + Safe4337Module, 가드는 늘 revert하는 시험용 계약, 서명은 Dfns Eip712. 거래 가드는 주인 서명 <code>execTransaction</code> 경로를, 모듈 가드(v1.5.0)는 모듈 실행 경로를 검사한다. userOp는 Safe4337Module(모듈) 경로로 실행된다</p>
       <div class="seq">
         <svg viewBox="0 0 790 616" style="--w:790px" role="img" aria-label="Safe v1.4.1 거래 가드: execTransaction은 막히고 userOp는 통함">
           <g class="band"><rect x="4" y="4" width="257" height="608"/><text x="12" y="21">오프체인</text></g>
@@ -1216,13 +1217,13 @@
       </div>
       <ul>
         <li>가드 칸이 거래 가드 주소인 상태에서 주인 서명 <code>execTransaction</code> 시뮬레이션은 "DenyAllGuard: blocked".</li>
-        <li>같은 상태에서 userOp USDC 송금은 success true(Safe −1000).</li>
+        <li>같은 상태에서 userOp USDC 송금은 success true(Safe USDC −0.001).</li>
         <li>userOp로 <code>setGuard(0)</code>도 됐고 가드 칸이 0으로 돌아왔다.</li>
       </ul>
     </section>
     <section id="guard-v150">
       <h2>Safe v1.5.0 — 모듈 가드로 받는 주소·한도 거르기</h2>
-      <p class="meta">2026-11-03 06:53~06:57 UTC, Base Sepolia, 새 Safe v1.5.0 + Safe4337Module, 모듈 가드는 시험용 계약(감사 없음): EntryPoint 선납금 송금과 USDC transfer만, 받는 주소 하나, 1회 0.005 USDC까지, Safe 자신 호출·DelegateCall 거부</p>
+      <p class="meta">2026-11-03 06:53~06:57 UTC, Base Sepolia, 새 Safe v1.5.0 + Safe4337Module, 모듈 가드는 시험용 계약: EntryPoint 선납금 송금과 USDC transfer만, 받는 주소 하나, 1회 0.005 USDC까지, Safe 자신 호출·DelegateCall 거부</p>
       <div class="seq">
         <svg viewBox="0 0 790 896" style="--w:790px" role="img" aria-label="Safe v1.5.0 모듈 가드: userOp의 받는 주소·한도·떼기를 거르고, 주인 거래 길은 막지 않음">
           <g class="band"><rect x="4" y="4" width="257" height="888"/><text x="12" y="21">오프체인</text></g>

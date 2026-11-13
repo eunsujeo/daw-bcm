@@ -46,7 +46,8 @@
     <h2>ERC-3009 — 서명 하나로 옮기기</h2>
     <ul>
       <li>토큰의 <code>transferWithAuthorization</code> 함수입니다.</li>
-      <li>입금 주소 개인키가 EIP-712로 서명합니다. 서명 안: 보내는 주소(from)·받는 주소(to)·금액(value)·유효 시작·끝 시각(validAfter·validBefore)·nonce.</li>
+      <li>말: 옴니버스 = 여러 입금 주소의 돈을 모으는 주소, relayer = 서명을 받아 거래를 내고 가스를 내는 주소.</li>
+      <li>입금 주소 개인키가 EIP-712(구조가 정해진 데이터에 서명하는 형식)로 서명합니다. 서명 안: 보내는 주소(from)·받는 주소(to)·금액(value)·유효 시작·끝 시각(validAfter·validBefore)·nonce.</li>
       <li>nonce는 순번이 아니라 아무 값(32바이트)입니다. 같은 nonce는 한 번만 쓰입니다. 쓰이면 <code>AuthorizationUsed</code> 기록이 남습니다.</li>
       <li>서명만 있으면 <b>누구나</b> 제출할 수 있습니다. 받는 주소는 서명에 고정이라 돈이 다른 곳으로 가지는 않습니다.</li>
       <li>그래서 집금 거래의 txHash만으로는 추적이 모자랍니다. 토큰·보낸 주소·nonce로 추적합니다.</li>
@@ -58,7 +59,6 @@
       <li><div><b><span class="where on">체인 위</span>relayer가 제출</b><p>relayer가 토큰의 <code>transferWithAuthorization</code>을 부르는 거래를 자기 ETH로 보냅니다.</p></div></li>
       <li><div><b><span class="where on">체인 위</span>토큰이 확인하고 옮김</b><p>토큰이 서명에서 보낸 주소를 확인하고, 입금 주소 → 옴니버스로 옮깁니다. 기록: <code>AuthorizationUsed</code>, <code>Transfer</code>.</p></div></li>
     </ol>
-    <p>관찰: 두 벤더 모두 입금 주소 서명(Fireblocks 타입 메시지 서명, Dfns EIP-712 서명)과 다른 주소 제출로 USDC가 옴니버스로 옮겨졌습니다.</p>
   </section>
   </div>
   <div class="part" id="part-test">
@@ -126,7 +126,7 @@
           <g class="msg back"><line x1="200" y1="146" x2="76" y2="146"/><polygon points="70,146 80,141 80,151"/><text x="76" y="138">Signed ×3</text></g>
           <g class="msg"><line x1="70" y1="186" x2="194" y2="186"/><polygon points="200,186 190,181 190,191"/><text x="76" y="178">relayer 지갑으로 Broadcast</text></g>
           <g class="note"><rect x="94" y="204" width="161" height="34" rx="6"/><text x="106" y="226">relayer 지갑 키: 거래</text></g>
-          <g class="msg"><line x1="200" y1="266" x2="324" y2="266"/><polygon points="330,266 320,261 320,271"/><text x="206" y="258">거래 제출: aggregate3(allowFailure)</text></g>
+          <g class="msg"><line x1="200" y1="266" x2="324" y2="266"/><polygon points="330,266 320,261 320,271"/><text x="206" y="258">거래 제출: aggregate3(allowFailure true)</text></g>
           <g class="msg"><line x1="330" y1="306" x2="454" y2="306"/><polygon points="460,306 450,301 450,311"/><text x="336" y="298">transferWithAuthorization A·B·C</text></g>
           <g class="msg fail"><line x1="460" y1="346" x2="336" y2="346"/><polygon points="330,346 340,341 340,351"/><text x="336" y="338">C 잔고 초과로 실패</text></g>
           <g class="msg"><line x1="590" y1="386" x2="714" y2="386"/><polygon points="720,386 710,381 710,391"/><text x="596" y="378">A 0.011, B 0.012</text></g>
@@ -136,6 +136,7 @@
         </svg>
       </div>
       <ul>
+        <li>Multicall3는 여러 호출을 거래 하나로 실행하는 컨트랙트. 세 호출 모두 <code>allowFailure</code> true라 C만 실패하고 A·B는 옮겨졌다.</li>
         <li>거래 <code>Confirmed</code>, status 0x1, 블록 12072970. C는 로그가 하나도 없었다.</li>
         <li>C는 웹훅에 서명 사건만 왔고 <code>detected</code>는 없었다.</li>
         <li>relayer 지갑 이력엔 이 거래 줄이 없었다. relayer 웹훅은 <code>wallet.transaction.requested</code>·<code>broadcasted</code>·<code>confirmed</code>.</li>
@@ -269,7 +270,7 @@
           <g class="msg back"><line x1="200" y1="146" x2="76" y2="146"/><polygon points="70,146 80,141 80,151"/><text x="76" y="138">COMPLETED ×3</text></g>
           <g class="msg"><line x1="70" y1="186" x2="194" y2="186"/><polygon points="200,186 190,181 190,191"/><text x="76" y="178">relayer vault CONTRACT_CALL</text></g>
           <g class="note"><rect x="84" y="204" width="171" height="34" rx="6"/><text x="96" y="226">relayer vault 키: 거래</text></g>
-          <g class="msg"><line x1="200" y1="266" x2="324" y2="266"/><polygon points="330,266 320,261 320,271"/><text x="206" y="258">거래 제출: aggregate3(allowFailure)</text></g>
+          <g class="msg"><line x1="200" y1="266" x2="324" y2="266"/><polygon points="330,266 320,261 320,271"/><text x="206" y="258">거래 제출: aggregate3(allowFailure true)</text></g>
           <g class="msg"><line x1="330" y1="306" x2="454" y2="306"/><polygon points="460,306 450,301 450,311"/><text x="336" y="298">transferWithAuthorization A·B·C</text></g>
           <g class="msg fail"><line x1="460" y1="346" x2="336" y2="346"/><polygon points="330,346 340,341 340,351"/><text x="336" y="338">C 잔고 초과로 실패</text></g>
           <g class="msg"><line x1="590" y1="386" x2="714" y2="386"/><polygon points="720,386 710,381 710,391"/><text x="596" y="378">A 0.011, B 0.012</text></g>
@@ -311,7 +312,7 @@
           <g class="msg back"><line x1="200" y1="146" x2="76" y2="146"/><polygon points="70,146 80,141 80,151"/><text x="76" y="138">Signed ×3</text></g>
           <g class="msg"><line x1="70" y1="186" x2="324" y2="186"/><polygon points="330,186 320,181 320,191"/><text x="76" y="178">relayer vault CONTRACT_CALL</text></g>
           <g class="note"><rect x="214" y="204" width="171" height="34" rx="6"/><text x="226" y="226">relayer vault 키: 거래</text></g>
-          <g class="msg"><line x1="330" y1="266" x2="454" y2="266"/><polygon points="460,266 450,261 450,271"/><text x="336" y="258">거래 제출: aggregate3(allowFailure)</text></g>
+          <g class="msg"><line x1="330" y1="266" x2="454" y2="266"/><polygon points="460,266 450,261 450,271"/><text x="336" y="258">거래 제출: aggregate3(allowFailure true)</text></g>
           <g class="msg"><line x1="460" y1="306" x2="584" y2="306"/><polygon points="590,306 580,301 580,311"/><text x="466" y="298">transferWithAuthorization A·B·C</text></g>
           <g class="msg fail"><line x1="590" y1="346" x2="466" y2="346"/><polygon points="460,346 470,341 470,351"/><text x="466" y="338">C 잔고 초과로 실패</text></g>
           <g class="msg"><line x1="720" y1="386" x2="844" y2="386"/><polygon points="850,386 840,381 840,391"/><text x="726" y="378">A 0.013, B 0.014</text></g>
@@ -331,14 +332,14 @@
     </section>
     <section id="fb-gasless">
       <h2>Fireblocks — ETH 없는 relayer vault, gasless 대납</h2>
-      <p class="meta">00:38~00:42 UTC, 0.002 · 0.0025 USDC, 서명은 Dfns 입금 지갑, relayer vault는 전날 시험에서 이미 위임됨(ETH 0)</p>
+      <p class="meta">00:38~00:42 UTC, 0.002 · 0.0025 USDC, 서명은 Dfns 입금 지갑. relayer vault = 집금을 부르는 vault(전날 시험에서 이미 위임됨, ETH 0), 대납 vault(relay vault) = Fireblocks가 가스를 내게 하는 같은 workspace vault</p>
       <div class="seq">
         <svg viewBox="0 0 1050 516" style="--w:1050px" role="img" aria-label="Fireblocks gasless로 ETH 없는 relayer vault가 3009 집금 제출">
           <g class="band"><rect x="4" y="4" width="257" height="508"/><text x="12" y="21">오프체인</text></g>
           <g class="band"><rect x="269" y="4" width="777" height="508"/><text x="277" y="21">온체인</text></g>
           <g class="actor"><rect x="15" y="34" width="110" height="32" rx="6"/><text x="70" y="55">시험 코드</text></g>
           <g class="actor"><rect x="145" y="34" width="110" height="32" rx="6"/><text x="200" y="55">Fireblocks</text></g>
-          <g class="actor"><rect x="275" y="34" width="110" height="32" rx="6"/><text x="330" y="55">relay vault</text></g>
+          <g class="actor"><rect x="275" y="34" width="110" height="32" rx="6"/><text x="330" y="55">대납 vault</text></g>
           <g class="actor"><rect x="405" y="34" width="110" height="32" rx="6"/><text x="460" y="55">relayer vault</text></g>
           <g class="actor"><rect x="535" y="34" width="110" height="32" rx="6"/><text x="590" y="55">Multicall3</text></g>
           <g class="actor"><rect x="665" y="34" width="110" height="32" rx="6"/><text x="720" y="55">USDC</text></g>
@@ -353,10 +354,10 @@
           <line class="life" x1="850" y1="66" x2="850" y2="506"/>
           <line class="life" x1="980" y1="66" x2="980" y2="506"/>
           <g class="msg"><line x1="70" y1="106" x2="194" y2="106"/><polygon points="200,106 190,101 190,111"/><text x="76" y="98">CONTRACT_CALL, useGasless</text></g>
-          <g class="note"><rect x="93" y="124" width="162" height="54" rx="6"/><text x="105" y="146">relay vault 거래 만듦</text><text x="105" y="166">relay vault 키: 거래</text></g>
+          <g class="note"><rect x="103" y="124" width="152" height="54" rx="6"/><text x="115" y="146">대납 vault 거래 만듦</text><text x="115" y="166">대납 vault 키: 거래</text></g>
           <g class="msg"><line x1="200" y1="206" x2="324" y2="206"/><polygon points="330,206 320,201 320,211"/><text x="206" y="198">거래 제출</text></g>
           <g class="msg"><line x1="330" y1="246" x2="454" y2="246"/><polygon points="460,246 450,241 450,251"/><text x="336" y="238">type 2 거래</text></g>
-          <g class="msg"><line x1="460" y1="286" x2="584" y2="286"/><polygon points="590,286 580,281 580,291"/><text x="466" y="278">aggregate3(allowFailure)</text></g>
+          <g class="msg"><line x1="460" y1="286" x2="584" y2="286"/><polygon points="590,286 580,281 580,291"/><text x="466" y="278">aggregate3(allowFailure true)</text></g>
           <g class="msg"><line x1="590" y1="326" x2="714" y2="326"/><polygon points="720,326 710,321 710,331"/><text x="596" y="318">transferWithAuthorization ×2</text></g>
           <g class="msg"><line x1="850" y1="366" x2="974" y2="366"/><polygon points="980,366 970,361 970,371"/><text x="856" y="358">0.002, 0.0025</text></g>
           <g class="msg back"><line x1="330" y1="406" x2="206" y2="406"/><polygon points="200,406 210,401 210,411"/><text x="206" y="398">블록에 들어감</text></g>

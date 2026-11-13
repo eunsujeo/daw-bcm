@@ -30,7 +30,13 @@
       <li><a href="#multicall3">Multicall3로 묶기</a></li>
       <li><a href="#refuel">입금 주소에 ETH 채우기</a></li>
       <li><a href="#tokens">토큰마다 되는지</a></li>
-      <li><a href="#vendors">벤더에서 어떻게 보이나</a></li>
+    </ul>
+    <p>시험</p>
+    <ul>
+      <li><a href="#fb-gas-off">Fireblocks Gas Station — 자동 충전 없이 만든 vault</a></li>
+      <li><a href="#fb-gas-blocked">Fireblocks Gas Station — 충전 거래가 정책에 막힘</a></li>
+      <li><a href="#fb-gas-ok">Fireblocks Gas Station — 충전 뒤 보통 송금으로 집금</a></li>
+      <li><a href="#vendors">벤더에서 보인 모양 — 3009·permit 집금 시험 모음</a></li>
     </ul>
   </nav>
   <main>
@@ -46,7 +52,6 @@
       <li>여기서는 그 주소의 개인키가 <b>서명만</b> 하고, 거래와 가스는 다른 주소(relayer)가 내는 방법을 봅니다. 토큰 컨트랙트에 그런 함수가 있어야 합니다.</li>
       <li>또 하나는 가스용 ETH를 입금 주소에 채워 주고 보통 송금을 하는 방법입니다.</li>
       <li>AA(ERC-4337·EIP-7702)와 다릅니다. 입금 주소에 코드를 붙이지 않습니다. AA는 Account Abstraction 기초에 있습니다.</li>
-      <li>아래 관찰은 테스트넷에서 한 번씩 해 본 것입니다. 벤더 보장이 아닙니다.</li>
     </ul>
   </section>
 
@@ -80,7 +85,7 @@
       <li>집금할 때마다: 입금 주소는 서명하지 않습니다. relayer가 컨트랙트를 불러 여러 주소에서 한 번에 꺼냅니다(<code>transferFrom</code>).</li>
       <li>주의
         <ul>
-          <li>한 거래가 여러 주소를 비우므로, 벤더 정책의 주소별 금액 규칙이 이 이동을 읽을 수 있는지 따로 확인해야 합니다. Dfns 금액 한도 규칙은 컨트랙트 호출의 금액을 읽지 못해 HTTP 412로 막았습니다.</li>
+          <li>한 거래가 여러 주소를 비우므로, 벤더 정책의 주소별 금액 규칙이 이 이동을 읽을 수 있는지 따로 확인해야 합니다.</li>
           <li>꺼내는 한도는 그 컨트랙트 코드가 지켜야 합니다. 컨트랙트 감사·배포가 필요합니다.</li>
         </ul>
       </li>
@@ -94,7 +99,6 @@
       <li>Multicall3의 <code>aggregate3</code>로 여러 호출을 거래 하나에 넣습니다. ERC-3009의 <code>transferWithAuthorization</code>은 제출하는 주소가 누구든 되므로 여러 입금 주소의 서명을 한 거래로 묶을 수 있습니다.</li>
       <li><code>allowFailure</code>를 true로 두면 한 건이 실패해도 나머지는 진행됩니다.</li>
       <li>이때 거래 상태는 성공입니다. 어느 건이 옮겨졌는지는 거래 안 기록(<code>Transfer</code>·<code>AuthorizationUsed</code>)으로 봅니다.</li>
-      <li>관찰: 서명 셋(하나는 잔고 초과)을 묶었더니 거래는 성공, 두 건만 옮겨졌고 실패 건은 벤더 기록에 흔적이 없었습니다.</li>
     </ul>
   </section>
 
@@ -102,7 +106,7 @@
     <h2>입금 주소에 ETH 채우기</h2>
     <ul>
       <li>입금 주소에 가스용 ETH를 보내 주고, 그 주소가 보통 토큰 송금으로 옴니버스에 보냅니다.</li>
-      <li>Fireblocks Gas Station: 자동 충전(autoFuel)을 켠 vault에 입금·출금이 있으면 정한 탱크(vault)에서 ETH를 채웁니다. 관찰: 자동 충전을 켜지 않은 vault는 입금 뒤 약 25분까지 충전되지 않았습니다. 켠 vault는 입금 거래가 생기자 충전 거래가 생겼고, 충전 뒤 보통 송금으로 집금됐습니다. 충전 거래도 workspace 정책을 통과해야 합니다.</li>
+      <li>Fireblocks Gas Station: 자동 충전(autoFuel)을 켠 vault에 입금·출금이 있으면 정한 탱크(vault)에서 ETH를 채웁니다. 충전 거래도 workspace 정책을 통과해야 합니다.</li>
       <li>Dfns: 자동 충전 기능이 없습니다. 우리가 송금 API로 채웁니다.</li>
       <li>송금 기록·웹훅·정책이 보통 송금과 같아 다루기 쉽습니다.</li>
       <li>단점: 주소마다 충전 거래가 하나씩 더 들고, 입금 주소에 ETH가 남습니다.</li>
@@ -116,7 +120,7 @@
       <li>EIP-712 서명에 넣는 토큰 이름(name)·버전(version)은 토큰·체인마다 다릅니다.</li>
       <li>프록시 토큰은 구현을 바꾸면 기능도 바뀔 수 있습니다.</li>
     </ul>
-    <p>운영(메인넷) 토큰 — 공개된 검증 소스 기준. 체인에서 직접 읽어 확인한 것은 아닙니다.</p>
+    <p>운영(메인넷) 토큰 — 공개된 검증 소스 기준.</p>
     <div class="scroll">
       <table>
         <thead><tr><th>토큰(체인)</th><th>ERC-3009</th><th>ERC-2612 permit</th><th>서명 버전</th><th>소수 자릿수</th><th>프록시</th></tr></thead>
@@ -130,36 +134,139 @@
     </div>
     <ul>
       <li>USDT는 서명으로 옮길 수 없어 ETH 채우기나, <code>approve</code> 뒤 집금 컨트랙트로 합니다. RLUSD는 permit + <code>transferFrom</code>으로 합니다.</li>
-      <li>KRWK: 운영 토큰은 아직 없습니다. 테스트넷 KRWK는 임의로 만든 것이라 운영 근거가 아닙니다(테스트넷 KRWK는 ERC-3009 없음, permit 있음).</li>
+      <li>KRWK: 운영 토큰은 아직 없습니다. 테스트넷 KRWK는 시험용으로 만든 토큰입니다(ERC-3009 없음, permit 있음).</li>
     </ul>
   </section>
-
-  <section id="vendors">
-    <h2>벤더에서 어떻게 보이나</h2>
-    <h3>서명을 거르기</h3>
-    <ul>
-      <li>Dfns: 금액·받는 주소 정책 규칙은 EIP-712 서명에서 값을 뽑지 못해 값과 관계없이 늘 막습니다. 정책으로는 입금 주소의 서명을 허용하거나 막는 것까지만 됩니다.</li>
-      <li>Fireblocks: 타입 메시지 서명 정책에 메시지 칸으로 거르는 기능이 문서에 있지만(Early Access), USDC 3009·permit에 쓸 수 있는지는 확인하지 못했습니다. 시험한 규칙에서는 내용으로 거르는 칸이 없었고, 아래 콜백으로 승인·거절했습니다.</li>
-      <li>Fireblocks Co-Signer 콜백: 서명 요청이 오면 우리 서버를 부릅니다. 같은 메시지를 다시 요청하면 앞 서명이 곧바로 돌아왔습니다. 본문에 서명할 원문과, Fireblocks가 풀어 준 값이 옵니다 — 3009는 받는 주소, permit은 꺼낼 권한을 받는 주소(spender), 그리고 금액·토큰. permit에는 최종으로 받는 주소가 들어 있지 않습니다. 우리가 승인하면 서명되고, 거절하면 취소됩니다(<code>CANCELLED</code>/<code>REJECTED_BY_USER</code>).</li>
-      <li>Dfns 승인 정책: 입금 주소 서명을 승인 대기로 세우고 사람이 승인하면 서명, 거절하면 거부(<code>Rejected</code>)됩니다. 승인 화면·웹훅엔 서명 원문만 있어, 받는 주소는 원문에서 읽어야 합니다. service account가 자동으로 승인하는 기능은 Dfns가 켜 줘야 합니다. 처음엔 꺼져 있었고, 켠 뒤 서비스 계정이 원문을 읽어 자동 승인·거절했고 요청 계정과 승인 계정을 나눌 수 있었습니다(EIP-712 문서).</li>
-    </ul>
-    <h3>기록에 남는 모양</h3>
-    <ul>
-      <li>입금 주소 쪽은 "송금 요청"으로 남지 않습니다. 벤더가 만든 송금이 아니기 때문입니다. 남는 것은 서명 기록입니다.</li>
-      <li>Fireblocks
-        <ul>
-          <li>바깥 relayer가 제출: 입금 vault의 출금 거래가 생기지 않습니다. 옴니버스에 들어온 거래가 보낸 쪽 "모름(UNKNOWN)", 보낸 주소 = 입금 주소로 생깁니다.</li>
-          <li>같은 workspace vault가 relayer: 옴니버스에 들어온 거래가 따로 생기지 않습니다. relayer 거래 안의 이동 기록에 "입금 vault 출발" 줄과 "모름 → 옴니버스" 줄이 따로 나오고, 둘을 잇는 칸은 없습니다.</li>
-        </ul>
-      </li>
-      <li>Dfns: 누가 제출했든 입금 지갑 이력에 나감(Out), 옴니버스 이력에 들어옴(In) 줄과 웹훅이 이동마다 나옵니다. permit 거래 자체는 이력에 남지 않습니다.</li>
-      <li>그래서 이동별 결과는 체인 기록(<code>Transfer</code>·<code>AuthorizationUsed</code>)으로 확인하는 것이 확실합니다.</li>
-    </ul>
-    <h3>벤더 대납 상품은 다른 길</h3>
-    <ul>
-      <li>Fireblocks 가스리스(Universal Gasless)·Dfns 수수료 대납(Fee Sponsor)은 EVM에서 그 주소를 EIP-7702로 위임해서 동작합니다(EIP-7702 문서). 이 문서와 ERC-3009·ERC-2612 문서의 방법들은 입금 주소에 위임을 걸지 않습니다.</li>
-    </ul>
-  </section>
+  </div>
+  <div class="part" id="part-test">
+    <p class="part-title">시험</p>
+    <div class="part-lead">
+      <p class="meta">2026-11-06, Ethereum Sepolia, Dfns SaaS sandbox · Fireblocks 테스트넷 workspace</p>
+    </div>
+    <section id="fb-gas-off">
+      <h2>Fireblocks Gas Station — 자동 충전 없이 만든 vault</h2>
+      <p class="meta">2026-11-06, Ethereum Sepolia, 탱크 = 같은 workspace vault</p>
+      <div class="seq">
+        <svg viewBox="0 0 400 236" style="--w:400px" role="img" aria-label="Fireblocks Gas Station: autoFuel 없이 만든 vault는 충전되지 않음">
+          <g class="band"><rect x="4" y="4" width="257" height="228"/><text x="12" y="21">오프체인</text></g>
+          <g class="band"><rect x="269" y="4" width="127" height="228"/><text x="277" y="21">온체인</text></g>
+          <g class="actor"><rect x="15" y="34" width="110" height="32" rx="6"/><text x="70" y="55">시험 코드</text></g>
+          <g class="actor"><rect x="145" y="34" width="110" height="32" rx="6"/><text x="200" y="55">Fireblocks</text></g>
+          <g class="actor"><rect x="275" y="34" width="110" height="32" rx="6"/><text x="330" y="55">입금 vault</text></g>
+          <line class="life" x1="70" y1="66" x2="70" y2="226"/>
+          <line class="life" x1="200" y1="66" x2="200" y2="226"/>
+          <line class="life" x1="330" y1="66" x2="330" y2="226"/>
+          <g class="msg"><line x1="70" y1="106" x2="194" y2="106"/><polygon points="200,106 190,101 190,111"/><text x="76" y="98">GET /v1/gas_station</text></g>
+          <g class="msg back"><line x1="200" y1="146" x2="76" y2="146"/><polygon points="70,146 80,141 80,151"/><text x="76" y="138">gasThreshold 0.005, gasCap 0.01</text></g>
+          <g class="note"><rect x="145" y="164" width="240" height="54" rx="6"/><text x="157" y="186">autoFuel 없이 만든 입금 vault 둘</text><text x="157" y="206">USDC 입금 뒤 약 25분 ETH 0</text></g>
+        </svg>
+      </div>
+      <ul>
+        <li>Gas Station 설정: <code>gasThreshold</code> "0.005", <code>gasCap</code> "0.01", <code>maxGasPrice</code> null.</li>
+        <li><code>autoFuel</code> 없이 만든 입금 vault 둘은 USDC 입금 뒤 약 25분까지 ETH 0이었고 자동 충전 거래가 없었다.</li>
+      </ul>
+    </section>
+    <section id="fb-gas-blocked">
+      <h2>Fireblocks Gas Station — 충전 거래가 정책에 막힘</h2>
+      <p class="meta">2026-11-06 00:46 UTC, <code>autoFuel</code> true로 만든 새 vault(ETH 0), USDC 0.03 입금. 공용 정책에 충전 규칙이 없던 때</p>
+      <div class="seq">
+        <svg viewBox="0 0 530 436" style="--w:530px" role="img" aria-label="Fireblocks Gas Station: 충전 거래가 workspace 정책에 막힘">
+          <g class="band"><rect x="4" y="4" width="257" height="428"/><text x="12" y="21">오프체인</text></g>
+          <g class="band"><rect x="269" y="4" width="257" height="428"/><text x="277" y="21">온체인</text></g>
+          <g class="actor"><rect x="15" y="34" width="110" height="32" rx="6"/><text x="70" y="55">시험 코드</text></g>
+          <g class="actor"><rect x="145" y="34" width="110" height="32" rx="6"/><text x="200" y="55">Fireblocks</text></g>
+          <g class="actor"><rect x="275" y="34" width="110" height="32" rx="6"/><text x="330" y="55">탱크 vault</text></g>
+          <g class="actor"><rect x="405" y="34" width="110" height="32" rx="6"/><text x="460" y="55">입금 vault</text></g>
+          <line class="life" x1="70" y1="66" x2="70" y2="426"/>
+          <line class="life" x1="200" y1="66" x2="200" y2="426"/>
+          <line class="life" x1="330" y1="66" x2="330" y2="426"/>
+          <line class="life" x1="460" y1="66" x2="460" y2="426"/>
+          <g class="msg"><line x1="70" y1="106" x2="194" y2="106"/><polygon points="200,106 190,101 190,111"/><text x="76" y="98">USDC 0.03 TRANSFER(탱크 → 입금 vault)</text></g>
+          <g class="note"><rect x="108" y="124" width="147" height="34" rx="6"/><text x="120" y="146">탱크 vault 키: 거래</text></g>
+          <g class="msg"><line x1="200" y1="186" x2="324" y2="186"/><polygon points="330,186 320,181 320,191"/><text x="206" y="178">거래 제출</text></g>
+          <g class="msg"><line x1="330" y1="226" x2="454" y2="226"/><polygon points="460,226 450,221 450,231"/><text x="336" y="218">USDC 0.03</text></g>
+          <g class="note"><rect x="145" y="244" width="240" height="54" rx="6"/><text x="157" y="266">입금 CONFIRMING 중 충전 거래 생김</text><text x="157" y="286">2초 뒤 BLOCKED_BY_POLICY</text></g>
+          <g class="msg back"><line x1="330" y1="326" x2="206" y2="326"/><polygon points="200,326 210,321 210,331"/><text x="206" y="318">블록에 들어감</text></g>
+          <g class="msg back"><line x1="200" y1="366" x2="76" y2="366"/><polygon points="70,366 80,361 80,371"/><text x="76" y="358">USDC COMPLETED</text></g>
+          <g class="note"><rect x="275" y="384" width="240" height="34" rx="6"/><text x="287" y="406">입금 vault ETH 0</text></g>
+        </svg>
+      </div>
+      <ul>
+        <li>충전 거래는 입금 거래가 <code>CONFIRMING</code>인 동안 생겼다(생성 00:46:39.5Z, 입금 <code>COMPLETED</code> 00:46:42Z 전) — <code>TRANSFER</code> ETH 0.01, 탱크 → 입금 vault, <code>createdBy</code> "gas-station", <code>note</code> "Gas Tank auto-fuel".</li>
+        <li>생성 2초 뒤 <code>BLOCKED</code>·<code>BLOCKED_BY_POLICY</code>, txHash 없음. 웹훅 <code>transaction.created</code>·<code>status.updated</code> 2건.</li>
+        <li>00:53:59Z까지 입금 vault ETH 0, 다른 충전 거래 없음. 어느 규칙이 막았는지는 응답에 없었다.</li>
+      </ul>
+    </section>
+    <section id="fb-gas-ok">
+      <h2>Fireblocks Gas Station — 충전 뒤 보통 송금으로 집금</h2>
+      <p class="meta">2026-11-06 02:04~02:07 UTC, 공용 정책에 충전 규칙을 넣은 뒤, 앞 경우의 vault(ETH 0)</p>
+      <div class="seq">
+        <svg viewBox="0 0 660 756" style="--w:660px" role="img" aria-label="Fireblocks Gas Station: 입금 뒤 자동 충전, 그 ETH로 입금 vault가 집금">
+          <g class="band"><rect x="4" y="4" width="257" height="748"/><text x="12" y="21">오프체인</text></g>
+          <g class="band"><rect x="269" y="4" width="387" height="748"/><text x="277" y="21">온체인</text></g>
+          <g class="actor"><rect x="15" y="34" width="110" height="32" rx="6"/><text x="70" y="55">시험 코드</text></g>
+          <g class="actor"><rect x="145" y="34" width="110" height="32" rx="6"/><text x="200" y="55">Fireblocks</text></g>
+          <g class="actor"><rect x="275" y="34" width="110" height="32" rx="6"/><text x="330" y="55">탱크 vault</text></g>
+          <g class="actor"><rect x="405" y="34" width="110" height="32" rx="6"/><text x="460" y="55">입금 vault</text></g>
+          <g class="actor"><rect x="535" y="34" width="110" height="32" rx="6"/><text x="590" y="55">옴니버스 vault</text></g>
+          <line class="life" x1="70" y1="66" x2="70" y2="746"/>
+          <line class="life" x1="200" y1="66" x2="200" y2="746"/>
+          <line class="life" x1="330" y1="66" x2="330" y2="746"/>
+          <line class="life" x1="460" y1="66" x2="460" y2="746"/>
+          <line class="life" x1="590" y1="66" x2="590" y2="746"/>
+          <g class="msg"><line x1="70" y1="106" x2="194" y2="106"/><polygon points="200,106 190,101 190,111"/><text x="76" y="98">USDC 0.01 TRANSFER(탱크 → 입금 vault)</text></g>
+          <g class="note"><rect x="145" y="124" width="240" height="54" rx="6"/><text x="157" y="146">1.75초 뒤 충전 거래 생김</text><text x="157" y="166">입금 거래는 아직 QUEUED</text></g>
+          <g class="note"><rect x="108" y="184" width="147" height="34" rx="6"/><text x="120" y="206">탱크 vault 키: 거래</text></g>
+          <g class="msg"><line x1="200" y1="246" x2="324" y2="246"/><polygon points="330,246 320,241 320,251"/><text x="206" y="238">거래 제출</text></g>
+          <g class="msg"><line x1="330" y1="286" x2="454" y2="286"/><polygon points="460,286 450,281 450,291"/><text x="336" y="278">USDC 0.01</text></g>
+          <g class="note"><rect x="77" y="304" width="178" height="34" rx="6"/><text x="89" y="326">탱크 vault 키: 충전 거래</text></g>
+          <g class="msg"><line x1="200" y1="366" x2="324" y2="366"/><polygon points="330,366 320,361 320,371"/><text x="206" y="358">거래 제출(충전)</text></g>
+          <g class="msg"><line x1="330" y1="406" x2="454" y2="406"/><polygon points="460,406 450,401 450,411"/><text x="336" y="398">ETH 0.01</text></g>
+          <g class="msg back"><line x1="330" y1="446" x2="206" y2="446"/><polygon points="200,446 210,441 210,451"/><text x="206" y="438">블록에 들어감</text></g>
+          <g class="msg back"><line x1="200" y1="486" x2="76" y2="486"/><polygon points="70,486 80,481 80,491"/><text x="76" y="478">COMPLETED ×2</text></g>
+          <g class="msg"><line x1="70" y1="526" x2="194" y2="526"/><polygon points="200,526 190,521 190,531"/><text x="76" y="518">USDC 0.04 TRANSFER(입금 → 옴니버스)</text></g>
+          <g class="note"><rect x="108" y="544" width="147" height="34" rx="6"/><text x="120" y="566">입금 vault 키: 거래</text></g>
+          <g class="msg"><line x1="200" y1="606" x2="454" y2="606"/><polygon points="460,606 450,601 450,611"/><text x="206" y="598">거래 제출</text></g>
+          <g class="msg"><line x1="460" y1="646" x2="584" y2="646"/><polygon points="590,646 580,641 580,651"/><text x="466" y="638">USDC 0.04</text></g>
+          <g class="msg back"><line x1="460" y1="686" x2="206" y2="686"/><polygon points="200,686 210,681 210,691"/><text x="206" y="678">블록에 들어감</text></g>
+          <g class="msg back"><line x1="200" y1="726" x2="76" y2="726"/><polygon points="70,726 80,721 80,731"/><text x="76" y="718">COMPLETED</text></g>
+        </svg>
+      </div>
+      <ul>
+        <li>충전 거래는 입금 거래 생성(02:04:29.4Z) 1.75초 뒤, 입금 거래가 아직 <code>QUEUED</code>일 때 생겼다. <code>TRANSFER</code> ETH 0.01, <code>createdBy</code> "gas-station", <code>note</code> "Gas Tank auto-fuel".</li>
+        <li>충전 <code>COMPLETED</code> 02:05:18Z(입금 <code>COMPLETED</code> 02:05:16Z), 블록 12073497. 앞 경우에 막힌 충전 거래는 <code>BLOCKED</code> 그대로였고 다시 시도되지 않았다.</li>
+        <li>집금 USDC 0.04 <code>COMPLETED</code>, 블록 12073504, <code>networkFee</code> 약 0.000043 ETH. 옴니버스 도착 목록에 <code>source</code> = 입금 vault로 1건.</li>
+        <li>집금 뒤 입금 vault ETH 약 0.00996 — 기준(0.005)보다 높아 02:07Z까지 추가 충전 없음.</li>
+      </ul>
+    </section>
+    <section id="vendors">
+      <h2>벤더에서 보인 모양 — 3009·permit 집금 시험 모음</h2>
+      <p class="meta">2026-11-03 ~ 11-06, 경우별 그림은 ERC-3009·ERC-2612·EIP-712 문서</p>
+      <h3>서명을 거르기</h3>
+      <ul>
+        <li>Dfns: 금액·받는 주소 정책 규칙은 EIP-712 서명에서 값을 뽑지 못해 값과 관계없이 늘 막습니다. 정책으로는 입금 주소의 서명을 허용하거나 막는 것까지만 됩니다.</li>
+        <li>Dfns 금액 한도 규칙은 컨트랙트 호출(Broadcast로 낸 USDC <code>transfer</code>·<code>execTransaction</code>)의 금액을 읽지 못해 HTTP 412로 막았습니다(2026-11-03 거래 정책 시험). 자체 집금 컨트랙트 호출은 시험하지 않았습니다.</li>
+        <li>Fireblocks: 타입 메시지 서명 정책에 메시지 칸으로 거르는 기능이 문서에 있지만(Early Access), USDC 3009·permit에 쓸 수 있는지는 확인하지 못했습니다. 시험한 규칙에서는 내용으로 거르는 칸이 없었고, 아래 콜백으로 승인·거절했습니다.</li>
+        <li>Fireblocks Co-Signer 콜백: 서명 요청이 오면 우리 서버를 부릅니다. 같은 메시지를 다시 요청하면 앞 서명이 곧바로 돌아왔습니다. 본문에 서명할 원문과, Fireblocks가 풀어 준 값이 옵니다 — 3009는 받는 주소, permit은 꺼낼 권한을 받는 주소(spender), 그리고 금액·토큰. permit에는 최종으로 받는 주소가 들어 있지 않습니다. 우리가 승인하면 서명되고, 거절하면 취소됩니다(<code>CANCELLED</code>/<code>REJECTED_BY_USER</code>).</li>
+        <li>Dfns 승인 정책: 입금 주소 서명을 승인 대기로 세우고 사람이 승인하면 서명, 거절하면 거부(<code>Rejected</code>)됩니다. 승인 화면·웹훅엔 서명 원문만 있어, 받는 주소는 원문에서 읽어야 합니다. service account가 자동으로 승인하는 기능은 Dfns가 켜 줘야 합니다. 처음엔 꺼져 있었고, 켠 뒤 서비스 계정이 원문을 읽어 자동 승인·거절했고 요청 계정과 승인 계정을 나눌 수 있었습니다(EIP-712 문서).</li>
+      </ul>
+      <h3>기록에 남는 모양</h3>
+      <ul>
+        <li>입금 주소 쪽은 "송금 요청"으로 남지 않습니다. 벤더가 만든 송금이 아니기 때문입니다. 남는 것은 서명 기록입니다.</li>
+        <li>Fireblocks
+          <ul>
+            <li>바깥 relayer가 제출: 입금 vault의 출금 거래가 생기지 않습니다. 옴니버스에 들어온 거래가 보낸 쪽 "모름(UNKNOWN)", 보낸 주소 = 입금 주소로 생깁니다.</li>
+            <li>같은 workspace vault가 relayer: 옴니버스에 들어온 거래가 따로 생기지 않습니다. relayer 거래 안의 이동 기록에 "입금 vault 출발" 줄과 "모름 → 옴니버스" 줄이 따로 나오고, 둘을 잇는 칸은 없습니다.</li>
+          </ul>
+        </li>
+        <li>Dfns: 누가 제출했든 입금 지갑 이력에 나감(Out), 옴니버스 이력에 들어옴(In) 줄과 웹훅이 이동마다 나옵니다. permit 거래 자체는 이력에 남지 않습니다.</li>
+        <li>그래서 이동별 결과는 체인 기록(<code>Transfer</code>·<code>AuthorizationUsed</code>)으로 확인하는 것이 확실합니다.</li>
+      </ul>
+      <h3>벤더 대납 상품은 다른 길</h3>
+      <ul>
+        <li>Fireblocks 가스리스(Universal Gasless)·Dfns 수수료 대납(Fee Sponsor)은 EVM에서 그 주소를 EIP-7702로 위임해서 동작합니다(EIP-7702 문서). 이 문서와 ERC-3009·ERC-2612 문서의 방법들은 입금 주소에 위임을 걸지 않습니다.</li>
+      </ul>
+    </section>
   </div>
   </main>
 </div>
