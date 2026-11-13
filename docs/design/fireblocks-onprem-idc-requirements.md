@@ -11,7 +11,7 @@
 - 위 기능 전부가 IDC 안에서 돈다.
 - 서명만 IDC에 두는 구성(Key Link, 온프렘 Co-Signer처럼 Fireblocks 클라우드에 연결하는 형태)은 이 요구를 채우지 못한다.
 - 운영 중 Fireblocks 클라우드에 연결하지 않는다. 복구에도 Fireblocks 클라우드가 필요 없다.
-- 밖으로 나가는 연결은 은행이 지정한 체인 노드 RPC(5절)뿐이다.
+- 밖으로 나가는 연결은 지정한 체인 노드 RPC(5절)뿐이다.
 - 라이선스 확인·telemetry용 외부 통신도 없다.
 - 특정 제품에 묶이지 않고 IDC 범용 제품과 호환한다(일반 Kubernetes·VM, 범용 DB·메시지 큐·캐시, PKCS#11 HSM, 사내 secret store, 사내 모니터링).
 - 퍼블릭 클라우드(AWS 등)와 그 전용 서비스(KMS·Nitro·클라우드 SGX 등)를 쓰지 않는다.
@@ -33,28 +33,28 @@
 - 서명된 버전별 release 번들
 - 설치·초기화·HSM ceremony·운영 runbook
 - 배포 묶음(Helm 등)
-- 위 은행 준비물을 external component로 지정해 쓰는 방법
+- 위 준비물을 external component로 지정해 쓰는 방법
 - 필요한 서버 수·사양
 
 ## 3. secret store·unseal
 
 - 서비스 비밀·암호화 키는 사내 secret store에 둔다(예: Vault).
-- unseal 방식은 은행이 고른다(예: HSM·Transit·Shamir).
+- unseal 방식을 고를 수 있다(예: HSM·Transit·Shamir).
 - 방식별 초기화·복구 절차를 runbook으로 받는다.
 
 ## 4. 서명·키
 
-- 은행 HSM으로 서명한다. 특정 HSM 제품에 묶이지 않고, PKCS#11로 secp256k1·Ed25519 서명을 지원하는 HSM이면 쓸 수 있어야 한다(예: Thales Luna, Securosys Primus).
+- HSM으로 서명한다. 특정 HSM 제품에 묶이지 않고, PKCS#11로 secp256k1·Ed25519 서명을 지원하는 HSM이면 쓸 수 있어야 한다(예: Thales Luna, Securosys Primus).
 - 키는 HSM 밖에서 평문으로 존재하지 않는다.
 - secp256k1(EVM·Tron)과 Ed25519(Solana)를 모두 지원한다.
 - HD(마스터 키 하나에서 주소 파생)를 HSM에서 지원한다.
-- 키 저장 방식은 HSM 안에 두기와 HSM 안 키로 감싸 DB에 두기 중 은행이 고른다.
+- 키 저장 방식은 HSM 안에 두기와 HSM 안 키로 감싸 DB에 두기 중 고를 수 있다.
 - 방식별 백업 대상을 문서로 받는다.
 - 서명 영역으로 들어오는 연결이 없다(서명 쪽이 먼저 연결을 연다).
 
 ## 5. 체인 노드
 
-- 은행이 네트워크마다 노드 RPC 엔드포인트를 지정한다(은행 노드 또는 외부 노드 제공자).
+- 네트워크마다 노드 RPC 엔드포인트를 지정한다(자체 노드 또는 외부 노드 제공자).
 - 서명된 거래는 그 노드로 보낸다.
 - 대상 체인은 Ethereum·Base·Solana·Tron이고, 다른 체인으로 늘릴 수 있어야 한다.
 - 노드 요구 조건과 노드 장애 때 동작을 문서로 받는다.
