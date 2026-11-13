@@ -147,8 +147,8 @@ The models differ in how far the signing hardware sits from the network and, as 
 - A — Connected HSM (seconds)
 - A+ — Hardened approvals (seconds와 minutes 사이)
 - D — Securosys SKA (minutes와 hours 사이, 점선)
-- B — IBM OSO (minutes)
 - E — Thales offline (hours, 점선)
+- B — IBM OSO (minutes)
 - C — Offline Signer (hours)
 
 Figure 3. Isolation against signing latency. Models further right add physical steps between approval and signature.

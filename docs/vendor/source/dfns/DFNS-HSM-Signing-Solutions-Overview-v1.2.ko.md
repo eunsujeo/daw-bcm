@@ -144,8 +144,8 @@ HSM을 통한 HD 파생은 IBM Crypto Express에서도 sealed master key 방식�
 - A — Connected HSM (seconds)
 - A+ — Hardened approvals (seconds와 minutes 사이)
 - D — Securosys SKA (minutes와 hours 사이, 점선)
-- B — IBM OSO (minutes)
 - E — Thales offline (hours, 점선)
+- B — IBM OSO (minutes)
 - C — Offline Signer (hours)
 
 그림 3. 격리 대비 서명 지연. 오른쪽에 있는 모델일수록 승인과 서명 사이에 물리적 단계가 더해집니다.

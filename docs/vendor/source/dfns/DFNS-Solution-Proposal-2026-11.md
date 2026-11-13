@@ -1,6 +1,6 @@
 <!-- 원문: Dfns 제공 PDF 솔루션 제안서(99쪽, 16:9 슬라이드, PDF 생성 2026-11-11). 원본 파일 이름에 고객사 이름이 있어 여기 적지 않는다. 로컬 저장 2026-11-13.
      원본 PDF는 저장소에 커밋하지 않는다(로컬 docs/vendor/source/dfns/에만 둠). 원문 꼬리말에 기밀 표기 있음(옮기지 않음).
-     고객사 이름은 가렸다: 우리 은행은 [Customer], 다른 은행은 [Other customer], 벤더가 레퍼런스로 든 고객사(로고 포함)는 [Reference customer]. 벤더·기술 회사·연동 제공자·규제 기관·투자사(15쪽 BACKED BY)·사고 사례 이름은 원문대로 두었다.
+     고객사 이름은 가렸다: 우리 은행은 [Customer], 다른 은행은 [Other customer], 벤더가 레퍼런스로 든 고객사(로고 포함)는 [Reference customer]. 벤더·기술 회사·연동 제공자·규제 기관·투자사(15쪽 BACKED BY)·사고 사례 이름은 원문대로 두었고, 같은 회사라도 고객 사례·레퍼런스로 든 곳(IBM 포함)은 [Reference customer]로 가렸다.
      pdftotext로 추출한 원문 문장을 쪽 렌더 이미지와 맞춰 그대로 옮겼고 요약·번역·해석은 넣지 않았다. 원문의 오탈자도 고치지 않았다.
      글자가 추출되지 않는 이미지 쪽(10·11·13·15·17·19·25–39·61·62·76–80·98쪽 등)은 렌더 이미지를 보고 글자를 옮겼다. 글자가 없어 비운 쪽은 없다. 이름 글자가 없는 로고는 개수만 적었다.
      쪽 경계와 머리말은 주석으로 표시했고, 쪽 번호는 PDF 쪽 번호다. 인쇄 번호가 다른 쪽은 주석에 함께 적었다.
@@ -202,7 +202,7 @@ Onchain core banking. Blockchain middleware. The orchestration layer between cla
 A series of modules to hold, move, control, and prove onchain workflows, from wallets to nodes, transactions, treasury, issuance, policy, governance, workflows, auth, certs, keys, and logs.
 
 **Why it’s different**
-Hundreds of fintechs and institutions, from day-one startups to IBM and [Reference customer]. Banks, brokers, payment services, asset managers, clearing houses, and the public sector.
+Hundreds of fintechs and institutions, from day-one startups to [Reference customer] and [Reference customer]. Banks, brokers, payment services, asset managers, clearing houses, and the public sector.
 
 **Who runs it**
 Programmable, interoperable, modular, and built for security and scalability. Powered by our code and certified cryptography. Deliberately tech-only so we never compete with you.
@@ -225,7 +225,7 @@ Banks, payments companies, fintechs and infrastructure providers build on DFNS.
 
 | BANKS | PAYMENTS | FINTECHS | TRADING | TOKENIZATION | INFRASTRUCTURE |
 |---|---|---|---|---|---|
-| [Reference customer] | [Reference customer] | [Reference customer] | [Reference customer] | [Reference customer] | IBM |
+| [Reference customer] | [Reference customer] | [Reference customer] | [Reference customer] | [Reference customer] | [Reference customer] |
 | [Reference customer] | [Reference customer] | [Reference customer] | [Reference customer] | [Reference customer] | [Reference customer] |
 | [Reference customer] | [Reference customer] | [Reference customer] | [Reference customer] | [Reference customer] | [Reference customer] |
 | [Reference customer] | [Reference customer] | [Reference customer] | [Reference customer] | [Reference customer] | [Reference customer] |
@@ -268,7 +268,7 @@ Deployment scope for selected references
 
 | 고객 | 설명 | 역할 | 배치 범위 |
 |---|---|---|---|
-| IBM Digital Asset Haven | DFNS deploys on premises for megabank | DFNS builds and deploys | Full platform on-premises for IBM Hardware |
+| [Reference customer] | DFNS deploys on premises for megabank | DFNS builds and deploys | Full platform on-premises for [Reference customer] Hardware |
 | [Reference customer] | [Reference customer] | DFNS builds and deploys | Full platform on-premises in korea |
 | [Reference customer] | Sub-custody for Banks in Japan | DFNS deploys | Offline signers on-premises in Japan & APIs |
 
@@ -636,7 +636,7 @@ POST /v2/keys
 - distributed across 3 shares · Add
 
 IN PRODUCTION
-- IBM Digital Asset Haven run on DFNS and connects its own HSMs and VMs to the same control plane
+- [Reference customer] run on DFNS and connects its own HSMs and VMs to the same control plane
 
 <!-- Page 27 — 머리말: 02.1 PLATFORM & BANK INTEGRATION / CAPABILITIES. 이미지 쪽, 렌더한 이미지에서 옮김 -->
 
@@ -955,7 +955,7 @@ End-to-end technical assurance that configured policies are actually enforced. A
 - Running code = configured code
 - Hardware root of trust · point-in-time proof for auditors & regulators
 
-IN PRODUCTION — IBM connects confidential VMs to DFNS, where attestation proves the environment guarding institutional assets is the approved one, verifiable by the auditor.
+IN PRODUCTION — [Reference customer] connects confidential VMs to DFNS, where attestation proves the environment guarding institutional assets is the approved one, verifiable by the auditor.
 
 <!-- Page 36 — 머리말: 02.1 PLATFORM & BANK INTEGRATION / CAPABILITIES. 이미지 쪽, 렌더한 그림에서 글자를 옮김 -->
 
@@ -1922,7 +1922,7 @@ Deployment examples across banking, payments, enterprise technology and custody.
 
 | Custodian | Bank | Bank | Enterprise technology | Neobank / payment provider | Bank + subcustodian |
 |---|---|---|---|---|---|
-| [Reference customer] / [Reference customer] | UK Tier 1 bank | USA Tier 1 bank | IBM | [Reference customer] | [Reference customer] + Japanese Megabank |
+| [Reference customer] / [Reference customer] | UK Tier 1 bank | USA Tier 1 bank | [Reference customer] | [Reference customer] | [Reference customer] + Japanese Megabank |
 | Custom build → DFNS partner | Partner from Scratch | Partner Transition | White Label | Custodian Transition → DFNS partner | Custom build → DFNS partner |
 
 <!-- Page 91 (인쇄 95) — 머리말: 08 CLIENT REFERENCES -->
@@ -1981,26 +1981,26 @@ One deployment supports two business lines, with bank-owned infrastructure and H
 
 CLIENT CASE STUDY
 
-## IBM Digital Asset Haven
+## [Reference customer]
 
-On-premises white-label Deployment combining DFNS software and IBM infrastructure.
+On-premises white-label Deployment combining DFNS software and [Reference customer] infrastructure.
 
-DFNS white-label partner · DFNS Software + IBM infrastructure · ON-PREMISES
+DFNS white-label partner · DFNS Software + [Reference customer] infrastructure · ON-PREMISES
 
 **USE CASE**
-White-label digital asset platform: DFNS software and IBM mainframe infrastructure.
+White-label digital asset platform: DFNS software and [Reference customer] mainframe infrastructure.
 
 **WHY THIS APPROACH**
-Leverage DFNS digital asset software within IBM hardware in one offering on IBM infrastructure.
+Leverage DFNS digital asset software within [Reference customer] hardware in one offering on [Reference customer] infrastructure.
 
 **HOW DFNS SUPPORTS IT**
 DFNS builds and continues to develop the white-label software platform for Digital Asset Haven, including SWIFT integration.
 
-**TECHNOLOGY STACK** — IBM mainframe infrastructure
+**TECHNOLOGY STACK** — [Reference customer] mainframe infrastructure
 - 100% DFNS white-label platform — Built and continuously developed by DFNS
-- IBM hardware — Mainframe deployment
+- [Reference customer] hardware — Mainframe deployment
 
-IBM combines its infrastructure with a white-label software platform developed and evolved by DFNS.
+[Reference customer] combines its infrastructure with a white-label software platform developed and evolved by DFNS.
 
 <!-- Page 94 (인쇄 98) — 머리말: 08 CLIENT REFERENCES. 고객사 이름·로고는 [Reference customer]로 적었다 -->
 
@@ -2118,7 +2118,7 @@ USE CASE BY USE CASE
 | Tokenized real-world assets | Issuing yield-bearing RWAs | [Reference customer] | $2.1B in 2 years | More efficient |
 | Tokenized repo & collateral | Collateral trapped in slow settlement | [Reference customer] | Trading with DTCC on Canton | More efficient |
 | Multi-jurisdiction bank custody | Serving clients across many regulators | [Reference customer] | Licensed in EU, HK, UAE and SG | More efficient |
-| Sovereign digital-asset platform | Sovereign control, no foreign SaaS | IBM | IBM Digital Asset Haven launched | More efficient |
+| Sovereign digital-asset platform | Sovereign control, no foreign SaaS | [Reference customer] | [Reference customer] launched | More efficient |
 
 <!-- Page 99 (인쇄 114) — 머리말: 09 VENDOR COMPARISON / WRAP-UP (뒤표지) -->
 
