@@ -1,25 +1,39 @@
 <!doctype html>
-<html lang="ko">
+<html lang="ko" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ERC-4337</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap">
+<script>
+(function () {
+  // 테마: 기본 라이트, 고른 것은 이 브라우저에 기억(localStorage "dg-theme")
+  var t = null;
+  try { t = localStorage.getItem("dg-theme"); } catch (e) {}
+  document.documentElement.setAttribute("data-theme", t === "dark" ? "dark" : "light");
+})();
+</script>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <div class="page">
   <header>
-    <select class="toc" aria-label="다른 문서" onchange="if(this.value)location.href=this.value;this.selectedIndex=0">
-      <option value="" disabled selected>다른 문서</option>
-      <option value="index.html">전체 목차</option>
-      <option value="aa.html">AA 기초</option>
-      <option value="erc3009.html">ERC-3009</option>
-      <option value="erc2612.html">ERC-2612</option>
-      <option value="token-collection.html">토큰 서명 집금</option>
-      <option value="eip7702.html">EIP-7702</option>
-      <option value="eip712.html">EIP-712</option>
-    </select>
+    <div class="tools">
+    <nav class="nav" aria-label="문서">
+      <a href="index.html">목차</a>
+      <a href="aa.html">AA 기초</a>
+      <a href="erc3009.html">ERC-3009</a>
+      <a href="erc2612.html">ERC-2612</a>
+      <a href="token-collection.html">토큰 서명 집금</a>
+      <a href="eip7702.html">EIP-7702</a>
+      <a href="erc4337.html" aria-current="page">ERC-4337</a>
+      <a href="eip712.html">EIP-712</a>
+    </nav>
+    </div>
+    <div class="eyebrow">daw-bcm · 표준별 설명·시험</div>
     <h1>ERC-4337</h1>
+    <div class="legend" aria-label="그림 읽는 법"><span><i class="swatch"></i>왼쪽 띠 오프체인 · 오른쪽 띠 온체인</span><span><i class="line-swatch"></i>요청·제출</span><span><i class="line-swatch back"></i>응답·결과</span><span><i class="line-swatch fail"></i>실패</span></div>
   </header>
   <nav class="side" aria-label="이 문서">
     <p>설명</p>
@@ -70,13 +84,13 @@
       <p>체인 규칙은 그대로 두고, 컨트랙트만으로 "코드로 움직이는 지갑"을 만드는 표준입니다. 이 설명은 특정 프로젝트와 관계없이 일반적인 동작을 설명합니다.</p>
     </div>
   <section id="intro">
-    <h2>먼저 읽기</h2>
+    <div class="sec-head"><h2>먼저 읽기</h2></div>
     <p>EOA의 고정 규칙, AA, ERC-4337과 EIP-7702 비교는 Account Abstraction 기초에 있습니다. AA 없이 가스를 대신 내는 방법은 ERC-3009·ERC-2612·토큰 서명 방식 문서에 있습니다.</p>
     <p>ERC-4337은 지갑을 <b>컨트랙트</b>로 만듭니다. 컨트랙트 지갑은 아래의 userOp, 번들러, EntryPoint를 거쳐 움직입니다.</p>
   </section>
 
   <section id="terms">
-    <h2>등장하는 것 — 택배로 비유하면</h2>
+    <div class="sec-head"><h2>등장하는 것 — 택배로 비유하면</h2></div>
     <div class="analogy">
       <div>
         <span class="term">Smart Account</span>
@@ -113,7 +127,7 @@
   </section>
 
   <section id="who">
-    <h2>누가 만들고, 배포하고, 관리하나</h2>
+    <div class="sec-head"><h2>누가 만들고, 배포하고, 관리하나</h2></div>
     <div class="scroll">
       <table>
         <thead><tr><th></th><th>코드는 누가 만드나</th><th>체인에 누가 배포하나<br>(체인 밖이면 누가 운영하나)</th><th>배포 뒤 누가 관리하나</th><th>우리가 할 일</th></tr></thead>
@@ -131,7 +145,7 @@
   </section>
 
   <section id="entrypoint-bundler">
-    <h2>EntryPoint와 번들러는 무엇이 다른가</h2>
+    <div class="sec-head"><h2>EntryPoint와 번들러는 무엇이 다른가</h2></div>
     <p>EntryPoint는 체인 위, 번들러는 체인 밖입니다.</p>
     <div class="scroll">
       <table>
@@ -158,7 +172,7 @@
   </section>
 
   <section id="account-vs-userop">
-    <h2>무엇이 미리 적혀 있고, 무엇을 매번 내나</h2>
+    <div class="sec-head"><h2>무엇이 미리 적혀 있고, 무엇을 매번 내나</h2></div>
     <p>smart account와 userOp는 "규칙"과 "요청"으로 나뉩니다.</p>
     <div class="scroll">
       <table>
@@ -181,7 +195,7 @@
   </section>
 
   <section id="userop">
-    <h2>userOp 안에 무엇이 있나</h2>
+    <div class="sec-head"><h2>userOp 안에 무엇이 있나</h2></div>
     <p>지시서에 적히는 칸입니다(EntryPoint v0.7 이후 기준). 체인에 올릴 때는 일부 칸을 묶어서 보냅니다.</p>
     <div class="scroll">
       <table>
@@ -245,7 +259,7 @@
   </section>
 
   <section id="build">
-    <h2>userOp는 누가 만드나</h2>
+    <div class="sec-head"><h2>userOp는 누가 만드나</h2></div>
     <p>지갑 쪽 프로그램(예: SDK)이 칸을 채워 만듭니다. 주인 키는 마지막에 서명만 합니다.</p>
     <ol class="steps">
       <li><div><b><code>sender</code> 정하기</b><p>smart account 주소를 넣습니다.</p><p>아직 배포 전이면 팩토리와 입력값으로 주소를 계산하고, <code>factory</code>·<code>factoryData</code>도 채웁니다.</p></div></li>
@@ -262,7 +276,7 @@
   </section>
 
   <section id="sign-submit">
-    <h2>서명과 제출은 나뉘어 있다</h2>
+    <div class="sec-head"><h2>서명과 제출은 나뉘어 있다</h2></div>
     <p>EOA는 서명한 거래를 보내면 그것이 곧 체인 거래입니다. ERC-4337에서는 서명, 제출, 체인에 올림이 따로 일어납니다. 주인 서명 값은 버려지지 않고 userOp의 <code>signature</code> 칸에 담겨 함께 올라갑니다.</p>
     <div class="scroll">
       <table>
@@ -296,7 +310,7 @@
   </section>
 
   <section id="flow">
-    <h2>전체 흐름 — 두 토큰을 한 번에 보내기</h2>
+    <div class="sec-head"><h2>전체 흐름 — 두 토큰을 한 번에 보내기</h2></div>
     <div class="diagram">
 <svg viewBox="0 0 1104 1878" role="img" aria-label="flow"><defs><marker id="ah-flow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" class="ahd"/></marker><marker id="ax-flow" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M1,1L9,9M9,1L1,9" class="axd"/></marker></defs><rect class="z-off" x="4" y="4" width="552" height="1870" rx="8"/><text class="t-zone off" x="280" y="26" text-anchor="middle">체인 밖</text><rect class="z-on" x="564" y="4" width="536" height="1870" rx="8"/><text class="t-zone on" x="832" y="26" text-anchor="middle">체인 위</text><g transform="translate(0,38)"><rect class="g-run" x="570" y="1296" width="524" height="316" rx="6"/><text class="t-grp" x="578" y="1311">② 실행 단계 — 검증이 모두 끝난 뒤 userOp마다</text><rect class="g-opt" x="586" y="1446" width="494" height="60" rx="6"/><text class="t-grp" x="594" y="1461">대납 시 — 비어 있지 않은 context를 돌려준 paymaster만</text><rect class="g-val" x="570" y="940" width="524" height="334" rx="6"/><text class="t-grp" x="578" y="955">① 검증 단계 — 거래 안의 모든 userOp</text><rect class="g-opt" x="586" y="1152" width="494" height="114" rx="6"/><text class="t-grp" x="594" y="1167">대납 시</text><rect class="g-opt" x="150" y="444" width="398" height="98" rx="6"/><text class="t-grp" x="158" y="459">대납 시 — 임시 값이 최종(isFinal)이면 생략</text><rect class="g-opt" x="150" y="198" width="398" height="98" rx="6"/><text class="t-grp" x="158" y="213">대납 시</text><rect class="pt" x="12" y="14" width="96" height="32" rx="6"/><text class="t-pt" x="60" y="35" text-anchor="middle">주인 키</text><rect class="pt" x="12" y="1772" width="96" height="32" rx="6"/><text class="t-pt" x="60" y="1793" text-anchor="middle">주인 키</text><line class="life" x1="60" y1="46" x2="60" y2="1772"/><rect class="pt" x="143" y="14" width="104" height="32" rx="6"/><text class="t-pt" x="195" y="35" text-anchor="middle">지갑 프로그램</text><rect class="pt" x="143" y="1772" width="104" height="32" rx="6"/><text class="t-pt" x="195" y="1793" text-anchor="middle">지갑 프로그램</text><line class="life" x1="195" y1="46" x2="195" y2="1772"/><rect class="pt" x="280" y="14" width="120" height="32" rx="6"/><text class="t-pt" x="340" y="35" text-anchor="middle">paymaster 서비스</text><rect class="pt" x="280" y="1772" width="120" height="32" rx="6"/><text class="t-pt" x="340" y="1793" text-anchor="middle">paymaster 서비스</text><line class="life" x1="340" y1="46" x2="340" y2="1772"/><rect class="pt" x="432" y="14" width="96" height="32" rx="6"/><text class="t-pt" x="480" y="35" text-anchor="middle">번들러</text><rect class="pt" x="432" y="1772" width="96" height="32" rx="6"/><text class="t-pt" x="480" y="1793" text-anchor="middle">번들러</text><line class="life" x1="480" y1="46" x2="480" y2="1772"/><rect class="pt" x="583" y="14" width="104" height="32" rx="6"/><text class="t-pt" x="635" y="35" text-anchor="middle">EntryPoint</text><rect class="pt" x="583" y="1772" width="104" height="32" rx="6"/><text class="t-pt" x="635" y="1793" text-anchor="middle">EntryPoint</text><line class="life" x1="635" y1="46" x2="635" y2="1772"/><rect class="pt" x="727" y="14" width="96" height="32" rx="6"/><text class="t-pt" x="775" y="35" text-anchor="middle">smart account</text><rect class="pt" x="727" y="1772" width="96" height="32" rx="6"/><text class="t-pt" x="775" y="1793" text-anchor="middle">smart account</text><line class="life" x1="775" y1="46" x2="775" y2="1772"/><rect class="pt" x="862" y="14" width="96" height="32" rx="6"/><text class="t-pt" x="910" y="35" text-anchor="middle">Paymaster</text><rect class="pt" x="862" y="1772" width="96" height="32" rx="6"/><text class="t-pt" x="910" y="1793" text-anchor="middle">Paymaster</text><line class="life" x1="910" y1="46" x2="910" y2="1772"/><rect class="pt" x="993" y="14" width="104" height="32" rx="6"/><text class="t-pt" x="1045" y="35" text-anchor="middle">토큰 컨트랙트</text><rect class="pt" x="993" y="1772" width="104" height="32" rx="6"/><text class="t-pt" x="1045" y="1793" text-anchor="middle">토큰 컨트랙트</text><line class="life" x1="1045" y1="46" x2="1045" y2="1772"/><text class="t-md" x="415" y="60" text-anchor="middle">getNonce(sender, key) — 읽기 호출, 거래 아님</text><line class="msg" x1="199" y1="68" x2="631" y2="68" marker-end="url(#ah-flow)"/><text class="t-md" x="415" y="98" text-anchor="middle">다음 nonce</text><line class="msg dash" x1="631" y1="106" x2="199" y2="106" marker-end="url(#ah-flow)"/><text class="t-md" x="235" y="136">userOp 채움</text><text class="t-md" x="235" y="152">(callData = executeBatch)</text><path class="msg" d="M195,154 h30 v18 h-30" marker-end="url(#ah-flow)"/><text class="t-md" x="267.5" y="238" text-anchor="middle">pm_getPaymasterStubData</text><line class="msg" x1="199" y1="246" x2="336" y2="246" marker-end="url(#ah-flow)"/><text class="t-md" x="267.5" y="276" text-anchor="middle">임시 대납 정보</text><line class="msg dash" x1="336" y1="284" x2="199" y2="284" marker-end="url(#ah-flow)"/><text class="t-md" x="337.5" y="322" text-anchor="middle">eth_estimateUserOperationGas</text><line class="msg" x1="199" y1="330" x2="476" y2="330" marker-end="url(#ah-flow)"/><text class="t-md" x="337.5" y="360" text-anchor="middle">가스 한도</text><line class="msg dash" x1="476" y1="368" x2="199" y2="368" marker-end="url(#ah-flow)"/><text class="t-md" x="235" y="398">수수료 정함</text><path class="msg" d="M195,400 h30 v18 h-30" marker-end="url(#ah-flow)"/><text class="t-md" x="267.5" y="484" text-anchor="middle">pm_getPaymasterData</text><line class="msg" x1="199" y1="492" x2="336" y2="492" marker-end="url(#ah-flow)"/><text class="t-md" x="267.5" y="522" text-anchor="middle">최종 대납 정보(대납자 서명 포함 가능)</text><line class="msg dash" x1="336" y1="530" x2="199" y2="530" marker-end="url(#ah-flow)"/><text class="t-md" x="235" y="568">서명할 해시 계산(구현마다)</text><path class="msg" d="M195,570 h30 v18 h-30" marker-end="url(#ah-flow)"/><text class="t-md" x="127.5" y="618" text-anchor="middle">해시 서명 요청</text><line class="msg" x1="191" y1="626" x2="64" y2="626" marker-end="url(#ah-flow)"/><text class="t-md" x="127.5" y="656" text-anchor="middle">signature</text><line class="msg dash" x1="64" y1="664" x2="191" y2="664" marker-end="url(#ah-flow)"/><text class="t-md" x="337.5" y="694" text-anchor="middle">eth_sendUserOperation(userOp)</text><line class="msg" x1="199" y1="702" x2="476" y2="702" marker-end="url(#ah-flow)"/><text class="t-md" x="440" y="732" text-anchor="end">시뮬레이션</text><text class="t-md" x="440" y="748" text-anchor="end">(검증·nonce·대납자 확인)</text><path class="msg" d="M480,750 h-30 v18 h30" marker-end="url(#ah-flow)"/><text class="t-md" x="337.5" y="798" text-anchor="middle">userOpHash</text><line class="msg dash" x1="476" y1="806" x2="199" y2="806" marker-end="url(#ah-flow)"/><rect class="note" x="330" y="836" width="180" height="28" rx="4"/><text class="t-md" x="420" y="855" text-anchor="middle">여러 userOp를 한 거래로</text><text class="t-cross" x="557.5" y="890" text-anchor="middle">체인 거래(handleOps)</text><text class="t-md" x="557.5" y="906" text-anchor="middle">번들러 키로 서명</text><line class="msg cross" x1="484" y1="914" x2="631" y2="914" marker-end="url(#ah-flow)"/><text class="t-md" x="705" y="980" text-anchor="middle">validateUserOp</text><line class="msg" x1="639" y1="988" x2="771" y2="988" marker-end="url(#ah-flow)"/><text class="t-md" x="815" y="1018">서명 확인</text><path class="msg" d="M775,1020 h30 v18 h-30" marker-end="url(#ah-flow)"/><text class="t-md" x="705" y="1068" text-anchor="middle">가스비 선입금 — 대납 없을 때만</text><line class="msg" x1="771" y1="1076" x2="639" y2="1076" marker-end="url(#ah-flow)"/><text class="t-md" x="675" y="1106">nonce 확인 → 순번 1 올림</text><path class="msg" d="M635,1108 h30 v18 h-30" marker-end="url(#ah-flow)"/><text class="t-md" x="772.5" y="1192" text-anchor="middle">paymaster 예치금에서 가스비를 미리 뗌</text><text class="t-md" x="772.5" y="1208" text-anchor="middle">validatePaymasterUserOp</text><line class="msg" x1="639" y1="1216" x2="906" y2="1216" marker-end="url(#ah-flow)"/><text class="t-md" x="772.5" y="1246" text-anchor="middle">낼지 확인 결과(context)</text><line class="msg dash" x1="906" y1="1254" x2="639" y2="1254" marker-end="url(#ah-flow)"/><text class="t-md" x="705" y="1336" text-anchor="middle">callData 실행</text><line class="msg" x1="639" y1="1344" x2="771" y2="1344" marker-end="url(#ah-flow)"/><text class="t-md" x="910" y="1374" text-anchor="middle">USDC transfer</text><line class="msg" x1="779" y1="1382" x2="1041" y2="1382" marker-end="url(#ah-flow)"/><text class="t-md" x="910" y="1412" text-anchor="middle">KRWK transfer</text><line class="msg" x1="779" y1="1420" x2="1041" y2="1420" marker-end="url(#ah-flow)"/><text class="t-md" x="772.5" y="1486" text-anchor="middle">postOp(결과, 실제 가스비)</text><line class="msg" x1="639" y1="1494" x2="906" y2="1494" marker-end="url(#ah-flow)"/><text class="t-md" x="675" y="1532">실제 가스비만 남기고</text><text class="t-md" x="675" y="1548">남은 선입금은 낸 쪽 예치금으로</text><text class="t-md" x="675" y="1564">(smart account 또는 paymaster)</text><text class="t-md" x="675" y="1580">UserOperationEvent(success=true)</text><path class="msg" d="M635,1582 h30 v18 h-30" marker-end="url(#ah-flow)"/><text class="t-md" x="557.5" y="1638" text-anchor="middle">모든 userOp가 끝난 뒤 수수료 지급</text><line class="msg" x1="631" y1="1646" x2="484" y2="1646" marker-end="url(#ah-flow)"/><text class="t-md" x="337.5" y="1676" text-anchor="middle">eth_getUserOperationReceipt(userOpHash)</text><line class="msg" x1="199" y1="1684" x2="476" y2="1684" marker-end="url(#ah-flow)"/><text class="t-md" x="337.5" y="1714" text-anchor="middle">success=true, 체인 거래 해시</text><line class="msg dash" x1="476" y1="1722" x2="199" y2="1722" marker-end="url(#ah-flow)"/></g></svg>
     </div>
@@ -311,7 +325,7 @@
   </section>
 
   <section id="fail">
-    <h2>실패는 두 가지가 있다</h2>
+    <div class="sec-head"><h2>실패는 두 가지가 있다</h2></div>
     <p>어느 단계에서 실패했느냐에 따라 체인에 보이는 모습이 다릅니다.</p>
     <div class="callout bad">
       <b class="bad">검증 단계에서 실패 (서명이 틀림, 가스비를 못 냄)</b>
@@ -356,7 +370,7 @@
   </section>
 
   <section id="hashes">
-    <h2>userOpHash와 txHash</h2>
+    <div class="sec-head"><h2>userOpHash와 txHash</h2></div>
     <p>ERC-4337에서는 해시가 둘 나옵니다. 무엇을 가리키는지가 다릅니다.</p>
     <div class="scroll">
       <table>
@@ -401,7 +415,7 @@
   </section>
 
   <section id="nonce">
-    <h2>nonce — 만들어지고 쓰이는 과정</h2>
+    <div class="sec-head"><h2>nonce — 만들어지고 쓰이는 과정</h2></div>
     <p><code>nonce</code>는 EntryPoint가 smart account마다 저장하는 순번입니다. smart account 컨트랙트가 아니라 EntryPoint가 확인하고 올립니다.</p>
     <h3 id="nonce-key">nonce 줄 번호란</h3>
     <p>명세 이름은 <code>key</code>지만 서명 키와 관계없는 숫자입니다. 이 문서는 "줄 번호"라고 씁니다. 은행의 창구 번호(줄 번호)와 그 창구의 대기 번호(순번) 같은 것입니다.</p>
@@ -531,7 +545,7 @@
   </section>
 
   <section id="gas">
-    <h2>가스비는 누가 내나</h2>
+    <div class="sec-head"><h2>가스비는 누가 내나</h2></div>
     <p>번들러가 먼저 내고, EntryPoint가 smart account나 대납자에게서 받아 번들러에게 돌려줍니다.</p>
     <ol class="steps">
       <li><div><b><span class="where on">체인 위</span>번들러가 먼저 냅니다.</b><p>번들러의 EOA가 <code>handleOps</code> 거래를 보내므로, 바깥 거래 가스는 그 EOA의 ETH에서 나갑니다.</p></div></li>
@@ -562,7 +576,7 @@
   </section>
 
   <section id="gas-more">
-    <h2>가스가 더 드는 곳</h2>
+    <div class="sec-head"><h2>가스가 더 드는 곳</h2></div>
     <p>같은 토큰 이동을 EOA로 할 때보다 가스가 더 듭니다. 번들러가 받는 몫은 가스비 절에 있습니다.</p>
     <h3>가스 양이 늘어나는 곳</h3>
     <div class="scroll">
@@ -586,7 +600,7 @@
   </section>
 
   <section id="speedup">
-    <h2>가속(수수료 올리기)</h2>
+    <div class="sec-head"><h2>가속(수수료 올리기)</h2></div>
     <p>늦어지는 곳이 둘이고, 가속도 둘로 나뉩니다.</p>
     <div class="scroll">
       <table>
@@ -645,7 +659,7 @@
   </section>
 
   <section id="create">
-    <h2>smart account가 만들어지는 과정</h2>
+    <div class="sec-head"><h2>smart account가 만들어지는 과정</h2></div>
     <p>smart account는 주소가 먼저 정해지고, 코드는 나중에 올라갑니다.</p>
     <p><code>initCode</code>는 팩토리 주소 뒤에 <code>factoryData</code>를 이어 붙인 값입니다. 번들러 RPC(v0.7부터)는 <code>factory</code>·<code>factoryData</code> 두 칸으로 받고, EntryPoint에 넘기는 packed userOp에는 <code>initCode</code> 하나로 이어 붙여 넣습니다.</p>
 
@@ -792,7 +806,7 @@
   </section>
 
   <section id="bundler-ways">
-    <h2>번들러를 쓰는 법</h2>
+    <div class="sec-head"><h2>번들러를 쓰는 법</h2></div>
     <div class="scroll">
       <table>
         <thead><tr><th>방법</th><th>필요한 것</th><th>알아 둘 것</th></tr></thead>
@@ -818,7 +832,7 @@
   </section>
 
   <section id="relayer-eoa">
-    <h2>그래도 키와 주소는 분리된다(배달원 EOA)</h2>
+    <div class="sec-head"><h2>그래도 키와 주소는 분리된다(배달원 EOA)</h2></div>
     <p>직접 보내면 EOA가 하나 생깁니다. 이 EOA는 택배 기사(번들러) 몫의 배달원일 뿐, 자산을 들고 있지 않습니다.</p>
     <div class="scroll">
       <table>
@@ -837,7 +851,7 @@
   </section>
 
   <section id="impls">
-    <h2>smart account 구현 표준</h2>
+    <div class="sec-head"><h2>smart account 구현 표준</h2></div>
     <ul>
       <li>ERC-4337은 smart account가 지킬 인터페이스만 정합니다.
         <ul>
@@ -887,7 +901,7 @@
   </section>
 
   <section id="tradeoffs">
-    <h2>4337이 주는 것과 치르는 값</h2>
+    <div class="sec-head"><h2>4337이 주는 것과 치르는 값</h2></div>
     <h3>smart account만 주는 것</h3>
     <ul>
       <li>규칙을 코드로 옮겨 생기는 기능(주소를 그대로 두고 서명하는 개인키 교체, 양자 내성(PQC) 같은 새 서명 방식, 여러 서명·한도·허용 주소)은 Account Abstraction 기초의 표에 있습니다. 서명자 교체·키 유출 대응도 개인키 교체로 합니다.</li>
@@ -933,8 +947,8 @@
       이번 시험의 계정은 SimpleAccount(EntryPoint v0.8)와 Safe v1.4.1·v1.5.0 + Safe4337Module v0.3.0(EntryPoint v0.7). TKRW는 시험에서 배포한 시험 토큰이다.</p>
     </div>
     <section id="dfns-simple">
-      <h2>Dfns 키 — SimpleAccount 계정 생성과 두 이동</h2>
-      <p class="meta">2026-11-02 08:15~08:38 UTC, Ethereum Sepolia, EntryPoint v0.8, USDC 0.01 · TKRW 1(이 시험에서 배포한 시험 토큰) → Dfns 받는 지갑</p>
+      <div class="sec-head"><h2>Dfns 키 — SimpleAccount 계정 생성과 두 이동</h2>
+      <p class="meta">2026-11-02 08:15~08:38 UTC, Ethereum Sepolia, EntryPoint v0.8, USDC 0.01 · TKRW 1(이 시험에서 배포한 시험 토큰) → Dfns 받는 지갑</p></div>
       <div class="seq">
         <svg viewBox="0 0 920 816" style="--w:920px" role="img" aria-label="Dfns 키가 주인인 SimpleAccount: 첫 userOp에서 계정 생성과 두 이동, 실패 묶음은 Dfns 지갑이 직접 handleOps">
           <g class="band"><rect x="4" y="4" width="387" height="808"/><text x="12" y="21">오프체인</text></g>
@@ -983,8 +997,8 @@
       </ul>
     </section>
     <section id="fb-simple">
-      <h2>Fireblocks 키 — SimpleAccount</h2>
-      <p class="meta">2026-11-02, Ethereum Sepolia, EntryPoint v0.8, 주인 = TYPED_MESSAGE가 허용된 vault의 키(서명만), USDC 0.01 · TKRW 1 → 받는 vault</p>
+      <div class="sec-head"><h2>Fireblocks 키 — SimpleAccount</h2>
+      <p class="meta">2026-11-02, Ethereum Sepolia, EntryPoint v0.8, 주인 = TYPED_MESSAGE가 허용된 vault의 키(서명만), USDC 0.01 · TKRW 1 → 받는 vault</p></div>
       <div class="seq">
         <svg viewBox="0 0 790 456" style="--w:790px" role="img" aria-label="Fireblocks vault 키가 주인인 SimpleAccount: TYPED_MESSAGE 서명으로 userOp 실행">
           <g class="band"><rect x="4" y="4" width="387" height="448"/><text x="12" y="21">오프체인</text></g>
@@ -1021,8 +1035,8 @@
       </ul>
     </section>
     <section id="base-two">
-      <h2>Base Sepolia — 두 계정, 첫 userOp에 계정 생성과 토큰 배포</h2>
-      <p class="meta">2026-11-02, Base Sepolia, EntryPoint v0.8, Dfns 키 계정·Fireblocks 키 계정(주소는 Ethereum Sepolia와 같음), 받는 vault</p>
+      <div class="sec-head"><h2>Base Sepolia — 두 계정, 첫 userOp에 계정 생성과 토큰 배포</h2>
+      <p class="meta">2026-11-02, Base Sepolia, EntryPoint v0.8, Dfns 키 계정·Fireblocks 키 계정(주소는 Ethereum Sepolia와 같음), 받는 vault</p></div>
       <div class="seq">
         <svg viewBox="0 0 660 536" style="--w:660px" role="img" aria-label="Base Sepolia에서 두 계정: 계정 생성과 토큰 배포를 첫 userOp로, 실패 묶음은 번들러가 체인에 올림">
           <g class="band"><rect x="4" y="4" width="257" height="528"/><text x="12" y="21">오프체인</text></g>
@@ -1058,8 +1072,8 @@
       </ul>
     </section>
     <section id="safe-owner">
-      <h2>Safe — 주인 키를 Dfns에서 Fireblocks로</h2>
-      <p class="meta">2026-11-03 04:43~04:51 UTC, Base Sepolia, Safe v1.4.1 + Safe4337Module v0.3.0, EntryPoint v0.7, 주인 1명·문턱 1</p>
+      <div class="sec-head"><h2>Safe — 주인 키를 Dfns에서 Fireblocks로</h2>
+      <p class="meta">2026-11-03 04:43~04:51 UTC, Base Sepolia, Safe v1.4.1 + Safe4337Module v0.3.0, EntryPoint v0.7, 주인 1명·문턱 1</p></div>
       <div class="seq">
         <svg viewBox="0 0 920 776" style="--w:920px" role="img" aria-label="Safe 주인 키 교체: 교체 뒤 새 주인 서명만 통함">
           <g class="band"><rect x="4" y="4" width="517" height="768"/><text x="12" y="21">오프체인</text></g>
@@ -1106,8 +1120,8 @@
       </ul>
     </section>
     <section id="safe-nonce">
-      <h2>Safe — nonce 키를 달리해 나란히</h2>
-      <p class="meta">2026-11-03 04:43~04:51 UTC, Base Sepolia, Safe v1.4.1 + Safe4337Module v0.3.0, 주인 = Dfns 키, USDC 0.000001~0.000005씩(최소 단위 1~5)</p>
+      <div class="sec-head"><h2>Safe — nonce 키를 달리해 나란히</h2>
+      <p class="meta">2026-11-03 04:43~04:51 UTC, Base Sepolia, Safe v1.4.1 + Safe4337Module v0.3.0, 주인 = Dfns 키, USDC 0.000001~0.000005씩(최소 단위 1~5)</p></div>
       <div class="seq">
         <svg viewBox="0 0 790 456" style="--w:790px" role="img" aria-label="Safe에서 nonce 키가 다른 userOp를 동시에 제출">
           <g class="band"><rect x="4" y="4" width="387" height="448"/><text x="12" y="21">오프체인</text></g>
@@ -1144,8 +1158,8 @@
       </ul>
     </section>
     <section id="safe-from">
-      <h2>Safe가 보낸 입금 — 벤더 기록의 보낸 주소</h2>
-      <p class="meta">2026-11-03 04:53~05:01 UTC, Base Sepolia, Safe → Dfns 지갑 USDC 0.001, Safe → 받는 vault USDC 0.002</p>
+      <div class="sec-head"><h2>Safe가 보낸 입금 — 벤더 기록의 보낸 주소</h2>
+      <p class="meta">2026-11-03 04:53~05:01 UTC, Base Sepolia, Safe → Dfns 지갑 USDC 0.001, Safe → 받는 vault USDC 0.002</p></div>
       <div class="seq">
         <svg viewBox="0 0 920 336" style="--w:920px" role="img" aria-label="Safe userOp 입금이 두 벤더 기록에 Safe 주소로 남음">
           <g class="band"><rect x="4" y="4" width="517" height="328"/><text x="12" y="21">오프체인</text></g>
@@ -1182,8 +1196,8 @@
       </ul>
     </section>
     <section id="guard-v141">
-      <h2>Safe v1.4.1 — 거래 가드와 userOp</h2>
-      <p class="meta">2026-11-03 06:53~06:57 UTC, Base Sepolia, Safe v1.4.1 + Safe4337Module, 가드는 늘 revert하는 시험용 계약, 서명은 Dfns Eip712. 거래 가드는 주인 서명 <code>execTransaction</code> 경로를, 모듈 가드(v1.5.0)는 모듈 실행 경로를 검사한다. userOp는 Safe4337Module(모듈) 경로로 실행된다</p>
+      <div class="sec-head"><h2>Safe v1.4.1 — 거래 가드와 userOp</h2>
+      <p class="meta">2026-11-03 06:53~06:57 UTC, Base Sepolia, Safe v1.4.1 + Safe4337Module, 가드는 늘 revert하는 시험용 계약, 서명은 Dfns Eip712. 거래 가드는 주인 서명 <code>execTransaction</code> 경로를, 모듈 가드(v1.5.0)는 모듈 실행 경로를 검사한다. userOp는 Safe4337Module(모듈) 경로로 실행된다</p></div>
       <div class="seq">
         <svg viewBox="0 0 790 616" style="--w:790px" role="img" aria-label="Safe v1.4.1 거래 가드: execTransaction은 막히고 userOp는 통함">
           <g class="band"><rect x="4" y="4" width="257" height="608"/><text x="12" y="21">오프체인</text></g>
@@ -1222,8 +1236,8 @@
       </ul>
     </section>
     <section id="guard-v150">
-      <h2>Safe v1.5.0 — 모듈 가드로 받는 주소·한도 거르기</h2>
-      <p class="meta">2026-11-03 06:53~06:57 UTC, Base Sepolia, 새 Safe v1.5.0 + Safe4337Module, 모듈 가드는 시험용 계약: EntryPoint 선납금 송금과 USDC transfer만, 받는 주소 하나, 1회 0.005 USDC까지, Safe 자신 호출·DelegateCall 거부</p>
+      <div class="sec-head"><h2>Safe v1.5.0 — 모듈 가드로 받는 주소·한도 거르기</h2>
+      <p class="meta">2026-11-03 06:53~06:57 UTC, Base Sepolia, 새 Safe v1.5.0 + Safe4337Module, 모듈 가드는 시험용 계약: EntryPoint 선납금 송금과 USDC transfer만, 받는 주소 하나, 1회 0.005 USDC까지, Safe 자신 호출·DelegateCall 거부</p></div>
       <div class="seq">
         <svg viewBox="0 0 790 896" style="--w:790px" role="img" aria-label="Safe v1.5.0 모듈 가드: userOp의 받는 주소·한도·떼기를 거르고, 주인 거래 길은 막지 않음">
           <g class="band"><rect x="4" y="4" width="257" height="888"/><text x="12" y="21">오프체인</text></g>
@@ -1271,8 +1285,8 @@
       </ul>
     </section>
     <section id="watch-safe">
-      <h2>Dfns — 배포된 Safe 주소 감시, 웹훅 시각</h2>
-      <p class="meta">2026-11-03 06:10~06:31 UTC, Base Sepolia, 보내는 Safe에서 userOp 둘을 동시에(받는 Safe·Dfns 지갑에 USDC 0.001씩), 세 번</p>
+      <div class="sec-head"><h2>Dfns — 배포된 Safe 주소 감시, 웹훅 시각</h2>
+      <p class="meta">2026-11-03 06:10~06:31 UTC, Base Sepolia, 보내는 Safe에서 userOp 둘을 동시에(받는 Safe·Dfns 지갑에 USDC 0.001씩), 세 번</p></div>
       <div class="seq">
         <svg viewBox="0 0 790 456" style="--w:790px" role="img" aria-label="Dfns 주소 감시 웹훅과 지갑 웹훅의 시각">
           <g class="band"><rect x="4" y="4" width="387" height="448"/><text x="12" y="21">오프체인</text></g>
@@ -1311,8 +1325,8 @@
       </ul>
     </section>
     <section id="watch-undeployed">
-      <h2>Dfns — 배포 안 한 Safe 계산 주소 감시</h2>
-      <p class="meta">2026-11-04 03:35~04:12 UTC, Base Sepolia, Safe v1.5.0 계산 주소 둘(계정은 끝까지 배포 안 함), 입금은 Fireblocks vault에서 USDC 0.01씩</p>
+      <div class="sec-head"><h2>Dfns — 배포 안 한 Safe 계산 주소 감시</h2>
+      <p class="meta">2026-11-04 03:35~04:12 UTC, Base Sepolia, Safe v1.5.0 계산 주소 둘(계정은 끝까지 배포 안 함), 입금은 Fireblocks vault에서 USDC 0.01씩</p></div>
       <div class="seq">
         <svg viewBox="0 0 790 1216" style="--w:790px" role="img" aria-label="배포 안 한 Safe 계산 주소에도 Dfns 주소 감시가 만들어지고, 감시 전 입금은 보이지 않음">
           <g class="band"><rect x="4" y="4" width="387" height="1208"/><text x="12" y="21">오프체인</text></g>
@@ -1368,8 +1382,8 @@
       </ul>
     </section>
     <section id="safe-multisend">
-      <h2>Safe userOp 하나에 이동 여덟 — 두 벤더의 건수·순번</h2>
-      <p class="meta">2026-11-03 23:33 UTC, Base Sepolia, Safe v1.4.1 + Safe4337Module, MultiSendCallOnly를 delegatecall, USDC 6건·TKRW 2건을 Dfns 지갑·받는 vault에 섞어서(금액은 일부러 크기 순이 아니게)</p>
+      <div class="sec-head"><h2>Safe userOp 하나에 이동 여덟 — 두 벤더의 건수·순번</h2>
+      <p class="meta">2026-11-03 23:33 UTC, Base Sepolia, Safe v1.4.1 + Safe4337Module, MultiSendCallOnly를 delegatecall, USDC 6건·TKRW 2건을 Dfns 지갑·받는 vault에 섞어서(금액은 일부러 크기 순이 아니게)</p></div>
       <div class="seq">
         <svg viewBox="0 0 1050 456" style="--w:1050px" role="img" aria-label="Safe userOp 하나에 이동 여덟: 두 벤더 모두 이동마다 한 건">
           <g class="band"><rect x="4" y="4" width="517" height="448"/><text x="12" y="21">오프체인</text></g>
@@ -1410,8 +1424,8 @@
       </ul>
     </section>
     <section id="two-to-dfns">
-      <h2>계정 둘을 거래 하나로 — Dfns 지갑이 받음</h2>
-      <p class="meta">2026-11-04 04:23~04:26 UTC, Base Sepolia, SimpleAccount(EntryPoint v0.8) 계정 A(주인 Dfns 키)·B(주인 Fireblocks vault 키), 계정마다 USDC 0.01 · 그 계정의 TKRW 1</p>
+      <div class="sec-head"><h2>계정 둘을 거래 하나로 — Dfns 지갑이 받음</h2>
+      <p class="meta">2026-11-04 04:23~04:26 UTC, Base Sepolia, SimpleAccount(EntryPoint v0.8) 계정 A(주인 Dfns 키)·B(주인 Fireblocks vault 키), 계정마다 USDC 0.01 · 그 계정의 TKRW 1</p></div>
       <div class="seq">
         <svg viewBox="0 0 1050 616" style="--w:1050px" role="img" aria-label="두 계정의 userOp가 번들러 거래 하나에 묶이고 Dfns 지갑에 이동마다 한 줄">
           <g class="band"><rect x="4" y="4" width="517" height="608"/><text x="12" y="21">오프체인</text></g>
@@ -1457,8 +1471,8 @@
       </ul>
     </section>
     <section id="two-to-fb">
-      <h2>계정 둘을 거래 하나로 — Fireblocks vault가 받음</h2>
-      <p class="meta">2026-11-04 04:34~04:36 UTC, 앞 경우와 같은 계정 A·B, 받는 쪽만 Fireblocks vault. 계정 A의 TKRW만 workspace 자산으로 등록</p>
+      <div class="sec-head"><h2>계정 둘을 거래 하나로 — Fireblocks vault가 받음</h2>
+      <p class="meta">2026-11-04 04:34~04:36 UTC, 앞 경우와 같은 계정 A·B, 받는 쪽만 Fireblocks vault. 계정 A의 TKRW만 workspace 자산으로 등록</p></div>
       <div class="seq">
         <svg viewBox="0 0 1050 456" style="--w:1050px" role="img" aria-label="두 계정의 userOp가 한 거래로 Fireblocks vault에: 이동마다 거래 한 건, 미등록 토큰은 없음">
           <g class="band"><rect x="4" y="4" width="517" height="448"/><text x="12" y="21">오프체인</text></g>
@@ -1500,8 +1514,8 @@
       </ul>
     </section>
     <section id="mixed">
-      <h2>한 거래에 성공 userOp와 실패 userOp</h2>
-      <p class="meta">2026-11-04 04:38~04:41 UTC, 같은 계정 A·B. A는 USDC 0.001씩 Dfns 지갑·받는 vault로, B는 0.001 → Dfns 지갑 뒤 잔고 초과 → 받는 vault</p>
+      <div class="sec-head"><h2>한 거래에 성공 userOp와 실패 userOp</h2>
+      <p class="meta">2026-11-04 04:38~04:41 UTC, 같은 계정 A·B. A는 USDC 0.001씩 Dfns 지갑·받는 vault로, B는 0.001 → Dfns 지갑 뒤 잔고 초과 → 받는 vault</p></div>
       <div class="seq">
         <svg viewBox="0 0 1050 416" style="--w:1050px" role="img" aria-label="한 번들러 거래 안에서 A는 성공, B는 실패: 벤더 기록엔 A 이동만">
           <g class="band"><rect x="4" y="4" width="517" height="408"/><text x="12" y="21">오프체인</text></g>
@@ -1543,5 +1557,174 @@
   </div>
   </main>
 </div>
+<script>
+(function () {
+  var PAD = 16, MAX = 6, STEP = 1.25;
+  function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+  function btn(label, title, fn) { var b = el("button", null, label); b.type = "button"; b.title = title; b.setAttribute("aria-label", title); b.addEventListener("click", fn); return b; }
+  function clamp(v, lo, hi) { return Math.min(hi, Math.max(lo, v)); }
+
+  // 테마 토글: 머리 .tools 끝에 붙인다
+  function theme() {
+    var tools = document.querySelector(".tools");
+    if (!tools) return;
+    var box = el("div", "theme-toggle");
+    box.setAttribute("role", "group"); box.setAttribute("aria-label", "화면 테마");
+    var cur = function () { return document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light"; };
+    [["light", "라이트"], ["dark", "다크"]].forEach(function (p) {
+      var b = btn(p[1], p[1] + " 화면", function () {
+        document.documentElement.setAttribute("data-theme", p[0]);
+        try { localStorage.setItem("dg-theme", p[0]); } catch (e) {}
+        box.querySelectorAll("button").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); });
+      });
+      b.setAttribute("aria-pressed", String(cur() === p[0]));
+      box.appendChild(b);
+    });
+    tools.appendChild(box);
+  }
+
+  // 그림 보기: 폭 맞춤 뷰포트 안에서 끌기·확대, 전체 화면은 창 맞춤
+  function Viewer(vp, mode) {
+    this.vp = vp; this.mode = mode; this.canvas = el("div", "dg-canvas"); vp.appendChild(this.canvas);
+    this.scale = 1; this.x = 0; this.y = 0; this.size = { w: 1, h: 1 }; this.atFit = true; this.onChange = null; this.bind();
+  }
+  Viewer.prototype.setSvg = function (svg, size, kind) {
+    this.svg = svg; this.size = size; this.kind = kind;
+    this.canvas.className = "dg-canvas " + kind; // 그림 스타일(.seq·.diagram 아래 규칙)이 모달에서도 먹게
+    svg.style.width = size.w + "px"; svg.style.height = size.h + "px";
+    this.canvas.appendChild(svg);
+  };
+  Viewer.prototype.fitScale = function () {
+    var vw = Math.max(1, this.vp.clientWidth - PAD * 2), vh = Math.max(1, this.vp.clientHeight - PAD * 2);
+    var s = vw / this.size.w;
+    s = this.mode === "contain" ? Math.min(s, vh / this.size.h) : Math.min(s, 1);
+    return clamp(s, 0.05, MAX);
+  };
+  Viewer.prototype.fit = function () {
+    var s = this.fitScale();
+    this.scale = s;
+    this.x = Math.round((this.vp.clientWidth - this.size.w * s) / 2);
+    this.y = this.mode === "contain" ? Math.round((this.vp.clientHeight - this.size.h * s) / 2) : PAD;
+    this.atFit = true; this.apply();
+  };
+  Viewer.prototype.apply = function () {
+    this.canvas.style.transform = "translate(" + this.x + "px, " + this.y + "px) scale(" + this.scale + ")";
+    if (this.onChange) this.onChange(this.scale);
+  };
+  Viewer.prototype.constrain = function () {
+    var vw = this.vp.clientWidth, vh = this.vp.clientHeight, cw = this.size.w * this.scale, ch = this.size.h * this.scale, m = 80;
+    this.x = clamp(this.x, m - cw, vw - m); this.y = clamp(this.y, m - ch, vh - m);
+  };
+  Viewer.prototype.zoomTo = function (s, cx, cy) {
+    s = clamp(s, Math.min(this.fitScale(), 1) * 0.5, MAX);
+    if (cx == null) { cx = this.vp.clientWidth / 2; cy = this.vp.clientHeight / 2; }
+    var k = s / this.scale;
+    this.x = cx - (cx - this.x) * k; this.y = cy - (cy - this.y) * k; this.scale = s;
+    this.atFit = false; this.constrain(); this.apply();
+  };
+  Viewer.prototype.zoomBy = function (k, cx, cy) { this.zoomTo(this.scale * k, cx, cy); };
+  Viewer.prototype.refresh = function () { if (this.atFit) this.fit(); else { this.constrain(); this.apply(); } };
+  Viewer.prototype.bind = function () {
+    var self = this, vp = this.vp, drag = null;
+    var local = function (e) { var r = vp.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+    vp.addEventListener("wheel", function (e) {
+      if (self.mode !== "contain" && !e.ctrlKey && !e.metaKey) return; // 본문에선 Ctrl/⌘+휠만 확대(페이지 스크롤 보존)
+      e.preventDefault();
+      var p = local(e); self.zoomBy(Math.exp(-e.deltaY * (e.ctrlKey ? 0.005 : 0.0015)), p.x, p.y);
+    }, { passive: false });
+    vp.addEventListener("pointerdown", function (e) {
+      if (e.button !== 0) return;
+      drag = { id: e.pointerId, px: e.clientX, py: e.clientY, x: self.x, y: self.y };
+      vp.setPointerCapture(e.pointerId); vp.classList.add("is-dragging");
+    });
+    vp.addEventListener("pointermove", function (e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      self.x = drag.x + (e.clientX - drag.px); self.y = drag.y + (e.clientY - drag.py);
+      self.atFit = false; self.constrain(); self.apply();
+    });
+    var end = function (e) { if (drag && e.pointerId === drag.id) { drag = null; vp.classList.remove("is-dragging"); } };
+    vp.addEventListener("pointerup", end); vp.addEventListener("pointercancel", end);
+    vp.addEventListener("dblclick", function (e) { var p = local(e); self.zoomBy(1.5, p.x, p.y); });
+    vp.addEventListener("keydown", function (e) {
+      var k = e.key, done = true;
+      if (k === "+" || k === "=") self.zoomBy(STEP); else if (k === "-" || k === "_") self.zoomBy(1 / STEP);
+      else if (k === "0") self.fit(); else done = false;
+      if (done) e.preventDefault();
+    });
+  };
+  function toolbar(v, hint, extra) {
+    var bar = el("div", "dg-toolbar");
+    bar.appendChild(el("span", "dg-hint", hint));
+    bar.appendChild(btn("−", "축소", function () { v.zoomBy(1 / STEP); }));
+    var lv = el("span", "dg-zoom", "100%"); lv.setAttribute("aria-live", "polite"); bar.appendChild(lv);
+    bar.appendChild(btn("+", "확대", function () { v.zoomBy(STEP); }));
+    bar.appendChild(btn("맞춤", "화면에 맞추기", function () { v.fit(); }));
+    bar.appendChild(el("span", "dg-sep"));
+    extra.forEach(function (b) { bar.appendChild(b); });
+    v.onChange = function (s) { lv.textContent = Math.round(s * 100) + "%"; };
+    return bar;
+  }
+  function modal() {
+    var root = el("div", "dg-modal"); root.hidden = true; root.setAttribute("role", "dialog"); root.setAttribute("aria-modal", "true");
+    var head = el("div", "dg-modal-head"), title = el("p", "dg-modal-title"), vp = el("div", "dg-viewport");
+    vp.tabIndex = 0; vp.setAttribute("aria-label", "그림 전체 화면. 끌어서 이동, 휠로 확대, Esc로 닫기");
+    var v = new Viewer(vp, "contain"), st = null;
+    function close() {
+      if (!st) return;
+      st.src.setSvg(st.svg, st.size, st.src.kind); st.src.apply();
+      root.hidden = true; document.body.classList.remove("dg-modal-open");
+      if (st.focus && st.focus.focus) st.focus.focus(); st = null;
+    }
+    function open(src, t) {
+      if (st) close();
+      st = { src: src, svg: src.svg, size: src.size, focus: document.activeElement };
+      title.textContent = t; root.hidden = false; document.body.classList.add("dg-modal-open");
+      v.setSvg(src.svg, src.size, src.kind); v.fit(); vp.focus();
+    }
+    head.appendChild(title);
+    head.appendChild(toolbar(v, "끌어서 이동 · 휠 확대 · Esc 닫기", [btn("닫기", "전체 화면 닫기 (Esc)", close)]));
+    root.appendChild(head); root.appendChild(vp); document.body.appendChild(root);
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape" && st) { e.preventDefault(); close(); } });
+    window.addEventListener("resize", function () { if (st) v.refresh(); });
+    return { open: open };
+  }
+  function figures() {
+    var m = null, list = [];
+    document.querySelectorAll(".seq, .diagram").forEach(function (box) {
+      var svg = box.querySelector("svg"), vb = svg && svg.viewBox && svg.viewBox.baseVal;
+      if (!vb || !vb.width) return;
+      if (!m) m = modal();
+      var size = { w: vb.width, h: vb.height };
+      box.classList.add("panel");
+      var vp = el("div", "dg-viewport"); vp.tabIndex = 0;
+      vp.setAttribute("aria-label", "그림. 끌어서 이동, Ctrl 또는 ⌘와 휠로 확대, 두 번 눌러 확대");
+      box.appendChild(vp);
+      var v = new Viewer(vp, "width"); v.setSvg(svg, size, box.classList.contains("seq") ? "seq" : "diagram");
+      v.layout = function () {
+        var s = Math.min(1, Math.max(1, vp.clientWidth - PAD * 2) / size.w);
+        vp.style.height = Math.round(size.h * s + PAD * 2) + "px"; this.refresh();
+      };
+      var sec = box.closest("section"), h = sec && sec.querySelector("h2");
+      var t = (h ? h.textContent : document.title).trim();
+      box.insertBefore(toolbar(v, "끌어서 이동 · Ctrl/⌘+휠 확대", [btn("전체 화면", "전체 화면으로 보기", function () { m.open(v, t); })]), vp);
+      v.layout(); list.push(v);
+    });
+    window.addEventListener("resize", function () { list.forEach(function (v) { v.layout(); }); });
+    if (location.hash) { var g = document.getElementById(location.hash.slice(1)); if (g) g.scrollIntoView(); }
+  }
+  function toTop() {
+    var b = el("button", "to-top", "TOP"); b.type = "button"; b.setAttribute("aria-label", "맨 위로");
+    b.addEventListener("click", function () {
+      var smooth = !(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+      window.scrollTo({ top: 0, behavior: smooth ? "smooth" : "auto" });
+    });
+    document.body.appendChild(b);
+    var up = function () { b.classList.toggle("is-visible", window.scrollY > window.innerHeight * 0.8); };
+    window.addEventListener("scroll", up, { passive: true }); up();
+  }
+  function setup() { theme(); figures(); toTop(); }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", setup); else setup();
+})();
+</script>
 </body>
 </html>

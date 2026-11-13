@@ -1,25 +1,39 @@
 <!doctype html>
-<html lang="ko">
+<html lang="ko" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EIP-7702</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap">
+<script>
+(function () {
+  // 테마: 기본 라이트, 고른 것은 이 브라우저에 기억(localStorage "dg-theme")
+  var t = null;
+  try { t = localStorage.getItem("dg-theme"); } catch (e) {}
+  document.documentElement.setAttribute("data-theme", t === "dark" ? "dark" : "light");
+})();
+</script>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <div class="page">
   <header>
-    <select class="toc" aria-label="다른 문서" onchange="if(this.value)location.href=this.value;this.selectedIndex=0">
-      <option value="" disabled selected>다른 문서</option>
-      <option value="index.html">전체 목차</option>
-      <option value="aa.html">AA 기초</option>
-      <option value="erc3009.html">ERC-3009</option>
-      <option value="erc2612.html">ERC-2612</option>
-      <option value="token-collection.html">토큰 서명 집금</option>
-      <option value="erc4337.html">ERC-4337</option>
-      <option value="eip712.html">EIP-712</option>
-    </select>
+    <div class="tools">
+    <nav class="nav" aria-label="문서">
+      <a href="index.html">목차</a>
+      <a href="aa.html">AA 기초</a>
+      <a href="erc3009.html">ERC-3009</a>
+      <a href="erc2612.html">ERC-2612</a>
+      <a href="token-collection.html">토큰 서명 집금</a>
+      <a href="eip7702.html" aria-current="page">EIP-7702</a>
+      <a href="erc4337.html">ERC-4337</a>
+      <a href="eip712.html">EIP-712</a>
+    </nav>
+    </div>
+    <div class="eyebrow">daw-bcm · 표준별 설명·시험</div>
     <h1>EIP-7702</h1>
+    <div class="legend" aria-label="그림 읽는 법"><span><i class="swatch"></i>왼쪽 띠 오프체인 · 오른쪽 띠 온체인</span><span><i class="line-swatch"></i>요청·제출</span><span><i class="line-swatch back"></i>응답·결과</span><span><i class="line-swatch fail"></i>실패</span></div>
   </header>
   <nav class="side" aria-label="이 문서">
     <p>설명</p>
@@ -58,7 +72,7 @@
       <p>지금 쓰는 EOA 주소에 컨트랙트 코드를 붙여, 같은 주소로 묶음 실행과 대납을 쓰게 하는 체인 규칙입니다. 이 설명은 특정 프로젝트와 관계없이 일반적인 동작을 설명합니다.</p>
     </div>
   <section id="intro">
-    <h2>무엇인가</h2>
+    <div class="sec-head"><h2>무엇인가</h2></div>
     <p>먼저 읽기: EOA의 고정 규칙, AA, ERC-4337과의 비교는 Account Abstraction 기초에 있습니다. AA 없이 가스를 대신 내는 방법은 ERC-3009·ERC-2612·토큰 서명 방식 문서에 있습니다.</p>
     <p>EIP-7702는 <b>기존 EOA 주소에 코드를 붙입니다.</b></p>
     <ul>
@@ -70,7 +84,7 @@
   </section>
 
   <section id="terms">
-    <h2>등장하는 것 — 집으로 비유하면</h2>
+    <div class="sec-head"><h2>등장하는 것 — 집으로 비유하면</h2></div>
     <div class="analogy">
       <div>
         <span class="term">EOA</span>
@@ -107,7 +121,7 @@
   </section>
 
   <section id="delegation-vs-call">
-    <h2>무엇이 미리 있고, 무엇을 매번 내나</h2>
+    <div class="sec-head"><h2>무엇이 미리 있고, 무엇을 매번 내나</h2></div>
     <p>위임은 "규칙"을 정하는 일이고, 호출은 "요청"입니다.</p>
     <div class="scroll">
       <table>
@@ -131,7 +145,7 @@
   </section>
 
   <section id="self">
-    <h2>흐름 (가) — 위임하면서 두 토큰을 한 번에 보내기</h2>
+    <div class="sec-head"><h2>흐름 (가) — 위임하면서 두 토큰을 한 번에 보내기</h2></div>
     <p>EOA 본인이 거래를 보내는 경우입니다. 위임 설정과 첫 묶음 실행을 거래 하나에 담습니다.</p>
     <div class="diagram">
 <svg viewBox="0 0 910 986" role="img" aria-label="self"><defs><marker id="ah-self" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" class="ahd"/></marker></defs><rect class="z-off" x="4" y="4" width="342" height="978" rx="8"/><rect class="z-on" x="354" y="4" width="552" height="978" rx="8"/><text class="t-zone off" x="175.0" y="26" text-anchor="middle">체인 밖</text><text class="t-zone on" x="630.0" y="26" text-anchor="middle">체인 위</text><g transform="translate(0,38)"><rect class="g-val" x="360" y="476" width="260" height="120" rx="6"/><text class="t-grp" x="368" y="491">① 위임 설정 — authorization마다</text><rect class="g-run" x="360" y="614" width="540" height="168" rx="6"/><text class="t-grp" x="368" y="629">② 실행 — 거래의 호출</text><rect class="pt" x="12.0" y="14" width="96" height="32" rx="6"/><text class="t-pt" x="60" y="35" text-anchor="middle">EOA 키</text><rect class="pt" x="12.0" y="900" width="96" height="32" rx="6"/><text class="t-pt" x="60" y="921" text-anchor="middle">EOA 키</text><line class="life" x1="60" y1="46" x2="60" y2="900"/><rect class="pt" x="135.0" y="14" width="110" height="32" rx="6"/><text class="t-pt" x="190" y="35" text-anchor="middle">지갑 프로그램</text><rect class="pt" x="135.0" y="900" width="110" height="32" rx="6"/><text class="t-pt" x="190" y="921" text-anchor="middle">지갑 프로그램</text><line class="life" x1="190" y1="46" x2="190" y2="900"/><rect class="pt" x="372.0" y="14" width="96" height="32" rx="6"/><text class="t-pt" x="420" y="35" text-anchor="middle">이더리움</text><rect class="pt" x="372.0" y="900" width="96" height="32" rx="6"/><text class="t-pt" x="420" y="921" text-anchor="middle">이더리움</text><line class="life" x1="420" y1="46" x2="420" y2="900"/><rect class="pt" x="512.0" y="14" width="96" height="32" rx="6"/><text class="t-pt" x="560" y="35" text-anchor="middle">EOA 주소</text><rect class="pt" x="512.0" y="900" width="96" height="32" rx="6"/><text class="t-pt" x="560" y="921" text-anchor="middle">EOA 주소</text><line class="life" x1="560" y1="46" x2="560" y2="900"/><rect class="pt" x="641.0" y="14" width="118" height="32" rx="6"/><text class="t-pt" x="700" y="35" text-anchor="middle">위임 대상 코드</text><rect class="pt" x="641.0" y="900" width="118" height="32" rx="6"/><text class="t-pt" x="700" y="921" text-anchor="middle">위임 대상 코드</text><line class="life" x1="700" y1="46" x2="700" y2="900"/><rect class="pt" x="785.0" y="14" width="110" height="32" rx="6"/><text class="t-pt" x="840" y="35" text-anchor="middle">토큰 컨트랙트</text><rect class="pt" x="785.0" y="900" width="110" height="32" rx="6"/><text class="t-pt" x="840" y="921" text-anchor="middle">토큰 컨트랙트</text><line class="life" x1="840" y1="46" x2="840" y2="900"/><text class="t-md" x="230" y="70">authorization 작성</text><text class="t-md" x="230" y="86">chainId·위임 주소·nonce</text><path class="msg" d="M190,88 h30 v18 h-30" marker-end="url(#ah-self)"/><text class="t-md" x="125.0" y="136" text-anchor="middle">authorization 서명 요청</text><line class="msg" x1="186" y1="144" x2="64" y2="144" marker-end="url(#ah-self)"/><text class="t-md" x="125.0" y="174" text-anchor="middle">서명</text><line class="msg dash" x1="64" y1="182" x2="186" y2="182" marker-end="url(#ah-self)"/><text class="t-md" x="230" y="212">type 4 거래 작성</text><text class="t-md" x="230" y="228">to = 내 주소</text><text class="t-md" x="230" y="244">data = executeBatch</text><text class="t-md" x="230" y="260">+ authorizationList</text><path class="msg" d="M190,262 h30 v18 h-30" marker-end="url(#ah-self)"/><text class="t-md" x="125.0" y="310" text-anchor="middle">거래 서명 요청</text><line class="msg" x1="186" y1="318" x2="64" y2="318" marker-end="url(#ah-self)"/><text class="t-md" x="125.0" y="348" text-anchor="middle">서명</text><line class="msg dash" x1="64" y1="356" x2="186" y2="356" marker-end="url(#ah-self)"/><text class="t-cross" x="305.0" y="386" text-anchor="middle">체인 거래(type 4) — EOA 키로 서명</text><text class="t-md" x="305.0" y="402" text-anchor="middle">가스는 EOA의 ETH</text><line class="msg cross" x1="194" y1="410" x2="416" y2="410" marker-end="url(#ah-self)"/><text class="t-md" x="460" y="440">보낸 쪽 nonce +1</text><path class="msg" d="M420,442 h30 v18 h-30" marker-end="url(#ah-self)"/><text class="t-md" x="460" y="512">서명·chainId·nonce 확인</text><path class="msg" d="M420,514 h30 v18 h-30" marker-end="url(#ah-self)"/><text class="t-md" x="490.0" y="562" text-anchor="middle">코드 = 0xef0100 || 위임 주소</text><text class="t-md" x="490.0" y="578" text-anchor="middle">EOA nonce +1</text><line class="msg" x1="424" y1="586" x2="556" y2="586" marker-end="url(#ah-self)"/><text class="t-md" x="490.0" y="650" text-anchor="middle">executeBatch 호출</text><line class="msg" x1="424" y1="658" x2="556" y2="658" marker-end="url(#ah-self)"/><text class="t-md" x="630.0" y="688" text-anchor="middle">위임 코드를 읽어 와 내 주소에서 실행</text><line class="msg dash" x1="564" y1="696" x2="696" y2="696" marker-end="url(#ah-self)"/><text class="t-md" x="700.0" y="726" text-anchor="middle">USDC transfer</text><line class="msg" x1="564" y1="734" x2="836" y2="734" marker-end="url(#ah-self)"/><text class="t-md" x="700.0" y="764" text-anchor="middle">KRWK transfer</text><line class="msg" x1="564" y1="772" x2="836" y2="772" marker-end="url(#ah-self)"/><text class="t-md" x="305.0" y="814" text-anchor="middle">eth_getTransactionReceipt(txHash)</text><line class="msg" x1="194" y1="822" x2="416" y2="822" marker-end="url(#ah-self)"/><text class="t-md" x="305.0" y="852" text-anchor="middle">status = 1(성공)</text><line class="msg dash" x1="416" y1="860" x2="194" y2="860" marker-end="url(#ah-self)"/></g></svg>
@@ -147,7 +161,7 @@
   </section>
 
   <section id="relay">
-    <h2>흐름 (나) — 다른 사람이 가스를 내고 대신 보내기</h2>
+    <div class="sec-head"><h2>흐름 (나) — 다른 사람이 가스를 내고 대신 보내기</h2></div>
     <p>EOA에 ETH가 없어도 됩니다. 대납자(relayer)가 자기 EOA로 거래를 보내고 가스를 냅니다.</p>
     <div class="diagram">
 <svg viewBox="0 0 930 1034" role="img" aria-label="relay"><defs><marker id="ah-relay" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" class="ahd"/></marker></defs><rect class="z-off" x="4" y="4" width="482" height="1026" rx="8"/><rect class="z-on" x="494" y="4" width="432" height="1026" rx="8"/><text class="t-zone off" x="245.0" y="26" text-anchor="middle">체인 밖</text><text class="t-zone on" x="710.0" y="26" text-anchor="middle">체인 위</text><g transform="translate(0,38)"><rect class="g-val" x="520" y="546" width="260" height="70" rx="6"/><text class="t-grp" x="528" y="561">① 위임 설정</text><rect class="g-run" x="520" y="634" width="400" height="196" rx="6"/><text class="t-grp" x="528" y="649">② 실행 — 대납자가 부르고, EOA 주소에서 실행</text><rect class="pt" x="12.0" y="14" width="96" height="32" rx="6"/><text class="t-pt" x="60" y="35" text-anchor="middle">EOA 키</text><rect class="pt" x="12.0" y="948" width="96" height="32" rx="6"/><text class="t-pt" x="60" y="969" text-anchor="middle">EOA 키</text><line class="life" x1="60" y1="46" x2="60" y2="948"/><rect class="pt" x="135.0" y="14" width="110" height="32" rx="6"/><text class="t-pt" x="190" y="35" text-anchor="middle">지갑 프로그램</text><rect class="pt" x="135.0" y="948" width="110" height="32" rx="6"/><text class="t-pt" x="190" y="969" text-anchor="middle">지갑 프로그램</text><line class="life" x1="190" y1="46" x2="190" y2="948"/><rect class="pt" x="264.0" y="14" width="132" height="32" rx="6"/><text class="t-pt" x="330" y="35" text-anchor="middle">대납자(relayer)</text><rect class="pt" x="264.0" y="948" width="132" height="32" rx="6"/><text class="t-pt" x="330" y="969" text-anchor="middle">대납자(relayer)</text><line class="life" x1="330" y1="46" x2="330" y2="948"/><rect class="pt" x="532.0" y="14" width="96" height="32" rx="6"/><text class="t-pt" x="580" y="35" text-anchor="middle">이더리움</text><rect class="pt" x="532.0" y="948" width="96" height="32" rx="6"/><text class="t-pt" x="580" y="969" text-anchor="middle">이더리움</text><line class="life" x1="580" y1="46" x2="580" y2="948"/><rect class="pt" x="672.0" y="14" width="96" height="32" rx="6"/><text class="t-pt" x="720" y="35" text-anchor="middle">EOA 주소</text><rect class="pt" x="672.0" y="948" width="96" height="32" rx="6"/><text class="t-pt" x="720" y="969" text-anchor="middle">EOA 주소</text><line class="life" x1="720" y1="46" x2="720" y2="948"/><rect class="pt" x="805.0" y="14" width="110" height="32" rx="6"/><text class="t-pt" x="860" y="35" text-anchor="middle">토큰 컨트랙트</text><rect class="pt" x="805.0" y="948" width="110" height="32" rx="6"/><text class="t-pt" x="860" y="969" text-anchor="middle">토큰 컨트랙트</text><line class="life" x1="860" y1="46" x2="860" y2="948"/><text class="t-md" x="230" y="70">authorization 작성</text><text class="t-md" x="230" y="86">처음 한 번만</text><path class="msg" d="M190,88 h30 v18 h-30" marker-end="url(#ah-relay)"/><text class="t-md" x="125.0" y="136" text-anchor="middle">authorization 서명 요청</text><line class="msg" x1="186" y1="144" x2="64" y2="144" marker-end="url(#ah-relay)"/><text class="t-md" x="125.0" y="174" text-anchor="middle">서명</text><line class="msg dash" x1="64" y1="182" x2="186" y2="182" marker-end="url(#ah-relay)"/><text class="t-md" x="230" y="212">호출 묶음 작성</text><text class="t-md" x="230" y="228">형식은 위임 코드가 정함</text><text class="t-md" x="230" y="244">순번 포함</text><path class="msg" d="M190,246 h30 v18 h-30" marker-end="url(#ah-relay)"/><text class="t-md" x="125.0" y="294" text-anchor="middle">호출 묶음 서명 요청</text><line class="msg" x1="186" y1="302" x2="64" y2="302" marker-end="url(#ah-relay)"/><text class="t-md" x="125.0" y="332" text-anchor="middle">서명</text><line class="msg dash" x1="64" y1="340" x2="186" y2="340" marker-end="url(#ah-relay)"/><text class="t-md" x="260.0" y="370" text-anchor="middle">authorization + 묶음 + 서명</text><text class="t-md" x="260.0" y="386" text-anchor="middle">(서비스 API, 표준 아님)</text><line class="msg" x1="194" y1="394" x2="326" y2="394" marker-end="url(#ah-relay)"/><text class="t-md" x="370" y="424">type 4 거래 작성</text><text class="t-md" x="370" y="440">to = EOA 주소</text><text class="t-md" x="370" y="456">+ authorizationList</text><path class="msg" d="M330,458 h30 v18 h-30" marker-end="url(#ah-relay)"/><text class="t-cross" x="455.0" y="506" text-anchor="middle">체인 거래(type 4) — 대납자 키로 서명</text><text class="t-md" x="455.0" y="522" text-anchor="middle">가스는 대납자의 ETH</text><line class="msg cross" x1="334" y1="530" x2="576" y2="530" marker-end="url(#ah-relay)"/><text class="t-md" x="650.0" y="582" text-anchor="middle">authorization 확인 뒤</text><text class="t-md" x="650.0" y="598" text-anchor="middle">코드 = 0xef0100 || 위임 주소</text><line class="msg" x1="584" y1="606" x2="716" y2="606" marker-end="url(#ah-relay)"/><text class="t-md" x="650.0" y="670" text-anchor="middle">execute(묶음, 주인 서명)</text><line class="msg" x1="584" y1="678" x2="716" y2="678" marker-end="url(#ah-relay)"/><text class="t-md" x="760" y="708">위임 코드가</text><text class="t-md" x="760" y="724">주인 서명·순번 확인</text><path class="msg" d="M720,726 h30 v18 h-30" marker-end="url(#ah-relay)"/><text class="t-md" x="790.0" y="774" text-anchor="middle">USDC transfer</text><line class="msg" x1="724" y1="782" x2="856" y2="782" marker-end="url(#ah-relay)"/><text class="t-md" x="790.0" y="812" text-anchor="middle">KRWK transfer</text><line class="msg" x1="724" y1="820" x2="856" y2="820" marker-end="url(#ah-relay)"/><text class="t-md" x="455.0" y="862" text-anchor="middle">영수증 status = 1</text><line class="msg dash" x1="576" y1="870" x2="334" y2="870" marker-end="url(#ah-relay)"/><text class="t-md" x="260.0" y="900" text-anchor="middle">txHash</text><line class="msg dash" x1="326" y1="908" x2="194" y2="908" marker-end="url(#ah-relay)"/></g></svg>
@@ -167,7 +181,7 @@
   </section>
 
   <section id="fail">
-    <h2>실패는 어떻게 보이나</h2>
+    <div class="sec-head"><h2>실패는 어떻게 보이나</h2></div>
     <div class="callout bad">
       <b class="bad">묶음 안 호출 하나가 실패하면</b>
       <ul>
@@ -198,7 +212,7 @@
   </section>
 
   <section id="auth">
-    <h2>authorization 안에 무엇이 있나</h2>
+    <div class="sec-head"><h2>authorization 안에 무엇이 있나</h2></div>
     <div class="scroll">
       <table>
         <thead><tr><th>칸</th><th>뜻</th></tr></thead>
@@ -218,7 +232,7 @@
   </section>
 
   <section id="persist">
-    <h2>위임은 풀 때까지 남는다</h2>
+    <div class="sec-head"><h2>위임은 풀 때까지 남는다</h2></div>
     <ul>
       <li>위임 표시는 거래가 끝나도 남습니다.</li>
       <li>새 authorization으로 다른 주소에 위임하거나, <code>0</code> 주소로 위임해 풀 때까지 그대로입니다.</li>
@@ -227,7 +241,7 @@
   </section>
 
   <section id="key">
-    <h2>원래 키는 계속 주인이다</h2>
+    <div class="sec-head"><h2>원래 키는 계속 주인이다</h2></div>
     <p>위임한 뒤에도 EOA 키는 그대로 힘을 가집니다.</p>
     <ul>
       <li>보통 거래를 직접 보낼 수 있습니다. 위임 코드의 규칙(한도, 여러 서명 등)을 거치지 않고 자산을 옮길 수 있습니다.</li>
@@ -244,7 +258,7 @@
   </section>
 
   <section id="risks">
-    <h2>주의할 점</h2>
+    <div class="sec-head"><h2>주의할 점</h2></div>
     <div class="scroll">
       <table>
         <thead><tr><th>위험</th><th>내용</th></tr></thead>
@@ -262,7 +276,7 @@
   </section>
 
   <section id="incident">
-    <h2>실제 사고: 바이낸스(2026-10-29)</h2>
+    <div class="sec-head"><h2>실제 사고: 바이낸스(2026-10-29)</h2></div>
     <p>EOA 하나에 악성 위임이 걸리자, 그 EOA가 owner인 smart account의 USDC까지 빠져나간 사고입니다.</p>
     <h3>등장하는 주소</h3>
     <div class="scroll">
@@ -304,7 +318,7 @@ if (msg.sender == owner || msg.sender == address(this)) {
   </section>
 
   <section id="with4337">
-    <h2>ERC-4337과 함께 쓰기</h2>
+    <div class="sec-head"><h2>ERC-4337과 함께 쓰기</h2></div>
     <p>둘은 함께 쓸 수 있습니다. EOA에 7702 위임용으로 만든 ERC-4337 smart account 컨트랙트(예: Simple7702Account)를 위임하고 그 구현이 요구하는 초기화를 마치면, 그 EOA 주소가 그대로 4337 smart account가 됩니다.</p>
     <ul>
       <li>userOp의 <code>sender</code>는 EOA 주소입니다. 위임을 userOp와 함께 걸 때는 팩토리 대신 <code>factory</code> 칸에 <code>0x7702</code> 표시를 넣습니다. 이미 위임된 주소는 표시 없이 보낼 수 있고, 이때는 위임 대상 주소가 해시에 들어가지 않습니다.</li>
@@ -324,8 +338,8 @@ if (msg.sender == owner || msg.sender == address(this)) {
       <p>이번 시험의 위임 계약은 Dfns Fee Sponsor 0xa34e…f5c3, Fireblocks Gasless 0x0000fb77…b16b, Simple7702Account 0x4cd2…66c9.</p>
     </div>
     <section id="dfns-sponsor">
-      <h2>Dfns — Fee Sponsor 대납 송금</h2>
-      <p class="meta">2026-11-04 07:42~07:45 UTC, ETH 0인 새 지갑에서 0.01 USDC 두 번</p>
+      <div class="sec-head"><h2>Dfns — Fee Sponsor 대납 송금</h2>
+      <p class="meta">2026-11-04 07:42~07:45 UTC, ETH 0인 새 지갑에서 0.01 USDC 두 번</p></div>
       <div class="seq">
         <svg viewBox="0 0 790 816" style="--w:790px" role="img" aria-label="Dfns Fee Sponsor 대납 송금: 첫 송금은 type 4로 위임, 두 번째는 type 2">
           <g class="band"><rect x="4" y="4" width="257" height="808"/><text x="12" y="21">오프체인</text></g>
@@ -372,8 +386,8 @@ if (msg.sender == owner || msg.sender == address(this)) {
       </ul>
     </section>
     <section id="dfns-sponsor-batch">
-      <h2>Dfns — 대납 묶음 송금(UserOperations)</h2>
-      <p class="meta">2026-11-02, ETH 0인 지갑에서 USDC 0.01·TKRW 1을 한 번에(TKRW는 이 시험에서 배포한 시험 토큰). UserOperations는 Dfns의 묶음 호출 요청 종류 — EntryPoint·번들러를 거치지 않고 위임된 지갑의 <code>handleOps</code>를 대납 지갑이 직접 부른다</p>
+      <div class="sec-head"><h2>Dfns — 대납 묶음 송금(UserOperations)</h2>
+      <p class="meta">2026-11-02, ETH 0인 지갑에서 USDC 0.01·TKRW 1을 한 번에(TKRW는 이 시험에서 배포한 시험 토큰). UserOperations는 Dfns의 묶음 호출 요청 종류 — EntryPoint·번들러를 거치지 않고 위임된 지갑의 <code>handleOps</code>를 대납 지갑이 직접 부른다</p></div>
       <div class="seq">
         <svg viewBox="0 0 920 556" style="--w:920px" role="img" aria-label="Dfns UserOperations 묶음을 대납으로 실행, 잔고 초과 묶음은 체인에 나가기 전 실패">
           <g class="band"><rect x="4" y="4" width="257" height="548"/><text x="12" y="21">오프체인</text></g>
@@ -413,8 +427,8 @@ if (msg.sender == owner || msg.sender == address(this)) {
       </ul>
     </section>
     <section id="fb-gasless">
-      <h2>Fireblocks — Universal Gasless 대납 송금</h2>
-      <p class="meta">2026-11-05 00:44~00:52 UTC, ETH 0인 vault에서 0.01 USDC. relay는 같은 workspace vault</p>
+      <div class="sec-head"><h2>Fireblocks — Universal Gasless 대납 송금</h2>
+      <p class="meta">2026-11-05 00:44~00:52 UTC, ETH 0인 vault에서 0.01 USDC. relay는 같은 workspace vault</p></div>
       <div class="seq">
         <svg viewBox="0 0 790 956" style="--w:790px" role="img" aria-label="Fireblocks Universal Gasless: 설정 전 1455, 첫 송금 type 4 위임, 두 번째 type 2">
           <g class="band"><rect x="4" y="4" width="257" height="948"/><text x="12" y="21">오프체인</text></g>
@@ -466,8 +480,8 @@ if (msg.sender == owner || msg.sender == address(this)) {
       </ul>
     </section>
     <section id="dfns-sponsor-relayer">
-      <h2>Dfns — 대납으로 relayer가 3009 집금 제출</h2>
-      <p class="meta">2026-11-06 00:37~00:42 UTC, 입금 지갑 둘에서 0.003·0.004 USDC</p>
+      <div class="sec-head"><h2>Dfns — 대납으로 relayer가 3009 집금 제출</h2>
+      <p class="meta">2026-11-06 00:37~00:42 UTC, 입금 지갑 둘에서 0.003·0.004 USDC</p></div>
       <div class="seq">
         <svg viewBox="0 0 920 516" style="--w:920px" role="img" aria-label="Dfns 대납으로 ETH 없는 relayer 지갑이 위임받고 3009 두 건 제출">
           <g class="band"><rect x="4" y="4" width="257" height="508"/><text x="12" y="21">오프체인</text></g>
@@ -506,8 +520,8 @@ if (msg.sender == owner || msg.sender == address(this)) {
       </ul>
     </section>
     <section id="dfns-deactivate">
-      <h2>Dfns — 대납자 끄기·다시 켜기</h2>
-      <p class="meta">2026-11-04 23:34~23:46 UTC 사이, 새 대납자·ETH 0인 새 지갑, 0.01 USDC씩</p>
+      <div class="sec-head"><h2>Dfns — 대납자 끄기·다시 켜기</h2>
+      <p class="meta">2026-11-04 23:34~23:46 UTC 사이, 새 대납자·ETH 0인 새 지갑, 0.01 USDC씩</p></div>
       <div class="seq">
         <svg viewBox="0 0 530 976" style="--w:530px" role="img" aria-label="Dfns 대납자를 끄면 송금이 400, 다시 켜면 type 2로 보냄">
           <g class="band"><rect x="4" y="4" width="257" height="968"/><text x="12" y="21">오프체인</text></g>
@@ -550,8 +564,8 @@ if (msg.sender == owner || msg.sender == address(this)) {
       </ul>
     </section>
     <section id="dfns-delete">
-      <h2>Dfns — 대납자 지우기</h2>
-      <p class="meta">같은 시험 이어서, 같은 지갑</p>
+      <div class="sec-head"><h2>Dfns — 대납자 지우기</h2>
+      <p class="meta">같은 시험 이어서, 같은 지갑</p></div>
       <div class="seq">
         <svg viewBox="0 0 530 596" style="--w:530px" role="img" aria-label="Dfns 대납자를 지우면 Archived, 같은 계약에 위임된 지갑은 다른 대납자로 바로 보냄">
           <g class="band"><rect x="4" y="4" width="257" height="588"/><text x="12" y="21">오프체인</text></g>
@@ -586,8 +600,8 @@ if (msg.sender == owner || msg.sender == address(this)) {
       </ul>
     </section>
     <section id="dfns-undelegate">
-      <h2>Dfns — 위임 풀기</h2>
-      <p class="meta">같은 시험 이어서, 보낸 지갑 ETH 0</p>
+      <div class="sec-head"><h2>Dfns — 위임 풀기</h2>
+      <p class="meta">같은 시험 이어서, 보낸 지갑 ETH 0</p></div>
       <div class="seq">
         <svg viewBox="0 0 660 1076" style="--w:660px" role="img" aria-label="Dfns 위임 풀기: ETH 없는 지갑은 스스로 못 내고, 가스 있는 다른 지갑이 0 주소 위임을 실어 냄">
           <g class="band"><rect x="4" y="4" width="257" height="1068"/><text x="12" y="21">오프체인</text></g>
@@ -638,8 +652,8 @@ if (msg.sender == owner || msg.sender == address(this)) {
       </ul>
     </section>
     <section id="dfns-other-contract">
-      <h2>Dfns — 다른 계약에 위임된 지갑으로 대납 송금</h2>
-      <p class="meta">같은 시험 이어서, 맨 위 Fee Sponsor 경우의 보낸 지갑(USDC 0.01)</p>
+      <div class="sec-head"><h2>Dfns — 다른 계약에 위임된 지갑으로 대납 송금</h2>
+      <p class="meta">같은 시험 이어서, 맨 위 Fee Sponsor 경우의 보낸 지갑(USDC 0.01)</p></div>
       <div class="seq">
         <svg viewBox="0 0 530 496" style="--w:530px" role="img" aria-label="Simple7702Account에 위임된 지갑은 Dfns 대납 송금이 거래 전 실패">
           <g class="band"><rect x="4" y="4" width="257" height="488"/><text x="12" y="21">오프체인</text></g>
@@ -670,8 +684,8 @@ if (msg.sender == owner || msg.sender == address(this)) {
       </ul>
     </section>
     <section id="dfns-self">
-      <h2>Dfns — 지갑이 스스로 위임하고 묶음 실행</h2>
-      <p class="meta">2026-11-02, HD 시험 지갑, USDC 0.01·TKRW 1을 자기 type 4 거래로</p>
+      <div class="sec-head"><h2>Dfns — 지갑이 스스로 위임하고 묶음 실행</h2>
+      <p class="meta">2026-11-02, HD 시험 지갑, USDC 0.01·TKRW 1을 자기 type 4 거래로</p></div>
       <div class="seq">
         <svg viewBox="0 0 660 736" style="--w:660px" role="img" aria-label="Dfns 지갑이 Simple7702Account 위임과 executeBatch를 한 type 4 거래로">
           <g class="band"><rect x="4" y="4" width="257" height="728"/><text x="12" y="21">오프체인</text></g>
@@ -711,8 +725,8 @@ if (msg.sender == owner || msg.sender == address(this)) {
       </ul>
     </section>
     <section id="dfns-userop">
-      <h2>Dfns — 위임된 지갑으로 EntryPoint userOp</h2>
-      <p class="meta">2026-11-06 05:14~05:36 UTC, Simple7702Account에 위임된 지갑, EntryPoint v0.8, 공개 번들러</p>
+      <div class="sec-head"><h2>Dfns — 위임된 지갑으로 EntryPoint userOp</h2>
+      <p class="meta">2026-11-06 05:14~05:36 UTC, Simple7702Account에 위임된 지갑, EntryPoint v0.8, 공개 번들러</p></div>
       <div class="seq">
         <svg viewBox="0 0 1050 1116" style="--w:1050px" role="img" aria-label="Simple7702Account 위임 지갑의 userOp: 번들러는 가스 부족으로 실패, 직접 handleOps로 실행, 잔고 초과 userOp는 거래 성공·userOp 실패">
           <g class="band"><rect x="4" y="4" width="387" height="1108"/><text x="12" y="21">오프체인</text></g>
@@ -772,5 +786,174 @@ if (msg.sender == owner || msg.sender == address(this)) {
   </div>
   </main>
 </div>
+<script>
+(function () {
+  var PAD = 16, MAX = 6, STEP = 1.25;
+  function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+  function btn(label, title, fn) { var b = el("button", null, label); b.type = "button"; b.title = title; b.setAttribute("aria-label", title); b.addEventListener("click", fn); return b; }
+  function clamp(v, lo, hi) { return Math.min(hi, Math.max(lo, v)); }
+
+  // 테마 토글: 머리 .tools 끝에 붙인다
+  function theme() {
+    var tools = document.querySelector(".tools");
+    if (!tools) return;
+    var box = el("div", "theme-toggle");
+    box.setAttribute("role", "group"); box.setAttribute("aria-label", "화면 테마");
+    var cur = function () { return document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light"; };
+    [["light", "라이트"], ["dark", "다크"]].forEach(function (p) {
+      var b = btn(p[1], p[1] + " 화면", function () {
+        document.documentElement.setAttribute("data-theme", p[0]);
+        try { localStorage.setItem("dg-theme", p[0]); } catch (e) {}
+        box.querySelectorAll("button").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); });
+      });
+      b.setAttribute("aria-pressed", String(cur() === p[0]));
+      box.appendChild(b);
+    });
+    tools.appendChild(box);
+  }
+
+  // 그림 보기: 폭 맞춤 뷰포트 안에서 끌기·확대, 전체 화면은 창 맞춤
+  function Viewer(vp, mode) {
+    this.vp = vp; this.mode = mode; this.canvas = el("div", "dg-canvas"); vp.appendChild(this.canvas);
+    this.scale = 1; this.x = 0; this.y = 0; this.size = { w: 1, h: 1 }; this.atFit = true; this.onChange = null; this.bind();
+  }
+  Viewer.prototype.setSvg = function (svg, size, kind) {
+    this.svg = svg; this.size = size; this.kind = kind;
+    this.canvas.className = "dg-canvas " + kind; // 그림 스타일(.seq·.diagram 아래 규칙)이 모달에서도 먹게
+    svg.style.width = size.w + "px"; svg.style.height = size.h + "px";
+    this.canvas.appendChild(svg);
+  };
+  Viewer.prototype.fitScale = function () {
+    var vw = Math.max(1, this.vp.clientWidth - PAD * 2), vh = Math.max(1, this.vp.clientHeight - PAD * 2);
+    var s = vw / this.size.w;
+    s = this.mode === "contain" ? Math.min(s, vh / this.size.h) : Math.min(s, 1);
+    return clamp(s, 0.05, MAX);
+  };
+  Viewer.prototype.fit = function () {
+    var s = this.fitScale();
+    this.scale = s;
+    this.x = Math.round((this.vp.clientWidth - this.size.w * s) / 2);
+    this.y = this.mode === "contain" ? Math.round((this.vp.clientHeight - this.size.h * s) / 2) : PAD;
+    this.atFit = true; this.apply();
+  };
+  Viewer.prototype.apply = function () {
+    this.canvas.style.transform = "translate(" + this.x + "px, " + this.y + "px) scale(" + this.scale + ")";
+    if (this.onChange) this.onChange(this.scale);
+  };
+  Viewer.prototype.constrain = function () {
+    var vw = this.vp.clientWidth, vh = this.vp.clientHeight, cw = this.size.w * this.scale, ch = this.size.h * this.scale, m = 80;
+    this.x = clamp(this.x, m - cw, vw - m); this.y = clamp(this.y, m - ch, vh - m);
+  };
+  Viewer.prototype.zoomTo = function (s, cx, cy) {
+    s = clamp(s, Math.min(this.fitScale(), 1) * 0.5, MAX);
+    if (cx == null) { cx = this.vp.clientWidth / 2; cy = this.vp.clientHeight / 2; }
+    var k = s / this.scale;
+    this.x = cx - (cx - this.x) * k; this.y = cy - (cy - this.y) * k; this.scale = s;
+    this.atFit = false; this.constrain(); this.apply();
+  };
+  Viewer.prototype.zoomBy = function (k, cx, cy) { this.zoomTo(this.scale * k, cx, cy); };
+  Viewer.prototype.refresh = function () { if (this.atFit) this.fit(); else { this.constrain(); this.apply(); } };
+  Viewer.prototype.bind = function () {
+    var self = this, vp = this.vp, drag = null;
+    var local = function (e) { var r = vp.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+    vp.addEventListener("wheel", function (e) {
+      if (self.mode !== "contain" && !e.ctrlKey && !e.metaKey) return; // 본문에선 Ctrl/⌘+휠만 확대(페이지 스크롤 보존)
+      e.preventDefault();
+      var p = local(e); self.zoomBy(Math.exp(-e.deltaY * (e.ctrlKey ? 0.005 : 0.0015)), p.x, p.y);
+    }, { passive: false });
+    vp.addEventListener("pointerdown", function (e) {
+      if (e.button !== 0) return;
+      drag = { id: e.pointerId, px: e.clientX, py: e.clientY, x: self.x, y: self.y };
+      vp.setPointerCapture(e.pointerId); vp.classList.add("is-dragging");
+    });
+    vp.addEventListener("pointermove", function (e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      self.x = drag.x + (e.clientX - drag.px); self.y = drag.y + (e.clientY - drag.py);
+      self.atFit = false; self.constrain(); self.apply();
+    });
+    var end = function (e) { if (drag && e.pointerId === drag.id) { drag = null; vp.classList.remove("is-dragging"); } };
+    vp.addEventListener("pointerup", end); vp.addEventListener("pointercancel", end);
+    vp.addEventListener("dblclick", function (e) { var p = local(e); self.zoomBy(1.5, p.x, p.y); });
+    vp.addEventListener("keydown", function (e) {
+      var k = e.key, done = true;
+      if (k === "+" || k === "=") self.zoomBy(STEP); else if (k === "-" || k === "_") self.zoomBy(1 / STEP);
+      else if (k === "0") self.fit(); else done = false;
+      if (done) e.preventDefault();
+    });
+  };
+  function toolbar(v, hint, extra) {
+    var bar = el("div", "dg-toolbar");
+    bar.appendChild(el("span", "dg-hint", hint));
+    bar.appendChild(btn("−", "축소", function () { v.zoomBy(1 / STEP); }));
+    var lv = el("span", "dg-zoom", "100%"); lv.setAttribute("aria-live", "polite"); bar.appendChild(lv);
+    bar.appendChild(btn("+", "확대", function () { v.zoomBy(STEP); }));
+    bar.appendChild(btn("맞춤", "화면에 맞추기", function () { v.fit(); }));
+    bar.appendChild(el("span", "dg-sep"));
+    extra.forEach(function (b) { bar.appendChild(b); });
+    v.onChange = function (s) { lv.textContent = Math.round(s * 100) + "%"; };
+    return bar;
+  }
+  function modal() {
+    var root = el("div", "dg-modal"); root.hidden = true; root.setAttribute("role", "dialog"); root.setAttribute("aria-modal", "true");
+    var head = el("div", "dg-modal-head"), title = el("p", "dg-modal-title"), vp = el("div", "dg-viewport");
+    vp.tabIndex = 0; vp.setAttribute("aria-label", "그림 전체 화면. 끌어서 이동, 휠로 확대, Esc로 닫기");
+    var v = new Viewer(vp, "contain"), st = null;
+    function close() {
+      if (!st) return;
+      st.src.setSvg(st.svg, st.size, st.src.kind); st.src.apply();
+      root.hidden = true; document.body.classList.remove("dg-modal-open");
+      if (st.focus && st.focus.focus) st.focus.focus(); st = null;
+    }
+    function open(src, t) {
+      if (st) close();
+      st = { src: src, svg: src.svg, size: src.size, focus: document.activeElement };
+      title.textContent = t; root.hidden = false; document.body.classList.add("dg-modal-open");
+      v.setSvg(src.svg, src.size, src.kind); v.fit(); vp.focus();
+    }
+    head.appendChild(title);
+    head.appendChild(toolbar(v, "끌어서 이동 · 휠 확대 · Esc 닫기", [btn("닫기", "전체 화면 닫기 (Esc)", close)]));
+    root.appendChild(head); root.appendChild(vp); document.body.appendChild(root);
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape" && st) { e.preventDefault(); close(); } });
+    window.addEventListener("resize", function () { if (st) v.refresh(); });
+    return { open: open };
+  }
+  function figures() {
+    var m = null, list = [];
+    document.querySelectorAll(".seq, .diagram").forEach(function (box) {
+      var svg = box.querySelector("svg"), vb = svg && svg.viewBox && svg.viewBox.baseVal;
+      if (!vb || !vb.width) return;
+      if (!m) m = modal();
+      var size = { w: vb.width, h: vb.height };
+      box.classList.add("panel");
+      var vp = el("div", "dg-viewport"); vp.tabIndex = 0;
+      vp.setAttribute("aria-label", "그림. 끌어서 이동, Ctrl 또는 ⌘와 휠로 확대, 두 번 눌러 확대");
+      box.appendChild(vp);
+      var v = new Viewer(vp, "width"); v.setSvg(svg, size, box.classList.contains("seq") ? "seq" : "diagram");
+      v.layout = function () {
+        var s = Math.min(1, Math.max(1, vp.clientWidth - PAD * 2) / size.w);
+        vp.style.height = Math.round(size.h * s + PAD * 2) + "px"; this.refresh();
+      };
+      var sec = box.closest("section"), h = sec && sec.querySelector("h2");
+      var t = (h ? h.textContent : document.title).trim();
+      box.insertBefore(toolbar(v, "끌어서 이동 · Ctrl/⌘+휠 확대", [btn("전체 화면", "전체 화면으로 보기", function () { m.open(v, t); })]), vp);
+      v.layout(); list.push(v);
+    });
+    window.addEventListener("resize", function () { list.forEach(function (v) { v.layout(); }); });
+    if (location.hash) { var g = document.getElementById(location.hash.slice(1)); if (g) g.scrollIntoView(); }
+  }
+  function toTop() {
+    var b = el("button", "to-top", "TOP"); b.type = "button"; b.setAttribute("aria-label", "맨 위로");
+    b.addEventListener("click", function () {
+      var smooth = !(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+      window.scrollTo({ top: 0, behavior: smooth ? "smooth" : "auto" });
+    });
+    document.body.appendChild(b);
+    var up = function () { b.classList.toggle("is-visible", window.scrollY > window.innerHeight * 0.8); };
+    window.addEventListener("scroll", up, { passive: true }); up();
+  }
+  function setup() { theme(); figures(); toTop(); }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", setup); else setup();
+})();
+</script>
 </body>
 </html>
