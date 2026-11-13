@@ -394,7 +394,7 @@ if (msg.sender == owner || msg.sender == address(this)) {
           <line class="life" x1="720" y1="66" x2="720" y2="546"/>
           <line class="life" x1="850" y1="66" x2="850" y2="546"/>
           <g class="msg"><line x1="70" y1="106" x2="194" y2="106"/><polygon points="200,106 190,101 190,111"/><text x="76" y="98">UserOperations(USDC·TKRW) + feeSponsorId</text></g>
-          <g class="note"><rect x="119" y="124" width="136" height="54" rx="6"/><text x="131" y="146">보낸 지갑 키: 위임</text><text x="131" y="166">대납 지갑 키: 거래</text></g>
+          <g class="note"><rect x="46" y="124" width="209" height="54" rx="6"/><text x="58" y="146">보낸 지갑 키: 위임·HandleOps</text><text x="58" y="166">대납 지갑 키: 거래</text></g>
           <g class="msg"><line x1="200" y1="206" x2="324" y2="206"/><polygon points="330,206 320,201 320,211"/><text x="206" y="198">거래 제출(type 4)</text></g>
           <g class="msg"><line x1="330" y1="246" x2="454" y2="246"/><polygon points="460,246 450,241 450,251"/><text x="336" y="238">위임 0xa34e…f5c3</text></g>
           <g class="msg"><line x1="460" y1="286" x2="584" y2="286"/><polygon points="590,286 580,281 580,291"/><text x="466" y="278">transfer 0.01</text></g>
@@ -490,7 +490,7 @@ if (msg.sender == owner || msg.sender == address(this)) {
           <g class="msg"><line x1="70" y1="106" x2="194" y2="106"/><polygon points="200,106 190,101 190,111"/><text x="76" y="98">입금 지갑 둘 Eip712 서명(3009)</text></g>
           <g class="msg back"><line x1="200" y1="146" x2="76" y2="146"/><polygon points="70,146 80,141 80,151"/><text x="76" y="138">Signed</text></g>
           <g class="msg"><line x1="70" y1="186" x2="194" y2="186"/><polygon points="200,186 190,181 190,191"/><text x="76" y="178">relayer UserOperations + feeSponsorId</text></g>
-          <g class="note"><rect x="94" y="204" width="161" height="54" rx="6"/><text x="106" y="226">relayer 지갑 키: 위임</text><text x="106" y="246">대납 지갑 키: 거래</text></g>
+          <g class="note"><rect x="21" y="204" width="234" height="54" rx="6"/><text x="33" y="226">relayer 지갑 키: 위임·HandleOps</text><text x="33" y="246">대납 지갑 키: 거래</text></g>
           <g class="msg"><line x1="200" y1="286" x2="324" y2="286"/><polygon points="330,286 320,281 320,291"/><text x="206" y="278">거래 제출(type 4)</text></g>
           <g class="msg"><line x1="330" y1="326" x2="454" y2="326"/><polygon points="460,326 450,321 450,331"/><text x="336" y="318">위임 0xa34e…f5c3, 두 호출 실행</text></g>
           <g class="msg"><line x1="460" y1="366" x2="584" y2="366"/><polygon points="590,366 580,361 580,371"/><text x="466" y="358">transferWithAuthorization ×2</text></g>
@@ -510,21 +510,21 @@ if (msg.sender == owner || msg.sender == address(this)) {
       <h2>Dfns — 대납자 끄기·다시 켜기</h2>
       <p class="meta">2026-11-04 23:34~23:46 UTC 사이, 새 대납자·ETH 0인 새 지갑, 0.01 USDC씩</p>
       <div class="seq">
-        <svg viewBox="0 0 530 956" style="--w:530px" role="img" aria-label="Dfns 대납자를 끄면 송금이 400, 다시 켜면 type 2로 보냄">
-          <g class="band"><rect x="4" y="4" width="257" height="948"/><text x="12" y="21">오프체인</text></g>
-          <g class="band"><rect x="269" y="4" width="257" height="948"/><text x="277" y="21">온체인</text></g>
+        <svg viewBox="0 0 530 976" style="--w:530px" role="img" aria-label="Dfns 대납자를 끄면 송금이 400, 다시 켜면 type 2로 보냄">
+          <g class="band"><rect x="4" y="4" width="257" height="968"/><text x="12" y="21">오프체인</text></g>
+          <g class="band"><rect x="269" y="4" width="257" height="968"/><text x="277" y="21">온체인</text></g>
           <g class="actor"><rect x="15" y="34" width="110" height="32" rx="6"/><text x="70" y="55">시험 코드</text></g>
           <g class="actor"><rect x="145" y="34" width="110" height="32" rx="6"/><text x="200" y="55">Dfns</text></g>
           <g class="actor"><rect x="275" y="34" width="110" height="32" rx="6"/><text x="330" y="55">대납 지갑</text></g>
           <g class="actor"><rect x="405" y="34" width="110" height="32" rx="6"/><text x="460" y="55">보낸 지갑</text></g>
-          <line class="life" x1="70" y1="66" x2="70" y2="946"/>
-          <line class="life" x1="200" y1="66" x2="200" y2="946"/>
-          <line class="life" x1="330" y1="66" x2="330" y2="946"/>
-          <line class="life" x1="460" y1="66" x2="460" y2="946"/>
+          <line class="life" x1="70" y1="66" x2="70" y2="966"/>
+          <line class="life" x1="200" y1="66" x2="200" y2="966"/>
+          <line class="life" x1="330" y1="66" x2="330" y2="966"/>
+          <line class="life" x1="460" y1="66" x2="460" y2="966"/>
           <g class="msg"><line x1="70" y1="106" x2="194" y2="106"/><polygon points="200,106 190,101 190,111"/><text x="76" y="98">대납자 만들기</text></g>
           <g class="msg back"><line x1="200" y1="146" x2="76" y2="146"/><polygon points="70,146 80,141 80,151"/><text x="76" y="138">Active</text></g>
           <g class="msg"><line x1="70" y1="186" x2="194" y2="186"/><polygon points="200,186 190,181 190,191"/><text x="76" y="178">송금 + feeSponsorId</text></g>
-          <g class="note"><rect x="119" y="204" width="136" height="54" rx="6"/><text x="131" y="226">보낸 지갑 키: 위임</text><text x="131" y="246">대납 지갑 키: 거래</text></g>
+          <g class="note"><rect x="46" y="204" width="209" height="54" rx="6"/><text x="58" y="226">보낸 지갑 키: 위임·HandleOps</text><text x="58" y="246">대납 지갑 키: 거래</text></g>
           <g class="msg"><line x1="200" y1="286" x2="324" y2="286"/><polygon points="330,286 320,281 320,291"/><text x="206" y="278">거래 제출(type 4)</text></g>
           <g class="msg"><line x1="330" y1="326" x2="454" y2="326"/><polygon points="460,326 450,321 450,331"/><text x="336" y="318">위임 0xa34e…f5c3</text></g>
           <g class="msg back"><line x1="330" y1="366" x2="206" y2="366"/><polygon points="200,366 210,361 210,371"/><text x="206" y="358">블록에 들어감</text></g>
@@ -537,11 +537,11 @@ if (msg.sender == owner || msg.sender == address(this)) {
           <g class="msg"><line x1="70" y1="646" x2="194" y2="646"/><polygon points="200,646 190,641 190,651"/><text x="76" y="638">PUT …/activate</text></g>
           <g class="msg back"><line x1="200" y1="686" x2="76" y2="686"/><polygon points="70,686 80,681 80,691"/><text x="76" y="678">Active</text></g>
           <g class="msg"><line x1="70" y1="726" x2="194" y2="726"/><polygon points="200,726 190,721 190,731"/><text x="76" y="718">송금 + feeSponsorId</text></g>
-          <g class="note"><rect x="119" y="744" width="136" height="34" rx="6"/><text x="131" y="766">대납 지갑 키: 거래</text></g>
-          <g class="msg"><line x1="200" y1="806" x2="324" y2="806"/><polygon points="330,806 320,801 320,811"/><text x="206" y="798">거래 제출(type 2)</text></g>
-          <g class="msg"><line x1="330" y1="846" x2="454" y2="846"/><polygon points="460,846 450,841 450,851"/><text x="336" y="838">송금 실행</text></g>
-          <g class="msg back"><line x1="330" y1="886" x2="206" y2="886"/><polygon points="200,886 210,881 210,891"/><text x="206" y="878">블록에 들어감</text></g>
-          <g class="msg back"><line x1="200" y1="926" x2="76" y2="926"/><polygon points="70,926 80,921 80,931"/><text x="76" y="918">Confirmed</text></g>
+          <g class="note"><rect x="81" y="744" width="174" height="54" rx="6"/><text x="93" y="766">보낸 지갑 키: HandleOps</text><text x="93" y="786">대납 지갑 키: 거래</text></g>
+          <g class="msg"><line x1="200" y1="826" x2="324" y2="826"/><polygon points="330,826 320,821 320,831"/><text x="206" y="818">거래 제출(type 2)</text></g>
+          <g class="msg"><line x1="330" y1="866" x2="454" y2="866"/><polygon points="460,866 450,861 450,871"/><text x="336" y="858">송금 실행</text></g>
+          <g class="msg back"><line x1="330" y1="906" x2="206" y2="906"/><polygon points="200,906 210,901 210,911"/><text x="206" y="898">블록에 들어감</text></g>
+          <g class="msg back"><line x1="200" y1="946" x2="76" y2="946"/><polygon points="70,946 80,941 80,951"/><text x="76" y="938">Confirmed</text></g>
         </svg>
       </div>
       <ul>
@@ -554,29 +554,29 @@ if (msg.sender == owner || msg.sender == address(this)) {
       <h2>Dfns — 대납자 지우기</h2>
       <p class="meta">같은 시험 이어서, 같은 지갑</p>
       <div class="seq">
-        <svg viewBox="0 0 530 576" style="--w:530px" role="img" aria-label="Dfns 대납자를 지우면 Archived, 같은 계약에 위임된 지갑은 다른 대납자로 바로 보냄">
-          <g class="band"><rect x="4" y="4" width="257" height="568"/><text x="12" y="21">오프체인</text></g>
-          <g class="band"><rect x="269" y="4" width="257" height="568"/><text x="277" y="21">온체인</text></g>
+        <svg viewBox="0 0 530 596" style="--w:530px" role="img" aria-label="Dfns 대납자를 지우면 Archived, 같은 계약에 위임된 지갑은 다른 대납자로 바로 보냄">
+          <g class="band"><rect x="4" y="4" width="257" height="588"/><text x="12" y="21">오프체인</text></g>
+          <g class="band"><rect x="269" y="4" width="257" height="588"/><text x="277" y="21">온체인</text></g>
           <g class="actor"><rect x="15" y="34" width="110" height="32" rx="6"/><text x="70" y="55">시험 코드</text></g>
           <g class="actor"><rect x="145" y="34" width="110" height="32" rx="6"/><text x="200" y="55">Dfns</text></g>
           <g class="actor"><rect x="275" y="34" width="110" height="32" rx="6"/><text x="330" y="55">다른 대납 지갑</text></g>
           <g class="actor"><rect x="405" y="34" width="110" height="32" rx="6"/><text x="460" y="55">보낸 지갑</text></g>
-          <line class="life" x1="70" y1="66" x2="70" y2="566"/>
-          <line class="life" x1="200" y1="66" x2="200" y2="566"/>
-          <line class="life" x1="330" y1="66" x2="330" y2="566"/>
-          <line class="life" x1="460" y1="66" x2="460" y2="566"/>
+          <line class="life" x1="70" y1="66" x2="70" y2="586"/>
+          <line class="life" x1="200" y1="66" x2="200" y2="586"/>
+          <line class="life" x1="330" y1="66" x2="330" y2="586"/>
+          <line class="life" x1="460" y1="66" x2="460" y2="586"/>
           <g class="msg"><line x1="70" y1="106" x2="194" y2="106"/><polygon points="200,106 190,101 190,111"/><text x="76" y="98">DELETE 대납자</text></g>
           <g class="msg back"><line x1="200" y1="146" x2="76" y2="146"/><polygon points="70,146 80,141 80,151"/><text x="76" y="138">Archived</text></g>
           <g class="msg"><line x1="70" y1="186" x2="194" y2="186"/><polygon points="200,186 190,181 190,191"/><text x="76" y="178">송금(지운 대납자)</text></g>
           <g class="msg fail"><line x1="200" y1="226" x2="76" y2="226"/><polygon points="70,226 80,221 80,231"/><text x="76" y="218">400 must be active</text></g>
           <g class="msg"><line x1="70" y1="266" x2="194" y2="266"/><polygon points="200,266 190,261 190,271"/><text x="76" y="258">송금(다른 대납자)</text></g>
-          <g class="note"><rect x="88" y="284" width="167" height="34" rx="6"/><text x="100" y="306">다른 대납 지갑 키: 거래</text></g>
-          <g class="msg"><line x1="200" y1="346" x2="324" y2="346"/><polygon points="330,346 320,341 320,351"/><text x="206" y="338">거래 제출(type 2)</text></g>
-          <g class="msg"><line x1="330" y1="386" x2="454" y2="386"/><polygon points="460,386 450,381 450,391"/><text x="336" y="378">송금 실행</text></g>
-          <g class="msg back"><line x1="330" y1="426" x2="206" y2="426"/><polygon points="200,426 210,421 210,431"/><text x="206" y="418">블록에 들어감</text></g>
-          <g class="msg back"><line x1="200" y1="466" x2="76" y2="466"/><polygon points="70,466 80,461 80,471"/><text x="76" y="458">Confirmed</text></g>
-          <g class="msg"><line x1="70" y1="506" x2="194" y2="506"/><polygon points="200,506 190,501 190,511"/><text x="76" y="498">PUT …/activate(지운 대납자)</text></g>
-          <g class="msg fail"><line x1="200" y1="546" x2="76" y2="546"/><polygon points="70,546 80,541 80,551"/><text x="76" y="538">422 archived</text></g>
+          <g class="note"><rect x="81" y="284" width="174" height="54" rx="6"/><text x="93" y="306">보낸 지갑 키: HandleOps</text><text x="93" y="326">다른 대납 지갑 키: 거래</text></g>
+          <g class="msg"><line x1="200" y1="366" x2="324" y2="366"/><polygon points="330,366 320,361 320,371"/><text x="206" y="358">거래 제출(type 2)</text></g>
+          <g class="msg"><line x1="330" y1="406" x2="454" y2="406"/><polygon points="460,406 450,401 450,411"/><text x="336" y="398">송금 실행</text></g>
+          <g class="msg back"><line x1="330" y1="446" x2="206" y2="446"/><polygon points="200,446 210,441 210,451"/><text x="206" y="438">블록에 들어감</text></g>
+          <g class="msg back"><line x1="200" y1="486" x2="76" y2="486"/><polygon points="70,486 80,481 80,491"/><text x="76" y="478">Confirmed</text></g>
+          <g class="msg"><line x1="70" y1="526" x2="194" y2="526"/><polygon points="200,526 190,521 190,531"/><text x="76" y="518">PUT …/activate(지운 대납자)</text></g>
+          <g class="msg fail"><line x1="200" y1="566" x2="76" y2="566"/><polygon points="70,566 80,561 80,571"/><text x="76" y="558">422 archived</text></g>
         </svg>
       </div>
       <ul>
@@ -621,7 +621,7 @@ if (msg.sender == owner || msg.sender == address(this)) {
           <g class="msg back"><line x1="200" y1="706" x2="76" y2="706"/><polygon points="70,706 80,701 80,711"/><text x="76" y="698">Confirmed</text></g>
           <g class="note"><rect x="405" y="724" width="240" height="34" rx="6"/><text x="417" y="746">보낸 지갑 code 0x(비었음)</text></g>
           <g class="msg"><line x1="70" y1="786" x2="194" y2="786"/><polygon points="200,786 190,781 190,791"/><text x="76" y="778">송금 + feeSponsorId</text></g>
-          <g class="note"><rect x="119" y="804" width="136" height="54" rx="6"/><text x="131" y="826">보낸 지갑 키: 위임</text><text x="131" y="846">대납 지갑 키: 거래</text></g>
+          <g class="note"><rect x="46" y="804" width="209" height="54" rx="6"/><text x="58" y="826">보낸 지갑 키: 위임·HandleOps</text><text x="58" y="846">대납 지갑 키: 거래</text></g>
           <g class="msg"><line x1="200" y1="886" x2="454" y2="886"/><polygon points="460,886 450,881 450,891"/><text x="206" y="878">거래 제출(type 4)</text></g>
           <g class="msg"><line x1="460" y1="926" x2="584" y2="926"/><polygon points="590,926 580,921 580,931"/><text x="466" y="918">위임 0xa34e…f5c3</text></g>
           <g class="msg back"><line x1="460" y1="966" x2="206" y2="966"/><polygon points="200,966 210,961 210,971"/><text x="206" y="958">블록에 들어감</text></g>
