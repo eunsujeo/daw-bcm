@@ -10,7 +10,6 @@
 
 - 대상: Dfns 온프렘 Baseline 프로필, 은행 자체 데이터센터, AWS 없음.
 - AWS와 무관하게 배포할 수 있다(DFNS-ANS-34).
-- 문서화된 온프렘 키트는 운영자 AWS 계정 대상이다. 은행 데이터센터는 개별 계약·별도 범위다(DFNS-HSM-03, DFNS-PROP-01).
 - Dfns 제안 기준 구성: control plane, PostgreSQL·Kafka·Redis·Vault, 서명 계층(MPC 참여자 또는 HSM proxy·driver)(DFNS-PROP-01).
 - Baseline 비밀 백엔드는 HashiCorp Vault다. day 0에 고정되고 이후 전환할 수 없다(DFNS-ONPREM-03).
 - Baseline의 인증 방식(DFNS-ONPREM-19):
@@ -96,10 +95,10 @@
 - HSM CLI(break-glass): Dfns 없이 운영자 키로 HSM에서 직접 서명, Dfns 쪽 통제를 모두 우회한다. Connected HSM만 지원, 다른 모델은 개별 계약(DFNS-HSM-03, DFNS-HSM-08).
 - validation gate는 서명 영역 밖에 두고 signer·HSM driver가 서명 전에 부른다(DFNS-ANS-22, DFNS-HSM-08).
 - 오프라인 모델(Offline Signer·Thales offline)에는 validation gate가 없다(DFNS-HSM-08).
-- validation gate 위치: 거래 서명 보안 흐름 그림은 서명 뒤·브로드캐스트 전으로 그린다 — Dfns 문서끼리 다름, 확인 필요(DFNS-FLOW-01).
+- validation gate 위치는 서명 전이다(DFNS-ANS-04, DFNS-HSM-08). 거래 서명 보안 흐름 그림의 '브로드캐스트 전' 배치는 다른 고객용 그림이다(DFNS-FLOW-01).
 - Governance Engine 지금 검증: governed identity(사용자·credential 증명을 서명된 Merkle root와 대조), signed API intent·credential·권한을 governed records와 대조. signer는 지갑 키 사용 전에 engine 서명을 확인한다(DFNS-PROP-02).
 - Governance Engine roadmap: 독립된 정책·승인 검증, 정확한 거래 해시 binding(DFNS-PROP-02).
-- Governance Engine 규칙(rule) 검증: 흐름 그림은 검증 항목에 rule validation을 넣는다 — 제안서의 정책 검증 roadmap과 Dfns 문서끼리 다름, 확인 필요(DFNS-FLOW-01, DFNS-PROP-02).
+- Governance Engine 정책 검증: 정책·한도·quorum은 2026년 말 목표라는 roadmap 회신(DFNS-ANS-12)을 기다린다, 지금 묻지 않는다. 다른 고객용 흐름 그림은 검증 항목에 rule validation을 넣는다(DFNS-FLOW-01).
 
 ### HSM 후보
 
@@ -161,10 +160,7 @@
 | DQ-31 | DR 전환 시 상태 연속성 | 미문의 |
 | DQ-34 | 새 버전 전달 경로·오프라인 전달 | 미문의 |
 | DQ-51 | Securosys Primus의 HSM 경로 HD·Solana·SKA·TSB | 회신 대기 |
-| 새 질문 후보 | validation gate 위치(서명 전·서명 뒤) | 미문의 |
-| 새 질문 후보 | Governance Engine의 규칙(rule)·정책 검증 지원 여부 | 미문의 |
-| 새 질문 후보 | Securosys SKA true air gap 변형과 Offline Signer 랙 연동 구성의 관계 | 미문의 |
-| 새 질문 후보 | 은행 사이트 MPC signer의 TDX TEE 지원 | 미문의 |
-| 새 질문 후보 | 은행 데이터센터 키트의 개별 계약 범위 | 미문의 |
+| 새 질문 후보 | Securosys 에어갭(SKA true air gap 변형)과 Offline Signer의 관계·시기 | 미문의 |
+| 새 질문 후보 | 은행 사이트 MPC signer의 TDX TEE 지원(TDX signer) | 미문의 |
 
 - 각 질문의 원문·회신: [onprem.md](../vendor/questions/onprem.md)
