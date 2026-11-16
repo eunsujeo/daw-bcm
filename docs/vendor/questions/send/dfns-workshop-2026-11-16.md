@@ -25,7 +25,7 @@
 >
 > 1. YubiHSM이 각 자산 키를 fleet 래핑 키로 래핑합니다. 그 결과 blob은 암호화된 채 남고 fleet 안의 인가된 HSM만 가져올(import) 수 있습니다..
 > 2. 키 생성 때, 인가된 Mac이 이미 래핑된 그 blob을 Mac Secure Enclave가 보호하는 fleet 자료에서 파생한 catalog 키로 한 번 더 암호화합니다..
-> 3. 보통 서명 세션에서는 인가된 Mac이 바깥 계층을 벗기고 YubiHSM이 안쪽 래핑 키를 가져와 씁니다. 임시 HSM 객체는 사용 뒤 지워집니다..
+> 3. 보통 서명 세션에서는 인가된 Mac이 바깥 계층을 벗기고 YubiHSM이 안쪽의 래핑된 자산 키를 가져와 씁니다. 임시 HSM 객체는 사용 뒤 지워집니다..
 > 이것은 catalog 기반 키 사용에 두 접근 영역을 만듭니다. 인가된 Mac은 바깥 catalog 계층을 풀고, fleet YubiHSM은 안쪽 키를 풀어 씁니다. 이 경로에 대한 논리적 2-of-2 통제로, 통제의 단단한 경계를 만듭니다. HSM은 인가된 Mac 없이 자산에 서명할 수 없고, Mac도 마찬가지로 HSM 없이 키 자료를 쓸 수 없습니다.
 >
 > 참고: 정책에 의한 거래 승인은 별개의 통제로 남고 DFNS policy engine으로 관리됩니다. 정책은 제대로 승인된 거래를 만들 수 있게 합니다. 제안한 Validation Tool은 에어갭 워크플로에서 clear signing의 위험을 줄이도록 설계됐습니다. 검증은 심층 방어(defense in depth) 무결성 확인입니다.

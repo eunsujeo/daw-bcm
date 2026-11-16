@@ -145,6 +145,7 @@ leader·impl이 새로 시작할 때 먼저 읽는다. 결정 내용은 여기 �
 - 2026-11-13 Dfns 새 자료(변환본 6개·IDC 정리·근거 9개) 전체 검토 3회: 고객 사례 이름 가림 보강, Governance Engine 지금 검증·roadmap 나눔, 그림 3 순서·번역·근거 쪽 고침.
 - 2026-11-16 Dfns IDC 정리·그림: 은행 데이터센터 '개별 계약·별도 범위' 표기 되돌림(사용자: IDC는 유연하게 가능), validation gate는 서명 전으로 정리, Governance Engine 정책 검증 질문은 roadmap 회신 대기로 뺌, 질문 후보는 Securosys 에어갭·TDX signer 둘.
 - 2026-11-16 Dfns 워크숍 후속 Slack 회신: 원문·번역 보관(send/dfns-workshop-2026-11-16), 근거 DFNS-ANS-38 ~ DFNS-ANS-43 등록, IDC 정리·그림에 Offline Signer 이중 래핑·활성화 조건·Validation Tool·핫 서명 통제·에어갭 랙형/데스크톱형·SKA blind signing 반영, DQ-51 일부 회신.
+- 2026-11-16 시기 질문 빼기(사용자): Dfns가 목표·개발 중을 말한 항목은 '목표: …(근거 ID)'로만 두고 질문·대기 표시를 뺌. Securosys 에어갭 질문 후보는 모델 D true air gap과 SKA 승인자용 Offline Signer·Validation Tool 버전이 같은지만, TDX signer는 가능 여부만.
 
 ## 다음 할 일
 1. API 문서 송금 부분 사용자 리뷰 계속(openapi 출금·내부 이동·송금 조회·송금 운영, asyncapi TRANSFER·INTERNAL) → 수정은 모아서 한 브랜치.

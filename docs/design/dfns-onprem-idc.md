@@ -90,7 +90,7 @@
 - sealed root key 백업은 HSM 벤더 도구로 만든다. keystore DB와 함께 있으면 호환 HSM 어느 것으로든 서명을 재개한다(DFNS-HSM-06).
 - 같은 root key를 공유하는 driver·HSM은 active-active로 돌릴 수 있다(DFNS-HSM-06).
 - 기존 키 import는 표준 절차가 아니다. 키는 HSM 안에서 만든다(DFNS-HSM-04).
-- root key 교체: Q4 2026 예정, 운영자 수동 절차. Thales Luna는 application-key 모드만, IBM은 card-led, YubiHSM 2·Thales Luna USB는 없음(DFNS-HSM-05).
+- root key 교체: 목표 Q4 2026, 운영자 수동 절차. Thales Luna는 application-key 모드만, IBM은 card-led, YubiHSM 2·Thales Luna USB는 없음(DFNS-HSM-05).
 - Schnorr(Taproot)·Stark·BLS 서명은 HSM 경로에서 안 된다(DFNS-HSM-05).
 - HSM CLI(break-glass): Dfns 없이 운영자 키로 HSM에서 직접 서명, Dfns 쪽 통제를 모두 우회한다. Connected HSM만 지원, 다른 모델은 개별 계약(DFNS-HSM-03, DFNS-HSM-08).
 - validation gate는 서명 영역 밖에 두고 signer·HSM driver가 서명 전에 부른다(DFNS-ANS-22, DFNS-HSM-08).
@@ -101,7 +101,7 @@
 - 핫 서명(온라인 MPC·온라인 HSM) 공통 통제: DFNS 정책 강제, attested payload, Governance Engine(선택), validation gate(최종 바이트 수준 거래 검토)(DFNS-ANS-41).
 - Governance Engine 지금 검증: governed identity(사용자·credential 증명을 서명된 Merkle root와 대조), signed API intent·credential·권한을 governed records와 대조. signer는 지갑 키 사용 전에 engine 서명을 확인한다(DFNS-PROP-02).
 - Governance Engine roadmap: 독립된 정책·승인 검증, 정확한 거래 해시 binding(DFNS-PROP-02).
-- Governance Engine 정책 검증: 정책·한도·quorum은 2026년 말 목표라는 roadmap 회신(DFNS-ANS-12)을 기다린다, 지금 묻지 않는다. 다른 고객용 흐름 그림은 검증 항목에 rule validation을 넣는다(DFNS-FLOW-01).
+- Governance Engine 정책 검증: 목표: 정책·한도·quorum 2026년 말(DFNS-ANS-12). 다른 고객용 흐름 그림은 검증 항목에 rule validation을 넣는다(DFNS-FLOW-01).
 - Governance Engine 정책 maker/checker
   - 워크숍 회신: 정책·사용자 maker/checker 무결성 검토용 선택 기능(DFNS-ANS-41).
   - roadmap 회신: 정책 tamper-evidence는 2026년 말 목표(DFNS-ANS-12).
@@ -111,7 +111,7 @@
 | 후보 | 지원 목록 | 키 보관 | HSM 경로 HD | 오프라인 서명 |
 |---|---|---|---|---|
 | Thales Luna | 있음(DFNS-ONPREM-24, DFNS-HSM-02, DFNS-HSM-05) | sealed 또는 HSM-resident(DFNS-HSM-05) | 지금 지원(DFNS-HSM-01, DFNS-ANS-03) | 모델 E(Thales Luna USB·Linux 서버), PRODUCTION ROLL-OUT(DFNS-HSM-07) |
-| Securosys Primus | 있음(온프렘 장비·CloudHSM, DFNS-ONPREM-24, DFNS-HSM-02, DFNS-HSM-05) | sealed만(DFNS-HSM-05) | 없음, 예정만(DFNS-HSM-01, DFNS-ANS-03) — 시기·driver release는 [DQ-51](../vendor/questions/onprem.md) 회신 대기 | 에어갭 랙형(Securosys)·데스크톱형(MacOS + YubiHSM) 둘 다 지원(DFNS-ANS-42). SKA 모델 D의 true air gap 변형, DESIGNED·개별 계약(DFNS-HSM-07). 랙형과 모델 D true air gap·Offline Signer 소개서 V2.1 랙 연동 구성(DFNS-OFFLINE-02)이 같은지, 시기는 확인 필요 |
+| Securosys Primus | 있음(온프렘 장비·CloudHSM, DFNS-ONPREM-24, DFNS-HSM-02, DFNS-HSM-05) | sealed만(DFNS-HSM-05) | 없음(DFNS-HSM-01). 목표: hsm-driver 다음 release, 개발 완료(DFNS-ANS-03, DFNS-ANS-36) | 에어갭 랙형(Securosys)·데스크톱형(MacOS + YubiHSM) 둘 다 지원(DFNS-ANS-42). SKA 모델 D의 true air gap 변형, DESIGNED·개별 계약(DFNS-HSM-07). HSM 소개서 모델 D true air gap과 SKA 승인자용 Offline Signer·Validation Tool 버전이 같은 것인지(DFNS-ANS-43) 확인 필요 |
 
 - HSM 경로 HD는 Thales Luna·IBM EP11만(DFNS-HSM-01). IBM은 sealed master key 방식(DFNS-HSM-04).
 - Thales Luna는 strict FIPS 모드 밖 partition이 필요하다(DFNS-HSM-05).
@@ -129,13 +129,13 @@
   - 등록된 Mac만 fleet YubiHSM을 활성화한다.
   - 서명은 YubiHSM 2(FIPS 140-3) 안에서만.
 - 제안서 목표 그림의 콜드 계층: 은행 콜드 사이트 2곳, 각 Linux 또는 macOS 워크스테이션 + HSM(Yubico·Thales·Securosys), 확인 대상(DFNS-PROP-02).
-- Utimaco u.trust GP: 2027 예정(DFNS-HSM-05).
+- Utimaco u.trust GP: 목표 2027(DFNS-HSM-05).
 - HSM 경로 Ed25519 파생은 hardened 전용(DFNS-HSM-01).
 - Offline Signer 경로의 HD는 확인 전(DFNS-HSM-01).
 - IBM HPCS는 후보에서 뺀다(DFNS-HSM-01).
 - Securosys SKA 키는 export할 수 없다(SECUROSYS-SKA-01).
-- Securosys SKA(모델 D): DESIGNED(개별 계약), Transaction Security Broker가 승인을 HSM에 전달, 변형은 air-gapped approval·true air gap(DFNS-HSM-07). 지원 시기는 DQ-51 회신 대기.
-- SKA만 쓰면 승인자는 거래가 아니라 해시를 blind signing한다. SKA 승인자에게 거래 바이트·뜻을 보여 주는 Offline Signer·Validation Tool 버전 개발 중, 시기 없음(DFNS-ANS-43).
+- Securosys SKA(모델 D): DESIGNED(개별 계약), Transaction Security Broker가 승인을 HSM에 전달, 변형은 air-gapped approval·true air gap(DFNS-HSM-07). 목표: TSB·SKA 전체 지원 4분기 우선순위, 개발 중(DFNS-ANS-37).
+- SKA만 쓰면 승인자는 거래가 아니라 해시를 blind signing한다. SKA 승인자에게 거래 바이트·뜻을 보여 주는 Offline Signer·Validation Tool 버전 개발 중(DFNS-ANS-43).
 
 ## 5. 체인 노드
 
@@ -177,8 +177,8 @@
 | DQ-28 | 온프렘 웹훅 운영 특성 | 미문의 |
 | DQ-31 | DR 전환 시 상태 연속성 | 미문의 |
 | DQ-34 | 새 버전 전달 경로·오프라인 전달 | 미문의 |
-| DQ-51 | Securosys Primus의 HSM 경로 HD·Solana·SKA·TSB | 회신 대기 |
-| 새 질문 후보 | Securosys 에어갭 랙형과 SKA 모델 D true air gap 변형이 같은지, 시기 — 랙형·데스크톱형 둘 다 지원, SKA 승인자용 Offline Signer·Validation Tool 버전 개발 중(DFNS-ANS-42, DFNS-ANS-43) | 일부 회신 |
-| 새 질문 후보 | 은행 사이트 MPC signer의 TDX TEE 지원(TDX signer) | 미문의 |
+| DQ-51 | Securosys Primus의 HSM 경로 HD·Solana·SKA·TSB — 남은 것: HD 저장 방식, SKA 승인 대기 서명 처리 | 회신 대기 |
+| 새 질문 후보 | HSM 소개서 모델 D true air gap과 SKA 승인자용 Offline Signer·Validation Tool 버전이 같은 것인지(DFNS-HSM-07, DFNS-ANS-43) | 미문의 |
+| 새 질문 후보 | 은행 사이트 MPC signer를 TDX TEE에서 돌릴 수 있는지 | 미문의 |
 
 - 각 질문의 원문·회신: [onprem.md](../vendor/questions/onprem.md)
