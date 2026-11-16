@@ -2272,7 +2272,7 @@
   also: ["docs/vendor/questions/send/dfns-workshop-2026-11-16.md"]
   kind: vendor-answer
   checked: 2026-11-16
-  note: "적용 범위 — SKA 승인 흐름(Securosys), 개발 중(release·날짜 없음). 여러 고객과 SKA 사용을 진행 중이라고 했다. 2026-11-08 회신의 'Securosys·SKA·TSB 에어갭 Offline Signer 변형'(DFNS-ANS-37 note)의 후속 설명이다. Dfns Slack 회신(워크숍 다음 날, 사용자 전달 2026-11-16) 원문은 send 문서 'Dfns reply received (2026-11-16)' 인용에 있다. 워크숍은 사용자 휴가 중 우리 쪽 다른 담당자가 진행했다. 사용자 승인(2026-11-16)으로 구현 세션이 원문과 대조해 등록. 설계 근거로만 쓰고 자동화 근거가 아니다(scope 없음)."
+  note: "적용 범위 — SKA 승인 흐름(Securosys), 개발 중(release·날짜 없음). 여러 고객과 SKA 사용을 진행 중이라고 했다. 관련 기존 회신: DFNS-ANS-37(note의 'Securosys·SKA·TSB 에어갭 Offline Signer 변형') — 같은 개발 대상인지는 원문에 없다. Dfns Slack 회신(워크숍 다음 날, 사용자 전달 2026-11-16) 원문은 send 문서 'Dfns reply received (2026-11-16)' 인용에 있다. 워크숍은 사용자 휴가 중 우리 쪽 다른 담당자가 진행했다. 사용자 승인(2026-11-16)으로 구현 세션이 원문과 대조해 등록. 설계 근거로만 쓰고 자동화 근거가 아니다(scope 없음)."
 
 - id: DFNS-PERM-01
   claim: "Dfns API 문서의 엔드포인트별 \"Required Permissions\": Transfer Asset(POST /wallets/{walletId}/transfers) `Wallets:Transfers:Create`(Always required)·`FeeSponsors:Use`(Required if `feeSponsorId` is specified), Speed Up Transfer(POST /wallets/{walletId}/transfers/{transferId}/speed-up) `Wallets:Transactions:Create`·`Wallets:Transfers:Read`(둘 다 Always required), Get Transfer `Wallets:Transfers:Read`, Create Wallet(POST /wallets) `Wallets:Create`(Always required)·`Keys:Create`(Required if wallet creation also creates a new Key)·`Keys:Reuse`(Required if `signingKey.id` is specified), Get Wallet History(GET /wallets/{walletId}/history) `Wallets:Read`, List Webhook Events(GET /webhooks/{webhookId}/events) `Webhooks:Events:Read`(Always required)."

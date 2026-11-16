@@ -95,7 +95,7 @@
 - HSM CLI(break-glass): Dfns 없이 운영자 키로 HSM에서 직접 서명, Dfns 쪽 통제를 모두 우회한다. Connected HSM만 지원, 다른 모델은 개별 계약(DFNS-HSM-03, DFNS-HSM-08).
 - validation gate는 서명 영역 밖에 두고 signer·HSM driver가 서명 전에 부른다(DFNS-ANS-22, DFNS-HSM-08).
 - 오프라인 모델(Offline Signer·Thales offline)에는 validation gate가 없다(DFNS-HSM-08).
-- 에어갭 흐름의 Validation Tool: clear signing 위험을 줄이는 심층 방어 무결성 확인, 제안 단계(DFNS-ANS-40).
+- 에어갭 흐름의 Validation Tool: clear signing 위험을 줄이는 심층 방어 무결성 확인, 제안 단계·제공 상태 미확인, validation gate와 별개(DFNS-ANS-40).
 - 에어갭 흐름의 거래 승인은 DFNS policy engine이 따로 맡는다(DFNS-ANS-40).
 - validation gate 위치는 서명 전이다(DFNS-ANS-04, DFNS-HSM-08). 거래 서명 보안 흐름 그림의 '브로드캐스트 전' 배치는 다른 고객용 그림이다(DFNS-FLOW-01).
 - 핫 서명(온라인 MPC·온라인 HSM) 공통 통제: DFNS 정책 강제, attested payload, Governance Engine(선택), validation gate(최종 바이트 수준 거래 검토)(DFNS-ANS-41).
@@ -117,13 +117,13 @@
 - Thales Luna는 strict FIPS 모드 밖 partition이 필요하다(DFNS-HSM-05).
 - Thales offline(모델 E): Dfns 랩 검증은 secp256k1만, Ed25519는 아직(DFNS-HSM-05, DFNS-HSM-07).
 - Offline Signer(모델 C): MacBook + YubiHSM 2, early-access, 운영 fleet은 스테이션 최소 4대·관리자 YubiKey 4개(DFNS-HSM-07).
-- Offline Signer 이중 래핑(DFNS-ANS-38)
+- Offline Signer(MacBook + YubiHSM) 이중 래핑(DFNS-ANS-38)
   - 자산 키 catalog는 HSM 밖에 암호화해 둔다.
   - 안쪽: YubiHSM이 fleet 래핑 키로 감싼다.
   - 바깥쪽: 인가된 Mac이 Secure Enclave 보호 fleet 자료에서 파생한 catalog 키로 감싼다.
   - 서명 때 Mac이 바깥을 벗기고 YubiHSM이 안쪽 키를 가져와 쓴 뒤 지운다.
   - Mac·YubiHSM 논리적 2-of-2.
-- Offline Signer HSM 활성화 조건(DFNS-ANS-39)
+- Offline Signer(MacBook + YubiHSM) HSM 활성화 조건(DFNS-ANS-39)
   - Macbook 로그인·Touch ID·운영용 YubiKey 모두 필요.
   - DFNS 증명(attested) batch만 처리.
   - 등록된 Mac만 fleet YubiHSM을 활성화한다.
