@@ -2226,6 +2226,54 @@
   checked: 2026-11-08
   note: "Dfns 회신(사용자 전달) 원문은 DQ-51의 'Dfns 회신(2026-11-08)' 인용에 있다. 적용 범위 — 온프렘 HSM 경로, Securosys Primus, 개발 중(release·날짜 없음, 우리 구성을 알려 주면 일정을 더 분명히 주겠다고 함). SKA 승인을 기다리는 서명을 driver가 어떻게 다루는지는 답하지 않았다. 함께 알려 준 것: Securosys와 hsm-driver의 온라인 서버 구성 실제 배포가 있고, Securosys·SKA·TSB를 쓰는 에어갭 Offline Signer 변형을 만드는 중이며 거기서 승인자 키를 YubiKey에서 만드는 것을 지원할 예정. SKA export 불가는 SECUROSYS-SKA-01과 같다. 사용자 승인(2026-11-08)으로 구현 세션이 원문과 대조해 등록. 설계 근거로만 쓰고 자동화 근거가 아니다(scope 없음)."
 
+- id: DFNS-ANS-38
+  claim: "Dfns 회신(2026-11-16, 워크숍 후속): YubiHSM은 상주 객체 수가 제한되고 네이티브 HD seed·자식 파생이 없어, Offline Signer는 HSM에 묶인 자산 키의 동적 catalog를 HSM 밖에 암호화된 채 둔다(\"the Offline Signer therefore keeps a dynamic catalog of HSM-bound asset keys outside the HSM\"). 안쪽은 YubiHSM이 fleet 래핑 키로 감싸고(\"The YubiHSM wraps each asset key under the fleet wrapping key\"), 키 생성 때 인가된 Mac이 Mac Secure Enclave가 보호하는 fleet 자료에서 파생한 catalog 키로 한 번 더 암호화한다. 서명 세션에서 Mac이 바깥 계층을 벗기고 YubiHSM이 안쪽 키를 가져와 쓰며 임시 HSM 객체는 사용 뒤 지운다. 이 경로는 논리적 2-of-2다(\"It is a logical two-of-two control over that path\" — \"the HSM cannot sign for assets without an authorized Mac and the Mac equally cannot use key material without the HSM\")."
+  source: "docs/vendor/questions/send/dfns-workshop-2026-11-16.en.md 1/"
+  also: ["docs/vendor/questions/send/dfns-workshop-2026-11-16.md"]
+  kind: vendor-answer
+  checked: 2026-11-16
+  note: "적용 범위 — Offline Signer(MacBook + YubiHSM 2, 모델 C), release 명시 없음. catalog를 저장하는 위치(우리 쪽 정리 글의 '데이터베이스')를 Dfns 회신은 'outside the HSM'으로만 적는다. Dfns Slack 회신(워크숍 다음 날, 사용자 전달 2026-11-16) 원문은 send 문서 'Dfns reply received (2026-11-16)' 인용에 있다. 워크숍은 사용자 휴가 중 우리 쪽 다른 담당자가 진행했다. 사용자 승인(2026-11-16)으로 구현 세션이 원문과 대조해 등록. 설계 근거로만 쓰고 자동화 근거가 아니다(scope 없음)."
+
+- id: DFNS-ANS-39
+  claim: "Dfns 회신(2026-11-16, 워크숍 후속): Offline Signer의 서명은 YubiHSM 2(또는 YubiHSM 2 FIPS 2.4, FIPS 140-3) 안에서만 일어나고 모든 키는 HSM에 묶인다. Offline Signer는 보통 DFNS 워크플로가 준비한 DFNS 증명(attested) 요청 batch만 처리한다(\"processes only a DFNS-attested requests batch\"). HSM을 서명에 활성화하려면 Macbook 로그인·Touch ID·운영용 YubiKey가 모두 필요하다(\"Macbook login, Touch ID and an operational YubiKey are all strictly enforced to activate the HSM for signing\"). Secure Enclave가 export할 수 없는 fleet·인증 자료를 등록된 Mac에 묶어, 인가되지 않은 통제 장치로는 fleet YubiHSM을 활성화할 수 없다. 서명·공증된 코드, hardened runtime, Keychain 접근 통제로 앱을 보호하고(Apple 코드 서명·Gatekeeper), Apple Silicon M5와 MIE가 HSM 자격 증명·임시 세션 비밀에 심층 방어를 준다."
+  source: "docs/vendor/questions/send/dfns-workshop-2026-11-16.en.md 2/"
+  also: ["docs/vendor/questions/send/dfns-workshop-2026-11-16.md"]
+  kind: vendor-answer
+  checked: 2026-11-16
+  note: "적용 범위 — Offline Signer(MacBook + YubiHSM 2), release 명시 없음. 공식 문서의 운영자 잠금 해제(Touch ID·운영용 YubiKey)와 같은 방향이고 Macbook 로그인을 더 적는다. Dfns Slack 회신(워크숍 다음 날, 사용자 전달 2026-11-16) 원문은 send 문서 'Dfns reply received (2026-11-16)' 인용에 있다. 워크숍은 사용자 휴가 중 우리 쪽 다른 담당자가 진행했다. 사용자 승인(2026-11-16)으로 구현 세션이 원문과 대조해 등록. 설계 근거로만 쓰고 자동화 근거가 아니다(scope 없음)."
+
+- id: DFNS-ANS-40
+  claim: "Dfns 회신(2026-11-16, 워크숍 후속): 정책에 의한 거래 승인은 별개의 통제로 DFNS policy engine이 맡는다(\"Transaction approval by policy remains a separate control and is managed through the DFNS policy engine\"). 제안한 Validation Tool은 에어갭 워크플로의 clear signing 위험을 줄이도록 설계됐고, 검증은 심층 방어 무결성 확인이다(\"The proposed Validation Tool is designed to mitigate the risks of clear signing in the airgap workflow; validation is a defense in depth integrity check.\")."
+  source: "docs/vendor/questions/send/dfns-workshop-2026-11-16.en.md 1/"
+  also: ["docs/vendor/questions/send/dfns-workshop-2026-11-16.md"]
+  kind: vendor-answer
+  checked: 2026-11-16
+  note: "적용 범위 — 에어갭(Offline Signer) 흐름. 'proposed'라 제공 상태·release는 말하지 않았다. 오프라인 모델에 validation gate가 없다는 것(DFNS-HSM-08)과 별개의 도구다. Dfns Slack 회신(워크숍 다음 날, 사용자 전달 2026-11-16) 원문은 send 문서 'Dfns reply received (2026-11-16)' 인용에 있다. 워크숍은 사용자 휴가 중 우리 쪽 다른 담당자가 진행했다. 사용자 승인(2026-11-16)으로 구현 세션이 원문과 대조해 등록. 설계 근거로만 쓰고 자동화 근거가 아니다(scope 없음)."
+
+- id: DFNS-ANS-41
+  claim: "Dfns 회신(2026-11-16, 워크숍 후속): 온라인 MPC·온라인 HSM 서명의 통제는 비슷하지만 배포 모델에 따라 다르다. 둘 다 거래를 만들 때의 DFNS 정책 강제, 전송 중 무결성을 위한 증명된 payload, 정책·사용자 maker/checker 무결성 검토용 Governance Engine 선택, 최종 바이트 수준 거래 검토용 validation gate를 공유한다(\"They both share DFNS policy enforcement for constructing a transaction, an attested payload for integrity in transit, the option for use with Governance Engine for maker/checker integrity reviews of policy and users as well as validation gate for final byte level transaction review\")."
+  source: "docs/vendor/questions/send/dfns-workshop-2026-11-16.en.md 3/"
+  also: ["docs/vendor/questions/send/dfns-workshop-2026-11-16.md"]
+  kind: vendor-answer
+  checked: 2026-11-16
+  note: "적용 범위 — 핫 서명(온라인 MPC·HSM), release 명시 없음. validation gate의 최종 바이트 검토는 서명 전 실행(DFNS-ANS-04)과 맞다. Governance Engine의 '정책 maker/checker 무결성 검토'가 지금 기능인지는 말하지 않았다 — 정책 tamper-evidence는 2026년 말 목표라는 회신(DFNS-ANS-12)과 나란히 적는다(사용자 11-16: 지금 묻지 않음). Dfns Slack 회신(워크숍 다음 날, 사용자 전달 2026-11-16) 원문은 send 문서 'Dfns reply received (2026-11-16)' 인용에 있다. 워크숍은 사용자 휴가 중 우리 쪽 다른 담당자가 진행했다. 사용자 승인(2026-11-16)으로 구현 세션이 원문과 대조해 등록. 설계 근거로만 쓰고 자동화 근거가 아니다(scope 없음)."
+
+- id: DFNS-ANS-42
+  claim: "Dfns 회신(2026-11-16, 워크숍 후속): 에어갭 배포는 예산·성격이 다른 두 범주, 랙형과 데스크톱형으로 나뉜다(\"racked and desktop\"). Securosys Primus는 primary·secondary 장비를 갖춘 통제 장치와 함께 보안 랙에 두고, MacOS + YubiHSM 데스크톱 구성은 여러 내구성 있는 복제본과 함께 금고에 둘 수 있다. Dfns는 둘 다 지원한다(\"this is why we are supporting both rack focused and desktop focused solutions\")."
+  source: "docs/vendor/questions/send/dfns-workshop-2026-11-16.en.md 4/"
+  also: ["docs/vendor/questions/send/dfns-workshop-2026-11-16.md"]
+  kind: vendor-answer
+  checked: 2026-11-16
+  note: "적용 범위 — 에어갭 서명, release 명시 없음. 랙형이 HSM 소개서의 모델 D true air gap 변형(DFNS-HSM-07)·Offline Signer 팩트시트의 BYO HSM과 같은 것인지, 랙형의 제공 시기는 말하지 않았다. Dfns Slack 회신(워크숍 다음 날, 사용자 전달 2026-11-16) 원문은 send 문서 'Dfns reply received (2026-11-16)' 인용에 있다. 워크숍은 사용자 휴가 중 우리 쪽 다른 담당자가 진행했다. 사용자 승인(2026-11-16)으로 구현 세션이 원문과 대조해 등록. 설계 근거로만 쓰고 자동화 근거가 아니다(scope 없음)."
+
+- id: DFNS-ANS-43
+  claim: "Dfns 회신(2026-11-16, 워크숍 후속): Securosys SKA 같은 quorum 강제 정책은 강력하고, SKA 승인자 자격 증명을 HSM 자격 증명과 따로 둘 때 HSM 자격 증명 오용 위험을 줄인다. 다만 SKA만 쓰면 HSM은 거래 수준이 아니라 메시지 서명자 수준에서 동작해, 승인자는 기본 상태에서 저수준 해시를 blind signing한다(\"Out of the box the approver is blind signing the request.\"). 그래서 SKA 승인자에게 거래 바이트와 그 뜻을 보여 주는 Offline Signer·Validation Tool 버전을 만드는 중이다(\"we are building a version of the Offline Signer and Validation Tool that would present the SKA approver the direct transaction bytes and implied operation\")."
+  source: "docs/vendor/questions/send/dfns-workshop-2026-11-16.en.md 4/"
+  also: ["docs/vendor/questions/send/dfns-workshop-2026-11-16.md"]
+  kind: vendor-answer
+  checked: 2026-11-16
+  note: "적용 범위 — SKA 승인 흐름(Securosys), 개발 중(release·날짜 없음). 여러 고객과 SKA 사용을 진행 중이라고 했다. 2026-11-08 회신의 'Securosys·SKA·TSB 에어갭 Offline Signer 변형'(DFNS-ANS-37 note)의 후속 설명이다. Dfns Slack 회신(워크숍 다음 날, 사용자 전달 2026-11-16) 원문은 send 문서 'Dfns reply received (2026-11-16)' 인용에 있다. 워크숍은 사용자 휴가 중 우리 쪽 다른 담당자가 진행했다. 사용자 승인(2026-11-16)으로 구현 세션이 원문과 대조해 등록. 설계 근거로만 쓰고 자동화 근거가 아니다(scope 없음)."
+
 - id: DFNS-PERM-01
   claim: "Dfns API 문서의 엔드포인트별 \"Required Permissions\": Transfer Asset(POST /wallets/{walletId}/transfers) `Wallets:Transfers:Create`(Always required)·`FeeSponsors:Use`(Required if `feeSponsorId` is specified), Speed Up Transfer(POST /wallets/{walletId}/transfers/{transferId}/speed-up) `Wallets:Transactions:Create`·`Wallets:Transfers:Read`(둘 다 Always required), Get Transfer `Wallets:Transfers:Read`, Create Wallet(POST /wallets) `Wallets:Create`(Always required)·`Keys:Create`(Required if wallet creation also creates a new Key)·`Keys:Reuse`(Required if `signingKey.id` is specified), Get Wallet History(GET /wallets/{walletId}/history) `Wallets:Read`, List Webhook Events(GET /webhooks/{webhookId}/events) `Webhooks:Events:Read`(Always required)."
   source: "https://docs.dfns.co/openapi.yaml (paths의 transferAsset·speedUpTransfer·getTransfer·createWallet·getWalletHistory·listWebhookEvents — x-mint Required Permissions)"
