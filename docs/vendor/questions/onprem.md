@@ -219,7 +219,7 @@
 - 회신(2026-10-21 Slack, 사용자 전달): 키트는 기반 계층을 만들어 주지 않는다("it would not provision the infra"). 키트에 외부에서 관리하는 기반 구성 요소(Kubernetes·Postgres 등)를 지정하는 우회 방법이 있다("the platform kit has an escape hatch that allows to specify externally managed infrastructure components"). 자세한 것은 Dfns 다른 담당자가 돕는다고 했다. 그래서: 은행 IDC에서는 Kubernetes·PostgreSQL·Kafka·Redis 등 기반 계층을 은행이 준비하고, 키트는 그 위에 Dfns 플랫폼을 올린다. 배포 개요 p.18의 "손으로 만든 클러스터 미지원"과의 관계(우회 방법의 지원 범위)와 Kafka·Redis·로드 밸런서·DNS·인증서까지 지정할 수 있는지는 설치 협의에서 확인. 원문: [send/dfns-followup-2026-10-20.en.md](send/dfns-followup-2026-10-20.en.md). 근거: DFNS-ANS-35(사용자 결정 2026-11-06 등록).
 - 영향: ADR-0007 배치 전제(AWS·IDC 둘 다 — 2026-10-19 바뀜), Dfns 온프렘 Baseline 구성도(AWS판은 AWS 서비스 위). IDC판 구성도: [../diagrams/dfns-onprem-infra-baseline-idc.html](../diagrams/dfns-onprem-infra-baseline-idc.html) — 기반 계층은 은행 준비로 표시(Kubernetes·PostgreSQL은 키트에 외부 관리 구성 요소로 지정, 나머지는 키트에서 외부 지정이 되는지 확인 필요).
 
-### DQ-51 (P1) HSM 경로 Securosys Primus — HD·Solana·SKA·TSB · 상태: 회신 받음(2026-11-08), 우리 답 보냄(2026-11-08), Dfns 회신 대기(문서·일정)
+### DQ-51 (P1) HSM 경로 Securosys Primus — HD·Solana·SKA·TSB · 상태: 회신 받음(2026-11-08), 우리 답 보냄(2026-11-08), 워크숍 후속 회신(2026-11-16, SKA·에어갭 일부), Dfns 회신 대기(문서)
 
 > Securosys Primus를 HSM으로 쓸 때 ① HSM 경로 HD(SLIP-10)는 언제·어느 driver release로 오는가, secp256k1·Ed25519 둘 다인가, sealed·persistent 중 어느 저장 방식인가 ② HSM의 Ed25519 파생은 hardened 전용인데 지갑 API `deriveFrom`은 hardened 경로를 받지 않는다 — HSM 경로에서 Solana HD 지갑은 어떻게 만드는가 ③ driver가 Securosys SKA 키(HSM이 강제하는 승인 정책이 걸린 키)를 만들고 쓸 수 있는가, export가 안 되는 SKA 키가 sealed 저장과 함께 되는가, SKA 승인을 기다리는 서명은 어떻게 다루는가 ④ HD·SKA가 안 되면 PKCS#11 대신 Securosys TSB(REST)를 HashiCorp Vault 또는 driver에 붙여 HSM proxy로 쓸 수 있는가, 지금 되는가 계획인가.
 
@@ -328,3 +328,8 @@
   > 감사합니다.
 
 - 메모: 아직 답 없는 것(HD 저장 방식 직접 답, SKA 승인 대기 서명 처리)은 남은 질문으로 둔다.
+- 워크숍 후속 회신(2026-11-16, 사용자 휴가 중 다른 담당자가 진행한 워크숍 다음 날 Slack 회신): 원문·번역 [send/dfns-workshop-2026-11-16.en.md](send/dfns-workshop-2026-11-16.en.md) · [send/dfns-workshop-2026-11-16.md](send/dfns-workshop-2026-11-16.md)
+  - 에어갭은 랙형(Securosys Primus)·데스크톱형(MacOS + YubiHSM) 둘 다 지원(DFNS-ANS-42).
+  - SKA만 쓰면 승인자는 해시를 blind signing한다. SKA 승인자에게 거래 바이트·뜻을 보여 주는 Offline Signer·Validation Tool 버전 개발 중(DFNS-ANS-43).
+  - 아직 답 없는 것: HSM 소개서 모델 D true air gap과 SKA 승인자용 Offline Signer·Validation Tool 버전이 같은 것인지. 위 HD 저장 방식·SKA 승인 대기 서명 처리도 그대로 남는다.
+  - 시기는 묻지 않는다 — Dfns가 목표·개발 중을 이미 말한 항목(사용자 11-16).
