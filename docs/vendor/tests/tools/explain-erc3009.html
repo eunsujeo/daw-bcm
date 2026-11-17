@@ -1,0 +1,19 @@
+<p class="lead"></p>
+  <section id="erc3009">
+    <h2>ERC-3009 — 서명 하나로 옮기기</h2>
+    <ul>
+      <li>토큰의 <code>transferWithAuthorization</code> 함수입니다.</li>
+      <li>말: 옴니버스 = 여러 입금 주소의 돈을 모으는 주소, relayer = 서명을 받아 거래를 내고 가스를 내는 주소.</li>
+      <li>입금 주소 개인키가 EIP-712(구조가 정해진 데이터에 서명하는 형식)로 서명합니다. 서명 안: 보내는 주소(from)·받는 주소(to)·금액(value)·유효 시작·끝 시각(validAfter·validBefore)·nonce.</li>
+      <li>nonce는 순번이 아니라 아무 값(32바이트)입니다. 같은 nonce는 한 번만 쓰입니다. 쓰이면 <code>AuthorizationUsed</code> 기록이 남습니다.</li>
+      <li>서명만 있으면 <b>누구나</b> 제출할 수 있습니다. 받는 주소는 서명에 고정이라 돈이 다른 곳으로 가지는 않습니다.</li>
+      <li>그래서 집금 거래의 txHash만으로는 추적이 모자랍니다. 토큰·보낸 주소·nonce로 추적합니다.</li>
+      <li>비슷한 <code>receiveWithAuthorization</code>은 받는 주소만 제출할 수 있습니다. 토큰을 직접 부르는 주소가 받는 주소여야 합니다. 받는 주소가 일반 EOA면 그 주소가 가스를 내고, 다른 주소가 묶어 낼 수 없습니다.</li>
+    </ul>
+    <p>흐름</p>
+    <ol class="steps">
+      <li><div><b><span class="where off">체인 밖</span>서명</b><p>입금 주소 개인키가 "옴니버스로 얼마"를 EIP-712로 서명합니다. 거래가 아니라 가스가 들지 않습니다.</p></div></li>
+      <li><div><b><span class="where on">체인 위</span>relayer가 제출</b><p>relayer가 토큰의 <code>transferWithAuthorization</code>을 부르는 거래를 자기 ETH로 보냅니다.</p></div></li>
+      <li><div><b><span class="where on">체인 위</span>토큰이 확인하고 옮김</b><p>토큰이 서명에서 보낸 주소를 확인하고, 입금 주소 → 옴니버스로 옮깁니다. 기록: <code>AuthorizationUsed</code>, <code>Transfer</code>.</p></div></li>
+    </ol>
+  </section>

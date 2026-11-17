@@ -1,0 +1,137 @@
+<p class="lead">ERC-4337·EIP-7702 문서를 읽기 전에 볼 공통 내용입니다. 이 문서는 특정 프로젝트와 관계없이 일반적인 동작을 설명합니다.</p>
+  <section id="eoa">
+    <h2>EOA는 어떻게 움직이나 — 고정 규칙 넷</h2>
+    <p>보통의 이더리움 주소(EOA, Externally Owned Account — 개인키가 주인인 주소)는 개인키 하나에 묶여 있습니다. 개인키로 거래에 서명하면, 그 거래가 그대로 체인에 들어갑니다.</p>
+    <p>EOA 거래는 체인이 아래 네 가지 규칙으로 검사합니다. 모든 주소에 똑같고, 바꿀 수 없습니다(코드를 위임하지 않은 EOA 기준).</p>
+
+    <p><b>1. 서명 — 이 주소 주인이 서명했나</b></p>
+    <ul>
+      <li>거래에 개인키로 만든 secp256k1 서명이 붙습니다.</li>
+      <li>서명을 보면 누구나 공개키를 알아내고, 그 공개키로 주소를 계산할 수 있습니다(개인키는 드러나지 않음, 아래 '주소가 만들어지는 흐름').</li>
+      <li>계산한 주소가 보내는 주소와 같아야 유효합니다.</li>
+      <li>그래서 개인키가 곧 주소를 정합니다. 개인키를 바꾸면 주소도 바뀌고, 다른 서명 방식은 쓸 수 없습니다.</li>
+    </ul>
+    <p>secp256k1이란</p>
+    <ul>
+      <li>이더리움·비트코인이 서명에 쓰는 타원곡선 이름입니다.</li>
+      <li>개인키에서 공개키는 계산되지만, 공개키에서 개인키를 알아내는 것은 사실상 불가능합니다.</li>
+      <li>데이터를 숨기는 암호화가 아니라, 개인키 주인이 동의했음을 보이는 서명용입니다.</li>
+      <li>충분히 강력한 양자컴퓨터가 생기면 공개키에서 개인키를 알아낼 위험이 있어 양자 내성(PQC) 서명이 필요해집니다. EOA는 서명 방식을 바꿀 수 없지만, smart account는 서명 확인 코드를 바꿀 수 있습니다.</li>
+    </ul>
+    <p>주소가 만들어지는 흐름</p>
+    <ol>
+      <li>개인키: 32바이트 숫자</li>
+      <li>secp256k1 계산 → 공개키: 64바이트(x·y 좌표)</li>
+      <li>공개키를 Keccak-256으로 해시하면 32바이트가 나옴 → 그중 뒤 20바이트(앞 12바이트는 버림)가 주소</li>
+      <li>주소: 0x + 16진수 40자리. 대소문자가 섞인 주소는 체크섬 표기(EIP-55)이고 값은 같습니다.</li>
+    </ol>
+
+    <p><b>2. 순서 — nonce가 맞나</b></p>
+    <ul>
+      <li>주소마다 숫자 하나(nonce)를 0, 1, 2…로 셉니다.</li>
+      <li>거래의 nonce가 지금 숫자와 같아야 들어가고, 들어가면 1 올라갑니다.</li>
+      <li>줄이 하나라 앞 거래가 막히면 뒤 거래도 기다립니다.</li>
+    </ul>
+
+    <p><b>3. 가스 — 돈이 있나</b></p>
+    <ul>
+      <li>보내는 주소가 자기 ETH로 가스를 냅니다.</li>
+      <li>ETH가 없으면 거래를 못 보냅니다. 다른 주소가 대신 내 줄 수 없습니다.</li>
+    </ul>
+
+    <p><b>4. 실행 — 무엇을 하나</b></p>
+    <ul>
+      <li>거래 하나가 처음 부르는 주소는 하나입니다.</li>
+      <li>두 토큰을 각각 직접 보내면 거래가 둘 필요합니다.</li>
+      <li>"하루 한도", "두 명이 서명해야 함" 같은 조건을 붙일 곳이 없습니다.</li>
+    </ul>
+
+  </section>
+
+  <section id="aa">
+    <h2>AA란</h2>
+    <ul>
+      <li>위 네 규칙을 체인 대신 <b>smart account 컨트랙트(그 주소에 배포된 프로그램)</b>가 정하게 옮기는 생각입니다.</li>
+      <li>ERC-4337은 체인 규칙을 바꾸지 않고 컨트랙트(EntryPoint)와 번들러로 이것을 하는 표준입니다. 방법 가운데 하나입니다.
+        <ul>
+          <li>userOp: smart account에 시킬 일을 담아 주인 키가 서명한 요청. 체인 거래가 아닙니다.</li>
+          <li>번들러: userOp를 모아 체인 거래(<code>handleOps</code>)로 올리는 체인 밖 서버.</li>
+          <li>EntryPoint: userOp를 받아 검사·실행하는 체인 위 컨트랙트.</li>
+          <li>paymaster: 가스비를 대신 내 주는 컨트랙트.</li>
+        </ul>
+      </li>
+    </ul>
+    <p>규칙을 smart account로 옮기면 할 수 있게 되는 것(대납·배치·한도·다중 서명은 규칙이 아니라 옮긴 결과로 생기는 기능입니다)</p>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>규칙</th><th>smart account로 옮기면</th></tr></thead>
+        <tbody>
+          <tr><td>1. 서명</td><td>주소는 그대로 두고 서명하는 개인키 교체<br>다중 서명<br>다른 서명 방식(양자 내성(PQC) 등)</td></tr>
+          <tr><td>2. 순서</td><td>줄 번호로 여러 줄(ERC-4337 문서의 왜 줄 번호가 있나)</td></tr>
+          <tr><td>3. 가스</td><td>다른 쪽이 대신 냄(대납·paymaster, ERC-4337 문서의 가스비는 누가 내나 절)<br>지원하는 대납자에게 토큰으로 비용 정산(체인 가스비는 ETH)</td></tr>
+          <tr><td>4. 실행</td><td>여러 호출을 한 번에(배치)<br>한도·허용 주소 같은 새 조건</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>우리에게 핵심은 1번입니다. 서명 규칙을 옮겨야 개인키와 주소가 분리됩니다.</p>
+  </section>
+
+  <section id="compare">
+    <h2>방법 비교 — ERC-4337과 EIP-7702</h2>
+    <p>각 방식의 동작은 ERC-4337, EIP-7702 문서에 있습니다. AA 없이 가스를 대신 내는 토큰 서명 방식은 ERC-3009·ERC-2612·토큰 서명 방식 문서에 있습니다.</p>
+    <h3 id="vs-eoa">EOA와 ERC-4337 smart account 비교</h3>
+    <div class="scroll">
+      <table>
+        <thead><tr><th></th><th>EOA(보통 주소)</th><th>ERC-4337 smart account</th></tr></thead>
+        <tbody>
+          <tr><td>무엇이 서명하나</td><td>개인키 = 주인, 바꿀 수 없음</td><td>smart account 컨트랙트가 인정하는 서명. 주인 키 교체 가능(구현에 따라)</td></tr>
+          <tr><td>체인에 올리는 것</td><td>내가 보낸 거래</td><td>번들러가 보낸 <code>handleOps</code> 거래 안의 userOp</td></tr>
+          <tr><td>한 번에 여러 호출</td><td>직접은 안 됨. Multicall3 같은 컨트랙트를 거치면 되지만, 안쪽 호출의 호출자는 그 컨트랙트</td><td>됨(묶음 실행)</td></tr>
+          <tr><td>가스</td><td>그 주소의 ETH</td><td>smart account의 ETH 또는 대납자</td></tr>
+          <tr><td>결과 확인</td><td>거래 상태</td><td><code>UserOperationEvent</code>의 <code>success</code></td></tr>
+          <tr><td>추적 기준</td><td><code>txHash</code></td><td><code>userOpHash</code>(체인 거래 해시는 나중에 정해짐)</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <h3 id="vs4337">EIP-7702와 ERC-4337</h3>
+    <div class="scroll">
+      <table>
+        <thead><tr><th></th><th>EIP-7702</th><th>ERC-4337</th></tr></thead>
+        <tbody>
+          <tr><td>무엇인가</td><td>체인 규칙(새 거래 종류)</td><td>컨트랙트와 체인 밖 장치(번들러)로 만든 표준</td></tr>
+          <tr><td>주소</td><td>기존 EOA 주소 그대로</td><td>새 컨트랙트 주소(7702와 함께 쓰지 않을 때)</td></tr>
+          <tr><td>키 교체</td><td>안 됨. 원래 키가 늘 주인</td><td>smart account 구현에 따라 됨</td></tr>
+          <tr><td>체인에 올리는 것</td><td>위임할 때 type 4 거래, 그 뒤 내 주소를 부르는 보통 거래</td><td>번들러가 보낸 <code>handleOps</code> 거래 안의 userOp</td></tr>
+          <tr><td>결과 확인</td><td>거래 상태(실패하면 되돌리는 위임 코드일 때)</td><td><code>UserOperationEvent</code>의 <code>success</code></td></tr>
+          <tr><td>대납</td><td>다른 사람이 거래를 대신 보냄. 비용 돌려받는 방식은 표준 없음</td><td>paymaster로 표준화됨</td></tr>
+          <tr><td>smart account 배포 비용</td><td>없음. authorization 하나에 가스 25,000을 먼저 매기고, 적용된 항목이 이미 쓰던 주소(잔고나 nonce가 있음)면 12,500을 돌려받음(거래 전체 환급 한도 안에서)</td><td>아직 없는 계정이면 첫 userOp에 smart account 배포 비용이 붙음</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <h3 id="vs-7702">EIP-7702와 견주면</h3>
+    <ul>
+      <li>EIP-7702는 ERC-4337의 번들러·EntryPoint와 함께 쓸 수도 있고, 따로 쓸 수도 있습니다.</li>
+      <li>7702 위임 코드로도 한도·허용 주소·다른 서명자 확인을 둘 수 있습니다. 하지만 원래 EOA 개인키는 그 규칙을 거치지 않고 움직일 수 있고, 없앨 수 없습니다(EIP-7702 문서). 그래서 개인키와 주소가 분리되지 않습니다.</li>
+      <li>7702 위임 계약에 <code>handleOps</code> 같은 이름의 함수가 있어도 EntryPoint를 거치지 않는 자체 실행 경로일 수 있습니다. 이름만 보고 4337 경로라고 판단하지 않습니다.</li>
+    </ul>
+  </section>
+
+  <section id="evm-scope">
+    <h2>EVM 체인 범위</h2>
+    <ul>
+      <li>ERC-4337·EIP-7702는 EVM 체인 방식입니다.</li>
+      <li>EntryPoint는 많은 EVM 체인에 버전마다 같은 주소로 배포되어 있습니다(예: v0.8 <code>0x4337084d9e255ff0702461cf8895ce9e3b5ff108</code> — Ethereum Sepolia·Base Sepolia에서 이 주소로 썼습니다).</li>
+      <li>실제로 그 체인에 배포되어 있는지는 체인마다 확인합니다.</li>
+      <li><b>확인 필요</b>: 같은 주소가 되는 배포 방식(CREATE2 등), zkSync처럼 주소 계산이 다른 EVM 비슷한 체인에서의 주소.</li>
+    </ul>
+    <p>Tron·Solana</p>
+    <ul>
+      <li>ERC-4337·EIP-7702 경로가 없습니다. Tron은 일반 AA를 지원하지 않는다는 벤더 회신이 있습니다.</li>
+      <li>가스 대납 방식이 다릅니다.
+        <ul>
+          <li>Tron: 대납하는 쪽이 TRX를 스테이킹해 얻은 자원(에너지·대역폭)을 위임합니다.</li>
+          <li>Solana: 거래에 수수료를 내는 쪽(fee payer)을 따로 지정합니다.</li>
+        </ul>
+      </li>
+    </ul>
+  </section>
