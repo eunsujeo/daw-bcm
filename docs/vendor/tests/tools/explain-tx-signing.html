@@ -1,0 +1,122 @@
+<p class="lead">체인에 내는 거래 서명과 EIP-712 서명이 어떻게 다른지, 집금에서 둘이 어떻게 이어지는지 정리합니다.</p>
+  <section id="tx-sign">
+    <h2>일반 거래 서명 — EIP-1559</h2>
+    <ul>
+      <li>체인에 올라가는 거래는 모두 그 거래를 내는 주소가 자기 키로 서명합니다. 노드가 서명을 검증하고 실행합니다.</li>
+      <li>거래를 내는 주소가 가스(ETH)를 냅니다.</li>
+      <li>EIP-1559 거래(type <code>0x02</code>)의 칸: <code>chainId</code>, <code>nonce</code>, <code>maxPriorityFeePerGas</code>, <code>maxFeePerGas</code>, <code>gasLimit</code>, <code>to</code>, <code>value</code>, <code>data</code>, <code>accessList</code>.</li>
+      <li>키가 서명하는 값은 <code>keccak256(0x02 ‖ rlp(칸들))</code>입니다. 서명은 <code>yParity</code>·<code>r</code>·<code>s</code>입니다.</li>
+      <li>보내는 주소(<code>from</code>) 칸은 없습니다. 서명에서 복원합니다.</li>
+    </ul>
+  </section>
+
+  <section id="tx-types">
+    <h2>거래 형식</h2>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>거래 형식</th><th>다른 점</th></tr></thead>
+        <tbody>
+          <tr><td>legacy(type 0)</td><td>가스 가격 칸 하나. EIP-155부터 서명에 <code>chainId</code>를 넣음</td></tr>
+          <tr><td>EIP-2930(type 1)</td><td><code>accessList</code>를 처음 넣은 형식</td></tr>
+          <tr><td>EIP-1559(type 2)</td><td>기본 수수료 + 우선 수수료로 나눈 형식, 지금 보통 쓰는 형식</td></tr>
+          <tr><td>EIP-4844(type 3)</td><td>blob 데이터를 싣는 형식</td></tr>
+          <tr><td>EIP-7702(type 4)</td><td><code>authorizationList</code>를 실어 EOA에 코드를 위임하는 형식(EIP-7702 문서의 type 4 거래)</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="tx-vs-712">
+    <h2>거래 서명과 EIP-712 서명</h2>
+    <div class="scroll">
+      <table>
+        <thead><tr><th></th><th>거래 서명</th><th>EIP-712 서명</th></tr></thead>
+        <tbody>
+          <tr><td>누가 서명</td><td>거래를 내는 주소</td><td>돈 주인</td></tr>
+          <tr><td>무엇에</td><td>거래 전체</td><td>컨트랙트가 정한 칸</td></tr>
+          <tr><td>누가 검증</td><td>노드</td><td>컨트랙트 코드</td></tr>
+          <tr><td>체인에 남나</td><td>거래로 남음</td><td>혼자는 안 남음. 남의 거래 calldata에 실려 남음</td></tr>
+          <tr><td>가스</td><td>냄</td><td>안 냄</td></tr>
+          <tr><td>유효 기간</td><td>만료 시각 없음. <code>nonce</code>가 맞고 수수료·잔고가 되면 나중에라도 실행됨</td><td>컨트랙트 칸: ERC-3009 <code>validAfter</code>·<code>validBefore</code>, ERC-2612 <code>deadline</code>, 1회용 <code>nonce</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="tx-712-where">
+    <h2>EIP-712 서명을 쓸 수 있는 곳</h2>
+    <ul>
+      <li>그 서명을 검증하는 함수가 컨트랙트에 있을 때만 씁니다.</li>
+      <li>예: 이더리움 USDT에는 ERC-3009·ERC-2612 함수가 없어 토큰 함수만으로는 서명으로 옮길 수 없습니다.</li>
+      <li>Permit2를 쓰려면 먼저 Permit2에 <code>approve</code>하는 거래가 있어야 합니다.</li>
+    </ul>
+  </section>
+
+  <section id="tx-collect">
+    <h2>집금은 서명이 두 번</h2>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>순서</th><th>누가</th><th>서명</th><th>체인에 남나</th><th>가스</th></tr></thead>
+        <tbody>
+          <tr><td>1</td><td>입금 주소</td><td>EIP-712 서명</td><td>안 남음</td><td>없음</td></tr>
+          <tr><td>2</td><td>relayer</td><td>1의 서명을 calldata에 넣은 거래에 거래 서명</td><td>남음</td><td>relayer가 냄</td></tr>
+        </tbody>
+      </table>
+    </div>
+      <div class="seq">
+        <svg viewBox="0 0 530 376" style="--w:530px" role="img" aria-label="입금 주소 키가 EIP-712 서명, BCM이 relayer에 전달, relayer가 거래를 내고 USDC 컨트랙트가 검증">
+          <g class="band"><rect x="4" y="4" width="387" height="368"/><text x="12" y="21">오프체인</text></g>
+          <g class="band"><rect x="399" y="4" width="127" height="368"/><text x="407" y="21">온체인</text></g>
+          <g class="actor"><rect x="15" y="34" width="110" height="32" rx="6"/><text x="70" y="55">입금 주소 키</text></g>
+          <g class="actor"><rect x="145" y="34" width="110" height="32" rx="6"/><text x="200" y="55">BCM</text></g>
+          <g class="actor"><rect x="275" y="34" width="110" height="32" rx="6"/><text x="330" y="55">relayer</text></g>
+          <g class="actor"><rect x="405" y="34" width="110" height="32" rx="6"/><text x="460" y="55">USDC 컨트랙트</text></g>
+          <line class="life" x1="70" y1="66" x2="70" y2="366"/>
+          <line class="life" x1="200" y1="66" x2="200" y2="366"/>
+          <line class="life" x1="330" y1="66" x2="330" y2="366"/>
+          <line class="life" x1="460" y1="66" x2="460" y2="366"/>
+          <g class="msg"><line x1="200" y1="106" x2="76" y2="106"/><polygon points="70,106 80,101 80,111"/><text x="76" y="98">EIP-712 서명 요청(벤더 서명 API)</text></g>
+          <g class="msg back"><line x1="70" y1="146" x2="194" y2="146"/><polygon points="200,146 190,141 190,151"/><text x="76" y="138">서명값 v·r·s(체인에 안 남음)</text></g>
+          <g class="msg"><line x1="200" y1="186" x2="324" y2="186"/><polygon points="330,186 320,181 320,191"/><text x="206" y="178">서명값 전달(통신)</text></g>
+          <g class="note"><rect x="275" y="204" width="110" height="54" rx="6"/><text x="287" y="226">거래에 서명</text><text x="287" y="246">가스 냄</text></g>
+          <g class="msg"><line x1="330" y1="286" x2="454" y2="286"/><polygon points="460,286 450,281 450,291"/><text x="273" y="278">transferWithAuthorization(… v, r, s)</text></g>
+          <g class="note"><rect x="275" y="304" width="240" height="54" rx="6"/><text x="287" y="326">서명 검증·nonce 사용됨 기록</text><text x="287" y="346">입금 주소 → 옴니버스 이체</text></g>
+        </svg>
+      </div>
+  </section>
+
+  <section id="tx-deliver">
+    <h2>서명값 전달</h2>
+    <ul>
+      <li>서명값은 체인이 아니라 통신으로 전합니다.</li>
+      <li>일반 지갑: <code>eth_signTypedData_v4</code> 응답 → 웹페이지 → HTTPS로 relayer 서버.</li>
+      <li>수탁(BCM): 벤더 서명 API 응답으로 받아, relayer가 거래를 만듭니다.</li>
+    </ul>
+  </section>
+
+  <section id="tx-onchain">
+    <h2>체인에 남는 방식</h2>
+    <ul>
+      <li>서명하는 순간에는 체인에 아무것도 남지 않습니다.</li>
+      <li>제출되면 Etherscan 거래의 Input Data에 <code>v</code>·<code>r</code>·<code>s</code>가 보입니다.</li>
+      <li>컨트랙트는 그 <code>nonce</code>를 사용됨으로 기록합니다. 같은 서명을 다시 내면 실패합니다(USDC: <code>authorization is used</code>).</li>
+    </ul>
+  </section>
+
+  <section id="tx-validity">
+    <h2>유효 기간</h2>
+    <ul>
+      <li>EIP-712 형식 자체에는 유효 기간이 없습니다. 기한은 컨트랙트 칸이 정합니다.</li>
+      <li>ERC-3009는 <code>validAfter</code>·<code>validBefore</code>, ERC-2612는 <code>deadline</code>입니다.</li>
+      <li>거래 서명에는 만료 시각이 없습니다. <code>nonce</code>가 맞고 수수료·잔고가 되면 나중에라도 실행됩니다.</li>
+    </ul>
+  </section>
+
+  <section id="tx-secret">
+    <h2>서명값은 비밀 값처럼</h2>
+    <ul>
+      <li>기한 안에는 서명값을 가진 누구나 제출할 수 있습니다.</li>
+      <li>제출되면 컨트랙트가 서명을 검증하고 그대로 실행해 돈이 나갑니다.</li>
+      <li>그래서 서명값은 비밀 값처럼 다룹니다.</li>
+    </ul>
+  </section>

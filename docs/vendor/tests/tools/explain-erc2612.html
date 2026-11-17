@@ -1,0 +1,21 @@
+<p class="lead"></p>
+  <section id="erc2612">
+    <h2>ERC-2612 permit + transferFrom</h2>
+    <ul>
+      <li>토큰의 <code>permit</code> 함수입니다. 입금 주소 개인키가 "spender가 얼마까지 꺼내도 됨"을 EIP-712(구조가 정해진 데이터에 서명하는 형식)로 서명합니다. 서명 안: 주인(owner)·spender·금액(value)·nonce·기한(deadline).</li>
+      <li>말: 옴니버스 = 여러 입금 주소의 돈을 모으는 주소, relayer = 서명을 받아 거래를 내고 가스를 내는 주소, spender = 꺼낼 권한을 받는 주소.</li>
+      <li>nonce는 토큰이 주소마다 세는 순번입니다(<code>nonces(주인)</code>). 순서대로만 쓰여서 여러 서명을 만들 때 순서를 지켜야 합니다.</li>
+      <li>호출이 둘입니다. 이번처럼 일반 EOA relayer를 spender로 두면 거래 둘이고, spender 컨트랙트가 두 호출을 실행하면 한 거래로 묶을 수 있습니다.
+        <ul>
+          <li><code>permit</code>: 서명으로 허용량(allowance)을 정함. 아무나 제출할 수 있습니다.</li>
+          <li><code>transferFrom</code>: spender가 입금 주소 → 옴니버스로 꺼냄. spender만 부를 수 있습니다.</li>
+        </ul>
+      </li>
+      <li>relayer를 spender로 두면 두 거래 모두 relayer가 가스를 냅니다.</li>
+    </ul>
+    <ol class="steps">
+      <li><div><b><span class="where off">체인 밖</span>permit 서명</b><p>입금 주소 개인키가 spender = relayer, 금액을 서명합니다.</p></div></li>
+      <li><div><b><span class="where on">체인 위</span><code>permit</code> 제출</b><p>허용량이 생기고 토큰 nonce가 1 오릅니다. 기록: <code>Approval</code>.</p></div></li>
+      <li><div><b><span class="where on">체인 위</span><code>transferFrom</code></b><p>relayer가 꺼내 옴니버스로 보냅니다. 기록: <code>Transfer</code>. 허용량이 줄어듭니다.</p></div></li>
+    </ol>
+  </section>

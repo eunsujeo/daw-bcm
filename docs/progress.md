@@ -148,6 +148,7 @@ leader·impl이 새로 시작할 때 먼저 읽는다. 결정 내용은 여기 �
 - 2026-11-16 시기 질문 빼기(사용자): Dfns가 목표·개발 중을 말한 항목은 '목표: …(근거 ID)'로만 두고 질문·대기 표시를 뺌. Securosys 에어갭 질문 후보는 모델 D true air gap과 SKA 승인자용 Offline Signer·Validation Tool 버전이 같은지만, TDX signer는 가능 여부만.
 - 2026-11-16 새 설명 문서 `vendor/tests/tx-signing.html`(거래 서명과 EIP-712 서명, 사용자): EIP-1559 거래 서명·거래 형식·두 서명 비교·집금 두 번 서명 순서·서명값 전달·nonce·유효 기간. '서명 통제' 묶음에서 EIP-712 앞.
 - 2026-11-16 표준별 설명·시험 목차: 설명+시험 문서 카드의 절 수가 비던 것 고침(설명·시험 절 수 표시).
+- 2026-11-17 표준별 설명·시험 생성기를 저장소로 옮김(`vendor/tests/tools/`, `regen.sh` 한 번으로 html 9개).
 
 ## 다음 할 일
 1. API 문서 송금 부분 사용자 리뷰 계속(openapi 출금·내부 이동·송금 조회·송금 운영, asyncapi TRANSFER·INTERNAL) → 수정은 모아서 한 브랜치.
