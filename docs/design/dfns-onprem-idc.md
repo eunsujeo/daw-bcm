@@ -128,7 +128,8 @@
   - DFNS 증명(attested) batch만 처리.
   - 등록된 Mac만 fleet YubiHSM을 활성화한다.
   - 서명은 YubiHSM 2(FIPS 140-3) 안에서만.
-  - 코드 서명·notarization·Gatekeeper·hardened runtime·Keychain으로 앱을 지킨다. 보호가 꺼지거나 바이너리가 변조되면 macOS가 실행을 거부한다(fail closed).
+  - 코드 서명·notarization·Gatekeeper·hardened runtime·Keychain으로 앱을 지킨다. 보호가 꺼지거나 바이너리가 변조되면 macOS가 실행을 거부한다.
+  - Dfns는 앱이 비정상 종료되거나 다른 위반이 있어도 서명을 허용하지 않아야(fail closed) 한다고 설명한다.
   - M5·MIE로 HSM 자격 증명·세션 비밀을 보호한다. M5 MIE 지원은 Dfns 회신만, Apple 글은 A19만(APPLE-MIE-01).
 - Offline Signer(MacBook + YubiHSM)는 단순 중계(proxy)가 아니라 서명에 꼭 거치는 통제(DFNS-ANS-43)
   - 페이로드를 인증한 뒤에만 Secure Element가 바깥 계층을 푼다.

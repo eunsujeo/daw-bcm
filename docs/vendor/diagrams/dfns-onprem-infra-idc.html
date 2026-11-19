@@ -190,7 +190,7 @@
   <g class="hov"><title>MPC 백업(선택) — 키 조각을 은행 공개키로 한 번 더 암호화한 백업. Dfns 없이 복구할 수 있다. 저장 위치는 확인 필요.</title><rect class="box-tbd" x="792" y="820" width="168" height="50" rx="5"/><text class="t-md" x="802" y="839">MPC 백업 (선택)</text><text class="t-tbd" x="954" y="837" text-anchor="end">확인 필요</text><text class="t-sm" x="802" y="858">저장 위치</text></g>
   <path class="arr-d" d="M790,40 L1026,40 L1026,906 L524,906 L524,872"/>
 
-  <g class="hov"><title>Offline Signer(선택) — 네트워크 경로가 없는 서명 방식. 승인된 batch를 SD 카드로 서명 장치에 옮기고, 서명 응답은 API로 올린다. 오프라인 모델은 MacBook + YubiHSM 2(early-access)와 Thales Luna USB·Linux 서버(PRODUCTION ROLL-OUT)다. 에어갭은 랙형(Securosys)·데스크톱형(MacOS + YubiHSM) 둘 다 지원한다. Securosys의 에어갭 형태는 SKA 모델 D의 true air gap 변형(DESIGNED·개별 계약)이다 — HSM 소개서 모델 D true air gap과 SKA 승인자용 Offline Signer·Validation Tool 버전이 같은 것인지 확인 필요. MacBook + YubiHSM 구성에서는 Offline Signer가 자산 키를 이중 래핑해 HSM 밖에 둔다(안쪽 YubiHSM fleet 래핑 키, 바깥쪽 Mac Secure Enclave 보호 catalog 키, Mac·YubiHSM 2-of-2). 같은 구성에서 HSM 활성화에는 Macbook 로그인·Touch ID·운영용 YubiKey가 모두 필요하고, DFNS 증명 batch만 처리한다. 앱은 코드 서명·notarization·Gatekeeper·hardened runtime·Keychain으로 지키고, 변조되면 macOS가 실행을 거부한다. M5·MIE로 세션 비밀을 보호한다(Dfns 설명 — Apple 공개 글에는 A19만). Offline Signer는 단순 중계가 아니라 서명에 꼭 거치는 통제다 — 페이로드를 인증한 뒤에만 바깥 계층을 풀고, 키는 YubiHSM에 상주하지 않는다(Dfns는 SKA와 비슷한 서명 보류 장치라고 설명). Offline Signer(C)·Thales offline(E)에는 validation gate가 없다. 별개로 에어갭 흐름의 Validation Tool(clear signing 위험 완화 무결성 확인)이 제안됐고 제공 상태는 미확인이다.</title>
+  <g class="hov"><title>Offline Signer(선택) — 네트워크 경로가 없는 서명 방식. 승인된 batch를 SD 카드로 서명 장치에 옮기고, 서명 응답은 API로 올린다. 오프라인 모델은 MacBook + YubiHSM 2(early-access)와 Thales Luna USB·Linux 서버(PRODUCTION ROLL-OUT)다. 에어갭은 랙형(Securosys)·데스크톱형(MacOS + YubiHSM) 둘 다 지원한다. Securosys의 에어갭 형태는 SKA 모델 D의 true air gap 변형(DESIGNED·개별 계약)이다 — HSM 소개서 모델 D true air gap과 SKA 승인자용 Offline Signer·Validation Tool 버전이 같은 것인지 확인 필요. MacBook + YubiHSM 구성에서는 Offline Signer가 자산 키를 이중 래핑해 HSM 밖에 둔다(안쪽 YubiHSM fleet 래핑 키, 바깥쪽 Mac Secure Enclave 보호 catalog 키, Mac·YubiHSM 2-of-2). 같은 구성에서 HSM 활성화에는 Macbook 로그인·Touch ID·운영용 YubiKey가 모두 필요하고, DFNS 증명 batch만 처리한다. 같은 구성에서 앱의 서명과 실행 보호 기능으로 변조를 막는다. 변조되면 Mac이 앱을 실행하지 않는다. Mac 칩(M5)의 메모리 보호로 비밀을 지킨다고 Dfns가 설명한다. Apple 공개 글에는 iPhone 칩만 적혀 있다. Offline Signer는 그냥 전달만 하지 않는다. 요청이 올바른지 확인한 뒤에야 키의 바깥 암호화를 푼다. 키는 YubiHSM 안에 늘 있지 않다. Offline Signer(C)·Thales offline(E)에는 validation gate가 없다. 별개로 에어갭 흐름의 Validation Tool(clear signing 위험 완화 무결성 확인)이 제안됐고 제공 상태는 미확인이다.</title>
   <rect class="box-sign dashed" x="16" y="700" width="190" height="96" rx="8"/>
   <text class="t-md" x="28" y="722">Offline Signer (선택)</text>
   <text class="t-sm" x="28" y="742">네트워크 경로 없음</text>
@@ -298,7 +298,7 @@
     <li>기존 키 import는 표준 절차가 아니다. root key 교체는 목표 Q4 2026, 운영자 수동 절차다(Thales Luna는 application-key 모드만, IBM은 card-led, YubiHSM 2·Thales Luna USB는 없음).</li>
     <li>HSM CLI(break-glass)는 Dfns 없이 HSM으로 직접 서명하고 Dfns 쪽 통제를 모두 우회한다. Connected HSM(A)은 지원, 다른 모델은 개별 계약이다.</li>
     <li>목표: Securosys TSB·SKA 전체 지원 4분기 우선순위(개발 중).</li>
-    <li><span class="tbd">확인 필요</span>: Offline Signer 경로의 HD. YubiHSM은 객체 256개 제한·네이티브 HD seed 없음이라 키 catalog를 HSM 밖에 둔다.</li>
+    <li><span class="tbd">확인 필요</span>: Offline Signer 경로의 HD. YubiHSM에는 키를 256개까지만 둘 수 있고 HD 기능이 없어, 암호화한 키 목록은 HSM 밖에 둔다.</li>
     <li>IBM HPCS는 후보에서 뺐다.</li>
   </ul>
 
