@@ -128,10 +128,18 @@
   - DFNS 증명(attested) batch만 처리.
   - 등록된 Mac만 fleet YubiHSM을 활성화한다.
   - 서명은 YubiHSM 2(FIPS 140-3) 안에서만.
+  - 코드 서명·notarization·Gatekeeper·hardened runtime·Keychain으로 앱을 지킨다. 보호가 꺼지거나 바이너리가 변조되면 macOS가 실행을 거부한다(fail closed).
+  - M5·MIE로 HSM 자격 증명·세션 비밀을 보호한다. M5 MIE 지원은 Dfns 회신만, Apple 글은 A19만(APPLE-MIE-01).
+- Offline Signer(MacBook + YubiHSM)는 단순 중계(proxy)가 아니라 서명에 꼭 거치는 통제(DFNS-ANS-43)
+  - 페이로드를 인증한 뒤에만 Secure Element가 바깥 계층을 푼다.
+  - 키는 YubiHSM에 상주하지 않는다.
+  - Dfns는 SKA와 비슷한 서명 보류 장치라고 설명한다.
 - 제안서 목표 그림의 콜드 계층: 은행 콜드 사이트 2곳, 각 Linux 또는 macOS 워크스테이션 + HSM(Yubico·Thales·Securosys), 확인 대상(DFNS-PROP-02).
 - Utimaco u.trust GP: 목표 2027(DFNS-HSM-05).
 - HSM 경로 Ed25519 파생은 hardened 전용(DFNS-HSM-01).
 - Offline Signer 경로의 HD는 확인 전(DFNS-HSM-01).
+  - YubiHSM은 객체 256개 제한(YUBICO-HSM-01), 네이티브 HD seed·자식 파생 없음(DFNS-ANS-38) — 키 catalog를 HSM 밖에 둔다.
+  - Offline Signer가 HD 지갑을 지원하는지는 아직 답이 없다.
 - IBM HPCS는 후보에서 뺀다(DFNS-HSM-01).
 - Securosys SKA 키는 export할 수 없다(SECUROSYS-SKA-01).
 - Securosys SKA(모델 D): DESIGNED(개별 계약), Transaction Security Broker가 승인을 HSM에 전달, 변형은 air-gapped approval·true air gap(DFNS-HSM-07). 목표: TSB·SKA 전체 지원 4분기 우선순위, 개발 중(DFNS-ANS-37).
