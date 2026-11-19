@@ -5,16 +5,14 @@ import os, re, sys
 D = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # (분류 제목 ko, en), [(파일, 한글 이름, 영어 이름)]
 GROUPS = [
-    (('onprem-baseline-idc', 'onprem-baseline-idc'), [
+    (('onprem-idc', 'onprem-idc'), [
         ('dfns-onprem-infra-idc.html', '인프라 구성도', 'Infrastructure'),
-        ('dfns-onprem-infra-baseline-idc.html', 'Baseline 인프라 구성도', 'Baseline infrastructure'),
+        ('dfns-onprem-infra-baseline-idc.html', '인프라 구성도 상세', 'Detailed infrastructure'),
         ('dfns-onprem-signing-idc.html', '서명 영역 상세', 'Signing zone detail'),
-    ]),
-    (('onprem-baseline', 'onprem-baseline'), [
-        ('dfns-onprem-infra-baseline.html', 'Baseline 인프라 구성도', 'Baseline infrastructure'),
     ]),
     (('onprem-aws', 'onprem-aws'), [
         ('dfns-onprem-infra.html', '인프라 구성도', 'Infrastructure'),
+        ('dfns-onprem-infra-baseline.html', '인프라 구성도 (Vault)', 'Infrastructure (Vault)'),
         ('dfns-onprem-signing.html', '서명 영역 상세', 'Signing zone detail'),
         ('dfns-onprem-deploy.html', '배포 절차도', 'Deployment procedure'),
     ]),
