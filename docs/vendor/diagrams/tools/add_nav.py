@@ -3,19 +3,19 @@
 import os, re, sys
 
 D = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-# (분류 제목 ko, en), [(파일, 한글 이름, 영어 이름)]
+# (묶음 이름 ko, en, 코드 이름(툴팁), 점 색 변수), [(파일, 한글 이름, 영어 이름)]
 GROUPS = [
-    (('onprem-idc', 'onprem-idc'), [
+    (('은행 IDC', 'Bank IDC', 'onprem-idc', 'idc'), [
         ('dfns-onprem-infra-idc.html', '인프라 구성도', 'Infrastructure'),
         ('dfns-onprem-signing-idc.html', '서명 영역 상세', 'Signing zone detail'),
     ]),
-    (('onprem-aws', 'onprem-aws'), [
+    (('AWS', 'AWS', 'onprem-aws', 'aws'), [
         ('dfns-onprem-infra.html', '인프라 구성도', 'Infrastructure'),
         ('dfns-onprem-infra-baseline.html', '인프라 구성도 (Vault)', 'Infrastructure (Vault)'),
         ('dfns-onprem-signing.html', '서명 영역 상세', 'Signing zone detail'),
         ('dfns-onprem-deploy.html', '배포 절차도', 'Deployment procedure'),
     ]),
-    (('공통', 'Common'), [
+    (('공통', 'Common', '', 'com'), [
         ('dfns-offline-signer.html', 'Offline Signer 서명 흐름', 'Offline Signer signing flow'),
         ('dfns-address-key.html', '주소 재고에 쓰는 키', 'Keys for the address pool'),
         ('wallet-key-models.html', '지갑과 키 모델', 'Wallet and key models'),
@@ -23,24 +23,26 @@ GROUPS = [
 ]
 START, END = '<!-- dnav -->', '<!-- /dnav -->'
 CSS = ('<style>'
-       '.dnav{--dn-bg:#f6f7f9;--dn-b:#dcdfe4;--dn-t:#e8eaee;--dn-tc:#555b66;--dn-p:#fff;--dn-ph:#eef3fb;'
-       '--dn-a:#2b5fab;--dn-ac:#fff;--dn-ink:#1f2328;'
-       'display:grid;gap:8px;margin:0 240px 16px 0;padding:10px 12px;background:var(--dn-bg);'
-       'border:1px solid var(--dn-b);border-radius:8px;font-size:14px;line-height:1.4;color:var(--dn-ink)}'
-       '@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .dnav{--dn-bg:#1c1c1f;--dn-b:#3a3a40;--dn-t:#2a2a2e;--dn-tc:#b4b4bb;--dn-p:#232327;--dn-ph:#2e2e33;--dn-a:#8fb3ef;--dn-ac:#111;--dn-ink:#ececef}}'
-       ':root[data-theme="dark"] .dnav{--dn-bg:#1c1c1f;--dn-b:#3a3a40;--dn-t:#2a2a2e;--dn-tc:#b4b4bb;--dn-p:#232327;--dn-ph:#2e2e33;--dn-a:#8fb3ef;--dn-ac:#111;--dn-ink:#ececef}'
-       '.dnav .g{display:grid;grid-template-columns:11em 1fr;gap:8px;align-items:start}'
-       '.dnav .t{justify-self:start;margin-top:3px;padding:2px 8px;border-radius:4px;background:var(--dn-t);'
-       'color:var(--dn-tc);font-size:12px;font-weight:700;white-space:nowrap}'
-       '.dnav .ls{display:flex;flex-wrap:wrap;gap:6px 8px}'
-       '.dnav .p{display:inline-flex;align-items:center;gap:6px;padding:3px 12px;border:1px solid var(--dn-b);'
-       'border-radius:999px;background:var(--dn-p)}'
-       '.dnav .p:hover{background:var(--dn-ph);border-color:var(--dn-a)}'
-       '.dnav a{color:inherit;text-decoration:none}.dnav a:hover{text-decoration:underline}'
-       '.dnav .en{padding:0 5px;border:1px solid currentColor;border-radius:4px;font-size:10.5px;font-weight:700;opacity:.7}'
-       '.dnav .p.cur{background:var(--dn-a);border-color:var(--dn-a);color:var(--dn-ac);font-weight:700}'
-       '.dnav .en[aria-current="page"]{opacity:1;background:var(--dn-a);border-color:var(--dn-a);color:var(--dn-ac)}'
-       '@media (max-width:700px){.dnav{margin-right:0}.dnav .g{grid-template-columns:1fr;gap:4px}}'
+       '.dnav{--dn-bg:rgba(255,255,255,.92);--dn-b:#dcdfe4;--dn-ink:#1f2328;--dn-mut:#59606b;--dn-sh:rgba(0,0,0,.06);'
+       '--dn-idc:#2f855a;--dn-aws:#c05621;--dn-com:#2b6cb0;'
+       'position:sticky;top:0;z-index:20;display:flex;flex-wrap:wrap;align-items:center;row-gap:2px;'
+       'margin:0 0 16px;padding:0;overflow:hidden;background:var(--dn-bg);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);'
+       'border-bottom:1px solid var(--dn-b);box-shadow:0 2px 6px var(--dn-sh);font-size:14px;line-height:1.3;color:var(--dn-ink)}'
+       '@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .dnav{--dn-bg:rgba(22,22,24,.92);--dn-b:#3a3a40;--dn-ink:#ececef;--dn-mut:#a4a4ab;--dn-sh:rgba(0,0,0,.5);--dn-idc:#6fc28f;--dn-aws:#f0a35e;--dn-com:#8fb3ef}}'
+       ':root[data-theme="dark"] .dnav{--dn-bg:rgba(22,22,24,.92);--dn-b:#3a3a40;--dn-ink:#ececef;--dn-mut:#a4a4ab;--dn-sh:rgba(0,0,0,.5);--dn-idc:#6fc28f;--dn-aws:#f0a35e;--dn-com:#8fb3ef}'
+       '.dnav .g{display:flex;flex-wrap:wrap;align-items:center;column-gap:14px;padding:0 14px;margin-left:-1px;border-left:1px solid var(--dn-b)}'
+       '.dnav .t{color:var(--dn-mut);font-size:12.5px;font-weight:700;white-space:nowrap}'
+       '.dnav .t::before{content:"\\25CF";margin-right:5px;color:var(--c)}'
+       '.dnav .idc{--c:var(--dn-idc)}.dnav .aws{--c:var(--dn-aws)}.dnav .com{--c:var(--dn-com)}'
+       '.dnav .i{white-space:nowrap}'
+       '.dnav a{color:inherit;text-decoration:none}'
+       '.dnav .i>a:first-child{display:inline-block;padding:9px 0 7px;border-bottom:2px solid transparent}'
+       '.dnav .i>a:first-child:hover{border-bottom-color:var(--dn-b)}'
+       '.dnav .i>a[aria-current="page"]:first-child{font-weight:700;border-bottom-color:var(--c)}'
+       '.dnav sup{margin-left:2px;font-size:10px;font-weight:700}.dnav sup a{color:var(--dn-mut)}'
+       '.dnav sup a:hover{text-decoration:underline}.dnav sup a[aria-current="page"]{color:var(--c);text-decoration:underline}'
+       '@media (max-width:700px){.dnav .g{flex-basis:100%;margin:-1px 0 0;padding:0 8px;border-left:0;border-top:1px solid var(--dn-b)}}'
+       '@media print{.dnav{display:none}}'
        '</style>')
 
 
@@ -51,7 +53,7 @@ def en_of(f):
 def block(cur):
     en_page = cur.endswith('.en.html')
     groups = []
-    for (tko, ten), items in GROUPS:
+    for (tko, ten, code, color), items in GROUPS:
         links = []
         for f, nko, nen in items:
             has_en = os.path.exists(os.path.join(D, en_of(f)))
@@ -64,9 +66,10 @@ def block(cur):
             a = f'<a href="{href}"{cur_attr}>{name}</a>'
             if not en_page and has_en:
                 ea = ' aria-current="page"' if en_of(f) == cur else ''
-                a += f'<a class="en" href="{en_of(f)}"{ea}>EN</a>'
-            links.append(f'<span class="p{" cur" if cur_attr else ""}">{a}</span>')
-        groups.append(f'<span class="g"><span class="t">{ten if en_page else tko}</span><span class="ls">{"".join(links)}</span></span>')
+                a += f'<sup><a class="en" href="{en_of(f)}"{ea}>EN</a></sup>'
+            links.append(f'<span class="i">{a}</span>')
+        tip = f' title="{code}"' if code else ''
+        groups.append(f'<span class="g {color}"><span class="t"{tip}>{ten if en_page else tko}</span>{"".join(links)}</span>')
     label = 'Diagrams' if en_page else '구성도'
     return f'{START}{CSS}<nav class="dnav" aria-label="{label}">{"".join(groups)}</nav>{END}'
 
@@ -76,7 +79,8 @@ def add(path):
     s = open(path, encoding='utf-8').read()
     s = re.sub(r'\n?  ' + re.escape(START) + r'.*?' + re.escape(END), '', s, flags=re.S)
     b = '\n  ' + block(cur)
-    m = re.search(r'<main>\n  <div class="sec" role="note">[^<]*</div>', s)
+    # 테마 버튼이 바로 뒤에 있으면 그 뒤에 둔다(좁은 화면에서 버튼이 막대 아래로 밀리지 않게)
+    m = re.search(r'<main>\n  <div class="sec" role="note">[^<]*</div>(\n  <div class="theme">.*?</div>)?', s)
     if m:
         s = s[:m.end()] + b + s[m.end():]
     else:

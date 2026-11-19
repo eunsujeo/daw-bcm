@@ -156,6 +156,7 @@ leader·impl이 새로 시작할 때 먼저 읽는다. 결정 내용은 여기 �
 - 2026-11-20 구성도 탐색 바 가독성: 연한 상자, 분류마다 한 줄(회색 배지 + 알약 링크), 지금 그림은 채운 알약, EN은 알약 안 꼬리표, 좁은 화면은 분류 위·링크 아래.
 - 2026-11-20 구성도 탐색 바에서 "Baseline" 글자 뺌: 묶음 onprem-idc·onprem-aws·공통, Vault 그림은 onprem-aws로.
 - 2026-11-20 옛 그림 dfns-onprem-infra-baseline-idc.html 지움 — 표 둘(AWS판에서 바뀐 자리·구성 요소 역할)은 [IDC 정리](design/dfns-onprem-idc.md) 9절로 옮김.
+- 2026-11-20 구성도 탐색 바를 한 줄 고정 막대로: 화면 위에 붙음, 묶음 은행 IDC·AWS·공통(색 점, 코드 이름은 툴팁), 밑줄 탭 링크, EN은 위첨자.
 
 ## 다음 할 일
 1. API 문서 송금 부분 사용자 리뷰 계속(openapi 출금·내부 이동·송금 조회·송금 운영, asyncapi TRANSFER·INTERNAL) → 수정은 모아서 한 브랜치.
