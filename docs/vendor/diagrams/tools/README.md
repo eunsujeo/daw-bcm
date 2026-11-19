@@ -10,7 +10,7 @@
 | `dfns-onprem-infra-baseline.html` | HTML 자체 | HTML을 직접 고친다 |
 | `dfns-onprem-infra-baseline-idc.html` | HTML 자체 | HTML을 직접 고친다 |
 | `dfns-onprem-deploy(.en).html` | HTML 자체 | HTML을 직접 고친다 |
-| `dfns-onprem-signing(.en).html` | `gen_signing.py` | 생성기만 고친다. HTML을 손으로 고치지 않는다 |
+| `dfns-onprem-signing(.en).html`, `dfns-onprem-signing-idc(.en).html` | `gen_signing.py` | 생성기만 고친다. HTML을 손으로 고치지 않는다 |
 | `dfns-offline-signer(.en).html` | `gen_offline.py` | 생성기만 고친다. HTML을 손으로 고치지 않는다 |
 | `confluence/*.png`, `confluence/tables.*` | `confluence_export.py` | 위 HTML을 고친 뒤 다시 만든다 |
 
@@ -54,7 +54,7 @@ git diff --stat docs/vendor/diagrams
 
 | 스크립트 | 읽는 파일 | 덮어쓰는 파일 |
 |---|---|---|
-| `gen_signing.py` | `dfns-onprem-infra(.en).html`, `icons.json` | `dfns-onprem-signing(.en).html` |
+| `gen_signing.py` | `dfns-onprem-infra(.en).html`, `icons.json` | `dfns-onprem-signing(.en).html`, `dfns-onprem-signing-idc(.en).html` |
 | `gen_offline.py` | `dfns-onprem-signing(.en).html` | `dfns-offline-signer(.en).html` |
 | `confluence_export.py` | 구성도 HTML 8개 | `confluence/*.png` 11개, `confluence/tables.html`, `confluence/tables.md` |
 | `add_sec_mark.py` | 인자로 준 HTML | 인자로 준 HTML(보안 표시가 없을 때만). 생성기가 부르므로 따로 실행할 일은 없다 |
