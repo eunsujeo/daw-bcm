@@ -2,6 +2,7 @@
 
 - 구성도: [IDC판 Baseline 인프라](../vendor/diagrams/dfns-onprem-infra-baseline-idc.html)
 - 구성도(11-06 확정 내용 반영): [IDC 인프라 구성도](../vendor/diagrams/dfns-onprem-infra-idc.html)
+- 구성도: [IDC판 서명 영역 상세](../vendor/diagrams/dfns-onprem-signing-idc.html)
 - 문의 원장: [onprem.md](../vendor/questions/onprem.md)
 - 배포 모델 결정: [carry-decisions.md 7절](../carry/carry-decisions.md) — `DFNS_DEPLOYMENT_MODEL` 기본값 없음
 - 배포 개요의 AWS 서비스(EKS·Aurora·MSK·ElastiCache·KMS·S3 등) 기준 내용은 IDC에 쓰지 않는다.

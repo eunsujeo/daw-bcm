@@ -12,7 +12,76 @@ def icons():
 def esc(t):
     return html.escape(t, quote=False)
 
-def build(lang):
+
+def idc_roles(T, R):
+    # 은행 IDC판에서 바뀌는 칸만. 근거는 docs/design/dfns-onprem-idc.md와 IDC판 Baseline 구성도.
+    off = R['offline'][1]
+    off = off.replace('AWS 계정 밖에 있고 네트워크 경로가 없다(DFNS-ANS-17).', '서명 방식의 하나로 네트워크 경로가 없다. IDC에서의 배치 위치는 자료에 없다(AWS판 회신은 "AWS 계정 밖", DFNS-ANS-17).')
+    off = off.replace('Outside the AWS account with no network path (DFNS-ANS-17).', 'A signing method with no network path; its placement in the bank data center is not in the materials (the AWS answer says "outside the AWS account", DFNS-ANS-17).')
+    assert off != R['offline'][1]
+    return {
+        'eks': (T('Kubernetes 클러스터 (은행 준비)', 'Kubernetes cluster (bank-provided)'),
+                T('Dfns 플랫폼 서비스와 서명 계층이 도는 클러스터. Dfns 온프렘은 AWS와 무관하게 배포할 수 있다(DFNS-ANS-34). 은행 데이터센터에서 키트는 기반 인프라를 만들지 않고, Kubernetes·Postgres 같은 외부 관리 구성 요소를 지정하는 escape hatch가 있다(DFNS-ANS-35). 망 구역·서버 배치는 자료에 없다.',
+                  'Cluster running the Dfns platform services and the signing tier. Dfns on-prem can be deployed independent of AWS (DFNS-ANS-34). In a bank data center the kit does not provision the infrastructure and has an escape hatch to point to externally managed components such as Kubernetes and Postgres (DFNS-ANS-35). Network zones and server placement are not in the materials.')),
+        'gov': (R['gov'][0],
+                T('서명 영역 안에 있지 않다. AWS판 회신으로는 proxy는 API 서비스 옆에서, engine 서버는 클러스터 안이나 HSM 옆에서 돌며 amd64 노드와 자체 로드 밸런서가 필요하다(DFNS-ANS-19). 신원·권한 데이터를 Merkle 트리로 증명한다(DFNS-ONPREM-07). 지금 검증하는 것은 governed identity와 signed API intent·credential·권한이고, signer는 지갑 키를 쓰기 전에 engine 서명을 확인한다(DFNS-PROP-02). 정책·사용자 maker/checker 무결성 검토용 선택 기능이다(DFNS-ANS-41). 목표: 정책·한도·quorum tamper-evidence 2026년 말(DFNS-ANS-12).',
+                  'Not inside the signing zone. Per the AWS answer, a proxy runs next to the API services and the engine server runs in the cluster or next to the HSM, on amd64 nodes with its own load balancer (DFNS-ANS-19). It proves identity and permission data with Merkle trees (DFNS-ONPREM-07). Today it verifies governed identity and signed API intent, credentials and permissions, and signers check the engine signature before using a wallet key (DFNS-PROP-02). It is an optional feature for maker/checker integrity review of policies and users (DFNS-ANS-41). Target: tamper-evidence for policies, limits and quorum by end of 2026 (DFNS-ANS-12).')),
+        'signers': (R['signers'][0],
+                    T('개인 키는 조각으로 나뉘어 signer마다 하나씩 갖는다. 기본은 5개·3-of-5이고 다른 구성은 협의로 지원한다(DFNS-ONPREM-13). 아무 3개로 서명한다(DFNS-ANS-08). 3-of-5 threshold가 주된 가용성 계층이고, 서명 계층은 고정 크기로 autoscale하지 않으며 5개 노드 각각 여러 인스턴스를 두어 이중화할 수 있다(DFNS-ANS-21). 같은 회신의 3-AZ·multi-AZ 분산은 AWS 내용이다 — IDC의 배치·이중화는 자료에 없다.',
+                      'The private key is split into shares, one per signer. The default is 5 signers at 3-of-5; other topologies are supported by arrangement (DFNS-ONPREM-13). Any 3 produce a signature (DFNS-ANS-08). The 3-of-5 threshold is the main availability layer; the signing tier is fixed-size, does not autoscale, and each of the 5 nodes can run several instances (DFNS-ANS-21). The 3-AZ and multi-AZ spread in the same answer is AWS-specific; placement and redundancy in the bank data center are not in the materials.')),
+        'keyshare': (R['keyshare'][0],
+                     T('MPC 키 조각을 담는 PostgreSQL DB로, MPC signer 클러스터 하나에 DB 하나다. signer마다 자기 DB 사용자로 접속하고 Row-level security로 자기 행만 본다. 담는 것은 키 조각, 키 메타데이터(공개 키·curve·threshold), presignature, 프로비저닝 상태다. 키 조각·presignature·상태는 signer가 암호화해 쓰고, 메타데이터는 암호화하지 않는다. 백업은 선택이며 암호화된 키 조각 사본, 우리가 가진 백업 공개키로 암호화한 키 조각, 또는 둘 다를 둔다(DFNS-ANS-25) — AWS판의 백업 저장소는 S3이고, IDC에서의 저장 위치는 미확인이다. 개요 구성도(p.09)는 서명 영역 안에 그린다(DFNS-ONPREM-13). PostgreSQL은 은행이 준비해 키트에 외부 관리 구성 요소로 지정하고(DFNS-ANS-35), 인증은 비밀번호다(DFNS-ONPREM-19).',
+                       'PostgreSQL database holding the MPC key shares, one per MPC signer cluster. Each signer connects with its own database user, and row-level security limits it to its own rows. It holds key shares, key metadata (public key, curve, threshold), presignatures and provisioning state. Shares, presignatures and state are encrypted by the signer; metadata is not. Backup is optional: copies of the encrypted shares, shares encrypted to a backup public key we hold, or both (DFNS-ANS-25); on AWS the backup store is S3, and its location in the bank data center is unconfirmed. The overview diagram (p.09) draws it inside the signing zone (DFNS-ONPREM-13). The bank provides PostgreSQL and points the kit to it as an externally managed component (DFNS-ANS-35), with password authentication (DFNS-ONPREM-19).')),
+        'skey': (R['skey'][0],
+                 T('signer는 Keyshares DB에 쓰는 자기 데이터를 자기 키로 암호화하고, 그 키는 비밀 저장소에 있다. Baseline의 비밀 저장소는 Vault다(DFNS-ONPREM-19). 복구에는 DB와 이 키들이 함께 필요하다(DFNS-ANS-24). Nitro 봉인(PCR8 KMS 키)은 AWS 기능이라 쓸 수 없다(DFNS-ANS-08).',
+                   'Each signer encrypts its data in the Keyshares DB with its own key, held in the secret store; on Baseline that is Vault (DFNS-ONPREM-19). Recovery needs the database and these keys together (DFNS-ANS-24). Nitro sealing (PCR8-gated KMS key) is an AWS feature and is not available (DFNS-ANS-08).')),
+        'nitro': (T('Nitro Enclave — 쓸 수 없음', 'Nitro Enclave — not available'),
+                  T('Nitro Enclave MPC signer는 PCR8 증명에 묶인 KMS 키와 Secrets Manager로 signer core key를 봉인하므로 AWS-Native 비밀 백엔드가 필요하다(DFNS-ANS-08) — Baseline·IDC에서는 쓸 수 없다. 제안서 목표 그림은 은행 사이트 MPC signer를 TEE(Nitro 또는 TDX) 안에 그린다 — TDX signer는 다른 근거가 없어 확인 필요(DFNS-PROP-02).',
+                    'The Nitro Enclave MPC signer seals the signer core keys with a KMS key gated by PCR8 attestation and Secrets Manager, so it needs the AWS-Native secrets backend (DFNS-ANS-08); it is not available on Baseline in the bank data center. The proposal target diagram draws the bank-site MPC signers inside a TEE (Nitro or TDX); a TDX signer has no other source and needs confirmation (DFNS-PROP-02).')),
+        'mtls': (R['mtls'][0], R['mtls'][1] + T(' Baseline의 PKI·mTLS는 Vault PKI다(DFNS-ONPREM-19).', ' On Baseline, PKI and mTLS use Vault PKI (DFNS-ONPREM-19).')),
+        'gate': (R['gate'][0],
+                 T('signer 설정(gate URL·선택 HMAC·TLS/mTLS)으로 켜는 HTTPS 관문. 서명하기 전에 실행되고, MPC 경로에서는 키를 밖으로 내보내는(export) 요청에도 실행된다. HTTP 200만 허용하고 다른 응답이나 연결 실패는 막는다(fail-closed). 요청에는 거래 hash·key ID·작업 종류·공개 키·HD 경로·호출자 context가 들어 있다(DFNS-ANS-04). HSM 경로는 driver 1.3.0부터 지원한다(DFNS-ANS-05). 서명 영역 밖에 있고 signer와 HSM driver가 서명 전에 부른다(DFNS-ANS-22, DFNS-HSM-08). 배치는 고객이 정하고 signer·driver가 실행되는 곳에서 닿아야 한다. 모든 서명이 gate를 기다리므로 gate가 멈추면 서명도 멈춘다 — AWS판 회신은 같은 region·VPC에 replica 2개 이상을 권한다(DFNS-ANS-27). IDC에서의 배치는 자료에 없다. 오프라인 모델(Offline Signer·Thales offline)에는 gate가 없다(DFNS-HSM-08).',
+                   'An HTTPS gate enabled in the signer configuration (gate URL, optional HMAC, TLS/mTLS). It runs before every signature and, on the MPC path, also before a key is exported. Only HTTP 200 allows the request; any other response or a connection failure blocks it (fail-closed). The request carries the transaction hash, key ID, operation type, public key, HD path and caller context (DFNS-ANS-04). The HSM path supports it from driver 1.3.0 (DFNS-ANS-05). It sits outside the signing zone and signers and the HSM driver call it before signing (DFNS-ANS-22, DFNS-HSM-08). The customer chooses where it runs; it must be reachable from where signers and drivers run. Every signature waits on the gate, so if the gate stops, signing stops; the AWS answer recommends two or more replicas in the same region and VPC (DFNS-ANS-27). Its placement in the bank data center is not in the materials. The offline models (Offline Signer, Thales offline) have no gate (DFNS-HSM-08).')),
+        'hsmnlb': (T('전용 로드 밸런서 (HSM driver용)', 'Dedicated load balancer (for the HSM driver)'),
+                   T('AWS판은 Istio ingress NLB와 별도인 전용 NLB로 TLS passthrough이고 driver의 egress IP로 제한할 수 있다(DFNS-ANS-19). IDC에서 무엇으로 두는지는 미확인이다. 위치는 자료에 없다.',
+                     'On AWS this is a dedicated NLB with TLS passthrough, separate from the Istio ingress NLB, and it can be restricted to the drivers\' egress IPs (DFNS-ANS-19). What it becomes in the bank data center is unconfirmed. Its location is not in the materials.')),
+        'driver': (R['driver'][0],
+                   T('HSM 옆에서 도는 연결 프로그램으로 보통 별도 amd64 호스트이며, 클러스터 밖일 수 있다(DFNS-ONPREM-13). 운영에서는 driver 2개가 HSM 쌍에서 root wrap key를 함께 쓰고 pull 방식으로 부하를 나눈다(DFNS-ANS-21). 같은 root key를 공유하는 driver·HSM은 active-active로 돌릴 수 있다(DFNS-HSM-06).',
+                     'Connector running next to the HSM, usually on separate amd64 hosts, possibly outside the cluster (DFNS-ONPREM-13). In production, two drivers share the root wrap key across an HSM pair and share the load on a pull model (DFNS-ANS-21). Drivers and HSMs sharing the same root key can run active-active (DFNS-HSM-06).')),
+        'hsm': (T('HSM 쌍 (후보)', 'HSM pair (candidates)'),
+                T('지갑 키는 HSM 안에서 만들고 secp256k1·Ed25519 서명을 지원한다(DFNS-ONPREM-18). 저장 방식 sealed(기본)는 root wrap key로 감싼 blob만 keystore DB에 두고, persistent는 HD 전용으로 HD master key를 HSM partition에 둔다(DFNS-HSM-01). 후보 — Thales Luna: sealed 또는 HSM-resident(DFNS-HSM-05), HSM 경로 HD 지금 지원(DFNS-HSM-01, DFNS-ANS-03). Securosys Primus: sealed만(DFNS-HSM-05), HSM 경로 HD 없음, 목표: hsm-driver 다음 release(DFNS-HSM-01, DFNS-ANS-36). Utimaco u.trust GP: 목표 2027(DFNS-HSM-05). sealed 복구에는 root wrap key와 keystore DB가 둘 다 필요하다(DFNS-ANS-09). 기존 키 import는 표준 절차가 아니다(DFNS-HSM-04).',
+                  'Wallet keys are generated inside the HSM; ECDSA secp256k1 and Ed25519 signing are supported (DFNS-ONPREM-18). In sealed mode (default) only blobs wrapped under the root wrap key are kept in the keystore DB; persistent mode is HD-only and keeps the HD master key in the HSM partition (DFNS-HSM-01). Candidates: Thales Luna, sealed or HSM-resident (DFNS-HSM-05), HSM-path HD supported now (DFNS-HSM-01, DFNS-ANS-03). Securosys Primus, sealed only (DFNS-HSM-05), no HSM-path HD yet, target: the next hsm-driver release (DFNS-HSM-01, DFNS-ANS-36). Utimaco u.trust GP: target 2027 (DFNS-HSM-05). Sealed recovery needs both the root wrap key and the keystore DB (DFNS-ANS-09). Importing existing keys is not a standard procedure (DFNS-HSM-04).')),
+        'keystore': (R['keystore'][0],
+                     T('HSM 경로 sealed 방식의 감싼 키를 담는 PostgreSQL로, 우리가 운영한다(DFNS-ONPREM-18). persistent 방식에는 키 DB가 없다(DFNS-HSM-04). 복구에는 root wrap key와 이 DB가 둘 다 필요하다(DFNS-ANS-09). 위치는 자료에 없다.',
+                       'PostgreSQL holding the wrapped keys of the HSM path in sealed mode, operated by us (DFNS-ONPREM-18). Persistent mode has no key database (DFNS-HSM-04). Recovery needs both the root wrap key and this database (DFNS-ANS-09). Its location is not in the materials.')),
+        'offline': (R['offline'][0], off),
+    }
+
+
+def idc_svg(svg, T):
+    # AWS 서비스 아이콘을 빼고, AWS에 묶인 짧은 글만 IDC 말로 바꾼다.
+    import re as _re
+    svg = _re.sub(r'<image [^>]*/>', '', svg)
+    pairs = [
+        (T("Secrets Manager(Baseline은 Vault)", "Secrets Manager (Vault on Baseline)"), T("Vault(Baseline)", "Vault (Baseline)")),
+        (T("Nitro 선택 시 PCR8 KMS 키로 봉인", "If Nitro: sealed by PCR8 KMS key"), T("Nitro 봉인은 쓸 수 없음", "Nitro sealing not available")),
+        (T("(선택) S3 백업 — 암호화된 키 조각", "(optional) S3 backup of encrypted shares"), T("(선택) 백업 — 저장 위치 미확인", "(optional) backup — location unconfirmed")),
+        (T("Nitro Enclave signer (v2.22.0)", "Nitro Enclave signer (v2.22.0)"), T("AWS-Native 비밀 백엔드가 필요", "Needs the AWS-Native secrets backend")),
+        (T("PCR8 KMS 키 + Secrets Manager로 봉인", "Sealed by PCR8-gated KMS key + Secrets Manager"), T("TEE(TDX) signer는 확인 필요", "TEE (TDX) signer needs confirmation")),
+        (T("TLS passthrough · driver IP로 제한", "TLS passthrough · limit to driver IPs"), T("TLS passthrough · IDC에서 무엇으로 둘지 미확인", "TLS passthrough · IDC form unconfirmed")),
+        (T("amd64 · 클러스터·VPC 밖 가능", "amd64 · may be outside cluster/VPC"), T("amd64 · 클러스터 밖 가능", "amd64 · may be outside the cluster")),
+        (T("AWS 계정 밖 · 네트워크 경로 없음", "Outside AWS · no network path"), T("네트워크 경로 없음 · 위치는 자료에 없음", "No network path · placement not in materials")),
+    ]
+    for a, b in pairs:
+        assert svg.count(a) == 1, a
+        svg = svg.replace(a, b)
+    # Nitro는 선택 항목(점선)이 아니라 쓸 수 없는 칸 — 실선·바탕색으로 구별
+    a = '<rect class="item dashed" x="366" y="386"'
+    assert svg.count(a) == 1
+    svg = svg.replace(a, '<rect class="item" style="fill:var(--bg)" x="366" y="386"')
+    return svg
+
+def build(lang, idc=False):
     ko = lang == 'ko'
     T = lambda k, e: k if ko else e
     P = lambda: T(PROP_KO, PROP_EN)
@@ -66,6 +135,8 @@ def build(lang):
                     T('AWS 계정 밖에 있고 네트워크 경로가 없다(DFNS-ANS-17). 거버넌스 서명이 붙은 승인 batch를 운영자가 SD 카드로 오프라인 서명 장치에 옮기고, 서명 응답을 가져와 온라인에서 API로 올리면 플랫폼이 검증·브로드캐스트한다(DFNS-OFFLINE-01). MacBook + YubiHSM 구성은 자산 키를 이중 래핑해 HSM 밖 catalog에 두고 Mac·YubiHSM 논리적 2-of-2다(DFNS-ANS-38). HSM 활성화에는 Macbook 로그인·Touch ID·운영용 YubiKey가 모두 필요하다(DFNS-ANS-39). 이 Offline Signer는 단순 proxy가 아니라 서명에 꼭 거치는 통제라고 Dfns가 설명한다(DFNS-ANS-43). 오프라인 모델에는 validation gate가 없다(DFNS-HSM-08). 에어갭은 랙형·데스크톱형 둘 다 지원한다(DFNS-ANS-42).',
                       'Outside the AWS account with no network path (DFNS-ANS-17). An operator carries governance-signed approved batches to the offline signing unit by SD card, brings back the signed response and uploads it online through the API; the platform verifies and broadcasts it (DFNS-OFFLINE-01). The MacBook + YubiHSM setup double-wraps asset keys in a catalog outside the HSM, a logical two-of-two between the Mac and the YubiHSM (DFNS-ANS-38). Activating the HSM requires Macbook login, Touch ID and an operational YubiKey (DFNS-ANS-39). Dfns says this Offline Signer is not just a proxy but a control required to get a signature (DFNS-ANS-43). The offline models have no validation gate (DFNS-HSM-08). Both rack and desktop airgap forms are supported (DFNS-ANS-42).')),
     }
+    if idc:
+        R.update(idc_roles(T, R))
     def tip(k):
         n, r = R[k]
         return f'<title>{esc(n)} — {esc(r)}</title>'
@@ -148,10 +219,24 @@ def build(lang):
             y += 24
     A('</svg>')
     svg = '\n'.join(o)
+    if idc:
+        svg = idc_svg(svg, T)
     order = ['eks', 'policy', 'signco', 'gov', 'relay', 'signers', 'keyshare', 'skey', 'nitro', 'mtls', 'gate', 'proxy', 'hsmnlb', 'driver', 'hsm', 'keystore', 'offline']
     rows = ''.join(f'    <tr><td>{esc(R[k][0])}</td><td>{esc(R[k][1])}</td></tr>\n' for k in order)
     title = T('Dfns 온프렘 서명 영역 상세', 'Dfns On-Prem Signing Zone Detail')
     other = T('dfns-onprem-infra.html', 'dfns-onprem-infra.en.html')
+    legend_na = ('    <span><i class="sw" style="background:var(--bg);border-color:var(--line)"></i>' + T("바탕색 칸: IDC에서 쓸 수 없음(Nitro)", "Shaded box: not available in the bank data center (Nitro)") + '</span>\n') if idc else ''
+    if idc:
+        h1 = T('Dfns 온프렘(은행 IDC · Baseline) 서명 영역 상세', 'Dfns On-Prem (Bank Data Center · Baseline) Signing Zone Detail')
+        sub = T('IDC판 Baseline 인프라 구성도(dfns-onprem-infra-baseline-idc.html)의 서명 영역을 펼친 그림이다. AWS판(dfns-onprem-signing.html)에서 바뀐 자리는 IDC 정리 문서와 IDC판 Baseline 구성도를 따른다. 요소에 마우스를 올리면 역할과 근거가 보인다.',
+                'An expanded view of the signing zone in the bank data center Baseline infrastructure diagram (dfns-onprem-infra-baseline-idc.html, Korean only). Places that differ from the AWS version (dfns-onprem-signing.en.html) follow the IDC design note and the IDC Baseline diagram. Hover over an element to see its role and source.')
+        sources = T('근거: DFNS-ONPREM-13(relay·signer·Keyshares·hsm-proxy·driver), DFNS-ANS-08(3-of-5, Nitro는 AWS-Native 비밀 백엔드 필요), DFNS-ANS-34·DFNS-ANS-35(AWS와 무관한 배포, 키트는 기반 인프라를 만들지 않음·외부 관리 구성 요소 지정), DFNS-ONPREM-19(Baseline Vault·PostgreSQL 비밀번호), DFNS-ANS-24(signer 키), DFNS-ANS-25(Keyshares DB 백업), DFNS-ONPREM-17(서명 계층 mTLS), DFNS-ANS-04·DFNS-ANS-05·DFNS-ANS-22·DFNS-ANS-27·DFNS-HSM-08(validation gate), DFNS-ANS-17(MPC·HSM 병행, Offline Signer), DFNS-ANS-19(전용 NLB·governance engine — AWS판 회신), DFNS-ANS-21(서명 계층 이중화), DFNS-ONPREM-18·DFNS-HSM-01·DFNS-HSM-04·DFNS-HSM-05·DFNS-HSM-06·DFNS-ANS-03·DFNS-ANS-36·DFNS-ANS-09(HSM 후보·저장 방식·복구), DFNS-ONPREM-07·DFNS-PROP-02·DFNS-ANS-12·DFNS-ANS-41(Governance Engine, TDX), DFNS-OFFLINE-01·DFNS-ANS-38·DFNS-ANS-39·DFNS-ANS-42·DFNS-ANS-43(Offline Signer).',
+                    'Sources: DFNS-ONPREM-13 (relay, signers, Keyshares, hsm-proxy, driver), DFNS-ANS-08 (3-of-5; Nitro needs the AWS-Native secrets backend), DFNS-ANS-34, DFNS-ANS-35 (deployment independent of AWS; the kit does not provision infrastructure and can point to externally managed components), DFNS-ONPREM-19 (Baseline Vault, PostgreSQL password auth), DFNS-ANS-24 (signer keys), DFNS-ANS-25 (Keyshares DB backup), DFNS-ONPREM-17 (signing-tier mTLS), DFNS-ANS-04, DFNS-ANS-05, DFNS-ANS-22, DFNS-ANS-27, DFNS-HSM-08 (validation gate), DFNS-ANS-17 (MPC with HSM, Offline Signer), DFNS-ANS-19 (dedicated NLB, governance engine — AWS answer), DFNS-ANS-21 (signing-tier redundancy), DFNS-ONPREM-18, DFNS-HSM-01, DFNS-HSM-04, DFNS-HSM-05, DFNS-HSM-06, DFNS-ANS-03, DFNS-ANS-36, DFNS-ANS-09 (HSM candidates, storage modes, recovery), DFNS-ONPREM-07, DFNS-PROP-02, DFNS-ANS-12, DFNS-ANS-41 (Governance Engine, TDX), DFNS-OFFLINE-01, DFNS-ANS-38, DFNS-ANS-39, DFNS-ANS-42, DFNS-ANS-43 (Offline Signer).')
+    else:
+        h1 = T("Dfns 온프렘(AWS-Native) 서명 영역 상세", "Dfns On-Prem (AWS-Native) Signing Zone Detail")
+        sub = T("인프라 구성도(" + other + ")의 서명 영역을 펼친 그림이다. 은행 IDC판은 dfns-onprem-signing-idc.html이다. 요소에 마우스를 올리면 역할과 근거가 보인다.", "An expanded view of the signing zone in the infrastructure diagram (" + other + "). The bank data center version is dfns-onprem-signing-idc.en.html. Hover over an element to see its role and source.")
+        sources = T("근거: DFNS-ONPREM-13(relay·signer·Keyshares·hsm-proxy·driver), DFNS-ANS-08(3-of-5·Nitro 봉인), DFNS-ANS-17(MPC·HSM 병행, Nitro·gate 별개, Offline Signer 위치), DFNS-ANS-04·DFNS-ANS-05(validation gate), DFNS-ANS-09·DFNS-ANS-10(백업·복구), DFNS-ANS-19(HSM 전용 NLB, governance engine 위치, NLB→Istio gateway 사설 서브넷), DFNS-ONPREM-07·DFNS-ONPREM-14, DFNS-OFFLINE-01, DFNS-ANS-38·DFNS-ANS-39·DFNS-ANS-42·DFNS-ANS-43·DFNS-HSM-08(Offline Signer 툴팁 — 워크숍 후속 회신), DFNS-ANS-21(MPC 서명 계층 고정 크기·노드별 여러 인스턴스·3개 가용 영역 분산, driver 2개와 HSM 쌍 — 고정 크기는 MPC 그룹에 대한 설명이라 HSM 경로에는 붙이지 않았다), DFNS-ONPREM-17(서명 계층 mTLS 인증서), DFNS-ONPREM-18(HSM 키 생성·감싼 키 저장), DFNS-ANS-22(gate 위치·호출자, HSM 단독), DFNS-ANS-27(gate 배치·운영 조건), DFNS-ANS-24(signer 키), DFNS-ANS-25(Keyshares DB 스펙), DFNS-ANS-28(Keyshares DB의 Aurora 클러스터 공유). 노드·DB·메시지 통로 규모는 인프라 구성도(dfns-onprem-infra.html)의 참조 배포 기본 규모 표에 있다.",
+                                                  "Sources: DFNS-ONPREM-13 (relay, signers, Keyshares, hsm-proxy, driver), DFNS-ANS-08 (3-of-5, Nitro sealing), DFNS-ANS-17 (MPC with HSM, Nitro and gate separate, Offline Signer placement), DFNS-ANS-04, DFNS-ANS-05 (validation gate), DFNS-ANS-09, DFNS-ANS-10 (backup and recovery), DFNS-ANS-19 (dedicated HSM NLB, governance engine placement, NLB to Istio gateway in private subnets), DFNS-ONPREM-07, DFNS-ONPREM-14, DFNS-OFFLINE-01, DFNS-ANS-38, DFNS-ANS-39, DFNS-ANS-42, DFNS-ANS-43, DFNS-HSM-08 (Offline Signer tooltip — workshop follow-up answer), DFNS-ANS-21 (fixed-size MPC signing tier, several instances per node, spread over 3 AZs; two drivers with an HSM pair — the fixed size describes the MPC group, so it is not applied to the HSM path), DFNS-ONPREM-17 (signing-tier mTLS certificates), DFNS-ONPREM-18 (HSM key generation and wrapped-key storage), DFNS-ANS-22 (gate placement and callers, HSM alone), DFNS-ANS-27 (gate placement and operating conditions), DFNS-ANS-24 (signer keys), DFNS-ANS-25 (Keyshares DB spec), DFNS-ANS-28 (Keyshares DB sharing the Aurora cluster). Node, database and messaging sizes are in the reference deployment sizing table of the infrastructure diagram (dfns-onprem-infra.en.html).")
     page = f'''<!doctype html>
 <html lang="{lang}" data-theme="light">
 <head>
@@ -193,34 +278,34 @@ def build(lang):
 <body>
 <main>
   <div class="theme">{T("화면", "Theme")} <button type="button" data-t="auto">{T("자동", "Auto")}</button><button type="button" data-t="light">{T("라이트", "Light")}</button><button type="button" data-t="dark">{T("다크", "Dark")}</button></div>
-  <h1>{T("Dfns 온프렘(AWS-Native) 서명 영역 상세", "Dfns On-Prem (AWS-Native) Signing Zone Detail")}</h1>
-  <p class="sub">{T("인프라 구성도(" + other + ")의 서명 영역을 펼친 그림이다. 요소에 마우스를 올리면 역할과 근거가 보인다.", "An expanded view of the signing zone in the infrastructure diagram (" + other + "). Hover over an element to see its role and source.")}</p>
+  <h1>{h1}</h1>
+  <p class="sub">{sub}</p>
   <div class="wrap">
 {svg}
   </div>
   <div class="legend">
-    <span><i class="sw" style="background:var(--l3);border-color:var(--l3-b)"></i>{T("EKS 클러스터", "EKS cluster")}</span>
+    <span><i class="sw" style="background:var(--l3);border-color:var(--l3-b)"></i>{T("Kubernetes 클러스터(은행 준비)", "Kubernetes cluster (bank-provided)") if idc else T("EKS 클러스터", "EKS cluster")}</span>
     <span><i class="sw" style="background:var(--sign);border-color:var(--sign-b)"></i>{T("서명 영역(키가 있는 곳)", "Signing zone (where keys live)")}</span>
     <span><i class="sw" style="background:var(--ours);border-color:var(--ours-b)"></i>{T("gate·HSM 쪽 구성 요소", "Gate and HSM side")}</span>
     <span><i class="sw" style="border-color:var(--line);border-style:dashed"></i>{T("점선 테두리: 선택 항목", "Dashed border: optional")}</span>
-    <span>{T("오른쪽 칸(driver·HSM·keystore DB)과 HSM 전용 NLB의 위치는 자료에 없음 · validation gate 배치는 고객이 정함", "Placement of the right column (driver, HSM, keystore DB) and the dedicated HSM NLB is not in the materials · the customer chooses where the validation gate runs")}</span>
+{legend_na}    <span>{T("오른쪽 칸(driver·HSM·keystore DB)과 전용 로드 밸런서의 위치는 자료에 없음 · 망 구역·서버 배치는 자료에 없어 그리지 않음 · validation gate 배치는 고객이 정함", "Placement of the right column (driver, HSM, keystore DB) and the dedicated load balancer is not in the materials · network zones and server placement are not in the materials and are not drawn · the customer chooses where the validation gate runs") if idc else T("오른쪽 칸(driver·HSM·keystore DB)과 HSM 전용 NLB의 위치는 자료에 없음 · validation gate 배치는 고객이 정함", "Placement of the right column (driver, HSM, keystore DB) and the dedicated HSM NLB is not in the materials · the customer chooses where the validation gate runs")}</span>
   </div>
   <h2>{T("구성 요소 역할", "Component roles")}</h2>
   <table>
     <tr><th>{T("구성 요소", "Component")}</th><th>{T("역할", "Role")}</th></tr>
 {rows}  </table>
-  <p class="sub" style="margin-top:10px">{T("근거: DFNS-ONPREM-13(relay·signer·Keyshares·hsm-proxy·driver), DFNS-ANS-08(3-of-5·Nitro 봉인), DFNS-ANS-17(MPC·HSM 병행, Nitro·gate 별개, Offline Signer 위치), DFNS-ANS-04·DFNS-ANS-05(validation gate), DFNS-ANS-09·DFNS-ANS-10(백업·복구), DFNS-ANS-19(HSM 전용 NLB, governance engine 위치, NLB→Istio gateway 사설 서브넷), DFNS-ONPREM-07·DFNS-ONPREM-14, DFNS-OFFLINE-01, DFNS-ANS-38·DFNS-ANS-39·DFNS-ANS-42·DFNS-ANS-43·DFNS-HSM-08(Offline Signer 툴팁 — 워크숍 후속 회신), DFNS-ANS-21(MPC 서명 계층 고정 크기·노드별 여러 인스턴스·3개 가용 영역 분산, driver 2개와 HSM 쌍 — 고정 크기는 MPC 그룹에 대한 설명이라 HSM 경로에는 붙이지 않았다), DFNS-ONPREM-17(서명 계층 mTLS 인증서), DFNS-ONPREM-18(HSM 키 생성·감싼 키 저장), DFNS-ANS-22(gate 위치·호출자, HSM 단독), DFNS-ANS-27(gate 배치·운영 조건), DFNS-ANS-24(signer 키), DFNS-ANS-25(Keyshares DB 스펙), DFNS-ANS-28(Keyshares DB의 Aurora 클러스터 공유). 노드·DB·메시지 통로 규모는 인프라 구성도(dfns-onprem-infra.html)의 참조 배포 기본 규모 표에 있다.",
-                                                  "Sources: DFNS-ONPREM-13 (relay, signers, Keyshares, hsm-proxy, driver), DFNS-ANS-08 (3-of-5, Nitro sealing), DFNS-ANS-17 (MPC with HSM, Nitro and gate separate, Offline Signer placement), DFNS-ANS-04, DFNS-ANS-05 (validation gate), DFNS-ANS-09, DFNS-ANS-10 (backup and recovery), DFNS-ANS-19 (dedicated HSM NLB, governance engine placement, NLB to Istio gateway in private subnets), DFNS-ONPREM-07, DFNS-ONPREM-14, DFNS-OFFLINE-01, DFNS-ANS-38, DFNS-ANS-39, DFNS-ANS-42, DFNS-ANS-43, DFNS-HSM-08 (Offline Signer tooltip — workshop follow-up answer), DFNS-ANS-21 (fixed-size MPC signing tier, several instances per node, spread over 3 AZs; two drivers with an HSM pair — the fixed size describes the MPC group, so it is not applied to the HSM path), DFNS-ONPREM-17 (signing-tier mTLS certificates), DFNS-ONPREM-18 (HSM key generation and wrapped-key storage), DFNS-ANS-22 (gate placement and callers, HSM alone), DFNS-ANS-27 (gate placement and operating conditions), DFNS-ANS-24 (signer keys), DFNS-ANS-25 (Keyshares DB spec), DFNS-ANS-28 (Keyshares DB sharing the Aurora cluster). Node, database and messaging sizes are in the reference deployment sizing table of the infrastructure diagram (dfns-onprem-infra.en.html).")}</p>
+  <p class="sub" style="margin-top:10px">{sources}</p>
 </main>
 '''
     infra = open(D + ('/dfns-onprem-infra.html' if ko else '/dfns-onprem-infra.en.html')).read()
     scripts = infra[infra.index('<script>', infra.index('</table>')):]
     out = page + scripts
-    f = D + ('/dfns-onprem-signing.html' if ko else '/dfns-onprem-signing.en.html')
+    f = D + '/dfns-onprem-signing' + ('-idc' if idc else '') + ('.html' if ko else '.en.html')
     open(f, 'w').write(out)
     spec = importlib.util.spec_from_file_location('sec', SP + '/add_sec_mark.py'); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
     m.mark(f)
     return f
 
-for lang in ('ko', 'en'):
-    print(build(lang))
+for idc in (False, True):
+    for lang in ('ko', 'en'):
+        print(build(lang, idc))
