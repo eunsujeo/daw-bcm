@@ -5,7 +5,7 @@ from PIL import Image, ImageChops
 SP=os.path.dirname(os.path.abspath(__file__))
 D=os.environ.get('DIAGRAMS_DIR', os.path.dirname(SP)); OUT=D+'/confluence'
 CH=os.environ.get('CHROME', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome')
-HIDE='<style>h1,.sub,.theme,h2,table,main>p,.sec{display:none!important} main{padding:8px!important} .wrap{border:none!important}</style></head>'
+HIDE='<style>h1,.sub,.theme,h2,table,main>p,.sec,.dnav{display:none!important} main{padding:8px!important} .wrap{border:none!important}</style></head>'
 from PIL import ImageDraw, ImageFont
 LABEL={True:'대외비 · 사내 한정 · Dfns NDA 자료 기반', False:'CONFIDENTIAL · Internal use only · Based on Dfns materials under NDA'}
 def mark(im, ko):

@@ -202,6 +202,8 @@ def build(lang):
     open(f, 'w').write(page + scripts)
     spec = importlib.util.spec_from_file_location('sec', SP + '/add_sec_mark.py'); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
     m.mark(f)
+    spec = importlib.util.spec_from_file_location('nav', SP + '/add_nav.py'); n = importlib.util.module_from_spec(spec); spec.loader.exec_module(n)
+    n.add(f)
     return f
 
 for lang in ('ko', 'en'):
