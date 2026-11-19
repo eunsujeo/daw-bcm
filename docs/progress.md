@@ -150,6 +150,7 @@ leader·impl이 새로 시작할 때 먼저 읽는다. 결정 내용은 여기 �
 - 2026-11-16 표준별 설명·시험 목차: 설명+시험 문서 카드의 절 수가 비던 것 고침(설명·시험 절 수 표시).
 - 2026-11-17 표준별 설명·시험 생성기를 저장소로 옮김(`vendor/tests/tools/`, `regen.sh` 한 번으로 html 9개).
 - 2026-11-19 Dfns 워크숍 회신 보충: 공식 링크 근거 YUBICO-HSM-01(YubiHSM 2 객체 256개·암호화 export)·APPLE-MIE-01(MIE, A19만 적힘) 등록, IDC 정리·그림 Offline Signer에 앱 변조 시 실행 거부·M5·MIE(Dfns 설명)·단순 중계가 아닌 통제·YubiHSM 객체 제한 반영.
+- 2026-11-19 Offline Signer 그림(dfns-offline-signer, 한·영)에 11-16 워크숍 회신 반영: 이중 래핑·2-of-2·임시 객체 삭제, 활성화·앱 보호·M5(Apple 글은 A19만), 정책 엔진·Validation Tool 별개, 랙형·데스크톱형, SKA blind signing·단순 proxy 아님. 서명 상세 그림은 Offline Signer 툴팁만.
 
 ## 다음 할 일
 1. API 문서 송금 부분 사용자 리뷰 계속(openapi 출금·내부 이동·송금 조회·송금 운영, asyncapi TRANSFER·INTERNAL) → 수정은 모아서 한 브랜치.
