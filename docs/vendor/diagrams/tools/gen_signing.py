@@ -75,6 +75,10 @@ def idc_svg(svg, T):
     for a, b in pairs:
         assert svg.count(a) == 1, a
         svg = svg.replace(a, b)
+    # Nitro는 선택 항목(점선)이 아니라 쓸 수 없는 칸 — 실선·바탕색으로 구별
+    a = '<rect class="item dashed" x="366" y="386"'
+    assert svg.count(a) == 1
+    svg = svg.replace(a, '<rect class="item" style="fill:var(--bg)" x="366" y="386"')
     return svg
 
 def build(lang, idc=False):
@@ -221,6 +225,7 @@ def build(lang, idc=False):
     rows = ''.join(f'    <tr><td>{esc(R[k][0])}</td><td>{esc(R[k][1])}</td></tr>\n' for k in order)
     title = T('Dfns 온프렘 서명 영역 상세', 'Dfns On-Prem Signing Zone Detail')
     other = T('dfns-onprem-infra.html', 'dfns-onprem-infra.en.html')
+    legend_na = ('    <span><i class="sw" style="background:var(--bg);border-color:var(--line)"></i>' + T("바탕색 칸: IDC에서 쓸 수 없음(Nitro)", "Shaded box: not available in the bank data center (Nitro)") + '</span>\n') if idc else ''
     if idc:
         h1 = T('Dfns 온프렘(은행 IDC · Baseline) 서명 영역 상세', 'Dfns On-Prem (Bank Data Center · Baseline) Signing Zone Detail')
         sub = T('IDC판 Baseline 인프라 구성도(dfns-onprem-infra-baseline-idc.html)의 서명 영역을 펼친 그림이다. AWS판(dfns-onprem-signing.html)에서 바뀐 자리는 IDC 정리 문서와 IDC판 Baseline 구성도를 따른다. 요소에 마우스를 올리면 역할과 근거가 보인다.',
@@ -283,7 +288,7 @@ def build(lang, idc=False):
     <span><i class="sw" style="background:var(--sign);border-color:var(--sign-b)"></i>{T("서명 영역(키가 있는 곳)", "Signing zone (where keys live)")}</span>
     <span><i class="sw" style="background:var(--ours);border-color:var(--ours-b)"></i>{T("gate·HSM 쪽 구성 요소", "Gate and HSM side")}</span>
     <span><i class="sw" style="border-color:var(--line);border-style:dashed"></i>{T("점선 테두리: 선택 항목", "Dashed border: optional")}</span>
-    <span>{T("오른쪽 칸(driver·HSM·keystore DB)과 전용 로드 밸런서의 위치는 자료에 없음 · 망 구역·서버 배치는 자료에 없어 그리지 않음 · validation gate 배치는 고객이 정함", "Placement of the right column (driver, HSM, keystore DB) and the dedicated load balancer is not in the materials · network zones and server placement are not in the materials and are not drawn · the customer chooses where the validation gate runs") if idc else T("오른쪽 칸(driver·HSM·keystore DB)과 HSM 전용 NLB의 위치는 자료에 없음 · validation gate 배치는 고객이 정함", "Placement of the right column (driver, HSM, keystore DB) and the dedicated HSM NLB is not in the materials · the customer chooses where the validation gate runs")}</span>
+{legend_na}    <span>{T("오른쪽 칸(driver·HSM·keystore DB)과 전용 로드 밸런서의 위치는 자료에 없음 · 망 구역·서버 배치는 자료에 없어 그리지 않음 · validation gate 배치는 고객이 정함", "Placement of the right column (driver, HSM, keystore DB) and the dedicated load balancer is not in the materials · network zones and server placement are not in the materials and are not drawn · the customer chooses where the validation gate runs") if idc else T("오른쪽 칸(driver·HSM·keystore DB)과 HSM 전용 NLB의 위치는 자료에 없음 · validation gate 배치는 고객이 정함", "Placement of the right column (driver, HSM, keystore DB) and the dedicated HSM NLB is not in the materials · the customer chooses where the validation gate runs")}</span>
   </div>
   <h2>{T("구성 요소 역할", "Component roles")}</h2>
   <table>

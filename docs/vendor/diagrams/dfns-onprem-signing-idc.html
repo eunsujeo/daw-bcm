@@ -74,7 +74,7 @@
 <path class="arr" d="M938,331 L880,331"/>
 <path class="arr" d="M1052,286 L1052,298"/>
 <text class="t-sm" x="884" y="324">암호화</text>
-<g class="hov"><title>Nitro Enclave — 쓸 수 없음 — Nitro Enclave MPC signer는 PCR8 증명에 묶인 KMS 키와 Secrets Manager로 signer core key를 봉인하므로 AWS-Native 비밀 백엔드가 필요하다(DFNS-ANS-08) — Baseline·IDC에서는 쓸 수 없다. 제안서 목표 그림은 은행 사이트 MPC signer를 TEE(Nitro 또는 TDX) 안에 그린다 — TDX signer는 다른 근거가 없어 확인 필요(DFNS-PROP-02).</title><rect class="item dashed" x="366" y="386" width="390" height="60" rx="6"/><text class="t-md" x="416" y="404">Nitro Enclave — 쓸 수 없음</text><text class="t-sm" x="416" y="420">AWS-Native 비밀 백엔드가 필요</text><text class="t-sm" x="416" y="436">TEE(TDX) signer는 확인 필요</text></g>
+<g class="hov"><title>Nitro Enclave — 쓸 수 없음 — Nitro Enclave MPC signer는 PCR8 증명에 묶인 KMS 키와 Secrets Manager로 signer core key를 봉인하므로 AWS-Native 비밀 백엔드가 필요하다(DFNS-ANS-08) — Baseline·IDC에서는 쓸 수 없다. 제안서 목표 그림은 은행 사이트 MPC signer를 TEE(Nitro 또는 TDX) 안에 그린다 — TDX signer는 다른 근거가 없어 확인 필요(DFNS-PROP-02).</title><rect class="item" style="fill:var(--bg)" x="366" y="386" width="390" height="60" rx="6"/><text class="t-md" x="416" y="404">Nitro Enclave — 쓸 수 없음</text><text class="t-sm" x="416" y="420">AWS-Native 비밀 백엔드가 필요</text><text class="t-sm" x="416" y="436">TEE(TDX) signer는 확인 필요</text></g>
 <g class="hov"><title>서명 계층 mTLS 인증서 — 환경별 사설 CA와 중간 CA가 비밀 저장소에 있고, 구성 요소마다 ECDSA P-256 leaf 인증서를 서명 계층 pod에 넣는다. leaf 인증서의 CN이 구성 요소의 신원이며 TLS handshake에서 검사된다(DFNS-ONPREM-17). Baseline의 PKI·mTLS는 Vault PKI다(DFNS-ONPREM-19).</title><rect class="item" x="774" y="386" width="390" height="60" rx="6"/><text class="t-md" x="788" y="404">서명 계층 mTLS 인증서</text><text class="t-sm" x="788" y="420">환경별 사설 CA(비밀 저장소) → 구성 요소별 leaf</text><text class="t-sm" x="788" y="436">CN이 신원 · handshake에서 검사 (DFNS-ONPREM-17)</text></g>
 <line x1="366" y1="452" x2="1164" y2="452" class="sep"/><text class="t-sm" x="366" y="474">HSM 경로 — 단독으로도, MPC와 함께도 쓸 수 있다 · driver가 proxy로 먼저 연결하므로 HSM 쪽으로 들어가는 연결은 필요 없다</text>
 <g class="hov"><title>hsm-proxy — HSM 경로일 때 클러스터 안에 두는 중계기로, HSM 옆의 driver가 mTLS로 먼저 연결해 오는 곳이다. proxy는 이 연결을 받고, HSM 쪽으로 들어가는 연결은 필요 없다(DFNS-ONPREM-13). MPC와 HSM은 한 배포에서 함께 쓸 수 있다(DFNS-ANS-17).</title><rect class="item" x="366" y="490" width="220" height="60" rx="6"/><text class="t-md" x="378" y="510">hsm-proxy</text><text class="t-sm" x="378" y="528">driver가 연결해 오는 곳</text></g>
@@ -106,6 +106,7 @@
     <span><i class="sw" style="background:var(--sign);border-color:var(--sign-b)"></i>서명 영역(키가 있는 곳)</span>
     <span><i class="sw" style="background:var(--ours);border-color:var(--ours-b)"></i>gate·HSM 쪽 구성 요소</span>
     <span><i class="sw" style="border-color:var(--line);border-style:dashed"></i>점선 테두리: 선택 항목</span>
+    <span><i class="sw" style="background:var(--bg);border-color:var(--line)"></i>바탕색 칸: IDC에서 쓸 수 없음(Nitro)</span>
     <span>오른쪽 칸(driver·HSM·keystore DB)과 전용 로드 밸런서의 위치는 자료에 없음 · 망 구역·서버 배치는 자료에 없어 그리지 않음 · validation gate 배치는 고객이 정함</span>
   </div>
   <h2>구성 요소 역할</h2>
