@@ -14,7 +14,7 @@ def esc(t):
 
 
 def idc_roles(T, R):
-    # 은행 IDC판에서 바뀌는 칸만. 근거는 docs/design/dfns-onprem-idc.md와 IDC판 Baseline 구성도.
+    # 은행 IDC판에서 바뀌는 칸만. 근거는 docs/design/dfns-onprem-idc.md(9절은 옛 IDC판 그림의 표).
     off = R['offline'][1]
     off = off.replace('AWS 계정 밖에 있고 네트워크 경로가 없다(DFNS-ANS-17).', '서명 방식의 하나로 네트워크 경로가 없다. IDC에서의 배치 위치는 자료에 없다(AWS판 회신은 "AWS 계정 밖", DFNS-ANS-17).')
     off = off.replace('Outside the AWS account with no network path (DFNS-ANS-17).', 'A signing method with no network path; its placement in the bank data center is not in the materials (the AWS answer says "outside the AWS account", DFNS-ANS-17).')
@@ -228,8 +228,8 @@ def build(lang, idc=False):
     legend_na = ('    <span><i class="sw" style="background:var(--bg);border-color:var(--line)"></i>' + T("바탕색 칸: IDC에서 쓸 수 없음(Nitro)", "Shaded box: not available in the bank data center (Nitro)") + '</span>\n') if idc else ''
     if idc:
         h1 = T('Dfns 온프렘(은행 IDC · Baseline) 서명 영역 상세', 'Dfns On-Prem (Bank Data Center · Baseline) Signing Zone Detail')
-        sub = T('IDC판 Baseline 인프라 구성도(dfns-onprem-infra-baseline-idc.html)의 서명 영역을 펼친 그림이다. AWS판(dfns-onprem-signing.html)에서 바뀐 자리는 IDC 정리 문서와 IDC판 Baseline 구성도를 따른다. 요소에 마우스를 올리면 역할과 근거가 보인다.',
-                'An expanded view of the signing zone in the bank data center Baseline infrastructure diagram (dfns-onprem-infra-baseline-idc.html, Korean only). Places that differ from the AWS version (dfns-onprem-signing.en.html) follow the IDC design note and the IDC Baseline diagram. Hover over an element to see its role and source.')
+        sub = T('IDC 인프라 구성도(dfns-onprem-infra-idc.html)의 서명 영역을 펼친 그림이다. AWS판(dfns-onprem-signing.html)에서 바뀐 자리는 IDC 정리 문서를 따른다. 요소에 마우스를 올리면 역할과 근거가 보인다.',
+                'An expanded view of the signing zone in the bank data center infrastructure diagram (dfns-onprem-infra-idc.html, Korean only). Places that differ from the AWS version (dfns-onprem-signing.en.html) follow the IDC design note. Hover over an element to see its role and source.')
         sources = T('근거: DFNS-ONPREM-13(relay·signer·Keyshares·hsm-proxy·driver), DFNS-ANS-08(3-of-5, Nitro는 AWS-Native 비밀 백엔드 필요), DFNS-ANS-34·DFNS-ANS-35(AWS와 무관한 배포, 키트는 기반 인프라를 만들지 않음·외부 관리 구성 요소 지정), DFNS-ONPREM-19(Baseline Vault·PostgreSQL 비밀번호), DFNS-ANS-24(signer 키), DFNS-ANS-25(Keyshares DB 백업), DFNS-ONPREM-17(서명 계층 mTLS), DFNS-ANS-04·DFNS-ANS-05·DFNS-ANS-22·DFNS-ANS-27·DFNS-HSM-08(validation gate), DFNS-ANS-17(MPC·HSM 병행, Offline Signer), DFNS-ANS-19(전용 NLB·governance engine — AWS판 회신), DFNS-ANS-21(서명 계층 이중화), DFNS-ONPREM-18·DFNS-HSM-01·DFNS-HSM-04·DFNS-HSM-05·DFNS-HSM-06·DFNS-ANS-03·DFNS-ANS-36·DFNS-ANS-09(HSM 후보·저장 방식·복구), DFNS-ONPREM-07·DFNS-PROP-02·DFNS-ANS-12·DFNS-ANS-41(Governance Engine, TDX), DFNS-OFFLINE-01·DFNS-ANS-38·DFNS-ANS-39·DFNS-ANS-42·DFNS-ANS-43(Offline Signer).',
                     'Sources: DFNS-ONPREM-13 (relay, signers, Keyshares, hsm-proxy, driver), DFNS-ANS-08 (3-of-5; Nitro needs the AWS-Native secrets backend), DFNS-ANS-34, DFNS-ANS-35 (deployment independent of AWS; the kit does not provision infrastructure and can point to externally managed components), DFNS-ONPREM-19 (Baseline Vault, PostgreSQL password auth), DFNS-ANS-24 (signer keys), DFNS-ANS-25 (Keyshares DB backup), DFNS-ONPREM-17 (signing-tier mTLS), DFNS-ANS-04, DFNS-ANS-05, DFNS-ANS-22, DFNS-ANS-27, DFNS-HSM-08 (validation gate), DFNS-ANS-17 (MPC with HSM, Offline Signer), DFNS-ANS-19 (dedicated NLB, governance engine — AWS answer), DFNS-ANS-21 (signing-tier redundancy), DFNS-ONPREM-18, DFNS-HSM-01, DFNS-HSM-04, DFNS-HSM-05, DFNS-HSM-06, DFNS-ANS-03, DFNS-ANS-36, DFNS-ANS-09 (HSM candidates, storage modes, recovery), DFNS-ONPREM-07, DFNS-PROP-02, DFNS-ANS-12, DFNS-ANS-41 (Governance Engine, TDX), DFNS-OFFLINE-01, DFNS-ANS-38, DFNS-ANS-39, DFNS-ANS-42, DFNS-ANS-43 (Offline Signer).')
     else:
