@@ -1200,6 +1200,18 @@
   checked: 2026-11-06
   note: "DQ-51 조사(2026-11-05)를 구현 세션이 공개 문서와 대조해 등록(사용자 승인 2026-11-06). 페이지 갱신일 2026-10-12. Dfns 공식 문서에는 SKA가 없다. Dfns HSM 경로 기본 저장 방식 sealed는 키를 감싸 DB에 둔다(HSM runbook) — SKA 키가 sealed와 함께 되는지, driver가 SKA를 다루는지는 DQ-51 회신 대기(추론으로 판단하지 않는다)."
 
+- id: YUBICO-HSM-01
+  claim: "Yubico YubiHSM 2 사용자 안내서 Core Concepts의 Objects 절: 장치 하나에 객체를 최대 256개까지 두고(\"any YubiHSM 2 device can store up to 256 Objects\"), 합계 크기는 126 KB를 넘을 수 없다(\"Their combined size cannot exceed 126 KB\"). Opaque·Public Wrap Key·Template 객체를 빼면 평문으로 꺼낼 수 없고 암호화된 형태로만 export한다(\"not extractable in plain text and can only exported in encrypted form\", 원문 표기 그대로). Wrap Key는 export·import 때 객체를 wrap·unwrap하는 비밀 키다(\"used to wrap and unwrap Objects during the export and import process\")."
+  source: https://docs.yubico.com/hardware/yubihsm-2/hsm-2-user-guide/hsm2-intro-core-concepts.html#objects
+  checked: 2026-11-19
+  note: "Dfns가 워크숍 후속으로 준 공식 링크(사용자 승인 2026-11-19, 구현 세션이 페이지를 직접 열어 대조). 이 절에는 HD·BIP32·seed·자식 파생 언급이 없다 — '네이티브 HD seed·자식 파생 없음'은 DFNS-ANS-38(Dfns 회신)만의 내용이다. Offline Signer 이중 래핑(DFNS-ANS-38)의 객체 수 제한 근거. 설계 근거로만 쓰고 자동화 근거가 아니다."
+
+- id: APPLE-MIE-01
+  claim: "Apple Security Research 블로그 'Memory Integrity Enforcement'(2025-09-09 게시): MIE는 Apple의 secure memory allocator 위에 동기 모드 EMTE(Enhanced Memory Tagging Extension)와 Tag Confidentiality Enforcement 정책을 더한 것이다. EMTE로 흔한 메모리 오염 두 가지인 버퍼 오버플로와 use-after-free를 막는다. 지원 기기로 iPhone 17 전 모델과 iPhone Air(\"all models of iPhone 17 and iPhone Air\"), 칩으로 A19·A19 Pro를 적는다. 완벽한 보안은 없다고 적고(\"there's no such thing as perfect security\"), intra-allocation buffer overflow 같은 일부 문제는 MIE를 거쳐도 남는다(\"some issues are able to survive MIE\")."
+  source: https://security.apple.com/blog/memory-integrity-enforcement/
+  checked: 2026-11-19
+  note: "Dfns가 워크숍 후속으로 준 공식 링크(사용자 승인 2026-11-19, 구현 세션이 페이지를 직접 열어 대조). 이 글에는 M5·Mac·macOS 언급이 없다 — Apple Silicon M5의 MIE 지원은 Dfns 회신(DFNS-ANS-39)만의 내용이고 이 글로는 확인되지 않는다. 설계 근거로만 쓰고 자동화 근거가 아니다."
+
 - id: FB-VAULT-02
   claim: CreateVaultAccountRequest 필드는 name·hiddenOnUI·customerRefId·autoFuel·vaultType(MPC|KEY_LINK, 기본 MPC)·autoAssign이다. 문서화된 이름 규칙은 "ASCII characters only"뿐이며 name·customerRefId의 유일성과 최대 길이는 문서에 없다(유일 키로 쓰지 않는다).
   source: https://github.com/fireblocks/java-sdk/blob/v34.0.0/src/main/java/com/fireblocks/sdk/model/CreateVaultAccountRequest.java
@@ -2232,15 +2244,15 @@
   also: ["docs/vendor/questions/send/dfns-workshop-2026-11-16.md"]
   kind: vendor-answer
   checked: 2026-11-16
-  note: "적용 범위 — Offline Signer(MacBook + YubiHSM 2, 모델 C), release 명시 없음. catalog를 저장하는 위치(우리 쪽 정리 글의 '데이터베이스')를 Dfns 회신은 'outside the HSM'으로만 적는다. Dfns Slack 회신(워크숍 다음 날, 사용자 전달 2026-11-16) 원문은 send 문서 'Dfns reply received (2026-11-16)' 인용에 있다. 워크숍은 사용자 휴가 중 우리 쪽 다른 담당자가 진행했다. 사용자 승인(2026-11-16)으로 구현 세션이 원문과 대조해 등록. 설계 근거로만 쓰고 자동화 근거가 아니다(scope 없음)."
+  note: "적용 범위 — Offline Signer(MacBook + YubiHSM 2, 모델 C), release 명시 없음. catalog를 저장하는 위치(우리 쪽 정리 글의 '데이터베이스')를 Dfns 회신은 'outside the HSM'으로만 적는다. YubiHSM 객체 수 제한(장치당 256개·합계 126 KB)은 Yubico 공식 문서 YUBICO-HSM-01로 확인된다. 그 문서에는 HD·seed 언급이 없어 'HD seed·자식 파생 없음'은 이 회신만의 내용이다. Dfns Slack 회신(워크숍 다음 날, 사용자 전달 2026-11-16) 원문은 send 문서 'Dfns reply received (2026-11-16)' 인용에 있다. 워크숍은 사용자 휴가 중 우리 쪽 다른 담당자가 진행했다. 사용자 승인(2026-11-16)으로 구현 세션이 원문과 대조해 등록. 설계 근거로만 쓰고 자동화 근거가 아니다(scope 없음)."
 
 - id: DFNS-ANS-39
-  claim: "Dfns 회신(2026-11-16, 워크숍 후속): Offline Signer의 서명은 YubiHSM 2(또는 YubiHSM 2 FIPS 2.4, FIPS 140-3) 안에서만 일어나고 모든 키는 HSM에 묶인다. Offline Signer는 보통 DFNS 워크플로가 준비한 DFNS 증명(attested) 요청 batch만 처리한다(\"processes only a DFNS-attested requests batch\"). HSM을 서명에 활성화하려면 Macbook 로그인·Touch ID·운영용 YubiKey가 모두 필요하다(\"Macbook login, Touch ID and an operational YubiKey are all strictly enforced to activate the HSM for signing\"). Secure Enclave가 export할 수 없는 fleet·인증 자료를 등록된 Mac에 묶어, 인가되지 않은 통제 장치로는 fleet YubiHSM을 활성화할 수 없다. 서명·공증된 코드, hardened runtime, Keychain 접근 통제로 앱을 보호하고(Apple 코드 서명·Gatekeeper), Apple Silicon M5와 MIE가 HSM 자격 증명·임시 세션 비밀에 심층 방어를 준다."
+  claim: "Dfns 회신(2026-11-16, 워크숍 후속): Offline Signer의 서명은 YubiHSM 2(또는 YubiHSM 2 FIPS 2.4, FIPS 140-3) 안에서만 일어나고 모든 키는 HSM에 묶인다. Offline Signer는 보통 DFNS 워크플로가 준비한 DFNS 증명(attested) 요청 batch만 처리한다(\"processes only a DFNS-attested requests batch\"). HSM을 서명에 활성화하려면 Macbook 로그인·Touch ID·운영용 YubiKey가 모두 필요하다(\"Macbook login, Touch ID and an operational YubiKey are all strictly enforced to activate the HSM for signing\"). Secure Enclave가 export할 수 없는 fleet·인증 자료를 등록된 Mac에 묶어, 인가되지 않은 통제 장치로는 fleet YubiHSM을 활성화할 수 없다. 서명·공증된 코드, hardened runtime, Keychain 접근 통제로 앱을 보호하고(Apple 코드 서명·Gatekeeper), HSM에 인증하는 소프트웨어는 변조에 견디고, 비정상 종료나 다른 위반이 있을 때 fail closed여야 한다고 하며(\"fail closed in the presence of crashes or other violations\"), 보호가 꺼지거나 바이너리가 변조되면 macOS가 앱 실행을 거부한다(\"macOS would refuse to run the application\"). Apple Silicon M5와 MIE가 HSM 자격 증명·임시 세션 비밀(YubiKey·PIN·passphrase)에 심층 방어를 주고, 메모리 오염 때 M5 보호가 Offline Signer 앱의 비밀 조작·유출을 막는다고 적는다."
   source: "docs/vendor/questions/send/dfns-workshop-2026-11-16.en.md 2/"
   also: ["docs/vendor/questions/send/dfns-workshop-2026-11-16.md"]
   kind: vendor-answer
   checked: 2026-11-16
-  note: "적용 범위 — Offline Signer(MacBook + YubiHSM 2), release 명시 없음. 공식 문서의 운영자 잠금 해제(Touch ID·운영용 YubiKey)와 같은 방향이고 Macbook 로그인을 더 적는다. Dfns Slack 회신(워크숍 다음 날, 사용자 전달 2026-11-16) 원문은 send 문서 'Dfns reply received (2026-11-16)' 인용에 있다. 워크숍은 사용자 휴가 중 우리 쪽 다른 담당자가 진행했다. 사용자 승인(2026-11-16)으로 구현 세션이 원문과 대조해 등록. 설계 근거로만 쓰고 자동화 근거가 아니다(scope 없음)."
+  note: "적용 범위 — Offline Signer(MacBook + YubiHSM 2), release 명시 없음. 공식 문서의 운영자 잠금 해제(Touch ID·운영용 YubiKey)와 같은 방향이고 Macbook 로그인을 더 적는다. MIE 자체는 Apple 공식 글 APPLE-MIE-01로 확인되나, 그 글은 iPhone 17·iPhone Air(A19·A19 Pro)만 적는다 — M5 지원은 Dfns 회신만, Apple 글에선 미확인. Dfns Slack 회신(워크숍 다음 날, 사용자 전달 2026-11-16) 원문은 send 문서 'Dfns reply received (2026-11-16)' 인용에 있다. 워크숍은 사용자 휴가 중 우리 쪽 다른 담당자가 진행했다. 사용자 승인(2026-11-16)으로 구현 세션이 원문과 대조해 등록. 설계 근거로만 쓰고 자동화 근거가 아니다(scope 없음)."
 
 - id: DFNS-ANS-40
   claim: "Dfns 회신(2026-11-16, 워크숍 후속): 정책에 의한 거래 승인은 별개의 통제로 DFNS policy engine이 맡는다(\"Transaction approval by policy remains a separate control and is managed through the DFNS policy engine\"). 제안한 Validation Tool은 에어갭 워크플로의 clear signing 위험을 줄이도록 설계됐고, 검증은 심층 방어 무결성 확인이다(\"The proposed Validation Tool is designed to mitigate the risks of clear signing in the airgap workflow; validation is a defense in depth integrity check.\")."
@@ -2267,12 +2279,12 @@
   note: "적용 범위 — 에어갭 서명, release 명시 없음. 랙형이 HSM 소개서의 모델 D true air gap 변형(DFNS-HSM-07)·Offline Signer 팩트시트의 BYO HSM과 같은 것인지, 랙형의 제공 시기는 말하지 않았다. Dfns Slack 회신(워크숍 다음 날, 사용자 전달 2026-11-16) 원문은 send 문서 'Dfns reply received (2026-11-16)' 인용에 있다. 워크숍은 사용자 휴가 중 우리 쪽 다른 담당자가 진행했다. 사용자 승인(2026-11-16)으로 구현 세션이 원문과 대조해 등록. 설계 근거로만 쓰고 자동화 근거가 아니다(scope 없음)."
 
 - id: DFNS-ANS-43
-  claim: "Dfns 회신(2026-11-16, 워크숍 후속): Securosys SKA 같은 quorum 강제 정책은 강력하고, SKA 승인자 자격 증명을 HSM 자격 증명과 따로 둘 때 HSM 자격 증명 오용 위험을 줄인다. 다만 SKA만 쓰면 HSM은 거래 수준이 아니라 메시지 서명자 수준에서 동작해, 승인자는 기본 상태에서 저수준 해시를 blind signing한다(\"Out of the box the approver is blind signing the request.\"). 그래서 SKA 승인자에게 거래 바이트와 그 뜻을 보여 주는 Offline Signer·Validation Tool 버전을 만드는 중이다(\"we are building a version of the Offline Signer and Validation Tool that would present the SKA approver the direct transaction bytes and implied operation\")."
+  claim: "Dfns 회신(2026-11-16, 워크숍 후속): Securosys SKA 같은 quorum 강제 정책은 강력하고, SKA 승인자 자격 증명을 HSM 자격 증명과 따로 둘 때 HSM 자격 증명 오용 위험을 줄인다. 다만 SKA만 쓰면 HSM은 거래 수준이 아니라 메시지 서명자 수준에서 동작해, 승인자는 기본 상태에서 저수준 해시를 blind signing한다(\"Out of the box the approver is blind signing the request.\"). 그래서 SKA 승인자에게 거래 바이트와 그 뜻을 보여 주는 Offline Signer·Validation Tool 버전을 만드는 중이다(\"we are building a version of the Offline Signer and Validation Tool that would present the SKA approver the direct transaction bytes and implied operation\"). 같은 4/ 마지막 문단에서, SKA를 자격 증명 너머의 두 번째 서명 권한으로 쓰는 것은 Offline Signer(MacBook + YubiHSM)의 이중 래핑과 비슷한 서명 보류 장치라고 비교하고, 그 Offline Signer 구성을 이렇게 설명한다 — YubiHSM 혼자서는 서명 요청을 처리할 수 없다 — Mac 없이는 운영자가 YubiKey를 풀 수 없고, 키가 YubiHSM에 들어 있지 않다. Offline Signer가 페이로드를 인증한 뒤에만 Secure Element에 바깥 계층 복호화를 요청해 HSM에 import한다. 그래서 Offline Signer의 통제는 단순 proxy가 아니라 서명을 얻으려면 꼭 거쳐야 하는 통제라고 한다(\"should not be categorized as just a proxy, they are strict gates that are required to get a signature\")."
   source: "docs/vendor/questions/send/dfns-workshop-2026-11-16.en.md 4/"
   also: ["docs/vendor/questions/send/dfns-workshop-2026-11-16.md"]
   kind: vendor-answer
   checked: 2026-11-16
-  note: "적용 범위 — SKA 승인 흐름(Securosys), 개발 중(release·날짜 없음). 여러 고객과 SKA 사용을 진행 중이라고 했다. 관련 기존 회신: DFNS-ANS-37(note의 'Securosys·SKA·TSB 에어갭 Offline Signer 변형') — 같은 개발 대상인지는 원문에 없다. Dfns Slack 회신(워크숍 다음 날, 사용자 전달 2026-11-16) 원문은 send 문서 'Dfns reply received (2026-11-16)' 인용에 있다. 워크숍은 사용자 휴가 중 우리 쪽 다른 담당자가 진행했다. 사용자 승인(2026-11-16)으로 구현 세션이 원문과 대조해 등록. 설계 근거로만 쓰고 자동화 근거가 아니다(scope 없음)."
+  note: "적용 범위 — 둘로 나뉜다. SKA 승인자용 Offline Signer·Validation Tool 버전은 SKA 승인 흐름(Securosys), 개발 중(release·날짜 없음). 마지막 문단의 서명 보류·proxy 아님 설명은 기존 Offline Signer(MacBook + YubiHSM 2) 구성의 설명이고 개발 중 표시가 붙지 않는다(release 명시 없음). 여러 고객과 SKA 사용을 진행 중이라고 했다. 관련 기존 회신: DFNS-ANS-37(note의 'Securosys·SKA·TSB 에어갭 Offline Signer 변형') — 같은 개발 대상인지는 원문에 없다. Dfns Slack 회신(워크숍 다음 날, 사용자 전달 2026-11-16) 원문은 send 문서 'Dfns reply received (2026-11-16)' 인용에 있다. 워크숍은 사용자 휴가 중 우리 쪽 다른 담당자가 진행했다. 사용자 승인(2026-11-16)으로 구현 세션이 원문과 대조해 등록. 설계 근거로만 쓰고 자동화 근거가 아니다(scope 없음)."
 
 - id: DFNS-PERM-01
   claim: "Dfns API 문서의 엔드포인트별 \"Required Permissions\": Transfer Asset(POST /wallets/{walletId}/transfers) `Wallets:Transfers:Create`(Always required)·`FeeSponsors:Use`(Required if `feeSponsorId` is specified), Speed Up Transfer(POST /wallets/{walletId}/transfers/{transferId}/speed-up) `Wallets:Transactions:Create`·`Wallets:Transfers:Read`(둘 다 Always required), Get Transfer `Wallets:Transfers:Read`, Create Wallet(POST /wallets) `Wallets:Create`(Always required)·`Keys:Create`(Required if wallet creation also creates a new Key)·`Keys:Reuse`(Required if `signingKey.id` is specified), Get Wallet History(GET /wallets/{walletId}/history) `Wallets:Read`, List Webhook Events(GET /webhooks/{webhookId}/events) `Webhooks:Events:Read`(Always required)."
