@@ -25,13 +25,26 @@ GROUPS = [
     ]),
 ]
 START, END = '<!-- dnav -->', '<!-- /dnav -->'
-CSS = ('<style>.dnav{display:flex;flex-wrap:wrap;gap:4px 18px;margin:0 0 12px;padding:0 240px 8px 0;'
-       'border-bottom:1px solid rgba(128,128,128,.35);font-size:12.5px;line-height:1.7}'
-       '.dnav .g{display:flex;flex-wrap:wrap;gap:0 10px;align-items:baseline}'
-       '.dnav .t{opacity:.6;font-weight:600}.dnav a{color:inherit;text-decoration:none}'
-       '.dnav a:hover{text-decoration:underline}.dnav a[aria-current="page"]{font-weight:700;text-decoration:underline}'
-       '.dnav .en{opacity:.6;font-size:11px}'
-       '@media (max-width:700px){.dnav{padding-right:0}}</style>')
+CSS = ('<style>'
+       '.dnav{--dn-bg:#f6f7f9;--dn-b:#dcdfe4;--dn-t:#e8eaee;--dn-tc:#555b66;--dn-p:#fff;--dn-ph:#eef3fb;'
+       '--dn-a:#2b5fab;--dn-ac:#fff;--dn-ink:#1f2328;'
+       'display:grid;gap:8px;margin:0 240px 16px 0;padding:10px 12px;background:var(--dn-bg);'
+       'border:1px solid var(--dn-b);border-radius:8px;font-size:14px;line-height:1.4;color:var(--dn-ink)}'
+       '@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .dnav{--dn-bg:#1c1c1f;--dn-b:#3a3a40;--dn-t:#2a2a2e;--dn-tc:#b4b4bb;--dn-p:#232327;--dn-ph:#2e2e33;--dn-a:#8fb3ef;--dn-ac:#111;--dn-ink:#ececef}}'
+       ':root[data-theme="dark"] .dnav{--dn-bg:#1c1c1f;--dn-b:#3a3a40;--dn-t:#2a2a2e;--dn-tc:#b4b4bb;--dn-p:#232327;--dn-ph:#2e2e33;--dn-a:#8fb3ef;--dn-ac:#111;--dn-ink:#ececef}'
+       '.dnav .g{display:grid;grid-template-columns:11em 1fr;gap:8px;align-items:start}'
+       '.dnav .t{justify-self:start;margin-top:3px;padding:2px 8px;border-radius:4px;background:var(--dn-t);'
+       'color:var(--dn-tc);font-size:12px;font-weight:700;white-space:nowrap}'
+       '.dnav .ls{display:flex;flex-wrap:wrap;gap:6px 8px}'
+       '.dnav .p{display:inline-flex;align-items:center;gap:6px;padding:3px 12px;border:1px solid var(--dn-b);'
+       'border-radius:999px;background:var(--dn-p)}'
+       '.dnav .p:hover{background:var(--dn-ph);border-color:var(--dn-a)}'
+       '.dnav a{color:inherit;text-decoration:none}.dnav a:hover{text-decoration:underline}'
+       '.dnav .en{padding:0 5px;border:1px solid currentColor;border-radius:4px;font-size:10.5px;font-weight:700;opacity:.7}'
+       '.dnav .p.cur{background:var(--dn-a);border-color:var(--dn-a);color:var(--dn-ac);font-weight:700}'
+       '.dnav .en[aria-current="page"]{opacity:1;background:var(--dn-a);border-color:var(--dn-a);color:var(--dn-ac)}'
+       '@media (max-width:700px){.dnav{margin-right:0}.dnav .g{grid-template-columns:1fr;gap:4px}}'
+       '</style>')
 
 
 def en_of(f):
@@ -54,9 +67,9 @@ def block(cur):
             a = f'<a href="{href}"{cur_attr}>{name}</a>'
             if not en_page and has_en:
                 ea = ' aria-current="page"' if en_of(f) == cur else ''
-                a += f' <a class="en" href="{en_of(f)}"{ea}>EN</a>'
-            links.append(f'<span>{a}</span>')
-        groups.append(f'<span class="g"><span class="t">{ten if en_page else tko}</span>{"".join(links)}</span>')
+                a += f'<a class="en" href="{en_of(f)}"{ea}>EN</a>'
+            links.append(f'<span class="p{" cur" if cur_attr else ""}">{a}</span>')
+        groups.append(f'<span class="g"><span class="t">{ten if en_page else tko}</span><span class="ls">{"".join(links)}</span></span>')
     label = 'Diagrams' if en_page else '구성도'
     return f'{START}{CSS}<nav class="dnav" aria-label="{label}">{"".join(groups)}</nav>{END}'
 
