@@ -146,7 +146,7 @@ Sources for the added components: signing zone (delivery relay, Keyshares DB, hs
 
 ## Dfns 온프렘(AWS-Native) 서명 영역 상세 (dfns-onprem-signing.png)
 
-인프라 구성도(dfns-onprem-infra.html)의 서명 영역을 펼친 그림이다. 요소에 마우스를 올리면 역할과 근거가 보인다.
+인프라 구성도(dfns-onprem-infra.html)의 서명 영역을 펼친 그림이다. 은행 IDC판은 dfns-onprem-signing-idc.html이다. 요소에 마우스를 올리면 역할과 근거가 보인다.
 
 근거: DFNS-ONPREM-13(relay·signer·Keyshares·hsm-proxy·driver), DFNS-ANS-08(3-of-5·Nitro 봉인), DFNS-ANS-17(MPC·HSM 병행, Nitro·gate 별개, Offline Signer 위치), DFNS-ANS-04·DFNS-ANS-05(validation gate), DFNS-ANS-09·DFNS-ANS-10(백업·복구), DFNS-ANS-19(HSM 전용 NLB, governance engine 위치, NLB→Istio gateway 사설 서브넷), DFNS-ONPREM-07·DFNS-ONPREM-14, DFNS-OFFLINE-01, DFNS-ANS-38·DFNS-ANS-39·DFNS-ANS-42·DFNS-ANS-43·DFNS-HSM-08(Offline Signer 툴팁 — 워크숍 후속 회신), DFNS-ANS-21(MPC 서명 계층 고정 크기·노드별 여러 인스턴스·3개 가용 영역 분산, driver 2개와 HSM 쌍 — 고정 크기는 MPC 그룹에 대한 설명이라 HSM 경로에는 붙이지 않았다), DFNS-ONPREM-17(서명 계층 mTLS 인증서), DFNS-ONPREM-18(HSM 키 생성·감싼 키 저장), DFNS-ANS-22(gate 위치·호출자, HSM 단독), DFNS-ANS-27(gate 배치·운영 조건), DFNS-ANS-24(signer 키), DFNS-ANS-25(Keyshares DB 스펙), DFNS-ANS-28(Keyshares DB의 Aurora 클러스터 공유). 노드·DB·메시지 통로 규모는 인프라 구성도(dfns-onprem-infra.html)의 참조 배포 기본 규모 표에 있다.
 
@@ -174,7 +174,7 @@ Sources for the added components: signing zone (delivery relay, Keyshares DB, hs
 
 ## Dfns On-Prem (AWS-Native) Signing Zone Detail (dfns-onprem-signing.en.png)
 
-An expanded view of the signing zone in the infrastructure diagram (dfns-onprem-infra.en.html). Hover over an element to see its role and source.
+An expanded view of the signing zone in the infrastructure diagram (dfns-onprem-infra.en.html). The bank data center version is dfns-onprem-signing-idc.en.html. Hover over an element to see its role and source.
 
 Sources: DFNS-ONPREM-13 (relay, signers, Keyshares, hsm-proxy, driver), DFNS-ANS-08 (3-of-5, Nitro sealing), DFNS-ANS-17 (MPC with HSM, Nitro and gate separate, Offline Signer placement), DFNS-ANS-04, DFNS-ANS-05 (validation gate), DFNS-ANS-09, DFNS-ANS-10 (backup and recovery), DFNS-ANS-19 (dedicated HSM NLB, governance engine placement, NLB to Istio gateway in private subnets), DFNS-ONPREM-07, DFNS-ONPREM-14, DFNS-OFFLINE-01, DFNS-ANS-38, DFNS-ANS-39, DFNS-ANS-42, DFNS-ANS-43, DFNS-HSM-08 (Offline Signer tooltip — workshop follow-up answer), DFNS-ANS-21 (fixed-size MPC signing tier, several instances per node, spread over 3 AZs; two drivers with an HSM pair — the fixed size describes the MPC group, so it is not applied to the HSM path), DFNS-ONPREM-17 (signing-tier mTLS certificates), DFNS-ONPREM-18 (HSM key generation and wrapped-key storage), DFNS-ANS-22 (gate placement and callers, HSM alone), DFNS-ANS-27 (gate placement and operating conditions), DFNS-ANS-24 (signer keys), DFNS-ANS-25 (Keyshares DB spec), DFNS-ANS-28 (Keyshares DB sharing the Aurora cluster). Node, database and messaging sizes are in the reference deployment sizing table of the infrastructure diagram (dfns-onprem-infra.en.html).
 
