@@ -87,21 +87,23 @@ def idc_tags(T):
 
 
 # 개발 중 꼬리표(AWS·IDC 둘 다): 칸 → 툴팁에 붙일 문장(근거 ID 포함)
-def dev_items(T):
+def dev_items(T, idc):
     return {
-        'gov': T('정책 tamper-evidence(한도·quorum 포함) 목표 2026년 말(DFNS-ANS-12). 독립된 정책·승인 검증과 정확한 거래 해시 binding은 roadmap, 시기 없음(DFNS-PROP-02).',
-                 'tamper-evidence for policies, including limits and quorum, targeted for end of 2026 (DFNS-ANS-12); independent policy and approval verification and exact transaction-hash binding are roadmap, no date (DFNS-PROP-02).'),
-        'driver': T('Securosys TSB·SKA 전체 지원을 hsm-driver에서 개발 중, 4분기 약속된 우선순위(DFNS-ANS-37). Securosys HD는 시험·개발 완료, hsm-driver 다음 release(DFNS-ANS-36).',
-                    'full Securosys TSB and SKA support is in development in hsm-driver, a committed priority for Q4 (DFNS-ANS-37); Securosys HD is tested and development complete, in the next hsm-driver release (DFNS-ANS-36).'),
-        'hsm': T('root key 교체 목표 Q4 2026, 운영자 수동 절차(DFNS-HSM-05).', 'root-key rotation targeted for Q4 2026, a manual operator procedure (DFNS-HSM-05).'),
-        'offline': T('SKA 승인자에게 거래 바이트·뜻을 보여 주는 Offline Signer·Validation Tool 버전을 만드는 중, release·날짜 없음(DFNS-ANS-43). Securosys·SKA·TSB를 쓰는 에어갭 Offline Signer 변형을 만드는 중(DFNS-ANS-37). MacBook + YubiHSM 모델(C)의 Signing Integrity enforcement 목표 2027(DFNS-HSM-08).',
-                     'a version of the Offline Signer and Validation Tool that shows SKA approvers the transaction bytes and implied operation is being built, no release or date (DFNS-ANS-43); an air-gapped Offline Signer variant using Securosys SKA and TSB is being built (DFNS-ANS-37); Signing Integrity enforcement for the MacBook + YubiHSM model (C) is targeted for 2027 (DFNS-HSM-08).'),
+        'gov': T('정책 tamper-evidence(한도·quorum 포함) 목표 2026년 말(DFNS-ANS-12). 독립된 정책·승인 검증과 정확한 거래 해시 binding(승인을 정확한 거래 해시에 묶음)은 roadmap, 시기 없음(DFNS-PROP-02).',
+                 'tamper-evidence for policies, including limits and quorum, targeted for end of 2026 (DFNS-ANS-12); independent policy and approval verification and exact transaction-hash binding (tying an approval to the exact transaction hash) are roadmap, no date (DFNS-PROP-02).'),
+        'driver': T('Securosys TSB·SKA 전체 지원을 hsm-driver에서 개발 중, 4분기 작업 우선순위이고 release 일정은 정해지지 않았다(DFNS-ANS-37). Securosys HD는 시험·개발 완료, hsm-driver 다음 release(DFNS-ANS-36).',
+                    'full Securosys TSB and SKA support is in development in hsm-driver, a committed work priority for Q4 with no release schedule set (DFNS-ANS-37); Securosys HD is tested and development complete, in the next hsm-driver release (DFNS-ANS-36).'),
+        'hsm': T('root key 교체: 목표 Q4 2026(소개서 p.06 범례: 현재 release candidate에 있음), 운영자 수동 절차 — Securosys·AWS CloudHSM, Thales Luna는 application-key 모드만, IBM EP11은 card-led, YubiHSM 2·Thales Luna USB는 지원 없음(DFNS-HSM-05). Utimaco u.trust GP 목표 2027(DFNS-HSM-05). IBM Offline Signing Orchestrator(모델 B) 경로의 HD 지갑은 2027 계획(HSM 서명 소개서 p.08).',
+                 'root-key rotation: targeted for Q4 2026 (factsheet p.06 legend: in the current release candidate), a manual operator procedure; Securosys and AWS CloudHSM, Thales Luna in application-key mode only, IBM EP11 card-led, none for YubiHSM 2 or Thales Luna USB (DFNS-HSM-05). Utimaco u.trust GP targeted for 2027 (DFNS-HSM-05). HD wallets on the IBM Offline Signing Orchestrator (model B) path are planned for 2027 (HSM signing overview p.08).')
+               + ('' if idc else T(' AWS CloudHSM Ed25519는 non-FIPS 클러스터에 한해 목표 Q4 2026(DFNS-HSM-05).', ' AWS CloudHSM Ed25519 is targeted for Q4 2026 on non-FIPS clusters only (DFNS-HSM-05).')),
+        'offline': T('SKA 승인자에게 거래 바이트·뜻을 보여 주는 Offline Signer·Validation Tool 버전을 만드는 중, release·날짜 없음(DFNS-ANS-43). Securosys·SKA·TSB를 쓰는 에어갭 Offline Signer 변형을 만드는 중이고 승인자 키를 YubiKey에서 만드는 것을 지원할 예정(DFNS-ANS-37). 두 회신의 개발 대상이 같은지와 각 일정은 자료에 없다. MacBook + YubiHSM 모델(C)의 Signing Integrity enforcement 목표 2027(DFNS-HSM-08).',
+                     'a version of the Offline Signer and Validation Tool that shows SKA approvers the transaction bytes and implied operation is being built, no release or date (DFNS-ANS-43); an air-gapped Offline Signer variant using Securosys SKA and TSB is being built, with support planned for generating approver keys on YubiKeys (DFNS-ANS-37); whether the two answers describe the same work, and their schedules, is not in the materials; Signing Integrity enforcement for the MacBook + YubiHSM model (C) is targeted for 2027 (DFNS-HSM-08).'),
     }
 
 
 def dev_svg(svg, T, idc):
     w = T(50, 78)
-    for key in dev_items(T):
+    for key in dev_items(T, idc):
         (x, y, bw), _ = idc_tags(T)[key]
         a = f'x="{x}" y="{y}" width="{bw}"'
         assert svg.count(a) == 1, a
@@ -109,9 +111,7 @@ def dev_svg(svg, T, idc):
         yc = y
         if key == 'hsm':  # 좁은 칸·위쪽 화살표 — 아래 테두리 오른쪽에
             xr, yc = x + bw - 6, y + 60
-        j = svg.index('</g>', svg.index(a)) + len('</g>')
-        if idc:
-            j = svg.index('</g>', j) + len('</g>')  # 소속 꼬리표 뒤
+        j = svg.index('</g>', svg.index(a))  # 툴팁 그룹 안에 넣어 꼬리표에서도 툴팁이 뜨게
         svg = svg[:j] + tag_svg('n', T('개발 중', 'In development'), xr, yc, w) + svg[j:]
     return svg
 
@@ -218,7 +218,7 @@ def build(lang, idc=False):
         R.update(idc_roles(T, R))
         for key, (_, (_, why)) in idc_tags(T).items():
             R[key] = (R[key][0], R[key][1] + T(' 소속: ', ' Ownership: ') + why)
-    for key, why in dev_items(T).items():
+    for key, why in dev_items(T, idc).items():
         R[key] = (R[key][0], R[key][1] + T(' 개발 중: ', ' In development: ') + why)
     def tip(k):
         n, r = R[k]

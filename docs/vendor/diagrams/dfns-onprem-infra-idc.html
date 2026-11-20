@@ -148,7 +148,7 @@
   <g class="hov"><title>블록체인 인덱싱 — 블록을 읽어 거래를 확정한다.</title><rect class="item" x="812" y="332" width="170" height="28" rx="5"/><text class="t-md" x="822" y="351">블록체인 인덱싱</text></g>
   <g class="hov"><title>웹훅 — 입금·확정 이벤트를 BCM으로 보낸다.</title><rect class="item" x="454" y="366" width="170" height="28" rx="5"/><text class="t-md" x="464" y="385">웹훅</text></g>
   <g class="hov"><title>대시보드 2개(사용자용·운영용), 초기화 작업 2개.</title><rect class="item" x="633" y="366" width="170" height="28" rx="5"/><text class="t-md" x="643" y="385">대시보드 · 초기화 작업</text></g>
-  <g class="hov"><title>governance engine(선택) — 서명 요청마다 요청자의 신원·권한이 바뀌지 않았는지 확인한다. amd64 노드가 필요하다. 워크숍 회신은 정책·사용자 maker/checker 무결성 검토용 선택 기능으로 적고, roadmap 회신은 정책 tamper-evidence를 2026년 말 목표로 적는다. 개발 중: 정책 tamper-evidence(한도·quorum 포함) 목표 2026년 말, 독립된 정책·승인 검증과 정확한 거래 해시 확인은 roadmap(시기 없음).</title><rect class="item dashed" x="812" y="366" width="170" height="28" rx="5"/><text class="t-md" x="822" y="385">governance engine (선택)</text><g class="tag tag-n"><rect x="926" y="391" width="50" height="12" rx="6"/><text x="951" y="400.5">개발 중</text></g></g>
+  <g class="hov"><title>governance engine(선택) — 서명 요청마다 요청자의 신원·권한이 바뀌지 않았는지 확인한다. amd64 노드가 필요하다. 워크숍 회신은 정책·사용자 maker/checker 무결성 검토용 선택 기능으로 적고, roadmap 회신은 정책 tamper-evidence를 2026년 말 목표로 적는다. 개발 중: 정책 tamper-evidence(한도·quorum 포함) 목표 2026년 말, 독립된 정책·승인 검증과 승인을 정확한 거래 해시에 묶는 것은 roadmap(시기 없음).</title><rect class="item dashed" x="812" y="366" width="170" height="28" rx="5"/><text class="t-md" x="822" y="385">governance engine (선택)</text><g class="tag tag-n"><rect x="926" y="391" width="50" height="12" rx="6"/><text x="951" y="400.5">개발 중</text></g></g>
 
   <g class="hov"><title>서명 영역 — 키가 있는 곳. signer는 relay에서 작업을 가져가고 들어오는 연결을 받지 않는다. signer는 서명만 돌려주고 노드·체인에 연결하지 않는다.</title>
   <rect class="box-sign" x="454" y="406" width="528" height="82" rx="6"/>
@@ -194,11 +194,11 @@
   <text class="t-sm" x="262" y="668">서명 영역 밖</text>
   <text class="t-sm" x="262" y="682">signer·driver가 부름</text><g class="tag tag-b"><rect x="364" y="624" width="50" height="12" rx="6"/><text x="389" y="633.5">은행 준비</text></g></g>
   <path class="arr" d="M454,476 C438,476 444,650 422,656"/>
-  <g class="hov"><title>HSM 경로 개발 중(Dfns 회신·HSM 서명 소개서) — Securosys TSB·SKA 전체 지원: hsm-driver에서 개발 중, 4분기 약속된 우선순위. Securosys HD: 시험·개발 완료, hsm-driver 다음 release에 들어간다. root key 교체: 목표 Q4 2026, 운영자 수동 절차. Utimaco u.trust GP: 목표 2027.</title>
+  <g class="hov"><title>HSM 경로 개발 중(Dfns 회신·HSM 서명 소개서) — Securosys TSB·SKA 전체 지원: hsm-driver에서 개발 중, 4분기 작업 우선순위, release 일정 미정. Securosys HD: 시험·개발 완료, hsm-driver 다음 release에 들어간다. root key 교체: 목표 Q4 2026, 운영자 수동 절차(Securosys, Thales Luna는 application-key 모드만, YubiHSM 2·Thales Luna USB는 지원 없음). Utimaco u.trust GP: 목표 2027.</title>
   <rect class="box-dev" x="250" y="702" width="170" height="160" rx="5"/>
   <text class="t-md" x="262" y="722">HSM 경로 개발 중</text>
   <text class="t-sm" x="262" y="742">Securosys TSB·SKA 지원</text>
-  <text class="t-sm" x="262" y="758">목표: 4분기 우선순위</text>
+  <text class="t-sm" x="262" y="758">4분기 작업 우선순위</text>
   <text class="t-sm" x="262" y="778">Securosys HD</text>
   <text class="t-sm" x="262" y="794">목표: driver 다음 release</text>
   <text class="t-sm" x="262" y="814">root key 교체</text>
@@ -216,13 +216,13 @@
   <g class="hov"><title>MPC 백업(선택) — 키 조각을 은행 공개키로 한 번 더 암호화한 백업. Dfns 없이 복구할 수 있다. 저장 위치는 확인 필요.</title><rect class="box-tbd" x="792" y="820" width="168" height="50" rx="5"/><text class="t-md" x="802" y="839">MPC 백업 (선택)</text><text class="t-sm" x="802" y="858">저장 위치</text><g class="tag tag-c"><rect x="904" y="814" width="50" height="12" rx="6"/><text x="929" y="823.5">확인 필요</text></g></g>
   <path class="arr-d" d="M790,40 L1026,40 L1026,906 L524,906 L524,872"/>
 
-  <g class="hov"><title>Offline Signer(선택) — 네트워크 경로가 없는 서명 방식. 승인된 batch를 SD 카드로 서명 장치에 옮기고, 서명 응답은 API로 올린다. 오프라인 모델은 MacBook + YubiHSM 2(early-access)와 Thales Luna USB·Linux 서버(PRODUCTION ROLL-OUT)다. 에어갭은 랙형(Securosys)·데스크톱형(MacOS + YubiHSM) 둘 다 지원한다. Securosys의 에어갭 형태는 SKA 모델 D의 true air gap 변형(DESIGNED·개별 계약)이다 — HSM 소개서 모델 D true air gap과 SKA 승인자용 Offline Signer·Validation Tool 버전이 같은 것인지 확인 필요. MacBook + YubiHSM 구성에서는 Offline Signer가 자산 키를 이중 래핑해 HSM 밖에 둔다(안쪽 YubiHSM fleet 래핑 키, 바깥쪽 Mac Secure Enclave 보호 catalog 키, Mac·YubiHSM 2-of-2). 같은 구성에서 HSM 활성화에는 Macbook 로그인·Touch ID·운영용 YubiKey가 모두 필요하고, DFNS 증명 batch만 처리한다. 같은 구성에서 앱의 서명과 실행 보호 기능으로 변조를 막는다. 변조되면 Mac이 앱을 실행하지 않는다. Mac 칩(M5)의 메모리 보호로 비밀을 지킨다고 Dfns가 설명한다. Apple 공개 글에는 iPhone 칩만 적혀 있다. Offline Signer는 그냥 전달만 하지 않는다. 요청이 올바른지 확인한 뒤에야 키의 바깥 암호화를 푼다. 키는 YubiHSM 안에 늘 있지 않다. Offline Signer(C)·Thales offline(E)에는 validation gate가 없다. 별개로 에어갭 흐름의 Validation Tool(clear signing 위험 완화 무결성 확인)이 제안됐고 제공 상태는 미확인이다. 개발 중: SKA 승인자에게 거래 바이트·뜻을 보여 주는 Offline Signer·Validation Tool 버전, Securosys·SKA·TSB를 쓰는 에어갭 변형(승인자 키를 YubiKey에서 만듦), MacBook + YubiHSM 모델의 서명 무결성 강제(Signing Integrity) 목표 2027.</title>
-  <rect class="box-sign dashed" x="16" y="700" width="190" height="150" rx="8"/>
+  <g class="hov"><title>Offline Signer(선택) — 네트워크 경로가 없는 서명 방식. 승인된 batch를 SD 카드로 서명 장치에 옮기고, 서명 응답은 API로 올린다. 오프라인 모델은 MacBook + YubiHSM 2(early-access)와 Thales Luna USB·Linux 서버(PRODUCTION ROLL-OUT)다. 에어갭은 랙형(Securosys)·데스크톱형(MacOS + YubiHSM) 둘 다 지원한다. Securosys의 에어갭 형태는 SKA 모델 D의 true air gap 변형(DESIGNED·개별 계약)이다 — HSM 소개서 모델 D true air gap과 SKA 승인자용 Offline Signer·Validation Tool 버전이 같은 것인지 확인 필요. MacBook + YubiHSM 구성에서는 Offline Signer가 자산 키를 이중 래핑해 HSM 밖에 둔다(안쪽 YubiHSM fleet 래핑 키, 바깥쪽 Mac Secure Enclave 보호 catalog 키, Mac·YubiHSM 2-of-2). 같은 구성에서 HSM 활성화에는 Macbook 로그인·Touch ID·운영용 YubiKey가 모두 필요하고, DFNS 증명 batch만 처리한다. 같은 구성에서 앱의 서명과 실행 보호 기능으로 변조를 막는다. 변조되면 Mac이 앱을 실행하지 않는다. Mac 칩(M5)의 메모리 보호로 비밀을 지킨다고 Dfns가 설명한다. Apple 공개 글에는 iPhone 칩만 적혀 있다. Offline Signer는 그냥 전달만 하지 않는다. 요청이 올바른지 확인한 뒤에야 키의 바깥 암호화를 푼다. 키는 YubiHSM 안에 늘 있지 않다. Offline Signer(C)·Thales offline(E)에는 validation gate가 없다. 별개로 에어갭 흐름의 Validation Tool(clear signing 위험 완화 무결성 확인)이 제안됐고 제공 상태는 미확인이다. 개발 중: SKA 승인자에게 거래 바이트·뜻을 보여 주는 Offline Signer·Validation Tool 버전, Securosys·SKA·TSB를 쓰는 에어갭 변형(승인자 키를 YubiKey에서 만듦) — 둘이 같은 개발인지는 자료에 없다. MacBook + YubiHSM 모델의 서명 무결성 강제(Signing Integrity) 목표 2027.</title>
+  <rect class="box-sign dashed" x="16" y="700" width="190" height="166" rx="8"/>
   <text class="t-md" x="28" y="722">Offline Signer (선택)</text>
   <text class="t-sm" x="28" y="742">네트워크 경로 없음</text>
   <text class="t-sm" x="28" y="760">batch는 SD 카드로</text>
   <text class="t-sm" x="28" y="778">응답은 API로 올림</text>
-  <text class="t-sm" x="28" y="800">앱은 Dfns · 장비·키는 은행</text><text class="t-sm" x="28" y="822">개발 중: SKA 승인자용 버전</text><text class="t-sm" x="28" y="838">서명 무결성 강제 목표: 2027</text><g class="tag tag-d"><rect x="150" y="694" width="50" height="12" rx="6"/><text x="175" y="703.5">Dfns 제공</text></g><g class="tag tag-n"><rect x="96" y="694" width="50" height="12" rx="6"/><text x="121" y="703.5">개발 중</text></g></g>
+  <text class="t-sm" x="28" y="800">앱은 Dfns · 장비·키는 은행</text><text class="t-sm" x="28" y="822">개발 중: SKA 승인자용 버전</text><text class="t-sm" x="28" y="838">Mac+YubiHSM 서명 무결성 강제</text><text class="t-sm" x="28" y="854">목표: 2027</text><g class="tag tag-d"><rect x="150" y="694" width="50" height="12" rx="6"/><text x="175" y="703.5">Dfns 제공</text></g><g class="tag tag-n"><rect x="96" y="694" width="50" height="12" rx="6"/><text x="121" y="703.5">개발 중</text></g></g>
 
   <rect class="box-ours" x="1040" y="196" width="210" height="300" rx="10"/>
   <g class="hov"><title>체인 노드 — 은행이 네트워크마다 RPC 엔드포인트를 하나 이상 준비한다. 외부 노드 제공자를 써도 된다. 서명된 거래는 이 노드로 브로드캐스트된다. 노드 요구 조건과 노드 장애 때 동작은 확인 필요.</title>
@@ -333,13 +333,13 @@
       Kafka·Istio는 필수, 바꾸거나 미룰 수 없음
     </td></tr>
     <tr><td>개발 중(Dfns)</td><td>
-      Securosys TSB·SKA 전체 지원(hsm-driver), 목표: 4분기 우선순위<br>
+      Securosys TSB·SKA 전체 지원(hsm-driver), 4분기 작업 우선순위, release 일정 미정<br>
       Securosys·SKA·TSB를 쓰는 에어갭 Offline Signer 변형(승인자 키를 YubiKey에서 만듦)<br>
       SKA 승인자용 Offline Signer·Validation Tool 버전(거래 바이트·뜻을 보여 줌)<br>
       Securosys HD, 목표: hsm-driver 다음 release(개발 완료)<br>
-      HSM root key 교체, 목표: Q4 2026 · Utimaco u.trust GP, 목표: 2027<br>
+      HSM root key 교체, 목표: Q4 2026(Thales Luna는 application-key 모드만) · Utimaco u.trust GP, 목표: 2027<br>
       Offline Signer(MacBook + YubiHSM) 서명 무결성 강제, 목표: 2027<br>
-      governance engine 정책 tamper-evidence(한도·quorum 포함), 목표: 2026년 말 · 독립 정책·승인 검증과 거래 해시 확인(시기 없음)
+      governance engine 정책 tamper-evidence(한도·quorum 포함), 목표: 2026년 말 · 독립 정책·승인 검증과 승인을 정확한 거래 해시에 묶는 것(시기 없음)
     </td></tr>
     <tr><td class="tbd">확인 필요</td><td>
       Kafka·Redis·로드 밸런서·DNS·TLS 인증서·운영 접속 경로·외부 통신 출구·Terraform 상태 저장소를 키트에 외부 지정할 수 있는지<br>
