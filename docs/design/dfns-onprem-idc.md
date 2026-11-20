@@ -27,6 +27,7 @@
 
 - 키트는 기반 인프라를 만들지 않는다(DFNS-ANS-35).
 - Kubernetes 클러스터, PostgreSQL — 은행이 준비하고 키트에 외부 관리 구성 요소로 지정한다(DFNS-ANS-35).
+- Keyshares DB — PostgreSQL이다(DFNS-ANS-25).
 - PostgreSQL 논리 DB 9개(DFNS-ONPREM-14).
 - 앱 계층은 arm64 노드(DFNS-ONPREM-14), HSM driver는 amd64 호스트(DFNS-ONPREM-13).
 - HSM driver 호스트: 데이터센터의 Linux·Windows 서버 또는 컨테이너 호스트, HSM 장비 옆(DFNS-HSM-06).
@@ -36,6 +37,9 @@
 - 메일(SMTP 또는 SendGrid) — 필수(DFNS-ONPREM-15).
 - 컨테이너 registry(DFNS-ONPREM-15).
 - 관측 수집기(OTLP) — 선택(DFNS-ONPREM-15).
+- OIDC·시세 API·captcha·Slack — 선택(DFNS-ONPREM-15).
+- validation gate 서버 — 운영자 gate(DFNS-HSM-06), signer 설정에 gate URL(DFNS-ANS-04).
+- Offline Signer 하드웨어와 키 — 고객이 보유(DFNS-OFFLINE-01).
 - Vault 봉인 해제 방식 선택(3절).
 - HSM 경로를 쓰면 HSM(partition·user·PIN), PKCS#11 클라이언트 설정, driver 호스트, keystore용 PostgreSQL, root wrap key 백업 방안([배포 개요](../vendor/source/dfns/DFNS-On-Premise-Deployment-Overview-v1.0.md) p.15).
 
@@ -45,6 +49,9 @@
 - Helm umbrella release 하나에 약 20개 workload(DFNS-ONPREM-14).
 - 키트는 플랫폼 독립적으로 설계됐다(DFNS-ANS-34).
 - 서명된 릴리스·지원·Terraform + Helm 배포 도구(DFNS-PROP-01).
+- 서명 계층 소프트웨어: MPC signer·delivery relay·hsm-proxy·hsm-driver(DFNS-PROP-01, DFNS-ONPREM-13). hsm-driver를 돌리는 호스트는 은행 준비(DFNS-HSM-06).
+- Governance Engine(선택) — 은행이 호스팅(DFNS-PROP-01, DFNS-ONPREM-07).
+- Offline Signer 앱(선택)(DFNS-OFFLINE-01).
 - Kafka·Istio는 필수이고 바꾸거나 미룰 수 없다([배포 개요](../vendor/source/dfns/DFNS-On-Premise-Deployment-Overview-v1.0.md) p.18).
 
 ### 확인 필요
@@ -52,6 +59,7 @@
 - Kafka·Redis·로드 밸런서·DNS·TLS 인증서·운영 접속 경로·외부 통신 출구·Terraform 상태 저장소를 키트에 외부 구성 요소로 지정할 수 있는지(escape hatch 범위).
 - 배포 개요 p.18 "pointing the kit at a hand-built cluster is not a supported path"와 escape hatch의 관계.
 - HSM driver 연결용 로드 밸런서를 IDC에서 무엇으로 두는지.
+- IDC에서 Vault·Istio를 키트가 설치하는지. 서비스 메시·비밀 저장소를 설치하는 L2 단계는 AWS 기준 배포 흐름에 있다(DFNS-ONPREM-23).
 - MPC 백업 저장 위치.
 
 ## 3. 비밀 저장소·Vault 봉인 해제
