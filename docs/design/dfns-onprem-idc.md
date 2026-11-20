@@ -77,7 +77,7 @@
 - 개발 중으로 분류하지 않은 것:
   - Solana HD를 지갑 API로 쓰려면 제품 API 수정이 먼저 필요하다 — 선행 조건, 일정 미확인(DFNS-ANS-36).
   - 에어갭 Validation Tool: 제안, 제공 상태 미확인. SKA 승인자용 버전(DFNS-ANS-43)과 같은 구현인지는 자료에 없다(DFNS-ANS-40).
-  - Thales Luna USB(모델 E): 본체는 PRODUCTION ROLL-OUT, Ed25519·제품화 시기는 개별 협의(DFNS-HSM-07).
+  - Thales Luna USB(모델 E): 본체는 PRODUCTION ROLL-OUT, 제품화·Ed25519·운영자 ceremony 시기는 개별 협의(DFNS-HSM-07, [HSM 서명 소개서](../vendor/source/dfns/DFNS-HSM-Signing-Solutions-Overview-v1.2.md) p.11). 서명 무결성 강제(Signing Integrity enforcement)는 DESIGNED(DFNS-HSM-08).
   - TDX signer: 제안서 그림에 나온 확인 항목 — 확인 필요(DFNS-PROP-02).
 
 ## 3. 비밀 저장소·Vault 봉인 해제
@@ -116,7 +116,7 @@
 - sealed root key 백업은 HSM 벤더 도구로 만든다. keystore DB와 함께 있으면 호환 HSM 어느 것으로든 서명을 재개한다(DFNS-HSM-06).
 - 같은 root key를 공유하는 driver·HSM은 active-active로 돌릴 수 있다(DFNS-HSM-06).
 - 기존 키 import는 표준 절차가 아니다. 키는 HSM 안에서 만든다(DFNS-HSM-04).
-- root key 교체: 목표 Q4 2026, 운영자 수동 절차. Thales Luna는 application-key 모드만, IBM은 card-led, YubiHSM 2·Thales Luna USB는 없음(DFNS-HSM-05).
+- root key 교체: 목표 Q4 2026(소개서 p.06 범례: 현재 release candidate에 있음), 운영자 수동 절차. Securosys·AWS CloudHSM, Thales Luna는 application-key 모드만, IBM은 card-led, YubiHSM 2·Thales Luna USB는 없음, Utimaco는 아직(DFNS-HSM-05).
 - Schnorr(Taproot)·Stark·BLS 서명은 HSM 경로에서 안 된다(DFNS-HSM-05).
 - HSM CLI(break-glass): Dfns 없이 운영자 키로 HSM에서 직접 서명, Dfns 쪽 통제를 모두 우회한다. Connected HSM만 지원, 다른 모델은 개별 계약(DFNS-HSM-03, DFNS-HSM-08).
 - validation gate는 서명 영역 밖에 두고 signer·HSM driver가 서명 전에 부른다(DFNS-ANS-22, DFNS-HSM-08).
@@ -126,10 +126,10 @@
 - validation gate 위치는 서명 전이다(DFNS-ANS-04, DFNS-HSM-08). 거래 서명 보안 흐름 그림의 '브로드캐스트 전' 배치는 다른 고객용 그림이다(DFNS-FLOW-01).
 - 핫 서명(온라인 MPC·온라인 HSM) 공통 통제: DFNS 정책 강제, attested payload, Governance Engine(선택), validation gate(최종 바이트 수준 거래 검토)(DFNS-ANS-41).
 - Governance Engine 지금 검증: governed identity(사용자·credential 증명을 서명된 Merkle root와 대조), signed API intent·credential·권한을 governed records와 대조. signer는 지갑 키 사용 전에 engine 서명을 확인한다(DFNS-PROP-02).
-- Governance Engine roadmap: 독립된 정책·승인 검증, 정확한 거래 해시 binding(DFNS-PROP-02).
-- Governance Engine 정책 검증: 목표: 정책·한도·quorum 2026년 말(DFNS-ANS-12). 다른 고객용 흐름 그림은 검증 항목에 rule validation을 넣는다(DFNS-FLOW-01).
+- Governance Engine roadmap: 독립된 정책·승인 검증, 정확한 거래 해시 binding — 시기 없음(DFNS-PROP-02).
+- Governance Engine 정책 tamper-evidence(정책·한도·quorum으로 넓힘): 목표: 2026년 말(DFNS-ANS-12). 다른 고객용 흐름 그림은 검증 항목에 rule validation을 넣는다(DFNS-FLOW-01).
 - Governance Engine 정책 maker/checker
-  - 워크숍 회신: 정책·사용자 maker/checker 무결성 검토용 선택 기능(DFNS-ANS-41).
+  - 워크숍 회신: 정책·사용자 maker/checker 무결성 검토용 선택 기능 — 제공 시점은 말하지 않았다(DFNS-ANS-41).
   - roadmap 회신: 정책 tamper-evidence는 2026년 말 목표(DFNS-ANS-12).
 
 ### HSM 후보
@@ -137,7 +137,7 @@
 | 후보 | 지원 목록 | 키 보관 | HSM 경로 HD | 오프라인 서명 |
 |---|---|---|---|---|
 | Thales Luna | 있음(DFNS-ONPREM-24, DFNS-HSM-02, DFNS-HSM-05) | sealed 또는 HSM-resident(DFNS-HSM-05) | 지금 지원(DFNS-HSM-01, DFNS-ANS-03) | 모델 E(Thales Luna USB·Linux 서버), PRODUCTION ROLL-OUT(DFNS-HSM-07) |
-| Securosys Primus | 있음(온프렘 장비·CloudHSM, DFNS-ONPREM-24, DFNS-HSM-02, DFNS-HSM-05) | sealed만(DFNS-HSM-05). SKA(모델 D)로 보호하는 키는 HSM에 남고 sealed 불가(DFNS-ANS-37) | 없음(DFNS-HSM-01). 목표: hsm-driver 다음 release, 개발 완료(DFNS-ANS-03, DFNS-ANS-36) | 에어갭 랙형(Securosys)·데스크톱형(MacOS + YubiHSM) 둘 다 지원(DFNS-ANS-42). SKA 모델 D의 true air gap 변형, DESIGNED·개별 계약(DFNS-HSM-07). HSM 소개서 모델 D true air gap과 SKA 승인자용 Offline Signer·Validation Tool 버전이 같은 것인지(DFNS-ANS-43) 확인 필요 |
+| Securosys Primus | 있음(온프렘 장비·CloudHSM, DFNS-ONPREM-24, DFNS-HSM-02, DFNS-HSM-05) | sealed만(DFNS-HSM-05). SKA(모델 D)로 보호하는 키는 HSM에 남고 sealed 불가(DFNS-ANS-37) | 없음(DFNS-HSM-01). 목표: hsm-driver 다음 release, 개발 완료(DFNS-ANS-03, DFNS-ANS-36) | 워크숍 회신: 에어갭 랙형(Securosys)·데스크톱형 둘 다 지원, 랙형 제공 시기는 회신에 없음(DFNS-ANS-42). 소개서: SKA 모델 D의 true air gap 변형, DESIGNED·개별 계약(DFNS-HSM-07). 개발 중: SKA 승인자용 Offline Signer·Validation Tool 버전(DFNS-ANS-43), Securosys·SKA·TSB 에어갭 Offline Signer 변형(DFNS-ANS-37). 이 구성들이 서로 같은지는 확인 필요 |
 
 - HSM 경로 HD는 Thales Luna·IBM EP11만(DFNS-HSM-01). IBM은 sealed master key 방식(DFNS-HSM-04).
 - Thales Luna는 strict FIPS 모드 밖 partition이 필요하다(DFNS-HSM-05).
@@ -273,7 +273,7 @@
 | 시세 · metrics | market data와 metrics 서비스. 벤더 자료에는 이름만 있다. 외부 시세 API 연동(수수료 추정·시세·스테이킹 데이터, 선택)은 외부 연동 칸에 따로 적었다(DFNS-ONPREM-15). |
 | 대시보드 2개 | 사용자용(end-user)과 운영자용(staff·operator) 관리 화면. |
 | 초기화 작업 2개 | DB 구조 반영(schema migration)과, 발급 키(issuer key)와 첫 운영 조직을 만드는 1회성 초기 설정(bootstrap). |
-| governance engine | (선택) Dfns가 제공하는 위·변조 검증 구성 요소. 사용자·credential·권한 같은 통제 대상 데이터를 Merkle tree로 관리하고, 서명 요청마다 요청자의 신원·권한이 조작되지 않았다는 증명을 확인한 뒤에만 서명을 허락한다(DFNS-ONPREM-07). 정책·한도는 아직 다루지 않는다(2026년 말 목표, DFNS-ANS-12). 서명 영역 안에 있지 않다 — proxy는 API 서비스 옆에서, engine 서버는 클러스터 안이나 HSM 옆에서 돌며, amd64 노드와 자체 로드 밸런서가 필요하다(DFNS-ANS-19). 지금 검증은 governed identity와 signed API intent·credential·권한, 독립된 정책·승인 검증과 정확한 거래 해시 binding은 roadmap(제안서, DFNS-PROP-02). 정책 검증 목표: 2026년 말(DFNS-ANS-12). 다른 고객용 거래 서명 보안 흐름 그림은 검증 항목에 rule validation을 넣는다(DFNS-FLOW-01). 워크숍 회신은 정책·사용자 maker/checker 무결성 검토용 선택 기능으로 적는다(DFNS-ANS-41). |
+| governance engine | (선택) Dfns가 제공하는 위·변조 검증 구성 요소. 사용자·credential·권한 같은 통제 대상 데이터를 Merkle tree로 관리하고, 서명 요청마다 요청자의 신원·권한이 조작되지 않았다는 증명을 확인한 뒤에만 서명을 허락한다(DFNS-ONPREM-07). 정책·한도는 아직 다루지 않는다 — 정책·한도·quorum tamper-evidence는 2026년 말 목표(DFNS-ANS-12). 서명 영역 안에 있지 않다 — proxy는 API 서비스 옆에서, engine 서버는 클러스터 안이나 HSM 옆에서 돌며, amd64 노드와 자체 로드 밸런서가 필요하다(DFNS-ANS-19). 지금 검증은 governed identity와 signed API intent·credential·권한, 독립된 정책·승인 검증과 정확한 거래 해시 binding은 roadmap, 시기 없음(제안서, DFNS-PROP-02). 다른 고객용 거래 서명 보안 흐름 그림은 검증 항목에 rule validation을 넣는다(DFNS-FLOW-01). 워크숍 회신은 정책·사용자 maker/checker 무결성 검토용 선택 기능으로 적고 제공 시점은 말하지 않았다(DFNS-ANS-41). |
 | MPC signer | 개인 키를 조각으로 나눠 signer가 하나씩 갖는다. 기본은 signer 5개·3-of-5이고 다른 구성은 협의로 지원한다. signer는 relay에서 mTLS로 작업을 끌어간다(DFNS-ONPREM-13). 아무 3개로 서명한다(DFNS-ANS-08). signer는 서명만 플랫폼에 돌려주고, 우리 노드나 체인에 연결하지 않는다(DFNS-ANS-22). |
 | delivery relay | signer들이 서명 작업을 가져가는 중계 서비스. signer는 밖에서 들어오는 연결을 받지 않고 relay에서 mTLS로 작업을 끌어간다. |
 | Keyshares DB | MPC 키 조각을 담는 PostgreSQL DB로, MPC signer 클러스터 하나에 DB 하나다. signer마다 자기 DB 사용자로 접속하고 Row-level security로 자기 행만 본다. 담는 것은 키 조각, 키 메타데이터(공개 키·curve·threshold), presignature, 프로비저닝 상태다. 키 조각·presignature·상태는 signer가 암호화해 쓰고, 메타데이터는 암호화하지 않는다(DFNS-ANS-25). signer는 자기 키로 암호화하고 그 키는 비밀 저장소(Baseline은 Vault)에 있으며, 복구에는 DB와 이 키들이 함께 필요하다(DFNS-ANS-24). 개요 구성도(p.09)는 서명 영역 안에 그린다(DFNS-ONPREM-13). AWS 참조 배포에서는 별도 DB로, 서비스 DB들과 같은 Aurora PostgreSQL 16 클러스터에 올라간다(DFNS-ANS-28). IDC에서의 배치·버전은 미확인이다. |
