@@ -58,6 +58,36 @@ def idc_roles(T, R):
     }
 
 
+# 은행 IDC판 소속 꼬리표: 칸(rect 좌표) → (종류, 툴팁에 붙일 근거 문장). d=Dfns 제공, b=은행 준비, c=확인 필요
+def idc_tags(T):
+    D_ = T('Dfns 제공', 'Dfns-provided'); B_ = T('은행 준비', 'Bank-provided'); C_ = T('확인 필요', 'To confirm')
+    def k(kind, ko, en):
+        return kind, {'d': D_, 'b': B_, 'c': C_}[kind] + ' — ' + T(ko, en)
+    plat = k('d', '플랫폼 서비스(DFNS-ONPREM-14).', 'platform service (DFNS-ONPREM-14).')
+    tier = k('d', '서명 계층 소프트웨어(DFNS-PROP-01, DFNS-ONPREM-13).', 'signing-tier software (DFNS-PROP-01, DFNS-ONPREM-13).')
+    return {
+        'eks': ((16, 56, 1180), k('b', '키트는 기반 인프라를 만들지 않고 외부 관리 Kubernetes를 지정한다(DFNS-ANS-35).', 'the kit does not provision infrastructure and points to an externally managed Kubernetes (DFNS-ANS-35).')),
+        'policy': ((52, 152, 258), plat),
+        'signco': ((52, 236, 258), plat),
+        'gov': ((52, 420, 258), k('d', '은행이 호스팅한다(DFNS-PROP-01, DFNS-ONPREM-07).', 'hosted by the bank (DFNS-PROP-01, DFNS-ONPREM-07).')),
+        'relay': ((366, 176, 190), tier),
+        'signers': ((590, 166, 574), tier),
+        'keyshare': ((592, 300, 288), k('b', 'PostgreSQL이다(DFNS-ANS-25). 키트에 외부 관리 Postgres를 지정한다(DFNS-ANS-35).', 'it is PostgreSQL (DFNS-ANS-25); the kit points to an externally managed Postgres (DFNS-ANS-35).')),
+        'gate': ((1232, 110, 336), k('b', '운영자 Validation Gate(DFNS-HSM-06), signer 설정에 gate URL을 넣는다(DFNS-ANS-04).', "the operator's validation gate (DFNS-HSM-06); its URL goes into the signer configuration (DFNS-ANS-04).")),
+        'proxy': ((366, 490, 220), tier),
+        'hsmnlb': ((626, 598, 330), k('c', 'IDC에서 무엇으로 둘지 자료에 없다(DFNS-ANS-19는 AWS판 회신).', 'what it is in the bank data center is not in the materials (DFNS-ANS-19 is the AWS answer).')),
+        'driver': ((1232, 430, 336), k('d', '프로그램은 서명 계층 소프트웨어(DFNS-PROP-01, DFNS-ONPREM-13), 돌리는 호스트는 은행 준비(DFNS-HSM-06).', 'the program is signing-tier software (DFNS-PROP-01, DFNS-ONPREM-13); the host that runs it is bank-provided (DFNS-HSM-06).')),
+        'hsm': ((1232, 524, 160), k('b', 'HSM 장비는 운영자 데이터센터에 둔다(DFNS-HSM-06).', "the HSM appliance sits in the operator's data center (DFNS-HSM-06).")),
+        'keystore': ((1408, 524, 160), k('b', 'PostgreSQL이다(DFNS-ONPREM-18). 키트에 외부 관리 Postgres를 지정한다(DFNS-ANS-35).', 'it is PostgreSQL (DFNS-ONPREM-18); the kit points to an externally managed Postgres (DFNS-ANS-35).')),
+        'offline': ((1216, 680, 368), k('d', '앱은 Dfns, 하드웨어와 키는 고객(은행)이 보유한다(DFNS-OFFLINE-01).', 'the app is from Dfns; the customer (bank) holds the hardware and keys (DFNS-OFFLINE-01).')),
+    }
+
+
+def tag_svg(kind, label, xr, yc, w):
+    return (f'<g class="tag tag-{kind}"><rect x="{xr - w}" y="{yc - 6}" width="{w}" height="12" rx="6"/>'
+            f'<text x="{xr - w / 2:g}" y="{yc + 3.5:g}">{label}</text></g>')
+
+
 def idc_svg(svg, T):
     # AWS 서비스 아이콘을 빼고, AWS에 묶인 짧은 글만 IDC 말로 바꾼다.
     import re as _re
@@ -79,6 +109,12 @@ def idc_svg(svg, T):
     a = '<rect class="item dashed" x="366" y="386"'
     assert svg.count(a) == 1
     svg = svg.replace(a, '<rect class="item" style="fill:var(--bg)" x="366" y="386"')
+    w = T(50, 78)
+    for (x, y, bw), (kind, why) in idc_tags(T).values():
+        a = f'x="{x}" y="{y}" width="{bw}"'
+        assert svg.count(a) == 1, a
+        j = svg.index('</g>', svg.index(a)) + len('</g>')
+        svg = svg[:j] + tag_svg(kind, why.split(' — ')[0], x + bw - 6, y, w) + svg[j:]
     return svg
 
 def build(lang, idc=False):
@@ -137,6 +173,8 @@ def build(lang, idc=False):
     }
     if idc:
         R.update(idc_roles(T, R))
+        for key, (_, (_, why)) in idc_tags(T).items():
+            R[key] = (R[key][0], R[key][1] + T(' 소속: ', ' Ownership: ') + why)
     def tip(k):
         n, r = R[k]
         return f'<title>{esc(n)} — {esc(r)}</title>'
@@ -225,6 +263,20 @@ def build(lang, idc=False):
     rows = ''.join(f'    <tr><td>{esc(R[k][0])}</td><td>{esc(R[k][1])}</td></tr>\n' for k in order)
     title = T('Dfns 온프렘 서명 영역 상세', 'Dfns On-Prem Signing Zone Detail')
     other = T('dfns-onprem-infra.html', 'dfns-onprem-infra.en.html')
+    tag_css = ("  :root { --tbd:#b45309; --tag-d:#3b5b8c; --tag-d-bg:#e8eef7; --tag-b-bg:#fdecd8; }\n"
+               "  @media (prefers-color-scheme: dark) { :root:not([data-theme=\"light\"]) { --tbd:#f0a640; --tag-d:#9db8e0; --tag-d-bg:#1d2633; --tag-b-bg:#33240f; } }\n"
+               "  :root[data-theme=\"dark\"] { --tbd:#f0a640; --tag-d:#9db8e0; --tag-d-bg:#1d2633; --tag-b-bg:#33240f; }\n"
+               "  .tag rect { stroke-width:1; } svg .tag text { font-size:9.5px; font-weight:700; text-anchor:middle; }\n"
+               "  .tag-d rect { fill:var(--tag-d-bg); stroke:var(--tag-d); } svg .tag-d text { fill:var(--tag-d); }\n"
+               "  .tag-b rect { fill:var(--tag-b-bg); stroke:var(--tbd); } svg .tag-b text { fill:var(--tbd); }\n"
+               "  .tag-c rect { fill:var(--panel); stroke:var(--tbd); stroke-dasharray:3 2; } svg .tag-c text { fill:var(--tbd); }\n"
+               "  .tg { display:inline-block; font-style:normal; font-size:11px; font-weight:700; line-height:1; padding:2px 7px; border-radius:8px; border:1px solid; margin-right:6px; }\n"
+               "  .tg-d { color:var(--tag-d); background:var(--tag-d-bg); } .tg-b { color:var(--tbd); background:var(--tag-b-bg); } .tg-c { color:var(--tbd); border-style:dashed; }\n") if idc else ''
+    legend_tag = ('  <div class="legend">\n'
+                  f'    <span><i class="tg tg-d">{T("Dfns 제공", "Dfns-provided")}</i>{T("설치 묶음에 든 Dfns 소프트웨어", "Dfns software in the install bundle")}</span>\n'
+                  f'    <span><i class="tg tg-b">{T("은행 준비", "Bank-provided")}</i>{T("은행이 준비·운영", "Prepared and run by the bank")}</span>\n'
+                  f'    <span><i class="tg tg-c">{T("확인 필요", "To confirm")}</i>{T("누가 준비하는지 자료에 없음", "Who provides it is not in the materials")}</span>\n'
+                  '  </div>\n') if idc else ''
     legend_na = ('    <span><i class="sw" style="background:var(--bg);border-color:var(--line)"></i>' + T("바탕색 칸: IDC에서 쓸 수 없음(Nitro)", "Shaded box: not available in the bank data center (Nitro)") + '</span>\n') if idc else ''
     if idc:
         h1 = T('Dfns 온프렘(은행 IDC · Baseline) 서명 영역 상세', 'Dfns On-Prem (Bank Data Center · Baseline) Signing Zone Detail')
@@ -273,7 +325,7 @@ def build(lang, idc=False):
   .theme button[aria-pressed="true"] {{ background:var(--ink); color:var(--bg); }}
   .tip {{ position:fixed; z-index:10; max-width:380px; padding:8px 10px; border-radius:8px; background:var(--ink); color:var(--bg); font-size:12.5px; line-height:1.5; pointer-events:none; box-shadow:0 4px 14px rgba(0,0,0,.25); display:none; }}
   svg g[data-tip] {{ cursor:help; }}
-</style>
+{tag_css}</style>
 </head>
 <body>
 <main>
@@ -290,7 +342,7 @@ def build(lang, idc=False):
     <span><i class="sw" style="border-color:var(--line);border-style:dashed"></i>{T("점선 테두리: 선택 항목", "Dashed border: optional")}</span>
 {legend_na}    <span>{T("오른쪽 칸(driver·HSM·keystore DB)과 전용 로드 밸런서의 위치는 자료에 없음 · 망 구역·서버 배치는 자료에 없어 그리지 않음 · validation gate 배치는 고객이 정함", "Placement of the right column (driver, HSM, keystore DB) and the dedicated load balancer is not in the materials · network zones and server placement are not in the materials and are not drawn · the customer chooses where the validation gate runs") if idc else T("오른쪽 칸(driver·HSM·keystore DB)과 HSM 전용 NLB의 위치는 자료에 없음 · validation gate 배치는 고객이 정함", "Placement of the right column (driver, HSM, keystore DB) and the dedicated HSM NLB is not in the materials · the customer chooses where the validation gate runs")}</span>
   </div>
-  <h2>{T("구성 요소 역할", "Component roles")}</h2>
+{legend_tag}  <h2>{T("구성 요소 역할", "Component roles")}</h2>
   <table>
     <tr><th>{T("구성 요소", "Component")}</th><th>{T("역할", "Role")}</th></tr>
 {rows}  </table>
