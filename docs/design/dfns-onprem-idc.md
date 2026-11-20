@@ -73,7 +73,7 @@
 - IBM Offline Signing Orchestrator(모델 B) 경로의 HD 지갑: 2027 계획([HSM 서명 소개서](../vendor/source/dfns/DFNS-HSM-Signing-Solutions-Overview-v1.2.md) p.08).
 - Offline Signer(모델 C) Signing Integrity enforcement: 목표: 2027(DFNS-HSM-08).
 - Governance Engine 정책 tamper-evidence(한도·quorum 포함): 목표: 2026년 말(DFNS-ANS-12).
-- Governance Engine 독립 정책·승인 검증, 정확한 거래 해시 binding(승인을 정확한 거래 해시에 묶음): roadmap, 시기 없음(DFNS-PROP-02).
+- Governance Engine 독립 정책·승인 검증, 정확한 거래 해시 binding: roadmap, 시기 없음, 대상 데이터·방식은 자료에 없음(DFNS-PROP-02).
 - 개발 중으로 분류하지 않은 것:
   - Solana HD를 지갑 API로 쓰려면 제품 API 수정이 먼저 필요하다 — 선행 조건, 일정 미확인(DFNS-ANS-36).
   - 에어갭 Validation Tool: 제안, 제공 상태 미확인. SKA 승인자용 버전(DFNS-ANS-43)과 같은 구현인지는 자료에 없다(DFNS-ANS-40).
@@ -137,7 +137,7 @@
 | 후보 | 지원 목록 | 키 보관 | HSM 경로 HD | 오프라인 서명 |
 |---|---|---|---|---|
 | Thales Luna | 있음(DFNS-ONPREM-24, DFNS-HSM-02, DFNS-HSM-05) | sealed 또는 HSM-resident(DFNS-HSM-05) | 지금 지원(DFNS-HSM-01, DFNS-ANS-03) | 모델 E(Thales Luna USB·Linux 서버), PRODUCTION ROLL-OUT(DFNS-HSM-07) |
-| Securosys Primus | 있음(온프렘 장비·CloudHSM, DFNS-ONPREM-24, DFNS-HSM-02, DFNS-HSM-05) | sealed만(DFNS-HSM-05) | 없음(DFNS-HSM-01). 목표: hsm-driver 다음 release, 개발 완료(DFNS-ANS-03, DFNS-ANS-36) | 에어갭 랙형(Securosys)·데스크톱형(MacOS + YubiHSM) 둘 다 지원(DFNS-ANS-42). SKA 모델 D의 true air gap 변형, DESIGNED·개별 계약(DFNS-HSM-07). HSM 소개서 모델 D true air gap과 SKA 승인자용 Offline Signer·Validation Tool 버전이 같은 것인지(DFNS-ANS-43) 확인 필요 |
+| Securosys Primus | 있음(온프렘 장비·CloudHSM, DFNS-ONPREM-24, DFNS-HSM-02, DFNS-HSM-05) | sealed만(DFNS-HSM-05). SKA(모델 D)로 보호하는 키는 HSM에 남고 sealed 불가(DFNS-ANS-37) | 없음(DFNS-HSM-01). 목표: hsm-driver 다음 release, 개발 완료(DFNS-ANS-03, DFNS-ANS-36) | 에어갭 랙형(Securosys)·데스크톱형(MacOS + YubiHSM) 둘 다 지원(DFNS-ANS-42). SKA 모델 D의 true air gap 변형, DESIGNED·개별 계약(DFNS-HSM-07). HSM 소개서 모델 D true air gap과 SKA 승인자용 Offline Signer·Validation Tool 버전이 같은 것인지(DFNS-ANS-43) 확인 필요 |
 
 - HSM 경로 HD는 Thales Luna·IBM EP11만(DFNS-HSM-01). IBM은 sealed master key 방식(DFNS-HSM-04).
 - Thales Luna는 strict FIPS 모드 밖 partition이 필요하다(DFNS-HSM-05).
@@ -169,7 +169,7 @@
   - Offline Signer가 HD 지갑을 지원하는지는 아직 답이 없다.
 - IBM HPCS는 후보에서 뺀다(DFNS-HSM-01).
 - Securosys SKA 키는 export할 수 없다(SECUROSYS-SKA-01).
-- Securosys SKA(모델 D): DESIGNED(개별 계약), Transaction Security Broker가 승인을 HSM에 전달, 변형은 air-gapped approval·true air gap(DFNS-HSM-07). 목표: TSB·SKA 전체 지원 4분기 우선순위, 개발 중(DFNS-ANS-37).
+- Securosys SKA(모델 D): DESIGNED(개별 계약), Transaction Security Broker가 승인을 HSM에 전달, 변형은 air-gapped approval·true air gap(DFNS-HSM-07). TSB·SKA 전체 지원은 개발 중, 4분기 작업 우선순위, release 일정 미정(DFNS-ANS-37).
 - SKA만 쓰면 승인자는 거래가 아니라 해시를 blind signing한다. SKA 승인자에게 거래 바이트·뜻을 보여 주는 Offline Signer·Validation Tool 버전 개발 중(DFNS-ANS-43).
 
 ## 5. 체인 노드
