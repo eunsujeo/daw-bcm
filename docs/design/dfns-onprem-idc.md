@@ -64,7 +64,7 @@
 
 ### 개발 중(Dfns가 개발 중·목표라고 한 것)
 
-- Securosys TSB·SKA 전체 지원(hsm-driver): 9월 PoC 연동 완료, 전체 지원 개발 시작, 4분기 작업 우선순위, release 일정 미정(DFNS-ANS-37). 소개서 상태는 모델 D DESIGNED(DFNS-HSM-03).
+- Securosys TSB·SKA 전체 지원(hsm-driver): 9월 PoC 연동 완료, 전체 지원 개발 시작, 4분기 작업 우선순위, 회신에 release 일정 없음(DFNS-ANS-37). 소개서 상태는 모델 D DESIGNED(DFNS-HSM-03).
 - Securosys·SKA·TSB를 쓰는 에어갭 Offline Signer 변형: 만드는 중, 승인자 키를 YubiKey에서 만드는 것 지원 예정(DFNS-ANS-37).
 - SKA 승인자에게 거래 바이트·뜻을 보여 주는 Offline Signer·Validation Tool 버전: 만드는 중, release·날짜 없음(DFNS-ANS-43). 위 에어갭 변형(DFNS-ANS-37)과 같은 개발 대상인지는 자료에 없다.
 - Securosys HD(hsm-driver): 시험·개발 완료, 목표: hsm-driver 다음 release(DFNS-ANS-36).
@@ -169,7 +169,7 @@
   - Offline Signer가 HD 지갑을 지원하는지는 아직 답이 없다.
 - IBM HPCS는 후보에서 뺀다(DFNS-HSM-01).
 - Securosys SKA 키는 export할 수 없다(SECUROSYS-SKA-01).
-- Securosys SKA(모델 D): DESIGNED(개별 계약), Transaction Security Broker가 승인을 HSM에 전달, 변형은 air-gapped approval·true air gap(DFNS-HSM-07). TSB·SKA 전체 지원은 개발 중, 4분기 작업 우선순위, release 일정 미정(DFNS-ANS-37).
+- Securosys SKA(모델 D): DESIGNED(개별 계약), Transaction Security Broker가 승인을 HSM에 전달, 변형은 air-gapped approval·true air gap(DFNS-HSM-07). TSB·SKA 전체 지원은 개발 중, 4분기 작업 우선순위, 회신에 release 일정 없음(DFNS-ANS-37).
 - SKA만 쓰면 승인자는 거래가 아니라 해시를 blind signing한다. SKA 승인자에게 거래 바이트·뜻을 보여 주는 Offline Signer·Validation Tool 버전 개발 중(DFNS-ANS-43).
 
 ## 5. 체인 노드
