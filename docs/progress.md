@@ -163,7 +163,7 @@ leader·impl이 새로 시작할 때 먼저 읽는다. 결정 내용은 여기 �
 - 2026-11-20 Dfns 서명 보안 흐름 인터랙티브 데모 HTML 원본을 저장소에 둠(`docs/vendor/source/dfns/DFNS-Transaction-Signing-Security-Flow.html`, 내용 그대로·이름만 맞춤, 근거 등록·그림 반영 전).
 - 2026-11-20 서명 보안 흐름 데모 근거 등록(DFNS-FLOW-02 10단계·요청 출처·통제, DFNS-FLOW-03 validation gate 인터페이스) + 서명 영역 상세 4판(AWS·IDC 한·영)에 passkey 서명·권한·인가·정책·컴플라이언스 사전 검사(온프렘 확인 필요)·거래 바이트 생성 순서, gate 인터페이스, 데모 순서 줄. 인프라 구성도는 그대로.
 - 2026-11-20 IDC 인프라 구성도에 서명 순서(보라 S1~S10, 데모 순서대로 그림에 있는 칸에만)와 컴플라이언스 검사 칸(외부, 예시 제공자, 확인 필요, 청록 점선 연결), 범례 한 줄, 준비 표 확인 필요 한 줄.
-- 2026-11-20 데모 8단계(HSM hot·cold) 근거 등록(DFNS-FLOW-04: key store 종류·지갑 묶임, 콜드 onchain-sign input/output API·묶음 파일·권한·checksum, hot driver 경로, 감사 assertion) + Offline Signer 흐름 그림에 API·묶음 파일·권한·사람이 옮김 줄, 서명 전 검사 끝·gate 없음 줄, 요약 표 한 줄.
+- 2026-11-20 데모 8단계(HSM hot·cold) 근거 등록(DFNS-FLOW-04: 8단계 — key store 종류·지갑 묶임, 콜드 onchain-sign input/output API·묶음 파일·권한·checksum, hot driver 경로 / 10단계 — 감사 기록 단건 예시의 Fido2 assertion) + Offline Signer 흐름 그림에 API·묶음 파일·권한·사람이 옮김 줄, 서명 전 검사 끝·gate 없음 줄, 요약 표 한 줄.
 
 ## 다음 할 일
 1. API 문서 송금 부분 사용자 리뷰 계속(openapi 출금·내부 이동·송금 조회·송금 운영, asyncapi TRANSFER·INTERNAL) → 수정은 모아서 한 브랜치.
