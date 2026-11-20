@@ -86,6 +86,36 @@ def idc_tags(T):
     }
 
 
+# 개발 중 꼬리표(AWS·IDC 둘 다): 칸 → 툴팁에 붙일 문장(근거 ID 포함)
+def dev_items(T):
+    return {
+        'gov': T('정책 tamper-evidence(한도·quorum 포함) 목표 2026년 말(DFNS-ANS-12). 독립된 정책·승인 검증과 정확한 거래 해시 binding은 roadmap, 시기 없음(DFNS-PROP-02).',
+                 'tamper-evidence for policies, including limits and quorum, targeted for end of 2026 (DFNS-ANS-12); independent policy and approval verification and exact transaction-hash binding are roadmap, no date (DFNS-PROP-02).'),
+        'driver': T('Securosys TSB·SKA 전체 지원을 hsm-driver에서 개발 중, 4분기 약속된 우선순위(DFNS-ANS-37). Securosys HD는 시험·개발 완료, hsm-driver 다음 release(DFNS-ANS-36).',
+                    'full Securosys TSB and SKA support is in development in hsm-driver, a committed priority for Q4 (DFNS-ANS-37); Securosys HD is tested and development complete, in the next hsm-driver release (DFNS-ANS-36).'),
+        'hsm': T('root key 교체 목표 Q4 2026, 운영자 수동 절차(DFNS-HSM-05).', 'root-key rotation targeted for Q4 2026, a manual operator procedure (DFNS-HSM-05).'),
+        'offline': T('SKA 승인자에게 거래 바이트·뜻을 보여 주는 Offline Signer·Validation Tool 버전을 만드는 중, release·날짜 없음(DFNS-ANS-43). Securosys·SKA·TSB를 쓰는 에어갭 Offline Signer 변형을 만드는 중(DFNS-ANS-37). MacBook + YubiHSM 모델(C)의 Signing Integrity enforcement 목표 2027(DFNS-HSM-08).',
+                     'a version of the Offline Signer and Validation Tool that shows SKA approvers the transaction bytes and implied operation is being built, no release or date (DFNS-ANS-43); an air-gapped Offline Signer variant using Securosys SKA and TSB is being built (DFNS-ANS-37); Signing Integrity enforcement for the MacBook + YubiHSM model (C) is targeted for 2027 (DFNS-HSM-08).'),
+    }
+
+
+def dev_svg(svg, T, idc):
+    w = T(50, 78)
+    for key in dev_items(T):
+        (x, y, bw), _ = idc_tags(T)[key]
+        a = f'x="{x}" y="{y}" width="{bw}"'
+        assert svg.count(a) == 1, a
+        xr = x + bw - 6 - ((w + 4) if idc else 0)  # IDC판은 소속 꼬리표 왼쪽에
+        yc = y
+        if key == 'hsm':  # 좁은 칸·위쪽 화살표 — 아래 테두리 오른쪽에
+            xr, yc = x + bw - 6, y + 60
+        j = svg.index('</g>', svg.index(a)) + len('</g>')
+        if idc:
+            j = svg.index('</g>', j) + len('</g>')  # 소속 꼬리표 뒤
+        svg = svg[:j] + tag_svg('n', T('개발 중', 'In development'), xr, yc, w) + svg[j:]
+    return svg
+
+
 def tag_svg(kind, label, xr, yc, w):
     return (f'<g class="tag tag-{kind}"><rect x="{xr - w}" y="{yc - 6}" width="{w}" height="12" rx="6"/>'
             f'<text x="{xr - w / 2:g}" y="{yc + 3.5:g}">{label}</text></g>')
@@ -188,6 +218,8 @@ def build(lang, idc=False):
         R.update(idc_roles(T, R))
         for key, (_, (_, why)) in idc_tags(T).items():
             R[key] = (R[key][0], R[key][1] + T(' 소속: ', ' Ownership: ') + why)
+    for key, why in dev_items(T).items():
+        R[key] = (R[key][0], R[key][1] + T(' 개발 중: ', ' In development: ') + why)
     def tip(k):
         n, r = R[k]
         return f'<title>{esc(n)} — {esc(r)}</title>'
@@ -288,6 +320,7 @@ def build(lang, idc=False):
     svg = '\n'.join(o)
     if idc:
         svg = idc_svg(svg, T)
+    svg = dev_svg(svg, T, idc)
     order = ['eks', 'uas', 'authz', 'policy', 'screen', 'signco', 'gov', 'relay', 'signers', 'keyshare', 'skey', 'nitro', 'mtls', 'gate', 'proxy', 'hsmnlb', 'driver', 'hsm', 'keystore', 'offline']
     rows = ''.join(f'    <tr><td>{esc(R[k][0])}</td><td>{esc(R[k][1])}</td></tr>\n' for k in order)
     title = T('Dfns 온프렘 서명 영역 상세', 'Dfns On-Prem Signing Zone Detail')
@@ -306,6 +339,14 @@ def build(lang, idc=False):
                   f'    <span><i class="tg tg-b">{T("은행 준비", "Bank-provided")}</i>{T("은행이 준비·운영", "Prepared and run by the bank")}</span>\n'
                   f'    <span><i class="tg tg-c">{T("확인 필요", "To confirm")}</i>{T("누가 준비하는지·온프렘에서 쓸 수 있는지 자료에 없음", "Who provides it, or whether it works on-prem, is not in the materials")}</span>\n'
                   '  </div>\n') if idc else ''
+    dev_css = ("  :root { --tag-n:#1f7a4a; --tag-n-bg:#e2f3e9; }\n"
+               "  @media (prefers-color-scheme: dark) { :root:not([data-theme=\"light\"]) { --tag-n:#6fd19a; --tag-n-bg:#15291d; } }\n"
+               "  :root[data-theme=\"dark\"] { --tag-n:#6fd19a; --tag-n-bg:#15291d; }\n"
+               "  svg .tag text { font-size:9.5px; font-weight:700; text-anchor:middle; }\n"
+               "  .tag-n rect { fill:var(--tag-n-bg); stroke:var(--tag-n); stroke-width:1.4; } svg .tag-n text { fill:var(--tag-n); }\n"
+               "  .tgn { display:inline-block; font-style:normal; font-size:11px; font-weight:700; line-height:1; padding:2px 7px; border-radius:8px; border:1.5px solid; margin-right:6px; color:var(--tag-n); background:var(--tag-n-bg); }\n")
+    tag_css += dev_css
+    legend_dev = f'    <span><i class="tgn">{T("개발 중", "In development")}</i>{T("Dfns가 개발 중·목표라고 한 기능(시기는 Dfns가 적은 것만, 마우스를 올리면 내용과 근거)", "Features Dfns says are in development or targeted (dates only where Dfns gave them; hover for details and sources)")}</span>\n'
     legend_na = ('    <span><i class="sw" style="background:var(--bg);border-color:var(--line)"></i>' + T("바탕색 칸: IDC에서 쓸 수 없음(Nitro)", "Shaded box: not available in the bank data center (Nitro)") + '</span>\n') if idc else ''
     if idc:
         h1 = T('Dfns 온프렘(은행 IDC · Baseline) 서명 영역 상세', 'Dfns On-Prem (Bank Data Center · Baseline) Signing Zone Detail')
@@ -369,7 +410,7 @@ def build(lang, idc=False):
     <span><i class="sw" style="background:var(--sign);border-color:var(--sign-b)"></i>{T("서명 영역(키가 있는 곳)", "Signing zone (where keys live)")}</span>
     <span><i class="sw" style="background:var(--ours);border-color:var(--ours-b)"></i>{T("gate·HSM 쪽 구성 요소", "Gate and HSM side")}</span>
     <span><i class="sw" style="border-color:var(--line);border-style:dashed"></i>{T("점선 테두리: 선택 항목", "Dashed border: optional")}</span>
-{legend_na}    <span>{T("오른쪽 칸(driver·HSM·keystore DB)과 전용 로드 밸런서의 위치는 자료에 없음 · 망 구역·서버 배치는 자료에 없어 그리지 않음 · validation gate 배치는 고객이 정함", "Placement of the right column (driver, HSM, keystore DB) and the dedicated load balancer is not in the materials · network zones and server placement are not in the materials and are not drawn · the customer chooses where the validation gate runs") if idc else T("오른쪽 칸(driver·HSM·keystore DB)과 HSM 전용 NLB의 위치는 자료에 없음 · validation gate 배치는 고객이 정함", "Placement of the right column (driver, HSM, keystore DB) and the dedicated HSM NLB is not in the materials · the customer chooses where the validation gate runs")}</span>
+{legend_dev}{legend_na}    <span>{T("오른쪽 칸(driver·HSM·keystore DB)과 전용 로드 밸런서의 위치는 자료에 없음 · 망 구역·서버 배치는 자료에 없어 그리지 않음 · validation gate 배치는 고객이 정함", "Placement of the right column (driver, HSM, keystore DB) and the dedicated load balancer is not in the materials · network zones and server placement are not in the materials and are not drawn · the customer chooses where the validation gate runs") if idc else T("오른쪽 칸(driver·HSM·keystore DB)과 HSM 전용 NLB의 위치는 자료에 없음 · validation gate 배치는 고객이 정함", "Placement of the right column (driver, HSM, keystore DB) and the dedicated HSM NLB is not in the materials · the customer chooses where the validation gate runs")}</span>
   </div>
 {legend_tag}  <h2>{T("구성 요소 역할", "Component roles")}</h2>
   <table>

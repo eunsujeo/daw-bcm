@@ -62,6 +62,22 @@
 - IDC에서 Vault·Istio를 키트가 설치하는지. 서비스 메시·비밀 저장소를 설치하는 L2 단계는 AWS 기준 배포 흐름에 있다(DFNS-ONPREM-23).
 - MPC 백업 저장 위치.
 
+### 개발 중(Dfns가 개발 중·목표라고 한 것)
+
+- Securosys TSB·SKA 전체 지원(hsm-driver): 9월 PoC 연동 완료, 전체 지원 개발 시작, 4분기 약속된 우선순위(DFNS-ANS-37). 소개서 상태는 모델 D DESIGNED(DFNS-HSM-03).
+- Securosys·SKA·TSB를 쓰는 에어갭 Offline Signer 변형: 만드는 중, 승인자 키를 YubiKey에서 만드는 것 지원 예정(DFNS-ANS-37).
+- SKA 승인자에게 거래 바이트·뜻을 보여 주는 Offline Signer·Validation Tool 버전: 만드는 중, release·날짜 없음(DFNS-ANS-43).
+- Securosys HD(hsm-driver): 시험·개발 완료, 목표: hsm-driver 다음 release(DFNS-ANS-36).
+- Solana HD를 지갑 API로 쓰려면 제품 API 수정이 먼저 필요하다, 시기 없음(DFNS-ANS-36).
+- HSM root key 교체: 목표: Q4 2026, 운영자 수동 절차(DFNS-HSM-05).
+- Utimaco u.trust GP: 목표: 2027(DFNS-HSM-05).
+- Offline Signer(모델 C) Signing Integrity enforcement: 목표: 2027(DFNS-HSM-08).
+- Governance Engine 정책 tamper-evidence(한도·quorum 포함): 목표: 2026년 말(DFNS-ANS-12).
+- Governance Engine 독립 정책·승인 검증, 정확한 거래 해시 binding: roadmap, 시기 없음(DFNS-PROP-02).
+- 개발 중이 아닌 것:
+  - 에어갭 Validation Tool은 제안 단계다(DFNS-ANS-40).
+  - TDX signer는 제안서 그림에만 있다 — 확인 필요(DFNS-PROP-02).
+
 ## 3. 비밀 저장소·Vault 봉인 해제
 
 - Vault가 담는 것:

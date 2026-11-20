@@ -7,19 +7,19 @@
 <style>
   :root {
     --bg: #f7f7f5; --panel: #ffffff; --ink: #1d1d1f; --muted: #5b5b61; --line: #8a8a92;
-    --idc: #2f5d8a; --tbd: #b45309; --tag-d: #3b5b8c; --tag-d-bg: #e8eef7; --tag-b-bg: #fdecd8;
+    --idc: #2f5d8a; --tbd: #b45309; --tag-d: #3b5b8c; --tag-d-bg: #e8eef7; --tag-b-bg: #fdecd8; --tag-n: #1f7a4a; --tag-n-bg: #e2f3e9;
     --k8s: #eef4ea; --k8s-b: #6f9a5b; --sign: #f1ecf7; --sign-b: #7b5ea7; --ours: #fdf1e7; --ours-b: #c07a3a; --arrow: #3d3d45; --ext-b: #2f8f83;
   }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
       --bg: #161618; --panel: #1f1f22; --ink: #ececef; --muted: #a4a4ab; --line: #6c6c74;
-      --idc: #7fb0e0; --tbd: #f0a640; --tag-d: #9db8e0; --tag-d-bg: #1d2633; --tag-b-bg: #33240f;
+      --idc: #7fb0e0; --tbd: #f0a640; --tag-d: #9db8e0; --tag-d-bg: #1d2633; --tag-b-bg: #33240f; --tag-n: #6fd19a; --tag-n-bg: #15291d;
       --k8s: #1d2a1b; --k8s-b: #86b46f; --sign: #261f31; --sign-b: #a488d1; --ours: #2e2116; --ours-b: #d99456; --arrow: #cfcfd6; --ext-b: #5cc2b4;
     }
   }
   :root[data-theme="dark"] {
     --bg: #161618; --panel: #1f1f22; --ink: #ececef; --muted: #a4a4ab; --line: #6c6c74;
-    --idc: #7fb0e0; --tbd: #f0a640; --tag-d: #9db8e0; --tag-d-bg: #1d2633; --tag-b-bg: #33240f;
+    --idc: #7fb0e0; --tbd: #f0a640; --tag-d: #9db8e0; --tag-d-bg: #1d2633; --tag-b-bg: #33240f; --tag-n: #6fd19a; --tag-n-bg: #15291d;
     --k8s: #1d2a1b; --k8s-b: #86b46f; --sign: #261f31; --sign-b: #a488d1; --ours: #2e2116; --ours-b: #d99456; --arrow: #cfcfd6; --ext-b: #5cc2b4;
   }
   body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.5 -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; }
@@ -60,7 +60,10 @@
   .tag-d rect { fill: var(--tag-d-bg); stroke: var(--tag-d); } svg .tag-d text { fill: var(--tag-d); }
   .tag-b rect { fill: var(--tag-b-bg); stroke: var(--tbd); } svg .tag-b text { fill: var(--tbd); }
   .tag-c rect { fill: var(--panel); stroke: var(--tbd); stroke-dasharray: 3 2; } svg .tag-c text { fill: var(--tbd); }
+  .tag-n rect { fill: var(--tag-n-bg); stroke: var(--tag-n); stroke-width: 1.4; } svg .tag-n text { fill: var(--tag-n); } .hov:hover .tag-n rect { stroke: var(--tag-n); }
+  .box-dev { fill: var(--panel); stroke: var(--tag-n); stroke-width: 1.3; }
   .tg { display: inline-block; font-style: normal; font-size: 11px; font-weight: 700; line-height: 1; padding: 2px 7px; border-radius: 8px; border: 1px solid; margin-right: 6px; }
+  .tg-n { color: var(--tag-n); background: var(--tag-n-bg); border-width: 1.5px; }
   .tg-d { color: var(--tag-d); background: var(--tag-d-bg); } .tg-b { color: var(--tbd); background: var(--tag-b-bg); } .tg-c { color: var(--tbd); border-style: dashed; }
   .hov:hover rect { stroke: var(--ink); stroke-width: 1.6; }
   .legend { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 12px 2px 0; color: var(--muted); font-size: 13px; }
@@ -145,7 +148,7 @@
   <g class="hov"><title>블록체인 인덱싱 — 블록을 읽어 거래를 확정한다.</title><rect class="item" x="812" y="332" width="170" height="28" rx="5"/><text class="t-md" x="822" y="351">블록체인 인덱싱</text></g>
   <g class="hov"><title>웹훅 — 입금·확정 이벤트를 BCM으로 보낸다.</title><rect class="item" x="454" y="366" width="170" height="28" rx="5"/><text class="t-md" x="464" y="385">웹훅</text></g>
   <g class="hov"><title>대시보드 2개(사용자용·운영용), 초기화 작업 2개.</title><rect class="item" x="633" y="366" width="170" height="28" rx="5"/><text class="t-md" x="643" y="385">대시보드 · 초기화 작업</text></g>
-  <g class="hov"><title>governance engine(선택) — 서명 요청마다 요청자의 신원·권한이 바뀌지 않았는지 확인한다. amd64 노드가 필요하다. 워크숍 회신은 정책·사용자 maker/checker 무결성 검토용 선택 기능으로 적고, roadmap 회신은 정책 tamper-evidence를 2026년 말 목표로 적는다.</title><rect class="item dashed" x="812" y="366" width="170" height="28" rx="5"/><text class="t-md" x="822" y="385">governance engine (선택)</text></g>
+  <g class="hov"><title>governance engine(선택) — 서명 요청마다 요청자의 신원·권한이 바뀌지 않았는지 확인한다. amd64 노드가 필요하다. 워크숍 회신은 정책·사용자 maker/checker 무결성 검토용 선택 기능으로 적고, roadmap 회신은 정책 tamper-evidence를 2026년 말 목표로 적는다. 개발 중: 정책 tamper-evidence(한도·quorum 포함) 목표 2026년 말, 독립된 정책·승인 검증과 정확한 거래 해시 확인은 roadmap(시기 없음).</title><rect class="item dashed" x="812" y="366" width="170" height="28" rx="5"/><text class="t-md" x="822" y="385">governance engine (선택)</text><g class="tag tag-n"><rect x="926" y="391" width="50" height="12" rx="6"/><text x="951" y="400.5">개발 중</text></g></g>
 
   <g class="hov"><title>서명 영역 — 키가 있는 곳. signer는 relay에서 작업을 가져가고 들어오는 연결을 받지 않는다. signer는 서명만 돌려주고 노드·체인에 연결하지 않는다.</title>
   <rect class="box-sign" x="454" y="406" width="528" height="82" rx="6"/>
@@ -168,9 +171,9 @@
   <text class="t-tbd" x="574" y="688">방식별 세부 구성·초기화 값·복구 절차 확인 필요</text><g class="tag tag-b"><rect x="940" y="638" width="50" height="12" rx="6"/><text x="965" y="647.5">은행 준비</text></g></g>
   <path class="arr" d="M760,620 L760,642"/>
 
-  <g class="hov"><title>HSM 경로 — MPC와 함께 또는 따로 쓴다. 지갑 키는 HSM 안에서 만든다(secp256k1·Ed25519). hsm-driver는 HSM 장비 옆 amd64 호스트(Linux·Windows 서버 또는 컨테이너 호스트)에서 돌며 클러스터 안 hsm-proxy로 먼저 연결한다. 나가는 연결은 회사 HTTP proxy를 거칠 수 있다. driver 신원 인증서는 Dfns와 certificate signing ceremony로 발급한다. 같은 root key를 공유하면 driver·HSM을 active-active로 돌릴 수 있다. driver 연결용 로드 밸런서를 IDC에서 무엇으로 두는지는 확인 필요.</title>
+  <g class="hov"><title>HSM 경로 — MPC와 함께 또는 따로 쓴다. 지갑 키는 HSM 안에서 만든다(secp256k1·Ed25519). hsm-driver는 HSM 장비 옆 amd64 호스트(Linux·Windows 서버 또는 컨테이너 호스트)에서 돌며 클러스터 안 hsm-proxy로 먼저 연결한다. 나가는 연결은 회사 HTTP proxy를 거칠 수 있다. driver 신원 인증서는 Dfns와 certificate signing ceremony로 발급한다. 같은 root key를 공유하면 driver·HSM을 active-active로 돌릴 수 있다. driver 연결용 로드 밸런서를 IDC에서 무엇으로 두는지는 확인 필요. 개발 중인 기능은 아래 'HSM 경로 개발 중' 칸에 있다.</title>
   <rect class="box-sign" x="250" y="300" width="170" height="236" rx="6"/>
-  <text class="t-md" x="262" y="321">HSM 경로</text>
+  <text class="t-md" x="262" y="321">HSM 경로</text><g class="tag tag-n"><rect x="364" y="294" width="50" height="12" rx="6"/><text x="389" y="303.5">개발 중</text></g>
   <text class="t-sm" x="262" y="340">MPC와 함께 또는 따로</text>
   <rect class="item" x="262" y="350" width="146" height="42" rx="5"/><text class="t-md" x="272" y="367">HSM</text><text class="t-sm" x="272" y="384">Thales Luna · Securosys</text><g class="tag tag-b"><rect x="352" y="344" width="50" height="12" rx="6"/><text x="377" y="353.5">은행 준비</text></g>
   <rect class="item" x="262" y="400" width="146" height="42" rx="5"/><text class="t-md" x="272" y="417">hsm-driver</text><text class="t-sm" x="272" y="434">호스트는 은행 준비</text><g class="tag tag-d"><rect x="352" y="394" width="50" height="12" rx="6"/><text x="377" y="403.5">Dfns 제공</text></g>
@@ -191,6 +194,16 @@
   <text class="t-sm" x="262" y="668">서명 영역 밖</text>
   <text class="t-sm" x="262" y="682">signer·driver가 부름</text><g class="tag tag-b"><rect x="364" y="624" width="50" height="12" rx="6"/><text x="389" y="633.5">은행 준비</text></g></g>
   <path class="arr" d="M454,476 C438,476 444,650 422,656"/>
+  <g class="hov"><title>HSM 경로 개발 중(Dfns 회신·HSM 서명 소개서) — Securosys TSB·SKA 전체 지원: hsm-driver에서 개발 중, 4분기 약속된 우선순위. Securosys HD: 시험·개발 완료, hsm-driver 다음 release에 들어간다. root key 교체: 목표 Q4 2026, 운영자 수동 절차. Utimaco u.trust GP: 목표 2027.</title>
+  <rect class="box-dev" x="250" y="702" width="170" height="160" rx="5"/>
+  <text class="t-md" x="262" y="722">HSM 경로 개발 중</text>
+  <text class="t-sm" x="262" y="742">Securosys TSB·SKA 지원</text>
+  <text class="t-sm" x="262" y="758">목표: 4분기 우선순위</text>
+  <text class="t-sm" x="262" y="778">Securosys HD</text>
+  <text class="t-sm" x="262" y="794">목표: driver 다음 release</text>
+  <text class="t-sm" x="262" y="814">root key 교체</text>
+  <text class="t-sm" x="262" y="830">목표: Q4 2026</text>
+  <text class="t-sm" x="262" y="850">Utimaco · 목표: 2027</text><g class="tag tag-n"><rect x="364" y="696" width="50" height="12" rx="6"/><text x="389" y="705.5">개발 중</text></g></g>
 
   <text class="t-sm" x="440" y="726">데이터 · 이벤트</text>
   <g class="hov"><title>PostgreSQL — 서비스별 논리 DB 9개. 비밀번호 인증. 은행이 준비하고 키트에 외부 구성 요소로 지정한다.</title><rect class="box-bank" x="440" y="734" width="136" height="50" rx="5"/><text class="t-md" x="450" y="753">PostgreSQL</text><text class="t-sm" x="450" y="772">논리 DB 9개</text><g class="tag tag-b"><rect x="520" y="728" width="50" height="12" rx="6"/><text x="545" y="737.5">은행 준비</text></g></g>
@@ -203,13 +216,13 @@
   <g class="hov"><title>MPC 백업(선택) — 키 조각을 은행 공개키로 한 번 더 암호화한 백업. Dfns 없이 복구할 수 있다. 저장 위치는 확인 필요.</title><rect class="box-tbd" x="792" y="820" width="168" height="50" rx="5"/><text class="t-md" x="802" y="839">MPC 백업 (선택)</text><text class="t-sm" x="802" y="858">저장 위치</text><g class="tag tag-c"><rect x="904" y="814" width="50" height="12" rx="6"/><text x="929" y="823.5">확인 필요</text></g></g>
   <path class="arr-d" d="M790,40 L1026,40 L1026,906 L524,906 L524,872"/>
 
-  <g class="hov"><title>Offline Signer(선택) — 네트워크 경로가 없는 서명 방식. 승인된 batch를 SD 카드로 서명 장치에 옮기고, 서명 응답은 API로 올린다. 오프라인 모델은 MacBook + YubiHSM 2(early-access)와 Thales Luna USB·Linux 서버(PRODUCTION ROLL-OUT)다. 에어갭은 랙형(Securosys)·데스크톱형(MacOS + YubiHSM) 둘 다 지원한다. Securosys의 에어갭 형태는 SKA 모델 D의 true air gap 변형(DESIGNED·개별 계약)이다 — HSM 소개서 모델 D true air gap과 SKA 승인자용 Offline Signer·Validation Tool 버전이 같은 것인지 확인 필요. MacBook + YubiHSM 구성에서는 Offline Signer가 자산 키를 이중 래핑해 HSM 밖에 둔다(안쪽 YubiHSM fleet 래핑 키, 바깥쪽 Mac Secure Enclave 보호 catalog 키, Mac·YubiHSM 2-of-2). 같은 구성에서 HSM 활성화에는 Macbook 로그인·Touch ID·운영용 YubiKey가 모두 필요하고, DFNS 증명 batch만 처리한다. 같은 구성에서 앱의 서명과 실행 보호 기능으로 변조를 막는다. 변조되면 Mac이 앱을 실행하지 않는다. Mac 칩(M5)의 메모리 보호로 비밀을 지킨다고 Dfns가 설명한다. Apple 공개 글에는 iPhone 칩만 적혀 있다. Offline Signer는 그냥 전달만 하지 않는다. 요청이 올바른지 확인한 뒤에야 키의 바깥 암호화를 푼다. 키는 YubiHSM 안에 늘 있지 않다. Offline Signer(C)·Thales offline(E)에는 validation gate가 없다. 별개로 에어갭 흐름의 Validation Tool(clear signing 위험 완화 무결성 확인)이 제안됐고 제공 상태는 미확인이다.</title>
-  <rect class="box-sign dashed" x="16" y="700" width="190" height="114" rx="8"/>
+  <g class="hov"><title>Offline Signer(선택) — 네트워크 경로가 없는 서명 방식. 승인된 batch를 SD 카드로 서명 장치에 옮기고, 서명 응답은 API로 올린다. 오프라인 모델은 MacBook + YubiHSM 2(early-access)와 Thales Luna USB·Linux 서버(PRODUCTION ROLL-OUT)다. 에어갭은 랙형(Securosys)·데스크톱형(MacOS + YubiHSM) 둘 다 지원한다. Securosys의 에어갭 형태는 SKA 모델 D의 true air gap 변형(DESIGNED·개별 계약)이다 — HSM 소개서 모델 D true air gap과 SKA 승인자용 Offline Signer·Validation Tool 버전이 같은 것인지 확인 필요. MacBook + YubiHSM 구성에서는 Offline Signer가 자산 키를 이중 래핑해 HSM 밖에 둔다(안쪽 YubiHSM fleet 래핑 키, 바깥쪽 Mac Secure Enclave 보호 catalog 키, Mac·YubiHSM 2-of-2). 같은 구성에서 HSM 활성화에는 Macbook 로그인·Touch ID·운영용 YubiKey가 모두 필요하고, DFNS 증명 batch만 처리한다. 같은 구성에서 앱의 서명과 실행 보호 기능으로 변조를 막는다. 변조되면 Mac이 앱을 실행하지 않는다. Mac 칩(M5)의 메모리 보호로 비밀을 지킨다고 Dfns가 설명한다. Apple 공개 글에는 iPhone 칩만 적혀 있다. Offline Signer는 그냥 전달만 하지 않는다. 요청이 올바른지 확인한 뒤에야 키의 바깥 암호화를 푼다. 키는 YubiHSM 안에 늘 있지 않다. Offline Signer(C)·Thales offline(E)에는 validation gate가 없다. 별개로 에어갭 흐름의 Validation Tool(clear signing 위험 완화 무결성 확인)이 제안됐고 제공 상태는 미확인이다. 개발 중: SKA 승인자에게 거래 바이트·뜻을 보여 주는 Offline Signer·Validation Tool 버전, Securosys·SKA·TSB를 쓰는 에어갭 변형(승인자 키를 YubiKey에서 만듦), MacBook + YubiHSM 모델의 서명 무결성 강제(Signing Integrity) 목표 2027.</title>
+  <rect class="box-sign dashed" x="16" y="700" width="190" height="150" rx="8"/>
   <text class="t-md" x="28" y="722">Offline Signer (선택)</text>
   <text class="t-sm" x="28" y="742">네트워크 경로 없음</text>
   <text class="t-sm" x="28" y="760">batch는 SD 카드로</text>
   <text class="t-sm" x="28" y="778">응답은 API로 올림</text>
-  <text class="t-sm" x="28" y="800">앱은 Dfns · 장비·키는 은행</text><g class="tag tag-d"><rect x="150" y="694" width="50" height="12" rx="6"/><text x="175" y="703.5">Dfns 제공</text></g></g>
+  <text class="t-sm" x="28" y="800">앱은 Dfns · 장비·키는 은행</text><text class="t-sm" x="28" y="822">개발 중: SKA 승인자용 버전</text><text class="t-sm" x="28" y="838">서명 무결성 강제 목표: 2027</text><g class="tag tag-d"><rect x="150" y="694" width="50" height="12" rx="6"/><text x="175" y="703.5">Dfns 제공</text></g><g class="tag tag-n"><rect x="96" y="694" width="50" height="12" rx="6"/><text x="121" y="703.5">개발 중</text></g></g>
 
   <rect class="box-ours" x="1040" y="196" width="210" height="300" rx="10"/>
   <g class="hov"><title>체인 노드 — 은행이 네트워크마다 RPC 엔드포인트를 하나 이상 준비한다. 외부 노드 제공자를 써도 된다. 서명된 거래는 이 노드로 브로드캐스트된다. 노드 요구 조건과 노드 장애 때 동작은 확인 필요.</title>
@@ -291,6 +304,7 @@
     <span><i class="tg tg-d">Dfns 제공</i>설치 묶음에 든 Dfns 소프트웨어</span>
     <span><i class="tg tg-b">은행 준비</i>은행이 준비·운영</span>
     <span><i class="tg tg-c">확인 필요</i>누가 준비하는지·외부 지정이 되는지 확인 필요</span>
+    <span><i class="tg tg-n">개발 중</i>Dfns가 개발 중·목표라고 한 기능(시기는 Dfns가 적은 것만)</span>
   </div>
 
   <h2>누가 무엇을 준비하나</h2>
@@ -317,6 +331,15 @@
       governance engine(선택), Offline Signer 앱(선택)<br>
       서명된 릴리스·Terraform + Helm 배포 도구<br>
       Kafka·Istio는 필수, 바꾸거나 미룰 수 없음
+    </td></tr>
+    <tr><td>개발 중(Dfns)</td><td>
+      Securosys TSB·SKA 전체 지원(hsm-driver), 목표: 4분기 우선순위<br>
+      Securosys·SKA·TSB를 쓰는 에어갭 Offline Signer 변형(승인자 키를 YubiKey에서 만듦)<br>
+      SKA 승인자용 Offline Signer·Validation Tool 버전(거래 바이트·뜻을 보여 줌)<br>
+      Securosys HD, 목표: hsm-driver 다음 release(개발 완료)<br>
+      HSM root key 교체, 목표: Q4 2026 · Utimaco u.trust GP, 목표: 2027<br>
+      Offline Signer(MacBook + YubiHSM) 서명 무결성 강제, 목표: 2027<br>
+      governance engine 정책 tamper-evidence(한도·quorum 포함), 목표: 2026년 말 · 독립 정책·승인 검증과 거래 해시 확인(시기 없음)
     </td></tr>
     <tr><td class="tbd">확인 필요</td><td>
       Kafka·Redis·로드 밸런서·DNS·TLS 인증서·운영 접속 경로·외부 통신 출구·Terraform 상태 저장소를 키트에 외부 지정할 수 있는지<br>
