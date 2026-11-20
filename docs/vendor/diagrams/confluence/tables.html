@@ -181,7 +181,7 @@
     <tr><td>Offline Signer (optional)</td><td>Outside the AWS account with no network path (DFNS-ANS-17). An operator carries governance-signed approved batches to the offline signing unit by SD card, brings back the signed response and uploads it online through the API; the platform verifies and broadcasts it (DFNS-OFFLINE-01). The MacBook + YubiHSM setup double-wraps asset keys in a catalog outside the HSM, a logical two-of-two between the Mac and the YubiHSM (DFNS-ANS-38). Activating the HSM requires Macbook login, Touch ID and an operational YubiKey (DFNS-ANS-39). Dfns says this Offline Signer is not just a proxy but a control required to get a signature (DFNS-ANS-43). The offline models have no validation gate (DFNS-HSM-08). Both rack and desktop airgap forms are supported (DFNS-ANS-42).</td></tr>
   </table>
 <p>Sources: DFNS-ONPREM-13 (relay, signers, Keyshares, hsm-proxy, driver), DFNS-ANS-08 (3-of-5, Nitro sealing), DFNS-ANS-17 (MPC with HSM, Nitro and gate separate, Offline Signer placement), DFNS-ANS-04, DFNS-ANS-05 (validation gate), DFNS-ANS-09, DFNS-ANS-10 (backup and recovery), DFNS-ANS-19 (dedicated HSM NLB, governance engine placement, NLB to Istio gateway in private subnets), DFNS-ONPREM-07, DFNS-ONPREM-14, DFNS-OFFLINE-01, DFNS-ANS-38, DFNS-ANS-39, DFNS-ANS-42, DFNS-ANS-43, DFNS-HSM-08 (Offline Signer tooltip — workshop follow-up answer), DFNS-ANS-21 (fixed-size MPC signing tier, several instances per node, spread over 3 AZs; two drivers with an HSM pair — the fixed size describes the MPC group, so it is not applied to the HSM path), DFNS-ONPREM-17 (signing-tier mTLS certificates), DFNS-ONPREM-18 (HSM key generation and wrapped-key storage), DFNS-ANS-22 (gate placement and callers, HSM alone), DFNS-ANS-27 (gate placement and operating conditions), DFNS-ANS-24 (signer keys), DFNS-ANS-25 (Keyshares DB spec), DFNS-ANS-28 (Keyshares DB sharing the Aurora cluster). Node, database and messaging sizes are in the reference deployment sizing table of the infrastructure diagram (dfns-onprem-infra.en.html).</p>
-<h2>Dfns 온프렘(AWS-Native) 배포 절차도 — <code>dfns-onprem-deploy.png</code></h2>
+<h2>Dfns 온프렘 배포 절차도(AWS) — <code>dfns-onprem-deploy.png</code></h2>
 <table>
     <tr><th>단계</th><th>이름</th><th>실행 도구</th><th>멈춤 지점</th><th>하는 일</th><th>우리가 할 일</th></tr>
 <tr><td>01</td><td>사전 점검</td><td>점검 도구(Makefile)</td><td>—</td><td>제공된 점검 도구가 자격 증명, 리전의 서비스 지원, 할당량, 이미지 저장소 접근, 도구 버전, 도메인을 확인한다.</td><td>점검을 통과할 때까지 준비물을 채운다.</td></tr>
@@ -200,7 +200,7 @@
 <tr><td>U2</td><td>제자리 배포</td><td>—</td><td>—</td><td>별도 환경을 만들지 않고 지금 환경에 새 버전 pod를 띄운다.</td><td>—</td></tr>
 <tr><td>U3</td><td>트래픽 전환</td><td>—</td><td>—</td><td>새 버전 pod로 트래픽을 돌린다. 배포 중 멈춤이 없다. 전환 중 웹훅은 빠지지 않지만 중복될 수 있어 event id로 거르고, 처리 중 전송은 마지막 저장 단계부터 이어 가며, DB 구조 변경은 이전 버전과 호환되게 한다(DQ-30 후속 회신 2026-10-01, DFNS-ANS-20).</td><td>—</td></tr>
   </table>
-<h2>Dfns On-Prem (AWS-Native) Deployment Procedure — <code>dfns-onprem-deploy.en.png</code></h2>
+<h2>Dfns On-Prem Deployment Procedure (AWS) — <code>dfns-onprem-deploy.en.png</code></h2>
 <table>
     <tr><th>Step</th><th>Name</th><th>Tool</th><th>Pause</th><th>What happens</th><th>What we do</th></tr>
 <tr><td>01</td><td>Preflight</td><td>Check tool (Makefile)</td><td>—</td><td>A provided check validates credentials, region service support, quotas, image registry access, tool versions and the domain.</td><td>Fill in the prerequisites until the check passes.</td></tr>

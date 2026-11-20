@@ -200,7 +200,7 @@ Sources: DFNS-ONPREM-13 (relay, signers, Keyshares, hsm-proxy, driver), DFNS-ANS
 
 Sources: DFNS-ONPREM-13 (relay, signers, Keyshares, hsm-proxy, driver), DFNS-ANS-08 (3-of-5, Nitro sealing), DFNS-ANS-17 (MPC with HSM, Nitro and gate separate, Offline Signer placement), DFNS-ANS-04, DFNS-ANS-05 (validation gate), DFNS-ANS-09, DFNS-ANS-10 (backup and recovery), DFNS-ANS-19 (dedicated HSM NLB, governance engine placement, NLB to Istio gateway in private subnets), DFNS-ONPREM-07, DFNS-ONPREM-14, DFNS-OFFLINE-01, DFNS-ANS-38, DFNS-ANS-39, DFNS-ANS-42, DFNS-ANS-43, DFNS-HSM-08 (Offline Signer tooltip — workshop follow-up answer), DFNS-ANS-21 (fixed-size MPC signing tier, several instances per node, spread over 3 AZs; two drivers with an HSM pair — the fixed size describes the MPC group, so it is not applied to the HSM path), DFNS-ONPREM-17 (signing-tier mTLS certificates), DFNS-ONPREM-18 (HSM key generation and wrapped-key storage), DFNS-ANS-22 (gate placement and callers, HSM alone), DFNS-ANS-27 (gate placement and operating conditions), DFNS-ANS-24 (signer keys), DFNS-ANS-25 (Keyshares DB spec), DFNS-ANS-28 (Keyshares DB sharing the Aurora cluster). Node, database and messaging sizes are in the reference deployment sizing table of the infrastructure diagram (dfns-onprem-infra.en.html).
 
-## Dfns 온프렘(AWS-Native) 배포 절차도 (dfns-onprem-deploy.png)
+## Dfns 온프렘 배포 절차도(AWS) (dfns-onprem-deploy.png)
 
 | 단계 | 이름 | 실행 도구 | 멈춤 지점 | 하는 일 | 우리가 할 일 |
 |---|---|---|---|---|---|
@@ -220,7 +220,7 @@ Sources: DFNS-ONPREM-13 (relay, signers, Keyshares, hsm-proxy, driver), DFNS-ANS
 | U2 | 제자리 배포 | — | — | 별도 환경을 만들지 않고 지금 환경에 새 버전 pod를 띄운다. | — |
 | U3 | 트래픽 전환 | — | — | 새 버전 pod로 트래픽을 돌린다. 배포 중 멈춤이 없다. 전환 중 웹훅은 빠지지 않지만 중복될 수 있어 event id로 거르고, 처리 중 전송은 마지막 저장 단계부터 이어 가며, DB 구조 변경은 이전 버전과 호환되게 한다(DQ-30 후속 회신 2026-10-01, DFNS-ANS-20). | — |
 
-## Dfns On-Prem (AWS-Native) Deployment Procedure (dfns-onprem-deploy.en.png)
+## Dfns On-Prem Deployment Procedure (AWS) (dfns-onprem-deploy.en.png)
 
 | Step | Name | Tool | Pause | What happens | What we do |
 |---|---|---|---|---|---|
