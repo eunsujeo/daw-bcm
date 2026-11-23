@@ -2236,7 +2236,7 @@
   source: "docs/vendor/questions/onprem.md DQ-51"
   kind: vendor-answer
   checked: 2026-11-23
-  note: "Dfns 회신(사용자 전달) 원문은 DQ-51의 'Dfns 회신(2026-11-08)' 인용에 있다. 적용 범위 — 온프렘 HSM 경로, Securosys Primus, 개발 중(release·날짜 없음, 우리 구성을 알려 주면 일정을 더 분명히 주겠다고 함). SKA 승인을 기다리는 서명을 driver가 어떻게 다루는지는 답하지 않았다. SKA export 불가는 SECUROSYS-SKA-01과 같다. 사용자 승인(2026-11-08)으로 구현 세션이 원문과 대조해 등록. 설계 근거로만 쓰고 자동화 근거가 아니다(scope 없음)."
+  note: "Dfns 회신(사용자 전달) 원문은 DQ-51의 'Dfns 회신(2026-11-08)' 인용에 있다. 적용 범위 — 온프렘 HSM 경로, Securosys Primus. Securosys 온라인 서버 구성은 실제 배포가 있고, 개발 중인 것은 hsm-driver의 TSB·SKA 전체 지원과 에어갭 Offline Signer 변형이다(release·날짜 없음, 우리 구성을 알려 주면 일정을 더 분명히 주겠다고 함). SKA 승인을 기다리는 서명을 driver가 어떻게 다루는지는 답하지 않았다. SKA export 불가는 SECUROSYS-SKA-01과 같다. 사용자 승인(2026-11-08)으로 구현 세션이 원문과 대조해 등록. 설계 근거로만 쓰고 자동화 근거가 아니다(scope 없음)."
 
 - id: DFNS-ANS-38
   claim: "Dfns 회신(2026-11-16, 워크숍 후속): YubiHSM은 상주 객체 수가 제한되고 네이티브 HD seed·자식 파생이 없어, Offline Signer는 HSM에 묶인 자산 키의 동적 catalog를 HSM 밖에 암호화된 채 둔다(\"the Offline Signer therefore keeps a dynamic catalog of HSM-bound asset keys outside the HSM\"). 안쪽은 YubiHSM이 fleet 래핑 키로 감싸고(\"The YubiHSM wraps each asset key under the fleet wrapping key\"), 키 생성 때 인가된 Mac이 Mac Secure Enclave가 보호하는 fleet 자료에서 파생한 catalog 키로 한 번 더 암호화한다. 서명 세션에서 Mac이 바깥 계층을 벗기고 YubiHSM이 안쪽 키를 가져와 쓰며 임시 HSM 객체는 사용 뒤 지운다. 이 경로는 논리적 2-of-2다(\"It is a logical two-of-two control over that path\" — \"the HSM cannot sign for assets without an authorized Mac and the Mac equally cannot use key material without the HSM\")."
