@@ -165,7 +165,7 @@ leader·impl이 새로 시작할 때 먼저 읽는다. 결정 내용은 여기 �
 - 2026-11-20 IDC 인프라 구성도에 서명 순서(보라 S1~S10, 데모 순서대로 그림에 있는 칸에만)와 컴플라이언스 검사 칸(외부, 예시 제공자, 확인 필요, 청록 점선 연결), 범례 한 줄, 준비 표 확인 필요 한 줄.
 - 2026-11-20 데모 8단계(HSM hot·cold) 근거 등록(DFNS-FLOW-04: 8단계 — key store 종류·지갑 묶임, 콜드 onchain-sign input/output API·묶음 파일·권한·checksum, hot driver 경로 / 10단계 — 감사 기록 단건 예시의 Fido2 assertion) + Offline Signer 흐름 그림에 API·묶음 파일·권한·사람이 옮김 줄, 서명 전 검사 끝·gate 없음 줄, 요약 표 한 줄.
 - 2026-11-20 개발 중(roadmap) 항목을 그림에 포함: 새 꼬리표 '개발 중'(초록) — IDC 인프라 구성도(governance engine·HSM 경로·Offline Signer, 'HSM 경로 개발 중' 칸, 준비 표 한 줄), 서명 영역 상세 4판(governance engine·hsm-driver·HSM·Offline Signer, 툴팁·표에 근거 ID), Offline Signer 요약 표 한 줄, IDC 정리 2절 '개발 중' 목록.
-- 2026-11-23 독립 사실 리뷰(reviewer-sol) 12건 반영: 요청 서명 칸(사람 passkey·서비스 계정 키), gate HMAC 헤더는 비밀값 설정 시만, 사전 검사 fail-closed는 데모 Chainalysis 예로 한정, 청록 점선은 개념상 관계, '개발 중' 꼬리표에 기능 이름(구성 요소 자체는 개발 중 아님), IDC governance engine amd64는 AWS판 회신, Offline Signer 7단계 운영자 활성화, 근거 DFNS-FLOW-02·03·DFNS-ANS-37 claim·note 보강.
+- 2026-11-23 독립 사실 리뷰(reviewer-sol) 12건 반영: 요청 서명 칸(사람 passkey·서비스 계정 키), gate HMAC 헤더는 비밀값 설정 시만, 사전 검사 fail-closed는 데모 Chainalysis 예로 한정, 청록 점선은 개념상 관계, '개발 중' 꼬리표에 기능 이름(구성 요소 자체는 개발 중 아님), IDC governance engine amd64는 AWS판 회신, Offline Signer 7단계 운영자 활성화, 근거 DFNS-FLOW-02·DFNS-FLOW-03·DFNS-ANS-37 claim·note 보강.
 
 ## 다음 할 일
 1. API 문서 송금 부분 사용자 리뷰 계속(openapi 출금·내부 이동·송금 조회·송금 운영, asyncapi TRANSFER·INTERNAL) → 수정은 모아서 한 브랜치.
