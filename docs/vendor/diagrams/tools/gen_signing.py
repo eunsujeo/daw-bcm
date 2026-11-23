@@ -107,8 +107,8 @@ def dev_labels(T):
     return {
         'gov': T('정책 검증 개발 중', 'Policy checks in development'),
         'driver': T('SKA·TSB 지원 개발 중', 'SKA/TSB support in development'),
-        'hsm': T('root key 교체 등 개발 중', 'Key rotation etc. in dev'),
-        'offline': T('SKA 변형·증명 강제 개발 중', 'SKA variants, proof enforcement in development'),
+        'hsm': T('root key 교체 개발 중', 'Root-key rotation in dev'),
+        'offline': T('SKA 승인자용 버전·모델 C 증명 강제 개발 중', 'SKA approver version, model C proof: in dev'),
     }
 
 
@@ -152,6 +152,7 @@ def idc_svg(svg, T):
         (T("PCR8 KMS 키 + Secrets Manager로 봉인", "Sealed by PCR8-gated KMS key + Secrets Manager"), T("TEE(TDX) signer는 확인 필요", "TEE (TDX) signer needs confirmation")),
         (T("TLS passthrough · driver IP로 제한", "TLS passthrough · limit to driver IPs"), T("TLS passthrough · IDC에서 무엇으로 둘지 미확인", "TLS passthrough · IDC form unconfirmed")),
         (T("서명 영역 밖 · amd64·자체 LB", "Outside signing zone · amd64, own LB"), T("서명 영역 밖 · amd64·LB는 AWS판 회신", "Outside signing zone · amd64, LB per AWS answer")),
+        (T("engine 서버는 클러스터 안 또는 HSM 옆", "Engine server in cluster or next to HSM"), T("engine 서버 위치는 AWS판 회신 · IDC 미확인", "Engine server placement: AWS answer · IDC TBC")),
         (T("amd64 · 클러스터·VPC 밖 가능", "amd64 · may be outside cluster/VPC"), T("amd64 · 클러스터 밖 가능", "amd64 · may be outside the cluster")),
         (T("AWS 계정 밖 · 네트워크 경로 없음", "Outside AWS · no network path"), T("네트워크 경로 없음 · 위치는 자료에 없음", "No network path · placement not in materials")),
     ]
@@ -186,8 +187,8 @@ def build(lang, idc=False):
                    T('서명 전에 평가한다. 금액 한도·속도 한도·화이트리스트·승인 정족수이고, 화이트리스트는 fail-closed(모르는 수신자는 막음)다(DFNS-FLOW-02). 서명 요청은 플랫폼의 정책 엔진과 User Action Signing을 먼저 통과해야 한다(DFNS-ANS-04).',
                      'Evaluated before signing: amount limits, velocity limits, whitelists and approval quorums; the whitelist is fail-closed, so unknown recipients are blocked (DFNS-FLOW-02). A signing request must first pass the platform policy engine and User Action Signing (DFNS-ANS-04).')),
         'screen': (T('컴플라이언스 사전 검사 (선택)', 'Compliance prescreening'),
-                   T('서명 전 AML·제재·Travel Rule 검사이고, 같은 정책 엔진의 규칙 하나다. 화면의 제공자는 Chainalysis·Scorechain·Global Ledger·Notabene(Travel Rule)이고 시연에서 쓰는 것은 Chainalysis다. 데모의 예시 규칙(Chainalysis prescreening)에서는 검사할 수 없는 거래를 막는 fail-closed가 규칙 설정이다(DFNS-FLOW-02). 다른 제공자와 Travel Rule의 처리 방식은 확인 필요. 이 외부 제공자 연동은 온프렘 외부 연동 목록에 없어 온프렘에서 쓸 수 있는지 확인 필요(DFNS-ONPREM-15).',
-                     'AML, sanctions and Travel Rule checks before signing, as one more rule in the same policy engine. The providers shown are Chainalysis, Scorechain, Global Ledger and Notabene (Travel Rule); the one in use in the demo is Chainalysis. In the demo example rule (Chainalysis prescreening), blocking a transaction that cannot be screened (fail-closed) is a setting of the rule (DFNS-FLOW-02). How other providers and the Travel Rule are handled needs confirmation. These provider integrations are not in the on-prem external integration list, so whether they work on-prem needs confirmation (DFNS-ONPREM-15).')),
+                   T('서명 전 AML·제재·Travel Rule 검사이고, 데모는 검사할 수 없는 거래를 막도록(fail-closed) 설정했다고 한다. API 패널은 사전 검사를 같은 정책 엔진의 규칙으로 설명하며 예시는 Chainalysis 사전 검사 규칙 하나다 — 이 예시에서 fail-closed는 규칙 설정이다. 화면의 제공자는 Chainalysis·Scorechain·Global Ledger·Notabene(Travel Rule)이고 시연에서 쓰는 것은 Chainalysis다(DFNS-FLOW-02). Travel Rule과 다른 제공자가 같은 방식의 규칙인지는 확인 필요. 이 외부 제공자 연동은 온프렘 외부 연동 목록에 없어 온프렘에서 쓸 수 있는지 확인 필요(DFNS-ONPREM-15).',
+                     'AML, sanctions and Travel Rule checks before signing; the demo says it is configured fail-closed, so a transaction that cannot be screened is blocked. The API panel describes prescreening as a rule in the same policy engine, with one example: a Chainalysis prescreening rule, where fail-closed is a setting of the rule. The providers shown are Chainalysis, Scorechain, Global Ledger and Notabene (Travel Rule); the one in use in the demo is Chainalysis (DFNS-FLOW-02). Whether the Travel Rule and other providers work as the same kind of rule needs confirmation. These provider integrations are not in the on-prem external integration list, so whether they work on-prem needs confirmation (DFNS-ONPREM-15).')),
         'signco': (T('서명 조정(signer coordination)', 'Signer coordination'),
                    T('서명 계층을 움직이는 플랫폼 서비스(DFNS-ONPREM-14).', 'Platform service that drives the signing tier (DFNS-ONPREM-14).')),
         'gov': (T('governance engine (선택)', 'Governance engine (optional)'),
@@ -250,7 +251,7 @@ def build(lang, idc=False):
     # 클러스터 경계
     A(f'<rect class="box-l3" x="16" y="56" width="1180" height="566" rx="10"/><g class="hov">{tip("eks")}<image href="{ic["eks"]}" x="28" y="64" width="30" height="30"/><text class="t-title" x="66" y="84">{esc(R["eks"][0])}</text></g>')
     # 플랫폼 열
-    A(f'<rect class="panel" x="36" y="110" width="290" height="420" rx="8"/><text class="t-md" x="50" y="134">{T("플랫폼 서비스 (L3)", "Platform services (L3)")}</text>')
+    A(f'<rect class="panel" x="36" y="110" width="290" height="420" rx="8"/><text class="t-md" x="50" y="134">{T("플랫폼 (L3) · 위 네 칸은 검사 단계", "Platform (L3) · top four: check steps")}</text>')
     def item(k, x, y, w, h, l1, l2=None, cls='item', dy=(20, 38)):
         t2 = f'<text class="t-sm" x="{x+12}" y="{y+dy[1]}">{esc(l2)}</text>' if l2 else ''
         A(f'<g class="hov">{tip(k)}<rect class="{cls}" x="{x}" y="{y}" width="{w}" height="{h}" rx="6"/><text class="t-md" x="{x+12}" y="{y+dy[0]}">{esc(l1)}</text>{t2}</g>')
