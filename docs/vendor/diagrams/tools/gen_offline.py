@@ -18,7 +18,7 @@ def build(lang):
         (4, 1, 1, T('승인된 payload 내려받기', 'Download approved payload'), T('운영자가 승인된 payload를 내려받아 SD 카드(소개서)에 담는다.', 'The operator downloads the approved payload onto an SD card (factsheet).')),
         (5, 1, 2, T('SD 카드로 에어갭 건너기', 'Carry SD across airgap'), T('운영자가 SD 카드(소개서)를 에어갭 너머 서명 장치로 옮긴다.', 'The operator carries the SD card (factsheet) across the airgap to the signing unit.')),
         (6, 2, 2, T('governance 서명 확인', 'Verify governance'), T('서명 장치가 batch의 governance 서명을 확인한다.', 'The signing unit verifies the governance signature on the batch.')),
-        (7, 2, 3, T('HSM에서 승인·서명', 'Authorize & sign in HSM'), T('운영자가 batch를 활성화하고, HSM이 거래를 서명한다.', 'The operator activates the batch; the HSM signs the transactions.')),
+        (7, 2, 3, T('운영자 활성화 · HSM 서명', 'Operator activates · HSM signs'), T('운영자가 batch를 활성화하고, HSM이 거래를 서명한다.', 'The operator activates the batch; the HSM signs the transactions.')),
         (8, 2, 4, T('응답에 장치 서명(attest)', 'Attest response (device signature)'), T('HSM identity 키로 서명한 응답이 SD 카드(소개서)로 운영자에게 돌아온다.', 'The response, signed by the HSM identity key, returns on the SD card (factsheet).')),
         (9, 0, 4, T('올리기 · 검증 · 브로드캐스트', 'Upload · verify · broadcast'), T('운영자가 올린 응답을 플랫폼이 검증하고 서명된 거래를 브로드캐스트한다.', 'The platform verifies the uploaded response and broadcasts the signed transaction.')),
     ]
