@@ -50,6 +50,7 @@ tags:
         - [msg, DAW-CORE, BCM, 'GET /transactions/{txId}']
         - [back, BCM, DAW-CORE, '200 그 송금 — status는 이벤트 단계와 같은 값(REQUESTED는 조회에서만)']
         - [fail, BCM, DAW-CORE, '404 NOT_FOUND — 송금이 없음(형식이 틀린 txId 포함)']
+        - [note, DAW-CORE, BCM, ['status는 BCM이 기록한 지금 단계라 그 단계의 이벤트보다 먼저 바뀔 수 있고, 늦게 온 앞 단계 이벤트로 되돌아가지 않습니다.']]
     - title: 예외
       label: 같은 키·오류 응답, 응답 유실, 잔고 부족, 실패로 끝난 송금, 보류, 처리 확인이 없을 때, 없는 이벤트의 처리 확인
       steps:
@@ -69,7 +70,7 @@ tags:
         - [fail, BCM, DAW-CORE, '404 NOT_FOUND — 그 키의 송금이 없음']
         - [fail, BCM, DAW-CORE, '400 VALIDATION_FAILED — 경로의 externalTxId 형식']
         - [part, '잔고가 모자랄 때']
-        - [note, BCM, BCM, ['202는 접수했다는 뜻입니다.', '보내는 지갑에 출금할 자산의 잔고가 모자라면 채워질 때까지 보내지 않고 REQUESTED로 머뭅니다.', '보낸 뒤 잔고(수수료 포함) 부족으로 실패가 확인되면 체인에 나가기 전이어도 FAILED(failureReason INSUFFICIENT_FUNDS)로 끝납니다.']]
+        - [note, BCM, BCM, ['202는 접수했다는 뜻입니다.', 'BCM 원장(확정분)으로 본 보내는 지갑의 출금 자산 잔고가 모자라면 채워질 때까지 보내지 않고 REQUESTED로 머뭅니다.', '보낸 뒤 잔고(수수료 포함) 부족으로 실패가 확인되면 체인에 나가기 전이어도 FAILED(failureReason INSUFFICIENT_FUNDS)로 끝납니다.']]
         - [part, '체인에 나가기 전 실패']
         - [msg, BCM, 벤더, '송금 제출']
         - [fail, 벤더, BCM, '벤더가 체인에 내보내기 전 실패']

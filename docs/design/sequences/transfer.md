@@ -147,7 +147,8 @@ sequenceDiagram
   - 처음인 키와 이미 있는 키가 섞이거나 다른 내용인 이동이 있으면 요청 전체 409. `details`는 이미 있는 키의 이동 모두(`index`, `txId`).
 - 자산·자릿수는 이동마다 본다. `details`는 틀린 이동 모두(`index`). 네트워크가 없으면 모든 이동.
 - 쌍은 고객용 옴니버스(`CUSTOMER_OMNIBUS`) ↔ 은행 운영 자금(`BANK_TREASURY`)만. 그 밖(고객 받는 주소·출금 Pool이 낀 쌍, 운영 자금끼리, 같은 계정)은 400 `DESTINATION_NOT_ALLOWED`(reason `PAIR_NOT_ALLOWED`).
-- 출발 계정이 없거나 그 네트워크에 주소나 벤더 지갑이 없으면 400 `SOURCE_NOT_ALLOWED`(reason `SOURCE_NOT_FOUND`), 받는 계정이 그러면 400 `DESTINATION_NOT_ALLOWED`(reason `DESTINATION_NOT_FOUND`).
+- 출발 계정이 없거나 그 네트워크에 주소나 벤더 지갑이 없으면 400 `SOURCE_NOT_ALLOWED`(reason `SOURCE_NOT_FOUND`).
+- 받는 계정이 없거나 그 네트워크에 주소가 없으면 400 `DESTINATION_NOT_ALLOWED`(reason `DESTINATION_NOT_FOUND`).
 - 그 벤더가 그 내부 이동을 하지 않으면 400 `UNSUPPORTED_OPERATION`.
 - 저장
   - 이동들은 한 트랜잭션에 `externalTxId` 순서로 저장한다. 하나라도 0행이면 모두 되돌린다.
