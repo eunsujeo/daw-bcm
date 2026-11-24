@@ -5,6 +5,7 @@
 #
 # 단계 모양: [msg|back|fail|event|evfail, 보내는 참여자, 받는 참여자, 글] · [note, 왼쪽 참여자, 오른쪽 참여자, [줄, …]] · [part, 글]
 #   msg 요청 · back 응답 · fail 오류 응답·실패 · event 이벤트 · evfail 실패로 끝난 이벤트 · note 설명 · part 구간 제목
+#   [status, 값, …] BCM 생명선 위 송금 조회 status 꼬리표 — 바뀌는 자리(이벤트 발행 앞)에, 값이 여럿이면 그중 하나
 #   이벤트는 BCM → Kafka(보냄)와 Kafka → DAW-CORE(받음) 두 화살표로 그린다. 처리 확인(POST /events/{eventId}/ack)은 DAW-CORE → BCM 직접.
 actors: [DAW-CORE, Kafka, BCM, 벤더, 체인]
 offchain: [DAW-CORE, Kafka, BCM, 벤더]
@@ -14,6 +15,7 @@ legend:
   back: 응답
   fail: 오류 응답·실패
   event: 이벤트
+  status: status(송금 조회 값)
 title: BCM · API 흐름
 intro: 'DAW-CORE가 BCM API를 부르고 이벤트를 받는 흐름입니다.'
 indexLink: 흐름 보기
@@ -27,10 +29,12 @@ tags:
       steps:
         - [msg, DAW-CORE, BCM, 'POST /transactions/withdrawals {externalTxId, network, symbol, amount, to, tid}']
         - [note, BCM, BCM, ['보내는 주소는 BCM이 정합니다(송금 조회의 from)']]
+        - [status, REQUESTED]
         - [back, BCM, DAW-CORE, '202 data.txId — 접수했다']
         - [msg, BCM, 벤더, '송금 제출']
         - [msg, 벤더, 체인, '거래를 체인에 내보냄']
         - [back, 벤더, BCM, '벤더가 알린 상태']
+        - [status, BROADCAST]
         - [event, BCM, Kafka, 'TRANSFER BROADCAST — 전파됐습니다(거래 해시가 생겼습니다)']
         - [note, Kafka, BCM, ['BCM은 같은 송금의 이벤트를 순번(bctxSeq)대로 Kafka에 처음 보냅니다.', '앞 순번을 Kafka가 받았다는 응답을 받은 뒤에만 다음 순번을 보냅니다. DAW-CORE의 처리 확인은 기다리지 않습니다.', '다시 보낸 사본은 다음 순번보다 늦게 올 수 있습니다.']]
         - [event, Kafka, DAW-CORE, 'TRANSFER BROADCAST']
@@ -38,8 +42,10 @@ tags:
         - [back, BCM, DAW-CORE, '200 data.ackedAt·ackRequestId — 처음 확인의 시각과 요청 번호']
         - [note, DAW-CORE, BCM, ['처리 확인은 한 요청에 이벤트 하나입니다. 이미 확인된 이벤트도 200입니다.']]
         - [note, BCM, 체인, ['대체 거래의 새 해시를 보면 TRANSFER REPLACED(송금마다 많아야 한 번)', 'txHash는 새 해시, replacedTxHashes는 대체된 해시 — 원래 거래가 먼저 확정될 수도 있습니다']]
+        - [status, CONFIRMED]
         - [event, BCM, Kafka, 'TRANSFER CONFIRMED — 거래가 블록에 들어갔습니다(아직 확정 전)']
         - [event, Kafka, DAW-CORE, 'TRANSFER CONFIRMED']
+        - [status, FINALIZED]
         - [event, BCM, Kafka, 'TRANSFER FINALIZED — 확정됐습니다(txHash는 실제로 확정된 거래의 해시)']
         - [event, Kafka, DAW-CORE, 'TRANSFER FINALIZED']
         - [note, DAW-CORE, 체인, ['FINALIZED 앞에는 늘 CONFIRMED가 있습니다. 블록 포함을 따로 알리지 못한 송금(지금 Dfns)은', 'BCM이 확정을 처음 볼 때 같은 bctxId로 CONFIRMED와 FINALIZED를 이어서 보냅니다', '(두 이벤트의 txHash·blockNumber·occurredAt은 같습니다).', '송금의 처음 본 알림이 이미 확정이면 BROADCAST·CONFIRMED·FINALIZED를,', '대체 거래의 처음 본 알림이 확정이면 REPLACED·CONFIRMED·FINALIZED를 이어서 보냅니다.']]
@@ -74,13 +80,16 @@ tags:
         - [part, '체인에 나가기 전 실패']
         - [msg, BCM, 벤더, '송금 제출']
         - [fail, 벤더, BCM, '벤더가 체인에 내보내기 전 실패']
+        - [status, FAILED]
         - [evfail, BCM, Kafka, 'TRANSFER FAILED — BCM이 실패로 확정하면, BROADCAST 없이 FAILED 하나(순번 1, txHash null)']
         - [evfail, Kafka, DAW-CORE, 'TRANSFER FAILED']
         - [note, BCM, 벤더, ['실패로 확정할 근거가 없으면 이벤트 없이 보류가 됩니다(아래 보류).']]
         - [part, '체인에 나간 뒤 실패 — BROADCAST가 먼저 갑니다']
+        - [status, BROADCAST]
         - [event, BCM, Kafka, 'TRANSFER BROADCAST']
         - [event, Kafka, DAW-CORE, 'TRANSFER BROADCAST']
         - [note, DAW-CORE, 체인, ['BROADCAST 직후나 그 뒤 REPLACED(있을 때)·CONFIRMED에서 확정 전에 FAILED·DROPPED로 끝날 수 있습니다.']]
+        - [status, FAILED, DROPPED]
         - [evfail, BCM, Kafka, 'TRANSFER FAILED 또는 TRANSFER DROPPED 중 하나']
         - [evfail, Kafka, DAW-CORE, 'TRANSFER FAILED 또는 DROPPED']
         - [note, DAW-CORE, 체인, ['FAILED 예: 블록에 들어갔다가 되돌려짐(ONCHAIN_REVERTED)', 'DROPPED: 체인에 기록 없이 빠짐(DROPPED_BY_CHAIN, txHash 늘 있음)', 'FAILED·DROPPED면 자금은 나가지 않았습니다.', '아직 BROADCAST를 보내지 않은 송금이 해시 있는 실패로 끝나면 같은 bctxId로', 'BROADCAST(같은 해시·같은 시각)와 FAILED 또는 DROPPED를 이어서 보냅니다.', '실패의 txHash는 BCM이 마지막으로 본 시도의 해시라 앞서 알린 해시와 다를 수 있습니다.']]
@@ -88,6 +97,7 @@ tags:
         - [msg, DAW-CORE, BCM, 'GET /transactions/{txId}']
         - [back, BCM, DAW-CORE, '200 data.holdReason·data.heldAt 채워짐, status는 그대로']
         - [note, BCM, 체인, ['보류는 status를 바꾸지 않습니다 — 조회의 holdReason·heldAt으로 봅니다.']]
+        - [status, FINALIZED, FAILED, DROPPED]
         - [event, BCM, Kafka, 'BCM이 송금의 최종 결과를 확인하면 아직 보내지 않은 앞 단계 뒤에 종결 이벤트 하나(FINALIZED·FAILED·DROPPED 중) — 근거가 부족한 동안은 보류 유지']
         - [event, Kafka, DAW-CORE, '그 이벤트들']
         - [note, BCM, 체인, ['예: 처음 본 알림이 확정이면 BROADCAST·CONFIRMED·FINALIZED, 해시 있는 실패면 BROADCAST가 먼저.']]
