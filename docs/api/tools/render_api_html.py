@@ -692,6 +692,10 @@ def check_seqs(d, spec):
     if not isinstance(tags, dict) or set(SEQ_REQUIRED) - set(tags):
         bad("tags에 " + repr(sorted(SEQ_REQUIRED)) + "가 있어야 한다")
     paths = spec.get("paths") or {}
+    # status 꼬리표 값은 송금 조회 status enum(openapi.yaml components.schemas.Transfer)에 있어야 한다
+    statuses = set(((((spec.get("components") or {}).get("schemas") or {}).get("Transfer") or {}).get("properties") or {}).get("status", {}).get("enum") or [])
+    if not statuses:
+        bad("openapi.yaml components.schemas.Transfer.properties.status.enum을 찾지 못했다")
     spec_tags = {t for item in paths.values() for m, op in item.items() if m in METHODS for t in (op.get("tags") or [])}
     for tag, one in tags.items():
         if not isinstance(tag, str) or tag not in spec_tags:
@@ -706,14 +710,16 @@ def check_seqs(d, spec):
                     st[0] in SEQ_KINDS and len(st) == 4 and st[1] in SEQ_ACTORS and st[2] in SEQ_ACTORS and st[1] != st[2] and text(st[3])
                     or st[0] == "note" and len(st) == 4 and st[1] in SEQ_ACTORS and st[2] in SEQ_ACTORS
                     and is_list(st[3]) and st[3] and all(map(text, st[3]))
-                    or st[0] == "part" and len(st) == 2 and text(st[1]))
+                    or st[0] == "part" and len(st) == 2 and text(st[1])
+                    or st[0] == "status" and len(st) >= 2 and all(v in statuses for v in st[1:]))
                 if not ok:
                     bad(tag + " 「" + g["title"] + "」 단계 모양이 틀렸다: " + repr(st))
                 if st[0] in ("event", "evfail") and (st[1], st[2]) not in SEQ_EVENT_HOPS:
                     bad(tag + " 「" + g["title"] + "」 이벤트는 BCM → Kafka 또는 Kafka → DAW-CORE로만 그린다: " + repr(st))
                 if st[0] in SEQ_KINDS and api_names(st[3]) and {st[1], st[2]} != {"DAW-CORE", "BCM"}:
                     bad(tag + " 「" + g["title"] + "」 API 호출·응답은 DAW-CORE와 BCM 사이에만 그린다: " + repr(st))
-                check_apis(st[3] if st[0] == "note" else [st[-1]], paths, tag + " 「" + g["title"] + "」")
+                if st[0] != "status":
+                    check_apis(st[3] if st[0] == "note" else [st[-1]], paths, tag + " 「" + g["title"] + "」")
             # 이벤트는 발행(BCM → Kafka) 바로 다음 화살표가 같은 종류의 수신(Kafka → DAW-CORE)인 한 쌍 — 설명·구간 제목은 사이에 와도 된다
             arrows = [st for st in g["steps"] if st[0] in SEQ_KINDS]
             for k, st in enumerate(arrows):
@@ -822,6 +828,17 @@ def seq_svg(d, diagram, xs, W):
             t = "".join(f'<text x="{left + 10:.0f}" y="{y + 19 + 19 * i}">{svg_text(ln)}</text>' for i, ln in enumerate(lines))
             body.append(f'<g class="sq-note"><rect x="{left:.0f}" y="{y}" width="{right - left:.0f}" height="{h}" rx="5"/>{t}</g>')
             y += h - 8
+        elif kind == "status":  # BCM 생명선 위의 송금 조회 status 꼬리표 — 값이 둘 이상이면 그중 하나
+            vals = st[1:]
+            label = " / ".join(vals)
+            tone = ("ok" if vals == ["FINALIZED"] else "bad" if set(vals) <= {"FAILED", "DROPPED"}
+                    else "end" if set(vals) <= {"FINALIZED", "FAILED", "DROPPED"} else "run")
+            w = text_w(label, 11.5) + 16
+            y += 24
+            x = xs["BCM"] - w / 2
+            body.append(f'<g class="sq-st sq-st-{tone}"><rect x="{x:.0f}" y="{y - 14}" width="{w:.0f}" height="20" rx="10"/>'
+                        f'<text x="{xs["BCM"]}" y="{y}">{esc(label)}</text></g>')
+            y += 4
         else:  # part — 모양은 check_seqs가 봤다
             _, label = st
             if text_w(label) > W - 20:
@@ -870,7 +887,9 @@ def flow_section(tag, ops):
            + '<p class="flow-api">API 문서: <a href="index.html#op-' + ops[0][2]["operationId"] + '">' + esc(tag) + "</a></p>\n"
            + '<div class="sq-legend">' + "".join(
                f'<span><svg width="28" height="8" aria-hidden="true"><line class="sq-key sq-{k}" x1="0" y1="4" x2="28" y2="4"/></svg>'
-               + esc(legend[k]) + "</span>" for k in ("msg", "back", "fail", "event")) + "</div>\n"]
+               + esc(legend[k]) + "</span>" for k in ("msg", "back", "fail", "event"))
+           + ('<span><svg width="28" height="14" aria-hidden="true"><rect class="sq-key-st" x="1" y="1" width="26" height="12" rx="6"/></svg>'
+              + esc(legend["status"]) + "</span>" if legend.get("status") else "") + "</div>\n"]
     xs, W = seq_layout(d["actors"], one["diagrams"])  # 한 태그의 그림들은 같은 참여자 자리
     out += [seq_svg(d, g, xs, W) for g in one["diagrams"]]
     out.append("".join(t for _, t in blocks(d["link"])))
@@ -1045,6 +1064,12 @@ figure.sq figcaption { font-size: 13.5px; font-weight: 600; color: var(--ink); m
 /* 참여자를 건너는 화살표 글이 생명선에 가리지 않게 글자 둘레를 바탕색으로 */
 .sq-msg text, .sq-back text, .sq-fail text, .sq-event text, .sq-evfail text, .sq-part text { paint-order: stroke; stroke: var(--code-bg); stroke-width: 6px; stroke-linejoin: round; }
 .sq-part text { font-size: 12px; font-weight: 600; fill: var(--muted); }
+/* 송금 조회 status 꼬리표(BCM 생명선 위) — 진행 중은 강조색 테두리, 끝 단계는 확정 초록·실패 위험색·여럿이면 굵은 테두리 */
+.sq-st rect, .sq-key-st { fill: var(--surface); stroke: var(--accent); stroke-width: 1.3; }
+.sq-st text { font-family: var(--font-mono); font-size: 11.5px; font-weight: 600; text-anchor: middle; fill: var(--accent); }
+.sq-st-ok rect { stroke: var(--ok); stroke-width: 2; } .sq-st-ok text { fill: var(--ok); }
+.sq-st-bad rect { stroke: var(--bad); stroke-width: 2; } .sq-st-bad text { fill: var(--bad); }
+.sq-st-end rect { stroke: var(--ink); stroke-width: 2; } .sq-st-end text { fill: var(--ink); }
 </style>"""
 
 
