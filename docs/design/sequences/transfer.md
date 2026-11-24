@@ -33,9 +33,9 @@ sequenceDiagram
     U->>D: 그 주소들의 막힘 확인(송금 표)·그 자산 원장 잔고(ledger)
     U->>D: 출금 Pool에서 출발 주소 고르기(account, 아래)
     U->>D: 받는 주소가 BCM 주소인지(account)
-    alt 출금 Pool 주소 없음 · 받는 주소가 BCM 주소
+    alt 출금 Pool 주소·벤더 지갑 없음 · 받는 주소가 BCM 주소 · 벤더가 하지 않는 송금
       rect rgba(218, 54, 51, 0.18)
-      A-->>C: 400 SOURCE_NOT_ALLOWED · DESTINATION_NOT_ALLOWED
+      A-->>C: 400 SOURCE_NOT_ALLOWED · DESTINATION_NOT_ALLOWED · UNSUPPORTED_OPERATION
       end
     else
       U->>D: 송금 저장(REQUESTED) — 정지 중이 아닐 때만, ON CONFLICT(externalTxId) DO NOTHING
@@ -73,7 +73,9 @@ sequenceDiagram
   - 막힌 주소: 그 주소에서 나간 송금 중 벤더에 생겼는지 모름(응답 없음·근거 없는 거절)·보류가 있거나, 종결되지 않았고 블록 포함도 안 된 송금이 접수 뒤 막힘 기준(설정)을 넘김(제출 전 대기·벤더 승인 대기 포함). 종결된 송금은 보지 않는다.
   - 대상 주소가 없으면(모두 막힘·잔고 모자람) Pool 주소 중 마지막 배정 시각이 가장 오래된 것을 고르고 경보한다. 거절하지 않는다(사용자 2026-10-30·11-02).
   - 배정 시각 갱신은 새 송금 INSERT가 1행일 때만 커밋한다. 받는 곳 오류·정지·같은 키(0행)면 그 트랜잭션을 되돌린다(배정 갱신도 취소). 같은 키 다시 읽기는 그 뒤 새 트랜잭션에서 한다.
-  - Pool 주소가 없으면 400 `SOURCE_NOT_ALLOWED`(reason `SOURCE_NOT_FOUND`).
+  - Pool 주소나 그 벤더 지갑이 없으면 400 `SOURCE_NOT_ALLOWED`(reason `SOURCE_NOT_FOUND`).
+- 받는 주소가 그 네트워크의 BCM 주소(고객 받는 주소·옴니버스·운영 자금·출금 Pool)면 400 `DESTINATION_NOT_ALLOWED`(reason `INTERNAL_DESTINATION`).
+- 그 벤더가 그 송금을 하지 않으면 400 `UNSUPPORTED_OPERATION`.
 - 고른 주소(`from`·출발 계정)는 바뀌지 않는다. 잔고가 모자란 주소는 제출 전에 기다린다(4절).
 - 송금 저장과 정지 확인은 한 문장이다(정지 행을 못 읽으면 저장하지 않음). `ON CONFLICT (externalTxId) DO NOTHING`이 0행이면 같은 키로 다시 읽어 202·409를 정하고, 없으면 정지로 본다(503). 같은 키를 동시에 넣으면 뒤 요청은 앞 트랜잭션이 끝날 때까지 기다린다.
 - 벤더를 부르지 않는다.
@@ -145,7 +147,9 @@ sequenceDiagram
   - 처음인 키와 이미 있는 키가 섞이거나 다른 내용인 이동이 있으면 요청 전체 409. `details`는 이미 있는 키의 이동 모두(`index`, `txId`).
 - 자산·자릿수는 이동마다 본다. `details`는 틀린 이동 모두(`index`). 네트워크가 없으면 모든 이동.
 - 쌍은 고객용 옴니버스(`CUSTOMER_OMNIBUS`) ↔ 은행 운영 자금(`BANK_TREASURY`)만. 그 밖(고객 받는 주소·출금 Pool이 낀 쌍, 운영 자금끼리, 같은 계정)은 400 `DESTINATION_NOT_ALLOWED`(reason `PAIR_NOT_ALLOWED`).
-- 출발 계정이 없거나 그 네트워크에 주소가 없으면 400 `SOURCE_NOT_ALLOWED`(reason `SOURCE_NOT_FOUND`), 받는 계정이 그러면 400 `DESTINATION_NOT_ALLOWED`(reason `DESTINATION_NOT_FOUND`).
+- 출발 계정이 없거나 그 네트워크에 주소나 벤더 지갑이 없으면 400 `SOURCE_NOT_ALLOWED`(reason `SOURCE_NOT_FOUND`).
+- 받는 계정이 없거나 그 네트워크에 주소가 없으면 400 `DESTINATION_NOT_ALLOWED`(reason `DESTINATION_NOT_FOUND`).
+- 그 벤더가 그 내부 이동을 하지 않으면 400 `UNSUPPORTED_OPERATION`.
 - 저장
   - 이동들은 한 트랜잭션에 `externalTxId` 순서로 저장한다. 하나라도 0행이면 모두 되돌린다.
   - 정지 확인은 출금과 같다(이동마다 저장과 한 문장). 정지 중이면 새 묶음은 503이다.
@@ -470,3 +474,5 @@ sequenceDiagram
 | `GET /transactions?tid=` | 송금 표 | 그 `tid`의 출금·내부 이동 모두와 상태 확인(`txId` 순, 커서 페이지, 없으면 빈 목록) |
 | `GET /admin/transactions`<br>`GET /admin/transactions/{txId}` | 송금·시도 표(운영 — 시도 포함) | 목록: 보류·오래 진행 중인 송금 찾기. 단건: 시도(`attempts`)까지 보는 운영 조회 |
 | `GET /admin/transfer-halt` | 정지 행 | 정지 켜기·끄기 전에 `version` 읽기(8절) |
+
+- 목록 커서는 `txId` 순이다. `txId` 순서와 커밋 순서가 다를 수 있어, 커서로 이어 받으면 늦게 커밋된 송금이나 뒤늦게 조건에 맞게 된 송금이 지나간 커서 앞에 생길 수 있다. 빠짐없이 보려면 같은 조건으로 처음부터 다시 읽는다.
