@@ -588,7 +588,7 @@ def frame(src):
 
 
 # ─── 태그 머리의 시퀀스 그림(docs/api/sequences.yaml) ─────────────────────────
-# 참여자 넷의 인라인 SVG — 색은 테마 토큰(CSS)이라 라이트·다크를 따르고, 좌표는 글자 수로 정해 같은 입력이면 같은 바이트다.
+# 참여자 다섯의 인라인 SVG — 색은 테마 토큰(CSS)이라 라이트·다크를 따르고, 좌표는 글자 수로 정해 같은 입력이면 같은 바이트다.
 # 글은 모두 sequences.yaml의 것이다.
 SEQ = {}  # render가 채운다 — {"doc": sequences.yaml, "ops": {(METHOD, 경로): 실린 operationId}}
 # 그림 글 속 API 이름(예: POST /transactions/withdrawals) — API 문서의 그 페이지로 잇는다. 줄 나눔에서 떨어지지 않게 사이는 줄바꿈 없는 빈칸으로 둔다
@@ -613,8 +613,10 @@ def text_w(s, size=12.5):
     return sum(size if ord(ch) > 0x2E80 else size * 0.6 for ch in str(s))
 
 
-# 그림이 꼭 있어야 하는 태그 — 그 태그의 그림 제목들. 참여자는 넷으로 고정하고 앞 셋이 오프체인이다
-SEQ_ACTORS = ["DAW-CORE", "BCM", "벤더", "체인"]
+# 그림이 꼭 있어야 하는 태그 — 그 태그의 그림 제목들. 참여자는 다섯으로 고정하고 앞 넷이 오프체인이다
+# 이벤트는 BCM → Kafka(보냄)와 Kafka → DAW-CORE(받음)로만 그린다 — BCM에서 DAW-CORE로 바로 가는 이벤트 화살표는 없다
+SEQ_ACTORS = ["DAW-CORE", "Kafka", "BCM", "벤더", "체인"]
+SEQ_EVENT_HOPS = {("BCM", "Kafka"), ("Kafka", "DAW-CORE")}
 SEQ_REQUIRED = {"출금": ["정상 흐름", "예외"]}
 
 
@@ -656,8 +658,8 @@ def check_seqs(d, spec):
         return isinstance(v, list) and (n is None or len(v) == n)
     if not isinstance(d, dict):
         bad("최상위가 사전이 아니다")
-    if d.get("actors") != SEQ_ACTORS or d.get("offchain") != SEQ_ACTORS[:3]:
-        bad("actors는 " + repr(SEQ_ACTORS) + ", offchain은 앞 셋이어야 한다")
+    if d.get("actors") != SEQ_ACTORS or d.get("offchain") != SEQ_ACTORS[:4]:
+        bad("actors는 " + repr(SEQ_ACTORS) + ", offchain은 앞 넷이어야 한다")
     if not (is_list(d.get("bands"), 2) and all(map(text, d["bands"]))):
         bad("bands는 이름 둘(오프체인·온체인)이어야 한다")
     if not (isinstance(d.get("legend"), dict) and all(text(d["legend"].get(k)) for k in ("msg", "back", "fail", "event"))):
@@ -685,6 +687,8 @@ def check_seqs(d, spec):
                     or st[0] == "part" and len(st) == 2 and text(st[1]))
                 if not ok:
                     bad(tag + " 「" + g["title"] + "」 단계 모양이 틀렸다: " + repr(st))
+                if st[0] in ("event", "evfail") and (st[1], st[2]) not in SEQ_EVENT_HOPS:
+                    bad(tag + " 「" + g["title"] + "」 이벤트는 BCM → Kafka 또는 Kafka → DAW-CORE로만 그린다: " + repr(st))
                 check_apis(st[3] if st[0] == "note" else [st[-1]], paths, tag + " 「" + g["title"] + "」")
         need = SEQ_REQUIRED.get(tag)
         if need and [g["title"] for g in one["diagrams"]] != need:
@@ -706,14 +710,24 @@ def svg_text(line):
 
 
 def seq_layout(actors, diagrams):
-    """참여자 x 좌표와 그림 폭 — 이웃한 두 참여자 사이 화살표 글의 가장 긴 폭에 맞추고, 넘치면 가장 넓은 칸부터 줄인다."""
+    """참여자 x 좌표와 그림 폭 — 이웃한 두 참여자 사이 화살표 글의 가장 긴 폭에 맞추고, 넘치면 가장 넓은 칸부터 줄인다.
+    참여자를 건너는 화살표(DAW-CORE → BCM 등)는 이웃 칸을 먼저 맞춘 뒤 모자라는 폭을 건너는 칸들에 고르게 나눈다."""
     gaps = [SEQ_GAP] * (len(actors) - 1)
+    spans = []
     for g in diagrams:
         for st in g["steps"]:
             if st[0] in SEQ_KINDS:
                 i, j = sorted((actors.index(st[1]), actors.index(st[2])))
+                need = round(text_w(st[3])) + 24
                 if j == i + 1:
-                    gaps[i] = max(gaps[i], round(text_w(st[3])) + 24)
+                    gaps[i] = max(gaps[i], need)
+                else:
+                    spans.append((i, j, need))
+    for i, j, need in spans:
+        short = need - sum(gaps[i:j])
+        if short > 0:
+            for k in range(i, j):
+                gaps[k] += -(-short // (j - i))
     room = SEQ_WMAX - 2 * SEQ_EDGE
     while sum(gaps) > room:
         k = gaps.index(max(gaps))
