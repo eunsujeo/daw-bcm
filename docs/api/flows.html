@@ -332,23 +332,23 @@ figure.sq figcaption { font-size: 13.5px; font-weight: 600; color: var(--ink); m
 <g class="sq-fail"><line x1="757" y1="613" x2="77" y2="613"/><polygon points="70,613 79,609 79,617"/><text x="78" y="606">404 NOT_FOUND — 그 키의 송금이 없음</text></g>
 <g class="sq-fail"><line x1="757" y1="653" x2="77" y2="653"/><polygon points="70,653 79,649 79,657"/><text x="78" y="646">400 VALIDATION_FAILED — 경로의 externalTxId 형식</text></g>
 <g class="sq-part"><line x1="6" y1="683" x2="1154" y2="683"/><text x="10" y="677">잔고가 모자랄 때</text></g>
-<g class="sq-note"><rect x="416" y="697" width="682" height="48" rx="5"/><text x="426" y="716">202는 접수했다는 뜻입니다.</text><text x="426" y="735">보내는 지갑의 잔고가 모자라면 REQUESTED로 머물다가 FAILED(INSUFFICIENT_FUNDS)로 끝날 수 있습니다.</text></g>
-<g class="sq-part"><line x1="6" y1="767" x2="1154" y2="767"/><text x="10" y="761">체인에 나가기 전 실패</text></g>
-<g class="sq-msg"><line x1="757" y1="807" x2="923" y2="807"/><polygon points="930,807 921,803 921,811"/><text x="765" y="800">송금 제출</text></g>
-<g class="sq-fail"><line x1="930" y1="863" x2="764" y2="863"/><polygon points="757,863 766,859 766,867"/><text x="765" y="840">벤더가 체인에 내보내기</text><text x="765" y="856">전 실패</text></g>
-<g class="sq-evfail"><line x1="757" y1="903" x2="250" y2="903"/><polygon points="243,903 252,899 252,907"/><text x="251" y="896">TRANSFER FAILED — BROADCAST 없이 FAILED 하나(순번 1, txHash null)</text></g>
-<g class="sq-evfail"><line x1="243" y1="943" x2="77" y2="943"/><polygon points="70,943 79,939 79,947"/><text x="78" y="936">TRANSFER FAILED</text></g>
-<g class="sq-part"><line x1="6" y1="973" x2="1154" y2="973"/><text x="10" y="967">체인에 나간 뒤 실패 — BROADCAST가 먼저 갑니다</text></g>
-<g class="sq-event"><line x1="757" y1="1013" x2="250" y2="1013"/><polygon points="243,1013 252,1009 252,1017"/><text x="251" y="1006">TRANSFER BROADCAST</text></g>
-<g class="sq-event"><line x1="243" y1="1053" x2="77" y2="1053"/><polygon points="70,1053 79,1049 79,1057"/><text x="78" y="1046">TRANSFER BROADCAST</text></g>
-<g class="sq-note"><rect x="8" y="1067" width="1144" height="29" rx="5"/><text x="18" y="1086">BROADCAST 직후나 그 뒤 REPLACED(있을 때)·CONFIRMED에서 확정 전에 FAILED·DROPPED로 끝날 수 있습니다.</text></g>
-<g class="sq-evfail"><line x1="757" y1="1128" x2="250" y2="1128"/><polygon points="243,1128 252,1124 252,1132"/><text x="251" y="1121">TRANSFER FAILED 또는 TRANSFER DROPPED 중 하나</text></g>
-<g class="sq-evfail"><line x1="243" y1="1184" x2="77" y2="1184"/><polygon points="70,1184 79,1180 79,1188"/><text x="78" y="1161">TRANSFER FAILED 또는</text><text x="78" y="1177">DROPPED</text></g>
-<g class="sq-note"><rect x="8" y="1198" width="1144" height="124" rx="5"/><text x="18" y="1217">FAILED 예: 블록에 들어갔다가 되돌려짐(ONCHAIN_REVERTED)</text><text x="18" y="1236">DROPPED: 체인에 기록 없이 빠짐(DROPPED_BY_CHAIN, txHash 늘 있음)</text><text x="18" y="1255">FAILED·DROPPED면 자금은 나가지 않았습니다.</text><text x="18" y="1274">아직 BROADCAST를 보내지 않은 송금이 해시 있는 실패로 끝나면 같은 bctxId로</text><text x="18" y="1293">BROADCAST(같은 해시·같은 시각)와 FAILED 또는 DROPPED를 이어서 보냅니다.</text><text x="18" y="1312">실패의 txHash는 BCM이 마지막으로 본 시도의 해시라 앞서 알린 해시와 다를 수 있습니다.</text></g>
-<g class="sq-part"><line x1="6" y1="1344" x2="1154" y2="1344"/><text x="10" y="1338">보류 — BCM이 판단할 수 없는 송금은 이벤트 없이 멈춰 둡니다</text></g>
-<g class="sq-msg"><line x1="70" y1="1384" x2="750" y2="1384"/><polygon points="757,1384 748,1380 748,1388"/><text x="78" y="1377"><a href="index.html#op-getTransfer"><tspan class="sq-api">GET /transactions/{txId}</tspan></a></text></g>
-<g class="sq-back"><line x1="757" y1="1424" x2="77" y2="1424"/><polygon points="70,1424 79,1420 79,1428"/><text x="78" y="1417">200 data.holdReason·data.heldAt 채워짐, status는 그대로</text></g>
-<g class="sq-note"><rect x="622" y="1438" width="532" height="67" rx="5"/><text x="632" y="1457">보류는 status를 바꾸지 않습니다 — 조회의 holdReason·heldAt으로 봅니다.</text><text x="632" y="1476">status는 마지막으로 보낸 이벤트의 단계(보낸 이벤트가 없으면 REQUESTED)입니다.</text><text x="632" y="1495">보류 중에도 BCM은 벤더 상태를 계속 확인합니다.</text></g>
+<g class="sq-note"><rect x="498" y="697" width="518" height="67" rx="5"/><text x="508" y="716">202는 접수했다는 뜻입니다.</text><text x="508" y="735">보내는 지갑의 잔고가 모자라면 채워질 때까지 REQUESTED로 머뭅니다.</text><text x="508" y="754">보낸 송금이 잔고 부족으로 실패하면 FAILED(INSUFFICIENT_FUNDS)로 끝납니다.</text></g>
+<g class="sq-part"><line x1="6" y1="786" x2="1154" y2="786"/><text x="10" y="780">체인에 나가기 전 실패</text></g>
+<g class="sq-msg"><line x1="757" y1="826" x2="923" y2="826"/><polygon points="930,826 921,822 921,830"/><text x="765" y="819">송금 제출</text></g>
+<g class="sq-fail"><line x1="930" y1="882" x2="764" y2="882"/><polygon points="757,882 766,878 766,886"/><text x="765" y="859">벤더가 체인에 내보내기</text><text x="765" y="875">전 실패</text></g>
+<g class="sq-evfail"><line x1="757" y1="922" x2="250" y2="922"/><polygon points="243,922 252,918 252,926"/><text x="251" y="915">TRANSFER FAILED — BROADCAST 없이 FAILED 하나(순번 1, txHash null)</text></g>
+<g class="sq-evfail"><line x1="243" y1="962" x2="77" y2="962"/><polygon points="70,962 79,958 79,966"/><text x="78" y="955">TRANSFER FAILED</text></g>
+<g class="sq-part"><line x1="6" y1="992" x2="1154" y2="992"/><text x="10" y="986">체인에 나간 뒤 실패 — BROADCAST가 먼저 갑니다</text></g>
+<g class="sq-event"><line x1="757" y1="1032" x2="250" y2="1032"/><polygon points="243,1032 252,1028 252,1036"/><text x="251" y="1025">TRANSFER BROADCAST</text></g>
+<g class="sq-event"><line x1="243" y1="1072" x2="77" y2="1072"/><polygon points="70,1072 79,1068 79,1076"/><text x="78" y="1065">TRANSFER BROADCAST</text></g>
+<g class="sq-note"><rect x="8" y="1086" width="1144" height="29" rx="5"/><text x="18" y="1105">BROADCAST 직후나 그 뒤 REPLACED(있을 때)·CONFIRMED에서 확정 전에 FAILED·DROPPED로 끝날 수 있습니다.</text></g>
+<g class="sq-evfail"><line x1="757" y1="1147" x2="250" y2="1147"/><polygon points="243,1147 252,1143 252,1151"/><text x="251" y="1140">TRANSFER FAILED 또는 TRANSFER DROPPED 중 하나</text></g>
+<g class="sq-evfail"><line x1="243" y1="1203" x2="77" y2="1203"/><polygon points="70,1203 79,1199 79,1207"/><text x="78" y="1180">TRANSFER FAILED 또는</text><text x="78" y="1196">DROPPED</text></g>
+<g class="sq-note"><rect x="8" y="1217" width="1144" height="124" rx="5"/><text x="18" y="1236">FAILED 예: 블록에 들어갔다가 되돌려짐(ONCHAIN_REVERTED)</text><text x="18" y="1255">DROPPED: 체인에 기록 없이 빠짐(DROPPED_BY_CHAIN, txHash 늘 있음)</text><text x="18" y="1274">FAILED·DROPPED면 자금은 나가지 않았습니다.</text><text x="18" y="1293">아직 BROADCAST를 보내지 않은 송금이 해시 있는 실패로 끝나면 같은 bctxId로</text><text x="18" y="1312">BROADCAST(같은 해시·같은 시각)와 FAILED 또는 DROPPED를 이어서 보냅니다.</text><text x="18" y="1331">실패의 txHash는 BCM이 마지막으로 본 시도의 해시라 앞서 알린 해시와 다를 수 있습니다.</text></g>
+<g class="sq-part"><line x1="6" y1="1363" x2="1154" y2="1363"/><text x="10" y="1357">보류 — BCM이 판단할 수 없는 송금은 이벤트 없이 멈춰 둡니다</text></g>
+<g class="sq-msg"><line x1="70" y1="1403" x2="750" y2="1403"/><polygon points="757,1403 748,1399 748,1407"/><text x="78" y="1396"><a href="index.html#op-getTransfer"><tspan class="sq-api">GET /transactions/{txId}</tspan></a></text></g>
+<g class="sq-back"><line x1="757" y1="1443" x2="77" y2="1443"/><polygon points="70,1443 79,1439 79,1447"/><text x="78" y="1436">200 data.holdReason·data.heldAt 채워짐, status는 그대로</text></g>
+<g class="sq-note"><rect x="622" y="1457" width="532" height="48" rx="5"/><text x="632" y="1476">보류는 status를 바꾸지 않습니다 — 조회의 holdReason·heldAt으로 봅니다.</text><text x="632" y="1495">status는 마지막으로 보낸 이벤트의 단계(보낸 이벤트가 없으면 REQUESTED)입니다.</text></g>
 <g class="sq-event"><line x1="757" y1="1553" x2="250" y2="1553"/><polygon points="243,1553 252,1549 252,1557"/><text x="251" y="1530">벤더가 끝내면 아직 보내지 않은 앞 단계 뒤에 종결 이벤트</text><text x="251" y="1546">하나(FINALIZED·FAILED·DROPPED 중)</text></g>
 <g class="sq-event"><line x1="243" y1="1593" x2="77" y2="1593"/><polygon points="70,1593 79,1589 79,1597"/><text x="78" y="1586">그 이벤트들</text></g>
 <g class="sq-note"><rect x="489" y="1607" width="665" height="29" rx="5"/><text x="499" y="1626">예: 처음 본 알림이 확정이면 BROADCAST·CONFIRMED·FINALIZED, 해시 있는 실패면 BROADCAST가 먼저.</text></g>

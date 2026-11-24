@@ -33,9 +33,9 @@ sequenceDiagram
     U->>D: 그 주소들의 막힘 확인(송금 표)·그 자산 원장 잔고(ledger)
     U->>D: 출금 Pool에서 출발 주소 고르기(account, 아래)
     U->>D: 받는 주소가 BCM 주소인지(account)
-    alt 출금 Pool 주소 없음 · 받는 주소가 BCM 주소
+    alt 출금 Pool 주소·벤더 지갑 없음 · 받는 주소가 BCM 주소 · 벤더가 하지 않는 송금
       rect rgba(218, 54, 51, 0.18)
-      A-->>C: 400 SOURCE_NOT_ALLOWED · DESTINATION_NOT_ALLOWED
+      A-->>C: 400 SOURCE_NOT_ALLOWED · DESTINATION_NOT_ALLOWED · UNSUPPORTED_OPERATION
       end
     else
       U->>D: 송금 저장(REQUESTED) — 정지 중이 아닐 때만, ON CONFLICT(externalTxId) DO NOTHING
