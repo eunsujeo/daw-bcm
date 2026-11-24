@@ -351,7 +351,7 @@ figure.sq figcaption { font-size: 13.5px; font-weight: 600; color: var(--ink); m
 <g class="sq-msg"><line x1="70" y1="1473" x2="763" y2="1473"/><polygon points="770,1473 761,1469 761,1477"/><text x="78" y="1466"><a href="index.html#op-getTransfer"><tspan class="sq-api">GET /transactions/{txId}</tspan></a></text></g>
 <g class="sq-back"><line x1="770" y1="1513" x2="77" y2="1513"/><polygon points="70,1513 79,1509 79,1517"/><text x="78" y="1506">200 data.holdReason·data.heldAt 채워짐, status는 그대로</text></g>
 <g class="sq-note"><rect x="572" y="1527" width="582" height="48" rx="5"/><text x="582" y="1546">보류는 status를 바꾸지 않습니다 — 조회의 holdReason·heldAt으로 봅니다.</text><text x="582" y="1565">status는 BCM이 기록한 지금 단계입니다(아직 이벤트 단계에 이르지 않았으면 REQUESTED).</text></g>
-<g class="sq-event"><line x1="770" y1="1623" x2="237" y2="1623"/><polygon points="230,1623 239,1619 239,1627"/><text x="238" y="1600">벤더가 끝내면 아직 보내지 않은 앞 단계 뒤에 종결 이벤트</text><text x="238" y="1616">하나(FINALIZED·FAILED·DROPPED 중)</text></g>
+<g class="sq-event"><line x1="770" y1="1623" x2="237" y2="1623"/><polygon points="230,1623 239,1619 239,1627"/><text x="238" y="1600">BCM이 송금의 최종 결과를 확인하면 아직 보내지 않은 앞 단계 뒤에 종결 이벤트</text><text x="238" y="1616">하나(FINALIZED·FAILED·DROPPED 중) — 근거가 부족한 동안은 보류 유지</text></g>
 <g class="sq-event"><line x1="230" y1="1663" x2="77" y2="1663"/><polygon points="70,1663 79,1659 79,1667"/><text x="78" y="1656">그 이벤트들</text></g>
 <g class="sq-note"><rect x="489" y="1677" width="665" height="29" rx="5"/><text x="499" y="1696">예: 처음 본 알림이 확정이면 BROADCAST·CONFIRMED·FINALIZED, 해시 있는 실패면 BROADCAST가 먼저.</text></g>
 <g class="sq-note"><rect x="708" y="1712" width="444" height="29" rx="5"/><text x="718" y="1731">그 뒤 조회의 holdReason·heldAt은 null입니다.</text></g>

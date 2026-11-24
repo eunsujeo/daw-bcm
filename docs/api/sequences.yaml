@@ -88,7 +88,7 @@ tags:
         - [msg, DAW-CORE, BCM, 'GET /transactions/{txId}']
         - [back, BCM, DAW-CORE, '200 data.holdReason·data.heldAt 채워짐, status는 그대로']
         - [note, BCM, 체인, ['보류는 status를 바꾸지 않습니다 — 조회의 holdReason·heldAt으로 봅니다.', 'status는 BCM이 기록한 지금 단계입니다(아직 이벤트 단계에 이르지 않았으면 REQUESTED).']]
-        - [event, BCM, Kafka, '벤더가 끝내면 아직 보내지 않은 앞 단계 뒤에 종결 이벤트 하나(FINALIZED·FAILED·DROPPED 중)']
+        - [event, BCM, Kafka, 'BCM이 송금의 최종 결과를 확인하면 아직 보내지 않은 앞 단계 뒤에 종결 이벤트 하나(FINALIZED·FAILED·DROPPED 중) — 근거가 부족한 동안은 보류 유지']
         - [event, Kafka, DAW-CORE, '그 이벤트들']
         - [note, BCM, 체인, ['예: 처음 본 알림이 확정이면 BROADCAST·CONFIRMED·FINALIZED, 해시 있는 실패면 BROADCAST가 먼저.']]
         - [note, BCM, 체인, ['그 뒤 조회의 holdReason·heldAt은 null입니다.']]
