@@ -332,7 +332,7 @@ figure.sq figcaption { font-size: 13.5px; font-weight: 600; color: var(--ink); m
 <g class="sq-fail"><line x1="757" y1="613" x2="77" y2="613"/><polygon points="70,613 79,609 79,617"/><text x="78" y="606">404 NOT_FOUND — 그 키의 송금이 없음</text></g>
 <g class="sq-fail"><line x1="757" y1="653" x2="77" y2="653"/><polygon points="70,653 79,649 79,657"/><text x="78" y="646">400 VALIDATION_FAILED — 경로의 externalTxId 형식</text></g>
 <g class="sq-part"><line x1="6" y1="683" x2="1154" y2="683"/><text x="10" y="677">잔고가 모자랄 때</text></g>
-<g class="sq-note"><rect x="498" y="697" width="518" height="67" rx="5"/><text x="508" y="716">202는 접수했다는 뜻입니다.</text><text x="508" y="735">보내는 지갑의 잔고가 모자라면 채워질 때까지 REQUESTED로 머뭅니다.</text><text x="508" y="754">보낸 송금이 잔고 부족으로 실패하면 FAILED(INSUFFICIENT_FUNDS)로 끝납니다.</text></g>
+<g class="sq-note"><rect x="393" y="697" width="728" height="67" rx="5"/><text x="403" y="716">202는 접수했다는 뜻입니다.</text><text x="403" y="735">보내는 지갑에 출금할 자산의 잔고가 모자라면 채워질 때까지 보내지 않고 REQUESTED로 머뭅니다.</text><text x="403" y="754">보낸 뒤 잔고(수수료 포함) 부족으로 실패가 확인되면 FAILED(failureReason INSUFFICIENT_FUNDS)로 끝납니다.</text></g>
 <g class="sq-part"><line x1="6" y1="786" x2="1154" y2="786"/><text x="10" y="780">체인에 나가기 전 실패</text></g>
 <g class="sq-msg"><line x1="757" y1="826" x2="923" y2="826"/><polygon points="930,826 921,822 921,830"/><text x="765" y="819">송금 제출</text></g>
 <g class="sq-fail"><line x1="930" y1="882" x2="764" y2="882"/><polygon points="757,882 766,878 766,886"/><text x="765" y="859">벤더가 체인에 내보내기</text><text x="765" y="875">전 실패</text></g>

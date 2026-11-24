@@ -69,7 +69,7 @@ tags:
         - [fail, BCM, DAW-CORE, '404 NOT_FOUND — 그 키의 송금이 없음']
         - [fail, BCM, DAW-CORE, '400 VALIDATION_FAILED — 경로의 externalTxId 형식']
         - [part, '잔고가 모자랄 때']
-        - [note, BCM, BCM, ['202는 접수했다는 뜻입니다.', '보내는 지갑의 잔고가 모자라면 채워질 때까지 REQUESTED로 머뭅니다.', '보낸 송금이 잔고 부족으로 실패하면 FAILED(INSUFFICIENT_FUNDS)로 끝납니다.']]
+        - [note, BCM, BCM, ['202는 접수했다는 뜻입니다.', '보내는 지갑에 출금할 자산의 잔고가 모자라면 채워질 때까지 보내지 않고 REQUESTED로 머뭅니다.', '보낸 뒤 잔고(수수료 포함) 부족으로 실패가 확인되면 FAILED(failureReason INSUFFICIENT_FUNDS)로 끝납니다.']]
         - [part, '체인에 나가기 전 실패']
         - [msg, BCM, 벤더, '송금 제출']
         - [fail, 벤더, BCM, '벤더가 체인에 내보내기 전 실패']
