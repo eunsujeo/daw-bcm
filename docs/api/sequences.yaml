@@ -25,8 +25,6 @@ tags:
     - title: 정상 흐름
       label: 출금 요청부터 확정 이벤트와 처리 확인까지
       steps:
-        - [msg, DAW-CORE, BCM, 'GET /ledger/pool-balances']
-        - [back, BCM, DAW-CORE, '200 풀(CUSTOMER·BANK)·네트워크·자산별 잔고']
         - [msg, DAW-CORE, BCM, 'POST /transactions/withdrawals {externalTxId, network, symbol, amount, to, tid}']
         - [note, BCM, BCM, ['출금 Pool에서 출금액을 낼 수 있는 주소를 고릅니다(송금 조회의 from)']]
         - [back, BCM, DAW-CORE, '202 data.txId — 받아 저장했다']
