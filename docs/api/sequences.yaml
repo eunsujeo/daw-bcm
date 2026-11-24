@@ -1,0 +1,72 @@
+# API 읽기 화면(docs/api/index.html)의 태그 머리에 싣는 DAW-CORE용 시퀀스 그림 — 정본. render_api_html.py가 SVG로 그린다.
+# 참여자는 넷(DAW-CORE·BCM·벤더·체인)뿐이고 BCM 안쪽은 그리지 않는다. 글은 openapi.yaml·asyncapi.yaml의 말을 옮긴다 — 명세가 정본이다.
+# BCM 안쪽까지 그린 설계 시퀀스는 docs/design/sequences/.
+#
+# 단계 모양: [msg|back|fail|event|evfail, 보내는 참여자, 받는 참여자, 글] · [note, 왼쪽 참여자, 오른쪽 참여자, [줄, …]] · [part, 글]
+#   msg 요청 · back 응답 · fail 오류 응답·실패 · event 이벤트(Kafka) · evfail 실패로 끝난 이벤트 · note 설명 · part 구간 제목
+actors: [DAW-CORE, BCM, 벤더, 체인]
+offchain: [DAW-CORE, BCM, 벤더]
+bands: [오프체인, 온체인]
+legend:
+  msg: 요청
+  back: 응답
+  fail: 오류 응답·실패
+  event: 이벤트(Kafka)
+link: 'BCM 안쪽(앱·DB)까지 그린 설계 시퀀스는 [송금 시퀀스](../design/sequences/transfer.md)에 있습니다.'
+tags:
+  출금:
+    diagrams:
+    - title: 정상 흐름
+      label: 출금 요청부터 확정 이벤트와 처리 확인까지
+      steps:
+        - [note, DAW-CORE, DAW-CORE, ['요청 때 묶습니다(원장)']]
+        - [msg, DAW-CORE, BCM, 'POST /transactions/withdrawals {externalTxId, network, symbol, amount, to, tid}']
+        - [back, BCM, DAW-CORE, '202 {txId} — 받아 저장했다']
+        - [note, BCM, BCM, ['출금 Pool에서 출금액을 낼 수 있는 주소를 고릅니다', '고른 주소의 잔고가 모자라면 채워질 때까지 REQUESTED로 기다립니다']]
+        - [msg, BCM, 벤더, '송금 제출']
+        - [msg, 벤더, 체인, '거래를 체인에 내보냄']
+        - [back, 벤더, BCM, '벤더가 알린 상태']
+        - [event, BCM, DAW-CORE, 'TRANSFER BROADCAST — 전파됐습니다(거래 해시가 생겼습니다)']
+        - [note, BCM, 체인, ['가속하면 TRANSFER REPLACED — txHash는 새 해시, replacedTxHashes는 대체된 해시(송금마다 많아야 한 번)']]
+        - [event, BCM, DAW-CORE, 'TRANSFER CONFIRMED — 거래가 블록에 들어갔습니다(아직 확정 전)']
+        - [event, BCM, DAW-CORE, 'TRANSFER FINALIZED — 확정됐습니다(txHash는 실제로 확정된 거래의 해시)']
+        - [note, DAW-CORE, 체인, ['FINALIZED 앞에는 늘 CONFIRMED가 있습니다. 블록 포함을 따로 알리지 않는 벤더(지금 Dfns)는', '확정을 처음 볼 때 같은 bctxId로 CONFIRMED와 FINALIZED를 이어서 보냅니다.']]
+        - [msg, DAW-CORE, BCM, 'POST /events/acks {eventIds} — 이벤트 처리(원장 반영 등)를 끝낸 뒤']
+        - [back, BCM, DAW-CORE, '200 {unknownEventIds}']
+        - [part, '상태 확인 — 언제든']
+        - [msg, DAW-CORE, BCM, 'GET /transactions/{txId}']
+        - [back, BCM, DAW-CORE, '200 그 송금 — status는 이벤트 단계와 같은 값(REQUESTED는 조회에서만)']
+    - title: 예외
+      label: 같은 키·오류 응답, 응답 유실, 실패로 끝난 송금, 처리 확인이 없을 때
+      steps:
+        - [part, '같은 externalTxId로 다시 보내면']
+        - [msg, DAW-CORE, BCM, 'POST /transactions/withdrawals (같은 externalTxId)']
+        - [back, BCM, DAW-CORE, '같은 내용이면 202, 같은 txId']
+        - [fail, BCM, DAW-CORE, '다른 내용이거나 내부 이동에 이미 쓴 키면 409 IDEMPOTENCY_KEY_REUSED {txId}']
+        - [part, '받지 않는 요청']
+        - [fail, BCM, DAW-CORE, '400 VALIDATION_FAILED · AMOUNT_PRECISION_EXCEEDED · UNSUPPORTED_OPERATION']
+        - [fail, BCM, DAW-CORE, '400 ASSET_NOT_SUPPORTED · SOURCE_NOT_ALLOWED · DESTINATION_NOT_ALLOWED']
+        - [fail, BCM, DAW-CORE, '503 TRANSFERS_HALTED — 같은 키로 나중에 다시 보냅니다']
+        - [part, '요청의 응답을 받지 못했을 때']
+        - [msg, DAW-CORE, BCM, 'GET /transactions/external/{externalTxId}']
+        - [back, BCM, DAW-CORE, '200 그 송금']
+        - [fail, BCM, DAW-CORE, '404 NOT_FOUND — 그 키의 송금이 없음']
+        - [part, '잔고가 모자랄 때']
+        - [note, BCM, BCM, ['고른 주소의 잔고가 모자라면 채워질 때까지 REQUESTED로 기다립니다', '202는 잔고가 충분하다는 뜻이 아닙니다', '잔고가 모자라면 나중에 FAILED(INSUFFICIENT_FUNDS)로 끝날 수 있습니다']]
+        - [part, '체인에 나가기 전 실패']
+        - [msg, BCM, 벤더, '송금 제출']
+        - [fail, 벤더, BCM, '벤더가 체인에 내보내기 전 실패']
+        - [evfail, BCM, DAW-CORE, 'TRANSFER FAILED — BROADCAST 없이 FAILED 하나(txHash null)']
+        - [part, '체인에 나간 뒤 실패 — BROADCAST가 먼저 갑니다']
+        - [event, BCM, DAW-CORE, 'TRANSFER BROADCAST']
+        - [evfail, BCM, DAW-CORE, 'TRANSFER FAILED — 블록에 들어갔다가 되돌려짐(ONCHAIN_REVERTED)']
+        - [evfail, BCM, DAW-CORE, '또는 TRANSFER DROPPED — 체인에 기록 없이 빠짐(DROPPED_BY_CHAIN)']
+        - [note, DAW-CORE, 체인, ['FAILED·DROPPED면 자금은 나가지 않았습니다. 묶은 금액을 해제합니다.']]
+        - [part, '처리 확인이 없을 때']
+        - [event, BCM, DAW-CORE, '확인 기한이 지나면 같은 eventId·같은 내용으로 다시 보냅니다']
+        - [note, DAW-CORE, DAW-CORE, ['eventId로 거릅니다', '이미 처리했으면 확인만 다시 보냅니다']]
+        - [msg, DAW-CORE, BCM, 'POST /events/acks {eventIds}']
+    # 그림 아래 표 — 단계마다 DAW-CORE가 할 일(asyncapi.yaml x-coreActions의 그 kind를 그대로)
+    coreActions: TRANSFER
+    coreActionsTitle: 단계마다 DAW-CORE가 할 일(asyncapi.yaml)
+    coreActionsHead: [stage, DAW-CORE가 할 일]

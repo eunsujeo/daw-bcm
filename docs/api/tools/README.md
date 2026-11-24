@@ -9,6 +9,7 @@
 | `render_api_html.py` | 생성기 |
 | `frame.html` | 화면 틀(테마·글꼴·CSS·용어 툴팁) |
 | `docs/api/feature-status.yaml` | 기능 상태 — 완료 준비됨·완료인 기능만 싣는다 |
+| `docs/api/sequences.yaml` | 태그 머리의 DAW-CORE용 시퀀스 그림 — 정본(참여자 넷, 글은 명세의 말). 그림 아래 표는 `asyncapi.yaml` `x-coreActions`를 그대로 싣는다 |
 
 필요: Python 3과 PyYAML(`python3 -m pip install pyyaml`).
 

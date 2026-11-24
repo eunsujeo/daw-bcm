@@ -22,6 +22,8 @@ SPEC = ROOT / "docs/api/openapi.yaml"
 FRAME = ROOT / "docs/api/tools/frame.html"
 OUT = ROOT / "docs/api/index.html"
 STATUS = ROOT / "docs/api/feature-status.yaml"
+SEQS = ROOT / "docs/api/sequences.yaml"
+EVENTS = ROOT / "docs/api/asyncapi.yaml"
 
 # 기능 상태 — 문서에 싣는 것은 완료 준비됨·완료(우리 쪽 정리·검수가 끝난 기능, 사용자 리뷰는 문서를 보고 한다)
 SHOWN = ("완료 준비됨", "완료")
@@ -583,6 +585,116 @@ def frame(src):
     return [m.group(0) for m in found]
 
 
+# ─── 태그 머리의 시퀀스 그림(docs/api/sequences.yaml) ─────────────────────────
+# 참여자 넷의 인라인 SVG — 색은 테마 토큰(CSS)이라 라이트·다크를 따르고, 좌표는 글자 수로 정해 같은 입력이면 같은 바이트다.
+# 글은 모두 sequences.yaml의 것이고, 그림 아래 표는 asyncapi.yaml x-coreActions를 그대로 옮긴다.
+SEQ = {}  # render가 채운다 — {"doc": sequences.yaml, "actions": asyncapi x-coreActions}
+SEQ_GAP, SEQ_BOX, SEQ_LINE, SEQ_TOP = 230, 120, 34, 28
+SEQ_KINDS = {"msg", "back", "fail", "event", "evfail"}
+
+
+def text_w(s, size=12.5):
+    return sum(size if ord(ch) > 0x2E80 else size * 0.6 for ch in str(s))
+
+
+def seq_svg(d, diagram):
+    actors, off = d["actors"], d["offchain"]
+    if actors[: len(off)] != off:
+        raise SystemExit("sequences.yaml offchain은 actors 앞쪽이어야 한다: " + repr(off))
+    xs = {a: 70 + i * SEQ_GAP for i, a in enumerate(actors)}
+    W = 70 * 2 + SEQ_GAP * (len(actors) - 1)
+    where = diagram["title"]
+    body, y = [], SEQ_TOP + 46
+
+    def need(a):
+        if a not in xs:
+            raise SystemExit("sequences.yaml 「" + where + "」 모르는 참여자: " + repr(a))
+        return xs[a]
+
+    for st in diagram["steps"]:
+        kind = st[0]
+        if kind in SEQ_KINDS:
+            _, a, b, label = st
+            x1, x2 = need(a), need(b)
+            y += SEQ_LINE
+            right = x2 > x1
+            end = x2 - 7 if right else x2 + 7
+            poly = (f"{x2},{y} {x2 - 9},{y - 4} {x2 - 9},{y + 4}" if right else f"{x2},{y} {x2 + 9},{y - 4} {x2 + 9},{y + 4}")
+            w = text_w(label)
+            tx = min(x1, x2) + 8
+            if tx + w > W - 6:
+                tx = W - 6 - w
+            if tx < 6:
+                raise SystemExit("sequences.yaml 「" + where + "」 글이 그림보다 길다: " + label)
+            body.append(f'<g class="sq-{kind}"><line x1="{x1}" y1="{y}" x2="{end}" y2="{y}"/><polygon points="{poly}"/>'
+                        f'<text x="{tx:.0f}" y="{y - 7}">{esc(label)}</text></g>')
+        elif kind == "note":
+            _, a, b, lines = st
+            left = min(need(a), need(b)) - 62
+            right = max(need(a), need(b)) + 62
+            wide = max(text_w(ln) for ln in lines) + 20
+            if wide > right - left:  # 한 참여자 위의 짧은 칸은 글 폭만큼 넓히되 그림 안에 둔다
+                mid = (left + right) / 2
+                left, right = max(6, mid - wide / 2), min(W - 6, mid + wide / 2)
+                if right - left < wide:
+                    left, right = (6, 6 + wide) if mid < W / 2 else (W - 6 - wide, W - 6)
+                if left < 6 or right > W - 6:
+                    raise SystemExit("sequences.yaml 「" + where + "」 설명이 그림보다 길다: " + repr(lines))
+            y += 14
+            h = 10 + 19 * len(lines)
+            t = "".join(f'<text x="{left + 10:.0f}" y="{y + 19 + 19 * i}">{esc(ln)}</text>' for i, ln in enumerate(lines))
+            body.append(f'<g class="sq-note"><rect x="{left:.0f}" y="{y}" width="{right - left:.0f}" height="{h}" rx="5"/>{t}</g>')
+            y += h - 8
+        elif kind == "part":
+            _, label = st
+            y += 30
+            body.append(f'<g class="sq-part"><line x1="6" y1="{y}" x2="{W - 6}" y2="{y}"/>'
+                        f'<text x="10" y="{y - 6}">{esc(label)}</text></g>')
+        else:
+            raise SystemExit("sequences.yaml 「" + where + "」 모르는 단계 모양: " + repr(kind))
+    H = y + 26
+    out = []
+    k = len(off)
+    names = d["bands"]
+    spans = [(names[0], 4, xs[actors[k - 1]] + SEQ_GAP / 2 - 3)] if k else []
+    if k < len(actors):
+        spans.append((names[1], (xs[actors[k]] - SEQ_GAP / 2 + 3) if k else 4, W - 4))
+    for name, a, b in spans:
+        out.append(f'<g class="sq-band"><rect x="{a:.0f}" y="4" width="{b - a:.0f}" height="{H - 8}" rx="6"/>'
+                   f'<text x="{a + 8:.0f}" y="19">{esc(name)}</text></g>')
+    for a in actors:
+        if text_w(a, 13) > SEQ_BOX - 10:
+            raise SystemExit("sequences.yaml 참여자 이름이 길다: " + a)
+        out.append(f'<g class="sq-actor"><rect x="{xs[a] - SEQ_BOX // 2}" y="{SEQ_TOP}" width="{SEQ_BOX}" height="30" rx="6"/>'
+                   f'<text x="{xs[a]}" y="{SEQ_TOP + 20}">{esc(a)}</text></g>')
+        out.append(f'<line class="sq-life" x1="{xs[a]}" y1="{SEQ_TOP + 30}" x2="{xs[a]}" y2="{H - 10}"/>')
+    return (f'<figure class="sq">\n<figcaption>{esc(diagram["title"])}</figcaption>\n'
+            f'<div class="sq-box"><svg viewBox="0 0 {W} {H}" style="--w:{W}px" role="img" aria-label="{esc(diagram["label"])}">\n'
+            + "\n".join(out + body) + "\n</svg></div>\n</figure>\n")
+
+
+def sequences_html(tag):
+    """태그 머리의 시퀀스 그림들과 단계마다 DAW-CORE가 할 일 표 — sequences.yaml에 그 태그가 없으면 빈 글."""
+    d = SEQ.get("doc") or {}
+    one = (d.get("tags") or {}).get(tag)
+    if not one:
+        return ""
+    legend = d["legend"]
+    keys = {"msg": "msg", "back": "back", "fail": "fail", "event": "event"}
+    out = ['<div class="sq-legend">' + "".join(
+        f'<span><svg width="28" height="8" aria-hidden="true"><line class="sq-key sq-{keys[k]}" x1="0" y1="4" x2="28" y2="4"/></svg>'
+        + esc(legend[k]) + "</span>" for k in keys) + "</div>\n"]
+    out += [seq_svg(d, g) for g in one["diagrams"]]
+    if one.get("coreActions"):
+        acts = (SEQ.get("actions") or {}).get(one["coreActions"])
+        if not acts:
+            raise SystemExit("asyncapi.yaml x-coreActions에 " + one["coreActions"] + "가 없다(sequences.yaml " + tag + ")")
+        out.append("<h4>" + inline(one["coreActionsTitle"]) + "</h4>\n"
+                   + table([list(one["coreActionsHead"])] + [["`" + k + "`", v] for k, v in acts.items()]))
+    out.append("".join(t for _, t in blocks(d["link"])))
+    return '<div class="sq-wrap">\n' + "".join(out) + "</div>\n"
+
+
 # 엔드포인트마다 한 페이지(공통은 맨 앞 한 페이지) — 왼쪽 목차에서 고른 페이지만 보인다. 주소는 #페이지id(#op-{operationId})이고,
 # 페이지 안의 id로 열어도 그 페이지를 연다. 예전 태그 단위 주소(#api-N)는 그 태그의 첫 엔드포인트 페이지(data-was)로 연다. 아래에 이전·다음
 # 목차의 화면 테마 버튼 — 이벤트 연동 문서(render_events_board.py)도 같은 것을 쓴다
@@ -695,6 +807,35 @@ main > section > h2 { font-size: 24px; color: var(--ink); letter-spacing: 0; mar
 /* 소제목은 본문보다 분명하게 — 이 화면 전용(정리본 스타일은 그대로) */
 main h4 { font-size: 17px; font-weight: 700; color: var(--ink); margin: 30px 0 8px; padding-top: 14px; border-top: 1px solid var(--line); }
 main h2 + h4, main h2 + p + h4 { border-top: 0; padding-top: 0; margin-top: 16px; }
+/* 태그 머리의 시퀀스 그림(docs/api/sequences.yaml) — 색은 테마 토큰. 요청 실선 · 응답 점선 · 오류·실패 위험색 · 이벤트 강조색 */
+.sq-wrap { margin: 8px 0 18px; }
+.sq-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12.5px; color: var(--muted); margin: 8px 0; }
+.sq-legend span { display: inline-flex; align-items: center; gap: 6px; }
+figure.sq { margin: 10px 0 16px; }
+figure.sq figcaption { font-size: 13.5px; font-weight: 600; color: var(--ink); margin: 0 0 6px; }
+.sq-box { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 8px; overflow-x: auto; }
+.sq-box svg { display: block; width: 100%; max-width: var(--w); min-width: 760px; height: auto; }
+.sq-box text { font-family: var(--font-body); font-size: 12.5px; fill: var(--ink); }
+.sq-band rect { fill: var(--code-bg); }
+.sq-band text { font-size: 11px; fill: var(--muted); }
+.sq-actor rect { fill: var(--surface); stroke: var(--ink); stroke-width: 1.2; }
+.sq-actor text { text-anchor: middle; font-weight: 600; font-size: 13px; }
+.sq-life { stroke: var(--line); stroke-width: 1.2; stroke-dasharray: 4 4; }
+.sq-msg line, .sq-back line, .sq-key.sq-msg, .sq-key.sq-back { stroke: var(--ink); stroke-width: 1.3; }
+.sq-msg polygon, .sq-back polygon { fill: var(--ink); }
+.sq-back line, .sq-key.sq-back { stroke-dasharray: 5 4; }
+.sq-fail line, .sq-evfail line, .sq-key.sq-fail { stroke: var(--bad); stroke-width: 1.3; stroke-dasharray: 2 3; }
+.sq-fail polygon, .sq-evfail polygon { fill: var(--bad); }
+.sq-fail text, .sq-evfail text { fill: var(--bad); }
+.sq-event line, .sq-evfail line, .sq-key.sq-event { stroke-width: 2; }
+.sq-event line, .sq-key.sq-event { stroke: var(--accent); }
+.sq-event polygon { fill: var(--accent); }
+.sq-event text { fill: var(--accent); font-weight: 600; }
+.sq-evfail text { font-weight: 600; }
+.sq-note rect { fill: var(--accent-soft); stroke: var(--line); }
+.sq-note text { font-size: 12px; }
+.sq-part line { stroke: var(--muted); stroke-width: 0.8; }
+.sq-part text { font-size: 12px; font-weight: 600; fill: var(--muted); }
 /* 기능 상태 — 공통 절 맨 위 한 줄과 페이지 머리의 배지(docs/api/feature-status.yaml) */
 .feature-note { font-size: 13.5px; color: var(--muted); border-bottom: 1px solid var(--line); margin: 0 0 12px; padding-bottom: 4px; }
 .feature-note p { margin: 4px 0; }
@@ -724,6 +865,8 @@ def page(doc, group, tag, ops, n, was, feat, codes, visible):
         head += ("".join(t for _, t in blocks(tag["description"])) if n == 0
                  else '<p class="tag-note">' + esc(tag["name"]) + ' 설명은 <a href="#op-' + first["operationId"] + '">'
                  + esc(first["summary"]) + "</a> 페이지 머리에 있습니다.</p>")
+    if n == 0:
+        head += sequences_html(tag["name"])
     return head + operation_html(doc, path, method, op) + errors_html(doc, op, codes, visible) + "\n</section>"
 
 
@@ -740,8 +883,10 @@ def server_html(doc):
     return '<p class="server">서버: <code>' + esc(servers[0]["url"]) + "</code></p>\n"
 
 
-def render(raw, frame_src, status_raw):
+def render(raw, frame_src, status_raw, seq_raw=b"", events_raw=b""):
     feats = features(status_raw)
+    SEQ.clear()
+    SEQ.update(doc=yaml.safe_load(seq_raw) or {}, actions=(yaml.safe_load(events_raw) or {}).get("info", {}).get("x-coreActions") or {})
     doc = strip_doc(yaml.safe_load(raw), feats)
     digest = hashlib.sha256(raw).hexdigest()
     head_script, fonts, style, theme_script, tooltip_script = frame(frame_src)
@@ -766,6 +911,9 @@ def render(raw, frame_src, status_raw):
                          + str(sorted({g for g in grouped if g not in at or grouped.count(g) > 1})))
     # 태그마다 기능 하나 — 완료 준비됨·완료인 기능의 태그만 싣는다(x-tagGroups 검사는 위에서 전체 명세로)
     owner = owners(feats, "tags", list(at), "openapi.yaml 태그")
+    unknown = sorted(set((SEQ["doc"].get("tags") or {})) - set(at))
+    if unknown:
+        raise SystemExit("sequences.yaml에 openapi.yaml에 없는 태그: " + str(unknown))
     # 엔드포인트마다 operationId(페이지 주소)·summary(메뉴 이름)·태그 하나 — 없으면 멈춘다(OpenApiSpecTest도 검사)
     seen = set()
     for path, item in doc["paths"].items():
@@ -817,7 +965,7 @@ def render(raw, frame_src, status_raw):
 
 def main():
     raw = SPEC.read_bytes()
-    page = render(raw, FRAME.read_text(encoding="utf-8"), STATUS.read_bytes())
+    page = render(raw, FRAME.read_text(encoding="utf-8"), STATUS.read_bytes(), SEQS.read_bytes(), EVENTS.read_bytes())
     OUT.write_text(page, encoding="utf-8")
     print(OUT.relative_to(ROOT), len(page.encode("utf-8")), "bytes, openapi.yaml sha256", hashlib.sha256(raw).hexdigest()[:16])
 
