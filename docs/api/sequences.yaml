@@ -26,7 +26,7 @@ tags:
       label: 출금 요청부터 확정 이벤트와 처리 확인까지
       steps:
         - [msg, DAW-CORE, BCM, 'POST /transactions/withdrawals {externalTxId, network, symbol, amount, to, tid}']
-        - [note, BCM, BCM, ['출금 Pool에서 출금액을 낼 수 있는 주소를 고릅니다(송금 조회의 from)']]
+        - [note, BCM, BCM, ['출금 Pool에서 주소 하나를 고릅니다(낼 수 있는 주소 먼저, 송금 조회의 from)']]
         - [back, BCM, DAW-CORE, '202 data.txId — 받아 저장했다']
         - [note, BCM, BCM, ['고른 주소의 잔고가 모자라면 채워질 때까지 REQUESTED로 기다립니다']]
         - [msg, BCM, 벤더, '송금 제출']

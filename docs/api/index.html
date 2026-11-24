@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- 생성본 — 손으로 고치지 않는다. docs/api/openapi.yaml을 고친 뒤 docs/api/tools/render_api_html.py로 다시 만든다. -->
-<meta name="openapi-sha256" content="913d580c0219d2623e65341bd047975b951586b133b6acc0f1fa6bce02806c9a">
+<meta name="openapi-sha256" content="603897e0b0e589c2caac23a0935d7ad454a4e4f53bd75ce36d17bef9d48acbc4">
 <meta name="feature-status-sha256" content="8ac951b55c8a51f80cf72abf0d060671a2e9b96515bf84ade8ed646ae67f67f9">
 <meta name="bcm-features" content="[{&quot;id&quot;:&quot;account&quot;,&quot;name&quot;:&quot;계정·주소&quot;,&quot;status&quot;:&quot;작업 중&quot;,&quot;shown&quot;:true},{&quot;id&quot;:&quot;deposit&quot;,&quot;name&quot;:&quot;입금&quot;,&quot;status&quot;:&quot;작업 중&quot;,&quot;shown&quot;:false},{&quot;id&quot;:&quot;transfer&quot;,&quot;name&quot;:&quot;송금&quot;,&quot;status&quot;:&quot;작업 중&quot;,&quot;shown&quot;:true},{&quot;id&quot;:&quot;event&quot;,&quot;name&quot;:&quot;이벤트 처리 확인&quot;,&quot;status&quot;:&quot;작업 중&quot;,&quot;shown&quot;:true},{&quot;id&quot;:&quot;ledger&quot;,&quot;name&quot;:&quot;원장&quot;,&quot;status&quot;:&quot;작업 중&quot;,&quot;shown&quot;:true},{&quot;id&quot;:&quot;ops&quot;,&quot;name&quot;:&quot;운영&quot;,&quot;status&quot;:&quot;작업 중&quot;,&quot;shown&quot;:false}]">
 <title>BCM API</title>
@@ -390,7 +390,7 @@ nav.pager { display: flex; justify-content: space-between; gap: 12px; margin-top
 <p class="crumb">송금 · 출금 <span class="badge">작업 중</span></p>
 <h2>출금</h2>
 <p>고객 출금입니다.</p><p class="flow-link"><a href="flows.html#flow-createWithdrawal">흐름 보기</a></p>
-<div class="endpoint"><span class="method">POST</span><span class="path">/transactions/withdrawals</span><span class="note">고객 출금 요청 (멱등)</span></div><ul><li>BCM 밖의 주소로 보냅니다. 보내는 주소는 BCM이 그 네트워크의 출금 Pool(출금 주소 묶음)에서 하나를 고릅니다. 고른 주소는 송금 조회의 <code>from</code>에 나옵니다.</li><li>BCM은 Pool 안에서 출금액을 낼 수 있는 주소를 고릅니다. 고른 주소의 잔고가 모자라면 채워질 때까지 <code>REQUESTED</code>로 기다립니다.</li><li>202는 잔고가 충분하다는 뜻이 아닙니다. 잔고가 모자라면 나중에 <code>FAILED</code>(<code>INSUFFICIENT_FUNDS</code>)로 끝날 수 있습니다.</li><li>진행 상황은 이벤트(<code>TRANSFER</code>)와 송금 조회로 확인합니다.</li></ul><pre class="code"><code>{
+<div class="endpoint"><span class="method">POST</span><span class="path">/transactions/withdrawals</span><span class="note">고객 출금 요청 (멱등)</span></div><ul><li>BCM 밖의 주소로 보냅니다. 보내는 주소는 BCM이 그 네트워크의 출금 Pool(출금 주소 묶음)에서 하나를 고릅니다. 고른 주소는 송금 조회의 <code>from</code>에 나옵니다.</li><li>BCM은 Pool 안에서 출금액을 낼 수 있는 주소를 먼저 고릅니다. 그런 주소가 없어도 하나를 고르고, 그 주소의 잔고가 채워질 때까지 <code>REQUESTED</code>로 기다립니다.</li><li>202는 잔고가 충분하다는 뜻이 아닙니다. 잔고가 모자라면 나중에 <code>FAILED</code>(<code>INSUFFICIENT_FUNDS</code>)로 끝날 수 있습니다.</li><li>진행 상황은 이벤트(<code>TRANSFER</code>)와 송금 조회로 확인합니다.</li></ul><pre class="code"><code>{
   &quot;externalTxId&quot;: &quot;wd-20261026-0001&quot;,
   &quot;network&quot;: &quot;ETHEREUM_SEPOLIA&quot;,
   &quot;symbol&quot;: &quot;USDC&quot;,
