@@ -14,7 +14,7 @@ legend:
   fail: 오류 응답·실패
   event: 이벤트(Kafka)
 title: BCM · API 흐름
-intro: 'DAW-CORE가 BCM API를 부르고 이벤트를 받는 흐름입니다. 그림 속 API 이름을 누르면 [API 문서](index.html)의 그 페이지로 갑니다. 정본은 [sequences.yaml](sequences.yaml)이고, 계약은 [openapi.yaml](openapi.yaml)·[asyncapi.yaml](asyncapi.yaml)이 정본입니다.'
+intro: 'DAW-CORE가 BCM API를 부르고 이벤트를 받는 흐름입니다.'
 indexLink: 흐름 보기
 unlinkedNote: '이 화면과 함께 만든 API 문서에 싣지 않은 API는 링크 없이 글자만 둡니다: {apis}'
 link: 'BCM 안쪽(앱·DB)까지 그린 설계 시퀀스는 [송금 시퀀스](../design/sequences/transfer.md)에 있습니다.'
