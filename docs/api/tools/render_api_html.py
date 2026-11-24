@@ -589,7 +589,8 @@ def frame(src):
 # 참여자 넷의 인라인 SVG — 색은 테마 토큰(CSS)이라 라이트·다크를 따르고, 좌표는 글자 수로 정해 같은 입력이면 같은 바이트다.
 # 글은 모두 sequences.yaml의 것이고, 그림 아래 표는 asyncapi.yaml x-coreActions를 그대로 옮긴다.
 SEQ = {}  # render가 채운다 — {"doc": sequences.yaml, "actions": asyncapi x-coreActions}
-SEQ_GAP, SEQ_BOX, SEQ_LINE, SEQ_TOP = 230, 120, 34, 28
+# 참여자 사이 폭은 그 사이 화살표 글 길이에 맞추되(최소 SEQ_GAP) 그림 폭이 SEQ_WMAX(본문 폭)를 넘지 않게 줄이고, 화살표보다 긴 글은 줄을 나눈다
+SEQ_GAP, SEQ_WMAX, SEQ_EDGE, SEQ_BOX, SEQ_LINE, SEQ_WRAP, SEQ_TOP = 160, 880, 70, 120, 40, 16, 28
 SEQ_KINDS = {"msg", "back", "fail", "event", "evfail"}
 
 
@@ -663,10 +664,41 @@ def check_seqs(d, events):
                 bad(tag + " — coreActionsTitle과 머리 칸 둘(coreActionsHead)이 있어야 한다")
 
 
-def seq_svg(d, diagram):
+def seq_layout(actors, diagrams):
+    """참여자 x 좌표와 그림 폭 — 이웃한 두 참여자 사이 화살표 글의 가장 긴 폭에 맞추고, 넘치면 가장 넓은 칸부터 줄인다."""
+    gaps = [SEQ_GAP] * (len(actors) - 1)
+    for g in diagrams:
+        for st in g["steps"]:
+            if st[0] in SEQ_KINDS:
+                i, j = sorted((actors.index(st[1]), actors.index(st[2])))
+                if j == i + 1:
+                    gaps[i] = max(gaps[i], round(text_w(st[3])) + 24)
+    room = SEQ_WMAX - 2 * SEQ_EDGE
+    while sum(gaps) > room:
+        k = gaps.index(max(gaps))
+        gaps[k] = max(SEQ_GAP, gaps[k] - (sum(gaps) - room))
+        if all(x == SEQ_GAP for x in gaps):
+            break
+    xs, x = {}, SEQ_EDGE
+    for i, a in enumerate(actors):
+        xs[a] = x
+        x += gaps[i] if i < len(gaps) else 0
+    return xs, x + SEQ_EDGE
+
+
+def wrap(label, room):
+    """화살표 위 글을 room 폭에 맞게 띄어쓰기에서 나눈다 — 한 낱말이 더 길면 그 줄만 넘친다(그림 밖은 seq_svg가 막는다)."""
+    lines = []
+    for word in label.split(" "):
+        if lines and text_w(lines[-1] + " " + word) <= room:
+            lines[-1] += " " + word
+        else:
+            lines.append(word)
+    return lines
+
+
+def seq_svg(d, diagram, xs, W):
     actors, off = d["actors"], d["offchain"]
-    xs = {a: 70 + i * SEQ_GAP for i, a in enumerate(actors)}
-    W = 70 * 2 + SEQ_GAP * (len(actors) - 1)
     where = diagram["title"]
     body, y = [], SEQ_TOP + 46
     for st in diagram["steps"]:
@@ -674,18 +706,20 @@ def seq_svg(d, diagram):
         if kind in SEQ_KINDS:
             _, a, b, label = st
             x1, x2 = xs[a], xs[b]
-            y += SEQ_LINE
+            lines = wrap(label, abs(x2 - x1) - 16)
+            y += SEQ_LINE + SEQ_WRAP * (len(lines) - 1)
             right = x2 > x1
             end = x2 - 7 if right else x2 + 7
             poly = (f"{x2},{y} {x2 - 9},{y - 4} {x2 - 9},{y + 4}" if right else f"{x2},{y} {x2 + 9},{y - 4} {x2 + 9},{y + 4}")
-            w = text_w(label)
             tx = min(x1, x2) + 8
+            w = max(text_w(ln) for ln in lines)
             if tx + w > W - 6:
                 tx = W - 6 - w
             if tx < 6:
                 raise SystemExit("sequences.yaml 「" + where + "」 글이 그림보다 길다: " + label)
-            body.append(f'<g class="sq-{kind}"><line x1="{x1}" y1="{y}" x2="{end}" y2="{y}"/><polygon points="{poly}"/>'
-                        f'<text x="{tx:.0f}" y="{y - 7}">{esc(label)}</text></g>')
+            top = y - 7 - SEQ_WRAP * (len(lines) - 1)
+            t = "".join(f'<text x="{tx:.0f}" y="{top + SEQ_WRAP * i}">{esc(ln)}</text>' for i, ln in enumerate(lines))
+            body.append(f'<g class="sq-{kind}"><line x1="{x1}" y1="{y}" x2="{end}" y2="{y}"/><polygon points="{poly}"/>{t}</g>')
         elif kind == "note":
             _, a, b, lines = st
             left = min(xs[a], xs[b]) - 62
@@ -712,7 +746,8 @@ def seq_svg(d, diagram):
     out = []
     k = len(off)
     names = d["bands"]
-    spans = [(names[0], 4, xs[actors[k - 1]] + SEQ_GAP / 2 - 3), (names[1], xs[actors[k]] - SEQ_GAP / 2 + 3, W - 4)]
+    cut = (xs[actors[k - 1]] + xs[actors[k]]) / 2
+    spans = [(names[0], 4, cut - 3), (names[1], cut + 3, W - 4)]
     for name, a, b in spans:
         out.append(f'<g class="sq-band"><rect x="{a:.0f}" y="4" width="{b - a:.0f}" height="{H - 8}" rx="6"/>'
                    f'<text x="{a + 8:.0f}" y="19">{esc(name)}</text></g>')
@@ -738,7 +773,8 @@ def sequences_html(tag):
     out = ['<div class="sq-legend">' + "".join(
         f'<span><svg width="28" height="8" aria-hidden="true"><line class="sq-key sq-{keys[k]}" x1="0" y1="4" x2="28" y2="4"/></svg>'
         + esc(legend[k]) + "</span>" for k in keys) + "</div>\n"]
-    out += [seq_svg(d, g) for g in one["diagrams"]]
+    xs, W = seq_layout(d["actors"], one["diagrams"])  # 한 태그의 그림들은 같은 참여자 자리
+    out += [seq_svg(d, g, xs, W) for g in one["diagrams"]]
     if one.get("coreActions"):
         acts = SEQ["actions"][one["coreActions"]]
         out.append("<h4>" + inline(one["coreActionsTitle"]) + "</h4>\n"
@@ -866,13 +902,13 @@ main h2 + h4, main h2 + p + h4 { border-top: 0; padding-top: 0; margin-top: 16px
 figure.sq { margin: 10px 0 16px; }
 figure.sq figcaption { font-size: 13.5px; font-weight: 600; color: var(--ink); margin: 0 0 6px; }
 .sq-box { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 8px; overflow-x: auto; }
-.sq-box svg { display: block; width: 100%; max-width: var(--w); min-width: 760px; height: auto; }
+.sq-box svg { display: block; width: 100%; max-width: var(--w); min-width: 640px; height: auto; }
 .sq-box text { font-family: var(--font-body); font-size: 12.5px; fill: var(--ink); }
 .sq-band rect { fill: var(--code-bg); }
 .sq-band text { font-size: 11px; fill: var(--muted); }
 .sq-actor rect { fill: var(--surface); stroke: var(--ink); stroke-width: 1.2; }
 .sq-actor text { text-anchor: middle; font-weight: 600; font-size: 13px; }
-.sq-life { stroke: var(--line); stroke-width: 1.2; stroke-dasharray: 4 4; }
+.sq-life { stroke: var(--muted); stroke-width: 1.4; stroke-dasharray: 6 6; }
 .sq-msg line, .sq-back line, .sq-key.sq-msg, .sq-key.sq-back { stroke: var(--ink); stroke-width: 1.3; }
 .sq-msg polygon, .sq-back polygon { fill: var(--ink); }
 .sq-back line, .sq-key.sq-back { stroke-dasharray: 5 4; }
