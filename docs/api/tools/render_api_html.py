@@ -555,7 +555,7 @@ def errors_page(doc, codes, visible):
 
 
 def operation_html(doc, path, method, op):
-    """엔드포인트 → 설명 → 요청(예시·필드 표) → 응답(예시·필드 표). 오류 표는 page가 붙인다."""
+    """엔드포인트 → 설명 → 요청(예시·필드 표·요청 본문 설명) → 응답(예시·필드 표). 오류 표는 page가 붙인다."""
     parts = [endpoint(doc, path, method, op)]
     parts.extend(text for _, text in blocks(with_order(op)))
     body = op.get("requestBody")
@@ -564,6 +564,8 @@ def operation_html(doc, path, method, op):
         if request is not None:
             parts.append(json_block(request))
     parts.append(request_fields(doc, op))
+    if body:
+        parts.extend(text for _, text in blocks(resolve(doc, body).get("description") or ""))
     success = next((resolve(doc, r) for s, r in op["responses"].items() if str(s).startswith("2")
                     and first_example((resolve(doc, r).get("content") or {}).get("application/json")) is not None), None)
     if success:
