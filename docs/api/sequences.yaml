@@ -1,6 +1,6 @@
 # API 흐름 페이지(docs/api/flows.html)의 DAW-CORE용 시퀀스 그림 — 정본. render_api_html.py가 SVG로 그리고, API 문서(index.html) 태그 머리에는 흐름 링크 한 줄만 둔다.
 # 이후 단계(내부 이동·입금·주소 발급 등)는 tags 아래에 태그 이름으로 더한다.
-# 참여자는 넷(DAW-CORE·BCM·벤더·체인)뿐이고 BCM 안쪽은 그리지 않는다. 글은 openapi.yaml·asyncapi.yaml의 말을 옮긴다 — 명세가 정본이다.
+# 참여자는 넷(DAW-CORE·BCM·벤더·체인)뿐이고 BCM 안쪽은 그리지 않는다. 글은 openapi.yaml·asyncapi.yaml의 말을 옮긴다 — 명세가 정본이다. DAW-CORE가 하는 일(원장·판단·처리 방식)은 적지 않는다.
 # BCM 안쪽까지 그린 설계 시퀀스는 docs/design/sequences/.
 #
 # 단계 모양: [msg|back|fail|event|evfail, 보내는 참여자, 받는 참여자, 글] · [note, 왼쪽 참여자, 오른쪽 참여자, [줄, …]] · [part, 글]
@@ -26,7 +26,6 @@ tags:
       steps:
         - [msg, DAW-CORE, BCM, 'GET /ledger/pool-balances']
         - [back, BCM, DAW-CORE, '200 풀(CUSTOMER·BANK)·네트워크·자산별 잔고']
-        - [note, DAW-CORE, DAW-CORE, ['출금 가능 여부(Pool 잔고)는 DAW-CORE가 판단합니다', '요청 때 묶습니다(원장)']]
         - [msg, DAW-CORE, BCM, 'POST /transactions/withdrawals {externalTxId, network, symbol, amount, to, tid}']
         - [note, BCM, BCM, ['출금 Pool에서 출금액을 낼 수 있는 주소를 고릅니다(송금 조회의 from)']]
         - [back, BCM, DAW-CORE, '202 data.txId — 받아 저장했다']
@@ -35,14 +34,14 @@ tags:
         - [msg, 벤더, 체인, '거래를 체인에 내보냄']
         - [back, 벤더, BCM, '벤더가 알린 상태']
         - [event, BCM, DAW-CORE, 'TRANSFER BROADCAST — 전파됐습니다(거래 해시가 생겼습니다)']
-        - [msg, DAW-CORE, BCM, 'POST /events/acks {eventIds} — 예: BROADCAST 처리(원장 반영 등)를 끝낸 뒤(이벤트 진행과 따로)']
+        - [msg, DAW-CORE, BCM, 'POST /events/acks {eventIds} — 예: BROADCAST(이벤트 진행과 따로)']
         - [back, BCM, DAW-CORE, '200 data.unknownEventIds — BCM에 없는 id, 나머지는 반영']
-        - [note, DAW-CORE, 체인, ['이벤트마다 처리(원장 반영 등)를 끝낸 뒤 그 eventId를 확인합니다. 처리한 것은 여러 개를 묶어 보내도 됩니다(1~500개).', 'BCM은 앞 순번을 Kafka가 받았다고 확인한 뒤에만 다음 순번을 보냅니다.']]
+        - [note, DAW-CORE, 체인, ['처리 확인은 eventId 여러 개를 묶어 보내도 됩니다(1~500개).', 'BCM은 앞 순번을 Kafka가 받았다고 확인한 뒤에만 다음 순번을 보냅니다.']]
         - [note, BCM, 체인, ['대체 거래의 새 해시를 보면 TRANSFER REPLACED(송금마다 많아야 한 번)', 'txHash는 새 해시, replacedTxHashes는 대체된 해시 — 원래 거래가 먼저 확정될 수도 있습니다']]
         - [event, BCM, DAW-CORE, 'TRANSFER CONFIRMED — 거래가 블록에 들어갔습니다(아직 확정 전)']
         - [event, BCM, DAW-CORE, 'TRANSFER FINALIZED — 확정됐습니다(txHash는 실제로 확정된 거래의 해시)']
         - [note, DAW-CORE, 체인, ['FINALIZED 앞에는 늘 CONFIRMED가 있습니다. 블록 포함을 따로 알리지 못한 송금(지금 Dfns)은', 'BCM이 확정을 처음 볼 때 같은 bctxId로 CONFIRMED와 FINALIZED를 이어서 보냅니다', '(두 이벤트의 txHash·blockNumber·occurredAt은 같습니다).', '송금의 처음 본 알림이 이미 확정이면 BROADCAST·CONFIRMED·FINALIZED를,', '대체 거래의 처음 본 알림이 확정이면 REPLACED·CONFIRMED·FINALIZED를 이어서 보냅니다.']]
-        - [msg, DAW-CORE, BCM, 'POST /events/acks {eventIds} — 처리한 이벤트']
+        - [msg, DAW-CORE, BCM, 'POST /events/acks {eventIds}']
         - [back, BCM, DAW-CORE, '200 data.unknownEventIds']
         - [note, DAW-CORE, 체인, ['요청의 externalTxId는 이벤트의 requestKey, 송금의 txId(202·조회의 data.txId)는 이벤트의 bctxId와 같은 값입니다.']]
         - [part, '상태 확인 — 언제든']
@@ -78,7 +77,7 @@ tags:
         - [note, DAW-CORE, 체인, ['BROADCAST 직후나 그 뒤 REPLACED(있을 때)·CONFIRMED에서 확정 전에 FAILED·DROPPED로 끝날 수 있습니다.']]
         - [evfail, BCM, DAW-CORE, 'TRANSFER FAILED — 예: 블록에 들어갔다가 되돌려짐(ONCHAIN_REVERTED)']
         - [evfail, BCM, DAW-CORE, '또는 TRANSFER DROPPED — 체인에 기록 없이 빠짐(DROPPED_BY_CHAIN, txHash 늘 있음)']
-        - [note, DAW-CORE, 체인, ['FAILED·DROPPED면 자금은 나가지 않았습니다. 묶은 금액을 해제합니다.', '아직 BROADCAST를 보내지 않은 송금이 해시 있는 실패로 끝나면 같은 bctxId로', 'BROADCAST(같은 해시·같은 시각)와 FAILED 또는 DROPPED를 이어서 보냅니다.', '실패의 txHash는 BCM이 마지막으로 본 시도의 해시라 앞서 알린 해시와 다를 수 있습니다.']]
+        - [note, DAW-CORE, 체인, ['FAILED·DROPPED면 자금은 나가지 않았습니다.', '아직 BROADCAST를 보내지 않은 송금이 해시 있는 실패로 끝나면 같은 bctxId로', 'BROADCAST(같은 해시·같은 시각)와 FAILED 또는 DROPPED를 이어서 보냅니다.', '실패의 txHash는 BCM이 마지막으로 본 시도의 해시라 앞서 알린 해시와 다를 수 있습니다.']]
         - [part, '보류 — BCM이 판단할 수 없는 송금은 이벤트 없이 멈춰 둡니다']
         - [msg, DAW-CORE, BCM, 'GET /transactions/{txId}']
         - [back, BCM, DAW-CORE, '200 data.holdReason·data.heldAt 채워짐, status는 그대로']
@@ -88,9 +87,4 @@ tags:
         - [note, BCM, 체인, ['그 뒤 조회의 holdReason·heldAt은 null입니다.']]
         - [part, '처리 확인이 없을 때']
         - [event, BCM, DAW-CORE, '확인 기한이 지나면 같은 eventId·같은 내용으로 다시 보냅니다(기한마다 되풀이)']
-        - [note, DAW-CORE, 벤더, ['먼저 eventId로 거릅니다 — 이미 처리했으면 처리하지 않고 확인만 다시 보냅니다.', '같은 BCTX는 bctxSeq 순서대로 반영합니다. 앞 순번을 아직 반영하지 않은 이벤트는', '보관하고 처리 확인을 보내지 않습니다(소비는 멈추지 않고 이어 갑니다).']]
-        - [msg, DAW-CORE, BCM, 'POST /events/acks {eventIds} — 처리한 이벤트만']
-    # 그림 아래 표 — 단계마다 DAW-CORE가 할 일(asyncapi.yaml x-coreActions의 그 kind를 그대로, 단계는 그 kind의 stage enum 전부)
-    coreActions: TRANSFER
-    coreActionsTitle: 단계마다 DAW-CORE가 할 일(asyncapi.yaml)
-    coreActionsHead: [stage, DAW-CORE가 할 일]
+        - [msg, DAW-CORE, BCM, 'POST /events/acks {eventIds}']
