@@ -597,25 +597,83 @@ def text_w(s, size=12.5):
     return sum(size if ord(ch) > 0x2E80 else size * 0.6 for ch in str(s))
 
 
+def stages_of(events, kind):
+    """asyncapi.yaml에서 그 kind의 stage enum — if kind const → then stage enum 모양을 찾는다."""
+    found = []
+
+    def walk(n):
+        if isinstance(n, dict):
+            if ((n.get("if") or {}).get("properties") or {}).get("kind", {}).get("const") == kind:
+                enum = (((n.get("then") or {}).get("properties") or {}).get("stage") or {}).get("enum")
+                if enum:
+                    found.append(list(enum))
+            for v in n.values():
+                walk(v)
+        elif isinstance(n, list):
+            for v in n:
+                walk(v)
+    walk(events)
+    if len(found) != 1:
+        raise SystemExit("asyncapi.yaml에서 " + kind + "의 stage enum을 하나로 찾지 못했다")
+    return found[0]
+
+
+def check_seqs(d, events):
+    """sequences.yaml 모양을 그리기 전에 본다 — 틀리면 멈춘다(조용히 빠지는 그림·표가 없게)."""
+    def bad(why):
+        raise SystemExit("sequences.yaml: " + why)
+
+    def text(v):
+        return isinstance(v, str) and v.strip()
+    actors, off, bands = d.get("actors"), d.get("offchain"), d.get("bands")
+    if not (isinstance(actors, list) and len(actors) == 4 and len(set(actors)) == 4 and all(map(text, actors))):
+        bad("actors는 서로 다른 이름 넷이어야 한다: " + repr(actors))
+    if not (isinstance(off, list) and 0 < len(off) < 4 and actors[: len(off)] == off):
+        bad("offchain은 actors 앞쪽 일부여야 한다: " + repr(off))
+    if not (isinstance(bands, list) and len(bands) == 2 and all(map(text, bands))):
+        bad("bands는 이름 둘(오프체인·온체인)이어야 한다")
+    if not (isinstance(d.get("legend"), dict) and all(text(d["legend"].get(k)) for k in ("msg", "back", "fail", "event"))):
+        bad("legend에 msg·back·fail·event 글이 있어야 한다")
+    if not text(d.get("link")):
+        bad("link 글이 없다")
+    tags = d.get("tags")
+    if not (isinstance(tags, dict) and tags):
+        bad("tags가 비었다")
+    for tag, one in tags.items():
+        grams = (one or {}).get("diagrams")
+        if not (isinstance(grams, list) and grams):
+            bad(tag + " — diagrams가 비었다")
+        for g in grams:
+            if not (text(g.get("title")) and text(g.get("label")) and isinstance(g.get("steps"), list) and g["steps"]):
+                bad(tag + " — 그림마다 title·label·steps가 있어야 한다")
+            for st in g["steps"]:
+                ok = isinstance(st, list) and st and (
+                    st[0] in SEQ_KINDS and len(st) == 4 and st[1] in actors and st[2] in actors and st[1] != st[2] and text(st[3])
+                    or st[0] == "note" and len(st) == 4 and st[1] in actors and st[2] in actors
+                    and isinstance(st[3], list) and st[3] and all(map(text, st[3]))
+                    or st[0] == "part" and len(st) == 2 and text(st[1]))
+                if not ok:
+                    bad(tag + " 「" + str(g.get("title")) + "」 단계 모양이 틀렸다: " + repr(st))
+        kind = one.get("coreActions")
+        if kind is not None:
+            acts = ((events.get("info") or {}).get("x-coreActions") or {}).get(kind) or {}
+            if list(acts) != stages_of(events, kind):
+                bad(tag + " — asyncapi.yaml x-coreActions." + kind + "의 단계가 stage enum과 다르다: " + repr(list(acts)))
+            if not (text(one.get("coreActionsTitle")) and isinstance(one.get("coreActionsHead"), list) and len(one["coreActionsHead"]) == 2):
+                bad(tag + " — coreActionsTitle과 머리 칸 둘(coreActionsHead)이 있어야 한다")
+
+
 def seq_svg(d, diagram):
     actors, off = d["actors"], d["offchain"]
-    if actors[: len(off)] != off:
-        raise SystemExit("sequences.yaml offchain은 actors 앞쪽이어야 한다: " + repr(off))
     xs = {a: 70 + i * SEQ_GAP for i, a in enumerate(actors)}
     W = 70 * 2 + SEQ_GAP * (len(actors) - 1)
     where = diagram["title"]
     body, y = [], SEQ_TOP + 46
-
-    def need(a):
-        if a not in xs:
-            raise SystemExit("sequences.yaml 「" + where + "」 모르는 참여자: " + repr(a))
-        return xs[a]
-
     for st in diagram["steps"]:
         kind = st[0]
         if kind in SEQ_KINDS:
             _, a, b, label = st
-            x1, x2 = need(a), need(b)
+            x1, x2 = xs[a], xs[b]
             y += SEQ_LINE
             right = x2 > x1
             end = x2 - 7 if right else x2 + 7
@@ -630,8 +688,8 @@ def seq_svg(d, diagram):
                         f'<text x="{tx:.0f}" y="{y - 7}">{esc(label)}</text></g>')
         elif kind == "note":
             _, a, b, lines = st
-            left = min(need(a), need(b)) - 62
-            right = max(need(a), need(b)) + 62
+            left = min(xs[a], xs[b]) - 62
+            right = max(xs[a], xs[b]) + 62
             wide = max(text_w(ln) for ln in lines) + 20
             if wide > right - left:  # 한 참여자 위의 짧은 칸은 글 폭만큼 넓히되 그림 안에 둔다
                 mid = (left + right) / 2
@@ -645,20 +703,16 @@ def seq_svg(d, diagram):
             t = "".join(f'<text x="{left + 10:.0f}" y="{y + 19 + 19 * i}">{esc(ln)}</text>' for i, ln in enumerate(lines))
             body.append(f'<g class="sq-note"><rect x="{left:.0f}" y="{y}" width="{right - left:.0f}" height="{h}" rx="5"/>{t}</g>')
             y += h - 8
-        elif kind == "part":
+        else:  # part — 모양은 check_seqs가 봤다
             _, label = st
             y += 30
             body.append(f'<g class="sq-part"><line x1="6" y1="{y}" x2="{W - 6}" y2="{y}"/>'
                         f'<text x="10" y="{y - 6}">{esc(label)}</text></g>')
-        else:
-            raise SystemExit("sequences.yaml 「" + where + "」 모르는 단계 모양: " + repr(kind))
     H = y + 26
     out = []
     k = len(off)
     names = d["bands"]
-    spans = [(names[0], 4, xs[actors[k - 1]] + SEQ_GAP / 2 - 3)] if k else []
-    if k < len(actors):
-        spans.append((names[1], (xs[actors[k]] - SEQ_GAP / 2 + 3) if k else 4, W - 4))
+    spans = [(names[0], 4, xs[actors[k - 1]] + SEQ_GAP / 2 - 3), (names[1], xs[actors[k]] - SEQ_GAP / 2 + 3, W - 4)]
     for name, a, b in spans:
         out.append(f'<g class="sq-band"><rect x="{a:.0f}" y="4" width="{b - a:.0f}" height="{H - 8}" rx="6"/>'
                    f'<text x="{a + 8:.0f}" y="19">{esc(name)}</text></g>')
@@ -686,9 +740,7 @@ def sequences_html(tag):
         + esc(legend[k]) + "</span>" for k in keys) + "</div>\n"]
     out += [seq_svg(d, g) for g in one["diagrams"]]
     if one.get("coreActions"):
-        acts = (SEQ.get("actions") or {}).get(one["coreActions"])
-        if not acts:
-            raise SystemExit("asyncapi.yaml x-coreActions에 " + one["coreActions"] + "가 없다(sequences.yaml " + tag + ")")
+        acts = SEQ["actions"][one["coreActions"]]
         out.append("<h4>" + inline(one["coreActionsTitle"]) + "</h4>\n"
                    + table([list(one["coreActionsHead"])] + [["`" + k + "`", v] for k, v in acts.items()]))
     out.append("".join(t for _, t in blocks(d["link"])))
@@ -883,10 +935,12 @@ def server_html(doc):
     return '<p class="server">서버: <code>' + esc(servers[0]["url"]) + "</code></p>\n"
 
 
-def render(raw, frame_src, status_raw, seq_raw=b"", events_raw=b""):
+def render(raw, frame_src, status_raw, seq_raw, events_raw):
     feats = features(status_raw)
     SEQ.clear()
-    SEQ.update(doc=yaml.safe_load(seq_raw) or {}, actions=(yaml.safe_load(events_raw) or {}).get("info", {}).get("x-coreActions") or {})
+    events = yaml.safe_load(events_raw) or {}
+    SEQ.update(doc=yaml.safe_load(seq_raw) or {}, actions=events.get("info", {}).get("x-coreActions") or {})
+    check_seqs(SEQ["doc"], events)
     doc = strip_doc(yaml.safe_load(raw), feats)
     digest = hashlib.sha256(raw).hexdigest()
     head_script, fonts, style, theme_script, tooltip_script = frame(frame_src)
