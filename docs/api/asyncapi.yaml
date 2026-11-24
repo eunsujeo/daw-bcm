@@ -620,8 +620,8 @@ components:
         tid:
           type: [string, 'null']
           pattern: '^\S{1,64}$'
-          description: '거래 묶음 id.<!-- feature: transfer --> 송금(`TRANSFER`·`INTERNAL`)은 DAW-CORE가 요청에 실은 값 그대로(공백 없는 1~64자)이고, 그 송금의 모든 이벤트에 같은 값이 실립니다. BCM은 해석하지 않고, 같은 `tid`의 송금이 여럿일 수 있습니다.<!-- /feature --><!-- feature: deposit --> 입금은 null입니다.<!-- /feature -->'
-          x-depositDescription: 거래 묶음 id. 입금은 늘 null입니다.
+          description: 'CORE의 거래 id.<!-- feature: transfer --> 송금(`TRANSFER`·`INTERNAL`)은 DAW-CORE가 요청에 실은 값 그대로(공백 없는 1~64자)이고, 그 송금의 모든 이벤트에 같은 값이 실립니다. BCM은 해석하지 않고, 같은 `tid`의 송금이 여럿일 수 있습니다.<!-- /feature --><!-- feature: deposit --> 입금은 null입니다.<!-- /feature -->'
+          x-depositDescription: CORE의 거래 id. 입금은 늘 null입니다.
         stage:
           type: string
           enum: [CONFIRMED, FINALIZED, DROPPED, BROADCAST, REPLACED, FAILED]
