@@ -217,9 +217,9 @@ paths:
       operationId: createWithdrawal
       summary: 고객 출금 요청 (멱등)
       description: |
-        - BCM 밖의 주소로 보냅니다. 보내는 주소는 BCM이 그 네트워크의 출금 Pool(출금 주소 묶음)에서 하나를 고릅니다. 고른 주소는 송금 조회의 `from`에 나옵니다.
-        - BCM은 Pool 안에서 출금액을 낼 수 있는 주소를 먼저 고릅니다. 그런 주소가 없어도 하나를 고르고, 그 주소의 잔고가 채워질 때까지 `REQUESTED`로 기다립니다.
-        - 202는 잔고가 충분하다는 뜻이 아닙니다. 잔고가 모자라면 나중에 `FAILED`(`INSUFFICIENT_FUNDS`)로 끝날 수 있습니다.
+        - BCM 밖의 주소로 보냅니다.
+        - 보내는 주소는 BCM이 정합니다. 송금 조회의 `from`에서 볼 수 있습니다.
+        - 202는 접수했다는 뜻입니다. 보내는 지갑의 잔고가 모자라면 `REQUESTED`로 머물다가 `FAILED`(`INSUFFICIENT_FUNDS`)로 끝날 수 있습니다.
         - 진행 상황은 이벤트(`TRANSFER`)와 송금 조회로 확인합니다.
       parameters:
         - $ref: '#/components/parameters/RequestId'
@@ -246,27 +246,27 @@ paths:
               tid: tid-20261026-0001
       x-errors:
         - code: VALIDATION_FAILED
-          when: '본문 형식(`from` 포함 모르는 칸), 키·금액·주소 형식, `to.type`, 금액 범위'
+          when: '본문 형식, 모르는 칸(보내는 주소 `from`도 받지 않음), 키·금액·주소 형식, `to.type`, 금액 범위'
         - code: AMOUNT_PRECISION_EXCEEDED
           when: '금액의 소수가 자산 자릿수보다 김(소수 끝의 0을 뗀 뒤)'
         - code: ASSET_NOT_SUPPORTED
-          when: '이 배포에 없는 네트워크이거나 고객 대상 자산이 아님'
+          when: '지원하지 않는 네트워크이거나 고객 대상 자산이 아님'
         - code: SOURCE_NOT_ALLOWED
           reason: 'SOURCE_NOT_FOUND'
-          when: '그 네트워크에 출금 Pool 주소·벤더 지갑이 없음'
+          when: '그 네트워크에 출금할 지갑이 아직 준비되지 않음'
         - code: DESTINATION_NOT_ALLOWED
           reason: 'INTERNAL_DESTINATION'
-          when: '받는 주소가 그 네트워크의 BCM 주소(고객 받는 주소·옴니버스·운영 자금·출금 Pool)'
+          when: '받는 주소가 BCM이 관리하는 주소'
         - code: UNSUPPORTED_OPERATION
-          when: '이 벤더가 그 송금을 하지 않음'
+          when: '그 네트워크·자산의 출금을 지원하지 않음'
         - code: IDEMPOTENCY_KEY_REUSED
           details: '`{txId}` — 그 키로 이미 있는 출금이나 송금'
           when: '같은 `externalTxId`에 다른 내용(다른 송금 요청에 쓴 키 포함)'
         - code: TRANSFERS_HALTED
-          when: '송금 비상 정지 중의 새 요청 — 출금도 단계도 남기지 않습니다. 같은 키로 나중에 다시 보냅니다'
+          when: '송금 비상 정지 중의 새 요청 — 접수하지 않습니다. 정지가 풀린 뒤 같은 키로 다시 보냅니다.'
       responses:
         '202':
-          description: 받아 저장했다(출금 Pool에서 나가는 외부 송금 한 건).
+          description: 접수했습니다. `txId`로 송금 조회와 이벤트를 추적합니다.
           headers:
             X-Request-Id:
               $ref: '#/components/headers/RequestId'
@@ -3099,9 +3099,7 @@ components:
             멱등 키입니다.
             - 쓸 수 있는 글자: 영문, 숫자, `-` `_` `.` `:`
             - 길이: 1~128자
-            - `.` 또는 `..` 하나로만 된 키는 안 됩니다(조회 경로에 쓸 수 없음).
-
-            키 공간은 모든 송금 요청이 함께 쓴다
+            - `.` 또는 `..` 하나로만 된 키는 안 됩니다.
           type: string
           pattern: '^[A-Za-z0-9_.:-]{1,128}$'
           not:
@@ -3120,16 +3118,16 @@ components:
             - 0보다 커야 합니다.
             - 소수 끝의 0은 허용합니다(`"1.50"` = `"1.5"`).
             - 정수부와 소수부는 각각 18자리 이하입니다. 소수 끝의 0도 자릿수에 셉니다.
-            - 소수 자릿수는 자산 자릿수(`GET /assets`의 `decimals`)까지입니다. 소수 끝의 0을 뗀 뒤에도 더 길면 400 `AMOUNT_PRECISION_EXCEEDED`입니다. 반올림하지 않고 아무것도 남기지 않습니다. `details`에 자릿수를 담습니다.
+            - 소수 자릿수는 자산 자릿수(`GET /assets`의 `decimals`)까지입니다. 소수 끝의 0을 뗀 뒤에도 더 길면 400 `AMOUNT_PRECISION_EXCEEDED`입니다. 반올림하지 않고 접수하지 않습니다. `details`에 자릿수를 담습니다.
             - 조회와 이벤트의 금액은 끝자리 0을 뗀 모양으로 나옵니다(`"1.50"` 요청 → `"1.5"`). 금액은 값으로 비교하세요.
             - 내부 이동 요청도 같은 규칙입니다.
           type: string
           pattern: '^(0|[1-9][0-9]{0,17})(\.[0-9]{1,18})?$'
         to:
-          description: 받는 곳 — `type` `ADDRESS`와 바깥 받는 주소(BCM 주소는 400)
+          description: 받는 주소. BCM이 관리하는 주소로는 보낼 수 없습니다(400).
           $ref: '#/components/schemas/TransferTo'
         tid:
-          description: 거래 묶음 id — ASCII 공백(스페이스·탭·줄바꿈 등) 없는 1~64자. BCM은 해석하지 않고 이벤트에 그대로 싣습니다. 멱등 키가 아닙니다.
+          description: 거래 묶음 id — ASCII 공백(스페이스·탭·줄바꿈 등) 없는 1~64자. 이 송금의 모든 이벤트에 그대로 실립니다. 멱등 키가 아닙니다.
           type: string
           minLength: 1
           maxLength: 64
