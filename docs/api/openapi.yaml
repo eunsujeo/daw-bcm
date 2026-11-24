@@ -219,7 +219,7 @@ paths:
       description: |
         - BCM 밖의 주소로 보냅니다.
         - 보내는 주소는 BCM이 정합니다. 송금 조회의 `from`에서 볼 수 있습니다.
-        - 202는 접수했다는 뜻입니다. BCM 원장(확정분)으로 본 보내는 지갑의 출금 자산 잔고가 모자라면 채워질 때까지 보내지 않고 `REQUESTED`로 머뭅니다. 보낸 뒤 BCM이 잔고(수수료 포함) 부족을 실패로 확정하면 체인에 나가기 전이어도 `FAILED`(`failureReason` `INSUFFICIENT_FUNDS`)로 끝납니다. 확정할 수 없으면 보류가 됩니다.
+        - 202는 접수했다는 뜻입니다. BCM 원장(확정분)으로 본 보내는 지갑의 출금 자산 잔고가 모자라면 채워질 때까지 보내지 않고 `REQUESTED`로 머뭅니다. 벤더에 송금을 요청한 뒤 BCM이 잔고(수수료 포함) 부족을 실패로 확정하면 체인에 나가기 전이어도 `FAILED`(`failureReason` `INSUFFICIENT_FUNDS`)로 끝납니다. 확정할 수 없으면 보류가 됩니다.
         - 진행 상황은 이벤트(`TRANSFER`)와 송금 조회로 확인합니다.
       parameters:
         - $ref: '#/components/parameters/RequestId'
@@ -536,8 +536,8 @@ paths:
         **보류**
 
         - 보류되면 `holdReason`·`heldAt`이 채워지고, `status`는 그대로입니다.
-          - 체인에 나가기 전에 멈췄으면 `REQUESTED`
-          - 나간 뒤에 멈췄으면 그때까지의 단계(예: `BROADCAST`)
+          - BCM이 마지막으로 기록한 단계가 유지됩니다(예: 체인에 나간 것을 확인했으면 `BROADCAST`).
+          - 체인에 나갔는지 아직 모르는 채 보류되면, 실제로는 나갔더라도 `REQUESTED`일 수 있습니다.
         - 보류 중이어도 송금은 끝날 수 있습니다. 끝나면 `FINALIZED`·`FAILED`·`DROPPED` 중 하나의 이벤트가 오고, `holdReason`·`heldAt`은 null이 됩니다.
         - BCM이 보내기 시작한 송금이 벤더에 접수됐는지 모르고 확인도 잠시 안 되면, 보내기 시작한 때부터 최대 5분(배포 설정) 다시 확인하고, 그 안에 확인하지 못하면 보류가 됩니다. 그동안 `holdReason`·`heldAt`은 null이고 `status`는 그대로이며 이벤트도 없습니다.
       parameters:
