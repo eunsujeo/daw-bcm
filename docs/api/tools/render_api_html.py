@@ -711,7 +711,7 @@ def check_seqs(d, spec):
                     or st[0] == "note" and len(st) == 4 and st[1] in SEQ_ACTORS and st[2] in SEQ_ACTORS
                     and is_list(st[3]) and st[3] and all(map(text, st[3]))
                     or st[0] == "part" and len(st) == 2 and text(st[1])
-                    or st[0] == "status" and len(st) >= 2 and all(v in statuses for v in st[1:]))
+                    or st[0] == "status" and len(st) >= 2 and all(isinstance(v, str) and v in statuses for v in st[1:]))
                 if not ok:
                     bad(tag + " 「" + g["title"] + "」 단계 모양이 틀렸다: " + repr(st))
                 if st[0] in ("event", "evfail") and (st[1], st[2]) not in SEQ_EVENT_HOPS:
