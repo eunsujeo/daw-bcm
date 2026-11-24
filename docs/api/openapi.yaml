@@ -3102,7 +3102,7 @@ components:
       properties:
         externalTxId:
           description: |
-            멱등 키입니다.
+            멱등 키입니다. 출금과 내부 이동이 함께 씁니다.
             - 쓸 수 있는 글자: 영문, 숫자, `-` `_` `.` `:`
             - 길이: 1~128자
             - `.` 또는 `..` 하나로만 된 키는 안 됩니다.
@@ -3187,7 +3187,7 @@ components:
       additionalProperties: false
       properties:
         externalTxId:
-          description: 이동의 멱등 키 — 출금 요청과 같은 규칙, 같은 키 공간
+          description: 이동의 멱등 키입니다. 출금과 내부 이동이 함께 씁니다. 형식은 출금 요청과 같습니다.
           type: string
           pattern: '^[A-Za-z0-9_.:-]{1,128}$'
           not:
