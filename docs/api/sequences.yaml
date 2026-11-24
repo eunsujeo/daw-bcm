@@ -83,7 +83,7 @@ tags:
         - [msg, DAW-CORE, BCM, 'GET /transactions/{txId}']
         - [back, BCM, DAW-CORE, '200 data.holdReason·data.heldAt 채워짐, status는 그대로']
         - [note, BCM, 체인, ['보류는 status를 바꾸지 않습니다 — 조회의 holdReason·heldAt으로 봅니다.', 'status는 마지막으로 보낸 이벤트의 단계(보낸 이벤트가 없으면 REQUESTED)입니다.', '보류 중에도 BCM은 벤더 상태를 계속 확인합니다.']]
-        - [event, BCM, DAW-CORE, '벤더가 끝내면 아직 보내지 않은 앞 단계부터 FINALIZED·FAILED·DROPPED까지 순서대로']
+        - [event, BCM, DAW-CORE, '벤더가 끝내면 아직 보내지 않은 앞 단계 뒤에 종결 이벤트 하나(FINALIZED·FAILED·DROPPED 중)']
         - [note, BCM, 체인, ['예: 처음 본 알림이 확정이면 BROADCAST·CONFIRMED·FINALIZED, 해시 있는 실패면 BROADCAST가 먼저.']]
         - [note, BCM, 체인, ['그 뒤 조회의 holdReason·heldAt은 null입니다.']]
         - [part, '처리 확인이 없을 때']
