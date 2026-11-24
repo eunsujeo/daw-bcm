@@ -1,6 +1,6 @@
 # 이벤트 시퀀스 — 발행·처리 확인 (F3)
 
-계약은 [docs/api/asyncapi.yaml](../../api/asyncapi.yaml)(BCTX 이벤트)과 [openapi.yaml](../../api/openapi.yaml)의 `POST /events/acks`.
+계약은 [docs/api/asyncapi.yaml](../../api/asyncapi.yaml)(BCTX 이벤트)과 [openapi.yaml](../../api/openapi.yaml)의 `POST /events/{eventId}/ack`.
 아웃박스 표는 `common`이 가진다. 표 이름은 F3 표 설계 때 정한다.
 
 그림 분기의 색: 초록 정상 진행 · 파랑 이미 있음(멱등, 정상) · 노랑 대기·벤더에 생겼는지 모름·아무것도 바꾸지 않음 · 빨강 오류 응답.
@@ -8,7 +8,7 @@
 ## 1. 아웃박스에 쓰기
 
 - 상태가 바뀌는 트랜잭션에서 아웃박스에 이벤트 행을 넣는다(송금 `bcm-executor`·입금 `bcm-relay`).
-- 행: 이벤트 id(`evt_`), BCTX id, 순번(`bctxSeq`), 본문(JSONB), 만든 시각, 보낸 시각, 처리 확인 시각, 마지막 발행 시각.
+- 행: 이벤트 id(`evt_`), BCTX id, 순번(`bctxSeq`), 본문(JSONB), 만든 시각, 보낸 시각, 처리 확인 시각, 처리 확인 요청 번호, 마지막 발행 시각.
 - UNIQUE(이벤트 id), UNIQUE(BCTX id, 순번).
 - 본문은 넣을 때 정하고 바꾸지 않는다. 다시 보낼 때도 같은 본문이다.
 
@@ -44,7 +44,7 @@ sequenceDiagram
 - 토픽 설정(파티션 1 등)은 asyncapi.yaml을 따른다. 프로듀서는 `acks=all`, 멱등 켬.
 - 설정: 발행 간격, 한 번에 고르는 수.
 
-## 3. 처리 확인 받기 — `POST /events/acks`
+## 3. 처리 확인 받기 — `POST /events/{eventId}/ack`
 
 ```mermaid
 sequenceDiagram
@@ -54,25 +54,37 @@ sequenceDiagram
   participant U as common.usecase
   participant D as DB
 
-  C->>A: POST /events/acks {eventIds[]}
-  A->>U: 처리 확인(eventIds)
-  alt 요청 값이 틀림
+  C->>A: POST /events/{eventId}/ack {}
+  alt 본문이 빈 JSON 객체가 아님
     rect rgba(218, 54, 51, 0.18)
     A-->>C: 400 VALIDATION_FAILED — 아무것도 바꾸지 않음
     end
   else
-    rect rgba(46, 160, 67, 0.18)
-    U->>D: 처리 확인 시각 = 지금(처리 확인 시각이 없는 행만, 조건부 UPDATE)
-    U->>D: 아웃박스에 없는 id 찾기
-    A-->>C: 200 unknownEventIds[]
+    A->>U: 처리 확인(eventId, 요청 번호)
+    U->>D: 처리 확인 시각 = 지금, 요청 번호 = 이 요청(처리 확인 시각이 없는 행만, 조건부 UPDATE)
+    U->>D: 그 행 읽기
+    alt 행 없음(형식이 틀린 id 포함)
+      rect rgba(218, 54, 51, 0.18)
+      A-->>C: 404 EVENT_NOT_FOUND — 아무것도 바꾸지 않음
+      end
+    else 이번에 확인함
+      rect rgba(46, 160, 67, 0.18)
+      A-->>C: 200 eventId·bctxId·bctxSeq·ackedAt·ackRequestId
+      end
+    else 이미 확인됨
+      rect rgba(56, 139, 253, 0.18)
+      A-->>C: 200 처음 확인의 ackedAt·ackRequestId
+      end
     end
   end
 ```
 
-- 한 요청에 1~500개. 형식은 `evt_` + 26자. 같은 id가 요청 안에 겹쳐도 된다.
-- 이미 확인된 id는 그대로 둔다(처음 확인 시각 유지). 같은 요청을 다시 보내도 결과가 같다.
-- 아웃박스에 없는 id는 `unknownEventIds`로 돌려준다. 나머지는 반영한다.
+- 이벤트 하나씩. 본문은 빈 JSON 객체 `{}`다(없거나 객체가 아니거나 칸이 있으면 400, Content-Type이 다르면 415).
+- 요청 번호는 그 요청의 `X-Request-Id`(없으면 BCM이 만든 값)다.
+- 이미 확인된 행은 그대로 둔다(처음 확인 시각·요청 번호 유지). 같은 요청을 다시 보내도 결과가 같다. 동시에 온 첫 확인 둘도 조건부 UPDATE라 하나만 남는다.
+- 아웃박스에 없는 id(형식이 틀린 것 포함)는 404 `EVENT_NOT_FOUND`다.
 - 아직 보내지 않은 행의 확인도 받는다.
+- 순서를 강제하지 않는다(같은 BCTX의 앞 순번 확인이 없어도 받는다).
 - 벤더를 부르지 않는다.
 
 ## 4. 확인 없는 이벤트 — bcm-relay

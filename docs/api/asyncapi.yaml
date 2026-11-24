@@ -4,7 +4,7 @@ info:
   version: m3a
   description: |
     BCM이 추적하는 체인 이동 한 건을 BCTX라 부릅니다.<!-- feature: deposit --> 입금은 BCM 주소로 들어온 이동(레그) 하나가 BCTX 하나입니다.<!-- /feature --><!-- feature: transfer --> 외부 송금은 DAW-CORE가 요청한 송금 하나가 BCTX 하나입니다.<!-- /feature -->
-    BCTX의 단계가 바뀔 때마다 BCM이 Kafka로 이벤트를 보내고 DAW-CORE가 받습니다. DAW-CORE는 처리를 끝낸 이벤트를 처리 확인 API(`POST /events/acks`)로 BCM에 알립니다.
+    BCTX의 단계가 바뀔 때마다 BCM이 Kafka로 이벤트를 보내고 DAW-CORE가 받습니다. DAW-CORE는 처리를 끝낸 이벤트를 처리 확인 API(`POST /events/{eventId}/ack`)로 BCM에 알립니다.
 
     **토픽**
     - `bcm.bctx-events.v1`(기본값). 실제 이름은 운영 설정입니다.
@@ -139,7 +139,7 @@ info:
     - `txHash`나 단계로 중복을 판단하지 않습니다.
 
     **처리 확인**
-    - DAW-CORE는 이벤트를 처리한 뒤(원장 반영 등) 그 `eventId`를 처리 확인 API(`POST /events/acks`)로 보냅니다. 여러 개를 묶어 보내도 됩니다.
+    - DAW-CORE는 이벤트를 처리한 뒤 처리 확인 API(`POST /events/{eventId}/ack`)로 보냅니다. 이벤트마다 한 번입니다.
     - BCM은 보낸 뒤 확인 기한(DAW-CORE와 협의)이 지나도록 확인이 없는 이벤트를 같은 `eventId`·같은 내용으로 다시 보냅니다. 확인이 올 때까지 기한마다 되풀이하고, BCM은 경보합니다.
     - 다시 보낸 이벤트도 위 **중복** 규칙대로 `eventId`로 거릅니다. 이미 처리한 이벤트를 다시 받으면 처리하지 않고 확인만 다시 보냅니다.
     - Kafka 소비 위치는 DAW-CORE가 관리합니다. 소비 위치를 잃으면 보존 기간(7일 이상) 안의 것은 토픽에서 다시 읽습니다.

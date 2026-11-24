@@ -208,7 +208,7 @@ bcm-relay(스케줄) ─▶ deposit.usecase
 ```
 bcm-relay(스케줄, Kafka 코드는 이 앱 안) ─▶ common.usecase ─ 안 보낸 아웃박스 행 선점 → Kafka(BCTX 토픽) → 발행 표시
                                                           └ 확인 기한이 지난 행 → 경보·같은 본문 다시 보냄
-bcm-api ─▶ common.usecase ─ 처리 확인 `POST /events/acks` → 아웃박스 처리 확인 시각
+bcm-api ─▶ common.usecase ─ 처리 확인 `POST /events/{eventId}/ack` → 아웃박스 처리 확인 시각·요청 번호
 ```
 
 아웃박스는 세 앱(api·executor·relay)이 쓰고, 보내는 것은 이 앱뿐이다. F3에서 송금 이벤트와 함께 만든다. 시퀀스는 [sequences/events.md](sequences/events.md).
@@ -245,4 +245,4 @@ bcm-api ─▶ ledger.usecase ─ 원장 변동 표 + account 주소
 | bcm-relay | 입금 조회·놓친 웹훅 목록 | 주기 조회 |
 | bcm-scheduler | 주소 재고 채우기(Fireblocks bulk vault·토큰 wallet, Dfns bulk 지갑·키 재사용 지갑)와 그 조회 | 재고 채우기만(송금 서명 권한 없음) |
 
-API 앱은 아웃박스의 처리 확인 시각만 쓴다(`POST /events/acks`). 원장 쓰기 권한은 없다.
+API 앱은 아웃박스의 처리 확인 시각·요청 번호만 쓴다(`POST /events/{eventId}/ack`). 원장 쓰기 권한은 없다.

@@ -5,7 +5,7 @@
 #
 # 단계 모양: [msg|back|fail|event|evfail, 보내는 참여자, 받는 참여자, 글] · [note, 왼쪽 참여자, 오른쪽 참여자, [줄, …]] · [part, 글]
 #   msg 요청 · back 응답 · fail 오류 응답·실패 · event 이벤트 · evfail 실패로 끝난 이벤트 · note 설명 · part 구간 제목
-#   이벤트는 BCM → Kafka(보냄)와 Kafka → DAW-CORE(받음) 두 화살표로 그린다. 처리 확인(POST /events/acks)은 DAW-CORE → BCM 직접.
+#   이벤트는 BCM → Kafka(보냄)와 Kafka → DAW-CORE(받음) 두 화살표로 그린다. 처리 확인(POST /events/{eventId}/ack)은 DAW-CORE → BCM 직접.
 actors: [DAW-CORE, Kafka, BCM, 벤더, 체인]
 offchain: [DAW-CORE, Kafka, BCM, 벤더]
 bands: [오프체인, 온체인]
@@ -37,17 +37,18 @@ tags:
         - [event, BCM, Kafka, 'TRANSFER BROADCAST — 전파됐습니다(거래 해시가 생겼습니다)']
         - [note, Kafka, BCM, ['BCM은 같은 송금의 이벤트를 순번(bctxSeq)대로 Kafka에 처음 보냅니다.', '앞 순번을 Kafka가 받았다는 응답을 받은 뒤에만 다음 순번을 보냅니다. DAW-CORE의 처리 확인은 기다리지 않습니다.', '다시 보낸 사본은 다음 순번보다 늦게 올 수 있습니다.']]
         - [event, Kafka, DAW-CORE, 'TRANSFER BROADCAST']
-        - [msg, DAW-CORE, BCM, 'POST /events/acks {eventIds} — 예: BROADCAST(이벤트 진행과 따로)']
-        - [back, BCM, DAW-CORE, '200 data.unknownEventIds — BCM에 없는 id, 나머지는 반영']
-        - [note, DAW-CORE, BCM, ['처리 확인은 eventId 여러 개를 묶어 보내도 됩니다(1~500개).']]
+        - [msg, DAW-CORE, BCM, 'POST /events/{eventId}/ack {} — 예: BROADCAST(이벤트 진행과 따로)']
+        - [back, BCM, DAW-CORE, '200 data.ackedAt·ackRequestId — 처음 확인의 시각과 요청 번호']
+        - [fail, BCM, DAW-CORE, '404 EVENT_NOT_FOUND — BCM에 없는 eventId(형식이 틀린 id 포함)']
+        - [note, DAW-CORE, BCM, ['DAW-CORE는 이벤트마다 한 번 처리 확인을 보냅니다. 이미 확인된 이벤트도 200입니다.']]
         - [note, BCM, 체인, ['대체 거래의 새 해시를 보면 TRANSFER REPLACED(송금마다 많아야 한 번)', 'txHash는 새 해시, replacedTxHashes는 대체된 해시 — 원래 거래가 먼저 확정될 수도 있습니다']]
         - [event, BCM, Kafka, 'TRANSFER CONFIRMED — 거래가 블록에 들어갔습니다(아직 확정 전)']
         - [event, Kafka, DAW-CORE, 'TRANSFER CONFIRMED']
         - [event, BCM, Kafka, 'TRANSFER FINALIZED — 확정됐습니다(txHash는 실제로 확정된 거래의 해시)']
         - [event, Kafka, DAW-CORE, 'TRANSFER FINALIZED']
         - [note, DAW-CORE, 체인, ['FINALIZED 앞에는 늘 CONFIRMED가 있습니다. 블록 포함을 따로 알리지 못한 송금(지금 Dfns)은', 'BCM이 확정을 처음 볼 때 같은 bctxId로 CONFIRMED와 FINALIZED를 이어서 보냅니다', '(두 이벤트의 txHash·blockNumber·occurredAt은 같습니다).', '송금의 처음 본 알림이 이미 확정이면 BROADCAST·CONFIRMED·FINALIZED를,', '대체 거래의 처음 본 알림이 확정이면 REPLACED·CONFIRMED·FINALIZED를 이어서 보냅니다.']]
-        - [msg, DAW-CORE, BCM, 'POST /events/acks {eventIds}']
-        - [back, BCM, DAW-CORE, '200 data.unknownEventIds']
+        - [msg, DAW-CORE, BCM, 'POST /events/{eventId}/ack {} — CONFIRMED, FINALIZED 각각']
+        - [back, BCM, DAW-CORE, '200']
         - [note, DAW-CORE, 체인, ['요청의 externalTxId는 이벤트의 requestKey, 송금의 txId(202·조회의 data.txId)는 이벤트의 bctxId와 같은 값입니다.']]
         - [part, '상태 확인 — 언제든']
         - [msg, DAW-CORE, BCM, 'GET /transactions/{txId}']
@@ -96,4 +97,4 @@ tags:
         - [part, '처리 확인이 없을 때']
         - [event, BCM, Kafka, '확인 기한이 지나면 같은 eventId·같은 내용으로 다시 보냅니다(기한마다 되풀이)']
         - [event, Kafka, DAW-CORE, '같은 eventId의 이벤트']
-        - [msg, DAW-CORE, BCM, 'POST /events/acks {eventIds}']
+        - [msg, DAW-CORE, BCM, 'POST /events/{eventId}/ack {}']
