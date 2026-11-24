@@ -149,6 +149,10 @@ x-errorCodes:
     - code: ACCOUNT_NOT_FOUND
       status: 404
       meaning: 경로의 계정이 없음(형식이 틀린 id 포함)
+    - code: EVENT_NOT_FOUND
+      status: 404
+      feature: event
+      meaning: 경로의 이벤트가 BCM에 없음(형식이 틀린 id 포함)
     - code: ADDRESS_STOCK_UNAVAILABLE
       status: 503
       meaning: '주소 발급에 줄 주소가 준비되지 않음 — 아무것도 바꾸지 않습니다. `Retry-After`(초) 뒤에 같은 요청을 다시 보냅니다'
@@ -1503,59 +1507,71 @@ paths:
           $ref: '#/components/responses/ValidationFailed'
         '500':
           $ref: '#/components/responses/InternalError'
-  /events/acks:
+  /events/{eventId}/ack:
     post:
       tags: [이벤트 처리 확인]
-      operationId: ackEvents
+      operationId: ackEvent
       summary: 이벤트 처리 확인 (멱등)
       description: |
-        - 이벤트 처리(원장 반영 등)를 끝낸 뒤 보냅니다.
-        - 이미 확인된 id는 그대로 둡니다(처음 확인 시각 유지). 같은 요청을 다시 보내도 결과가 같습니다.
-        - BCM에 없는 id는 `unknownEventIds`로 돌려주고, 나머지는 반영합니다.
+        - 이벤트를 처리한 뒤 보냅니다. 한 요청에 이벤트 하나입니다. 같은 이벤트를 다시 확인해도 됩니다.
+        - 처음 확인이면 확인 시각과 그 요청의 요청 번호(`X-Request-Id`, 없으면 BCM이 만든 값)를 남깁니다.
+        - 이미 확인된 이벤트도 200입니다. `data`는 늘 처음 확인의 값이고, `meta.requestId`와 응답 헤더 `X-Request-Id`는 이번 요청의 값입니다.
+        - 아직 발행 기록 전인 이벤트도 받습니다.
+        - 순서를 강제하지 않습니다. 같은 BCTX의 앞 순번 확인이 없어도 받습니다.
         - BCM은 확인 기한(DAW-CORE와 협의)이 지나도록 확인이 없는 이벤트를 같은 `eventId`·같은 내용으로 다시 보냅니다.
       parameters:
         - $ref: '#/components/parameters/RequestId'
+        - $ref: '#/components/parameters/EventId'
       requestBody:
+        description: 본문은 빈 JSON 객체 `{}`입니다.
         required: true
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/AckEventsRequest'
-            example:
-              eventIds:
-                - evt_06f2k8mzq4v1b7c3d9e5h0j2nw
-                - evt_06f2k8n1r7x3c9d5e1g7h3k9mp
+              $ref: '#/components/schemas/AckEventRequest'
+            example: {}
       x-errors:
         - code: VALIDATION_FAILED
-          when: '본문 형식 — `eventIds`(1~500개, `evt_` + 26자) — 아무것도 반영하지 않습니다'
+          when: '`Content-Type`이 `application/json`인데 본문이 빈 JSON 객체가 아님(본문 없음·객체 아님·칸 있음) — 아무것도 남기지 않습니다. `Content-Type`이 없거나 다르면 공통 규칙대로 415'
+        - code: EVENT_NOT_FOUND
+          when: '경로의 이벤트가 BCM에 없음(형식이 틀린 id 포함) — 아무것도 남기지 않습니다'
       responses:
         '200':
-          description: 반영했습니다. BCM에 없는 id는 `unknownEventIds`에 있습니다.
+          description: 확인했습니다. 이미 확인된 이벤트면 처음 확인의 시각과 요청 번호입니다.
           headers:
             X-Request-Id:
               $ref: '#/components/headers/RequestId'
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/AckEventsBody'
+                $ref: '#/components/schemas/AckEventBody'
               examples:
-                allKnown:
-                  summary: 모두 BCM에 있는 id
+                first:
+                  summary: 처음 확인
                   value:
                     data:
-                      unknownEventIds: []
+                      eventId: evt_01k7d0a1b2c3d4e5f6g7h8j9k0
+                      bctxId: trf_01k7d0a0z1y2x3w4v5t6s7r8q9
+                      bctxSeq: 1
+                      ackedAt: '2026-10-12T03:00:06.410Z'
+                      ackRequestId: req-20261012-0101
                     meta:
-                      requestId: req-20261030-0001
-                oneUnknown:
-                  summary: 하나가 BCM에 없는 id — 나머지는 반영
+                      requestId: req-20261012-0101
+                again:
+                  summary: 같은 이벤트를 다시 확인 — 처음 확인의 시각과 요청 번호
                   value:
                     data:
-                      unknownEventIds:
-                        - evt_06f2k8p4s8y2d0f6g2j8m4q0rt
+                      eventId: evt_01k7d0a1b2c3d4e5f6g7h8j9k0
+                      bctxId: trf_01k7d0a0z1y2x3w4v5t6s7r8q9
+                      bctxSeq: 1
+                      ackedAt: '2026-10-12T03:00:06.410Z'
+                      ackRequestId: req-20261012-0101
                     meta:
-                      requestId: req-20261030-0002
+                      requestId: req-20261012-0102
         '400':
           $ref: '#/components/responses/ValidationFailed'
+        '404':
+          $ref: '#/components/responses/EventNotFound'
         '415':
           $ref: '#/components/responses/UnsupportedMediaType'
         '500':
@@ -2127,6 +2143,13 @@ components:
       schema:
         type: string
         pattern: '^\S{1,64}$'
+    EventId:
+      name: eventId
+      in: path
+      required: true
+      description: 이벤트 id — 이벤트의 `eventId`(`evt_` + 26자). 형식이 틀리면 400이 아니라 404 `EVENT_NOT_FOUND`입니다
+      schema:
+        type: string
     AccountId:
       name: accountId
       in: path
@@ -2295,6 +2318,21 @@ components:
               message: account not found
             meta:
               requestId: req-20260930-0002
+    EventNotFound:
+      description: '`EVENT_NOT_FOUND`'
+      headers:
+        X-Request-Id:
+          $ref: '#/components/headers/RequestId'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/EventNotFoundBody'
+          example:
+            error:
+              code: EVENT_NOT_FOUND
+              message: event not found
+            meta:
+              requestId: req-20261030-0003
     InternalError:
       description: '`INTERNAL`'
       headers:
@@ -2316,6 +2354,10 @@ components:
         X-Request-Id:
           $ref: '#/components/headers/RequestId'
   schemas:
+    EventId:
+      type: string
+      pattern: '^evt_[0-7][0-9a-hjkmnp-tv-z]{25}$'
+      examples: [evt_01k7d0a1b2c3d4e5f6g7h8j9k0]
     AccountId:
       type: string
       pattern: '^acc_[0-7][0-9a-hjkmnp-tv-z]{25}$'
@@ -2680,6 +2722,7 @@ components:
         - AMOUNT_PRECISION_EXCEEDED
         - ASSET_NOT_SUPPORTED
         - ACCOUNT_NOT_FOUND
+        - EVENT_NOT_FOUND
         - ADDRESS_STOCK_UNAVAILABLE
         - CONFLICT
         - INTERNAL
@@ -2810,6 +2853,24 @@ components:
           properties:
             code:
               const: ACCOUNT_NOT_FOUND
+            message:
+              $ref: '#/components/schemas/ErrorMessage'
+            retryAfterSeconds:
+              $ref: '#/components/schemas/RetryAfterSeconds'
+        meta:
+          $ref: '#/components/schemas/Meta'
+    EventNotFoundBody:
+      type: object
+      required: [error, meta]
+      additionalProperties: false
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          additionalProperties: false
+          properties:
+            code:
+              const: EVENT_NOT_FOUND
             message:
               $ref: '#/components/schemas/ErrorMessage'
             retryAfterSeconds:
@@ -3210,34 +3271,39 @@ components:
           description: 바뀐 시각
           type: string
           format: date-time
-    AckEventsRequest:
+    AckEventRequest:
+      description: 빈 JSON 객체
       type: object
-      required: [eventIds]
       additionalProperties: false
-      properties:
-        eventIds:
-          description: 처리를 끝낸 이벤트 id(`evt_` + 26자) — 1~500개, 같은 id가 겹쳐도 됩니다
-          type: array
-          minItems: 1
-          maxItems: 500
-          items:
-            type: string
-            pattern: '^evt_[0-9a-hjkmnp-tv-z]{26}$'
-    AckEventsBody:
+      properties: {}
+    AckEventBody:
       type: object
       required: [data, meta]
       additionalProperties: false
       properties:
         data:
           type: object
-          required: [unknownEventIds]
+          required: [eventId, bctxId, bctxSeq, ackedAt, ackRequestId]
           additionalProperties: false
           properties:
-            unknownEventIds:
-              description: BCM에 없는 이벤트 id — 없으면 빈 배열
-              type: array
-              items:
-                type: string
+            eventId:
+              description: 확인한 이벤트의 `eventId`(경로의 값)
+              $ref: '#/components/schemas/EventId'
+            bctxId:
+              description: 이벤트의 `bctxId`(입금 `dep_`, 송금 `trf_`)
+              type: string
+              pattern: '^(dep|trf)_[0-7][0-9a-hjkmnp-tv-z]{25}$'
+            bctxSeq:
+              description: 이벤트의 `bctxSeq`
+              type: integer
+              minimum: 1
+            ackedAt:
+              description: 처음 확인한 시각
+              type: string
+              format: date-time
+            ackRequestId:
+              description: 처음 확인한 요청의 요청 번호(`X-Request-Id`, 없었으면 BCM이 만든 값)
+              type: string
         meta:
           $ref: '#/components/schemas/Meta'
     TransferHaltBody:
