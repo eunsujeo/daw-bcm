@@ -9,7 +9,7 @@
 | `render_api_html.py` | 생성기 |
 | `frame.html` | 화면 틀(테마·글꼴·CSS·용어 툴팁) |
 | `docs/api/feature-status.yaml` | 기능 상태 — 완료 준비됨·완료인 기능만 싣는다 |
-| `docs/api/sequences.yaml` | API 흐름(DAW-CORE용 시퀀스 그림) — 정본(참여자 넷, 글은 명세의 말). 흐름 단계는 `tags` 아래에 태그 이름으로 더한다 |
+| `docs/api/sequences.yaml` | API 흐름(DAW-CORE용 시퀀스 그림) — 정본(참여자 다섯: DAW-CORE·Kafka·BCM·벤더·체인, 글은 명세의 말). 흐름 단계는 `tags` 아래에 태그 이름으로 더한다 |
 | `docs/api/flows.html` | API 흐름 페이지 — 생성본. 그림 속 API 이름은 `index.html`의 그 엔드포인트로 잇고, `index.html` 태그 머리에는 흐름 링크 한 줄만 둔다 |
 
 필요: Python 3과 PyYAML(`python3 -m pip install pyyaml`).
