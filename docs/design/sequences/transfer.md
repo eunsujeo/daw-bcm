@@ -2,6 +2,7 @@
 
 계약은 [docs/api/openapi.yaml](../../api/openapi.yaml)(출금·내부 이동·송금 조회·송금 운영)과 [asyncapi.yaml](../../api/asyncapi.yaml)(`TRANSFER`·`INTERNAL`), 예외 목록은 [carry-edge-cases.md](../../carry/carry-edge-cases.md) 5절, 벤더별 응답 해석은 [vendor-error-handling.md](../../carry/vendor-error-handling.md).
 콜드는 이번 작업 범위 밖이다.
+DAW-CORE가 보는 참여자 넷(DAW-CORE·BCM·벤더·체인)만 그린 출금 흐름은 [API 흐름 페이지](../../api/flows.html#flow-createWithdrawal)에 있다(정본 [docs/api/sequences.yaml](../../api/sequences.yaml)).
 
 그림 분기의 색: 초록 정상 진행 · 파랑 이미 있음(멱등, 정상) · 노랑 대기·벤더에 생겼는지 모름·아무것도 바꾸지 않음 · 빨강 오류 응답·실패·보류. 회색은 한 트랜잭션.
 
