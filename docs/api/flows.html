@@ -332,7 +332,7 @@ figure.sq figcaption { font-size: 13.5px; font-weight: 600; color: var(--ink); m
 <g class="sq-fail"><line x1="757" y1="613" x2="77" y2="613"/><polygon points="70,613 79,609 79,617"/><text x="78" y="606">404 NOT_FOUND — 그 키의 송금이 없음</text></g>
 <g class="sq-fail"><line x1="757" y1="653" x2="77" y2="653"/><polygon points="70,653 79,649 79,657"/><text x="78" y="646">400 VALIDATION_FAILED — 경로의 externalTxId 형식</text></g>
 <g class="sq-part"><line x1="6" y1="683" x2="1154" y2="683"/><text x="10" y="677">잔고가 모자랄 때</text></g>
-<g class="sq-note"><rect x="393" y="697" width="728" height="67" rx="5"/><text x="403" y="716">202는 접수했다는 뜻입니다.</text><text x="403" y="735">보내는 지갑에 출금할 자산의 잔고가 모자라면 채워질 때까지 보내지 않고 REQUESTED로 머뭅니다.</text><text x="403" y="754">보낸 뒤 잔고(수수료 포함) 부족으로 실패가 확인되면 FAILED(failureReason INSUFFICIENT_FUNDS)로 끝납니다.</text></g>
+<g class="sq-note"><rect x="279" y="697" width="875" height="67" rx="5"/><text x="289" y="716">202는 접수했다는 뜻입니다.</text><text x="289" y="735">보내는 지갑에 출금할 자산의 잔고가 모자라면 채워질 때까지 보내지 않고 REQUESTED로 머뭅니다.</text><text x="289" y="754">보낸 뒤 잔고(수수료 포함) 부족으로 실패가 확인되면 체인에 나가기 전이어도 FAILED(failureReason INSUFFICIENT_FUNDS)로 끝납니다.</text></g>
 <g class="sq-part"><line x1="6" y1="786" x2="1154" y2="786"/><text x="10" y="780">체인에 나가기 전 실패</text></g>
 <g class="sq-msg"><line x1="757" y1="826" x2="923" y2="826"/><polygon points="930,826 921,822 921,830"/><text x="765" y="819">송금 제출</text></g>
 <g class="sq-fail"><line x1="930" y1="882" x2="764" y2="882"/><polygon points="757,882 766,878 766,886"/><text x="765" y="859">벤더가 체인에 내보내기</text><text x="765" y="875">전 실패</text></g>
@@ -348,7 +348,7 @@ figure.sq figcaption { font-size: 13.5px; font-weight: 600; color: var(--ink); m
 <g class="sq-part"><line x1="6" y1="1363" x2="1154" y2="1363"/><text x="10" y="1357">보류 — BCM이 판단할 수 없는 송금은 이벤트 없이 멈춰 둡니다</text></g>
 <g class="sq-msg"><line x1="70" y1="1403" x2="750" y2="1403"/><polygon points="757,1403 748,1399 748,1407"/><text x="78" y="1396"><a href="index.html#op-getTransfer"><tspan class="sq-api">GET /transactions/{txId}</tspan></a></text></g>
 <g class="sq-back"><line x1="757" y1="1443" x2="77" y2="1443"/><polygon points="70,1443 79,1439 79,1447"/><text x="78" y="1436">200 data.holdReason·data.heldAt 채워짐, status는 그대로</text></g>
-<g class="sq-note"><rect x="622" y="1457" width="532" height="48" rx="5"/><text x="632" y="1476">보류는 status를 바꾸지 않습니다 — 조회의 holdReason·heldAt으로 봅니다.</text><text x="632" y="1495">status는 마지막으로 보낸 이벤트의 단계(보낸 이벤트가 없으면 REQUESTED)입니다.</text></g>
+<g class="sq-note"><rect x="572" y="1457" width="582" height="48" rx="5"/><text x="582" y="1476">보류는 status를 바꾸지 않습니다 — 조회의 holdReason·heldAt으로 봅니다.</text><text x="582" y="1495">status는 BCM이 기록한 지금 단계입니다(아직 이벤트 단계에 이르지 않았으면 REQUESTED).</text></g>
 <g class="sq-event"><line x1="757" y1="1553" x2="250" y2="1553"/><polygon points="243,1553 252,1549 252,1557"/><text x="251" y="1530">벤더가 끝내면 아직 보내지 않은 앞 단계 뒤에 종결 이벤트</text><text x="251" y="1546">하나(FINALIZED·FAILED·DROPPED 중)</text></g>
 <g class="sq-event"><line x1="243" y1="1593" x2="77" y2="1593"/><polygon points="70,1593 79,1589 79,1597"/><text x="78" y="1586">그 이벤트들</text></g>
 <g class="sq-note"><rect x="489" y="1607" width="665" height="29" rx="5"/><text x="499" y="1626">예: 처음 본 알림이 확정이면 BROADCAST·CONFIRMED·FINALIZED, 해시 있는 실패면 BROADCAST가 먼저.</text></g>
