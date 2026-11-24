@@ -316,7 +316,7 @@ paths:
 
         - 형식 오류(400 `VALIDATION_FAILED`)는 `field`에 이동 위치(`transactions[2].amount`)를 싣습니다.
         - 이동 단위 오류(금액 자릿수·자산·409)는 `details`의 `index`(0부터)에 이동 위치를 싣습니다.
-        - 계정·계정 쌍·송금 미지원 오류(`SOURCE_NOT_ALLOWED`·`DESTINATION_NOT_ALLOWED`·`UNSUPPORTED_OPERATION`)는 요청에 하나라 위치가 없습니다.
+        - 계정·같은 계정·송금 미지원 오류(`SOURCE_NOT_ALLOWED`·`DESTINATION_NOT_ALLOWED`·`UNSUPPORTED_OPERATION`)는 요청에 하나라 위치가 없습니다.
         - 지원하지 않는 네트워크면 `ASSET_NOT_SUPPORTED`의 `details`에 모든 이동의 `index`를 싣습니다.
       parameters:
         - $ref: '#/components/parameters/RequestId'
