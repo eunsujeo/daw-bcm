@@ -43,6 +43,6 @@ DAW-CORE가 보는 계약 가운데 CORE와 맞춘 것만 모은다. 규칙 설�
 | 받는 곳으로 종류 결정 | BCM 주소면 내부 이동, 그 밖 외부(콜드는 이번 작업 범위 밖) | 결정 | 사용자 2026-10-20, 바로잡음 2026-10-27(CORE와 약속한 것 아님) | [ADR-0061](../adr/0061-bcm-destination-as-internal.md) |
 | 업무 정책은 BCM 밖 | 누가 어디로 보낼 수 있나 같은 업무 판단은 BCM이 하지 않는다(CORE가 할지 다른 곳이 할지는 BCM이 신경 쓰지 않음) | 결정 | 사용자 2026-10-20 | [ADR-0061](../adr/0061-bcm-destination-as-internal.md) |
 | 접근 | 인증 없음, IP 허용 목록으로 CORE만, 사람 신원은 본문 `operator` | 약속 | 사용자 2026-10-14 | [ADR-0052](../adr/0052-ip-access-no-auth.md) |
-| 원장 대사 | 풀 잔고 조회(`GET /ledger/pool-balances`, 풀·네트워크·자산별, 기준 번호 `lastLedgerNo`)와 내역 조회(`after` 이어 읽기, 줄마다 `eventId`)로 CORE가 비교 — CORE 풀 잔고 == BCM 풀 잔고 − 미처리 확정, 정한 시간이 지난 미처리 확정은 불일치(시간은 협의). 주소별 잔고 API는 온체인 대사 설계 때 정함, 일일 마감은 나중으로 미룸 | 결정 | 사용자 2026-10-21·10-27·10-28 확인 | [ADR-0053](../adr/0053-bcm-address-ledger.md), [ADR-0057](../adr/0057-decimal-amount-at-boundary.md) |
+| 원장 대사 | 풀 잔고 조회(`GET /ledger/pool-balances`, 풀·네트워크·자산별, 기준 번호 `lastLedgerNo`)와 내역 조회(`after` 이어 읽기, 줄마다 `eventId`)로 CORE가 비교 — CORE 풀 잔고 == BCM 풀 잔고 − 미처리 확정, 정한 시간이 지난 미처리 확정은 불일치(시간은 협의). 주소별 잔고 API는 온체인 대사 설계 때 정함, 일일 마감은 나중으로 미룸. 풀 잔고 조회는 대사 전용, 출금 판단에 쓰지 않음(11-24) | 결정·알릴 것 | 사용자 2026-10-21·10-27·10-28 확인·11-24 | [ADR-0053](../adr/0053-bcm-address-ledger.md), [ADR-0057](../adr/0057-decimal-amount-at-boundary.md) |
 
 확인: 사용자 2026-10-21 — 위 구분은 사용자 확인을 거쳤다. 새 약속이 생기면 이 표에 먼저 더한다.
