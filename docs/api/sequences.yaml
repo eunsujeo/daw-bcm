@@ -39,7 +39,7 @@ tags:
         - [event, Kafka, DAW-CORE, 'TRANSFER BROADCAST']
         - [msg, DAW-CORE, BCM, 'POST /events/{eventId}/ack {} — 예: BROADCAST(이벤트 진행과 따로)']
         - [back, BCM, DAW-CORE, '200 data.ackedAt·ackRequestId — 처음 확인의 시각과 요청 번호']
-        - [note, DAW-CORE, BCM, ['DAW-CORE는 이벤트마다 한 번 처리 확인을 보냅니다. 이미 확인된 이벤트도 200입니다.']]
+        - [note, DAW-CORE, BCM, ['처리 확인은 한 요청에 이벤트 하나입니다. 이미 확인된 이벤트도 200입니다.']]
         - [note, BCM, 체인, ['대체 거래의 새 해시를 보면 TRANSFER REPLACED(송금마다 많아야 한 번)', 'txHash는 새 해시, replacedTxHashes는 대체된 해시 — 원래 거래가 먼저 확정될 수도 있습니다']]
         - [event, BCM, Kafka, 'TRANSFER CONFIRMED — 거래가 블록에 들어갔습니다(아직 확정 전)']
         - [event, Kafka, DAW-CORE, 'TRANSFER CONFIRMED']

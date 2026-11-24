@@ -55,7 +55,7 @@ sequenceDiagram
   participant D as DB
 
   C->>A: POST /events/{eventId}/ack {}
-  alt Content-Type이 없거나 application/json이 아님
+  alt Content-Type이 없거나 application/json이 아님(공통 규칙 — charset 같은 파라미터는 받음)
     rect rgba(218, 54, 51, 0.18)
     A-->>C: 415 — 아무것도 바꾸지 않음
     end
@@ -83,7 +83,7 @@ sequenceDiagram
   end
 ```
 
-- 이벤트 하나씩. 본문은 빈 JSON 객체 `{}`다. Content-Type이 없거나 `application/json`이 아니면 415, 본문이 없거나 객체가 아니거나 칸이 있으면 400이다. 둘 다 저장 전에 거른다.
+- 이벤트 하나씩. 본문은 빈 JSON 객체 `{}`다. Content-Type은 공통 규칙대로 `application/json`(파라미터 허용)이 아니거나 없으면 415, 그다음 본문이 없거나 객체가 아니거나 칸이 있으면 400이다. 둘 다 저장 전에 거른다.
 - 요청 번호는 그 요청의 `X-Request-Id`(없으면 BCM이 만든 값)다.
 - 이미 확인된 행은 그대로 둔다(처음 확인 시각·요청 번호 유지). 다시 보내도 200이고 `data`는 처음 확인의 값, `meta.requestId`와 응답 헤더는 이번 요청의 값이다. 동시에 온 첫 확인 둘도 조건부 UPDATE라 하나만 남는다.
 - 아웃박스에 없는 id(형식이 틀린 것 포함)는 404 `EVENT_NOT_FOUND`다.

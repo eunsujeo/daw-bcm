@@ -288,7 +288,7 @@ figure.sq figcaption { font-size: 13.5px; font-weight: 600; color: var(--ink); m
 <g class="sq-event"><line x1="243" y1="577" x2="77" y2="577"/><polygon points="70,577 79,573 79,581"/><text x="78" y="570">TRANSFER BROADCAST</text></g>
 <g class="sq-msg"><line x1="70" y1="617" x2="750" y2="617"/><polygon points="757,617 748,613 748,621"/><text x="78" y="610"><a href="index.html#op-ackEvent"><tspan class="sq-api">POST /events/{eventId}/ack</tspan></a> {} — 예: BROADCAST(이벤트 진행과 따로)</text></g>
 <g class="sq-back"><line x1="757" y1="657" x2="77" y2="657"/><polygon points="70,657 79,653 79,661"/><text x="78" y="650">200 data.ackedAt·ackRequestId — 처음 확인의 시각과 요청 번호</text></g>
-<g class="sq-note"><rect x="8" y="671" width="811" height="29" rx="5"/><text x="18" y="690">DAW-CORE는 이벤트마다 한 번 처리 확인을 보냅니다. 이미 확인된 이벤트도 200입니다.</text></g>
+<g class="sq-note"><rect x="8" y="671" width="811" height="29" rx="5"/><text x="18" y="690">처리 확인은 한 요청에 이벤트 하나입니다. 이미 확인된 이벤트도 200입니다.</text></g>
 <g class="sq-note"><rect x="539" y="706" width="615" height="48" rx="5"/><text x="549" y="725">대체 거래의 새 해시를 보면 TRANSFER REPLACED(송금마다 많아야 한 번)</text><text x="549" y="744">txHash는 새 해시, replacedTxHashes는 대체된 해시 — 원래 거래가 먼저 확정될 수도 있습니다</text></g>
 <g class="sq-event"><line x1="757" y1="786" x2="250" y2="786"/><polygon points="243,786 252,782 252,790"/><text x="251" y="779">TRANSFER CONFIRMED — 거래가 블록에 들어갔습니다(아직 확정 전)</text></g>
 <g class="sq-event"><line x1="243" y1="826" x2="77" y2="826"/><polygon points="70,826 79,822 79,830"/><text x="78" y="819">TRANSFER CONFIRMED</text></g>
