@@ -11,6 +11,7 @@
 import hashlib
 import html
 import json
+import math
 import re
 import sys
 from pathlib import Path
@@ -691,6 +692,7 @@ def check_seqs(d, spec):
                     bad(tag + " 「" + g["title"] + "」 이벤트는 BCM → Kafka 또는 Kafka → DAW-CORE로만 그린다: " + repr(st))
                 if st[0] in SEQ_KINDS and api_names(st[3]) and {st[1], st[2]} != {"DAW-CORE", "BCM"}:
                     bad(tag + " 「" + g["title"] + "」 API 호출·응답은 DAW-CORE와 BCM 사이에만 그린다: " + repr(st))
+                check_apis(st[3] if st[0] == "note" else [st[-1]], paths, tag + " 「" + g["title"] + "」")
             # 이벤트는 발행(BCM → Kafka) 바로 다음 화살표가 같은 종류의 수신(Kafka → DAW-CORE)인 한 쌍 — 설명·구간 제목은 사이에 와도 된다
             arrows = [st for st in g["steps"] if st[0] in SEQ_KINDS]
             for k, st in enumerate(arrows):
@@ -700,7 +702,6 @@ def check_seqs(d, spec):
                     bad(tag + " 「" + g["title"] + "」 발행 다음 화살표는 같은 종류의 Kafka → DAW-CORE 수신이어야 한다: " + repr(st))
                 if st[0] in ("event", "evfail") and st[1] == "Kafka" and not (prev and prev[0] == st[0] and prev[1] == "BCM"):
                     bad(tag + " 「" + g["title"] + "」 수신 앞 화살표는 같은 종류의 BCM → Kafka 발행이어야 한다: " + repr(st))
-                check_apis(st[3] if st[0] == "note" else [st[-1]], paths, tag + " 「" + g["title"] + "」")
         need = SEQ_REQUIRED.get(tag)
         if need and [g["title"] for g in one["diagrams"]] != need:
             bad(tag + " — 그림은 " + repr(need) + "이어야 한다")
@@ -721,21 +722,20 @@ def svg_text(line):
 
 
 def seq_layout(actors, diagrams):
-    """참여자 x 좌표와 그림 폭 — 칸마다 그 칸을 지나는 화살표 글이 한 줄에 들어가게 넓히고, 그림 폭을 넘으면 줄인다.
-    이웃 칸은 그 사이 글의 가장 긴 폭으로, 참여자를 건너는 화살표(DAW-CORE → BCM 등)는 모자라는 폭을 건너는 칸들에 고르게 나눈다."""
-    gaps = [SEQ_GAP] * (len(actors) - 1)
-    cons = []  # (왼쪽 참여자, 오른쪽 참여자, 글 폭)
+    """참여자 x 좌표와 그림 폭 — 화살표 글이 한 줄에 들어가는 가장 좁은 배치(참여자 사이 최소 SEQ_GAP).
+    화살표 글은 두 참여자 사이 폭 - 16에서 줄을 나누므로(seq_svg) 그 폭이 제약이다. 가장 좁은 배치는 왼쪽부터 각 참여자를
+    앞 참여자 + SEQ_GAP과 그 참여자에서 끝나는 화살표들의 (시작 참여자 + 글 폭 + 16) 중 큰 값에 둔다(구간 제약의 최장 경로).
+    그래도 SEQ_WMAX를 넘으면 1px씩 줄인다 — 그 칸을 지나는 글 중 이미 폭에 딱 맞거나 모자란 것이 가장 적은 칸부터(같으면 넓은 칸, 앞 칸)."""
+    cons = []  # (왼쪽 참여자, 오른쪽 참여자, 필요한 사이 폭)
     for g in diagrams:
         for st in g["steps"]:
             if st[0] in SEQ_KINDS:
                 i, j = sorted((actors.index(st[1]), actors.index(st[2])))
-                cons.append((i, j, round(text_w(st[3])) + 24))
-    for i, j, need in sorted(cons, key=lambda c: c[1] - c[0]):
-        short = need - sum(gaps[i:j])
-        if short > 0:
-            for k in range(i, j):
-                gaps[k] += -(-short // (j - i))
-    # 넘치면 1px씩 줄인다 — 그 칸을 지나는 글 중 이미 폭에 딱 맞거나 모자란 것이 가장 적은 칸부터(같으면 넓은 칸, 앞 칸)
+                cons.append((i, j, math.ceil(text_w(st[3])) + 16))
+    pos = [0]
+    for j in range(1, len(actors)):
+        pos.append(max([pos[j - 1] + SEQ_GAP] + [pos[i] + need for i, jj, need in cons if jj == j]))
+    gaps = [pos[k + 1] - pos[k] for k in range(len(actors) - 1)]
     room = SEQ_WMAX - 2 * SEQ_EDGE
     while sum(gaps) > room:
         cand = [(sum(1 for i, j, need in cons if i <= k < j and sum(gaps[i:j]) <= need), -gaps[k], k)
