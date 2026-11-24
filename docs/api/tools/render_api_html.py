@@ -591,9 +591,18 @@ def frame(src):
 # 글은 모두 sequences.yaml의 것이고, 그림 아래 표는 asyncapi.yaml x-coreActions를 그대로 옮긴다.
 SEQ = {}  # render가 채운다 — {"doc": sequences.yaml, "actions": asyncapi x-coreActions, "ops": {(METHOD, 경로): 실린 operationId}}
 # 그림 글 속 API 이름(예: POST /transactions/withdrawals) — API 문서의 그 페이지로 잇는다. 줄 나눔에서 떨어지지 않게 사이는 줄바꿈 없는 빈칸으로 둔다
-API_NAME = re.compile(r"\b(GET|POST|PUT|PATCH|DELETE)[ \u00a0](/\S+)")
-# API처럼 보이는 모든 것(대문자 낱말 + 빈칸들 + /…) — check_seqs가 API_NAME과 같은 한 쌍이고 명세에 있는지 본다
-API_LIKE = re.compile(r"\b([A-Z]+)(\s+)(/\S*)")
+# 글에서 /로 시작하는 낱말과 그 앞 낱말은 늘 API 이름(메서드 경로)으로 읽는다 — 검사(check_apis)와 링크(svg_text)가 같은 것을 쓴다
+API_NAME = re.compile(r"(?<!\S)(\S+)(\s+)(/\S*)")
+
+
+def api_names(text):
+    """글 속 API 이름들 — (match, 메서드, 경로). 메서드·빈칸 하나·경로 모양이 아니면 None 메서드로 돌려 check_apis가 멈추게 한다."""
+    out = []
+    for m in API_NAME.finditer(text):
+        method, gap, path = m.groups()
+        ok = method.lower() in METHODS and method.isupper() and gap in (" ", "\u00a0")
+        out.append((m, method if ok else None, path))
+    return out
 # 참여자 사이 폭은 그 사이 화살표 글 길이에 맞추되(최소 SEQ_GAP) 그림 폭이 SEQ_WMAX(흐름 페이지 본문 폭)를 넘지 않게 줄이고, 화살표보다 긴 글은 줄을 나눈다
 SEQ_GAP, SEQ_WMAX, SEQ_EDGE, SEQ_BOX, SEQ_LINE, SEQ_WRAP, SEQ_TOP = 160, 1160, 70, 120, 40, 16, 28
 SEQ_KINDS = {"msg", "back", "fail", "event", "evfail"}
@@ -640,11 +649,8 @@ def stages_of(events, kind):
 def check_apis(texts, paths, where):
     """그림 글 속 API 이름 — 메서드·빈칸 하나·경로가 통째로 명세(openapi.yaml paths, 기능 거르기 전)에 있어야 한다."""
     for t in texts:
-        for m in API_LIKE.finditer(t):
-            method, gap, path = m.groups()
-            if len(method) < 3:  # 한두 글자 대문자(예: 단위)는 API 이름이 아니다
-                continue
-            if gap not in (" ", "\u00a0") or method.lower() not in (paths.get(path) or {}):
+        for m, method, path in api_names(t):
+            if not method or method.lower() not in (paths.get(path) or {}):
                 raise SystemExit("sequences.yaml " + where + " — 글의 API가 openapi.yaml에 없다: " + repr(m.group(0)))
 
 
@@ -666,8 +672,8 @@ def check_seqs(d, events, spec):
         bad("bands는 이름 둘(오프체인·온체인)이어야 한다")
     if not (isinstance(d.get("legend"), dict) and all(text(d["legend"].get(k)) for k in ("msg", "back", "fail", "event"))):
         bad("legend에 msg·back·fail·event 글이 있어야 한다")
-    if not all(text(d.get(k)) for k in ("link", "indexLink", "title", "intro")):
-        bad("link·indexLink·title·intro 글이 있어야 한다")
+    if not all(text(d.get(k)) for k in ("link", "indexLink", "title", "intro", "unlinkedNote")) or "{apis}" not in d["unlinkedNote"]:
+        bad("link·indexLink·title·intro·unlinkedNote({apis} 자리 포함) 글이 있어야 한다")
     tags = d.get("tags")
     if not isinstance(tags, dict) or set(SEQ_REQUIRED) - set(tags):
         bad("tags에 " + repr(sorted(SEQ_REQUIRED)) + "가 있어야 한다")
@@ -710,8 +716,7 @@ def check_seqs(d, events, spec):
 def svg_text(line):
     """그림 글 한 줄 — API 이름(check_seqs가 명세에 있다고 본 것)은 API 문서(index.html)의 그 엔드포인트 페이지 링크. 이 화면에 싣지 않는 API는 글자만 두고 알린다."""
     out, at = [], 0
-    for m in API_NAME.finditer(line):
-        method, path = m.group(1), m.group(2)
+    for m, method, path in api_names(line):
         out.append(esc(line[at:m.start()]))
         op = SEQ["ops"].get((method, path))
         if not op:
@@ -764,7 +769,7 @@ def seq_svg(d, diagram, xs, W):
         if kind in SEQ_KINDS:
             _, a, b, label = st
             x1, x2 = xs[a], xs[b]
-            lines = wrap(API_NAME.sub(lambda m: m.group(1) + "\u00a0" + m.group(2), label), abs(x2 - x1) - 16)
+            lines = wrap(API_NAME.sub(lambda m: m.group(1) + "\u00a0" + m.group(3), label), abs(x2 - x1) - 16)
             y += SEQ_LINE + SEQ_WRAP * (len(lines) - 1)
             right = x2 > x1
             end = x2 - 7 if right else x2 + 7
@@ -801,7 +806,7 @@ def seq_svg(d, diagram, xs, W):
                 raise SystemExit("sequences.yaml 「" + where + "」 구간 제목이 그림보다 길다: " + label)
             y += 30
             body.append(f'<g class="sq-part"><line x1="6" y1="{y}" x2="{W - 6}" y2="{y}"/>'
-                        f'<text x="10" y="{y - 6}">{esc(label)}</text></g>')
+                        f'<text x="10" y="{y - 6}">{svg_text(label)}</text></g>')
     H = y + 26
     out = []
     k = len(off)
@@ -992,7 +997,7 @@ a:hover .sq-api, a:focus .sq-api { text-decoration-thickness: 2px; }
 figure.sq { margin: 10px 0 16px; }
 figure.sq figcaption { font-size: 13.5px; font-weight: 600; color: var(--ink); margin: 0 0 6px; }
 .sq-box { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 8px; overflow-x: auto; }
-.sq-box svg { display: block; width: 100%; max-width: var(--w); min-width: 640px; height: auto; }
+.sq-box svg { display: block; width: 100%; max-width: var(--w); height: auto; }
 .sq-box text { font-family: var(--font-body); font-size: 12.5px; fill: var(--ink); }
 .sq-band rect { fill: var(--code-bg); }
 .sq-band text { font-size: 11px; fill: var(--muted); }
@@ -1160,7 +1165,9 @@ def flows_page(flows, doc, head_script, fonts, style, theme_script, tooltip_scri
         "<title>" + esc(d["title"]) + "</title>\n" + head_script + "\n" + fonts + "\n" + style + "\n" + EXTRA_CSS + "\n" + FLOW_CSS + "\n</head>\n<body class=\"flows\">\n"
         '<div class="wrap">\n<nav class="toc" aria-label="목차">\n'
         '<div class="brand">' + esc(d["title"]) + "</div>\n" + TOC_THEME + "\n<ol>" + "".join(toc) + "</ol>\n</nav>\n\n<main>\n"
-        + "".join(t for _, t in blocks(d["intro"])) + "\n" + "\n\n".join(f for _, _, f in flows)
+        + "".join(t for _, t in blocks(d["intro"]))
+        + ('<p class="flow-api">' + esc(d["unlinkedNote"]).replace("{apis}", esc(", ".join(sorted(SEQ["unlinked"])))) + "</p>" if SEQ.get("unlinked") else "")
+        + "\n" + "\n\n".join(f for _, _, f in flows)
         + "\n</main>\n</div>\n<script>\n" + theme_script + "\n</script>\n" + tooltip_script + "\n</body>\n</html>\n"
     )
 
