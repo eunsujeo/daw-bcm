@@ -531,7 +531,7 @@ def errors_html(doc, op, codes, visible):
                       + "".join('<tr><td class="nw">' + str(s) + '</td><td class="nw">' + code_link(c) + "</td><td>" + inline(d)
                                 + "</td><td>" + inline(w) + "</td></tr>" for s, c, d, w in rows)
                       + "</tbody></table></div>")
-    return "<h4>오류</h4>" + table_html + "".join(t for _, t in blocks(doc["x-errorCodes"]["common"]))
+    return part("오류", "err", table_html + "".join(t for _, t in blocks(doc["x-errorCodes"]["common"])))
 
 
 def errors_page(doc, codes, visible):
@@ -554,23 +554,34 @@ def errors_page(doc, codes, visible):
             + "".join(rows) + "</tbody></table></div>" + "".join(t for _, t in blocks(spec.get("notes", ""))) + "\n</section>")
 
 
+def part(title, kind, inner):
+    """엔드포인트 페이지의 한 영역(설명·요청·응답·오류) — 짧은 제목과 테두리로 설명과 프로토콜을 나눈다."""
+    return '<div class="part part-' + kind + '"><h3 class="part-h">' + title + "</h3>" + inner + "</div>"
+
+
 def operation_html(doc, path, method, op):
-    """엔드포인트 → 설명 → 요청(예시·필드 표·요청 본문 설명) → 응답(예시·필드 표). 오류 표는 page가 붙인다."""
+    """엔드포인트 → 설명 → 요청(예시·필드 표·요청 본문 설명) → 응답(성공 코드·예시·필드 표). 오류 영역은 page가 붙인다."""
     parts = [endpoint(doc, path, method, op)]
-    parts.extend(text for _, text in blocks(with_order(op)))
+    desc = "".join(text for _, text in blocks(with_order(op)))
+    if desc:
+        parts.append(part("설명", "desc", desc))
+    req = []
     body = op.get("requestBody")
     if body:
         request = first_example(resolve(doc, body)["content"]["application/json"])
         if request is not None:
-            parts.append(json_block(request))
-    parts.append(request_fields(doc, op))
+            req.append(json_block(request))
+    req.append(request_fields(doc, op))
     if body:
-        parts.extend(text for _, text in blocks(resolve(doc, body).get("description") or ""))
-    success = next((resolve(doc, r) for s, r in op["responses"].items() if str(s).startswith("2")
-                    and first_example((resolve(doc, r).get("content") or {}).get("application/json")) is not None), None)
+        req.extend(text for _, text in blocks(resolve(doc, body).get("description") or ""))
+    parts.append(part("요청", "req", "".join(req) or '<p class="none">요청 칸 없음</p>'))
+    oks = [(str(c), resolve(doc, r)) for c, r in op["responses"].items() if str(c).startswith("2")]
+    res = ["".join('<p class="ok-line"><span class="status s-ok">' + c + "</span> " + inline(r.get("description") or "") + "</p>" for c, r in oks)]
+    success = next((r for _, r in oks if first_example((r.get("content") or {}).get("application/json")) is not None), None)
     if success:
-        parts.append(json_block(first_example(success["content"]["application/json"])))
-    parts.append(response_fields(doc, success))
+        res.append(json_block(first_example(success["content"]["application/json"])))
+    res.append(response_fields(doc, success))
+    parts.append(part("응답", "res", "".join(res)))
     return "".join(parts)
 
 
@@ -976,6 +987,15 @@ main h2 + h4, main h2 + p + h4 { border-top: 0; padding-top: 0; margin-top: 16px
 .feature-note p { margin: 4px 0; }
 .badge { display: inline-block; font-size: 11.5px; font-weight: 600; line-height: 1.4; color: var(--ok); border: 1px solid currentColor; border-radius: 999px; padding: 0 8px; vertical-align: 1px; }
 .since { font-size: 12px; color: var(--muted); }
+/* 엔드포인트 페이지의 영역 — 설명과 프로토콜(요청·응답·오류)을 나눈다. 설명은 제목만, 프로토콜은 왼쪽 줄과 옅은 바탕 */
+.part { margin: 22px 0 0; }
+.part > h3.part-h { font-size: 15px; font-weight: 700; letter-spacing: .04em; color: var(--ink); margin: 0 0 8px; padding: 0; border: 0; }
+.part-req, .part-res, .part-err { border-left: 3px solid var(--line); background: var(--surface); border-radius: 0 8px 8px 0; padding: 10px 14px 4px; }
+.part-req { border-left-color: var(--accent); }
+.part-res { border-left-color: var(--ok); }
+.part-err { border-left-color: var(--bad); }
+.part .none, .part .ok-line { margin: 4px 0 8px; font-size: 14px; }
+.part h4 { margin-top: 18px; }
 nav.pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--line); }
 </style>"""
 
