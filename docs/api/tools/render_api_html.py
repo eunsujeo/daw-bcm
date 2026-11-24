@@ -347,8 +347,8 @@ def endpoint(doc, path, method, op):
 
 
 def with_order(op):
-    """목록 API의 정렬·커서 기준(`x-pagination.order`)을 설명 끝에 한 줄로 — 설명이 목록으로 끝나면 그 목록의 항목으로."""
-    text = (op.get("description") or "").rstrip("\n")
+    """목록 API의 정렬·커서 기준(`x-pagination.order`)을 요청 영역 설명(`x-requestDescription`) 끝에 한 줄로 — 목록으로 끝나면 그 목록의 항목으로."""
+    text = (op.get("x-requestDescription") or "").rstrip("\n")
     order = (op.get("x-pagination") or {}).get("order")
     if not order:
         return text
@@ -531,7 +531,8 @@ def errors_html(doc, op, codes, visible):
                       + "".join('<tr><td class="nw">' + str(s) + '</td><td class="nw">' + code_link(c) + "</td><td>" + inline(d)
                                 + "</td><td>" + inline(w) + "</td></tr>" for s, c, d, w in rows)
                       + "</tbody></table></div>")
-    return part("오류", "err", table_html + "".join(t for _, t in blocks(doc["x-errorCodes"]["common"])))
+    note = "".join(t for _, t in blocks(op.get("x-errorsDescription") or ""))  # 이 API 오류의 공통 규칙(예: 내부 이동의 오류 위치)
+    return part("오류", "err", note + table_html + "".join(t for _, t in blocks(doc["x-errorCodes"]["common"])))
 
 
 def errors_page(doc, codes, visible):
@@ -559,10 +560,18 @@ def part(title, kind, inner):
     return '<div class="part part-' + kind + '"><h3 class="part-h">' + title + "</h3>" + inner + "</div>"
 
 
+def ok_line(code, text):
+    """응답 영역의 성공 코드 줄 — 설명이 한 줄이면 코드 옆에, 여러 줄(목록·소제목)이면 코드 줄 아래에 그 글을 그린다."""
+    head = '<p class="ok-line"><span class="status s-ok">' + code + "</span>"
+    if "\n" not in text.strip():
+        return head + " " + inline(text) + "</p>"
+    return head + "</p>" + "".join(t for _, t in blocks(text))
+
+
 def operation_html(doc, path, method, op):
     """엔드포인트 → 설명 → 요청(예시·필드 표·요청 본문 설명) → 응답(성공 코드·예시·필드 표). 오류 영역은 page가 붙인다."""
     parts = [endpoint(doc, path, method, op)]
-    desc = "".join(text for _, text in blocks(with_order(op)))
+    desc = "".join(text for _, text in blocks(op.get("description") or ""))
     if desc:
         parts.append(part("설명", "desc", desc))
     req = []
@@ -574,9 +583,10 @@ def operation_html(doc, path, method, op):
     req.append(request_fields(doc, op))
     if body:
         req.extend(text for _, text in blocks(resolve(doc, body).get("description") or ""))
+    req.extend(text for _, text in blocks(with_order(op)))
     parts.append(part("요청", "req", "".join(req) or '<p class="none">요청 칸 없음</p>'))
     oks = [(str(c), resolve(doc, r)) for c, r in op["responses"].items() if str(c).startswith("2")]
-    res = ["".join('<p class="ok-line"><span class="status s-ok">' + c + "</span> " + inline(r.get("description") or "") + "</p>" for c, r in oks)]
+    res = [ok_line(c, r.get("description") or "") for c, r in oks]
     success = next((r for _, r in oks if first_example((r.get("content") or {}).get("application/json")) is not None), None)
     if success:
         res.append(json_block(first_example(success["content"]["application/json"])))

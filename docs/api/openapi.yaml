@@ -219,7 +219,6 @@ paths:
       description: |
         - BCM 밖의 주소로 보냅니다.
         - 보내는 주소는 BCM이 정합니다. 송금 조회의 `from`에서 볼 수 있습니다.
-        - 202는 접수했다는 뜻입니다. BCM 원장(확정분)으로 본 보내는 지갑의 출금 자산 잔고가 모자라면 채워질 때까지 보내지 않고 `REQUESTED`로 머뭅니다. 벤더에 송금을 요청한 뒤 BCM이 잔고(수수료 포함) 부족을 실패로 확정하면 체인에 나가기 전이어도 `FAILED`(`failureReason` `INSUFFICIENT_FUNDS`)로 끝납니다. 확정할 수 없으면 보류가 됩니다.
         - 진행 상황은 이벤트(`TRANSFER`)와 송금 조회로 확인합니다.
       parameters:
         - $ref: '#/components/parameters/RequestId'
@@ -266,7 +265,7 @@ paths:
           when: '송금 비상 정지 중의 새 요청 — 접수하지 않습니다. 정지가 풀린 뒤 같은 키로 다시 보냅니다.'
       responses:
         '202':
-          description: 접수했습니다. `txId`로 송금 조회와 이벤트를 추적합니다.
+          description: 접수했습니다. `txId`로 송금 조회와 이벤트를 추적합니다. 보내는 지갑의 잔고가 모자라면 채워질 때까지 `REQUESTED`로 머뭅니다. 보낸 뒤 잔고 부족으로 실패하면 `FAILED`(`INSUFFICIENT_FUNDS`)로 끝납니다.
           headers:
             X-Request-Id:
               $ref: '#/components/headers/RequestId'
@@ -309,16 +308,10 @@ paths:
       summary: 내부 이동 요청 (묶음, 멱등)
       description: |
         - 고객용 옴니버스(`CUSTOMER_OMNIBUS`) ↔ 은행 운영 자금(`BANK_TREASURY`) 사이만 받습니다.
-        - 한 요청은 같은 네트워크·같은 보내는 계정·같은 받는 계정의 이동 1~10개입니다.
-          - `network`·`from`·`to`는 요청에 하나, 이동마다 `externalTxId`·`symbol`·`amount`입니다.
-          - 네트워크나 계정 쌍이 다르면 요청을 나누고 같은 `tid`를 싣습니다.
-        - 이동마다 송금 한 건입니다.
-          - 이동마다 `externalTxId`(멱등 키)와 `txId`가 있습니다.
-          - 이벤트(`INTERNAL`)와 송금 조회(`GET /transactions/{txId}`·`GET /transactions/external/{externalTxId}`·`GET /transactions?tid=`)는 이동마다입니다.
         - 접수는 한 덩어리입니다. 전부 받거나 전부 거절합니다. 거절하면 어떤 이동도 접수되지 않습니다.
         - 접수 뒤에는 이동마다 따로 끝나고, 일부만 실패할 수 있습니다.
         - 실패한 이동은 새 `externalTxId`로 다시 요청합니다.
-
+      x-errorsDescription: |
         **오류의 이동 위치**
 
         - 형식 오류(400 `VALIDATION_FAILED`)는 `field`에 이동 위치(`transactions[2].amount`)를 싣습니다.
@@ -329,6 +322,10 @@ paths:
         - $ref: '#/components/parameters/RequestId'
       requestBody:
         description: |
+          - 한 요청은 같은 네트워크·같은 보내는 계정·같은 받는 계정의 이동 1~10개입니다.
+            - `network`·`from`·`to`는 요청에 하나, 이동마다 `externalTxId`·`symbol`·`amount`입니다.
+            - 네트워크나 계정 쌍이 다르면 요청을 나누고 같은 `tid`를 싣습니다.
+
           **같은 `externalTxId`로 다시 보내면**
 
           - 모든 이동의 키가 처음이면 접수합니다.
@@ -400,7 +397,12 @@ paths:
           when: '송금 비상 정지 중의 새 묶음 — 접수하지 않습니다. 정지가 풀린 뒤 같은 키로 다시 보냅니다.'
       responses:
         '202':
-          description: 접수했습니다(또는 모두 이미 있는 같은 내용). 이동마다 `txId`로 송금 조회와 이벤트를 추적합니다.
+          description: |
+            접수했습니다(또는 모두 이미 있는 같은 내용). 이동마다 `txId`로 송금 조회와 이벤트를 추적합니다.
+
+            - 이동마다 송금 한 건입니다.
+              - 이동마다 `externalTxId`(멱등 키)와 `txId`가 있습니다.
+              - 이벤트(`INTERNAL`)와 송금 조회(`GET /transactions/{txId}`·`GET /transactions/external/{externalTxId}`·`GET /transactions?tid=`)는 이동마다입니다.
           headers:
             X-Request-Id:
               $ref: '#/components/headers/RequestId'
@@ -529,17 +531,6 @@ paths:
       tags: [송금 조회]
       operationId: getTransfer
       summary: 송금 조회
-      description: |
-        - `status`는 이벤트 단계와 같은 값입니다. 다만 `REQUESTED`(접수됨)는 이벤트로 오지 않고, 송금 요청 응답(202)으로 압니다.
-        - 진행·결과는 `status`로 봅니다. 원장 반영은 이벤트로 합니다. `failureReason`은 표시용입니다.
-
-        **보류**
-
-        - 보류되면 `holdReason`·`heldAt`이 채워지고, `status`는 그대로입니다.
-          - BCM이 마지막으로 기록한 단계가 유지됩니다(예: 체인에 나간 것을 확인했으면 `BROADCAST`).
-          - 체인에 나갔는지 아직 모르는 채 보류되면, 실제로는 나갔더라도 `REQUESTED`일 수 있습니다.
-        - 보류 중이어도 송금은 끝날 수 있습니다. BCM이 최종 결과를 확인하면 `FINALIZED`·`FAILED`·`DROPPED` 중 하나의 이벤트가 오고, `holdReason`·`heldAt`은 null이 됩니다. 근거가 부족한 동안은 보류가 유지됩니다.
-        - BCM이 보내기 시작한 송금이 벤더에 접수됐는지 모르고 확인도 잠시 안 되면, 보내기 시작한 때부터 최대 5분(배포 설정) 다시 확인하고, 그 안에 확인하지 못하면 보류가 됩니다. 그동안 `holdReason`·`heldAt`은 null이고 `status`는 그대로이며 이벤트도 없습니다.
       parameters:
         - $ref: '#/components/parameters/TxId'
         - $ref: '#/components/parameters/RequestId'
@@ -549,7 +540,18 @@ paths:
           when: '송금이 없음(형식이 틀린 `txId` 포함)'
       responses:
         '200':
-          description: 그 송금.
+          description: |
+            그 송금.
+
+            - 진행·결과는 `status`로 봅니다. `failureReason`은 표시용입니다.
+
+            **보류**
+
+            - 보류되면 `holdReason`·`heldAt`이 채워지고, `status`는 그대로입니다.
+              - BCM이 마지막으로 기록한 단계가 유지됩니다(예: 체인에 나간 것을 확인했으면 `BROADCAST`).
+              - 체인에 나갔는지 아직 모르는 채 보류되면, 실제로는 나갔더라도 `REQUESTED`일 수 있습니다.
+            - 보류 중이어도 송금은 끝날 수 있습니다. BCM이 최종 결과를 확인하면 `FINALIZED`·`FAILED`·`DROPPED` 중 하나의 이벤트가 오고, `holdReason`·`heldAt`은 null이 됩니다. 근거가 부족한 동안은 보류가 유지됩니다.
+            - 송금 확인이 잠시 안 되면 최대 5분 다시 확인한 뒤 보류가 됩니다. 그동안 `holdReason`·`heldAt`은 null입니다.
           headers:
             X-Request-Id:
               $ref: '#/components/headers/RequestId'
@@ -678,9 +680,6 @@ paths:
       summary: 거래 묶음 id로 송금 조회
       description: |
         - 그 `tid`로 요청한 출금·내부 이동을 모두 봅니다.
-        - 한 줄은 송금 조회(`GET /transactions/{txId}`)와 같은 칸입니다.
-        - 그 `tid`의 송금이 없으면 빈 목록(200)입니다.
-        - 송금 id(`txId`) 오름차순입니다.
       parameters:
         - name: tid
           in: query
@@ -700,7 +699,12 @@ paths:
           when: '쿼리 형식 — `tid` 빠짐·형식, `limit`·`cursor`'
       responses:
         '200':
-          description: 그 `tid`의 송금 목록.
+          description: |
+            그 `tid`의 송금 목록.
+
+            - 한 줄은 송금 조회(`GET /transactions/{txId}`)와 같은 칸입니다.
+            - 그 `tid`의 송금이 없으면 빈 목록(200)입니다.
+            - 송금 id(`txId`) 오름차순입니다.
           headers:
             X-Request-Id:
               $ref: '#/components/headers/RequestId'
@@ -769,8 +773,8 @@ paths:
       description: |
         - 보류된 송금이나 오래 진행 중인 송금을 찾는 데 씁니다.
           - 예: 한 시간 넘게 블록에 안 들어간 송금 → `status=BROADCAST`, `statusChangedBefore`
+      x-requestDescription: |
         - 보류는 `status`가 아니라 `held=true`로 고릅니다.
-        - 한 줄은 요약입니다. 해시·시도는 없고, 자세한 것은 송금 조회(`GET /transactions/{txId}`)로 봅니다.
 
         **기간**
 
@@ -846,7 +850,10 @@ paths:
           when: '쿼리 형식 — `network` 빠짐·카탈로그 밖, 상태·보류 조건, 기간, `limit`·`order`·`cursor`'
       responses:
         '200':
-          description: 송금 목록.
+          description: |
+            송금 목록.
+
+            - 한 줄은 요약입니다. 해시·시도는 없고, 자세한 것은 송금 조회(`GET /transactions/{txId}`)로 봅니다.
           headers:
             X-Request-Id:
               $ref: '#/components/headers/RequestId'
@@ -3408,7 +3415,7 @@ components:
           type: string
           enum: [EXTERNAL, INTERNAL]
         status:
-          description: 송금 단계. 이벤트 단계 여섯(`BROADCAST`·`CONFIRMED`·`REPLACED`·`FINALIZED`·`FAILED`·`DROPPED`)과 `REQUESTED`(접수됨, 조회에서만). BCM이 기록한 지금 단계라 그 단계의 이벤트가 오기 전에 바뀔 수 있습니다. 늦게 온 앞 단계 이벤트로 되돌아가지 않습니다. 아직 이벤트 단계에 이르지 않았으면 `REQUESTED`입니다. 보류는 `status`를 바꾸지 않습니다 — `holdReason`·`heldAt`으로 봅니다.
+          description: 송금 단계. 이벤트 단계 여섯(`BROADCAST`·`CONFIRMED`·`REPLACED`·`FINALIZED`·`FAILED`·`DROPPED`)과 `REQUESTED`(접수됨, 조회에서만). 지금 단계입니다. 이벤트보다 먼저 바뀔 수 있습니다. 체인에 나가기 전이면 `REQUESTED`입니다. 보류는 `status`를 바꾸지 않습니다 — `holdReason`·`heldAt`으로 봅니다.
           type: string
           enum: [REQUESTED, BROADCAST, REPLACED, CONFIRMED, FINALIZED, FAILED, DROPPED]
         holdReason:
@@ -3508,7 +3515,7 @@ components:
           type: string
           enum: [EXTERNAL, INTERNAL]
         status:
-          description: 송금 단계. 이벤트 단계 여섯(`BROADCAST`·`CONFIRMED`·`REPLACED`·`FINALIZED`·`FAILED`·`DROPPED`)과 `REQUESTED`(접수됨, 조회에서만). BCM이 기록한 지금 단계라 그 단계의 이벤트가 오기 전에 바뀔 수 있습니다. 늦게 온 앞 단계 이벤트로 되돌아가지 않습니다. 아직 이벤트 단계에 이르지 않았으면 `REQUESTED`입니다. 보류는 `status`를 바꾸지 않습니다 — `holdReason`·`heldAt`으로 봅니다.
+          description: 송금 단계. 이벤트 단계 여섯(`BROADCAST`·`CONFIRMED`·`REPLACED`·`FINALIZED`·`FAILED`·`DROPPED`)과 `REQUESTED`(접수됨, 조회에서만). 지금 단계입니다. 이벤트보다 먼저 바뀔 수 있습니다. 체인에 나가기 전이면 `REQUESTED`입니다. 보류는 `status`를 바꾸지 않습니다 — `holdReason`·`heldAt`으로 봅니다.
           type: string
           enum: [REQUESTED, BROADCAST, REPLACED, CONFIRMED, FINALIZED, FAILED, DROPPED]
         holdReason:
@@ -3592,7 +3599,7 @@ components:
           type: string
           enum: [EXTERNAL, INTERNAL]
         status:
-          description: 송금 단계. 이벤트 단계 여섯(`BROADCAST`·`CONFIRMED`·`REPLACED`·`FINALIZED`·`FAILED`·`DROPPED`)과 `REQUESTED`(접수됨, 조회에서만). BCM이 기록한 지금 단계라 그 단계의 이벤트가 오기 전에 바뀔 수 있습니다. 늦게 온 앞 단계 이벤트로 되돌아가지 않습니다. 아직 이벤트 단계에 이르지 않았으면 `REQUESTED`입니다. 보류는 `status`를 바꾸지 않습니다 — `holdReason`·`heldAt`으로 봅니다.
+          description: 송금 단계. 이벤트 단계 여섯(`BROADCAST`·`CONFIRMED`·`REPLACED`·`FINALIZED`·`FAILED`·`DROPPED`)과 `REQUESTED`(접수됨, 조회에서만). 지금 단계입니다. 이벤트보다 먼저 바뀔 수 있습니다. 체인에 나가기 전이면 `REQUESTED`입니다. 보류는 `status`를 바꾸지 않습니다 — `holdReason`·`heldAt`으로 봅니다.
           type: string
           enum: [REQUESTED, BROADCAST, REPLACED, CONFIRMED, FINALIZED, FAILED, DROPPED]
         holdReason:
