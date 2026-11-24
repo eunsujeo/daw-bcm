@@ -21,6 +21,7 @@ ROOT = Path(__file__).resolve().parents[3]
 SPEC = ROOT / "docs/api/openapi.yaml"
 FRAME = ROOT / "docs/api/tools/frame.html"
 OUT = ROOT / "docs/api/index.html"
+FLOWS = ROOT / "docs/api/flows.html"  # API 흐름 페이지(생성본) — 정본 docs/api/sequences.yaml
 STATUS = ROOT / "docs/api/feature-status.yaml"
 SEQS = ROOT / "docs/api/sequences.yaml"
 EVENTS = ROOT / "docs/api/asyncapi.yaml"
@@ -588,9 +589,11 @@ def frame(src):
 # ─── 태그 머리의 시퀀스 그림(docs/api/sequences.yaml) ─────────────────────────
 # 참여자 넷의 인라인 SVG — 색은 테마 토큰(CSS)이라 라이트·다크를 따르고, 좌표는 글자 수로 정해 같은 입력이면 같은 바이트다.
 # 글은 모두 sequences.yaml의 것이고, 그림 아래 표는 asyncapi.yaml x-coreActions를 그대로 옮긴다.
-SEQ = {}  # render가 채운다 — {"doc": sequences.yaml, "actions": asyncapi x-coreActions}
-# 참여자 사이 폭은 그 사이 화살표 글 길이에 맞추되(최소 SEQ_GAP) 그림 폭이 SEQ_WMAX(본문 폭)를 넘지 않게 줄이고, 화살표보다 긴 글은 줄을 나눈다
-SEQ_GAP, SEQ_WMAX, SEQ_EDGE, SEQ_BOX, SEQ_LINE, SEQ_WRAP, SEQ_TOP = 160, 880, 70, 120, 40, 16, 28
+SEQ = {}  # render가 채운다 — {"doc": sequences.yaml, "actions": asyncapi x-coreActions, "ops": {(METHOD, 경로): 실린 operationId}, "paths": 명세 paths}
+# 그림 글 속 API 이름(예: POST /transactions/withdrawals) — API 문서의 그 페이지로 잇는다. 줄 나눔에서 떨어지지 않게 사이는 줄바꿈 없는 빈칸으로 둔다
+API_NAME = re.compile(r"\b(GET|POST|PUT|PATCH|DELETE)[ \u00a0](/[A-Za-z0-9_/{}.-]+)")
+# 참여자 사이 폭은 그 사이 화살표 글 길이에 맞추되(최소 SEQ_GAP) 그림 폭이 SEQ_WMAX(흐름 페이지 본문 폭)를 넘지 않게 줄이고, 화살표보다 긴 글은 줄을 나눈다
+SEQ_GAP, SEQ_WMAX, SEQ_EDGE, SEQ_BOX, SEQ_LINE, SEQ_WRAP, SEQ_TOP = 160, 1160, 70, 120, 40, 16, 28
 SEQ_KINDS = {"msg", "back", "fail", "event", "evfail"}
 
 
@@ -598,70 +601,88 @@ def text_w(s, size=12.5):
     return sum(size if ord(ch) > 0x2E80 else size * 0.6 for ch in str(s))
 
 
-def stages_of(events, kind):
-    """asyncapi.yaml에서 그 kind의 stage enum — if kind const → then stage enum 모양을 찾는다."""
-    found = []
+# 그림이 꼭 있어야 하는 태그 — 그 태그의 그림 제목들과 아래 표의 이벤트 kind. 참여자는 넷으로 고정하고 앞 셋이 오프체인이다
+SEQ_ACTORS = ["DAW-CORE", "BCM", "벤더", "체인"]
+SEQ_REQUIRED = {"출금": (["정상 흐름", "예외"], "TRANSFER")}
 
-    def walk(n):
-        if isinstance(n, dict):
-            if ((n.get("if") or {}).get("properties") or {}).get("kind", {}).get("const") == kind:
-                enum = (((n.get("then") or {}).get("properties") or {}).get("stage") or {}).get("enum")
-                if enum:
-                    found.append(list(enum))
-            for v in n.values():
-                walk(v)
-        elif isinstance(n, list):
-            for v in n:
-                walk(v)
-    walk(events)
-    if len(found) != 1:
-        raise SystemExit("asyncapi.yaml에서 " + kind + "의 stage enum을 하나로 찾지 못했다")
+
+def stages_of(events, kind):
+    """asyncapi.yaml components.schemas.BctxEvent.allOf에서 그 kind의 stage enum(if kind const → then stage enum)."""
+    found = []
+    for n in ((((events.get("components") or {}).get("schemas") or {}).get("BctxEvent") or {}).get("allOf") or []):
+        cond = n.get("if") if isinstance(n, dict) else None
+        if isinstance(cond, dict) and ((cond.get("properties") or {}).get("kind") or {}).get("const") == kind:
+            found.append(list((((n.get("then") or {}).get("properties") or {}).get("stage") or {}).get("enum") or []))
+    if len(found) != 1 or not found[0]:
+        raise SystemExit("asyncapi.yaml BctxEvent.allOf에서 " + kind + "의 stage enum을 하나로 찾지 못했다")
     return found[0]
 
 
 def check_seqs(d, events):
-    """sequences.yaml 모양을 그리기 전에 본다 — 틀리면 멈춘다(조용히 빠지는 그림·표가 없게)."""
+    """sequences.yaml 모양을 그리기 전에 본다 — 틀리면 어느 그림·단계인지 적고 멈춘다(조용히 빠지는 그림·표가 없게)."""
     def bad(why):
         raise SystemExit("sequences.yaml: " + why)
 
     def text(v):
         return isinstance(v, str) and v.strip()
-    actors, off, bands = d.get("actors"), d.get("offchain"), d.get("bands")
-    if not (isinstance(actors, list) and len(actors) == 4 and len(set(actors)) == 4 and all(map(text, actors))):
-        bad("actors는 서로 다른 이름 넷이어야 한다: " + repr(actors))
-    if not (isinstance(off, list) and 0 < len(off) < 4 and actors[: len(off)] == off):
-        bad("offchain은 actors 앞쪽 일부여야 한다: " + repr(off))
-    if not (isinstance(bands, list) and len(bands) == 2 and all(map(text, bands))):
+
+    def is_list(v, n=None):
+        return isinstance(v, list) and (n is None or len(v) == n)
+    if not isinstance(d, dict):
+        bad("최상위가 사전이 아니다")
+    if d.get("actors") != SEQ_ACTORS or d.get("offchain") != SEQ_ACTORS[:3]:
+        bad("actors는 " + repr(SEQ_ACTORS) + ", offchain은 앞 셋이어야 한다")
+    if not (is_list(d.get("bands"), 2) and all(map(text, d["bands"]))):
         bad("bands는 이름 둘(오프체인·온체인)이어야 한다")
     if not (isinstance(d.get("legend"), dict) and all(text(d["legend"].get(k)) for k in ("msg", "back", "fail", "event"))):
         bad("legend에 msg·back·fail·event 글이 있어야 한다")
-    if not text(d.get("link")):
-        bad("link 글이 없다")
+    if not all(text(d.get(k)) for k in ("link", "indexLink", "title", "intro")):
+        bad("link·indexLink·title·intro 글이 있어야 한다")
     tags = d.get("tags")
-    if not (isinstance(tags, dict) and tags):
-        bad("tags가 비었다")
+    if not isinstance(tags, dict) or set(SEQ_REQUIRED) - set(tags):
+        bad("tags에 " + repr(sorted(SEQ_REQUIRED)) + "가 있어야 한다")
+    acts_all = (events.get("info") or {}).get("x-coreActions") or {}
     for tag, one in tags.items():
-        grams = (one or {}).get("diagrams")
-        if not (isinstance(grams, list) and grams):
+        if not isinstance(one, dict) or not is_list(one.get("diagrams")) or not one["diagrams"]:
             bad(tag + " — diagrams가 비었다")
-        for g in grams:
-            if not (text(g.get("title")) and text(g.get("label")) and isinstance(g.get("steps"), list) and g["steps"]):
-                bad(tag + " — 그림마다 title·label·steps가 있어야 한다")
+        for g in one["diagrams"]:
+            if not (isinstance(g, dict) and text(g.get("title")) and text(g.get("label")) and is_list(g.get("steps")) and g["steps"]):
+                bad(tag + " — 그림마다 title·label·steps가 있어야 한다: " + repr(g)[:80])
             for st in g["steps"]:
-                ok = isinstance(st, list) and st and (
-                    st[0] in SEQ_KINDS and len(st) == 4 and st[1] in actors and st[2] in actors and st[1] != st[2] and text(st[3])
-                    or st[0] == "note" and len(st) == 4 and st[1] in actors and st[2] in actors
-                    and isinstance(st[3], list) and st[3] and all(map(text, st[3]))
+                ok = is_list(st) and st and isinstance(st[0], str) and (
+                    st[0] in SEQ_KINDS and len(st) == 4 and st[1] in SEQ_ACTORS and st[2] in SEQ_ACTORS and st[1] != st[2] and text(st[3])
+                    or st[0] == "note" and len(st) == 4 and st[1] in SEQ_ACTORS and st[2] in SEQ_ACTORS
+                    and is_list(st[3]) and st[3] and all(map(text, st[3]))
                     or st[0] == "part" and len(st) == 2 and text(st[1]))
                 if not ok:
-                    bad(tag + " 「" + str(g.get("title")) + "」 단계 모양이 틀렸다: " + repr(st))
+                    bad(tag + " 「" + g["title"] + "」 단계 모양이 틀렸다: " + repr(st))
+        need = SEQ_REQUIRED.get(tag)
+        if need and [g["title"] for g in one["diagrams"]] != need[0]:
+            bad(tag + " — 그림은 " + repr(need[0]) + "이어야 한다")
         kind = one.get("coreActions")
+        if need and kind != need[1]:
+            bad(tag + " — coreActions는 " + need[1] + "이어야 한다")
         if kind is not None:
-            acts = ((events.get("info") or {}).get("x-coreActions") or {}).get(kind) or {}
-            if list(acts) != stages_of(events, kind):
-                bad(tag + " — asyncapi.yaml x-coreActions." + kind + "의 단계가 stage enum과 다르다: " + repr(list(acts)))
-            if not (text(one.get("coreActionsTitle")) and isinstance(one.get("coreActionsHead"), list) and len(one["coreActionsHead"]) == 2):
+            acts = acts_all.get(kind) if isinstance(kind, str) else None
+            if not isinstance(acts, dict) or list(acts) != stages_of(events, kind) or not all(map(text, acts.values())):
+                bad(tag + " — asyncapi.yaml x-coreActions." + str(kind) + "가 stage enum 전부를 설명과 함께 담지 않는다")
+            if not (text(one.get("coreActionsTitle")) and is_list(one.get("coreActionsHead"), 2) and all(map(text, one["coreActionsHead"]))):
                 bad(tag + " — coreActionsTitle과 머리 칸 둘(coreActionsHead)이 있어야 한다")
+
+
+def svg_text(line):
+    """그림 글 한 줄 — API 이름은 API 문서(index.html)의 그 엔드포인트 페이지 링크. 명세에 없는 API면 멈추고, 이 화면에 싣지 않는 API는 글자만 둔다."""
+    out, at = [], 0
+    for m in API_NAME.finditer(line):
+        method, path = m.group(1), m.group(2)
+        if method.lower() not in (SEQ["paths"].get(path) or {}):
+            raise SystemExit("sequences.yaml 글의 API가 openapi.yaml에 없다: " + method + " " + path)
+        out.append(esc(line[at:m.start()]))
+        op = SEQ["ops"].get((method, path))
+        name = esc(method + "\u00a0" + path)
+        out.append('<a href="index.html#op-' + op + '"><tspan class="sq-api">' + name + "</tspan></a>" if op else name)
+        at = m.end()
+    return "".join(out) + esc(line[at:])
 
 
 def seq_layout(actors, diagrams):
@@ -706,7 +727,7 @@ def seq_svg(d, diagram, xs, W):
         if kind in SEQ_KINDS:
             _, a, b, label = st
             x1, x2 = xs[a], xs[b]
-            lines = wrap(label, abs(x2 - x1) - 16)
+            lines = wrap(API_NAME.sub(lambda m: m.group(1) + "\u00a0" + m.group(2), label), abs(x2 - x1) - 16)
             y += SEQ_LINE + SEQ_WRAP * (len(lines) - 1)
             right = x2 > x1
             end = x2 - 7 if right else x2 + 7
@@ -718,7 +739,7 @@ def seq_svg(d, diagram, xs, W):
             if tx < 6:
                 raise SystemExit("sequences.yaml 「" + where + "」 글이 그림보다 길다: " + label)
             top = y - 7 - SEQ_WRAP * (len(lines) - 1)
-            t = "".join(f'<text x="{tx:.0f}" y="{top + SEQ_WRAP * i}">{esc(ln)}</text>' for i, ln in enumerate(lines))
+            t = "".join(f'<text x="{tx:.0f}" y="{top + SEQ_WRAP * i}">{svg_text(ln)}</text>' for i, ln in enumerate(lines))
             body.append(f'<g class="sq-{kind}"><line x1="{x1}" y1="{y}" x2="{end}" y2="{y}"/><polygon points="{poly}"/>{t}</g>')
         elif kind == "note":
             _, a, b, lines = st
@@ -734,11 +755,13 @@ def seq_svg(d, diagram, xs, W):
                     raise SystemExit("sequences.yaml 「" + where + "」 설명이 그림보다 길다: " + repr(lines))
             y += 14
             h = 10 + 19 * len(lines)
-            t = "".join(f'<text x="{left + 10:.0f}" y="{y + 19 + 19 * i}">{esc(ln)}</text>' for i, ln in enumerate(lines))
+            t = "".join(f'<text x="{left + 10:.0f}" y="{y + 19 + 19 * i}">{svg_text(ln)}</text>' for i, ln in enumerate(lines))
             body.append(f'<g class="sq-note"><rect x="{left:.0f}" y="{y}" width="{right - left:.0f}" height="{h}" rx="5"/>{t}</g>')
             y += h - 8
         else:  # part — 모양은 check_seqs가 봤다
             _, label = st
+            if text_w(label) > W - 20:
+                raise SystemExit("sequences.yaml 「" + where + "」 구간 제목이 그림보다 길다: " + label)
             y += 30
             body.append(f'<g class="sq-part"><line x1="6" y1="{y}" x2="{W - 6}" y2="{y}"/>'
                         f'<text x="10" y="{y - 6}">{esc(label)}</text></g>')
@@ -762,17 +785,28 @@ def seq_svg(d, diagram, xs, W):
             + "\n".join(out + body) + "\n</svg></div>\n</figure>\n")
 
 
-def sequences_html(tag):
-    """태그 머리의 시퀀스 그림들과 단계마다 DAW-CORE가 할 일 표 — sequences.yaml에 그 태그가 없으면 빈 글."""
-    d = SEQ.get("doc") or {}
-    one = (d.get("tags") or {}).get(tag)
-    if not one:
+def flow_id(ops):
+    """흐름 절 주소 — 그 태그 첫 엔드포인트의 operationId로(API 문서 페이지 주소 op-…와 짝)."""
+    return "flow-" + ops[0][2]["operationId"]
+
+
+def flow_link(tag, ops):
+    """API 문서 태그 머리의 한 줄 — 흐름 페이지의 그 절 링크. sequences.yaml에 그 태그가 없으면 빈 글."""
+    if tag not in (SEQ["doc"].get("tags") or {}):
         return ""
+    return '<p class="flow-link"><a href="flows.html#' + flow_id(ops) + '">' + esc(SEQ["doc"]["indexLink"]) + "</a></p>\n"
+
+
+def flow_section(tag, ops):
+    """흐름 페이지의 한 절 — 범례, 시퀀스 그림들, 단계마다 DAW-CORE가 할 일 표, 설계 시퀀스 링크."""
+    d = SEQ["doc"]
+    one = d["tags"][tag]
     legend = d["legend"]
-    keys = {"msg": "msg", "back": "back", "fail": "fail", "event": "event"}
-    out = ['<div class="sq-legend">' + "".join(
-        f'<span><svg width="28" height="8" aria-hidden="true"><line class="sq-key sq-{keys[k]}" x1="0" y1="4" x2="28" y2="4"/></svg>'
-        + esc(legend[k]) + "</span>" for k in keys) + "</div>\n"]
+    out = ['<section id="' + flow_id(ops) + '">\n<h2>' + esc(tag) + "</h2>\n"
+           + '<p class="flow-api">API 문서: <a href="index.html#op-' + ops[0][2]["operationId"] + '">' + esc(tag) + "</a></p>\n"
+           + '<div class="sq-legend">' + "".join(
+               f'<span><svg width="28" height="8" aria-hidden="true"><line class="sq-key sq-{k}" x1="0" y1="4" x2="28" y2="4"/></svg>'
+               + esc(legend[k]) + "</span>" for k in ("msg", "back", "fail", "event")) + "</div>\n"]
     xs, W = seq_layout(d["actors"], one["diagrams"])  # 한 태그의 그림들은 같은 참여자 자리
     out += [seq_svg(d, g, xs, W) for g in one["diagrams"]]
     if one.get("coreActions"):
@@ -780,7 +814,7 @@ def sequences_html(tag):
         out.append("<h4>" + inline(one["coreActionsTitle"]) + "</h4>\n"
                    + table([list(one["coreActionsHead"])] + [["`" + k + "`", v] for k, v in acts.items()]))
     out.append("".join(t for _, t in blocks(d["link"])))
-    return '<div class="sq-wrap">\n' + "".join(out) + "</div>\n"
+    return "".join(out) + "</section>"
 
 
 # 엔드포인트마다 한 페이지(공통은 맨 앞 한 페이지) — 왼쪽 목차에서 고른 페이지만 보인다. 주소는 #페이지id(#op-{operationId})이고,
@@ -895,8 +929,27 @@ main > section > h2 { font-size: 24px; color: var(--ink); letter-spacing: 0; mar
 /* 소제목은 본문보다 분명하게 — 이 화면 전용(정리본 스타일은 그대로) */
 main h4 { font-size: 17px; font-weight: 700; color: var(--ink); margin: 30px 0 8px; padding-top: 14px; border-top: 1px solid var(--line); }
 main h2 + h4, main h2 + p + h4 { border-top: 0; padding-top: 0; margin-top: 16px; }
+/* API 문서 태그 머리의 흐름 링크 한 줄(흐름 페이지 docs/api/flows.html) */
+.flow-link { margin: 4px 0 12px; font-size: 13.5px; }
+.flow-link a::before { content: "→ "; }
+/* 기능 상태 — 공통 절 맨 위 한 줄과 페이지 머리의 배지(docs/api/feature-status.yaml) */
+.feature-note { font-size: 13.5px; color: var(--muted); border-bottom: 1px solid var(--line); margin: 0 0 12px; padding-bottom: 4px; }
+.feature-note p { margin: 4px 0; }
+.badge { display: inline-block; font-size: 11.5px; font-weight: 600; line-height: 1.4; color: var(--ok); border: 1px solid currentColor; border-radius: 999px; padding: 0 8px; vertical-align: 1px; }
+.since { font-size: 12px; color: var(--muted); }
+nav.pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--line); }
+</style>"""
+
+
+# 흐름 페이지에만 싣는 CSS — 넓은 본문과 시퀀스 그림(색은 테마 토큰)
+FLOW_CSS = """<style>
 /* 태그 머리의 시퀀스 그림(docs/api/sequences.yaml) — 색은 테마 토큰. 요청 실선 · 응답 점선 · 오류·실패 위험색 · 이벤트 강조색 */
-.sq-wrap { margin: 8px 0 18px; }
+/* API 흐름 페이지(flows.html) — 본문을 넓게. API 문서 태그 머리의 흐름 링크 한 줄 */
+body.flows .wrap { max-width: 1480px; }
+body.flows main > section { padding-top: 8px; margin-bottom: 40px; }
+.flow-api { font-size: 13px; color: var(--muted); margin: 0 0 8px; }
+.sq-api { fill: var(--accent); text-decoration: underline; }
+a:hover .sq-api, a:focus .sq-api { text-decoration-thickness: 2px; }
 .sq-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12.5px; color: var(--muted); margin: 8px 0; }
 .sq-legend span { display: inline-flex; align-items: center; gap: 6px; }
 figure.sq { margin: 10px 0 16px; }
@@ -924,12 +977,6 @@ figure.sq figcaption { font-size: 13.5px; font-weight: 600; color: var(--ink); m
 .sq-note text { font-size: 12px; }
 .sq-part line { stroke: var(--muted); stroke-width: 0.8; }
 .sq-part text { font-size: 12px; font-weight: 600; fill: var(--muted); }
-/* 기능 상태 — 공통 절 맨 위 한 줄과 페이지 머리의 배지(docs/api/feature-status.yaml) */
-.feature-note { font-size: 13.5px; color: var(--muted); border-bottom: 1px solid var(--line); margin: 0 0 12px; padding-bottom: 4px; }
-.feature-note p { margin: 4px 0; }
-.badge { display: inline-block; font-size: 11.5px; font-weight: 600; line-height: 1.4; color: var(--ok); border: 1px solid currentColor; border-radius: 999px; padding: 0 8px; vertical-align: 1px; }
-.since { font-size: 12px; color: var(--muted); }
-nav.pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--line); }
 </style>"""
 
 
@@ -954,7 +1001,7 @@ def page(doc, group, tag, ops, n, was, feat, codes, visible):
                  else '<p class="tag-note">' + esc(tag["name"]) + ' 설명은 <a href="#op-' + first["operationId"] + '">'
                  + esc(first["summary"]) + "</a> 페이지 머리에 있습니다.</p>")
     if n == 0:
-        head += sequences_html(tag["name"])
+        head += flow_link(tag["name"], ops)
     return head + operation_html(doc, path, method, op) + errors_html(doc, op, codes, visible) + "\n</section>"
 
 
@@ -978,6 +1025,7 @@ def render(raw, frame_src, status_raw, seq_raw, events_raw):
     SEQ.update(doc=yaml.safe_load(seq_raw) or {}, actions=events.get("info", {}).get("x-coreActions") or {})
     check_seqs(SEQ["doc"], events)
     doc = strip_doc(yaml.safe_load(raw), feats)
+    SEQ.update(paths=yaml.safe_load(raw).get("paths") or {}, ops={})
     digest = hashlib.sha256(raw).hexdigest()
     head_script, fonts, style, theme_script, tooltip_script = frame(frame_src)
     info = doc["info"]
@@ -1019,6 +1067,10 @@ def render(raw, frame_src, status_raw, seq_raw, events_raw):
                 raise SystemExit("태그가 하나가 아니다: " + where + " — 메뉴 자리가 하나가 되도록 태그 하나를 둔다")
             seen.add(op["operationId"])
             op_errors(doc, op, codes)  # 싣지 않는 API의 오류 표도 명세와 맞는지 본다
+    # 흐름 그림의 API 링크는 이 화면에 실린 엔드포인트로만 — 실린 태그를 먼저 모은다
+    shown = [(name, list(operations(doc, name))) for _, names in groups for name in names if owner[name]["shown"]]
+    SEQ["ops"].update({(method.upper(), path): op["operationId"] for _, ops in shown for path, method, op in ops})
+    flows = [flow_section(name, ops) for name, ops in shown if ops and name in SEQ["doc"]["tags"]]
     for title, names in groups:
         items = []
         for name in names:
@@ -1035,7 +1087,7 @@ def render(raw, frame_src, status_raw, seq_raw, events_raw):
         if items:
             toc.append('<li class="grp"><span class="grp-title">' + esc(title) + "</span><ol>" + "".join(items) + "</ol></li>")
 
-    return (
+    index = (
         "<!doctype html>\n<html lang=\"ko\">\n<head>\n<meta charset=\"utf-8\">\n"
         '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n'
         "<!-- 생성본 — 손으로 고치지 않는다. docs/api/openapi.yaml을 고친 뒤 docs/api/tools/render_api_html.py로 다시 만든다. -->\n"
@@ -1051,12 +1103,32 @@ def render(raw, frame_src, status_raw, seq_raw, events_raw):
         + "</main>\n</div>\n"
         "<script>\n" + PAGES_SCRIPT + "\n" + theme_script + "\n</script>\n" + tooltip_script + "\n</body>\n</html>\n"
     )
+    return index, flows_page(flows, doc, head_script, fonts, style, theme_script, tooltip_script)
+
+
+def flows_page(flows, doc, head_script, fonts, style, theme_script, tooltip_script):
+    """API 흐름 페이지(docs/api/flows.html) — 태그마다 한 절, 넓은 본문. 글은 sequences.yaml과 asyncapi.yaml x-coreActions의 것."""
+    d = SEQ["doc"]
+    toc = ['<li><a href="index.html">API 문서</a></li>'] + [
+        '<li><a href="#' + re.search(r'id="([^"]+)"', f).group(1) + '">' + re.search(r"<h2>(.*?)</h2>", f).group(1) + "</a></li>" for f in flows]
+    return (
+        "<!doctype html>\n<html lang=\"ko\">\n<head>\n<meta charset=\"utf-8\">\n"
+        '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n'
+        "<!-- 생성본 — 손으로 고치지 않는다. docs/api/sequences.yaml을 고친 뒤 docs/api/tools/render_api_html.py로 다시 만든다. -->\n"
+        "<title>" + esc(d["title"]) + "</title>\n" + head_script + "\n" + fonts + "\n" + style + "\n" + EXTRA_CSS + "\n" + FLOW_CSS + "\n</head>\n<body class=\"flows\">\n"
+        '<div class="wrap">\n<nav class="toc" aria-label="목차">\n'
+        '<div class="brand">' + esc(d["title"]) + "</div>\n" + TOC_THEME + "\n<ol>" + "".join(toc) + "</ol>\n</nav>\n\n<main>\n"
+        + "".join(t for _, t in blocks(d["intro"])) + "\n" + "\n\n".join(flows)
+        + "\n</main>\n</div>\n<script>\n" + theme_script + "\n</script>\n" + tooltip_script + "\n</body>\n</html>\n"
+    )
 
 
 def main():
     raw = SPEC.read_bytes()
-    page = render(raw, FRAME.read_text(encoding="utf-8"), STATUS.read_bytes(), SEQS.read_bytes(), EVENTS.read_bytes())
+    page, flows = render(raw, FRAME.read_text(encoding="utf-8"), STATUS.read_bytes(), SEQS.read_bytes(), EVENTS.read_bytes())
     OUT.write_text(page, encoding="utf-8")
+    FLOWS.write_text(flows, encoding="utf-8")
+    print(FLOWS.relative_to(ROOT), len(flows.encode("utf-8")), "bytes")
     print(OUT.relative_to(ROOT), len(page.encode("utf-8")), "bytes, openapi.yaml sha256", hashlib.sha256(raw).hexdigest()[:16])
 
 
