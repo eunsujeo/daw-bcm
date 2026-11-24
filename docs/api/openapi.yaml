@@ -677,14 +677,14 @@ paths:
       operationId: listTransfersByTid
       x-pagination:
         order: [txId]
-      summary: 거래 묶음 id로 송금 조회
+      summary: CORE 거래 id(tid)로 송금 조회
       description: |
         - 그 `tid`로 요청한 출금·내부 이동을 모두 봅니다.
       parameters:
         - name: tid
           in: query
           required: true
-          description: 송금 요청의 `tid`(필수) — 요청 본문 `tid`와 같은 형식
+          description: CORE의 거래 id(송금 요청의 `tid`, 필수) — 요청 본문 `tid`와 같은 형식
           schema:
             type: string
             minLength: 1
@@ -3133,7 +3133,7 @@ components:
           description: 받는 주소. 그 네트워크에서 BCM이 관리하는 주소로는 보낼 수 없습니다(400).
           $ref: '#/components/schemas/TransferTo'
         tid:
-          description: 거래 묶음 id — ASCII 공백(스페이스·탭·줄바꿈 등) 없는 1~64자. 이 송금의 모든 이벤트에 그대로 실립니다. 멱등 키가 아닙니다.
+          description: CORE의 거래 id입니다. 같은 거래를 다시 요청할 때(새 `externalTxId`) 같은 값을 싣습니다. 모든 이벤트에 그대로 실립니다. 멱등 키가 아닙니다. ASCII 공백(스페이스·탭·줄바꿈 등) 없는 1~64자.
           type: string
           minLength: 1
           maxLength: 64
@@ -3146,8 +3146,9 @@ components:
       properties:
         tid:
           description: |
-            거래 묶음 id입니다.
+            CORE의 거래 id입니다.
             - 형식은 출금 요청과 같습니다.
+            - 같은 정산을 네트워크·계정 쌍으로 나눈 요청과, 실패한 이동을 다시 요청할 때(새 `externalTxId`)에도 같은 값을 싣습니다.
             - 모든 이동의 이벤트에 실립니다.
             - 멱등 키가 아닙니다.
           type: string
@@ -3442,7 +3443,7 @@ components:
           description: 송금 요청 본문의 `externalTxId`(멱등 키) 그대로
           type: string
         tid:
-          description: 송금 요청의 거래 묶음 id 그대로
+          description: 송금 요청의 `tid`(CORE의 거래 id) 그대로
           type: string
         network:
           description: 네트워크
@@ -3542,7 +3543,7 @@ components:
           description: 송금 요청의 `externalTxId`(멱등 키) 그대로
           type: string
         tid:
-          description: 송금 요청의 거래 묶음 id 그대로
+          description: 송금 요청의 `tid`(CORE의 거래 id) 그대로
           type: string
         network:
           description: 네트워크
@@ -3629,7 +3630,7 @@ components:
           description: 송금 요청의 `externalTxId`(멱등 키) 그대로
           type: string
         tid:
-          description: 송금 요청의 거래 묶음 id 그대로
+          description: 송금 요청의 `tid`(CORE의 거래 id) 그대로
           type: string
         network:
           description: 네트워크
