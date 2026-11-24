@@ -1515,7 +1515,7 @@ paths:
       description: |
         - 이벤트를 처리한 뒤 보냅니다. 이벤트마다 한 번입니다.
         - 처음 확인이면 확인 시각과 그 요청의 요청 번호(`X-Request-Id`, 없으면 BCM이 만든 값)를 남깁니다.
-        - 이미 확인된 이벤트는 처음 기록을 그대로 돌려줍니다(200). 같은 요청을 다시 보내도 결과가 같습니다.
+        - 이미 확인된 이벤트도 200입니다. `data`는 늘 처음 확인의 값이고, `meta.requestId`와 응답 헤더 `X-Request-Id`는 이번 요청의 값입니다.
         - 아직 발행 기록 전인 이벤트도 받습니다.
         - 순서를 강제하지 않습니다. 같은 BCTX의 앞 순번 확인이 없어도 받습니다.
         - BCM은 확인 기한(DAW-CORE와 협의)이 지나도록 확인이 없는 이벤트를 같은 `eventId`·같은 내용으로 다시 보냅니다.
@@ -2147,9 +2147,9 @@ components:
       name: eventId
       in: path
       required: true
-      description: 이벤트 id — `evt_` + 26자(이벤트의 `eventId`)
+      description: 이벤트 id — 이벤트의 `eventId`(`evt_` + 26자). 형식이 틀리면 400이 아니라 404 `EVENT_NOT_FOUND`입니다
       schema:
-        $ref: '#/components/schemas/EventId'
+        type: string
     AccountId:
       name: accountId
       in: path
