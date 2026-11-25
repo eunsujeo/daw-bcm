@@ -1227,7 +1227,7 @@ def event_section(adoc, feats, group):
     key = msg["bindings"]["kafka"]["key"]["$ref"].rsplit("/", 1)[-1]
     key = key[:1].lower() + key[1:]
     return (head + event_map(channel["address"], key) + part("메시지", "res", res)
-            + part("예시", "res", example_blocks({"examples": examples})) + part("설명", "desc", desc) + "\n</section>")
+            + (part("예시", "res", example_blocks({"examples": examples})) if examples else "") + part("설명", "desc", desc) + "\n</section>")
 
 
 def render(raw, frame_src, status_raw, seq_raw, async_raw):
