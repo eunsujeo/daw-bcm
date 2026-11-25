@@ -23,7 +23,7 @@ info:
       }
     }
     ```
-    - 목록은 페이지로 나눠 주고, 응답에 늘 `pagination`이 있습니다.
+    - 페이지로 나누는 목록은 응답에 늘 `pagination`이 있습니다.
     - `hasMore`가 true면 `nextCursor`를 다음 요청의 `cursor`로 그대로 보냅니다. `hasMore: false`면 끝입니다.<!-- feature: ledger --> 원장 내역은 `cursor` 대신 `after`로 이어 받습니다(그 API 설명).<!-- /feature -->
     - 커서는 같은 경로·같은 조건·같은 `order`에서만 씁니다. 바꾸면 400(`field = cursor`)입니다.
     ```
@@ -659,8 +659,6 @@ paths:
     get:
       tags: [송금 조회]
       operationId: listTransfersByTid
-      x-pagination:
-        order: [txId]
       summary: CORE 거래 id(tid)로 송금 조회
       description: |
         - 그 `tid`로 요청한 출금·내부 이동을 모두 봅니다.
@@ -675,12 +673,10 @@ paths:
             maxLength: 64
             not:
               pattern: '[ \t\n\x0B\f\r]'
-        - $ref: '#/components/parameters/PageLimit'
-        - $ref: '#/components/parameters/PageCursor'
         - $ref: '#/components/parameters/RequestId'
       x-errors:
         - code: VALIDATION_FAILED
-          when: '쿼리 형식 — `tid` 빠짐·형식, `limit`·`cursor`'
+          when: '쿼리 형식 — `tid` 빠짐·형식'
       responses:
         '200':
           description: |
@@ -695,7 +691,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/TransferPage'
+                $ref: '#/components/schemas/TransferList'
               example:
                 data:
                   - txId: trf_01k7c3m9x2a4b6c8d0e2f4g6h8
@@ -738,9 +734,6 @@ paths:
                     destinationType: null
                     txHash: '0x2f4a6c8e0b1d3f5a7c9e1b3d5f7a9c0e2b4d6f8a1c3e5b7d9f0a2c4e6b8d0f1a'
                     replacedTxHashes: []
-                pagination:
-                  nextCursor: 'MQp0cmFuc2ZlcnMtYnktdGlkfGFzY3x0aWQtMjAyNjEwMjYtMDAwMgp0cmZfMDFrN2MzcDRyNnQ4djB4Mno0YjZkOGYwaDI'
-                  hasMore: false
                 meta:
                   requestId: req-20261026-0031
         '400':
@@ -3657,17 +3650,15 @@ components:
           $ref: '#/components/schemas/Pagination'
         meta:
           $ref: '#/components/schemas/Meta'
-    TransferPage:
+    TransferList:
       type: object
-      required: [data, pagination, meta]
+      required: [data, meta]
       additionalProperties: false
       properties:
         data:
           type: array
           items:
             $ref: '#/components/schemas/Transfer'
-        pagination:
-          $ref: '#/components/schemas/Pagination'
         meta:
           $ref: '#/components/schemas/Meta'
     TransferBody:

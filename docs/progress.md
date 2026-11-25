@@ -172,6 +172,7 @@ leader·impl이 새로 시작할 때 먼저 읽는다. 결정 내용은 여기 �
 - 2026-11-24 처리 확인을 이벤트 하나씩으로(사용자 결정): `POST /events/{eventId}/ack`, 본문 `{}`, 처음 확인의 `ackedAt`·`ackRequestId`, 없는 id 404 `EVENT_NOT_FOUND`, 발행 기록 전 확인도 받음. `eventIds` 1~500 묶음 없앰.
 - 2026-11-25 이벤트 다시 보내기 없앰(사용자 결정): 확인 기한이 지나도록 ack가 없으면 BCM은 경보만, ack API·확인 기한은 그대로. 아웃박스의 마지막 발행 시각·다시 보내기 점검 뺌(events.md 4절).
 - 2026-11-25 txId 송금 조회 API 없앰(사용자 결정): `GET /transactions/{txId}` 삭제, CORE의 송금 하나 조회는 `GET /transactions/external/{externalTxId}` 하나(보류 설명·예시를 그쪽으로 옮김). 운영 조회는 그대로.
+- 2026-11-25 `GET /transactions?tid=` 페이지 없앰(사용자 결정): 그 `tid`의 송금을 한 응답에 모두, `limit`·`cursor`·`pagination` 뺌(`TransferPage` → `TransferList`).
 
 ## 다음 할 일
 1. API 문서 송금 부분 사용자 리뷰 계속(openapi 출금·내부 이동·송금 조회·송금 운영, asyncapi TRANSFER·INTERNAL) → 수정은 모아서 한 브랜치.

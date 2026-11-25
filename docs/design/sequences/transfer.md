@@ -471,8 +471,8 @@ sequenceDiagram
 | API | 읽는 것 | 언제 쓰나 |
 |---|---|---|
 | `GET /transactions/external/{externalTxId}` | 송금 표 | 송금 하나 조회 — 지금 상태·보류 사유 확인(부르는 때는 CORE가 정함), 송금 요청 응답을 못 받았을 때 그 키로 송금이 만들어졌는지 확인(같은 키 재요청도 202·같은 `txId`) |
-| `GET /transactions?tid=` | 송금 표 | 그 `tid`의 출금·내부 이동 모두와 상태 확인(`txId` 순, 커서 페이지, 없으면 빈 목록) |
+| `GET /transactions?tid=` | 송금 표 | 그 `tid`의 출금·내부 이동 모두와 상태 확인(`txId` 순, 페이지 없이 한 응답에 모두, 없으면 빈 목록) |
 | `GET /admin/transactions`<br>`GET /admin/transactions/{txId}` | 송금·시도 표(운영 — 시도 포함) | 목록: 보류·오래 진행 중인 송금 찾기. 단건: 시도(`attempts`)까지 보는 운영 조회 |
 | `GET /admin/transfer-halt` | 정지 행 | 정지 켜기·끄기 전에 `version` 읽기(8절) |
 
-- 목록 커서는 `txId` 순이다. `txId` 순서와 커밋 순서가 다를 수 있어, 커서로 이어 받으면 늦게 커밋된 송금이나 뒤늦게 조건에 맞게 된 송금이 지나간 커서 앞에 생길 수 있다. 빠짐없이 보려면 같은 조건으로 처음부터 다시 읽는다.
+- `GET /admin/transactions`의 커서는 `txId` 순이다. `txId` 순서와 커밋 순서가 다를 수 있어, 커서로 이어 받으면 늦게 커밋된 송금이나 뒤늦게 조건에 맞게 된 송금이 지나간 커서 앞에 생길 수 있다. 빠짐없이 보려면 같은 조건으로 처음부터 다시 읽는다.
