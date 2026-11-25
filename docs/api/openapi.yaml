@@ -437,7 +437,7 @@ paths:
                   - $ref: '#/components/schemas/UnsupportedOperationBody'
                   - $ref: '#/components/schemas/AssetNotSupportedBody'
                   - $ref: '#/components/schemas/SourceNotAllowedBody'
-                  - $ref: '#/components/schemas/DestinationNotAllowedBody'
+                  - $ref: '#/components/schemas/InternalDestinationNotAllowedBody'
               examples:
                 precision:
                   summary: 이동 단위 오류 — 금액 자릿수
@@ -2980,9 +2980,36 @@ components:
               properties:
                 reason:
                   type: string
-                  enum: [SAME_ACCOUNT, DESTINATION_NOT_FOUND, INTERNAL_DESTINATION]
+                  enum: [INTERNAL_DESTINATION]
+        meta:
+          $ref: '#/components/schemas/Meta'
+    InternalDestinationNotAllowedBody:
+      description: 내부 이동 요청의 받는 계정 오류 — 문제 이동의 위치를 함께 싣는다
+      type: object
+      required: [error, meta]
+      additionalProperties: false
+      properties:
+        error:
+          type: object
+          required: [code, message, details]
+          additionalProperties: false
+          properties:
+            code:
+              const: DESTINATION_NOT_ALLOWED
+            message:
+              $ref: '#/components/schemas/ErrorMessage'
+            retryAfterSeconds:
+              $ref: '#/components/schemas/RetryAfterSeconds'
+            details:
+              type: object
+              required: [reason, index]
+              additionalProperties: false
+              properties:
+                reason:
+                  type: string
+                  enum: [SAME_ACCOUNT, DESTINATION_NOT_FOUND]
                 index:
-                  description: 내부 이동에서 문제 이동의 위치(`legs`의 0부터). 출금에는 없습니다.
+                  description: 문제 이동의 위치(`legs`의 0부터)
                   type: integer
                   minimum: 0
         meta:
@@ -2994,7 +3021,7 @@ components:
       properties:
         error:
           type: object
-          required: [code, message]
+          required: [code, message, details]
           additionalProperties: false
           properties:
             code:
@@ -3004,7 +3031,7 @@ components:
             retryAfterSeconds:
               $ref: '#/components/schemas/RetryAfterSeconds'
             details:
-              description: 송금 생성이면 그 키로 이미 있는 송금(운영자 요청이면 없음)
+              description: 그 키로 이미 있는 송금
               type: object
               required: [bcTxId]
               additionalProperties: false
@@ -3077,7 +3104,7 @@ components:
           description: |
             CORE의 거래 id입니다.
             - 형식은 출금 요청과 같습니다.
-            - 같은 정산을 네트워크·보내는 계정으로 나눈 요청과, 실패한 요청을 다시 요청할 때도 같은 값을 싣습니다. 이때 `externalTxId`는 새로 만들어 보냅니다.
+            - 같은 정산을 네트워크·보내는 계정으로 나눈 요청과, 송금이 실패로 끝나 다시 요청할 때도 같은 값을 싣습니다. 이때 `externalTxId`는 새로 만들어 보냅니다.
             - 그 송금의 모든 이벤트에 실립니다.
             - 멱등 키가 아닙니다.
           type: string
