@@ -273,7 +273,7 @@ paths:
           when: '송금 비상 정지 중의 새 요청 — 접수하지 않습니다. 정지가 풀린 뒤 같은 키로 다시 보냅니다.'
       responses:
         '202':
-          description: 접수했습니다. `txId`로 송금 조회와 이벤트를 추적합니다. 보내는 지갑의 잔고가 모자라면 채워질 때까지 `REQUESTED`로 머뭅니다. 보낸 뒤 잔고 부족으로 실패하면 `FAILED`(`INSUFFICIENT_FUNDS`)로 끝납니다.
+          description: 접수했습니다. 송금 조회는 `externalTxId`로, 이벤트는 `txId`(= `bctxId`)로 추적합니다. 보내는 지갑의 잔고가 모자라면 채워질 때까지 `REQUESTED`로 머뭅니다. 보낸 뒤 잔고 부족으로 실패하면 `FAILED`(`INSUFFICIENT_FUNDS`)로 끝납니다.
           headers:
             X-Request-Id:
               $ref: '#/components/headers/RequestId'
@@ -410,11 +410,11 @@ paths:
       responses:
         '202':
           description: |
-            접수했습니다(또는 모두 이미 있는 같은 내용). 이동마다 `txId`로 송금 조회와 이벤트를 추적합니다.
+            접수했습니다(또는 모두 이미 있는 같은 내용). 이동마다 송금 조회는 `externalTxId`로, 이벤트는 `txId`(= `bctxId`)로 추적합니다.
 
             - 이동마다 송금 한 건입니다.
               - 이동마다 `externalTxId`(멱등 키)와 `txId`가 있습니다.
-              - 이벤트(`INTERNAL`)와 송금 조회(`GET /transactions/{txId}`·`GET /transactions/external/{externalTxId}`·`GET /transactions?tid=`)는 이동마다입니다.
+              - 이벤트(`INTERNAL`)와 송금 조회(`GET /transactions/external/{externalTxId}`·`GET /transactions?tid=`)는 이동마다입니다.
           headers:
             X-Request-Id:
               $ref: '#/components/headers/RequestId'
@@ -502,9 +502,9 @@ paths:
     get:
       tags: [송금 조회]
       operationId: findTransferByKey
-      summary: 호출자 키로 송금 조회
+      summary: 송금 조회(externalTxId)
       description: |
-        - 송금 요청의 응답을 받지 못했을 때, 그 요청의 `externalTxId`로 송금이 만들어졌는지 확인합니다.
+        - 송금 하나를 조회합니다(상태 확인·요청의 응답을 받지 못했을 때).
       parameters:
         - name: externalTxId
           in: path
@@ -522,34 +522,6 @@ paths:
         - code: NOT_FOUND
           resource: 'TRANSFER'
           when: '그 키의 송금이 없음'
-      responses:
-        '200':
-          description: 그 송금.
-          headers:
-            X-Request-Id:
-              $ref: '#/components/headers/RequestId'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/TransferBody'
-        '400':
-          $ref: '#/components/responses/ValidationFailed'
-        '404':
-          $ref: '#/components/responses/TransferNotFound'
-        '500':
-          $ref: '#/components/responses/InternalError'
-  /transactions/{txId}:
-    get:
-      tags: [송금 조회]
-      operationId: getTransfer
-      summary: 송금 조회
-      parameters:
-        - $ref: '#/components/parameters/TxId'
-        - $ref: '#/components/parameters/RequestId'
-      x-errors:
-        - code: NOT_FOUND
-          resource: 'TRANSFER'
-          when: '송금이 없음(형식이 틀린 `txId` 포함)'
       responses:
         '200':
           description: |
@@ -714,7 +686,7 @@ paths:
           description: |
             그 `tid`의 송금 목록.
 
-            - 한 줄은 송금 조회(`GET /transactions/{txId}`)와 같은 칸입니다.
+            - 한 줄은 송금 조회(`GET /transactions/external/{externalTxId}`)와 같은 칸입니다.
             - 그 `tid`의 송금이 없으면 빈 목록(200)입니다.
             - 송금 id(`txId`) 오름차순입니다.
           headers:
@@ -865,7 +837,7 @@ paths:
           description: |
             송금 목록.
 
-            - 한 줄은 요약입니다. 해시·시도는 없고, 자세한 것은 송금 조회(`GET /transactions/{txId}`)로 봅니다.
+            - 한 줄은 요약입니다. 해시·시도는 없고, 자세한 것은 운영 송금 조회(`GET /admin/transactions/{txId}`)로 봅니다.
           headers:
             X-Request-Id:
               $ref: '#/components/headers/RequestId'
@@ -931,7 +903,7 @@ paths:
       operationId: getOpsTransfer
       summary: 운영 송금 조회 — 시도 포함
       description: |
-        - 송금 조회(`GET /transactions/{txId}`)의 칸에 벤더에 보낸 시도 `attempts`를 더한 것입니다.
+        - 송금 조회(`GET /transactions/external/{externalTxId}`)의 칸에 벤더에 보낸 시도 `attempts`를 더한 것입니다.
       parameters:
         - $ref: '#/components/parameters/TxId'
         - $ref: '#/components/parameters/RequestId'
