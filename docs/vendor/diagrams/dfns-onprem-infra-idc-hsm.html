@@ -91,7 +91,7 @@
   <div class="sec" role="note">대외비 · 사내 한정 · NDA</div>
   <div class="theme">화면 <button type="button" data-t="auto">자동</button><button type="button" data-t="light">라이트</button><button type="button" data-t="dark">다크</button></div>
   <h1>Dfns 온프렘 인프라 구성도 — 은행 IDC(HSM 전용)</h1>
-  <p class="sub">Dfns 온프렘(Baseline, 비밀 저장소 Vault)을 AWS 없이 은행 데이터센터에 두고, MPC 없이 HSM 경로로만 서명할 때의 그림이다. MPC를 함께 쓰는 판은 dfns-onprem-infra-idc.html이다.</p>
+  <p class="sub">Dfns 온프렘(Baseline, secret backend Vault)을 AWS 없이 은행 데이터센터에 두고, MPC 없이 HSM 경로로만 서명할 때의 그림이다. MPC를 함께 쓰는 판은 dfns-onprem-infra-idc.html이다.</p>
   <ul class="sub">
     <li>기반 인프라는 은행이 준비한다. 설치 키트는 기반 인프라를 만들지 않는다.</li>
     <li>주황 실선은 은행이 준비하는 것이다. 툴팁·표에 추정이라고 적은 것은 Dfns 검토로 확인한다.</li>
@@ -154,7 +154,7 @@
   <g class="hov"><title>hsm-proxy — HSM 경로일 때 클러스터 안에 둔다. 클러스터 밖 hsm-driver가 mTLS로 먼저 연결해 온다.</title><rect class="item" x="454" y="406" width="202" height="44" rx="5"/><text class="t-md" x="464" y="424">hsm-proxy (HSM 경로)</text><text class="t-sm" x="464" y="441">driver의 mTLS 연결을 받음</text><g class="tag tag-d"><rect x="600" y="400" width="50" height="12" rx="6"/><text x="625" y="409.5">Dfns 제공</text></g></g>
   <g class="hov"><title>signing layer mTLS — 환경별 private CA와 intermediate CA, 구성 요소별 인증서. CA와 intermediate CA는 Vault에 있다.</title><rect class="item" x="664" y="406" width="318" height="44" rx="5"/><text class="t-md" x="674" y="424">signing layer mTLS</text><text class="t-sm" x="674" y="441">private CA·intermediate CA는 Vault에</text></g>
 
-  <g class="hov"><title>HashiCorp Vault — 클러스터 안에서 도는 비밀 저장소. day 0에 정하고 바꿀 수 없다. 담는 것: 서비스 비밀, 서비스별 transit key, signing layer 인증서 발급(CA·intermediate CA), platform auth issuer key(Ed25519), 체인 RPC 주소.</title>
+  <g class="hov"><title>HashiCorp Vault — 클러스터 안에서 도는 secret backend. day 0에 정하고 바꿀 수 없다. 담는 것: service secret, 서비스별 transit key, signing layer 인증서 발급(CA·intermediate CA), platform auth issuer key(Ed25519), 체인 RPC 주소.</title>
   <rect class="item" x="454" y="460" width="528" height="70" rx="5"/>
   <text class="t-md" x="466" y="479">HashiCorp Vault (클러스터 안 · day 0에 정하고 바꿀 수 없음)</text>
   <text class="t-sm" x="466" y="498">service secret · 서비스별 transit key · signing layer CA·intermediate CA</text>

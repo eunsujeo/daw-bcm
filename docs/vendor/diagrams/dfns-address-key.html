@@ -112,7 +112,7 @@
     <li>키에는 만드는 계산 방식(curve)이 있다. 방식이 맞는 네트워크에만 그 키를 쓸 수 있다.</li>
   </ul>
   <details class="more"><summary>자세히</summary><ul>
-    <li>참조 배포의 기본값은 signer 5개다. 키 조각은 Keyshares DB에 저장된다.</li>
+    <li>참조 배포의 기본값은 signer 5개다. key share는 Keyshares DB에 저장된다.</li>
   </ul></details>
 
   <h2>키를 정하는 세 방식</h2>
@@ -122,7 +122,7 @@
     <li><b>HD 파생</b>: master key에서 경로로 파생한다. bulk는 늘 이 방식이다. <b>BCM은 Ethereum·Solana 지갑에 쓴다.</b></li>
   </ul>
   <details class="more"><summary>자세히</summary><ul>
-    <li>Dfns 문서는 새 키나 키 재사용을 권한다. 키 조각을 하나하나 따로 만들기 때문에 HD보다 서로 더 잘 격리된다고 설명한다.</li>
+    <li>Dfns 문서는 새 키나 키 재사용을 권한다. key share를 하나하나 따로 만들기 때문에 HD보다 서로 더 잘 격리된다고 설명한다.</li>
     <li>bulk 지갑의 경로는 <code>m/1147563635/1/N</code> 모양이다. 이 경로는 마스터 키에서 다시 파생할 수 없다(예약된 경로).</li>
     <li>MPC signer v2.16.3부터 HD 파생 키는 ECDSA pre-signature(서명 가속)를 쓰지 못한다. 받을 온프렘 signer release에 적용되는지는 확인하지 않았다.</li>
   </ul></details>
