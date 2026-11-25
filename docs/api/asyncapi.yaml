@@ -13,13 +13,13 @@ info:
     **메시지**
     - 키: `bcTxId`(UTF-8 문자열).<!-- feature: transfer --> 같은 송금의 이벤트는 같은 키입니다.<!-- /feature -->
     - 값: 이벤트 JSON(UTF-8 문자열).
-    - 칸: 이벤트 종류(`kind`<!-- feature: deposit transfer -->: <!-- /feature --><!-- feature: deposit -->`DEPOSIT` 입금<!-- /feature --><!-- feature: deposit+transfer -->, <!-- /feature --><!-- feature: transfer -->`TRANSFER` 외부 송금, `INTERNAL` 내부 이동<!-- /feature -->)마다 그 종류의 칸은 늘 있고, 값이 없으면 `null`입니다.<!-- feature: transfer --> 예외로 송금의 `failureReason`은 `FAILED`·`DROPPED`에만 있습니다.<!-- /feature -->
-      - 다른 종류에만 있는 칸은 아예 없습니다<!-- feature: transfer -->(예: `destinationType`은 외부 송금 레그에만 있음)<!-- /feature -->.
+    - 칸: 이벤트 종류(`kind`<!-- feature: deposit transfer -->: <!-- /feature --><!-- feature: deposit -->`DEPOSIT` 입금<!-- /feature --><!-- feature: deposit+transfer -->, <!-- /feature --><!-- feature: transfer -->`WITHDRAWAL` 출금, `INTERNAL_TRANSFER` 내부 이동<!-- /feature -->)마다 그 종류의 칸은 늘 있고, 값이 없으면 `null`입니다.<!-- feature: transfer --> 예외로 송금의 `failureReason`은 `FAILED`·`DROPPED`에만 있습니다.<!-- /feature -->
+      - 다른 종류에만 있는 칸은 아예 없습니다<!-- feature: transfer -->(예: `destinationType`은 출금 레그에만 있음)<!-- /feature -->.
     - 헤더: 없습니다.
 
     **종류와 단계**
     - `kind`마다 쓰는 단계와 칸이 다릅니다.
-    - `stage`는 단계입니다.<!-- feature: deposit --> 입금의 단계는 아래와 같습니다<!-- /feature --><!-- feature: transfer -->(송금은 아래 **외부 송금** 절)<!-- /feature -->.
+    - `stage`는 단계입니다.<!-- feature: deposit --> 입금의 단계는 아래와 같습니다<!-- /feature --><!-- feature: transfer -->(송금은 아래 **출금** 절)<!-- /feature -->.
     <!-- feature: deposit -->
 
     | stage | 뜻 |
@@ -48,14 +48,14 @@ info:
     - 거래 하나에 BCM 주소로 가는 이동이 여럿이면 이동마다 따로 BCTX·이벤트이고, 같은 거래는 `network`와 `txHash`로 묶습니다. 입금 이벤트의 `legs`는 늘 한 개입니다.
     - BCM 주소(고객·은행 주소 모두)로 들어온 이동은 보낸 곳에 따라 다릅니다.
     <!-- feature: transfer -->
-      - DAW-CORE가 요청한 내부 이동의 받는 쪽: 입금으로 알리지 않고 내부 이동 이벤트(`INTERNAL`) 하나로 알립니다.
+      - DAW-CORE가 요청한 내부 이동의 받는 쪽: 입금으로 알리지 않고 내부 이동 이벤트(`INTERNAL_TRANSFER`) 하나로 알립니다.
     <!-- /feature -->
       - 요청 없이 다른 BCM 주소에서 왔거나 보낸 주소를 모르는 것: 입금으로 알리지 않습니다(BCM이 확인합니다).
       - 바깥 주소에서 온 것: 입금입니다.
     - `DROPPED`는 그 `bcTxId` 하나에만 해당합니다(같은 거래의 다른 입금은 따로 옵니다).
 
     <!-- feature: transfer -->
-    **외부 송금(`kind` `TRANSFER`)**
+    **출금(`kind` `WITHDRAWAL`)**
     - 출금 하나는 체인 거래 하나입니다.
 
     | stage | 뜻 |
@@ -81,9 +81,9 @@ info:
     <!-- /feature -->
     <!-- feature: transfer -->
 
-    **내부 이동(`kind` `INTERNAL`)**
+    **내부 이동(`kind` `INTERNAL_TRANSFER`)**
     - BCM의 두 계정 사이 이동입니다. 한 요청의 이동들은 따로 끝나고, 이벤트는 이동마다 가며 모두 요청의 `tid`를 싣습니다.
-    - 단계·순서·칸은 외부 송금과 같습니다(가속하면 `REPLACED`).
+    - 단계·순서·칸은 출금과 같습니다(가속하면 `REPLACED`).
     - 두 레그(`legs[0]` 보낸 계정, `legs[1]` 받은 계정)의 거래 사실(`from`·`to`·자산·금액)은 같고 `accountId`는 다릅니다. `pool`·`addressRole`은 각 계정의 값이라 같을 수도 있습니다.
     - 한 이벤트로 보낸 계정 차감과 받은 계정 증가를 함께 다룹니다(`FINALIZED`에서).<!-- feature: deposit --> 받는 쪽은 따로 입금 이벤트(`DEPOSIT`)로 오지 않습니다.<!-- /feature -->
     <!-- /feature -->
@@ -116,7 +116,7 @@ info:
     - `amount`는 실제 값의 소수 문자열입니다. 예: USDC 10.5 → `"10.5"`, 100 USDC → `"100"`, 0.5 USDC → `"0.5"`.
     - 끝자리 0·지수 표기·쉼표·공백·부호가 없고, 정수면 소수점이 없습니다. 1보다 작으면 앞에 `0` 하나이고, 0은 `"0"`입니다.
     - 자릿수(`decimals`)는 이벤트에 없습니다. `amount`를 다시 나누지 마세요. 자릿수가 필요하면 자산 목록(`GET /assets`)의 `decimals`를 보세요.
-    - 레그의 `amount`·`symbol`은 <!-- feature: deposit+transfer -->입금·외부 송금·내부 이동 모두 <!-- /feature -->늘 있습니다.
+    - 레그의 `amount`·`symbol`은 <!-- feature: deposit+transfer -->입금·출금·내부 이동 모두 <!-- /feature -->늘 있습니다.
 
     **주소**
     - `from`·`to`·`asset.contract`는 네트워크 형식으로 맞춘 값입니다. EVM 주소는 소문자입니다.
@@ -126,13 +126,13 @@ info:
   x-terms:
     Crockford Base32: UUID 128비트를 26자로 줄여 쓰는 방식입니다. 헷갈리는 글자(i·l·o·u)를 빼고 숫자와 소문자만 씁니다.
   # 단계마다 DAW-CORE가 할 일 — 위 설명의 잔액·원장 규칙을 단계별로 모은 것(연동 문서 docs/design/daw-core-events-board.html의 단계 페이지에 실린다).
-  # 키는 그 kind의 stage enum과 정확히 같아야 한다(AsyncApiSpecTest). 내부 이동(INTERNAL)은 외부 송금과 같은 단계를 쓴다.
+  # 키는 그 kind의 stage enum과 정확히 같아야 한다(AsyncApiSpecTest). 내부 이동(INTERNAL_TRANSFER)은 출금과 같은 단계를 쓴다.
   x-coreActions:
     DEPOSIT:
       CONFIRMED: 입금중으로 보여 줍니다. 잔액은 바꾸지 않습니다 — `CONFIRMED`는 잔액이 아니라 진행 표시입니다.
       FINALIZED: 잔액에 반영합니다(입금완료). 끝 단계입니다 — 뒤에 되돌림 이벤트는 오지 않습니다.
       DROPPED: 그 `bcTxId` 하나에만 해당합니다(입금중 취소). 확정 전이라 잔액에 반영한 것이 없습니다.
-    TRANSFER:
+    WITHDRAWAL:
       BROADCAST: 원장은 그대로 둡니다. 요청 때 묶은 금액을 유지합니다. 체인에 나가기 전에 실패한 송금은 `BROADCAST` 없이 `FAILED`로 끝나므로 `BROADCAST`를 기다리지 않습니다.
       REPLACED: 원장은 그대로 둡니다. `txHash`(새 해시)와 `replacedTxHashes`(대체된 해시)를 기록하되, 확정된 해시로 쓰지 않습니다. 확정된 해시는 `FINALIZED`의 `txHash`입니다.
       CONFIRMED: 원장은 그대로 둡니다. 블록에 들어갔지만 아직 확정 전입니다. 확정 전에 실패하면 `FAILED` 또는 `DROPPED`가 옵니다.
@@ -285,7 +285,7 @@ components:
           headers: {}
           payload:
             eventId: evt_01k7d0a1b2c3d4e5f6g7h8j9k0
-            kind: TRANSFER
+            kind: WITHDRAWAL
             tid: tid-20261012-0001
             stage: BROADCAST
             bcTxId: trf_01k7d0a0z1y2x3w4v5t6s7r8q9
@@ -295,7 +295,7 @@ components:
             txHash: '0x8b20c4d1b839a965089633852069704f2ddcbd0d512377034ad35708ba7b81b0'
             blockNumber: null
             legSeq: 1
-            requestKey: wd-20261012-000123
+            externalTxId: wd-20261012-000123
             replacedTxHashes: []
             legs:
               - legIndex: null
@@ -315,7 +315,7 @@ components:
           headers: {}
           payload:
             eventId: evt_01k7d0b1c2d3e4f5g6h7j8k9m0
-            kind: TRANSFER
+            kind: WITHDRAWAL
             tid: tid-20261012-0001
             stage: REPLACED
             bcTxId: trf_01k7d0a0z1y2x3w4v5t6s7r8q9
@@ -325,7 +325,7 @@ components:
             txHash: '0x1fc14f25efda3f28e3b862e98843846af535196845f764e3d65c29ce5bd32fd5'
             blockNumber: null
             legSeq: 1
-            requestKey: wd-20261012-000123
+            externalTxId: wd-20261012-000123
             replacedTxHashes:
               - '0x8b20c4d1b839a965089633852069704f2ddcbd0d512377034ad35708ba7b81b0'
             legs:
@@ -346,7 +346,7 @@ components:
           headers: {}
           payload:
             eventId: evt_01k7d0c1d2e3f4g5h6j7k8m9aa
-            kind: TRANSFER
+            kind: WITHDRAWAL
             tid: tid-20261012-0001
             stage: CONFIRMED
             bcTxId: trf_01k7d0a0z1y2x3w4v5t6s7r8q9
@@ -356,7 +356,7 @@ components:
             txHash: '0x1fc14f25efda3f28e3b862e98843846af535196845f764e3d65c29ce5bd32fd5'
             blockNumber: 11895061
             legSeq: 1
-            requestKey: wd-20261012-000123
+            externalTxId: wd-20261012-000123
             replacedTxHashes:
               - '0x8b20c4d1b839a965089633852069704f2ddcbd0d512377034ad35708ba7b81b0'
             legs:
@@ -377,7 +377,7 @@ components:
           headers: {}
           payload:
             eventId: evt_01k7d0c1d2e3f4g5h6j7k8m9n0
-            kind: TRANSFER
+            kind: WITHDRAWAL
             tid: tid-20261012-0001
             stage: FINALIZED
             bcTxId: trf_01k7d0a0z1y2x3w4v5t6s7r8q9
@@ -387,7 +387,7 @@ components:
             txHash: '0x1fc14f25efda3f28e3b862e98843846af535196845f764e3d65c29ce5bd32fd5'
             blockNumber: 11895061
             legSeq: 1
-            requestKey: wd-20261012-000123
+            externalTxId: wd-20261012-000123
             replacedTxHashes:
               - '0x8b20c4d1b839a965089633852069704f2ddcbd0d512377034ad35708ba7b81b0'
             legs:
@@ -408,7 +408,7 @@ components:
           headers: {}
           payload:
             eventId: evt_01k7d1a1b2c3d4e5f6g7h8j9k0
-            kind: TRANSFER
+            kind: WITHDRAWAL
             tid: tid-20261012-0001
             stage: FAILED
             bcTxId: trf_01k7d1a0z1y2x3w4v5t6s7r8q9
@@ -418,7 +418,7 @@ components:
             txHash: null
             blockNumber: null
             legSeq: 1
-            requestKey: wd-20261012-000124
+            externalTxId: wd-20261012-000124
             replacedTxHashes: []
             failureReason: null
             legs:
@@ -439,7 +439,7 @@ components:
           headers: {}
           payload:
             eventId: evt_01k7d2b1c2d3e4f5g6h7j8k9m0
-            kind: TRANSFER
+            kind: WITHDRAWAL
             tid: tid-20261012-0001
             stage: FAILED
             bcTxId: trf_01k7d2b0z1y2x3w4v5t6s7r8q9
@@ -449,7 +449,7 @@ components:
             txHash: null
             blockNumber: null
             legSeq: 1
-            requestKey: wd-20261012-000131
+            externalTxId: wd-20261012-000131
             replacedTxHashes: []
             failureReason: POLICY_REJECTED
             legs:
@@ -470,7 +470,7 @@ components:
           headers: {}
           payload:
             eventId: evt_01k7d3c1d2e3f4g5h6j7k8m9n0
-            kind: TRANSFER
+            kind: WITHDRAWAL
             tid: tid-20261012-0001
             stage: FAILED
             bcTxId: trf_01k7d3c0z1y2x3w4v5t6s7r8q9
@@ -480,7 +480,7 @@ components:
             txHash: '0x3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c'
             blockNumber: null
             legSeq: 1
-            requestKey: wd-20261012-000140
+            externalTxId: wd-20261012-000140
             replacedTxHashes: []
             failureReason: ONCHAIN_REVERTED
             legs:
@@ -501,7 +501,7 @@ components:
           headers: {}
           payload:
             eventId: evt_01k7d3e1f2g3h4j5k6m7n8p9q0
-            kind: TRANSFER
+            kind: WITHDRAWAL
             tid: tid-20261012-0001
             stage: DROPPED
             bcTxId: trf_01k7d3e0z1y2x3w4v5t6s7r8q9
@@ -511,7 +511,7 @@ components:
             txHash: '0x5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e'
             blockNumber: null
             legSeq: 1
-            requestKey: wd-20261012-000141
+            externalTxId: wd-20261012-000141
             replacedTxHashes: []
             failureReason: DROPPED_BY_CHAIN
             legs:
@@ -532,7 +532,7 @@ components:
           headers: {}
           payload:
             eventId: evt_01k7d4d1e2f3g4h5j6k7m8n9p0
-            kind: INTERNAL
+            kind: INTERNAL_TRANSFER
             tid: tid-20261013-0002
             stage: FINALIZED
             bcTxId: trf_01k7d4d0z1y2x3w4v5t6s7r8q9
@@ -542,7 +542,7 @@ components:
             txHash: '0x4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d'
             blockNumber: 9120400
             legSeq: 1
-            requestKey: mv-20261013-000007
+            externalTxId: mv-20261013-000007
             replacedTxHashes: []
             legs:
               - legIndex: null
@@ -585,15 +585,15 @@ components:
           description: 이벤트 번호. 중복 확인에 씁니다.
         kind:
           type: string
-          enum: [DEPOSIT, TRANSFER, INTERNAL]
-          description: '거래 종류.<!-- feature: deposit --> `DEPOSIT`(입금)<!-- /feature --><!-- feature: deposit+transfer -->,<!-- /feature --><!-- feature: transfer --> `TRANSFER`(외부 송금) 또는 `INTERNAL`(내부 이동)<!-- /feature -->.'
+          enum: [DEPOSIT, WITHDRAWAL, INTERNAL_TRANSFER]
+          description: '거래 종류.<!-- feature: deposit --> `DEPOSIT`(입금)<!-- /feature --><!-- feature: deposit+transfer -->,<!-- /feature --><!-- feature: transfer --> `WITHDRAWAL`(출금) 또는 `INTERNAL_TRANSFER`(내부 이동)<!-- /feature -->.'
           x-depositDescription: 거래 종류. 입금은 `DEPOSIT`입니다.
         tid:
           type: [string, 'null']
           minLength: 1
           maxLength: 64
           pattern: '^[^ \t\n\x0B\f\r]+$'
-          description: 'CORE의 거래 id.<!-- feature: transfer --> 송금(`TRANSFER`·`INTERNAL`)은 DAW-CORE가 요청에 실은 값 그대로(ASCII 공백 없는 1~64자)이고, 그 송금의 모든 이벤트에 같은 값이 실립니다. BCM은 해석하지 않고, 같은 `tid`의 송금이 여럿일 수 있습니다.<!-- /feature --><!-- feature: deposit --> 입금은 null입니다.<!-- /feature -->'
+          description: 'CORE의 거래 id.<!-- feature: transfer --> 송금(`WITHDRAWAL`·`INTERNAL_TRANSFER`)은 DAW-CORE가 요청에 실은 값 그대로(ASCII 공백 없는 1~64자)이고, 그 송금의 모든 이벤트에 같은 값이 실립니다. BCM은 해석하지 않고, 같은 `tid`의 송금이 여럿일 수 있습니다.<!-- /feature --><!-- feature: deposit --> 입금은 null입니다.<!-- /feature -->'
           x-depositDescription: CORE의 거래 id. 입금은 늘 null입니다.
         stage:
           type: string
@@ -637,11 +637,11 @@ components:
           type: array
           minItems: 1
           maxItems: 2
-          description: '이동 목록. <!-- feature: deposit -->입금<!-- /feature --><!-- feature: deposit+transfer -->·<!-- /feature --><!-- feature: transfer -->외부 송금<!-- /feature --> 이벤트는 규칙상 한 개<!-- feature: transfer -->, 내부 이동은 두 개(`legs[0]` 보낸 계정, `legs[1]` 받은 계정)<!-- /feature -->입니다.'
+          description: '이동 목록. <!-- feature: deposit -->입금<!-- /feature --><!-- feature: deposit+transfer -->·<!-- /feature --><!-- feature: transfer -->출금<!-- /feature --> 이벤트는 규칙상 한 개<!-- feature: transfer -->, 내부 이동은 두 개(`legs[0]` 보낸 계정, `legs[1]` 받은 계정)<!-- /feature -->입니다.'
           x-depositDescription: 이동 목록. 입금 이벤트에는 한 개입니다.
           items:
             $ref: '#/components/schemas/Leg'
-        requestKey:
+        externalTxId:
           type: string
           minLength: 1
           maxLength: 128
@@ -689,7 +689,7 @@ components:
                 type: 'null'
               txHash:
                 type: string
-              requestKey: false
+              externalTxId: false
               replacedTxHashes: false
               failureReason: false
               legs:
@@ -703,14 +703,14 @@ components:
                     amount:
                       type: string
                     destinationType: false
-        # 외부 송금 — 송금 전용 키 셋 필수, tid 있음, 레그 번호 없음, 요청한 자산·금액, 받는 곳 종류, 레그 한 개
+        # 출금 — 송금 전용 키 셋 필수, tid 있음, 레그 번호 없음, 요청한 자산·금액, 받는 곳 종류, 레그 한 개
         - if:
             properties:
               kind:
-                const: TRANSFER
+                const: WITHDRAWAL
             required: [kind]
           then:
-            required: [requestKey, replacedTxHashes]
+            required: [externalTxId, replacedTxHashes]
             properties:
               stage:
                 enum: [BROADCAST, REPLACED, CONFIRMED, FINALIZED, FAILED, DROPPED]
@@ -731,14 +731,14 @@ components:
                       type: string
                     amount:
                       type: string
-        # 내부 이동 — 외부 송금과 같은 키·단계, tid 있음, 레그 둘(보낸 계정·받은 계정), 받는 곳 종류 없음
+        # 내부 이동 — 출금과 같은 키·단계, tid 있음, 레그 둘(보낸 계정·받은 계정), 받는 곳 종류 없음
         - if:
             properties:
               kind:
-                const: INTERNAL
+                const: INTERNAL_TRANSFER
             required: [kind]
           then:
-            required: [requestKey, replacedTxHashes]
+            required: [externalTxId, replacedTxHashes]
             properties:
               stage:
                 enum: [BROADCAST, REPLACED, CONFIRMED, FINALIZED, FAILED, DROPPED]
@@ -763,7 +763,7 @@ components:
         - if:
             properties:
               kind:
-                enum: [TRANSFER, INTERNAL]
+                enum: [WITHDRAWAL, INTERNAL_TRANSFER]
               stage:
                 const: BROADCAST
             required: [kind, stage]
@@ -779,7 +779,7 @@ components:
         - if:
             properties:
               kind:
-                enum: [TRANSFER, INTERNAL]
+                enum: [WITHDRAWAL, INTERNAL_TRANSFER]
               stage:
                 const: CONFIRMED
             required: [kind, stage]
@@ -791,7 +791,7 @@ components:
         - if:
             properties:
               kind:
-                enum: [TRANSFER, INTERNAL]
+                enum: [WITHDRAWAL, INTERNAL_TRANSFER]
               stage:
                 const: REPLACED
             required: [kind, stage]
@@ -807,7 +807,7 @@ components:
         - if:
             properties:
               kind:
-                enum: [TRANSFER, INTERNAL]
+                enum: [WITHDRAWAL, INTERNAL_TRANSFER]
               stage:
                 const: FINALIZED
             required: [kind, stage]
@@ -819,7 +819,7 @@ components:
         - if:
             properties:
               kind:
-                enum: [TRANSFER, INTERNAL]
+                enum: [WITHDRAWAL, INTERNAL_TRANSFER]
               stage:
                 const: FAILED
             required: [kind, stage]
@@ -832,7 +832,7 @@ components:
         - if:
             properties:
               kind:
-                enum: [TRANSFER, INTERNAL]
+                enum: [WITHDRAWAL, INTERNAL_TRANSFER]
               stage:
                 const: DROPPED
             required: [kind, stage]
@@ -906,7 +906,7 @@ components:
         destinationType:
           type: string
           enum: [EXTERNAL]
-          description: '외부 송금 레그만. 받는 곳의 종류이고, 지금은 `EXTERNAL`(외부 주소)뿐입니다. <!-- feature: deposit -->입금<!-- /feature --><!-- feature: deposit+transfer -->·<!-- /feature --><!-- feature: transfer -->내부 이동<!-- /feature --> 레그에는 이 키가 없습니다.'
+          description: '출금 레그만. 받는 곳의 종류이고, 지금은 `EXTERNAL`(외부 주소)뿐입니다. <!-- feature: deposit -->입금<!-- /feature --><!-- feature: deposit+transfer -->·<!-- /feature --><!-- feature: transfer -->내부 이동<!-- /feature --> 레그에는 이 키가 없습니다.'
       allOf:
         - if:
             properties:

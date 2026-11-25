@@ -77,7 +77,7 @@ daw-bcm ADR 0001~0072를 지금 상태(바뀐 것은 최종 모양)로 줄였다
 | 결정 | 표시 |
 |---|---|
 | 흐름마다 경로 하나: 출금 `POST /transactions/withdrawals`, 내부 이동 `/transactions/internal-transfers`, 콜드 `/transactions/cold-transfers`. 단건 `POST /transactions`는 없음 (0072, 0061 결정 1·2와 0063 P2 대체) | 가져감 |
-| **출금은 한 단계**: 그 네트워크의 출금 Pool → 받는 주소 외부 송금 행 하나(전신 모양). 요청은 `to`만, `from` 없음. 이벤트 `TRANSFER`, `requestKey` = `externalTxId`, 실패는 `FAILED`·`DROPPED`(체인에서 빠짐만) (0072 9.1절, T14e 2026-10-27, 2026-11-02) | 가져감 |
+| **출금은 한 단계**: 그 네트워크의 출금 Pool → 받는 주소 외부 송금 행 하나(전신 모양). 요청은 `to`만, `from` 없음. 이벤트 `TRANSFER`, `requestKey` = `externalTxId`, 실패는 `FAILED`·`DROPPED`(체인에서 빠짐만) (0072 9.1절, T14e 2026-10-27, 2026-11-02) | 가져감 → 바뀜(사용자 2026-11-25): 이벤트 `kind` `WITHDRAWAL`·`INTERNAL_TRANSFER`, 송금 `type` 같은 이름, 이벤트 칸 `requestKey` → `externalTxId` |
 | 출금 Pool 채우기(운영 자금 → 출금 Pool)는 하지 않는다. 출금 Pool은 미리 채워 둔다 (0072 9.1절) | 나중(리밸런싱) |
 | 출금은 출금 Pool에서 막히지 않고 BCM 원장 잔고(그 자산)가 출금액 이상인 주소를 돌아가며 고름 — 접수 때 송금 저장과 한 트랜잭션, 주소마다 마지막 배정 시각(account) — 잠금 없이 읽어 가장 오래된 것을 고르고 읽은 값 조건부 UPDATE, 0행이면 다시, 막힘 = 벤더에 생겼는지 모름·보류·블록 포함 없이 막힘 기준을 넘긴 미종결 송금, 그런 주소가 없으면 가장 오래된 것을 고르고 경보, 고른 주소는 바뀌지 않음, 제출 전 그 주소 원장 잔고 < 출금액이면 보내지 않고 `REQUESTED`로 기다리며 경보(주소 포함)·주기마다 다시 봄 (사용자 2026-10-30·11-02) | 가져감 |
 | 출금 받는 주소가 BCM 주소면 400 `INTERNAL_DESTINATION`, 콜드면 `COLD_DESTINATION`, 출금 Pool이 없으면 `SOURCE_NOT_FOUND` (0072) | 가져감 |

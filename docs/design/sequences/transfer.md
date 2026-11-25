@@ -1,6 +1,6 @@
 # 송금 시퀀스 (F3)
 
-계약은 [docs/api/openapi.yaml](../../api/openapi.yaml)(출금·내부 이동·송금 조회·송금 운영)과 [asyncapi.yaml](../../api/asyncapi.yaml)(`TRANSFER`·`INTERNAL`), 예외 목록은 [carry-edge-cases.md](../../carry/carry-edge-cases.md) 5절, 벤더별 응답 해석은 [vendor-error-handling.md](../../carry/vendor-error-handling.md).
+계약은 [docs/api/openapi.yaml](../../api/openapi.yaml)(출금·내부 이동·송금 조회·송금 운영)과 [asyncapi.yaml](../../api/asyncapi.yaml)(`WITHDRAWAL`·`INTERNAL_TRANSFER`), 예외 목록은 [carry-edge-cases.md](../../carry/carry-edge-cases.md) 5절, 벤더별 응답 해석은 [vendor-error-handling.md](../../carry/vendor-error-handling.md).
 콜드는 이번 작업 범위 밖이다.
 DAW-CORE가 보는 참여자 다섯(DAW-CORE·Kafka·BCM·벤더·체인)만 그린 출금 흐름은 [API 흐름 페이지](../../api/flows.html#flow-createWithdrawal)에 있다(정본 [docs/api/sequences.yaml](../../api/sequences.yaml)).
 
@@ -156,7 +156,7 @@ sequenceDiagram
   - 모두 이미 있고 같은 내용이면 저장이 없어 정지 중에도 202다.
 - 202 응답은 요청 순서대로 `[{externalTxId, bcTxId}]`.
 - `tid`는 멱등 키가 아니다(출금과 같다).
-- 이동마다 송금 한 건·체인 거래 한 건·`INTERNAL` 이벤트. 접수 뒤엔 이동마다 따로 끝나고, 일부만 실패할 수 있다.
+- 이동마다 송금 한 건·체인 거래 한 건·`INTERNAL_TRANSFER` 이벤트. 접수 뒤엔 이동마다 따로 끝나고, 일부만 실패할 수 있다.
 - 실패한 이동은 살리지 않는다. CORE가 새 `externalTxId`로 다시 요청한다.
 
 ## 3. 송금 처리 순서 — bcm-executor
@@ -200,7 +200,7 @@ sequenceDiagram
 
 ### 3.1 상태와 이벤트
 
-| 내부 상태 | 조회 `status` | 이벤트(`TRANSFER`·`INTERNAL`) | BCM 원장 |
+| 내부 상태 | 조회 `status` | 이벤트(`WITHDRAWAL`·`INTERNAL_TRANSFER`) | BCM 원장 |
 |---|---|---|---|
 | `REQUESTED`(접수) | `REQUESTED` | 없음 | 안 씀 |
 | `SUBMITTED`(벤더 접수) | `REQUESTED` | 없음 | 안 씀 |
