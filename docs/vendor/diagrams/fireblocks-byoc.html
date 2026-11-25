@@ -118,7 +118,7 @@ CloudFormation: Fireblocks가 VPC·DB·security group용 스택을 선택으로 
   <g class="hov"><title>Amazon EKS — Fireblocks 서비스가 도는 클러스터.
 준비: EKS·EC2 node pool·ingress용 ELB는 고객이 준비하고, autoscaling·CNI·CSI·모니터링 add-on도 고객 담당이다.
 배포: Fireblocks 서비스를 고객 계정에 띄운다. 환경은 Fireblocks가 원격으로 짓는다.
-운영 규모 요청: CPU 300코어, Nitro CPU 180코어, 메모리 1,085.3 GiB, ALB·Ingress 14, EBS 20TB.</title><rect class="box-k8s" x="350" y="258" width="580" height="262" rx="8"/><text class="t-title" x="366" y="280">Amazon EKS — Fireblocks 플랫폼</text><text class="t-sm" x="366" y="296">EC2 node pool · ingress ELB · autoscaling·CNI·CSI·모니터링 add-on은 고객 담당</text><g class="tag tag-b"><rect x="858" y="252" width="62" height="12" rx="6"/><text x="889.0" y="261.5">고객 준비</text></g></g>
+운영 규모: CPU 300코어, Nitro CPU 180코어, 메모리 1,085.3 GiB, ALB·Ingress 14, EBS 20TB. 운영(production) 클러스터 하나 기준, 유럽 리전 기준 수치.</title><rect class="box-k8s" x="350" y="258" width="580" height="262" rx="8"/><text class="t-title" x="366" y="280">Amazon EKS — Fireblocks 플랫폼</text><text class="t-sm" x="366" y="296">EC2 node pool · ingress ELB · autoscaling·CNI·CSI·모니터링 add-on은 고객 담당</text><g class="tag tag-b"><rect x="858" y="252" width="62" height="12" rx="6"/><text x="889.0" y="261.5">고객 준비</text></g></g>
   <g class="hov"><title>Core services — 다른 서비스가 모두 기대는 Fireblocks 서비스. 배포 4에서 먼저 배포한다.
 업그레이드: 한 번에 pod 하나씩, 준비 확인 뒤 넘어가는 rolling update.</title><rect class="item" x="366" y="310" width="270" height="50" rx="5"/><text class="t-md" x="378" y="330">Core services</text><text class="t-sm" x="378" y="347">다른 서비스가 모두 기대는 서비스</text><g class="tag tag-d"><rect x="566" y="304" width="62" height="12" rx="6"/><text x="597.0" y="313.5">Fireblocks</text></g></g>
   <g class="hov"><title>Peripheral services — 나머지 서비스. 배포 5.
@@ -137,7 +137,7 @@ SSO: 배포 7에서 고객 IdP를 on-prem Admin Console에 연결한다.
 확인 필요: 어디서 도는지(on-prem Admin Console이라 부름).</title><rect class="item dashed" x="946" y="334" width="252" height="64" rx="5"/><text class="t-md" x="958" y="354">Admin Panel</text><text class="t-sm" x="958" y="371">클러스터 상태 · 버전 · 접근</text><text class="t-tbd" x="958" y="388">도는 위치는 확인 필요</text></g>
   <g class="hov"><title>Grafana stack — 클러스터에 함께 들어 있고 대시보드·경보가 미리 만들어져 있다.</title><rect class="item" x="648" y="372" width="270" height="50" rx="5"/><text class="t-md" x="660" y="392">Grafana stack</text><text class="t-sm" x="660" y="409">대시보드·경보 기본 포함</text><g class="tag tag-d"><rect x="848" y="366" width="62" height="12" rx="6"/><text x="879.0" y="375.5">Fireblocks</text></g></g>
   <text class="t-sm" x="366" y="448">설치·업그레이드 순서는 아래 표</text>
-  <text class="t-sm" x="366" y="484">운영 규모 요청: CPU 300코어 · Nitro CPU 180코어</text>
+  <text class="t-sm" x="366" y="484">운영 클러스터 하나 규모(유럽 리전 기준): CPU 300코어 · Nitro CPU 180코어</text>
   <text class="t-sm" x="366" y="502">메모리 1,085.3 GiB · ALB·Ingress 14 · EBS 20TB</text>
   <g class="hov"><title>AWS 제품 — 클러스터마다 준비하는 AWS 제품은 아래 "AWS 제품 한눈에" 그림에 범주별로 모았다.</title><rect class="item" x="350" y="536" width="848" height="58" rx="5"/><text class="t-md" x="362" y="558">데이터 · 메시지·스트리밍 · 검색·분석 · 비밀·보안 · 메일</text><text class="t-sm" x="362" y="578">제품별 카드는 아래 "AWS 제품 한눈에" — 네 클러스터마다 자원을 따로 둔다</text><g class="tag tag-b"><rect x="1126" y="530" width="62" height="12" rx="6"/><text x="1157.0" y="539.5">고객 준비</text></g></g>
   <g class="hov"><title>고객(은행) 쪽 — BYOC가 기대는 고객 자원. 망 구역·배치는 확인이 필요하다.</title><rect class="box-ext" x="1250" y="182" width="334" height="340" rx="10"/><text class="t-title" x="1266" y="206">고객 쪽</text></g>
@@ -195,7 +195,7 @@ Admin Console: 배포 7에서 고객 IdP를 on-prem Admin Console에 연결한�
   <g class="hov"><title>컴퓨팅 — 고객 AWS 계정에 준비한다.</title><rect class="box-aws" x="280" y="8" width="250" height="512" rx="8"/><text class="t-title" x="294" y="32">컴퓨팅</text></g>
   <g class="hov"><title>Amazon EKS — EKS. autoscaling·CNI·CSI·모니터링 add-on은 고객 담당이다.</title><rect class="item" x="290" y="46" width="230" height="50" rx="5"/><text class="t-md" x="302" y="66" style="font-weight:700">Amazon EKS</text><text class="t-sm" x="302" y="84">Fireblocks 플랫폼이 도는 클러스터</text></g>
   <g class="hov"><title>Amazon EC2 — EKS의 EC2 node pool.</title><rect class="item" x="290" y="104" width="230" height="50" rx="5"/><text class="t-md" x="302" y="124" style="font-weight:700">Amazon EC2</text><text class="t-sm" x="302" y="142">EKS node pool</text></g>
-  <g class="hov"><title>Amazon EBS — 운영 규모 EKS 클러스터 전체 기준 EBS 20TB.</title><rect class="item" x="290" y="162" width="230" height="50" rx="5"/><text class="t-md" x="302" y="182" style="font-weight:700">Amazon EBS</text><text class="t-sm" x="302" y="200">EKS 저장</text></g>
+  <g class="hov"><title>Amazon EBS — EBS 20TB — 운영(production) EKS 클러스터 하나 기준, 유럽 리전 기준 수치.</title><rect class="item" x="290" y="162" width="230" height="50" rx="5"/><text class="t-md" x="302" y="182" style="font-weight:700">Amazon EBS</text><text class="t-sm" x="302" y="200">EKS 저장</text></g>
   <g class="hov"><title>Elastic Load Balancing — ingress용 ELB.</title><rect class="item" x="290" y="220" width="230" height="50" rx="5"/><text class="t-md" x="302" y="240" style="font-weight:700">Elastic Load Balancing</text><text class="t-sm" x="302" y="258">ingress용 ELB</text></g>
   <g class="hov"><title>AWS Nitro — AWS 하드웨어 격리 컴퓨팅에서 돌려 신뢰 경계를 하나 더 둔다. 운영 규모 요청은 Nitro CPU 180코어.</title><rect class="item" x="290" y="278" width="230" height="50" rx="5"/><text class="t-md" x="302" y="298" style="font-weight:700">AWS Nitro</text><text class="t-sm" x="302" y="316">하드웨어 격리 컴퓨팅</text></g>
   <g class="hov"><title>AWS Lambda — 서버리스 — API rate limiting과 웹훅 전달.</title><rect class="item" x="290" y="336" width="230" height="50" rx="5"/><text class="t-md" x="302" y="356" style="font-weight:700">AWS Lambda</text><text class="t-sm" x="302" y="374">API rate limiting · 웹훅 전달</text></g>
@@ -243,7 +243,8 @@ Admin Console: 배포 7에서 고객 IdP를 on-prem Admin Console에 연결한�
     <tr><td>EBS(저장)</td><td>20TB</td></tr>
   </table>
   <ul class="sub">
-    <li>운영(production) 규모 클러스터 기준이다.</li>
+    <li>운영(production) 클러스터 하나 기준이다. Dev·Stage·Prod·DR 네 개를 합친 값이 아니다.</li>
+    <li>유럽 리전 기준 수치다. 서울 등 다른 리전 값은 확인 필요.</li>
   </ul>
 
   <h2>연결 흐름</h2>
