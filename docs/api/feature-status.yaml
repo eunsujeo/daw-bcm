@@ -19,7 +19,7 @@ features:
     status: 작업 중
     since: "2026-10-27"
     tags: [출금, 내부 이동, 송금 조회, 송금 운영]
-    kinds: [TRANSFER, INTERNAL]
+    kinds: [WITHDRAWAL, INTERNAL_TRANSFER]
   - id: event
     name: 이벤트 처리 확인
     status: 작업 중

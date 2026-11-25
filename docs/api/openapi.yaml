@@ -1,6 +1,6 @@
 openapi: 3.1.0
 info:
-  title: BCM API — 계정·주소 발급·외부 송금
+  title: BCM API — 계정·주소 발급·송금
   version: m1
   description: |
     **요청 형식**
@@ -219,7 +219,7 @@ paths:
       description: |
         - BCM 밖의 주소로 보냅니다.
         - 보내는 주소는 BCM이 정합니다. 송금 조회의 `from`에서 볼 수 있습니다.
-        - 진행 상황은 이벤트(`TRANSFER`)와 송금 조회로 확인합니다.
+        - 진행 상황은 이벤트(`WITHDRAWAL`)와 송금 조회로 확인합니다.
       parameters:
         - $ref: '#/components/parameters/RequestId'
       requestBody:
@@ -414,7 +414,7 @@ paths:
 
             - 이동마다 송금 한 건입니다.
               - 이동마다 `externalTxId`(멱등 키)와 `bcTxId`가 있습니다.
-              - 이벤트(`INTERNAL`)와 송금 조회(`GET /transactions/external/{externalTxId}`·`GET /transactions?tid=`)는 이동마다입니다.
+              - 이벤트(`INTERNAL_TRANSFER`)와 송금 조회(`GET /transactions/external/{externalTxId}`·`GET /transactions?tid=`)는 이동마다입니다.
           headers:
             X-Request-Id:
               $ref: '#/components/headers/RequestId'
@@ -541,7 +541,7 @@ paths:
                   value:
                     data:
                       bcTxId: trf_01k7c3m9x2a4b6c8d0e2f4g6h8
-                      type: EXTERNAL
+                      type: WITHDRAWAL
                       status: REQUESTED
                       failureReason: null
                       createdAt: '2026-10-12T05:20:11.482Z'
@@ -565,7 +565,7 @@ paths:
                   value:
                     data:
                       bcTxId: trf_01k7f2c4e6g8j0k2m4n6q8s0t2
-                      type: EXTERNAL
+                      type: WITHDRAWAL
                       status: REPLACED
                       failureReason: null
                       createdAt: '2026-10-16T16:20:03.418Z'
@@ -631,7 +631,7 @@ paths:
               example:
                 data:
                   - bcTxId: trf_01k7c3m9x2a4b6c8d0e2f4g6h8
-                    type: INTERNAL
+                    type: INTERNAL_TRANSFER
                     status: FINALIZED
                     failureReason: null
                     createdAt: '2026-10-26T01:10:04.215Z'
@@ -649,7 +649,7 @@ paths:
                     txHash: '0x9e2c4a6b8d0f1e3c5a7b9d1f3e5c7a9b1d3f5e7c9a1b3d5f7e9c1a3b5d7f9e1c'
                     replacedTxHashes: []
                   - bcTxId: trf_01k7c3p4r6t8v0x2z4b6d8f0h2
-                    type: INTERNAL
+                    type: INTERNAL_TRANSFER
                     status: BROADCAST
                     failureReason: null
                     createdAt: '2026-10-26T01:10:05.032Z'
@@ -776,7 +776,7 @@ paths:
                   value:
                     data:
                       - bcTxId: trf_01k7d8q2r4t6v8x0z2b4d6f8h0
-                        type: EXTERNAL
+                        type: WITHDRAWAL
                         status: BROADCAST
                         holdReason: MISSING_EVIDENCE
                         heldAt: '2026-10-13T02:47:09.318Z'
@@ -795,7 +795,7 @@ paths:
                         toAccountId: null
                         destinationType: EXTERNAL
                       - bcTxId: trf_01k7e1a3c5e7g9j1k3n5q7s9w1
-                        type: EXTERNAL
+                        type: WITHDRAWAL
                         status: REQUESTED
                         holdReason: UNKNOWN_OUTCOME
                         heldAt: '2026-10-14T08:05:12.903Z'
@@ -849,7 +849,7 @@ paths:
               example:
                 data:
                   bcTxId: trf_01k7f2c4e6g8j0k2m4n6q8s0t2
-                  type: EXTERNAL
+                  type: WITHDRAWAL
                   status: REPLACED
                   holdReason: null
                   heldAt: null
@@ -1312,7 +1312,7 @@ paths:
                     issuesAddresses: true
                   - code: BANK_WITHDRAWAL
                     displayName: 출금 Pool
-                    description: 출금 Pool의 주소 하나 — 외부 송금이 나가는 곳. 여러 개 만들 수 있고 BCM이 돌아가며 씁니다.
+                    description: 출금 Pool의 주소 하나 — 출금이 나가는 곳. 여러 개 만들 수 있고 BCM이 돌아가며 씁니다.
                     accountTypes:
                       - BANK
                     pool: BANK
@@ -1605,7 +1605,7 @@ paths:
                 $ref: '#/components/schemas/LedgerEntryPage'
               examples:
                 finalized:
-                  summary: 입금·외부 송금·내부 이동 확정 — 거르기 없이 `after=1053`(내부 이동은 같은 `eventId`의 두 줄, 마지막 줄은 다른 네트워크·자산)
+                  summary: 입금·출금·내부 이동 확정 — 거르기 없이 `after=1053`(내부 이동은 같은 `eventId`의 두 줄, 마지막 줄은 다른 네트워크·자산)
                   value:
                     data:
                       - ledgerNo: 1054
@@ -3321,7 +3321,7 @@ components:
         type:
           description: 송금 종류
           type: string
-          enum: [EXTERNAL, INTERNAL]
+          enum: [WITHDRAWAL, INTERNAL_TRANSFER]
         status:
           description: 송금 단계. 이벤트 단계 여섯(`BROADCAST`·`CONFIRMED`·`REPLACED`·`FINALIZED`·`FAILED`·`DROPPED`)과 `REQUESTED`(접수됨, 조회에서만). 지금 단계입니다. 이벤트보다 먼저 바뀔 수 있습니다.
           type: string
@@ -3365,12 +3365,12 @@ components:
           description: 받는 주소 — 받는 곳은 하나다
           type: string
         toAccountId:
-          description: 내부 이동의 받는 계정(받는 주소를 가진 BCM 계정) — 외부 송금은 null
+          description: 내부 이동의 받는 계정(받는 주소를 가진 BCM 계정) — 출금은 null
           oneOf:
             - $ref: '#/components/schemas/AccountId'
             - type: 'null'
         destinationType:
-          description: 외부 송금의 받는 곳 종류 — 지금은 `EXTERNAL`(외부 주소)뿐. 내부 이동은 null
+          description: 출금의 받는 곳 종류 — 지금은 `EXTERNAL`(외부 주소)뿐. 내부 이동은 null
           type: [string, 'null']
           enum: [EXTERNAL, null]
         txHash:
@@ -3414,7 +3414,7 @@ components:
         type:
           description: 송금 종류
           type: string
-          enum: [EXTERNAL, INTERNAL]
+          enum: [WITHDRAWAL, INTERNAL_TRANSFER]
         status:
           description: 송금 단계. 이벤트 단계 여섯(`BROADCAST`·`CONFIRMED`·`REPLACED`·`FINALIZED`·`FAILED`·`DROPPED`)과 `REQUESTED`(접수됨, 조회에서만). 지금 단계입니다. 이벤트보다 먼저 바뀔 수 있습니다. 보류는 `status`를 바꾸지 않습니다 — `holdReason`·`heldAt`으로 봅니다.
           type: string
@@ -3465,12 +3465,12 @@ components:
           description: 받는 주소 — 받는 곳은 하나다
           type: string
         toAccountId:
-          description: 내부 이동의 받는 계정(받는 주소를 가진 BCM 계정) — 외부 송금은 null
+          description: 내부 이동의 받는 계정(받는 주소를 가진 BCM 계정) — 출금은 null
           oneOf:
             - $ref: '#/components/schemas/AccountId'
             - type: 'null'
         destinationType:
-          description: 외부 송금의 받는 곳 종류 — 지금은 `EXTERNAL`(외부 주소)뿐. 내부 이동은 null
+          description: 출금의 받는 곳 종류 — 지금은 `EXTERNAL`(외부 주소)뿐. 내부 이동은 null
           type: [string, 'null']
           enum: [EXTERNAL, null]
         txHash:
@@ -3498,7 +3498,7 @@ components:
         type:
           description: 송금 종류
           type: string
-          enum: [EXTERNAL, INTERNAL]
+          enum: [WITHDRAWAL, INTERNAL_TRANSFER]
         status:
           description: 송금 단계. 이벤트 단계 여섯(`BROADCAST`·`CONFIRMED`·`REPLACED`·`FINALIZED`·`FAILED`·`DROPPED`)과 `REQUESTED`(접수됨, 조회에서만). 지금 단계입니다. 이벤트보다 먼저 바뀔 수 있습니다. 보류는 `status`를 바꾸지 않습니다 — `holdReason`·`heldAt`으로 봅니다.
           type: string
@@ -3552,12 +3552,12 @@ components:
           description: 받는 주소 — 받는 곳은 하나다
           type: string
         toAccountId:
-          description: 내부 이동의 받는 계정(받는 주소를 가진 BCM 계정) — 외부 송금은 null
+          description: 내부 이동의 받는 계정(받는 주소를 가진 BCM 계정) — 출금은 null
           oneOf:
             - $ref: '#/components/schemas/AccountId'
             - type: 'null'
         destinationType:
-          description: 외부 송금의 받는 곳 종류 — 지금은 `EXTERNAL`(외부 주소)뿐. 내부 이동은 null
+          description: 출금의 받는 곳 종류 — 지금은 `EXTERNAL`(외부 주소)뿐. 내부 이동은 null
           type: [string, 'null']
           enum: [EXTERNAL, null]
     TransferSummaryPage:
