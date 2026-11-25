@@ -8,9 +8,9 @@
 ## 1. 아웃박스에 쓰기
 
 - 상태가 바뀌는 트랜잭션에서 아웃박스에 이벤트 행을 넣는다(송금 `bcm-executor`·입금 `bcm-relay`).
-- 행: 이벤트 id(`evt_`), BCTX id, 순번(`bctxSeq`), 본문(JSONB), 만든 시각, 보낸 시각, 처리 확인 시각, 처리 확인 요청 번호, 마지막 발행 시각.
+- 행: 이벤트 id(`evt_`), BCTX id, 순번(`bctxSeq`), 본문(JSONB), 만든 시각, 보낸 시각, 처리 확인 시각, 처리 확인 요청 번호.
 - UNIQUE(이벤트 id), UNIQUE(BCTX id, 순번).
-- 본문은 넣을 때 정하고 바꾸지 않는다. 다시 보낼 때도 같은 본문이다.
+- 본문은 넣을 때 정하고 바꾸지 않는다. 발행 결과를 몰라 다시 보낼 때도 같은 본문이다.
 
 ## 2. 발행 — bcm-relay
 
@@ -28,7 +28,7 @@ sequenceDiagram
   U->>K: 보내기(키 bctxId, 값 본문)
   alt Kafka 확인
     rect rgba(46, 160, 67, 0.18)
-    U->>D: 보낸 시각·마지막 발행 시각 저장(내 토큰일 때만)
+    U->>D: 보낸 시각 저장(내 토큰일 때만)
     end
   else 실패 · 시간 초과
     rect rgba(210, 153, 34, 0.20)
@@ -98,26 +98,17 @@ sequenceDiagram
   autonumber
   participant X as bcm-relay(간격마다)
   participant U as common.usecase
-  participant K as Kafka
   participant D as DB
 
   X->>U: 확인 없는 이벤트 점검
-  U->>D: 보낸 행 중 처리 확인 시각이 없고 마지막 발행 시각이 확인 기한보다 오래된 것 — BCTX마다 가장 앞 순번 하나(limit)
-  U-->>U: 경보(건수, 가장 오래된 eventId)
-  U->>K: 같은 본문으로 다시 보내기(키 bctxId)
-  alt Kafka 확인
-    rect rgba(46, 160, 67, 0.18)
-    U->>D: 마지막 발행 시각 저장(내 토큰일 때만)
-    end
-  else 실패
+  U->>D: 보낸 행 중 처리 확인 시각이 없고 보낸 시각이 확인 기한보다 오래된 것 — 건수, 가장 오래된 eventId
+  alt 있음
     rect rgba(210, 153, 34, 0.20)
-    U-->>U: 다음 주기에 다시
+    U-->>U: 경보(건수, 가장 오래된 eventId)
     end
   end
 ```
 
-- 확인 기한이 지난 이벤트는 같은 `eventId`·같은 본문으로 다시 보낸다. 확인이 올 때까지 기한마다 되풀이한다.
-- 다시 보낼 때도 BCTX마다 확인 없는 가장 앞 순번 하나만 고른다. 그 순번이 확인되면 다음 순번이 고를 대상이 된다.
-- 다시 보낸 복사본은 같은 BCTX의 다음 순번보다 늦게 갈 수 있다.
-- 이 점검은 2절의 발행 작업 행 lease 아래에서 한다.
-- 설정: 확인 기한(DAW-CORE와 협의), 점검 간격, 한 번에 고르는 수.
+- 확인 기한이 지난 이벤트는 경보만 한다. 다시 보내지 않는다.
+- 점검은 읽기만 한다(행을 바꾸지 않음).
+- 설정: 확인 기한(DAW-CORE와 협의), 점검 간격.
