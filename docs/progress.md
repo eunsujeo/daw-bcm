@@ -179,6 +179,7 @@ leader·impl이 새로 시작할 때 먼저 읽는다. 결정 내용은 여기 �
 - 2026-11-25 종류 이름을 API 이름에 맞춤(사용자 결정): 이벤트 `kind`·송금 `type`을 `WITHDRAWAL`·`INTERNAL_TRANSFER`로, 이벤트 칸 `requestKey` → `externalTxId`, '외부 송금' → '출금'.
 - 2026-11-25 이벤트에서 `bcTxSeq` 뺌(사용자 결정): asyncapi 칸·예시·순서 절, 처리 확인 200 응답 칸, 흐름 그림·구성도·id 관계. BCM 안 발행 순번은 events.md에 그대로.
 - 2026-11-25 주소 역할 `addressRole` `WITHDRAWAL` → `WITHDRAWAL_POOL`(사용자 결정, 이벤트 `kind`·송금 `type`의 `WITHDRAWAL`과 겹치지 않게). 계정 용도 코드 `BANK_WITHDRAWAL`은 그대로.
+- 2026-11-25 계정 용도 코드 `BANK_WITHDRAWAL` → `BANK_WITHDRAWAL_POOL`(사용자 결정, 주소 역할 `WITHDRAWAL_POOL`과 꼴 맞춤).
 
 ## 다음 할 일
 1. API 문서 송금 부분 사용자 리뷰 계속(openapi 출금·내부 이동·송금 조회·송금 운영, asyncapi WITHDRAWAL·INTERNAL_TRANSFER) → 수정은 모아서 한 브랜치.

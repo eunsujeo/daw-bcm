@@ -1310,7 +1310,7 @@ paths:
                     addressRole: TREASURY
                     singleAccount: false
                     issuesAddresses: true
-                  - code: BANK_WITHDRAWAL
+                  - code: BANK_WITHDRAWAL_POOL
                     displayName: 출금 Pool
                     description: 출금 Pool의 주소 하나 — 출금이 나가는 곳. 여러 개 만들 수 있고 BCM이 돌아가며 씁니다.
                     accountTypes:
