@@ -555,7 +555,6 @@ paths:
                       from: '0x4f2a9c1e7b3d5a6f8e0c2b4d6a8f0e1c3b5d7a9f'
                       to: '0x8ba1f109551bd432803012645ac136ddd64dba72'
                       toAccountId: null
-                      destinationType: EXTERNAL
                       txHash: null
                       replacedTxHashes: []
                     meta:
@@ -579,7 +578,6 @@ paths:
                       from: '0x4f2a9c1e7b3d5a6f8e0c2b4d6a8f0e1c3b5d7a9f'
                       to: '0x8ba1f109551bd432803012645ac136ddd64dba72'
                       toAccountId: null
-                      destinationType: EXTERNAL
                       txHash: '0x3d5f7a9c1e3b5d7f9a1c3e5b7d9f1a3c5e7b9d1f3a5c7e9b1d3f5a7c9e1b3d5f'
                       replacedTxHashes:
                         - '0x1b3d5f7a9c1e3b5d7f9a1c3e5b7d9f1a3c5e7b9d1f3a5c7e9b1d3f5a7c9e1b3d'
@@ -645,7 +643,6 @@ paths:
                     from: '0x8b1e3d5f7a9c0e2b4d6f8a0c1e3b5d7f9a1c3e5b'
                     to: '0x3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d'
                     toAccountId: acc_01k71v6ct0fh6sn2sz5regrjtt
-                    destinationType: null
                     txHash: '0x9e2c4a6b8d0f1e3c5a7b9d1f3e5c7a9b1d3f5e7c9a1b3d5f7e9c1a3b5d7f9e1c'
                     replacedTxHashes: []
                   - bcTxId: trf_01k7c3p4r6t8v0x2z4b6d8f0h2
@@ -663,7 +660,6 @@ paths:
                     from: '0x3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d'
                     to: '0x8b1e3d5f7a9c0e2b4d6f8a0c1e3b5d7f9a1c3e5b'
                     toAccountId: acc_01k71v4at0fh6sn2sz5regrjtt
-                    destinationType: null
                     txHash: '0x2f4a6c8e0b1d3f5a7c9e1b3d5f7a9c0e2b4d6f8a1c3e5b7d9f0a2c4e6b8d0f1a'
                     replacedTxHashes: []
                 meta:
@@ -793,7 +789,6 @@ paths:
                         from: '0x4f2a9c1e7b3d5a6f8e0c2b4d6a8f0e1c3b5d7a9f'
                         to: '0x2b5ad5c4795c026514f8317c7a215e218dccd6cf'
                         toAccountId: null
-                        destinationType: EXTERNAL
                       - bcTxId: trf_01k7e1a3c5e7g9j1k3n5q7s9w1
                         type: WITHDRAWAL
                         status: REQUESTED
@@ -812,7 +807,6 @@ paths:
                         from: '0x4f2a9c1e7b3d5a6f8e0c2b4d6a8f0e1c3b5d7a9f'
                         to: '0x8ba1f109551bd432803012645ac136ddd64dba72'
                         toAccountId: null
-                        destinationType: EXTERNAL
                     pagination:
                       nextCursor: 'MQpvcHMtdHJhbnNmZXJzfGFzY3xFVEhFUkVVTV9TRVBPTElBfHx8fHx8dHJ1ZXwKdHJmXzAxazdlMWEzYzVlN2c5ajFrM241cTdzOXcx'
                       hasMore: false
@@ -865,7 +859,6 @@ paths:
                   from: '0x4f2a9c1e7b3d5a6f8e0c2b4d6a8f0e1c3b5d7a9f'
                   to: '0x8ba1f109551bd432803012645ac136ddd64dba72'
                   toAccountId: null
-                  destinationType: EXTERNAL
                   txHash: '0x3d5f7a9c1e3b5d7f9a1c3e5b7d9f1a3c5e7b9d1f3a5c7e9b1d3f5a7c9e1b3d5f'
                   replacedTxHashes:
                     - '0x1b3d5f7a9c1e3b5d7f9a1c3e5b7d9f1a3c5e7b9d1f3a5c7e9b1d3f5a7c9e1b3d'
@@ -2372,10 +2365,10 @@ components:
           items:
             $ref: '#/components/schemas/AccountType'
         pool:
-          description: '이 용도 주소의 풀(<!-- feature: deposit transfer -->이벤트 레그<!-- /feature --><!-- feature: deposit+ledger transfer+ledger -->·<!-- /feature --><!-- feature: ledger -->원장<!-- /feature --><!-- feature: deposit transfer ledger -->의 <!-- /feature -->`pool`)'
+          description: '이 용도 주소의 풀<!-- feature: deposit transfer ledger -->(<!-- /feature --><!-- feature: deposit transfer -->이벤트 레그의 `fromPool`·`toPool`<!-- /feature --><!-- feature: deposit+ledger transfer+ledger -->, <!-- /feature --><!-- feature: ledger -->원장의 `pool`<!-- /feature --><!-- feature: deposit transfer ledger -->)<!-- /feature -->'
           $ref: '#/components/schemas/LegPool'
         addressRole:
-          description: '이 용도 주소의 역할(<!-- feature: deposit transfer -->이벤트 레그<!-- /feature --><!-- feature: deposit+ledger transfer+ledger -->·<!-- /feature --><!-- feature: ledger -->원장<!-- /feature --><!-- feature: deposit transfer ledger -->의 <!-- /feature -->`addressRole`)'
+          description: '이 용도 주소의 역할<!-- feature: ledger -->(원장의 `addressRole`)<!-- /feature -->'
           $ref: '#/components/schemas/AddressRole'
         singleAccount:
           description: 계정을 하나만 둘 수 있다(두 번째는 409 `OMNIBUS_ALREADY_EXISTS`)
@@ -3304,7 +3297,6 @@ components:
         - from
         - to
         - toAccountId
-        - destinationType
         - txHash
         - replacedTxHashes
       additionalProperties: false
@@ -3363,10 +3355,6 @@ components:
           oneOf:
             - $ref: '#/components/schemas/AccountId'
             - type: 'null'
-        destinationType:
-          description: 출금의 받는 곳 종류 — 지금은 `EXTERNAL`(외부 주소)뿐. 내부 이동은 null
-          type: [string, 'null']
-          enum: [EXTERNAL, null]
         txHash:
           description: 지금의 거래 hash(아직 없으면 null)
           type: [string, 'null']
@@ -3396,7 +3384,6 @@ components:
         - from
         - to
         - toAccountId
-        - destinationType
         - txHash
         - replacedTxHashes
         - attempts
@@ -3463,10 +3450,6 @@ components:
           oneOf:
             - $ref: '#/components/schemas/AccountId'
             - type: 'null'
-        destinationType:
-          description: 출금의 받는 곳 종류 — 지금은 `EXTERNAL`(외부 주소)뿐. 내부 이동은 null
-          type: [string, 'null']
-          enum: [EXTERNAL, null]
         txHash:
           description: 지금의 거래 hash(아직 없으면 null)
           type: [string, 'null']
@@ -3483,7 +3466,7 @@ components:
     TransferSummary:
       description: 운영 송금 목록의 한 줄
       type: object
-      required: [bcTxId, type, status, holdReason, heldAt, internalState, failureReason, createdAt, statusChangedAt, externalTxId, tid, network, symbol, amount, sourceAccountId, from, to, toAccountId, destinationType]
+      required: [bcTxId, type, status, holdReason, heldAt, internalState, failureReason, createdAt, statusChangedAt, externalTxId, tid, network, symbol, amount, sourceAccountId, from, to, toAccountId]
       additionalProperties: false
       properties:
         bcTxId:
@@ -3550,10 +3533,6 @@ components:
           oneOf:
             - $ref: '#/components/schemas/AccountId'
             - type: 'null'
-        destinationType:
-          description: 출금의 받는 곳 종류 — 지금은 `EXTERNAL`(외부 주소)뿐. 내부 이동은 null
-          type: [string, 'null']
-          enum: [EXTERNAL, null]
     TransferSummaryPage:
       type: object
       required: [data, pagination, meta]
@@ -3712,15 +3691,15 @@ components:
         meta:
           $ref: '#/components/schemas/Meta'
     LegPool:
-      description: 풀 — 주소를 발급한 계정의 용도에서 정해진다(이벤트 레그의 `pool`과 같다). 늘지 않는 값이다
+      description: 풀 — 주소를 발급한 계정의 용도에서 정해진다(이벤트 레그의 `fromPool`·`toPool`과 같은 값). 늘지 않는 값이다
       type: string
       enum: [CUSTOMER, BANK]
     AddressRole:
-      description: 주소 역할 — 주소를 발급한 계정의 용도에서 정해진다(뜻·대응은 이벤트 레그의 `addressRole`과 같다). 지금 값은 `DEPOSIT`·`OMNIBUS`·`TREASURY`·`WITHDRAWAL_POOL`이고, 용도가 늘면 목록도 늘 수 있다 — 고정 값으로 두지 말고 모르는 값은 그대로 표시한다. 판단은 늘지 않는 `pool`과 `accountId`로 한다
+      description: 주소 역할 — 주소를 발급한 계정의 용도에서 정해진다. 지금 값은 `DEPOSIT`·`OMNIBUS`·`TREASURY`·`WITHDRAWAL_POOL`이고, 용도가 늘면 목록도 늘 수 있다 — 고정 값으로 두지 말고 모르는 값은 그대로 표시한다. 판단은 늘지 않는 `pool`과 `accountId`로 한다
       type: string
       examples: [DEPOSIT, OMNIBUS]
     LedgerAsset:
-      description: 자산 — 이벤트 레그의 `asset`과 같은 모양
+      description: 자산
       type: object
       required: [kind, contract]
       additionalProperties: false
@@ -3775,7 +3754,7 @@ components:
           description: 이벤트의 `eventId`
           type: string
         leg:
-          description: 이벤트 `legs`의 순번(0부터)
+          description: 원장 줄의 차례(0부터). 내부 이동은 보낸 쪽 0, 받는 쪽 1.
           type: integer
           minimum: 0
         delta:
