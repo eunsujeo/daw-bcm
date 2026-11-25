@@ -3792,7 +3792,7 @@ components:
           description: |
             사유 — 이벤트 종류·단계에서 정해진다
             - `DEPOSIT_FINALIZED`: +
-            - `DEPOSIT_REVERSED`: −. 지금은 생기지 않습니다(확정 뒤 되돌림은 이벤트·원장 줄 없이 보류 기록).
+            - `DEPOSIT_REVERSED`: −. 지금은 생기지 않습니다(확정 뒤 되돌림은 이벤트·원장 줄이 없습니다).
             - `TRANSFER_FINALIZED`: 보낸 주소 −
             - `INTERNAL_FINALIZED_OUT`: 보낸 주소 −
             - `INTERNAL_FINALIZED_IN`: 받은 주소 +
