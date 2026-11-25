@@ -41,19 +41,18 @@
   .box-ext { fill: var(--panel); stroke: var(--ext-b); stroke-width: 1.4; }
   .item { fill: var(--panel); stroke: var(--line); stroke-width: 0.8; }
   .dashed { stroke-dasharray: 5 4; }
-  .panel { fill: var(--bg); stroke: var(--line); stroke-width: 1; }
   .arr { stroke: var(--arrow); stroke-width: 1.6; fill: none; marker-end: url(#ah); }
   .arr-d { stroke: var(--arrow); stroke-width: 1.4; fill: none; stroke-dasharray: 5 4; marker-end: url(#ah); }
   .badge circle { fill: var(--arrow); }
   .badge text { fill: var(--bg); font-size: 11px; font-weight: 700; text-anchor: middle; }
   .hov { cursor: help; }
   .tag rect, .hov:hover .tag rect { stroke-width: 1; }
-  .hov:hover .tag-d rect { stroke: var(--tag-d); } .hov:hover .tag-b rect, .hov:hover .tag-c rect { stroke: var(--tbd); }
+  .hov:hover .tag-d rect { stroke: var(--tag-d); } .hov:hover .tag-b rect { stroke: var(--tbd); }
   svg .tag text { font-size: 9.5px; font-weight: 700; text-anchor: middle; }
   .tag-d rect { fill: var(--tag-d-bg); stroke: var(--tag-d); } svg .tag-d text { fill: var(--tag-d); }
   .tag-b rect { fill: var(--tag-b-bg); stroke: var(--tbd); } svg .tag-b text { fill: var(--tbd); }
   .tg { display: inline-block; font-style: normal; font-size: 11px; font-weight: 700; line-height: 1; padding: 2px 7px; border-radius: 8px; border: 1px solid; margin-right: 6px; }
-  .tg-d { color: var(--tag-d); background: var(--tag-d-bg); } .tg-b { color: var(--tbd); background: var(--tag-b-bg); } .tg-c { color: var(--tbd); border-style: dashed; }
+  .tg-d { color: var(--tag-d); background: var(--tag-d-bg); } .tg-b { color: var(--tbd); background: var(--tag-b-bg); }
   .hov:hover rect { stroke: var(--ink); stroke-width: 1.6; }
   .legend { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 12px 2px 0; color: var(--muted); font-size: 13px; }
   .sw { display: inline-block; width: 14px; height: 14px; border-radius: 3px; vertical-align: -2px; margin-right: 6px; border: 1.5px solid; }
@@ -124,20 +123,20 @@ CloudFormation: Fireblocks가 VPC·DB·security group용 스택을 선택으로 
 준비: EKS·EC2 node pool·ingress용 ELB는 고객이 준비하고, autoscaling·CNI·CSI·모니터링 add-on도 고객 담당이다(BYOC 소개 자료 p.33).
 배포: Fireblocks 서비스를 고객 계정에 띄운다(BYOC 소개 자료 p.09). 환경은 Fireblocks가 원격으로 짓는다(BYOC 소개 자료 p.08·p.17).
 운영 규모 요청: CPU 300코어, Nitro CPU 180코어, 메모리 1,085.3 GiB, ALB·Ingress 14, EBS 20TB(BYOC 소개 자료 p.37).</title><rect class="box-k8s" x="350" y="258" width="580" height="262" rx="8"/><text class="t-title" x="366" y="280">Amazon EKS — Fireblocks 플랫폼</text><text class="t-sm" x="366" y="296">EC2 node pool · ingress ELB · autoscaling·CNI·CSI·모니터링 add-on은 고객 담당</text><g class="tag tag-b"><rect x="858" y="252" width="62" height="12" rx="6"/><text x="889.0" y="261.5">고객 준비</text></g></g>
-  <g class="hov"><title>Core services — 다른 서비스가 모두 기대는 Fireblocks 서비스. 설치 4단계에서 먼저 배포한다(BYOC 소개 자료 p.27).
+  <g class="hov"><title>Core services — 다른 서비스가 모두 기대는 Fireblocks 서비스. 배포 4에서 먼저 배포한다(BYOC 소개 자료 p.27).
 업그레이드: 한 번에 pod 하나씩, 준비 확인 뒤 넘어가는 rolling update(BYOC 소개 자료 p.29).</title><rect class="item" x="366" y="310" width="270" height="50" rx="5"/><text class="t-md" x="378" y="330">Core services</text><text class="t-sm" x="378" y="347">다른 서비스가 모두 기대는 서비스</text><g class="tag tag-d"><rect x="566" y="304" width="62" height="12" rx="6"/><text x="597.0" y="313.5">Fireblocks</text></g></g>
-  <g class="hov"><title>Peripheral services — 나머지 서비스. 설치 5단계(BYOC 소개 자료 p.27).
+  <g class="hov"><title>Peripheral services — 나머지 서비스. 배포 5(BYOC 소개 자료 p.27).
 업그레이드: Core와 같은 rolling update, 우선순위가 낮다(BYOC 소개 자료 p.29).</title><rect class="item" x="648" y="310" width="270" height="50" rx="5"/><text class="t-md" x="660" y="330">Peripheral services</text><text class="t-sm" x="660" y="347">나머지 서비스</text><g class="tag tag-d"><rect x="848" y="304" width="62" height="12" rx="6"/><text x="879.0" y="313.5">Fireblocks</text></g></g>
   <g class="hov"><title>Key Link — p.05 그림에서 고객 AWS 계정 쪽에 Fireblocks Platform과 따로 놓인 칸. BYOC 클러스터는 MPC가 아니라 Key Link(Fireblocks의 HSM 기반 서명 방식)로 서명한다(BYOC 소개 자료 p.06).
-하는 일: 서명을 고객 HSM으로 보낸다(BYOC 소개 자료 p.05).
+하는 일: 서명 작업을 고객 HSM으로 보낸다(BYOC 소개 자료 p.05).
 키: 개인 키는 고객 HSM에서 만들고 보관하며 밖으로 나가지 않는다(BYOC 소개 자료 p.06).
 승인: 모바일 앱 없이 승인·서명이 고객 인프라 안에서 끝난다(BYOC 소개 자료 p.06).
-자료에 없음: Key Link 구성 요소(agent 등)와 배치.</title><rect class="box-sign" x="946" y="258" width="252" height="64" rx="5"/><text class="t-md" x="958" y="278">Key Link</text><text class="t-sm" x="958" y="295">서명을 고객 HSM으로 · MPC 아님</text><text class="t-sm" x="958" y="311">p.05: AWS 계정 쪽 별도 칸</text></g>
+자료에 없음: Key Link 구성 요소(agent 등)와 배치.</title><rect class="box-sign" x="946" y="258" width="252" height="64" rx="5"/><text class="t-md" x="958" y="278">Key Link</text><text class="t-sm" x="958" y="295">서명 작업을 고객 HSM으로 · MPC 아님</text><text class="t-sm" x="958" y="311">p.05: AWS 계정 쪽 별도 칸</text></g>
   <g class="hov"><title>AWS Nitro — AWS 하드웨어 격리 컴퓨팅에서 돌려 신뢰 경계를 하나 더 둔다(BYOC 소개 자료 p.11).
 규모: Nitro CPU 180코어(운영 규모 요청)(BYOC 소개 자료 p.37).
 자료에 없음: 어떤 서비스가 Nitro에서 도는지.</title><rect class="item" x="366" y="372" width="270" height="50" rx="5"/><text class="t-md" x="378" y="392">AWS Nitro</text><text class="t-sm" x="378" y="409">하드웨어 격리 실행 · Nitro CPU 180코어</text></g>
   <g class="hov"><title>Admin Panel — 클러스터 상태·버전·접근 관리를 한곳에서 본다(BYOC 소개 자료 p.11).
-SSO: 설치 7단계에서 고객 IdP를 on-prem Admin Console에 연결한다(BYOC 소개 자료 p.27).
+SSO: 배포 7에서 고객 IdP를 on-prem Admin Console에 연결한다(BYOC 소개 자료 p.27).
 화면 설명: 고객이 날마다 관리·모니터링한다(BYOC 소개 자료 p.09). 운영 주체는 운영 방식에 따라 다르다(BYOC 소개 자료 p.14).
 자료에 없음: 어디서 도는지(p.27은 on-prem이라 부름).</title><rect class="item dashed" x="946" y="334" width="252" height="64" rx="5"/><text class="t-md" x="958" y="354">Admin Panel</text><text class="t-sm" x="958" y="371">클러스터 상태 · 버전 · 접근</text><text class="t-tbd" x="958" y="388">도는 위치는 자료에 없음</text></g>
   <g class="hov"><title>Grafana stack — 클러스터에 함께 들어 있고 대시보드·경보가 미리 만들어져 있다(BYOC 소개 자료 p.13).</title><rect class="item" x="648" y="372" width="270" height="50" rx="5"/><text class="t-md" x="660" y="392">Grafana stack</text><text class="t-sm" x="660" y="409">대시보드·경보 기본 포함</text><g class="tag tag-d"><rect x="848" y="366" width="62" height="12" rx="6"/><text x="879.0" y="375.5">Fireblocks</text></g></g>
@@ -161,20 +160,20 @@ BI: Glue, Athena.</title><rect class="item" x="350" y="640" width="848" height="
 보안 기본: GuardDuty, AWS Config, Security Hub — 여느 AWS 계정과 같은 계정 수준 보안.
 메일: SES — 운영 메일.</title><rect class="item" x="350" y="744" width="848" height="60" rx="5"/><text class="t-md" x="362" y="764">비밀 · 보안 · 메일</text><text class="t-sm" x="490" y="764">Secrets Manager · Parameter Store · KMS(고객 데이터 암호화 키는 고객이 소유·관리)</text><text class="t-sm" x="490" y="781">GuardDuty · AWS Config · Security Hub(계정 기본 보안) · SES(운영 메일)</text><g class="tag tag-b"><rect x="1126" y="738" width="62" height="12" rx="6"/><text x="1157.0" y="747.5">고객 준비</text></g></g>
   <g class="hov"><title>고객(은행) 쪽 — BYOC가 기대는 고객 자원. 망 구역·배치는 자료에 없다.</title><rect class="box-ext" x="1250" y="182" width="334" height="340" rx="10"/><text class="t-title" x="1266" y="206">고객 쪽</text></g>
-  <g class="hov"><title>고객 HSM — Key Link가 서명을 보내는 곳. 개인 키를 만들고 보관하며 밖으로 나가지 않는다(BYOC 소개 자료 p.05·p.06).
+  <g class="hov"><title>고객 HSM — Key Link가 서명 작업을 보내는 곳. 개인 키를 만들고 보관하며 밖으로 나가지 않는다(BYOC 소개 자료 p.05·p.06).
 자료에 없음: HSM 종류, 놓는 위치(AWS 안인지 고객망인지), 연결 방식.</title><rect class="box-sign dashed" x="1250" y="92" width="334" height="72" rx="8"/><text class="t-md" x="1266" y="114">고객 HSM</text><text class="t-sm" x="1266" y="132">키를 만들고 보관 · 밖으로 나가지 않음</text><text class="t-tbd" x="1266" y="150">종류·위치·연결 방식은 자료에 없음 — 테두리 밖에 둠</text></g>
   <g class="hov"><title>고객 IdP(SSO) — 직원 접속에 고객 IdP를 쓴다(BYOC 소개 자료 p.09).
 SaaS 고객 콘솔: 초대 메일 뒤 고객 IdP로 설정, 비밀번호 없음(BYOC 소개 자료 p.18). 목업은 Okta·SAML 2.0(BYOC 소개 자료 p.24).
-Admin Console: 설치 7단계에서 고객 IdP를 on-prem Admin Console에 연결한다(BYOC 소개 자료 p.27).</title><rect class="item" x="1266" y="222" width="302" height="56" rx="5"/><text class="t-md" x="1278" y="242">고객 IdP (SSO)</text><text class="t-sm" x="1278" y="259">고객 콘솔 · Admin Console 로그인</text></g>
+Admin Console: 배포 7에서 고객 IdP를 on-prem Admin Console에 연결한다(BYOC 소개 자료 p.27).</title><rect class="item" x="1266" y="222" width="302" height="56" rx="5"/><text class="t-md" x="1278" y="242">고객 IdP (SSO)</text><text class="t-sm" x="1278" y="259">고객 콘솔 · Admin Console 로그인</text></g>
   <g class="hov"><title>고객 내부 registry — 당겨 온 이미지를 고객 은행 기준으로 검사·검증한 뒤 올리는 곳(BYOC 소개 자료 p.26).
 원칙: 당기고, 목록을 보고, 검증하기 전에는 내부 registry에 아무것도 들어가지 않는다(BYOC 소개 자료 p.26).
-자료에 없음: 클러스터가 어느 registry에서 이미지를 받는지.</title><rect class="item" x="1266" y="290" width="302" height="56" rx="5"/><text class="t-md" x="1278" y="310">고객 내부 registry</text><text class="t-sm" x="1278" y="327">검사·검증 뒤 올림</text></g>
+자료에 없음: 배포 4·5(p.27)에서 EKS가 이 registry에서 이미지를 가져오는지.</title><rect class="item" x="1266" y="290" width="302" height="56" rx="5"/><text class="t-md" x="1278" y="310">고객 내부 registry</text><text class="t-sm" x="1278" y="327">검사·검증 뒤 올림</text></g>
   <g class="hov"><title>고객 관측 플랫폼 — metric·로그·경보를 여기로 보낼 수 있다(BYOC 소개 자료 p.13).
-자료에 없음: 보내는 구성 요소.</title><rect class="item" x="1266" y="358" width="302" height="56" rx="5"/><text class="t-md" x="1278" y="378">고객 관측 플랫폼</text><text class="t-sm" x="1278" y="395">metric · 로그 · 경보 전달받음</text></g>
+자료에 없음: 보내는 구성 요소.</title><rect class="item" x="1266" y="358" width="302" height="56" rx="5"/><text class="t-md" x="1278" y="378">고객 관측 플랫폼</text><text class="t-sm" x="1278" y="395">metric · 로그 · 경보 전달 가능</text></g>
   <g class="hov"><title>고객 네트워크 — 클러스터의 모든 트래픽이 Transit Gateway를 거쳐 여기로 온다(BYOC 소개 자료 p.33).</title><rect class="item" x="1266" y="426" width="302" height="56" rx="5"/><text class="t-md" x="1278" y="446">고객 네트워크</text><text class="t-sm" x="1278" y="463">Transit Gateway로 모든 트래픽</text></g>
   <g class="hov"><title>자료에 없는 것 — BCM 같은 고객 시스템이 Fireblocks API를 어디서 어떻게 부르는지, 웹훅을 어떻게 받는지.</title><rect class="item dashed" x="1266" y="540" width="302" height="56" rx="5"/><text class="t-md" x="1278" y="560">BCM 연결</text><text class="t-tbd" x="1278" y="578">API·웹훅 경로는 자료에 없음</text></g>
-  <g class="hov"><title>1. 이미지 반입 — Fireblocks 저장소 로그인 → 목록 → 고객 기준 검사·검증 → 고객 내부 registry에 올리기(p.25·p.26). 클러스터가 어느 registry에서 이미지를 받는지는 자료에 없다.</title><path class="arr" d="M161,100 L161,44 L1592,44 L1592,318 L1570,318"/></g>
-  <g class="hov"><title>2. 서명 — Key Link가 서명을 고객 HSM으로 보낸다(p.05). 경로·위치는 자료에 없다.</title><path class="arr-d" d="M1198,290 C1226,290 1222,128 1248,128"/></g>
+  <g class="hov"><title>1. 이미지 받기·반입 — 클러스터는 Fireblocks 저장소(Release Mgt Hub)에서 당겨 간다(p.05). 화면 안내는 저장소 로그인 → 목록 → 고객 기준 검사·검증 → 고객 내부 registry에 올리기다(p.25·p.26). 배포 4·5(p.27)에서 EKS가 어느 registry에서 이미지를 가져오는지는 자료에 없다.</title><path class="arr" d="M161,100 L161,44 L1592,44 L1592,318 L1570,318"/></g>
+  <g class="hov"><title>2. 서명 — p.05는 Key Link를 고객 AWS 쪽에 표시하고, Key Link는 서명 작업을 고객 HSM으로 보낸다(p.05). Key Link의 실행 위치, HSM의 배치·연결 방식은 자료에 없다.</title><path class="arr-d" d="M1198,290 C1226,290 1222,128 1248,128"/></g>
   <g class="hov"><title>3. 블록체인 RPC — Fireblocks가 운영하는 노드로. 망분리의 유일한 예외(p.05·p.11).</title><path class="arr" d="M350,300 C318,300 322,278 292,278"/></g>
   <g class="hov"><title>4. 콘솔 — 클러스터 버전·heartbeat가 고객 콘솔에 보인다(목업 p.19·p.28). 실제 통신 방식은 자료에 없다.</title><path class="arr-d" d="M350,420 C312,420 322,203 292,203"/></g>
   <g class="hov"><title>5. 관측 전달 — metric·로그·경보를 고객 관측 플랫폼으로 보낼 수 있다(p.13). 보내는 구성 요소는 자료에 없다.</title><path class="arr-d" d="M930,470 C1100,470 1200,386 1264,386"/></g>
@@ -203,8 +202,8 @@ Admin Console: 설치 7단계에서 고객 IdP를 on-prem Admin Console에 연�
   <h2>연결 흐름</h2>
   <table>
     <tr><th>번호</th><th>흐름</th></tr>
-    <tr><td>1</td><td>이미지 반입 — Fireblocks 저장소 로그인 → 목록 → 고객 기준 검사·검증 → 고객 내부 registry에 올리기. Fireblocks가 밀어 넣지 않는다(p.09·p.25·p.26). 클러스터가 어느 registry에서 이미지를 받는지는 자료에 없다.</td></tr>
-    <tr><td>2</td><td>서명 — Key Link가 서명을 고객 HSM으로 보낸다(p.05). Key Link·HSM의 위치와 경로는 자료에 없다(점선).</td></tr>
+    <tr><td>1</td><td>이미지 받기·반입 — 클러스터는 Fireblocks 저장소(Release Mgt Hub)에서 당겨 가고, Fireblocks가 밀어 넣지 않는다(p.05·p.09). 화면 안내는 저장소 로그인 → 목록 → 고객 기준 검사·검증 → 고객 내부 registry에 올리기다(p.25·p.26). 배포 4·5(p.27)에서 EKS가 어느 registry에서 이미지를 가져오는지는 자료에 없다.</td></tr>
+    <tr><td>2</td><td>서명 — p.05는 Key Link를 고객 AWS 쪽에 표시하고, Key Link는 서명 작업을 고객 HSM으로 보낸다(p.05). Key Link의 실행 위치, HSM의 배치·연결 방식은 자료에 없다(점선).</td></tr>
     <tr><td>3</td><td>블록체인 RPC — Fireblocks가 운영하는 노드로. 망분리의 유일한 예외(p.05·p.11).</td></tr>
     <tr><td>4</td><td>콘솔 — 클러스터 버전·heartbeat가 고객 콘솔에 보인다(목업 p.19·p.28). 실제 통신 방식은 자료에 없다(점선).</td></tr>
     <tr><td>5</td><td>관측 전달 — metric·로그·경보를 고객 관측 플랫폼으로 보낼 수 있다(p.13). 보내는 구성 요소는 자료에 없다(점선).</td></tr>
@@ -285,7 +284,7 @@ Admin Console: 설치 7단계에서 고객 IdP를 on-prem Admin Console에 연�
     <li><span class="tbd">확인 필요</span>: AWS 계정 단위 — p.07은 "네 클러스터 모두 your account"(수는 없음), p.33은 "환경마다 전용 AWS 계정", p.32는 "계정 3개". Prod와 DR이 같은 계정이라는 것은 p.12·p.32가 같다.</li>
     <li><span class="tbd">확인 필요</span>: AZ 수 — 목업은 3개(p.17), 요구사항은 2개(p.33).</li>
     <li><span class="tbd">확인 필요</span>: 망분리 — 클러스터는 "RPC만 빼고 완전 망분리 가능"(p.11). 사람의 SaaS 콘솔 접속과 최초 등록·반입(p.18·p.26), 업그레이드 안내와 아티팩트 받기(p.28·p.29)가 망분리일 때 어떤 경로로 되는지.</li>
-    <li><span class="tbd">확인 필요</span>: 클러스터가 어느 registry(Fireblocks 저장소 또는 고객 내부 registry)에서 이미지를 받는지.</li>
+    <li><span class="tbd">확인 필요</span>: 배포 4·5(p.27)에서 EKS가 Fireblocks 저장소와 고객 내부 registry 가운데 어디서 이미지를 가져오는지.</li>
     <li><span class="tbd">확인 필요</span>: Key Link 구성 요소와 배치, 고객 HSM의 종류·위치·연결 방식, Admin Panel이 도는 곳.</li>
     <li><span class="tbd">확인 필요</span>: BCM 같은 고객 시스템이 API를 부르고 웹훅을 받는 경로.</li>
     <li><span class="tbd">확인 필요</span>: AWS 없는 은행 IDC 배치 — 자료는 AWS만 다룬다.</li>
