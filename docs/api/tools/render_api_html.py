@@ -1205,6 +1205,16 @@ def event_map(topic, key):
     return svg
 
 
+def id_tree(deposit):
+    """메시지 칸 표 위 id 관계 — tid → 송금(externalTxId·bcTxId) → 이벤트(bcTxSeq) → legs[]. 입금 글은 입금 기능이 실릴 때만."""
+    legs = ("출금·입금 1개" if deposit else "출금 1개") + ", 내부 이동 2개(보낸 계정·받은 계정)"
+    return ('<ul class="id-tree"><li>' + inline("`tid` (CORE 거래 id) — 송금 여럿" + (" (입금은 `tid` null)" if deposit else ""))
+            + "<ul><li>" + inline("송금 하나 = `externalTxId` 하나 = `bcTxId` 하나 (출금 하나, 또는 내부 이동의 이동 하나)")
+            + "<ul><li>" + inline("이벤트 여럿: `bcTxSeq` 1, 2, 3… (예: `BROADCAST` → `CONFIRMED` → `FINALIZED`)")
+            + "<ul><li>" + inline("이벤트마다 `legs[]`: " + legs) + "</li></ul></li></ul></li></ul></li></ul>"
+            + "<p>" + inline("이벤트는 송금(`bcTxId`)마다 따로 옵니다. `tid`로 묶인 송금 전체는 [`GET /transactions?tid=`](#op-listTransfersByTid)로 봅니다.") + "</p>")
+
+
 def event_section(adoc, feats, group):
     """이벤트 페이지 — 머리(asyncapi info.description), 메시지(채널·키, 칸 표, 예시 모두). 글은 asyncapi.yaml의 것."""
     kinds = [k for f in feats if f["shown"] for k in f["kinds"]]
@@ -1223,7 +1233,8 @@ def event_section(adoc, feats, group):
     head = ('<section id="' + EVENT_PAGE + '">\n<p class="crumb">' + esc(group) + " · 이벤트</p>\n<h2>이벤트</h2>\n"
             + '<p class="src">정본은 <a href="asyncapi.yaml">asyncapi.yaml</a>(AsyncAPI ' + esc(adoc["asyncapi"]) + ")입니다.</p>\n")
     desc = "".join(t for _, t in blocks(adoc["info"].get("description") or ""))
-    res = '<p>토픽 <code>' + esc(channel["address"]) + "</code> · 메시지 키 <code>bcTxId</code></p>" + fields_table("메시지 필드", rows)
+    res = ('<p>토픽 <code>' + esc(channel["address"]) + "</code> · 메시지 키 <code>bcTxId</code></p>" + id_tree("DEPOSIT" in kinds)
+           + fields_table("메시지 필드", rows))
     key = msg["bindings"]["kafka"]["key"]["$ref"].rsplit("/", 1)[-1]
     key = key[:1].lower() + key[1:]
     return (head + event_map(channel["address"], key) + part("메시지", "res", res)
