@@ -176,7 +176,7 @@ daw-bcm ADR 0001~0072를 지금 상태(바뀐 것은 최종 모양)로 줄였다
 
 **API**
 - 전신 API 모양(경로·`externalTxId`·`from`/`to`/`amount`·응답 `txId` 등·늘 202·`limit`/`order`·오류 코드) — 약속(언제든 바꿔도 됨) (0063)
-- 조회 상태는 송금 이벤트 여섯 + `REQUESTED`, 보류는 `holdReason`·`heldAt` — 알릴 것 (0064)
+- 조회 상태는 송금 이벤트 여섯 + `REQUESTED`, 보류는 `holdReason`·`heldAt` — 알릴 것 (0064) → 바뀜(사용자 2026-11-25): CORE 응답에서 보류 칸 뺌
 - 보류 사유에서 벤더 이름 뺌(`HISTORY_HELD`, `DFNS_SIGNATURE_GATE` 없앰) — 알릴 것 (0069·0062)
 - 입금 동결 보류 `SCREENING_HELD`(`network`·`txHash` null, 원장·이벤트 없음) — 알릴 것
 - 운영 응답 `attempts[].entityKind` `TRANSACTION`·`TRANSFER`·`TRANSFER_REPLACEMENT` — 알릴 것 (0070)

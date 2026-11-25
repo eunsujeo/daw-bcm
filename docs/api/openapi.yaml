@@ -525,17 +525,9 @@ paths:
       responses:
         '200':
           description: |
-            그 송금.
+            그 송금입니다.
 
             - 진행·결과는 `status`로 봅니다. `failureReason`은 표시용입니다.
-
-            **보류**
-
-            - 보류되면 `holdReason`·`heldAt`이 채워지고, `status`는 그대로입니다.
-              - BCM이 마지막으로 기록한 단계가 유지됩니다(예: 체인에 나간 것을 확인했으면 `BROADCAST`).
-              - 체인에 나갔는지 아직 모르는 채 보류되면, 실제로는 나갔더라도 `REQUESTED`일 수 있습니다.
-            - 보류 중이어도 송금은 끝날 수 있습니다. BCM이 최종 결과를 확인하면 `FINALIZED`·`FAILED`·`DROPPED` 중 하나의 이벤트가 오고, `holdReason`·`heldAt`은 null이 됩니다. 근거가 부족한 동안은 보류가 유지됩니다.
-            - 송금 확인이 잠시 안 되면 최대 5분 다시 확인한 뒤 보류가 됩니다. 그동안 `holdReason`·`heldAt`은 null입니다.
           headers:
             X-Request-Id:
               $ref: '#/components/headers/RequestId'
@@ -551,8 +543,6 @@ paths:
                       bcTxId: trf_01k7c3m9x2a4b6c8d0e2f4g6h8
                       type: EXTERNAL
                       status: REQUESTED
-                      holdReason: null
-                      heldAt: null
                       failureReason: null
                       createdAt: '2026-10-12T05:20:11.482Z'
                       statusChangedAt: '2026-10-12T05:20:11.482Z'
@@ -570,58 +560,6 @@ paths:
                       replacedTxHashes: []
                     meta:
                       requestId: req-20261012-0001
-                heldAfterBroadcast:
-                  summary: 체인에 나간 뒤 보류 — status는 보낸 단계(`BROADCAST`) 그대로, 보류는 holdReason·heldAt
-                  value:
-                    data:
-                      bcTxId: trf_01k7d8q2r4t6v8x0z2b4d6f8h0
-                      type: EXTERNAL
-                      status: BROADCAST
-                      holdReason: MISSING_EVIDENCE
-                      heldAt: '2026-10-13T02:47:09.318Z'
-                      failureReason: null
-                      createdAt: '2026-10-13T02:41:55.027Z'
-                      statusChangedAt: '2026-10-13T02:42:31.664Z'
-                      externalTxId: wd-20261013-0042
-                      tid: tid-20261013-0042
-                      network: ETHEREUM_SEPOLIA
-                      symbol: USDC
-                      amount: '250'
-                      sourceAccountId: acc_01k71t2ysefh6sn2sz5regrjtt
-                      from: '0x4f2a9c1e7b3d5a6f8e0c2b4d6a8f0e1c3b5d7a9f'
-                      to: '0x2b5ad5c4795c026514f8317c7a215e218dccd6cf'
-                      toAccountId: null
-                      destinationType: EXTERNAL
-                      txHash: '0x7c1e5a9d3b2f4e6a8c0d1b3f5a7e9c2d4b6f8a0e1c3d5b7f9a2e4c6d8b0f1a3c'
-                      replacedTxHashes: []
-                    meta:
-                      requestId: req-20261013-0107
-                heldAfterInclusion:
-                  summary: 블록에 들어간 뒤 보류 — status는 `CONFIRMED` 그대로, 같은 송금에서 앞서 본 해시와 다른 값이 보여 멈춤(`txHash`는 앞서 본 해시)
-                  value:
-                    data:
-                      bcTxId: trf_01k7g4e6g8j0k2m4n6q8s0t2v4
-                      type: EXTERNAL
-                      status: CONFIRMED
-                      holdReason: TX_HASH_CHANGED
-                      heldAt: '2026-10-17T03:15:42.207Z'
-                      failureReason: null
-                      createdAt: '2026-10-17T03:02:18.551Z'
-                      statusChangedAt: '2026-10-17T03:03:07.946Z'
-                      externalTxId: wd-20261017-0058
-                      tid: tid-20261017-0058
-                      network: ETHEREUM_SEPOLIA
-                      symbol: USDC
-                      amount: '40'
-                      sourceAccountId: acc_01k71t2ysefh6sn2sz5regrjtt
-                      from: '0x4f2a9c1e7b3d5a6f8e0c2b4d6a8f0e1c3b5d7a9f'
-                      to: '0x8ba1f109551bd432803012645ac136ddd64dba72'
-                      toAccountId: null
-                      destinationType: EXTERNAL
-                      txHash: '0x5e7a9c1b3d5f7e9a1c3b5d7f9e1a3c5b7d9f1e3a5c7b9d1f3e5a7c9b1d3f5e7a'
-                      replacedTxHashes: []
-                    meta:
-                      requestId: req-20261017-0044
                 spedUp:
                   summary: 가속한 송금 — 가속 거래의 새 hash를 봄(`REPLACED`), 대체된 hash 하나와 시도 둘(원 제출·가속)
                   value:
@@ -629,8 +567,6 @@ paths:
                       bcTxId: trf_01k7f2c4e6g8j0k2m4n6q8s0t2
                       type: EXTERNAL
                       status: REPLACED
-                      holdReason: null
-                      heldAt: null
                       failureReason: null
                       createdAt: '2026-10-16T16:20:03.418Z'
                       statusChangedAt: '2026-10-16T16:37:38.302Z'
@@ -649,32 +585,6 @@ paths:
                         - '0x1b3d5f7a9c1e3b5d7f9a1c3e5b7d9f1a3c5e7b9d1f3a5c7e9b1d3f5a7c9e1b3d'
                     meta:
                       requestId: req-20261016-0212
-                heldBeforeChain:
-                  summary: 체인에 나가기 전 보류 — status는 `REQUESTED`, 벤더에 송금이 생겼는지 확인하지 못해 멈춤
-                  value:
-                    data:
-                      bcTxId: trf_01k7e1a3c5e7g9j1k3n5q7s9w1
-                      type: EXTERNAL
-                      status: REQUESTED
-                      holdReason: UNKNOWN_OUTCOME
-                      heldAt: '2026-10-14T08:05:12.903Z'
-                      failureReason: null
-                      createdAt: '2026-10-14T08:05:12.440Z'
-                      statusChangedAt: '2026-10-14T08:05:12.440Z'
-                      externalTxId: wd-20261014-0007
-                      tid: tid-20261014-0007
-                      network: ETHEREUM_SEPOLIA
-                      symbol: USDC
-                      amount: '12.75'
-                      sourceAccountId: acc_01k71t2ysefh6sn2sz5regrjtt
-                      from: '0x4f2a9c1e7b3d5a6f8e0c2b4d6a8f0e1c3b5d7a9f'
-                      to: '0x8ba1f109551bd432803012645ac136ddd64dba72'
-                      toAccountId: null
-                      destinationType: EXTERNAL
-                      txHash: null
-                      replacedTxHashes: []
-                    meta:
-                      requestId: req-20261014-0019
         '400':
           $ref: '#/components/responses/ValidationFailed'
         '404':
@@ -723,8 +633,6 @@ paths:
                   - bcTxId: trf_01k7c3m9x2a4b6c8d0e2f4g6h8
                     type: INTERNAL
                     status: FINALIZED
-                    holdReason: null
-                    heldAt: null
                     failureReason: null
                     createdAt: '2026-10-26T01:10:04.215Z'
                     statusChangedAt: '2026-10-26T01:26:51.730Z'
@@ -743,8 +651,6 @@ paths:
                   - bcTxId: trf_01k7c3p4r6t8v0x2z4b6d8f0h2
                     type: INTERNAL
                     status: BROADCAST
-                    holdReason: null
-                    heldAt: null
                     failureReason: null
                     createdAt: '2026-10-26T01:10:05.032Z'
                     statusChangedAt: '2026-10-26T01:10:19.468Z'
@@ -866,7 +772,7 @@ paths:
                 $ref: '#/components/schemas/TransferSummaryPage'
               examples:
                 held:
-                  summary: 보류된 송금(`held=true`) — 체인에 나간 뒤, 나가기 전, 블록에 들어간 뒤 하나씩
+                  summary: 보류된 송금(`held=true`) — 체인에 나간 뒤와 나가기 전 하나씩
                   value:
                     data:
                       - bcTxId: trf_01k7d8q2r4t6v8x0z2b4d6f8h0
@@ -907,27 +813,8 @@ paths:
                         to: '0x8ba1f109551bd432803012645ac136ddd64dba72'
                         toAccountId: null
                         destinationType: EXTERNAL
-                      - bcTxId: trf_01k7g4e6g8j0k2m4n6q8s0t2v4
-                        type: EXTERNAL
-                        status: CONFIRMED
-                        holdReason: TX_HASH_CHANGED
-                        heldAt: '2026-10-17T03:15:42.207Z'
-                        internalState: INCLUDED
-                        failureReason: null
-                        createdAt: '2026-10-17T03:02:18.551Z'
-                        statusChangedAt: '2026-10-17T03:03:07.946Z'
-                        externalTxId: wd-20261017-0058
-                        tid: tid-20261017-0058
-                        network: ETHEREUM_SEPOLIA
-                        symbol: USDC
-                        amount: '40'
-                        sourceAccountId: acc_01k71t2ysefh6sn2sz5regrjtt
-                        from: '0x4f2a9c1e7b3d5a6f8e0c2b4d6a8f0e1c3b5d7a9f'
-                        to: '0x8ba1f109551bd432803012645ac136ddd64dba72'
-                        toAccountId: null
-                        destinationType: EXTERNAL
                     pagination:
-                      nextCursor: 'MQpvcHMtdHJhbnNmZXJzfGFzY3xFVEhFUkVVTV9TRVBPTElBfHx8fHx8dHJ1ZXwKdHJmXzAxazdnNGU2ZzhqMGsybTRuNnE4czB0MnY0'
+                      nextCursor: 'MQpvcHMtdHJhbnNmZXJzfGFzY3xFVEhFUkVVTV9TRVBPTElBfHx8fHx8dHJ1ZXwKdHJmXzAxazdlMWEzYzVlN2c5ajFrM241cTdzOXcx'
                       hasMore: false
                     meta:
                       requestId: req-20261020-0001
@@ -3411,8 +3298,6 @@ components:
         - bcTxId
         - type
         - status
-        - holdReason
-        - heldAt
         - failureReason
         - createdAt
         - statusChangedAt
@@ -3438,16 +3323,9 @@ components:
           type: string
           enum: [EXTERNAL, INTERNAL]
         status:
-          description: 송금 단계. 이벤트 단계 여섯(`BROADCAST`·`CONFIRMED`·`REPLACED`·`FINALIZED`·`FAILED`·`DROPPED`)과 `REQUESTED`(접수됨, 조회에서만). 지금 단계입니다. 이벤트보다 먼저 바뀔 수 있습니다. 보류는 `status`를 바꾸지 않습니다 — `holdReason`·`heldAt`으로 봅니다.
+          description: 송금 단계. 이벤트 단계 여섯(`BROADCAST`·`CONFIRMED`·`REPLACED`·`FINALIZED`·`FAILED`·`DROPPED`)과 `REQUESTED`(접수됨, 조회에서만). 지금 단계입니다. 이벤트보다 먼저 바뀔 수 있습니다.
           type: string
           enum: [REQUESTED, BROADCAST, REPLACED, CONFIRMED, FINALIZED, FAILED, DROPPED]
-        holdReason:
-          description: BCM 운영용 보류 사유(문자열)입니다. 값에 따라 처리를 나누지 마세요. 보류가 아니면 null입니다.
-          type: [string, 'null']
-        heldAt:
-          description: 보류가 된 시각(BCM 기록 시각) — 보류가 아니면 null
-          type: [string, 'null']
-          format: date-time
         failureReason:
           description: '`status` `FAILED`·`DROPPED`의 사유 분류(같은 단계 이벤트의 `failureReason`과 같은 값). `DROPPED`는 늘 `DROPPED_BY_CHAIN`, `FAILED`는 그 밖의 값 또는 null(정하지 못함), 다른 status는 null'
           oneOf:
@@ -3458,7 +3336,7 @@ components:
           type: string
           format: date-time
         statusChangedAt:
-          description: 조회 `status`가 지금 값이 된 시각 — BCM 기록 시각(벤더 시각이 아님). `REQUESTED`면 요청을 받은 시각이고, 보류가 되어도 바뀌지 않습니다(보류 시각은 `heldAt`).
+          description: 조회 `status`가 지금 값이 된 시각 — BCM 기록 시각(벤더 시각이 아님). `REQUESTED`면 요청을 받은 시각입니다.
           type: string
           format: date-time
         externalTxId:

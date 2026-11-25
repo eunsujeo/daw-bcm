@@ -61,7 +61,7 @@ tags:
         - [fail, BCM, DAW-CORE, '400 VALIDATION_FAILED — 경로의 externalTxId 형식']
         - [note, DAW-CORE, BCM, ['status는 지금 단계입니다. 이벤트보다 먼저 바뀔 수 있습니다.']]
     - title: 예외
-      label: 같은 키·오류 응답, 응답 유실, 잔고 부족, 실패로 끝난 송금, 보류, 처리 확인이 없을 때, 없는 이벤트의 처리 확인
+      label: 같은 키·오류 응답, 응답 유실, 잔고 부족, 실패로 끝난 송금, 결과 확인이 오래 걸릴 때, 처리 확인이 없을 때, 없는 이벤트의 처리 확인
       steps:
         - [part, '같은 externalTxId로 다시 보내면']
         - [msg, DAW-CORE, BCM, 'POST /transactions/withdrawals (같은 externalTxId)']
@@ -83,7 +83,7 @@ tags:
         - [status, FAILED]
         - [evfail, BCM, Kafka, 'TRANSFER FAILED — BCM이 실패로 확정하면, BROADCAST 없이 FAILED 하나(순번 1, txHash null)']
         - [evfail, Kafka, DAW-CORE, 'TRANSFER FAILED (CORE가 가져감)']
-        - [note, BCM, 벤더, ['실패로 확정할 근거가 없으면 이벤트 없이 보류가 됩니다(아래 보류).']]
+        - [note, BCM, 벤더, ['실패로 확정할 근거가 없으면 BCM이 결과를 확인할 때까지 이벤트가 오지 않습니다(아래).']]
         - [part, '체인에 나간 뒤 실패 — BROADCAST가 먼저 감']
         - [status, BROADCAST]
         - [event, BCM, Kafka, 'TRANSFER BROADCAST']
@@ -93,15 +93,12 @@ tags:
         - [evfail, BCM, Kafka, 'TRANSFER FAILED 또는 TRANSFER DROPPED 중 하나']
         - [evfail, Kafka, DAW-CORE, 'TRANSFER FAILED 또는 DROPPED (CORE가 가져감)']
         - [note, DAW-CORE, 체인, ['FAILED 예: 블록에 들어갔다가 되돌려짐(ONCHAIN_REVERTED)', 'DROPPED: 체인에 기록 없이 빠짐(DROPPED_BY_CHAIN, txHash 늘 있음)', 'FAILED·DROPPED면 자금은 나가지 않았습니다.', '아직 BROADCAST를 보내지 않은 송금이 해시 있는 실패로 끝나면 같은 bcTxId로', 'BROADCAST(같은 해시·같은 시각)와 FAILED 또는 DROPPED를 이어서 보냅니다.', '실패의 txHash는 BCM이 마지막으로 본 시도의 해시라 앞서 알린 해시와 다를 수 있습니다.']]
-        - [part, '보류 — BCM이 판단할 수 없는 송금은 이벤트 없이 멈춰 둠']
-        - [msg, DAW-CORE, BCM, 'GET /transactions/external/{externalTxId}']
-        - [back, BCM, DAW-CORE, '200 data.holdReason·data.heldAt 채워짐, status는 그대로']
-        - [note, BCM, 체인, ['보류는 status를 바꾸지 않습니다 — 조회의 holdReason·heldAt으로 봅니다.']]
+        - [part, '결과 확인이 오래 걸릴 때']
+        - [note, BCM, 체인, ['BCM이 결과를 확인할 때까지 이벤트가 오지 않고 조회의 status도 그대로입니다.']]
         - [status, FINALIZED, FAILED, DROPPED]
-        - [event, BCM, Kafka, 'BCM이 송금의 최종 결과를 확인하면 아직 보내지 않은 앞 단계 뒤에 종결 이벤트 하나(FINALIZED·FAILED·DROPPED 중) — 근거가 부족한 동안은 보류 유지']
+        - [event, BCM, Kafka, 'BCM이 송금의 최종 결과를 확인하면 아직 보내지 않은 앞 단계 뒤에 종결 이벤트 하나(FINALIZED·FAILED·DROPPED 중)']
         - [event, Kafka, DAW-CORE, '그 이벤트들 (CORE가 가져감)']
         - [note, BCM, 체인, ['예: 처음 본 알림이 확정이면 BROADCAST·CONFIRMED·FINALIZED, 해시 있는 실패면 BROADCAST가 먼저.']]
-        - [note, BCM, 체인, ['그 뒤 조회의 holdReason·heldAt은 null입니다.']]
         - [part, '처리 확인이 없을 때']
         - [note, BCM, BCM, ['확인 기한이 지나도록 ack 없음 → BCM 경보', '(이벤트를 다시 보내지 않음)']]
         - [part, '처리 확인한 eventId가 BCM에 없을 때']
