@@ -23,7 +23,7 @@ info:
       }
     }
     ```
-    - 목록은 페이지로 나눠 주고, 응답에 늘 `pagination`이 있습니다.
+    - 페이지로 나누는 목록은 응답에 늘 `pagination`이 있습니다.
     - `hasMore`가 true면 `nextCursor`를 다음 요청의 `cursor`로 그대로 보냅니다. `hasMore: false`면 끝입니다.<!-- feature: ledger --> 원장 내역은 `cursor` 대신 `after`로 이어 받습니다(그 API 설명).<!-- /feature -->
     - 커서는 같은 경로·같은 조건·같은 `order`에서만 씁니다. 바꾸면 400(`field = cursor`)입니다.
     ```
