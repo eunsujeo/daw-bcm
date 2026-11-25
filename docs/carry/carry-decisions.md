@@ -181,7 +181,7 @@ daw-bcm ADR 0001~0072를 지금 상태(바뀐 것은 최종 모양)로 줄였다
 - 보류 사유에서 벤더 이름 뺌(`HISTORY_HELD`, `DFNS_SIGNATURE_GATE` 없앰) — 알릴 것 (0069·0062)
 - 입금 동결 보류 `SCREENING_HELD`(`network`·`txHash` null, 원장·이벤트 없음) — 알릴 것
 - 운영 응답 `attempts[].entityKind` `TRANSACTION`·`TRANSFER`·`TRANSFER_REPLACEMENT` — 알릴 것 (0070)
-- 송금 202는 `data.txId` 하나, CORE 조회 두 경로에 `attempts` 없음(운영 조회에만) — 알릴 것 → 바뀜(사용자 2026-11-25): txId 조회 없앰, externalTxId 조회 하나 → 바뀜(사용자 2026-11-25): 이름 `bcTxId`(순번 `bcTxSeq`)
+- 송금 202는 `data.txId` 하나, CORE 조회 두 경로에 `attempts` 없음(운영 조회에만) — 알릴 것 → 바뀜(사용자 2026-11-25): txId 조회 없앰, externalTxId 조회 하나 → 바뀜(사용자 2026-11-25): 이름 `bcTxId`
 - `GET /transactions?tid=` 커서 페이지(사용자 2026-11-02) — 알릴 것 → 바뀜(사용자 2026-11-25): tid 조회는 페이지 없이 모두
 - 멱등 키 문자 규칙 — 알릴 것 (0063)
 - 형식 규칙 명세(`tid` 1~64자 ASCII 공백 없음, 틀린 계정 id는 400 `SOURCE_NOT_ALLOWED` 등) — 알릴 것 (0070 10절)
