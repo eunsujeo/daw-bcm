@@ -632,7 +632,7 @@ components:
         occurredAt:
           type: string
           format: date-time
-          description: '벤더가 이 상태를 알린 시각(UTC).<!-- feature: transfer --> 송금의 예외는 둘입니다. 벤더가 생성 요청을 거절해 실패한 `FAILED`는 BCM이 거절 응답을 받은 시각입니다. 벤더가 실패 시각을 주지 않는 체인 전 실패의 `FAILED`(Dfns)는 BCM이 그 실패를 읽은 시각이고, 다시 읽는 간격만큼 늦을 수 있습니다.<!-- /feature -->'
+          description: '벤더가 이 상태를 알린 시각(UTC).<!-- feature: transfer --> 송금의 예외는 둘입니다. 벤더가 생성 요청을 거절해 실패한 `FAILED`는 BCM이 거절 응답을 받은 시각입니다. 벤더가 실패 시각을 주지 않는 체인 전 실패의 `FAILED`는 BCM이 그 실패를 읽은 시각이고, 다시 읽는 간격만큼 늦을 수 있습니다.<!-- /feature -->'
           x-depositDescription: 벤더가 이 상태를 알린 시각(UTC).
         network:
           type: string
