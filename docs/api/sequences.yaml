@@ -36,7 +36,7 @@ tags:
         - [back, 벤더, BCM, '벤더가 알린 상태']
         - [status, BROADCAST]
         - [event, BCM, Kafka, 'TRANSFER BROADCAST — 전파됨(거래 해시 생김)']
-        - [note, Kafka, BCM, ['BCM은 같은 송금의 이벤트를 순번(bctxSeq)대로 Kafka에 처음 보냅니다.', '앞 순번을 Kafka가 받았다는 응답을 받은 뒤에만 다음 순번을 보냅니다. DAW-CORE의 처리 확인은 기다리지 않습니다.', '다시 보낸 사본은 다음 순번보다 늦게 올 수 있습니다.']]
+        - [note, Kafka, BCM, ['같은 송금의 이벤트는 순번(bctxSeq)대로 보냅니다. ack(POST /events/{eventId}/ack)를 기다리지 않고 다음 순번을 보냅니다.', '확인 기한 안에 ack가 없어 다시 보낸 이벤트는 뒤 순번보다 늦게 올 수 있습니다.']]
         - [event, Kafka, DAW-CORE, 'TRANSFER BROADCAST']
         - [msg, DAW-CORE, BCM, 'POST /events/{eventId}/ack {} — 예: BROADCAST(이벤트 진행과 따로)']
         - [back, BCM, DAW-CORE, '200 data.ackedAt·ackRequestId — 처음 확인의 시각과 요청 번호']
