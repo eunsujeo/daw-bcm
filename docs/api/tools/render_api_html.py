@@ -1199,18 +1199,18 @@ def event_map(topic, key):
            + '<text x="' + str((cx_core + cx_bcm) // 2) + '" y="' + str(bottom - 8) + '">처리 확인 <a href="#op-ackEvent"><tspan class="api">POST /events/{eventId}/ack</tspan></a></text></g>')
     svg = ('<div class="ev-map"><svg viewBox="0 0 ' + str(width) + " " + str(bottom + 16) + '" style="--w:' + str(width) + 'px" role="img" aria-label="BCM이 Kafka로 이벤트를 발행하고 DAW-CORE가 가져가며, 처리 확인은 DAW-CORE가 BCM에 보냄">'
            + box(x_bcm, w_bcm, [("BCM", "name")]) + box(x_kafka, w_kafka, kafka_lines) + box(x_core, w_core, core_lines)
-           + arrow(x_bcm + w_bcm, x_kafka, "이벤트 발행", "(같은 송금은 bcTxSeq 순서)")
+           + arrow(x_bcm + w_bcm, x_kafka, "이벤트 발행", "(같은 송금은 단계 순서대로)")
            + arrow(x_kafka + w_kafka, x_core, "CORE가 가져감(poll)", "")
            + ack + "</svg></div>")
     return svg
 
 
 def id_tree(deposit):
-    """메시지 칸 표 위 id 관계 — tid → 송금(externalTxId·bcTxId) → 이벤트(bcTxSeq) → legs[]. 입금 글은 입금 기능이 실릴 때만."""
+    """메시지 칸 표 위 id 관계 — tid → 송금(externalTxId·bcTxId) → 이벤트(단계 순서) → legs[]. 입금 글은 입금 기능이 실릴 때만."""
     legs = ("출금·입금 1개" if deposit else "출금 1개") + ", 내부 이동 2개(보낸 계정·받은 계정)"
     return ('<ul class="id-tree"><li>' + inline("`tid` (CORE 거래 id) — 송금 여럿" + (" (입금은 `tid` null)" if deposit else ""))
             + "<ul><li>" + inline("송금 하나 = `externalTxId` 하나 = `bcTxId` 하나 (출금 하나, 또는 내부 이동의 이동 하나)")
-            + "<ul><li>" + inline("이벤트 여럿: `bcTxSeq` 1, 2, 3… (예: `BROADCAST` → `CONFIRMED` → `FINALIZED`)")
+            + "<ul><li>" + inline("이벤트 여럿(단계 순서대로, 예: `BROADCAST` → `CONFIRMED` → `FINALIZED`)")
             + "<ul><li>" + inline("이벤트마다 `legs[]`: " + legs) + "</li></ul></li></ul></li></ul></li></ul>"
             + "<p>" + inline("이벤트는 송금(`bcTxId`)마다 따로 옵니다. `tid`로 묶인 송금 전체는 [`GET /transactions?tid=`](#op-listTransfersByTid)로 봅니다.") + "</p>")
 
