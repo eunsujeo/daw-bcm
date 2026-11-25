@@ -30,7 +30,7 @@ daw-bcm ADR 0001~0072를 지금 상태(바뀐 것은 최종 모양)로 줄였다
 | 결정 | 표시 |
 |---|---|
 | 계정 종류는 `CUSTOMER`·`BANK` 둘. 공개 `POST /accounts`는 고객 계정만(`ref`만 받음), 은행 계정은 운영 API `POST /admin/accounts`(`ref`·`purpose`·`operator`, 멱등 `(BANK, ref)`). 공개 경로에 은행 계정 id는 404 (0059·0071, 0060 대체) | 가져감 |
-| 주소 용도 여섯(고객 받는 주소, 옴니버스, `BANK_TREASURY`·`BANK_WITHDRAWAL`·`BANK_COLD` 등)은 만들 때 정하고 바꾸지 않는다. 한 네트워크 주소는 한 계정에만 속한다 (0010·0071) | 가져감 |
+| 주소 용도 여섯(고객 받는 주소, 옴니버스, `BANK_TREASURY`·`BANK_WITHDRAWAL`·`BANK_COLD` 등)은 만들 때 정하고 바꾸지 않는다. 한 네트워크 주소는 한 계정에만 속한다 (0010·0071) | 가져감 → 바뀜(사용자 2026-11-25): 출금 용도 코드 `BANK_WITHDRAWAL_POOL` |
 | 출금 Pool(`BANK_WITHDRAWAL`)만 네트워크마다 하나 — (계정, 용도) FK + 부분 UNIQUE (0059·0072 9.1절) | 바뀜(사용자 2026-10-30) — 출금 Pool은 네트워크마다 출금 주소들의 묶음(출금용 계정 여러 개), 개수 제약 없음 → 바뀜(사용자 2026-11-25): 용도 코드 `BANK_WITHDRAWAL_POOL` |
 | 계정 id `acc_` + UUIDv7(Crockford Base32, 30자). 벤더 이름에는 본문 26자만 (0017) | 가져감 |
 | 주소는 정규형 문자열(EVM 소문자), 형식 검사는 경계에서만 (0018) | 가져감 |
