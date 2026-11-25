@@ -209,7 +209,7 @@ sequenceDiagram
 | `FINALIZED`(확정) | `FINALIZED` | `FINALIZED` | 보낸 주소 −(내부 이동은 받은 주소 + 함께) |
 | `FAILED`(근거 있는 실패, 체인에서 빠짐 제외 — 사유 미분류 포함) | `FAILED` | `FAILED`(+`failureReason`) | 안 씀 |
 | `DROPPED`(체인에 기록 없이 빠짐) | `DROPPED` | `DROPPED`(+`failureReason` `DROPPED_BY_CHAIN`) | 안 씀 |
-| 보류 | 그대로 + `holdReason`·`heldAt` | 없음 | 안 씀 — 뒤에 벤더 종결을 보면 그 상태로 |
+| 보류 | 그대로(보류 칸은 운영 조회에만 — `holdReason`·`heldAt`) | 없음 | 안 씀 — 뒤에 벤더 종결을 보면 그 상태로 |
 
 BCM 원장은 확정 때만 쓴다.
 
@@ -470,7 +470,7 @@ sequenceDiagram
 
 | API | 읽는 것 | 언제 쓰나 |
 |---|---|---|
-| `GET /transactions/external/{externalTxId}` | 송금 표 | 송금 하나 조회 — 지금 상태·보류 사유 확인(부르는 때는 CORE가 정함), 송금 요청 응답을 못 받았을 때 그 키로 송금이 만들어졌는지 확인(같은 키 재요청도 202·같은 `bcTxId`) |
+| `GET /transactions/external/{externalTxId}` | 송금 표 | 송금 하나 조회 — 지금 상태 확인(부르는 때는 CORE가 정함), 송금 요청 응답을 못 받았을 때 그 키로 송금이 만들어졌는지 확인(같은 키 재요청도 202·같은 `bcTxId`) |
 | `GET /transactions?tid=` | 송금 표 | 그 `tid`의 출금·내부 이동 모두와 상태 확인(`bcTxId` 순, 페이지 없이 한 응답에 모두, 없으면 빈 목록) |
 | `GET /admin/transactions`<br>`GET /admin/transactions/{bcTxId}` | 송금·시도 표(운영 — 시도 포함) | 목록: 보류·오래 진행 중인 송금 찾기. 단건: 시도(`attempts`)까지 보는 운영 조회 |
 | `GET /admin/transfer-halt` | 정지 행 | 정지 켜기·끄기 전에 `version` 읽기(8절) |

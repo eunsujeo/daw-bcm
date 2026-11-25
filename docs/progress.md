@@ -174,6 +174,7 @@ leader·impl이 새로 시작할 때 먼저 읽는다. 결정 내용은 여기 �
 - 2026-11-25 txId 송금 조회 API 없앰(사용자 결정): `GET /transactions/{txId}` 삭제, CORE의 송금 하나 조회는 `GET /transactions/external/{externalTxId}` 하나(보류 설명·예시를 그쪽으로 옮김). 운영 조회는 그대로.
 - 2026-11-25 `GET /transactions?tid=` 페이지 없앰(사용자 결정): 그 `tid`의 송금을 한 응답에 모두, `limit`·`cursor`·`pagination` 뺌(`TransferPage` → `TransferList`).
 - 2026-11-25 이름 바꿈(사용자 결정): API `txId`·이벤트 `bctxId` → `bcTxId`, `bctxSeq` → `bcTxSeq`(openapi·asyncapi·흐름 그림·설계·CORE 약속). DB 이름 약어는 그대로.
+- 2026-11-25 CORE용 송금 API에서 보류 뺌(사용자 결정): `Transfer`의 `holdReason`·`heldAt`, 송금 조회 보류 설명·예시 셋, 흐름 그림 보류 구간 → '결과 확인이 오래 걸릴 때'. 보류는 운영 API·경보에서만. 운영 목록 예시의 `TX_HASH_CHANGED` 줄 뺌.
 
 ## 다음 할 일
 1. API 문서 송금 부분 사용자 리뷰 계속(openapi 출금·내부 이동·송금 조회·송금 운영, asyncapi TRANSFER·INTERNAL) → 수정은 모아서 한 브랜치.
