@@ -597,7 +597,7 @@ paths:
                     meta:
                       requestId: req-20261013-0107
                 heldAfterInclusion:
-                  summary: 블록에 들어간 뒤 보류 — status는 `CONFIRMED` 그대로, 앞서 본 거래와 다른 해시가 보여 멈춤(`txHash`는 앞서 본 해시)
+                  summary: 블록에 들어간 뒤 보류 — status는 `CONFIRMED` 그대로, 같은 송금에서 앞서 본 해시와 다른 값이 보여 멈춤(`txHash`는 앞서 본 해시)
                   value:
                     data:
                       bcTxId: trf_01k7g4e6g8j0k2m4n6q8s0t2v4
