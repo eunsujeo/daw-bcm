@@ -8,14 +8,14 @@ info:
 
     **토픽**
     - `<env>.bcm.bctx-events.v1`(예: `dev.bcm.bctx-events.v1`, `prd.bcm.bctx-events.v1`). `<env>`는 배포 환경 값입니다.
-    - DAW-CORE의 컨슈머 그룹도 환경마다 다르게 씁니다.
     - 토픽은 하나이고 파티션도 하나입니다. 보존 기간은 7일 이상입니다.
 
     **메시지**
-    - 키: BCTX id(`bcTxId`, UTF-8 문자열). 같은 BCTX의 이벤트는 같은 키입니다.
-    - 값: 이벤트 JSON(UTF-8 문자열). 그 `kind`의 필드는 늘 모두 실립니다<!-- feature: transfer -->(예외: 송금의 `failureReason`은 `FAILED`·`DROPPED`에만 있습니다)<!-- /feature -->. 값이 없으면 `null`입니다.
-    - 다른 `kind`에만 있는 필드는 키 자체가 없습니다<!-- feature: transfer -->(송금의 `requestKey`·`replacedTxHashes`·`failureReason`, 외부 송금 레그의 `destinationType`)<!-- /feature -->.
-    - 헤더는 없습니다.
+    - 키: `bcTxId`(UTF-8 문자열).<!-- feature: transfer --> 같은 송금의 이벤트는 같은 키입니다.<!-- /feature -->
+    - 값: 이벤트 JSON(UTF-8 문자열).
+    - 칸: 이벤트 종류(`kind`<!-- feature: deposit transfer -->: <!-- /feature --><!-- feature: deposit -->`DEPOSIT` 입금<!-- /feature --><!-- feature: deposit+transfer -->, <!-- /feature --><!-- feature: transfer -->`TRANSFER` 외부 송금, `INTERNAL` 내부 이동<!-- /feature -->)마다 그 종류의 칸은 늘 있고, 값이 없으면 `null`입니다.<!-- feature: transfer --> 예외로 송금의 `failureReason`은 `FAILED`·`DROPPED`에만 있습니다.<!-- /feature -->
+      - 다른 종류에만 있는 칸은 아예 없습니다<!-- feature: transfer -->(예: `destinationType`은 외부 송금 레그에만 있음)<!-- /feature -->.
+    - 헤더: 없습니다.
 
     **종류와 단계**
     - `kind`는 거래 종류입니다.<!-- feature: deposit --> `DEPOSIT`(입금)<!-- /feature --><!-- feature: deposit+transfer -->,<!-- /feature --><!-- feature: transfer --> `TRANSFER`(외부 송금), `INTERNAL`(내부 이동)<!-- /feature -->입니다. 종류마다 쓰는 단계와 필드가 다릅니다.

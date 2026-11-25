@@ -1170,11 +1170,11 @@ EVENT_CSS = """<style>
 def event_map(topic, key):
     """구성도 SVG — 상자 폭은 글 길이로(같은 입력이면 같은 바이트)."""
     kafka_lines = [("Kafka", "name"), ("토픽 " + topic, "sub mono"), ("파티션 1 · 키 " + key, "sub")]
-    core_lines = [("DAW-CORE", "name"), ("환경별 컨슈머 그룹", "sub")]
+    core_lines = [("DAW-CORE", "name")]
     gap, top, h = 210, 30, 86
     w_bcm = 120
     w_kafka = max(240, int(text_w("토픽 " + topic, 12)) + 40)
-    w_core = max(150, int(text_w("환경별 컨슈머 그룹", 12)) + 40)
+    w_core = 150
     x_bcm, x_kafka = 20, 20 + w_bcm + gap
     x_core = x_kafka + w_kafka + gap
     width = x_core + w_core + 20

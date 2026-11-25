@@ -18,7 +18,7 @@ DAW-CORE가 보는 계약 가운데 CORE와 맞춘 것만 모은다. 규칙 설�
 | 한 거래 여러 이동 | 한 거래(`txHash`)에 이동이 여럿이면 이동마다 BCTX·이벤트가 따로 가고 같은 `txHash`를 싣는다. 같은 거래 안 이동들의 이벤트 도착 순서는 정하지 않는다(벤더 웹훅이 뒤섞여 늦게 옴). CORE는 이동마다 따로 반영하고 중복은 `eventId`로 거른다. `txHash`는 CORE에서 참고용이며, AA를 쓰면 송금끼리도 같을 수 있다 | 알릴 것 | 사용자 2026-11-04 | [asyncapi](../api/asyncapi.yaml)(BCTX 하나·순서·중복), [batch-tx-events 직접 시험 R3·R8](../vendor/questions/batch-tx-events-direct-test-2026-11-04.md), [AA 결정 초안 7절](aa-decision-draft.md) |
 | 사람이 닫기 없앰 | `POST /admin/transactions/{txId}/close`·송금 이벤트 `closedBy` 칸·`failureReason` `OPERATOR_CLOSED`·오류 `UNPROCESSABLE_ENTITY`(`TRANSFER_NOT_HELD`)·`CONFLICT` `TRANSFER_CHANGED` 없앰. 송금은 벤더 종결 상태로만 끝남 — 배포 전이라 호환 없이 | 알릴 것 | 사용자 2026-10-30 | [transfer.md 3절](sequences/transfer.md), [openapi](../api/openapi.yaml), [asyncapi](../api/asyncapi.yaml) |
 | 거래 안 번호 `legSeq` | 이벤트(BCTX)마다 정수 1부터. 같은 `network`·`txHash` 안에서 BCM이 다루는 BCTX(입금·송금·내부 이동 통틀어, 내부 이동은 하나)에 매김 — BCM이 만든 거래는 만들 때 정한 차례, 입금은 처음 본 차례. 한 번 붙인 번호는 바꾸지 않음(확정 전 블록이 바뀌어 이어 가도). `legs[]` 차례·`legIndex`가 아님, 체인 순서는 `blockNumber`+`legIndex`. 같은 `network`에서 `txHash`가 있으면 `txHash`+`legSeq`는 겹치지 않음(중복 확인은 `eventId`). 확정 전 재실행으로 결과가 바뀌면 번호가 빌 수 있음. 가속으로 새 `txHash`가 되면 그 안 번호(지금 송금은 1) | 약속 | 사용자 2026-11-04(CORE와 정함)·11-25 | [asyncapi](../api/asyncapi.yaml) |
-| 토픽 하나 | `<env>.bcm.bctx-events.v1`(`<env>`는 배포 환경 값, 예: `dev`·`prd`), 키 `bcTxId`, 파티션 1 — 체인 이동(BCTX) 이벤트의 토픽. DAW-CORE 컨슈머 그룹도 환경마다 다름 | 결정 · 알릴 것(이름의 환경 값) | 사용자 2026-10-14·11-25 | [ADR-0054 결정 2](../adr/0054-event-transfer-contract.md) |
+| 토픽 하나 | `<env>.bcm.bctx-events.v1`(`<env>`는 배포 환경 값, 예: `dev`·`prd`), 키 `bcTxId`, 파티션 1 — 체인 이동(BCTX) 이벤트의 토픽. | 결정 · 알릴 것(이름의 환경 값) | 사용자 2026-10-14·11-25 | [ADR-0054 결정 2](../adr/0054-event-transfer-contract.md) |
 
 ## API
 

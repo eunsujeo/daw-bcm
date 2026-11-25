@@ -42,7 +42,8 @@ sequenceDiagram
 - 보낸 시각을 저장하기 전에 멈추면 다음 주기에 같은 행을 다시 보낸다. 받는 쪽은 `eventId`로 거른다.
 - 발행 작업 행은 하나다. 선점·만료·토큰 규칙은 account.md 3.1절의 채우기 작업과 같다.
 - 토픽 이름은 `<env>.bcm.bctx-events.v1`이다. `<env>`는 배포 설정 값이고(값 목록은 정하지 않음), 하나의 Kafka를 여러 환경이 함께 쓸 수 있다.
-- 토픽은 운영이 미리 만든다. 설정: 파티션 1, replication factor 3, `min.insync.replicas=2`, `unclean.leader.election.enable=false`, 보존 기간 7일 이상. 프로듀서는 `acks=all`, 멱등 켬.
+- 토픽은 운영이 미리 만든다. 설정(BCM이 요구하는 최소 조건, 사용자 2026-11-25): 파티션 1, replication factor 3, `min.insync.replicas=2`, `unclean.leader.election.enable=false`, 보존 기간 7일 이상. 프로듀서는 `acks=all`, 멱등 켬.
+  - 확인할 것(은행 인프라): 브로커가 3대 이상인지, 위 토픽 설정을 지원하는지, 보존 7일 이상을 둘 수 있는지.
 - 설정: 발행 간격, 한 번에 고르는 수.
 
 ## 3. 처리 확인 받기 — `POST /events/{eventId}/ack`
