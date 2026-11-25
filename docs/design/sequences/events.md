@@ -8,7 +8,7 @@
 ## 1. 아웃박스에 쓰기
 
 - 상태가 바뀌는 트랜잭션에서 아웃박스에 이벤트 행을 넣는다(송금 `bcm-executor`·입금 `bcm-relay`).
-- 행: 이벤트 id(`evt_`), BCTX id, 순번(`bctxSeq`), 본문(JSONB), 만든 시각, 보낸 시각, 처리 확인 시각, 처리 확인 요청 번호.
+- 행: 이벤트 id(`evt_`), BCTX id, 순번(`bcTxSeq`), 본문(JSONB), 만든 시각, 보낸 시각, 처리 확인 시각, 처리 확인 요청 번호.
 - UNIQUE(이벤트 id), UNIQUE(BCTX id, 순번).
 - 본문은 넣을 때 정하고 바꾸지 않는다. 발행 결과를 몰라 다시 보낼 때도 같은 본문이다.
 
@@ -25,7 +25,7 @@ sequenceDiagram
   X->>U: 발행
   U->>D: 발행 작업 행 선점(lease 토큰, 조건부 UPDATE)
   U->>D: 보낼 행 고르기 — BCTX마다 안 보낸 가장 앞 순번 하나, 그 앞 순번은 보낸 것만(아웃박스 id 순서, limit)
-  U->>K: 보내기(키 bctxId, 값 본문)
+  U->>K: 보내기(키 bcTxId, 값 본문)
   alt Kafka 확인
     rect rgba(46, 160, 67, 0.18)
     U->>D: 보낸 시각 저장(내 토큰일 때만)
@@ -73,7 +73,7 @@ sequenceDiagram
       end
     else 이번에 확인함
       rect rgba(46, 160, 67, 0.18)
-      A-->>C: 200 eventId·bctxId·bctxSeq·ackedAt·ackRequestId
+      A-->>C: 200 eventId·bcTxId·bcTxSeq·ackedAt·ackRequestId
       end
     else 이미 확인됨
       rect rgba(56, 139, 253, 0.18)

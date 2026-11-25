@@ -131,7 +131,7 @@ bcm-api ─▶ transfer.usecase
               ├─ 멱등 키(externalTxId) 비교 — 규칙 검사보다 먼저
               ├─ 정지 행 확인(정지 중이면 503)
               ├─▶ account ─ 출금 Pool 찾기, 받는 주소가 BCM 주소인지
-              └─ 송금 행 INSERT → 202 + txId
+              └─ 송금 행 INSERT → 202 + bcTxId
 ```
 
 **내부 이동** `POST /transactions/internal-transfers` — 같은 흐름, 같은 네트워크·같은 계정 쌍의 이동 묶음(1~10개, 이동마다 송금 한 건), 계정 id끼리(BCM의 두 계정, 쌍 제한 없음 — 같은 계정은 거절)
@@ -233,7 +233,7 @@ bcm-api ─▶ ledger.usecase ─ 원장 변동 표 + account 주소
 |---|---|
 | 보류 목록 `GET /admin/holds` | `common.usecase` — 사실만, "멈춤" 판단은 BCM 밖 |
 | 비상 정지 `GET·POST /admin/transfer-halt` | `transfer.usecase` — 정지 행 조건부 UPDATE |
-| 송금 목록·단건 `GET /admin/transactions(/{txId})` | `transfer.usecase` — 송금·시도 표 읽기 |
+| 송금 목록·단건 `GET /admin/transactions(/{bcTxId})` | `transfer.usecase` — 송금·시도 표 읽기 |
 
 ## 4. 앱별 벤더 자격 증명
 

@@ -86,7 +86,7 @@
 |---|---|---|---|
 | ☐ | **결과 불명 → 새로 만들지 않고 벤더 송금 조회**(FB는 벤더 요청 키로 조회, Dfns는 같은 벤더 요청 키로 저장한 요청을 다시 보내 기존 것을 받음 — DFNS-ANS-30, 응답 칸으로 대조). 조회 일시 오류는 5초부터 두 배씩 최대 5분, 넘으면 `UNKNOWN_OUTCOME` 보류. 그동안 상태 그대로·이벤트 없음 | (0044·0070 11절) · `RecoverRetryTest`, `TransferWorkerIntegrationTest` | 앱+시험 |
 | ☐ | "제출 기록" 커밋 뒤 멈춤 → 다시 보내지 않고 복구만. 넘겨받은 뒤 늦게 온 옛 실행자 결과는 거절 | (0068) · `TransferWorkerIntegrationTest` | **조건부 UPDATE**(제출 기록은 `WHERE 상태=REQUESTED AND 제출 기록 없음`, 결과는 lease 토큰 대조) |
-| ☐ | **같은 키 다른 내용 → 409**(기존 `txId` 함께), 금액은 값으로 비교, 다른 흐름의 같은 키도 409. 키 비교가 규칙 검사보다 먼저 | (0044·0072) · `WithdrawalsApiTest`, `TransferApiTest` | **제약** UNIQUE `req_key` + 내용 해시(흐름 표지 포함) 비교 + 시험 |
+| ☐ | **같은 키 다른 내용 → 409**(기존 `bcTxId` 함께), 금액은 값으로 비교, 다른 흐름의 같은 키도 409. 키 비교가 규칙 검사보다 먼저 | (0044·0072) · `WithdrawalsApiTest`, `TransferApiTest` | **제약** UNIQUE `req_key` + 내용 해시(흐름 표지 포함) 비교 + 시험 |
 | ☐ | 다른 release에서 준비한 요청·새로 준비한 것과 다른 요청 → 보내지 않고 보류 | `TransferWorkerIntegrationTest`, `TransferPreparePortContract` | 앱+시험 |
 | ☐ | Dfns `Failed`: txHash 없음 = nonce 풀린 실패, 있음 = revert 후보. "duplicate transaction"으로 시작하면 바로 보류. txHash가 있어도 reason이 "nonce too low"면 revert로 읽지 않고 보류(같은 nonce의 다른 거래에 밀려남 — 우리 가속이면 아래 원·가속 판정) | DFNS-TX-01, DFNS-ANS-29, DFNS-TX-23, DQ-04 · `TransferRulesTest` | 앱+시험 |
 | ☐ | Dfns revert는 F만큼 기다려 보낸 지갑 이력을 끝까지 확인, 출금 사건이 없을 때만 `FAILED`(`ONCHAIN_REVERTED`). 읽다 만 이력은 "없음"이 아님 | DFNS-ANS-29, DFNS-HIST-01·DFNS-HIST-03 (0047) · `DfnsRevertCheckTest` | 앱+시험(옛 `bcm_fn_trf_rvrt_fail_verify` 대신) |

@@ -171,7 +171,7 @@ x-errorCodes:
       status: 409
       feature: transfer
       meaning: '같은 멱등 키(송금 요청은 본문 `externalTxId`, 송금 운영 API는 헤더 `Idempotency-Key`)에 다른 내용 — 내부 이동은 처음인 키와 이미 있는 키가 섞여도 같음'
-      details: '출금은 그 키로 이미 있는 송금, 내부 이동은 이미 있는 키의 이동마다 `[{index, txId}]`(송금 운영 API는 없음)'
+      details: '출금은 그 키로 이미 있는 송금, 내부 이동은 이미 있는 키의 이동마다 `[{index, bcTxId}]`(송금 운영 API는 없음)'
     - code: SOURCE_NOT_ALLOWED
       status: 400
       feature: transfer
@@ -231,7 +231,7 @@ paths:
           | 경우 | 응답 |
           |---|---|
           | 키가 처음 | 202, 새로 접수 |
-          | 키가 이미 있고 내용이 같음 | 202, 처음 받은 `txId` 그대로 |
+          | 키가 이미 있고 내용이 같음 | 202, 처음 받은 `bcTxId` 그대로 |
           | 키가 이미 있고 내용이 다름(내부 이동에 쓴 키 포함) | 409 `IDEMPOTENCY_KEY_REUSED` |
 
           - 새 키는 처음 요청처럼 검사합니다(틀리면 400 등, 오류 표 참고).
@@ -267,13 +267,13 @@ paths:
         - code: UNSUPPORTED_OPERATION
           when: '네트워크·자산은 지원하지만 그 출금은 지원하지 않음'
         - code: IDEMPOTENCY_KEY_REUSED
-          details: '`{txId}` — 그 키로 이미 있는 출금이나 송금'
+          details: '`{bcTxId}` — 그 키로 이미 있는 출금이나 송금'
           when: '같은 `externalTxId`에 다른 내용(다른 송금 요청에 쓴 키 포함)'
         - code: TRANSFERS_HALTED
           when: '송금 비상 정지 중의 새 요청 — 접수하지 않습니다. 정지가 풀린 뒤 같은 키로 다시 보냅니다.'
       responses:
         '202':
-          description: 접수했습니다. 송금 조회는 `externalTxId`로, 이벤트는 `txId`(= `bctxId`)로 추적합니다. 보내는 지갑의 잔고가 모자라면 채워질 때까지 `REQUESTED`로 머뭅니다. 보낸 뒤 잔고 부족으로 실패하면 `FAILED`(`INSUFFICIENT_FUNDS`)로 끝납니다.
+          description: 접수했습니다. 송금 조회는 `externalTxId`로, 이벤트는 `bcTxId`로 추적합니다. 보내는 지갑의 잔고가 모자라면 채워질 때까지 `REQUESTED`로 머뭅니다. 보낸 뒤 잔고 부족으로 실패하면 `FAILED`(`INSUFFICIENT_FUNDS`)로 끝납니다.
           headers:
             X-Request-Id:
               $ref: '#/components/headers/RequestId'
@@ -283,7 +283,7 @@ paths:
                 $ref: '#/components/schemas/TransferAcceptedBody'
               example:
                 data:
-                  txId: trf_01m5vsvwjaf5zsrd55dkf9pjyt
+                  bcTxId: trf_01m5vsvwjaf5zsrd55dkf9pjyt
                 meta:
                   requestId: req-20261026-0001
         '400':
@@ -341,7 +341,7 @@ paths:
           | 경우 | 응답 |
           |---|---|
           | 키가 모두 처음 | 202, 새로 접수 |
-          | 키가 모두 이미 있고 내용도 모두 같음 | 202, 처음 받은 `txId`들을 그대로 |
+          | 키가 모두 이미 있고 내용도 모두 같음 | 202, 처음 받은 `bcTxId`들을 그대로 |
           | 그 밖(처음인 키와 있던 키가 섞임, 내용이 다른 이동이 있음) | 409 `IDEMPOTENCY_KEY_REUSED`, 아무것도 접수하지 않음 |
 
           - 새 키는 처음 요청처럼 검사합니다(틀리면 400 등, 오류 표 참고).
@@ -403,17 +403,17 @@ paths:
         - code: UNSUPPORTED_OPERATION
           when: '네트워크·자산은 지원하지만 그 내부 이동은 지원하지 않음'
         - code: IDEMPOTENCY_KEY_REUSED
-          details: '`[{index, txId}]` — 이미 있는 키의 이동과 그 송금'
+          details: '`[{index, bcTxId}]` — 이미 있는 키의 이동과 그 송금'
           when: '처음인 키와 이미 있는 키가 섞임, 또는 같은 `externalTxId`에 다른 내용인 이동이 있음(출금에 쓴 키 포함)'
         - code: TRANSFERS_HALTED
           when: '송금 비상 정지 중의 새 묶음 — 접수하지 않습니다. 정지가 풀린 뒤 같은 키로 다시 보냅니다.'
       responses:
         '202':
           description: |
-            접수했습니다(또는 모두 이미 있는 같은 내용). 이동마다 송금 조회는 `externalTxId`로, 이벤트는 `txId`(= `bctxId`)로 추적합니다.
+            접수했습니다(또는 모두 이미 있는 같은 내용). 이동마다 송금 조회는 `externalTxId`로, 이벤트는 `bcTxId`로 추적합니다.
 
             - 이동마다 송금 한 건입니다.
-              - 이동마다 `externalTxId`(멱등 키)와 `txId`가 있습니다.
+              - 이동마다 `externalTxId`(멱등 키)와 `bcTxId`가 있습니다.
               - 이벤트(`INTERNAL`)와 송금 조회(`GET /transactions/external/{externalTxId}`·`GET /transactions?tid=`)는 이동마다입니다.
           headers:
             X-Request-Id:
@@ -426,9 +426,9 @@ paths:
                 data:
                   transactions:
                     - externalTxId: itx-20261026-0001
-                      txId: trf_01k7c3m9x2a4b6c8d0e2f4g6h8
+                      bcTxId: trf_01k7c3m9x2a4b6c8d0e2f4g6h8
                     - externalTxId: itx-20261026-0002
-                      txId: trf_01k7c3m9y4b6c8d0e2f4g6h8j0
+                      bcTxId: trf_01k7c3m9y4b6c8d0e2f4g6h8j0
                 meta:
                   requestId: req-20261026-0001
         '400':
@@ -487,9 +487,9 @@ paths:
                   message: transaction keys were used with other content
                   details:
                     - index: 0
-                      txId: trf_01k7c3m9x2a4b6c8d0e2f4g6h8
+                      bcTxId: trf_01k7c3m9x2a4b6c8d0e2f4g6h8
                     - index: 1
-                      txId: trf_01k7c3m9y4b6c8d0e2f4g6h8j0
+                      bcTxId: trf_01k7c3m9y4b6c8d0e2f4g6h8j0
                 meta:
                   requestId: req-20261026-0004
         '415':
@@ -548,7 +548,7 @@ paths:
                   summary: 접수됨 — 아직 체인에 나가기 전
                   value:
                     data:
-                      txId: trf_01k7c3m9x2a4b6c8d0e2f4g6h8
+                      bcTxId: trf_01k7c3m9x2a4b6c8d0e2f4g6h8
                       type: EXTERNAL
                       status: REQUESTED
                       holdReason: null
@@ -574,7 +574,7 @@ paths:
                   summary: 체인에 나간 뒤 보류 — status는 보낸 단계(`BROADCAST`) 그대로, 보류는 holdReason·heldAt
                   value:
                     data:
-                      txId: trf_01k7d8q2r4t6v8x0z2b4d6f8h0
+                      bcTxId: trf_01k7d8q2r4t6v8x0z2b4d6f8h0
                       type: EXTERNAL
                       status: BROADCAST
                       holdReason: MISSING_EVIDENCE
@@ -600,7 +600,7 @@ paths:
                   summary: 가속한 송금 — 가속 거래의 새 hash를 봄(`REPLACED`), 대체된 hash 하나와 시도 둘(원 제출·가속)
                   value:
                     data:
-                      txId: trf_01k7f2c4e6g8j0k2m4n6q8s0t2
+                      bcTxId: trf_01k7f2c4e6g8j0k2m4n6q8s0t2
                       type: EXTERNAL
                       status: REPLACED
                       holdReason: null
@@ -627,7 +627,7 @@ paths:
                   summary: 체인에 나가기 전 보류 — status는 `REQUESTED`, 생성 거절(HTTP 400)의 뜻을 정할 근거가 없어 멈춤
                   value:
                     data:
-                      txId: trf_01k7e1a3c5e7g9j1k3n5q7s9w1
+                      bcTxId: trf_01k7e1a3c5e7g9j1k3n5q7s9w1
                       type: EXTERNAL
                       status: REQUESTED
                       holdReason: CREATE_REFUSED
@@ -684,7 +684,7 @@ paths:
 
             - 한 줄은 송금 조회(`GET /transactions/external/{externalTxId}`)와 같은 칸입니다.
             - 그 `tid`의 송금이 없으면 빈 목록(200)입니다.
-            - 송금 id(`txId`) 오름차순입니다.
+            - 송금 id(`bcTxId`) 오름차순입니다.
           headers:
             X-Request-Id:
               $ref: '#/components/headers/RequestId'
@@ -694,7 +694,7 @@ paths:
                 $ref: '#/components/schemas/TransferList'
               example:
                 data:
-                  - txId: trf_01k7c3m9x2a4b6c8d0e2f4g6h8
+                  - bcTxId: trf_01k7c3m9x2a4b6c8d0e2f4g6h8
                     type: INTERNAL
                     status: FINALIZED
                     holdReason: null
@@ -714,7 +714,7 @@ paths:
                     destinationType: null
                     txHash: '0x9e2c4a6b8d0f1e3c5a7b9d1f3e5c7a9b1d3f5e7c9a1b3d5f7e9c1a3b5d7f9e1c'
                     replacedTxHashes: []
-                  - txId: trf_01k7c3p4r6t8v0x2z4b6d8f0h2
+                  - bcTxId: trf_01k7c3p4r6t8v0x2z4b6d8f0h2
                     type: INTERNAL
                     status: BROADCAST
                     holdReason: null
@@ -745,7 +745,7 @@ paths:
       tags: [송금 운영]
       operationId: listOpsTransfers
       x-pagination:
-        order: [txId]
+        order: [bcTxId]
       summary: 송금 목록 — 상태·보류 사유·상태가 된 시각으로 거르기
       description: |
         - 보류된 송금이나 오래 진행 중인 송금을 찾는 데 씁니다.
@@ -762,7 +762,7 @@ paths:
 
         **정렬·커서**
 
-        - 송금 id(`txId`) 오름차순이 기본이고, `order=desc`면 내림차순입니다. 커서도 송금 id입니다.
+        - 송금 id(`bcTxId`) 오름차순이 기본이고, `order=desc`면 내림차순입니다. 커서도 송금 id입니다.
         - 커서는 훑어보기용입니다. 마지막 페이지에도 `nextCursor`를 줍니다. 커서로 이어 받으면 페이지 사이에 조회 조건에 새로 들어온 송금이 빠질 수 있습니다. 빠짐없이 보려면 같은 조건으로 처음부터 다시 조회합니다.
       parameters:
         - name: network
@@ -830,7 +830,7 @@ paths:
           description: |
             송금 목록.
 
-            - 한 줄은 요약입니다. 해시·시도는 없고, 자세한 것은 운영 송금 조회(`GET /admin/transactions/{txId}`)로 봅니다.
+            - 한 줄은 요약입니다. 해시·시도는 없고, 자세한 것은 운영 송금 조회(`GET /admin/transactions/{bcTxId}`)로 봅니다.
           headers:
             X-Request-Id:
               $ref: '#/components/headers/RequestId'
@@ -843,7 +843,7 @@ paths:
                   summary: 보류된 송금(`held=true`) — 체인에 나간 뒤와 나가기 전 하나씩
                   value:
                     data:
-                      - txId: trf_01k7d8q2r4t6v8x0z2b4d6f8h0
+                      - bcTxId: trf_01k7d8q2r4t6v8x0z2b4d6f8h0
                         type: EXTERNAL
                         status: BROADCAST
                         holdReason: MISSING_EVIDENCE
@@ -862,7 +862,7 @@ paths:
                         to: '0x2b5ad5c4795c026514f8317c7a215e218dccd6cf'
                         toAccountId: null
                         destinationType: EXTERNAL
-                      - txId: trf_01k7e1a3c5e7g9j1k3n5q7s9w1
+                      - bcTxId: trf_01k7e1a3c5e7g9j1k3n5q7s9w1
                         type: EXTERNAL
                         status: REQUESTED
                         holdReason: CREATE_REFUSED
@@ -890,7 +890,7 @@ paths:
           $ref: '#/components/responses/ValidationFailed'
         '500':
           $ref: '#/components/responses/InternalError'
-  /admin/transactions/{txId}:
+  /admin/transactions/{bcTxId}:
     get:
       tags: [송금 운영]
       operationId: getOpsTransfer
@@ -898,12 +898,12 @@ paths:
       description: |
         - 송금 조회(`GET /transactions/external/{externalTxId}`)의 칸에 벤더에 보낸 시도 `attempts`를 더한 것입니다.
       parameters:
-        - $ref: '#/components/parameters/TxId'
+        - $ref: '#/components/parameters/BcTxId'
         - $ref: '#/components/parameters/RequestId'
       x-errors:
         - code: NOT_FOUND
           resource: 'TRANSFER'
-          when: '송금이 없음(형식이 틀린 `txId` 포함)'
+          when: '송금이 없음(형식이 틀린 `bcTxId` 포함)'
       responses:
         '200':
           description: 그 송금과 시도.
@@ -916,7 +916,7 @@ paths:
                 $ref: '#/components/schemas/AdminTransferBody'
               example:
                 data:
-                  txId: trf_01k7f2c4e6g8j0k2m4n6q8s0t2
+                  bcTxId: trf_01k7f2c4e6g8j0k2m4n6q8s0t2
                   type: EXTERNAL
                   status: REPLACED
                   holdReason: null
@@ -1533,8 +1533,8 @@ paths:
                   value:
                     data:
                       eventId: evt_01k7d0a1b2c3d4e5f6g7h8j9k0
-                      bctxId: trf_01k7d0a0z1y2x3w4v5t6s7r8q9
-                      bctxSeq: 1
+                      bcTxId: trf_01k7d0a0z1y2x3w4v5t6s7r8q9
+                      bcTxSeq: 1
                       ackedAt: '2026-10-12T03:00:06.410Z'
                       ackRequestId: req-20261012-0101
                     meta:
@@ -1544,8 +1544,8 @@ paths:
                   value:
                     data:
                       eventId: evt_01k7d0a1b2c3d4e5f6g7h8j9k0
-                      bctxId: trf_01k7d0a0z1y2x3w4v5t6s7r8q9
-                      bctxSeq: 1
+                      bcTxId: trf_01k7d0a0z1y2x3w4v5t6s7r8q9
+                      bcTxSeq: 1
                       ackedAt: '2026-10-12T03:00:06.410Z'
                       ackRequestId: req-20261012-0101
                     meta:
@@ -2111,13 +2111,13 @@ paths:
           $ref: '#/components/responses/InternalError'
 components:
   parameters:
-    TxId:
-      name: txId
+    BcTxId:
+      name: bcTxId
       in: path
       required: true
-      description: 송금 id — `trf_` + 26자(송금 응답의 `txId`)
+      description: 송금 id — `trf_` + 26자(송금 응답의 `bcTxId`)
       schema:
-        $ref: '#/components/schemas/TxId'
+        $ref: '#/components/schemas/BcTxId'
     IdempotencyKey:
       name: Idempotency-Key
       in: header
@@ -2219,7 +2219,7 @@ components:
               code: IDEMPOTENCY_KEY_REUSED
               message: the idempotency key was used for another transfer
               details:
-                txId: trf_01k7c3m9x2a4b6c8d0e2f4g6h8
+                bcTxId: trf_01k7c3m9x2a4b6c8d0e2f4g6h8
             meta:
               requestId: req-20261012-0003
     ValidationFailed:
@@ -3060,14 +3060,14 @@ components:
             details:
               description: 송금 생성이면 그 키로 이미 있는 송금(운영자 요청이면 없음)
               type: object
-              required: [txId]
+              required: [bcTxId]
               additionalProperties: false
               properties:
-                txId:
-                  $ref: '#/components/schemas/TxId'
+                bcTxId:
+                  $ref: '#/components/schemas/BcTxId'
         meta:
           $ref: '#/components/schemas/Meta'
-    TxId:
+    BcTxId:
       type: string
       pattern: '^trf_[0-7][0-9a-hjkmnp-tv-z]{25}$'
       examples: [trf_01k7c3m9x2a4b6c8d0e2f4g6h8]
@@ -3265,18 +3265,18 @@ components:
       properties:
         data:
           type: object
-          required: [eventId, bctxId, bctxSeq, ackedAt, ackRequestId]
+          required: [eventId, bcTxId, bcTxSeq, ackedAt, ackRequestId]
           additionalProperties: false
           properties:
             eventId:
               description: 확인한 이벤트의 `eventId`(경로의 값)
               $ref: '#/components/schemas/EventId'
-            bctxId:
-              description: 이벤트의 `bctxId`(입금 `dep_`, 송금 `trf_`)
+            bcTxId:
+              description: 이벤트의 `bcTxId`(입금 `dep_`, 송금 `trf_`)
               type: string
               pattern: '^(dep|trf)_[0-7][0-9a-hjkmnp-tv-z]{25}$'
-            bctxSeq:
-              description: 이벤트의 `bctxSeq`
+            bcTxSeq:
+              description: 이벤트의 `bcTxSeq`
               type: integer
               minimum: 1
             ackedAt:
@@ -3363,7 +3363,7 @@ components:
     Transfer:
       type: object
       required:
-        - txId
+        - bcTxId
         - type
         - status
         - holdReason
@@ -3385,9 +3385,9 @@ components:
         - replacedTxHashes
       additionalProperties: false
       properties:
-        txId:
-          description: BCM 송금 id(`trf_…`). 이벤트의 `bctxId`와 같은 값
-          $ref: '#/components/schemas/TxId'
+        bcTxId:
+          description: BCM 송금 id(`trf_…`). 이벤트에도 같은 이름으로 실립니다
+          $ref: '#/components/schemas/BcTxId'
         type:
           description: 송금 종류
           type: string
@@ -3462,7 +3462,7 @@ components:
       description: 운영 송금 — 송금 조회(`Transfer`)의 칸 뒤에 `attempts`를 더한 운영 응답 모양
       type: object
       required:
-        - txId
+        - bcTxId
         - type
         - status
         - holdReason
@@ -3485,9 +3485,9 @@ components:
         - attempts
       additionalProperties: false
       properties:
-        txId:
-          description: BCM 송금 id(`trf_…`). 이벤트의 `bctxId`와 같은 값
-          $ref: '#/components/schemas/TxId'
+        bcTxId:
+          description: BCM 송금 id(`trf_…`). 이벤트에도 같은 이름으로 실립니다
+          $ref: '#/components/schemas/BcTxId'
         type:
           description: 송금 종류
           type: string
@@ -3566,12 +3566,12 @@ components:
     TransferSummary:
       description: 송금 목록의 한 줄 — 송금 조회(`Transfer`)에서 해시·시도를 뺀 모양
       type: object
-      required: [txId, type, status, holdReason, heldAt, internalState, failureReason, createdAt, statusChangedAt, externalTxId, tid, network, symbol, amount, sourceAccountId, from, to, toAccountId, destinationType]
+      required: [bcTxId, type, status, holdReason, heldAt, internalState, failureReason, createdAt, statusChangedAt, externalTxId, tid, network, symbol, amount, sourceAccountId, from, to, toAccountId, destinationType]
       additionalProperties: false
       properties:
-        txId:
-          description: BCM 송금 id(`trf_…`). 이벤트의 `bctxId`와 같은 값
-          $ref: '#/components/schemas/TxId'
+        bcTxId:
+          description: BCM 송금 id(`trf_…`). 이벤트에도 같은 이름으로 실립니다
+          $ref: '#/components/schemas/BcTxId'
         type:
           description: 송금 종류
           type: string
@@ -3696,15 +3696,15 @@ components:
               maxItems: 10
               items:
                 type: object
-                required: [externalTxId, txId]
+                required: [externalTxId, bcTxId]
                 additionalProperties: false
                 properties:
                   externalTxId:
                     description: 요청한 이동의 멱등 키
                     type: string
-                  txId:
+                  bcTxId:
                     description: BCM 송금 id(`trf_…`) — 같은 `externalTxId`의 재요청도 같은 값
-                    $ref: '#/components/schemas/TxId'
+                    $ref: '#/components/schemas/BcTxId'
         meta:
           $ref: '#/components/schemas/Meta'
     ItemsAmountPrecisionExceededBody:
@@ -3767,16 +3767,16 @@ components:
               minItems: 1
               items:
                 type: object
-                required: [index, txId]
+                required: [index, bcTxId]
                 additionalProperties: false
                 properties:
                   index:
                     description: 이동 위치(`transactions`의 0부터)
                     type: integer
                     minimum: 0
-                  txId:
+                  bcTxId:
                     description: 그 키로 이미 있는 송금
-                    $ref: '#/components/schemas/TxId'
+                    $ref: '#/components/schemas/BcTxId'
         meta:
           $ref: '#/components/schemas/Meta'
     TransferAcceptedBody:
@@ -3786,12 +3786,12 @@ components:
       properties:
         data:
           type: object
-          required: [txId]
+          required: [bcTxId]
           additionalProperties: false
           properties:
-            txId:
+            bcTxId:
               description: BCM 송금 id(`trf_…`) — 같은 `externalTxId`의 재요청도 같은 값
-              $ref: '#/components/schemas/TxId'
+              $ref: '#/components/schemas/BcTxId'
         meta:
           $ref: '#/components/schemas/Meta'
     LegPool:
