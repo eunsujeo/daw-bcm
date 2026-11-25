@@ -7,6 +7,7 @@ D = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GROUPS = [
     (('은행 IDC', 'Bank IDC', 'onprem-idc', 'idc'), [
         ('dfns-onprem-infra-idc.html', '인프라 구성도', 'Infrastructure'),
+        ('dfns-onprem-infra-idc-hsm.html', '인프라 구성도 (HSM 전용)', 'Infrastructure (HSM only)'),
         ('dfns-onprem-signing-idc.html', '서명 영역 상세', 'Signing zone detail'),
     ]),
     (('AWS', 'AWS', 'onprem-aws', 'aws'), [
