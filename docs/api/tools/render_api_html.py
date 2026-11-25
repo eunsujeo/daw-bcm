@@ -1288,12 +1288,15 @@ def flows_page(flows, doc, head_script, fonts, style, theme_script, tooltip_scri
 
 
 def main():
+    # --out=DIR이면 생성본을 그 폴더에 쓴다(빌드 검사가 저장소의 생성본과 비교 — 작업 트리는 바꾸지 않는다)
+    out_dir = next((Path(a[len("--out="):]) for a in sys.argv[1:] if a.startswith("--out=")), None)
+    out, flows_out = (out_dir / OUT.name, out_dir / FLOWS.name) if out_dir else (OUT, FLOWS)
     raw = SPEC.read_bytes()
     page, flows = render(raw, FRAME.read_text(encoding="utf-8"), STATUS.read_bytes(), SEQS.read_bytes(), ASYNC.read_bytes())
-    OUT.write_text(page, encoding="utf-8")
-    FLOWS.write_text(flows, encoding="utf-8")
-    print(FLOWS.relative_to(ROOT), len(flows.encode("utf-8")), "bytes")
-    print(OUT.relative_to(ROOT), len(page.encode("utf-8")), "bytes, openapi.yaml sha256", hashlib.sha256(raw).hexdigest()[:16])
+    out.write_text(page, encoding="utf-8")
+    flows_out.write_text(flows, encoding="utf-8")
+    print(flows_out, len(flows.encode("utf-8")), "bytes")
+    print(out, len(page.encode("utf-8")), "bytes, openapi.yaml sha256", hashlib.sha256(raw).hexdigest()[:16])
 
 
 if __name__ == "__main__":
