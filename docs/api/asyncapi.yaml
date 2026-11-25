@@ -22,35 +22,30 @@ info:
     - `stage`는 단계입니다.<!-- feature: deposit --> 입금의 단계는 아래와 같습니다<!-- /feature --><!-- feature: transfer -->(송금은 아래 **외부 송금** 절)<!-- /feature -->.
     <!-- feature: deposit -->
 
-    | stage | 뜻 | 서비스 표시 |
-    |---|---|---|
-    | `CONFIRMED` | 블록에 들어갔습니다(아직 확정 전). | 입금중 |
-    | `FINALIZED` | 확정됐습니다. | 입금완료 |
-    | `DROPPED` | 확정 전에 거래가 빠졌습니다. | 입금중 취소 |
+    | stage | 뜻 |
+    |---|---|
+    | `CONFIRMED` | 블록에 들어갔습니다(아직 확정 전). |
+    | `FINALIZED` | 확정됐습니다. |
+    | `DROPPED` | 확정 전에 거래가 빠졌습니다. |
 
     - `FINALIZED` 앞에는 늘 `CONFIRMED`가 있습니다.
-    - `CONFIRMED`와 `FINALIZED`가 거의 동시에 올 수 있습니다(입금중으로 보이는 시간이 거의 없을 수 있음).
+    - `CONFIRMED`와 `FINALIZED`가 거의 동시에 올 수 있습니다(`CONFIRMED`로 있는 시간이 거의 없을 수 있음).
     - `FINALIZED`는 끝입니다. 확정 뒤 되돌림을 알리는 이벤트는 없습니다.
     - 확정 전에 블록이 바뀌어도 같은 `bcTxId`로 이어 가고, `CONFIRMED`는 다시 오지 않습니다. 그래서 `FINALIZED`의 `blockNumber`·`legIndex`가 `CONFIRMED`와 다를 수 있습니다.
-    - 결과가 날 때까지 입금중(`CONFIRMED`)으로 오래 남을 수 있습니다. 결과가 나면 `FINALIZED` 또는 `DROPPED`가 옵니다.
-    - `DROPPED`의 블록·금액·주소는 그 BCTX의 마지막 값입니다. `occurredAt`은 그 일을 벤더가 알린 시각입니다.
-    <!-- /feature -->
-    <!-- feature: deposit+ops -->
+    - 결과가 날 때까지 `CONFIRMED`로 오래 남을 수 있습니다. 결과가 나면 `FINALIZED` 또는 `DROPPED`가 옵니다.
+    - `DROPPED`의 블록·금액·주소는 그 BCTX의 마지막 값입니다.
     <!-- /feature -->
 
     **입금의 잔액 반영**
-    - 입금은 `FINALIZED`에서 잔액에 반영합니다. `CONFIRMED`는 잔액이 아니라 진행 표시입니다.
-    - 관리하지 않는 자산(체인 기본 자산 ETH, 카탈로그에 없거나 고객 대상이 아닌 토큰)이 BCM 주소로 들어오면 **이벤트를 보내지 않습니다.** BCM이 기록만 합니다. 그래서 입금 이벤트는 모두 잔액에 반영할 입금입니다.
+    - 입금은 `FINALIZED`에서 잔액에 반영합니다. `CONFIRMED`는 잔액에 반영하지 않습니다.
+    - 관리하지 않는 자산(체인 기본 자산 ETH, 카탈로그에 없거나 고객 대상이 아닌 토큰)이 BCM 주소로 들어오면 **이벤트를 보내지 않습니다.** 그래서 입금 이벤트는 모두 잔액에 반영할 입금입니다.
 
     **레그의 풀·주소 역할**
     - 레그마다 BCM 쪽 계정의 `pool`(풀)과 `addressRole`(주소 역할)이 실립니다. <!-- feature: deposit -->입금은 받은 계정<!-- /feature --><!-- feature: deposit+transfer -->,<!-- /feature --><!-- feature: transfer --> 송금은 보낸 계정, 내부 이동은 보낸·받은 두 계정<!-- /feature -->입니다. 계정이 생긴 뒤 바뀌지 않습니다.
-    - 풀은 `CUSTOMER`(고객)·`BANK`(은행) 둘이고 늘지 않습니다. 주소 역할은 지금 `DEPOSIT`(고객 입금 주소)·`OMNIBUS`(고객 돈을 모아 두는 주소)·`TREASURY`(은행 운영 자금 지갑)·`WITHDRAWAL`(출금 Pool)입니다.
-    - 지금 조합은 `CUSTOMER`{`DEPOSIT`, `OMNIBUS`}, `BANK`{`TREASURY`, `WITHDRAWAL`}입니다.
-    - 주소 역할은 계정 용도가 늘면 늘 수 있습니다<!-- feature: transfer -->(`failureReason`과 같습니다)<!-- /feature --> — 모르는 값은 그대로 표시하고 멈추지 않습니다. `addressRole`은 늘 수 있고, `pool`은 늘지 않습니다.
+    - `addressRole`은 늘 수 있고(모르는 값은 그대로 표시하고 멈추지 않습니다), `pool`은 늘지 않습니다. 값 목록은 칸 표에 있습니다.
 
     **BCTX 하나**
-    - 입금 BCTX 하나는 한 거래(`network`, `txHash`) 안의 이동 하나입니다. 확정 전에 블록이 바뀌면 같은 BCTX의 `blockNumber`·`legIndex`가 바뀔 수 있습니다. 같은 거래의 이동은 `txHash`로 묶습니다.
-    - 거래 하나에 BCM 주소로 가는 이동이 여럿이면 이동마다 따로 BCTX이고 이벤트도 따로입니다. 입금 이벤트의 `legs`에는 늘 한 개가 실립니다.
+    - 거래 하나에 BCM 주소로 가는 이동이 여럿이면 이동마다 따로 BCTX·이벤트이고, 같은 거래는 `txHash`로 묶습니다. 입금 이벤트의 `legs`는 늘 한 개입니다.
     - BCM 주소(고객·은행 주소 모두)로 들어온 이동은 보낸 곳에 따라 다릅니다.
     <!-- feature: transfer -->
       - DAW-CORE가 요청한 내부 이동의 받는 쪽: 입금으로 알리지 않고 내부 이동 이벤트(`INTERNAL`) 하나로 알립니다.
@@ -61,10 +56,7 @@ info:
 
     <!-- feature: transfer -->
     **외부 송금(`kind` `TRANSFER`)**
-    - 받는 곳이 BCM 주소가 아닌 송금 요청(출금) 하나가 BCTX 하나입니다. 받는 곳이 BCM 주소면 내부 이동입니다(아래 절).
-    - 송금 요청 하나는 체인 거래 하나입니다.
-    - 받는 곳이 여럿인 요청은 아직 받지 않습니다.
-    - 송금의 단계는 여섯입니다.
+    - 출금 하나는 체인 거래 하나입니다.
 
     | stage | 뜻 |
     |---|---|
@@ -72,36 +64,26 @@ info:
     | `REPLACED` | 체인 거래가 다른 거래로 대체됐고 새 해시를 보았습니다(예: 수수료를 올린 가속). `txHash`는 새 해시, `replacedTxHashes`는 대체된 해시입니다. 실제로 블록에 들어간 거래는 `FINALIZED`의 `txHash`입니다. |
     | `CONFIRMED` | 거래가 블록에 들어갔습니다(아직 확정 전). `txHash`는 블록에 들어간 거래의 해시입니다. `FINALIZED`와 거의 동시에 올 수 있습니다. |
     | `FINALIZED` | 확정됐습니다. `txHash`는 실제로 확정된 거래의 해시입니다. |
-    | `FAILED` | 실패해 자금이 나가지 않고 끝났습니다(체인에서 빠진 경우는 `DROPPED`). 정책 거절·차단, 벤더가 체인에 내보내기 전 실패, 잔액 부족, 블록에 들어갔다가 되돌려짐(`ONCHAIN_REVERTED`), 사유를 정하지 못한 실패가 여기입니다. 거래가 체인에 나가기 전에 실패했으면 `txHash`가 null이고, 되돌려진 거래면 `txHash`는 그 거래의 해시입니다(이때는 `BROADCAST`가 먼저 갑니다). |
-    | `DROPPED` | 거래가 체인에 기록 없이 빠져 자금이 나가지 않고 끝났습니다(`failureReason` `DROPPED_BY_CHAIN`). 체인에 나간 거래라 `txHash`가 늘 있고 `BROADCAST`가 먼저 갑니다. |
+    | `FAILED` | 실패해 자금이 나가지 않고 끝났습니다(체인에서 빠진 경우는 `DROPPED`). 사유 분류는 `failureReason`입니다. |
+    | `DROPPED` | 거래가 체인에 기록 없이 빠져 자금이 나가지 않고 끝났습니다(`failureReason` `DROPPED_BY_CHAIN`, `txHash` 늘 있음). |
 
     - 순서는 `BROADCAST` → (`REPLACED`) → `CONFIRMED` → `FINALIZED`, 또는 어느 단계에서든 `FAILED`·`DROPPED`입니다.
     - `REPLACED`·`CONFIRMED`는 송금마다 많아야 한 번입니다.
     - `FINALIZED` 앞에는 늘 `CONFIRMED`가 있습니다.
     - `txHash`가 있는 `FAILED`·`DROPPED` 앞에는 늘 `BROADCAST`가 있습니다.
     - 여러 단계가 거의 동시에 이어서 올 수 있습니다.
-    - 거래가 체인에 나가기 전에 실패한 송금은 `BROADCAST` 없이 `FAILED` 하나(순번 1, `txHash` null)로 끝날 수 있습니다. 받는 쪽은 `BROADCAST`를 기다리지 않습니다.
-    - `FAILED`·`DROPPED`에 `txHash`가 있으면
-      - 그 송금은 앞서 `BROADCAST`를 보냈습니다.
-      - 그 해시는 BCM이 마지막으로 본 시도의 해시입니다. 앞서 `BROADCAST`·`REPLACED`로 알린 해시와 다를 수 있습니다(예: 가속한 거래의 첫 관찰이 곧 실패인 경우).
-      - `txHash`가 있어도 단계가 `FAILED`·`DROPPED`면 자금은 나가지 않았습니다.
-    - 가속한 뒤 원래 거래가 먼저 확정될 수 있습니다. 그때 `FINALIZED`의 `txHash`는 원래 거래의 해시입니다.
-    - DAW-CORE는 `FINALIZED`의 `txHash`를 확정된 해시로 씁니다.
-    - `FINALIZED`의 `occurredAt`은 이긴 거래가 확정된 시각입니다(가속 거래가 이기면 그 거래, 원래 거래가 이기면 원래 거래).
-    - BCM이 결과를 확인하지 못한 송금은 확인할 때까지 이벤트가 오지 않아, 결과가 평소보다 오래 걸릴 수 있습니다. BCM은 벤더 상태를 계속 확인합니다.
+    - 체인에 나가기 전 실패는 `BROADCAST` 없이 `FAILED` 하나(`txHash` null)로 끝납니다.
+    - `FAILED`·`DROPPED`의 `txHash`는 마지막 시도의 해시라 앞서 알린 해시와 다를 수 있습니다. 해시가 있어도 자금은 나가지 않았습니다.
+    - 가속한 뒤 원래 거래가 먼저 확정될 수 있습니다. 확정된 해시·시각은 `FINALIZED`의 `txHash`·`occurredAt`으로 봅니다.
+    - 결과를 확인할 때까지 이벤트가 오지 않아, 결과가 평소보다 오래 걸릴 수 있습니다.
     - 송금의 원장 동작(요청 때 묶고, `FINALIZED`에서 차감하고, `FAILED`·`DROPPED`에서 해제)은 `kind`·`stage`로 정합니다. DAW-CORE와 맞출 계약입니다.
     - 금액·자산은 늘 요청한 값입니다(`FINALIZED`도 같습니다).
-    <!-- /feature -->
-    <!-- feature: deposit+transfer -->
-    - 입금 이벤트에는 `requestKey`·`replacedTxHashes`·`failureReason`이 없습니다(키 자체가 없습니다). `failureReason`은 송금 `FAILED`·`DROPPED`에만 있습니다.
     <!-- /feature -->
     <!-- feature: transfer -->
 
     **내부 이동(`kind` `INTERNAL`)**
-    - 내부 이동 요청(`POST /transactions/internal-transfers`)의 이동(`transactions`의 한 항목) 하나가 BCTX 하나입니다. BCM의 두 계정 사이의 이동입니다.
-    - 한 요청의 이동들은 따로 끝납니다. 이벤트는 이동마다 가고, 모두 요청의 `tid`를 싣습니다.
-    - 단계·순서·필드·`tid`·`failureReason`·`requestKey`는 외부 송금과 같습니다.
-    - 가속하면 `REPLACED`가 갑니다.
+    - BCM의 두 계정 사이 이동입니다. 한 요청의 이동들은 따로 끝나고, 이벤트는 이동마다 가며 모두 요청의 `tid`를 싣습니다.
+    - 단계·순서·칸은 외부 송금과 같습니다(가속하면 `REPLACED`).
     - 두 레그(`legs[0]` 보낸 계정, `legs[1]` 받은 계정)의 거래 사실(`from`·`to`·자산·금액)은 같고 `accountId`는 다릅니다. `pool`·`addressRole`은 각 계정의 값이라 같을 수도 있습니다.
     - 한 이벤트로 보낸 계정 차감과 받은 계정 증가를 함께 다룹니다(`FINALIZED`에서).<!-- feature: deposit --> 받는 쪽은 따로 입금 이벤트(`DEPOSIT`)로 오지 않습니다.<!-- /feature -->
     <!-- /feature -->
@@ -117,15 +99,12 @@ info:
     **순서**
     - 같은 BCTX의 이벤트에는 순번 `bcTxSeq`(1, 2, 3…)가 붙습니다.
     - 같은 BCTX의 이벤트는 순번대로 보냅니다. 처리 확인(`POST /events/{eventId}/ack`)을 기다리지 않고 다음 순번을 보냅니다.
-    - 토픽의 파티션은 하나입니다(바꾸지 않습니다). 키는 `bcTxId`입니다.
     - 받는 쪽은 먼저 `eventId`로 중복을 거르고, 같은 BCTX는 순번 순서대로 반영합니다.
-    - 서로 다른 BCTX 사이의 순서는 정하지 않습니다. 같은 거래·같은 레그 번호라도 그렇습니다.
-      - 예: 한 거래에 이동 A·B가 있으면 A의 `FINALIZED`와 B의 `FINALIZED`는 어느 쪽이 먼저 와도 됩니다.
+    - 서로 다른 BCTX 사이의 순서는 정하지 않습니다(예: 한 거래의 이동 A·B의 `FINALIZED`는 어느 쪽이 먼저 와도 됨).
 
     **중복**
     - 같은 이벤트가 두 번 이상 올 수 있습니다. BCM이 발행 결과를 확인하지 못해 한 번 더 보낼 때와, DAW-CORE가 소비 위치를 되돌려 다시 읽을 때입니다. `eventId`와 내용은 같습니다.
-    - `eventId`로 이미 처리했는지 확인하고, 처리한 것은 건너뜁니다.
-    - `txHash`나 단계로 중복을 판단하지 않습니다.
+    - `eventId`로 이미 처리한 것을 건너뜁니다(`txHash`·단계로 판단하지 않음).
 
     **처리 확인**
     - DAW-CORE는 이벤트를 처리한 뒤 처리 확인 API(`POST /events/{eventId}/ack`)로 보냅니다. 한 요청에 이벤트 하나입니다.
@@ -135,7 +114,7 @@ info:
 
     **금액**
     - `amount`는 실제 값의 소수 문자열입니다. 예: USDC 10.5 → `"10.5"`, 100 USDC → `"100"`, 0.5 USDC → `"0.5"`.
-    - 모양은 하나입니다: 끝자리 0이 없고, 정수면 소수점이 없고, 1보다 작으면 앞에 `0` 하나, 지수 표기·쉼표·공백·부호가 없습니다. 0은 `"0"`입니다. JSON에서는 늘 문자열입니다.
+    - 끝자리 0·지수 표기·쉼표·공백·부호가 없고, 정수면 소수점이 없습니다. 1보다 작으면 앞에 `0` 하나이고, 0은 `"0"`입니다.
     - 자릿수(`decimals`)는 이벤트에 없습니다. `amount`를 다시 나누지 마세요. 자릿수가 필요하면 자산 목록(`GET /assets`)의 `decimals`를 보세요.
     - 레그의 `amount`·`symbol`은 <!-- feature: deposit+transfer -->입금·외부 송금·내부 이동 모두 <!-- /feature -->늘 있습니다.
 
@@ -194,7 +173,7 @@ components:
         $ref: '#/components/schemas/BctxEvent'
       examples:
         - name: confirmed
-          summary: 입금중 — 고객 주소로 들어온 USDC 10.5가 블록에 들어감
+          summary: '`CONFIRMED` — 고객 주소로 들어온 USDC 10.5가 블록에 들어감'
           headers: {}
           payload:
             eventId: evt_01k79a8v0yfcx9y82xhs61pyk3
@@ -221,7 +200,7 @@ components:
                 pool: CUSTOMER
                 addressRole: DEPOSIT
         - name: confirmed-second-in-tx
-          summary: 입금중 — 위와 같은 거래에서 다른 고객 주소로 들어온 USDC 3(같은 거래의 두 번째 BCTX라 `legSeq` 2)
+          summary: '`CONFIRMED` — 위와 같은 거래에서 다른 고객 주소로 들어온 USDC 3(같은 거래의 두 번째 BCTX라 `legSeq` 2)'
           headers: {}
           payload:
             eventId: evt_01k79a8v0yfcx9y82xhs61pyk4
@@ -248,7 +227,7 @@ components:
                 pool: CUSTOMER
                 addressRole: DEPOSIT
         - name: finalized
-          summary: 입금완료 — 첫 예시(`confirmed`) BCTX의 다음 순번(확정 전에 블록이 바뀌어 이어 갔다면 새 블록 번호·레그 번호가 실린다)
+          summary: '`FINALIZED` — 첫 예시(`confirmed`) BCTX의 다음 순번(확정 전에 블록이 바뀌어 이어 갔다면 새 블록 번호·레그 번호가 실린다)'
           headers: {}
           payload:
             eventId: evt_01k79a9a1b2c3d4e5f6g7h8j9k
@@ -275,7 +254,7 @@ components:
                 pool: CUSTOMER
                 addressRole: DEPOSIT
         - name: dropped
-          summary: 입금중 취소 — 확정 전에 거래가 빠짐
+          summary: '`DROPPED` — 확정 전에 거래가 빠짐'
           headers: {}
           payload:
             eventId: evt_01k79a9f1g2h3j4k5m6n7p8q9r
