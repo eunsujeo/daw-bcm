@@ -31,7 +31,7 @@ info:
     | `DROPPED` | 확정 전에 거래가 빠졌습니다. | 입금중 취소 |
 
     - `FINALIZED` 앞에는 늘 `CONFIRMED`가 있습니다.
-    - `CONFIRMED`와 `FINALIZED`가 거의 동시에 올 수 있습니다(입금중으로 보이는 시간이 거의 없을 수 있음). 이때 두 이벤트는 `occurredAt`·블록·금액이 같습니다.
+    - `CONFIRMED`와 `FINALIZED`가 거의 동시에 올 수 있습니다(입금중으로 보이는 시간이 거의 없을 수 있음).
     - `FINALIZED`는 끝입니다 — 확정 뒤 되돌림을 알리는 이벤트는 없습니다. BCM은 확정 기준을 체인 최종 확정(finality)에 맞춰 두고, 그래도 확정 뒤 되돌림 신호를 받으면 이벤트를 보내지 않고 원장도 바꾸지 않습니다(BCM이 확인합니다).
     - 확정 전에 같은 거래가 다른 블록에 다시 들어가도 이동 내용(받는 주소·자산·금액·보낸 주소)이 같으면 같은 `bcTxId`로 이어 갑니다. **이때 `CONFIRMED`를 다시 보내지 않습니다** — 다음 이벤트(`FINALIZED` 등)에 새 블록의 `blockNumber`·`legs[].legIndex`가 실립니다. 그래서 `FINALIZED`의 블록 번호가 앞서 받은 `CONFIRMED`와 다를 수 있습니다.
     - 새 블록에서 다시 보이지 않은 BCTX는 입금중(`CONFIRMED`)으로 오래 남을 수 있습니다. BCM은 계속 다시 확인해 결과가 나면 `FINALIZED` 또는 `DROPPED`를 보냅니다. 오래 남으면 BCM이 경보하고 사람이 벤더 쪽을 확인합니다.
@@ -81,7 +81,7 @@ info:
     - `REPLACED`·`CONFIRMED`는 송금마다 많아야 한 번입니다.
     - `FINALIZED` 앞에는 늘 `CONFIRMED`가 있습니다.
     - `txHash`가 있는 `FAILED`·`DROPPED` 앞에는 늘 `BROADCAST`가 있습니다.
-    - 여러 단계가 거의 동시에 이어서 올 수 있습니다. `CONFIRMED`와 `FINALIZED`가 이어서 오면 두 이벤트의 `txHash`·`blockNumber`·`occurredAt`은 같습니다.
+    - 여러 단계가 거의 동시에 이어서 올 수 있습니다.
     - 거래가 체인에 나가기 전에 실패한 송금은 `BROADCAST` 없이 `FAILED` 하나(순번 1, `txHash` null)로 끝날 수 있습니다. 받는 쪽은 `BROADCAST`를 기다리지 않습니다.
     - `FAILED`·`DROPPED`에 `txHash`가 있으면
       - 그 송금은 앞서 `BROADCAST`를 보냈습니다.

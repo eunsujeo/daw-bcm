@@ -214,7 +214,7 @@ sequenceDiagram
 BCM 원장은 확정 때만 쓴다.
 
 - 이벤트는 상태가 바뀌는 트랜잭션에서 아웃박스에 쓴다. 못 본 앞 단계 이벤트도 같은 관찰로 순서대로 함께 낸다(예: 처음 본 것이 확정이면 `BROADCAST`·`CONFIRMED`·`FINALIZED`를 순번대로).
-  - 대체 거래를 처음 본 것이 확정이면 `REPLACED`·`CONFIRMED`·`FINALIZED`. 해시 있는 실패를 처음 보면 `BROADCAST`(같은 해시·같은 시각)와 `FAILED` 또는 `DROPPED`.
+  - 대체 거래를 처음 본 것이 확정이면 `REPLACED`·`CONFIRMED`·`FINALIZED`. 아직 `BROADCAST`를 보내지 않은 송금이 해시 있는 실패로 끝나면 `BROADCAST`(같은 해시·같은 시각)와 `FAILED` 또는 `DROPPED`.
   - 함께 낸 `CONFIRMED`·`FINALIZED`는 `txHash`·`blockNumber`·`occurredAt`이 같다.
   - 블록 포함을 따로 알리는 벤더(지금 Fireblocks)는 그때 `CONFIRMED`를 내고, 알리지 않는 벤더(지금 Dfns)는 확정을 처음 볼 때 `CONFIRMED`와 `FINALIZED`를 함께 낸다.
 - 종결(`FINALIZED`·`FAILED`·`DROPPED`)은 바뀌지 않는다. 내부 `FAILED`·`DROPPED`는 같은 이름의 조회 `status`·이벤트로만 나간다. 상태 변경은 조건부 UPDATE, 전이 기록은 쌓기만.
