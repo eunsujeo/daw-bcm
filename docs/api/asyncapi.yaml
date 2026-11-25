@@ -7,7 +7,8 @@ info:
     BCTX의 단계가 바뀔 때마다 BCM이 Kafka로 이벤트를 보내고 DAW-CORE가 받습니다. DAW-CORE는 처리를 끝낸 이벤트를 처리 확인 API(`POST /events/{eventId}/ack`)로 BCM에 알립니다.
 
     **토픽**
-    - `bcm.bctx-events.v1`(기본값). 실제 이름은 운영 설정입니다.
+    - `<env>.bcm.bctx-events.v1`(예: `dev.bcm.bctx-events.v1`, `prd.bcm.bctx-events.v1`). `<env>`는 배포 환경 값입니다.
+    - DAW-CORE의 컨슈머 그룹도 환경마다 다르게 씁니다.
     - 토픽은 하나이고 파티션도 하나입니다. 보존 기간은 7일 이상입니다.
 
     **메시지**
@@ -165,7 +166,10 @@ info:
 defaultContentType: application/json
 channels:
   bctxEvents:
-    address: bcm.bctx-events.v1
+    address: '{env}.bcm.bctx-events.v1'
+    parameters:
+      env:
+        description: '배포 환경 값(예: dev, prd)'
     title: BCTX 이벤트
     messages:
       bctxEvent:
