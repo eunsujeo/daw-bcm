@@ -273,19 +273,19 @@ figure.sq figcaption { font-size: 13.5px; font-weight: 600; color: var(--ink); m
 <div class="sq-legend"><span><svg width="28" height="8" aria-hidden="true"><line class="sq-key sq-msg" x1="0" y1="4" x2="28" y2="4"/></svg>요청</span><span><svg width="28" height="8" aria-hidden="true"><line class="sq-key sq-back" x1="0" y1="4" x2="28" y2="4"/></svg>응답</span><span><svg width="28" height="8" aria-hidden="true"><line class="sq-key sq-fail" x1="0" y1="4" x2="28" y2="4"/></svg>오류 응답·실패</span><span><svg width="28" height="8" aria-hidden="true"><line class="sq-key sq-event" x1="0" y1="4" x2="28" y2="4"/></svg>이벤트</span><span><svg width="28" height="14" aria-hidden="true"><rect class="sq-key-st" x="1" y="1" width="26" height="12" rx="6"/></svg>status(송금 조회 값)</span></div>
 <figure class="sq">
 <figcaption>정상 흐름</figcaption>
-<div class="sq-box"><svg viewBox="0 0 1160 1337" style="--w:1160px" role="img" aria-label="출금 요청부터 확정 이벤트와 처리 확인까지">
-<g class="sq-band"><rect x="4" y="4" width="1003" height="1329" rx="6"/><text x="12" y="19">오프체인</text></g>
-<g class="sq-band"><rect x="1013" y="4" width="143" height="1329" rx="6"/><text x="1021" y="19">온체인</text></g>
+<div class="sq-box"><svg viewBox="0 0 1160 1152" style="--w:1160px" role="img" aria-label="출금 요청부터 확정 이벤트와 처리 확인까지">
+<g class="sq-band"><rect x="4" y="4" width="1003" height="1144" rx="6"/><text x="12" y="19">오프체인</text></g>
+<g class="sq-band"><rect x="1013" y="4" width="143" height="1144" rx="6"/><text x="1021" y="19">온체인</text></g>
 <g class="sq-actor"><rect x="10" y="28" width="120" height="30" rx="6"/><text x="70" y="48">DAW-CORE</text></g>
-<line class="sq-life" x1="70" y1="58" x2="70" y2="1327"/>
+<line class="sq-life" x1="70" y1="58" x2="70" y2="1142"/>
 <g class="sq-actor"><rect x="271" y="28" width="120" height="30" rx="6"/><text x="331" y="48">Kafka</text></g>
-<line class="sq-life" x1="331" y1="58" x2="331" y2="1327"/>
+<line class="sq-life" x1="331" y1="58" x2="331" y2="1142"/>
 <g class="sq-actor"><rect x="710" y="28" width="120" height="30" rx="6"/><text x="770" y="48">BCM</text></g>
-<line class="sq-life" x1="770" y1="58" x2="770" y2="1327"/>
+<line class="sq-life" x1="770" y1="58" x2="770" y2="1142"/>
 <g class="sq-actor"><rect x="870" y="28" width="120" height="30" rx="6"/><text x="930" y="48">벤더</text></g>
-<line class="sq-life" x1="930" y1="58" x2="930" y2="1327"/>
+<line class="sq-life" x1="930" y1="58" x2="930" y2="1142"/>
 <g class="sq-actor"><rect x="1030" y="28" width="120" height="30" rx="6"/><text x="1090" y="48">체인</text></g>
-<line class="sq-life" x1="1090" y1="58" x2="1090" y2="1327"/>
+<line class="sq-life" x1="1090" y1="58" x2="1090" y2="1142"/>
 <g class="sq-msg"><line x1="70" y1="114" x2="763" y2="114"/><polygon points="770,114 761,110 761,118"/><text x="78" y="107"><a href="index.html#op-createWithdrawal"><tspan class="sq-api">POST /transactions/withdrawals</tspan></a> {externalTxId, network, symbol, amount, to, tid}</text></g>
 <g class="sq-note"><rect x="669" y="128" width="202" height="48" rx="5"/><text x="679" y="147">보내는 주소는 BCM이 정합니다</text><text x="679" y="166">(송금 조회의 from)</text></g>
 <g class="sq-st sq-st-run"><rect x="731" y="178" width="78" height="20" rx="10"/><text x="770" y="192">REQUESTED</text></g>
@@ -311,11 +311,27 @@ figure.sq figcaption { font-size: 13.5px; font-weight: 600; color: var(--ink); m
 <g class="sq-msg"><line x1="70" y1="1051" x2="763" y2="1051"/><polygon points="770,1051 761,1047 761,1055"/><text x="78" y="1044"><a href="index.html#op-ackEvent"><tspan class="sq-api">POST /events/{eventId}/ack</tspan></a> {} — CONFIRMED, FINALIZED 각각</text></g>
 <g class="sq-back"><line x1="770" y1="1091" x2="77" y2="1091"/><polygon points="70,1091 79,1087 79,1095"/><text x="78" y="1084">200</text></g>
 <g class="sq-note"><rect x="8" y="1105" width="1144" height="29" rx="5"/><text x="18" y="1124">요청의 externalTxId는 이벤트의 requestKey, 송금의 txId(202·조회의 data.txId)는 이벤트의 bctxId와 같은 값입니다.</text></g>
-<g class="sq-part"><line x1="6" y1="1156" x2="1154" y2="1156"/><text x="10" y="1150">상태 확인 — 언제든</text></g>
-<g class="sq-msg"><line x1="70" y1="1196" x2="763" y2="1196"/><polygon points="770,1196 761,1192 761,1200"/><text x="78" y="1189"><a href="index.html#op-getTransfer"><tspan class="sq-api">GET /transactions/{txId}</tspan></a></text></g>
-<g class="sq-back"><line x1="770" y1="1236" x2="77" y2="1236"/><polygon points="70,1236 79,1232 79,1240"/><text x="78" y="1229">200 그 송금 — status는 이벤트 단계와 같은 값(REQUESTED는 조회에서만)</text></g>
-<g class="sq-fail"><line x1="770" y1="1276" x2="77" y2="1276"/><polygon points="70,1276 79,1272 79,1280"/><text x="78" y="1269">404 NOT_FOUND — 송금이 없음(형식이 틀린 txId 포함)</text></g>
-<g class="sq-note"><rect x="8" y="1290" width="824" height="29" rx="5"/><text x="18" y="1309">status는 지금 단계입니다. 이벤트보다 먼저 바뀔 수 있습니다.</text></g>
+</svg></div>
+</figure>
+<figure class="sq">
+<figcaption>상태 확인</figcaption>
+<div class="sq-box"><svg viewBox="0 0 1160 255" style="--w:1160px" role="img" aria-label="언제든 송금 상태 조회">
+<g class="sq-band"><rect x="4" y="4" width="1003" height="247" rx="6"/><text x="12" y="19">오프체인</text></g>
+<g class="sq-band"><rect x="1013" y="4" width="143" height="247" rx="6"/><text x="1021" y="19">온체인</text></g>
+<g class="sq-actor"><rect x="10" y="28" width="120" height="30" rx="6"/><text x="70" y="48">DAW-CORE</text></g>
+<line class="sq-life" x1="70" y1="58" x2="70" y2="245"/>
+<g class="sq-actor"><rect x="271" y="28" width="120" height="30" rx="6"/><text x="331" y="48">Kafka</text></g>
+<line class="sq-life" x1="331" y1="58" x2="331" y2="245"/>
+<g class="sq-actor"><rect x="710" y="28" width="120" height="30" rx="6"/><text x="770" y="48">BCM</text></g>
+<line class="sq-life" x1="770" y1="58" x2="770" y2="245"/>
+<g class="sq-actor"><rect x="870" y="28" width="120" height="30" rx="6"/><text x="930" y="48">벤더</text></g>
+<line class="sq-life" x1="930" y1="58" x2="930" y2="245"/>
+<g class="sq-actor"><rect x="1030" y="28" width="120" height="30" rx="6"/><text x="1090" y="48">체인</text></g>
+<line class="sq-life" x1="1090" y1="58" x2="1090" y2="245"/>
+<g class="sq-msg"><line x1="70" y1="114" x2="763" y2="114"/><polygon points="770,114 761,110 761,118"/><text x="78" y="107"><a href="index.html#op-getTransfer"><tspan class="sq-api">GET /transactions/{txId}</tspan></a></text></g>
+<g class="sq-back"><line x1="770" y1="154" x2="77" y2="154"/><polygon points="70,154 79,150 79,158"/><text x="78" y="147">200 그 송금 — status는 이벤트 단계와 같은 값(REQUESTED는 조회에서만)</text></g>
+<g class="sq-fail"><line x1="770" y1="194" x2="77" y2="194"/><polygon points="70,194 79,190 79,198"/><text x="78" y="187">404 NOT_FOUND — 송금이 없음(형식이 틀린 txId 포함)</text></g>
+<g class="sq-note"><rect x="8" y="208" width="824" height="29" rx="5"/><text x="18" y="227">status는 지금 단계입니다. 이벤트보다 먼저 바뀔 수 있습니다.</text></g>
 </svg></div>
 </figure>
 <figure class="sq">

@@ -52,7 +52,9 @@ tags:
         - [msg, DAW-CORE, BCM, 'POST /events/{eventId}/ack {} — CONFIRMED, FINALIZED 각각']
         - [back, BCM, DAW-CORE, '200']
         - [note, DAW-CORE, 체인, ['요청의 externalTxId는 이벤트의 requestKey, 송금의 txId(202·조회의 data.txId)는 이벤트의 bctxId와 같은 값입니다.']]
-        - [part, '상태 확인 — 언제든']
+    - title: 상태 확인
+      label: 언제든 송금 상태 조회
+      steps:
         - [msg, DAW-CORE, BCM, 'GET /transactions/{txId}']
         - [back, BCM, DAW-CORE, '200 그 송금 — status는 이벤트 단계와 같은 값(REQUESTED는 조회에서만)']
         - [fail, BCM, DAW-CORE, '404 NOT_FOUND — 송금이 없음(형식이 틀린 txId 포함)']

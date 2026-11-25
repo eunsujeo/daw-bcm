@@ -640,7 +640,7 @@ def text_w(s, size=12.5):
 # 이벤트는 BCM → Kafka(보냄)와 Kafka → DAW-CORE(받음)로만 그린다 — BCM에서 DAW-CORE로 바로 가는 이벤트 화살표는 없다
 SEQ_ACTORS = ["DAW-CORE", "Kafka", "BCM", "벤더", "체인"]
 SEQ_EVENT_HOPS = {("BCM", "Kafka"), ("Kafka", "DAW-CORE")}
-SEQ_REQUIRED = {"출금": ["정상 흐름", "예외"]}
+SEQ_REQUIRED = {"출금": ["정상 흐름", "상태 확인", "예외"]}
 
 
 class SeqLoader(yaml.SafeLoader):
