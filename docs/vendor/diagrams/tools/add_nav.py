@@ -7,23 +7,23 @@ D = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 VENDORS = [
     (('Dfns', 'vd'), [
         (('은행 IDC', 'Bank IDC', 'onprem-idc', 'idc'), [
-            ('dfns-onprem-infra-idc.html', '인프라 구성도', 'Infrastructure'),
-            ('dfns-onprem-infra-idc-hsm.html', '인프라 구성도 (HSM 전용)', 'Infrastructure (HSM only)'),
-            ('dfns-onprem-signing-idc.html', '서명 영역 상세', 'Signing zone detail'),
+            ('dfns-onprem-infra-idc.html', '인프라 구성도', 'Infra'),
+            ('dfns-onprem-infra-idc-hsm.html', '인프라 구성도 (HSM 전용)', 'Infra (HSM only)'),
+            ('dfns-onprem-signing-idc.html', '서명 영역 상세', 'Signing zone'),
         ]),
         (('AWS', 'AWS', 'onprem-aws', 'aws'), [
-            ('dfns-onprem-infra.html', '인프라 구성도', 'Infrastructure'),
-            ('dfns-onprem-infra-baseline.html', '인프라 구성도 (Vault)', 'Infrastructure (Vault)'),
-            ('dfns-onprem-signing.html', '서명 영역 상세', 'Signing zone detail'),
-            ('dfns-onprem-deploy.html', '배포 절차도', 'Deployment procedure'),
+            ('dfns-onprem-infra.html', '인프라 구성도', 'Infra'),
+            ('dfns-onprem-infra-baseline.html', '인프라 구성도 (Vault)', 'Infra (Vault)'),
+            ('dfns-onprem-signing.html', '서명 영역 상세', 'Signing zone'),
+            ('dfns-onprem-deploy.html', '배포 절차도', 'Deployment'),
         ]),
         (('공통', 'Common', '', 'com'), [
-            ('dfns-offline-signer.html', 'Offline Signer 서명 흐름', 'Offline Signer signing flow'),
+            ('dfns-offline-signer.html', 'Offline Signer 서명 흐름', 'Offline Signer flow'),
         ]),
     ]),
     (('Fireblocks', 'vf'), [
         (('BYOC', 'BYOC', '', 'fb'), [
-            ('fireblocks-byoc.html', '인프라 구성도', 'Infrastructure'),
+            ('fireblocks-byoc.html', '인프라 구성도', 'Infra'),
         ]),
     ]),
 ]
@@ -51,7 +51,7 @@ CSS = ('<style>'
        '.dnav .i>a:first-child::after{content:attr(data-t);display:block;height:0;overflow:hidden;visibility:hidden;font-weight:700}'
        '.dnav .i>a:first-child:hover{border-bottom-color:var(--dn-b)}'
        '.dnav .i>a[aria-current="page"]:first-child{font-weight:700;border-bottom-color:var(--c)}'
-       '.dnav sup{margin-left:2px;font-size:10px;font-weight:700}.dnav sup a{color:var(--dn-mut)}'
+       '.dnav sup{margin-left:2px;font-size:10px;font-weight:700}.dnav sup.ko{color:var(--dn-mut);font-weight:600}.dnav sup a{color:var(--dn-mut)}'
        '.dnav sup a:hover{text-decoration:underline}.dnav sup a[aria-current="page"]{color:var(--c);text-decoration:underline}'
        '@media (max-width:700px){.dnav .in{padding:0 8px}.dnav .g{flex-basis:100%;margin:-1px 0 0;padding:0;border-left:0;'
        'border-top:1px solid var(--dn-b)}:root .theme{position:static;margin:0 0 8px;font-size:13px}}'
@@ -79,11 +79,13 @@ def group(grp, cur, en_page):
         has_en = os.path.exists(os.path.join(D, en_of(f)))
         if en_page:
             href = en_of(f) if has_en else f
-            name = nen if has_en else nen + ' (KO)'
+            name = nen
         else:
             href, name = f, nko
         cur_attr = ' aria-current="page"' if href == cur else ''
         a = f'<a href="{href}" data-t="{name}"{cur_attr}>{name}</a>'
+        if en_page and not has_en:
+            a += '<sup class="ko" title="Korean only">KO</sup>'
         if not en_page and has_en:
             ea = ' aria-current="page"' if en_of(f) == cur else ''
             a += f'<sup><a class="en" href="{en_of(f)}"{ea}>EN</a></sup>'
