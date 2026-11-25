@@ -470,7 +470,7 @@ sequenceDiagram
 
 | API | 읽는 것 | 언제 쓰나 |
 |---|---|---|
-| `GET /transactions/{txId}`<br>`GET /transactions/external/{externalTxId}` | 송금 표 | `{txId}`: 지금 상태·보류 사유 확인, 부르는 때는 CORE가 정함. `external/{externalTxId}`: 송금 요청 응답을 못 받았을 때 그 키로 송금이 만들어졌는지 확인(같은 키 재요청도 202·같은 `txId`) |
+| `GET /transactions/external/{externalTxId}` | 송금 표 | 송금 하나 조회 — 지금 상태·보류 사유 확인(부르는 때는 CORE가 정함), 송금 요청 응답을 못 받았을 때 그 키로 송금이 만들어졌는지 확인(같은 키 재요청도 202·같은 `txId`) |
 | `GET /transactions?tid=` | 송금 표 | 그 `tid`의 출금·내부 이동 모두와 상태 확인(`txId` 순, 커서 페이지, 없으면 빈 목록) |
 | `GET /admin/transactions`<br>`GET /admin/transactions/{txId}` | 송금·시도 표(운영 — 시도 포함) | 목록: 보류·오래 진행 중인 송금 찾기. 단건: 시도(`attempts`)까지 보는 운영 조회 |
 | `GET /admin/transfer-halt` | 정지 행 | 정지 켜기·끄기 전에 `version` 읽기(8절) |

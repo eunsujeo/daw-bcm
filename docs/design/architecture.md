@@ -136,7 +136,7 @@ bcm-api ─▶ transfer.usecase
 
 **내부 이동** `POST /transactions/internal-transfers` — 같은 흐름, 같은 네트워크·같은 계정 쌍의 이동 묶음(1~10개, 이동마다 송금 한 건), 계정 id끼리(BCM의 두 계정, 쌍 제한 없음 — 같은 계정은 거절)
 
-**송금 조회** `GET /transactions/{txId}` · `GET /transactions/external/{externalTxId}` · `GET /transactions?tid=`
+**송금 조회** `GET /transactions/external/{externalTxId}` · `GET /transactions?tid=`
 
 ```
 bcm-api ─▶ transfer.usecase ─ 송금 표 읽기
