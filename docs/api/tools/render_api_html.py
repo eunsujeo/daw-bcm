@@ -1147,6 +1147,64 @@ def kind_required(adoc, kinds):
     return out
 
 
+# 이벤트 페이지 맨 위 구성도 — BCM → Kafka → DAW-CORE, 처리 확인은 DAW-CORE → BCM. 토픽·키 글은 asyncapi.yaml에서 읽는다
+EVENT_CSS = """<style>
+/* 이벤트 페이지 구성도(인라인 SVG) — 색은 테마 토큰이라 라이트·다크를 따른다 */
+.ev-map { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 8px; overflow-x: auto; margin: 8px 0 4px; }
+.ev-map svg { display: block; width: 100%; max-width: var(--w); height: auto; }
+.ev-map text { font-family: var(--font-body); font-size: 12.5px; fill: var(--ink); }
+.ev-map .box rect { fill: var(--code-bg); stroke: var(--ink); stroke-width: 1.2; }
+.ev-map .box .name { font-weight: 700; font-size: 14px; text-anchor: middle; }
+.ev-map .box .sub { font-size: 12px; fill: var(--muted); text-anchor: middle; }
+.ev-map .box .mono { font-family: var(--font-mono); }
+.ev-map .flow line, .ev-map .flow path { stroke: var(--accent); stroke-width: 2; fill: none; }
+.ev-map .flow polygon { fill: var(--accent); }
+.ev-map .flow text { fill: var(--accent); font-weight: 600; text-anchor: middle; }
+.ev-map .ack path { stroke: var(--ink); stroke-width: 1.3; fill: none; }
+.ev-map .ack polygon { fill: var(--ink); }
+.ev-map .ack text { text-anchor: middle; }
+.ev-map .ack .api { fill: var(--accent); text-decoration: underline; font-family: var(--font-mono); }
+</style>"""
+
+
+def event_map(topic, key):
+    """구성도 SVG — 상자 폭은 글 길이로(같은 입력이면 같은 바이트)."""
+    kafka_lines = [("Kafka", "name"), ("토픽 " + topic, "sub mono"), ("파티션 1 · 키 " + key, "sub")]
+    core_lines = [("DAW-CORE", "name"), ("환경별 컨슈머 그룹", "sub")]
+    gap, top, h = 210, 30, 86
+    w_bcm = 120
+    w_kafka = max(240, int(text_w("토픽 " + topic, 12)) + 40)
+    w_core = max(150, int(text_w("환경별 컨슈머 그룹", 12)) + 40)
+    x_bcm, x_kafka = 20, 20 + w_bcm + gap
+    x_core = x_kafka + w_kafka + gap
+    width = x_core + w_core + 20
+    mid, bottom = top + h // 2, top + h + 54
+
+    def box(x, w, lines):
+        n = len(lines)
+        ys = [mid - (n - 1) * 10 + 20 * i + 5 for i in range(n)]
+        return ('<g class="box"><rect x="' + str(x) + '" y="' + str(top) + '" width="' + str(w) + '" height="' + str(h) + '" rx="8"/>'
+                + "".join('<text class="' + c + '" x="' + str(x + w // 2) + '" y="' + str(y) + '">' + esc(t) + "</text>" for (t, c), y in zip(lines, ys))
+                + "</g>")
+
+    def arrow(x1, x2, label1, label2):
+        return ('<g class="flow"><line x1="' + str(x1) + '" y1="' + str(mid) + '" x2="' + str(x2 - 8) + '" y2="' + str(mid) + '"/>'
+                + '<polygon points="' + str(x2) + "," + str(mid) + " " + str(x2 - 10) + "," + str(mid - 5) + " " + str(x2 - 10) + "," + str(mid + 5) + '"/>'
+                + '<text x="' + str((x1 + x2) // 2) + '" y="' + str(mid - 22) + '">' + esc(label1) + "</text>"
+                + ('<text x="' + str((x1 + x2) // 2) + '" y="' + str(mid - 8) + '">' + esc(label2) + "</text>" if label2 else "") + "</g>")
+
+    cx_core, cx_bcm = x_core + w_core // 2, x_bcm + w_bcm // 2
+    ack = ('<g class="ack"><path d="M' + str(cx_core) + "," + str(top + h) + " V" + str(bottom) + " H" + str(cx_bcm) + " V" + str(top + h + 8) + '"/>'
+           + '<polygon points="' + str(cx_bcm) + "," + str(top + h) + " " + str(cx_bcm - 5) + "," + str(top + h + 10) + " " + str(cx_bcm + 5) + "," + str(top + h + 10) + '"/>'
+           + '<text x="' + str((cx_core + cx_bcm) // 2) + '" y="' + str(bottom - 8) + '">처리 확인 <a href="#op-ackEvent"><tspan class="api">POST /events/{eventId}/ack</tspan></a></text></g>')
+    svg = ('<div class="ev-map"><svg viewBox="0 0 ' + str(width) + " " + str(bottom + 16) + '" style="--w:' + str(width) + 'px" role="img" aria-label="BCM이 Kafka로 이벤트를 발행하고 DAW-CORE가 가져가며, 처리 확인은 DAW-CORE가 BCM에 보냄">'
+           + box(x_bcm, w_bcm, [("BCM", "name")]) + box(x_kafka, w_kafka, kafka_lines) + box(x_core, w_core, core_lines)
+           + arrow(x_bcm + w_bcm, x_kafka, "이벤트 발행", "(같은 송금은 bcTxSeq 순서)")
+           + arrow(x_kafka + w_kafka, x_core, "CORE가 가져감(poll)", "")
+           + ack + "</svg></div>")
+    return svg
+
+
 def event_section(adoc, feats, group):
     """이벤트 페이지 — 머리(asyncapi info.description), 메시지(채널·키, 칸 표, 예시 모두). 글은 asyncapi.yaml의 것."""
     kinds = [k for f in feats if f["shown"] for k in f["kinds"]]
@@ -1167,7 +1225,9 @@ def event_section(adoc, feats, group):
     desc = "".join(t for _, t in blocks(adoc["info"].get("description") or ""))
     res = ('<p>토픽 <code>' + esc(channel["address"]) + "</code> · 메시지 키 <code>bcTxId</code></p>"
            + fields_table("메시지 필드", rows) + example_blocks({"examples": examples}))
-    return head + part("설명", "desc", desc) + part("메시지", "res", res) + "\n</section>"
+    key = msg["bindings"]["kafka"]["key"]["$ref"].rsplit("/", 1)[-1]
+    key = key[:1].lower() + key[1:]
+    return head + event_map(channel["address"], key) + part("설명", "desc", desc) + part("메시지", "res", res) + "\n</section>"
 
 
 def render(raw, frame_src, status_raw, seq_raw, async_raw):
@@ -1252,7 +1312,7 @@ def render(raw, frame_src, status_raw, seq_raw, async_raw):
         '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n'
         "<!-- 생성본 — 손으로 고치지 않는다. docs/api/openapi.yaml을 고친 뒤 docs/api/tools/render_api_html.py로 다시 만든다. -->\n"
         '<meta name="openapi-sha256" content="' + digest + '">\n' + feature_meta(feats, status_raw)
-        + "<title>BCM API</title>\n" + head_script + "\n" + fonts + "\n" + style + "\n" + EXTRA_CSS + "\n</head>\n<body>\n"
+        + "<title>BCM API</title>\n" + head_script + "\n" + fonts + "\n" + style + "\n" + EXTRA_CSS + "\n" + EVENT_CSS + "\n</head>\n<body>\n"
         '<div class="wrap">\n<nav class="toc" aria-label="목차">\n'
         '<div class="brand">BCM · API 문서</div>\n'
         + TOC_THEME + "\n"
