@@ -319,7 +319,7 @@ paths:
         - 요청 하나가 송금 하나(체인 거래 하나)입니다. 이동들은 `legs`에 담습니다.
         - 접수는 한 덩어리입니다. 전부 받거나 전부 거절합니다.
         - 접수 뒤에는 모든 이동이 함께 끝납니다. 실패하면 모두 실패합니다.
-        - 다시 요청할 때는 새 `externalTxId`로 요청 전체를 보냅니다.
+        - 응답을 받지 못했거나 503이면 같은 `externalTxId`로 같은 요청을 다시 보냅니다. 송금이 실패로 끝난 뒤 다시 하려면 새 `externalTxId`로 요청 전체를 보냅니다.
       x-errorsDescription: |
         **오류의 이동 위치**
 
@@ -530,7 +530,7 @@ paths:
                   summary: 접수됨 — 아직 체인에 나가기 전
                   value:
                     data:
-                      bcTxId: trf_01k7c3m9x2a4b6c8d0e2f4g6h8
+                      bcTxId: trf_01k7c2a3b4c5d6e7f8g9h0j1k2
                       type: WITHDRAWAL
                       status: REQUESTED
                       failureReason: null
@@ -542,9 +542,9 @@ paths:
                       legs:
                         - symbol: USDC
                           amount: '1.5'
-                          from: '0x4f2a9c1e7b3d5a6f8e0c2b4d6a8f0e1c3b5d7a9f'
+                          from: '0x5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a'
                           to: '0x8ba1f109551bd432803012645ac136ddd64dba72'
-                          fromAccountId: acc_01k71t2ysefh6sn2sz5regrjtt
+                          fromAccountId: acc_01k71v3zt0fh6sn2sz5regrjtt
                           fromPool: BANK
                           toAccountId: null
                           toPool: null
@@ -568,9 +568,9 @@ paths:
                       legs:
                         - symbol: USDC
                           amount: '0.01'
-                          from: '0x4f2a9c1e7b3d5a6f8e0c2b4d6a8f0e1c3b5d7a9f'
+                          from: '0x5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a'
                           to: '0x8ba1f109551bd432803012645ac136ddd64dba72'
-                          fromAccountId: acc_01k71t2ysefh6sn2sz5regrjtt
+                          fromAccountId: acc_01k71v3zt0fh6sn2sz5regrjtt
                           fromPool: BANK
                           toAccountId: null
                           toPool: null
@@ -796,9 +796,9 @@ paths:
                         legs:
                           - symbol: USDC
                             amount: '250'
-                            from: '0x4f2a9c1e7b3d5a6f8e0c2b4d6a8f0e1c3b5d7a9f'
+                            from: '0x5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a'
                             to: '0x2b5ad5c4795c026514f8317c7a215e218dccd6cf'
-                            fromAccountId: acc_01k71t2ysefh6sn2sz5regrjtt
+                            fromAccountId: acc_01k71v3zt0fh6sn2sz5regrjtt
                             fromPool: BANK
                             toAccountId: null
                             toPool: null
@@ -817,9 +817,9 @@ paths:
                         legs:
                           - symbol: USDC
                             amount: '12.75'
-                            from: '0x4f2a9c1e7b3d5a6f8e0c2b4d6a8f0e1c3b5d7a9f'
+                            from: '0x5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a'
                             to: '0x8ba1f109551bd432803012645ac136ddd64dba72'
-                            fromAccountId: acc_01k71t2ysefh6sn2sz5regrjtt
+                            fromAccountId: acc_01k71v3zt0fh6sn2sz5regrjtt
                             fromPool: BANK
                             toAccountId: null
                             toPool: null
@@ -872,9 +872,9 @@ paths:
                   legs:
                     - symbol: USDC
                       amount: '0.01'
-                      from: '0x4f2a9c1e7b3d5a6f8e0c2b4d6a8f0e1c3b5d7a9f'
+                      from: '0x5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a'
                       to: '0x8ba1f109551bd432803012645ac136ddd64dba72'
-                      fromAccountId: acc_01k71t2ysefh6sn2sz5regrjtt
+                      fromAccountId: acc_01k71v3zt0fh6sn2sz5regrjtt
                       fromPool: BANK
                       toAccountId: null
                       toPool: null
@@ -2161,7 +2161,7 @@ components:
               code: IDEMPOTENCY_KEY_REUSED
               message: the idempotency key was used for another transfer
               details:
-                bcTxId: trf_01k7c3m9x2a4b6c8d0e2f4g6h8
+                bcTxId: trf_01k7c2a3b4c5d6e7f8g9h0j1k2
             meta:
               requestId: req-20261012-0003
     ValidationFailed:
@@ -3366,6 +3366,37 @@ components:
           type: array
           items:
             type: string
+      allOf:
+        - if:
+            properties:
+              type:
+                const: WITHDRAWAL
+            required: [type]
+          then:
+            properties:
+              legs:
+                maxItems: 1
+                items:
+                  properties:
+                    toAccountId:
+                      type: 'null'
+                    toPool:
+                      type: 'null'
+        - if:
+            properties:
+              type:
+                const: INTERNAL_TRANSFER
+            required: [type]
+          then:
+            properties:
+              legs:
+                maxItems: 10
+                items:
+                  properties:
+                    toAccountId:
+                      type: string
+                    toPool:
+                      type: string
     TransferLeg:
       description: 송금의 이동 하나 — 이벤트 레그와 같은 칸
       type: object
@@ -3481,6 +3512,37 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/TransferAttempt'
+      allOf:
+        - if:
+            properties:
+              type:
+                const: WITHDRAWAL
+            required: [type]
+          then:
+            properties:
+              legs:
+                maxItems: 1
+                items:
+                  properties:
+                    toAccountId:
+                      type: 'null'
+                    toPool:
+                      type: 'null'
+        - if:
+            properties:
+              type:
+                const: INTERNAL_TRANSFER
+            required: [type]
+          then:
+            properties:
+              legs:
+                maxItems: 10
+                items:
+                  properties:
+                    toAccountId:
+                      type: string
+                    toPool:
+                      type: string
     TransferSummary:
       description: 운영 송금 목록의 한 줄
       type: object
@@ -3536,6 +3598,37 @@ components:
           minItems: 1
           items:
             $ref: '#/components/schemas/TransferLeg'
+      allOf:
+        - if:
+            properties:
+              type:
+                const: WITHDRAWAL
+            required: [type]
+          then:
+            properties:
+              legs:
+                maxItems: 1
+                items:
+                  properties:
+                    toAccountId:
+                      type: 'null'
+                    toPool:
+                      type: 'null'
+        - if:
+            properties:
+              type:
+                const: INTERNAL_TRANSFER
+            required: [type]
+          then:
+            properties:
+              legs:
+                maxItems: 10
+                items:
+                  properties:
+                    toAccountId:
+                      type: string
+                    toPool:
+                      type: string
     TransferSummaryPage:
       type: object
       required: [data, pagination, meta]
@@ -3626,7 +3719,7 @@ components:
                     type: integer
                     minimum: 0
                   field:
-                    description: 금액 필드(`amount`)
+                    description: 금액 필드(`legs[n].amount` — n은 같은 항목의 `index`)
                     type: string
                   decimals:
                     description: 그 자산의 자릿수 — 소수는 이 자릿수까지

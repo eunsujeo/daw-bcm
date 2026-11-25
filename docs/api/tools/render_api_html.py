@@ -491,7 +491,8 @@ def details_shape(doc, body):
         return "없음", False
     details = resolve(doc, details)
     item = resolve(doc, details["items"]) if details.get("type") == "array" else details
-    shape = "{" + ", ".join(item.get("properties") or {}) + "}"
+    req = set(item.get("required") or [])
+    shape = "{" + ", ".join(k + ("" if k in req else "?") for k in (item.get("properties") or {})) + "}"
     return "`" + ("[" + shape + "]" if details.get("type") == "array" else shape) + "`", "details" not in (error.get("required") or [])
 
 
