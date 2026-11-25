@@ -25,6 +25,7 @@ OUT = ROOT / "docs/api/index.html"
 FLOWS = ROOT / "docs/api/flows.html"  # API 흐름 페이지(생성본) — 정본 docs/api/sequences.yaml
 STATUS = ROOT / "docs/api/feature-status.yaml"
 SEQS = ROOT / "docs/api/sequences.yaml"
+ASYNC = ROOT / "docs/api/asyncapi.yaml"  # 이벤트 명세 — API 문서의 이벤트 페이지(이벤트 처리 확인 태그 바로 앞)
 
 # 기능 상태 — 문서에 싣는 것은 완료 준비됨·완료(우리 쪽 정리·검수가 끝난 기능, 사용자 리뷰는 문서를 보고 한다)
 SHOWN = ("완료 준비됨", "완료")
@@ -1123,8 +1124,55 @@ def server_html(doc):
     return '<p class="server">서버: <code>' + esc(servers[0]["url"]) + "</code></p>\n"
 
 
-def render(raw, frame_src, status_raw, seq_raw):
+EVENT_TAG = "이벤트 처리 확인"  # 이 태그 바로 앞에 이벤트 페이지를 둔다
+EVENT_PAGE = "api-events"
+
+
+def kind_required(adoc, kinds):
+    """kind마다 더 필수인 칸(allOf의 if kind → then.required, then.properties.legs.items.required) — {칸 이름: [kind…]}."""
+    out = {}
+    for rule in adoc.get("allOf") or []:
+        cond = ((rule.get("if") or {}).get("properties") or {}).get("kind") or {}
+        hit = [cond["const"]] if "const" in cond else list(cond.get("enum") or [])
+        hit = [k for k in hit if k in kinds]
+        then = rule.get("then") or {}
+        if not hit or "stage" in ((rule.get("if") or {}).get("properties") or {}):
+            continue
+        names = list(then.get("required") or [])
+        legs = ((then.get("properties") or {}).get("legs") or {}).get("items") or {}
+        names += ["legs[]." + n for n in legs.get("required") or []]
+        for n in names:
+            out.setdefault(n, [])
+            out[n] += [k for k in hit if k not in out[n]]
+    return out
+
+
+def event_section(adoc, feats, group):
+    """이벤트 페이지 — 머리(asyncapi info.description), 메시지(채널·키, 칸 표, 예시 모두). 글은 asyncapi.yaml의 것."""
+    kinds = [k for f in feats if f["shown"] for k in f["kinds"]]
+    msg = resolve(adoc, adoc["components"]["messages"]["BctxEvent"])
+    payload = resolve(adoc, msg["payload"])
+    base = set(payload.get("required") or [])
+    extra = kind_required(payload, kinds)
+    rows = []
+    for name, need_text, text in field_rows(adoc, payload):
+        if name not in base and name in extra:
+            need_text = "필수(" + "·".join(extra[name]) + ")"
+        rows.append((name, need_text, text))
+    channel = next(iter(adoc["channels"].values()))
+    examples = {e["name"]: {"summary": e.get("summary"), "value": e["payload"]} for e in msg.get("examples") or []
+                if (e.get("payload") or {}).get("kind") in kinds}
+    head = ('<section id="' + EVENT_PAGE + '">\n<p class="crumb">' + esc(group) + " · 이벤트</p>\n<h2>이벤트</h2>\n"
+            + '<p class="src">정본은 <a href="asyncapi.yaml">asyncapi.yaml</a>(AsyncAPI ' + esc(adoc["asyncapi"]) + ")입니다.</p>\n")
+    desc = "".join(t for _, t in blocks(adoc["info"].get("description") or ""))
+    res = ('<p>토픽 <code>' + esc(channel["address"]) + "</code> · 메시지 키 <code>bcTxId</code></p>"
+           + fields_table("메시지 필드", rows) + example_blocks({"examples": examples}))
+    return head + part("설명", "desc", desc) + part("메시지", "res", res) + "\n</section>"
+
+
+def render(raw, frame_src, status_raw, seq_raw, async_raw):
     feats = features(status_raw)
+    adoc = strip_doc(yaml.safe_load(async_raw), feats)
     SEQ.clear()
     spec = yaml.safe_load(raw)
     SEQ.update(doc=yaml.load(seq_raw, Loader=SeqLoader) or {}, ops={})
@@ -1151,6 +1199,8 @@ def render(raw, frame_src, status_raw, seq_raw):
         raise SystemExit("openapi.yaml x-tagGroups가 태그를 정확히 한 번씩 담지 않는다 — 빠짐 "
                          + str(sorted(set(at) - set(grouped))) + ", 없는 태그·겹침 "
                          + str(sorted({g for g in grouped if g not in at or grouped.count(g) > 1})))
+    if EVENT_TAG not in at:
+        raise SystemExit("이벤트 페이지를 둘 태그 「" + EVENT_TAG + "」가 openapi.yaml에 없다 — 생성기의 EVENT_TAG를 맞춘다")
     # 태그마다 기능 하나 — 완료 준비됨·완료인 기능의 태그만 싣는다(x-tagGroups 검사는 위에서 전체 명세로)
     owner = owners(feats, "tags", list(at), "openapi.yaml 태그")
     unknown = sorted(set((SEQ["doc"].get("tags") or {})) - set(at))
@@ -1185,6 +1235,9 @@ def render(raw, frame_src, status_raw, seq_raw):
             ops = list(operations(doc, tag["name"]))
             if not ops or not owner[name]["shown"]:
                 continue
+            if name == EVENT_TAG:
+                items.append('<li><a href="#' + EVENT_PAGE + '"><span>이벤트</span></a></li>')
+                sections.append(event_section(adoc, feats, title))
             # 예전 태그 단위 주소 api-N(tags 안의 위치) — 그 태그의 첫 엔드포인트 페이지가 받는다
             was = "api-" + str(n + 1)
             links = "".join(menu(tag, ops, op, method) for _, method, op in ops)
@@ -1236,7 +1289,7 @@ def flows_page(flows, doc, head_script, fonts, style, theme_script, tooltip_scri
 
 def main():
     raw = SPEC.read_bytes()
-    page, flows = render(raw, FRAME.read_text(encoding="utf-8"), STATUS.read_bytes(), SEQS.read_bytes())
+    page, flows = render(raw, FRAME.read_text(encoding="utf-8"), STATUS.read_bytes(), SEQS.read_bytes(), ASYNC.read_bytes())
     OUT.write_text(page, encoding="utf-8")
     FLOWS.write_text(flows, encoding="utf-8")
     print(FLOWS.relative_to(ROOT), len(flows.encode("utf-8")), "bytes")
