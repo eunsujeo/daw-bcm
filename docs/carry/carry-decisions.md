@@ -165,7 +165,7 @@ daw-bcm ADR 0001~0072를 지금 상태(바뀐 것은 최종 모양)로 줄였다
 
 **이벤트**
 - 거래 상태 여섯 `BROADCAST`·`CONFIRMED`·`FINALIZED`·`REPLACED`(새 txHash로 발행)·`DROPPED`(체인에 기록 없이 빠짐만)·`FAILED`(송금의 그 밖 실패) — 다섯은 약속 (0064), `FAILED`와 `DROPPED`의 좁힌 뜻은 사용자 결정 2026-11-02(CORE 협의 전)
-- 레그 `pool` `CUSTOMER`·`BANK`, `addressRole` `DEPOSIT`·`OMNIBUS`·`TREASURY`·`WITHDRAWAL`(이벤트에 `COLD` 없음) — 약속 (0054)
+- 레그 `pool` `CUSTOMER`·`BANK`, `addressRole` `DEPOSIT`·`OMNIBUS`·`TREASURY`·`WITHDRAWAL`(이벤트에 `COLD` 없음) — 약속 (0054) → 바뀜(사용자 2026-11-25): `WITHDRAWAL` → `WITHDRAWAL_POOL`
 - 입금 두 단계 "입금중"(`CONFIRMED`) → "입금완료"(`FINALIZED`) — 약속 (0036)
 - 송금 요청의 `tid`를 모든 이벤트에 그대로 — 약속 (0054)
 - 금액은 소수 문자열 — 약속 (0057)

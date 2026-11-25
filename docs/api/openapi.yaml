@@ -1316,7 +1316,7 @@ paths:
                     accountTypes:
                       - BANK
                     pool: BANK
-                    addressRole: WITHDRAWAL
+                    addressRole: WITHDRAWAL_POOL
                     singleAccount: false
                     issuesAddresses: true
                 meta:
@@ -1628,7 +1628,7 @@ paths:
                           contract: '0x1c7d4b196cb0c7b01d743fbc6116a902379c7238'
                         accountId: acc_01k71v3zt0fh6sn2sz5regrjtt
                         pool: BANK
-                        addressRole: WITHDRAWAL
+                        addressRole: WITHDRAWAL_POOL
                         eventId: evt_01k7d0c1d2e3f4g5h6j7k8m9n0
                         leg: 0
                         delta: '-25'
@@ -3716,7 +3716,7 @@ components:
       type: string
       enum: [CUSTOMER, BANK]
     AddressRole:
-      description: 주소 역할 — 주소를 발급한 계정의 용도에서 정해진다(뜻·대응은 이벤트 레그의 `addressRole`과 같다). 지금 값은 `DEPOSIT`·`OMNIBUS`·`TREASURY`·`WITHDRAWAL`이고, 용도가 늘면 목록도 늘 수 있다 — 고정 값으로 두지 말고 모르는 값은 그대로 표시한다. 판단은 늘지 않는 `pool`과 `accountId`로 한다
+      description: 주소 역할 — 주소를 발급한 계정의 용도에서 정해진다(뜻·대응은 이벤트 레그의 `addressRole`과 같다). 지금 값은 `DEPOSIT`·`OMNIBUS`·`TREASURY`·`WITHDRAWAL_POOL`이고, 용도가 늘면 목록도 늘 수 있다 — 고정 값으로 두지 말고 모르는 값은 그대로 표시한다. 판단은 늘지 않는 `pool`과 `accountId`로 한다
       type: string
       examples: [DEPOSIT, OMNIBUS]
     LedgerAsset:

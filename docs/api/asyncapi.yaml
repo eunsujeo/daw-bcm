@@ -303,7 +303,7 @@ components:
                 amount: '25'
                 accountId: acc_01k71v3zt0fh6sn2sz5regrjtt
                 pool: BANK
-                addressRole: WITHDRAWAL
+                addressRole: WITHDRAWAL_POOL
                 destinationType: EXTERNAL
         - name: transfer-replaced
           summary: 송금 대체 — 체인 거래가 대체됐고 새 해시를 봄(가속 등)
@@ -333,7 +333,7 @@ components:
                 amount: '25'
                 accountId: acc_01k71v3zt0fh6sn2sz5regrjtt
                 pool: BANK
-                addressRole: WITHDRAWAL
+                addressRole: WITHDRAWAL_POOL
                 destinationType: EXTERNAL
         - name: transfer-confirmed
           summary: 송금 컨펌됨 — 가속 거래가 블록에 들어감. 확정을 처음 본 이 송금은 같은 관찰로 `CONFIRMED`와 `FINALIZED`를 이어 보낸다(두 이벤트의 해시·블록·시각이 같다)
@@ -363,7 +363,7 @@ components:
                 amount: '25'
                 accountId: acc_01k71v3zt0fh6sn2sz5regrjtt
                 pool: BANK
-                addressRole: WITHDRAWAL
+                addressRole: WITHDRAWAL_POOL
                 destinationType: EXTERNAL
         - name: transfer-finalized
           summary: 송금 확정 — 대체 거래가 확정됨(가속하지 않은 송금이면 `replacedTxHashes`가 빈 배열)
@@ -393,7 +393,7 @@ components:
                 amount: '25'
                 accountId: acc_01k71v3zt0fh6sn2sz5regrjtt
                 pool: BANK
-                addressRole: WITHDRAWAL
+                addressRole: WITHDRAWAL_POOL
                 destinationType: EXTERNAL
         - name: transfer-failed
           summary: 송금 실패 — 거래가 체인에 나가기 전에 실패해 자금이 나가지 않음(`txHash` null, 사유를 정하지 못해 `failureReason` null)
@@ -423,7 +423,7 @@ components:
                 amount: '7'
                 accountId: acc_01k71v3zt0fh6sn2sz5regrjtt
                 pool: BANK
-                addressRole: WITHDRAWAL
+                addressRole: WITHDRAWAL_POOL
                 destinationType: EXTERNAL
         - name: transfer-failed-reason
           summary: 송금 실패(사유 분류) — 승인 정책에서 거절돼 자금이 나가지 않음(`failureReason` `POLICY_REJECTED`)
@@ -453,7 +453,7 @@ components:
                 amount: '0.01'
                 accountId: acc_01k71v3zt0fh6sn2sz5regrjtt
                 pool: BANK
-                addressRole: WITHDRAWAL
+                addressRole: WITHDRAWAL_POOL
                 destinationType: EXTERNAL
         - name: transfer-failed-onchain-reverted
           summary: 송금 실패(체인에서 되돌려짐) — 거래가 체인에서 실행됐다가 되돌려져 자금이 나가지 않음(`failureReason` `ONCHAIN_REVERTED`, `txHash`는 되돌려진 거래, 같은 해시의 `BROADCAST` 뒤)
@@ -483,7 +483,7 @@ components:
                 amount: '0.01'
                 accountId: acc_01k71v3zt0fh6sn2sz5regrjtt
                 pool: BANK
-                addressRole: WITHDRAWAL
+                addressRole: WITHDRAWAL_POOL
                 destinationType: EXTERNAL
         - name: transfer-dropped
           summary: 송금 빠짐 — 체인에 나간 거래가 블록에 들어가지 못하고 기록 없이 빠져 자금이 나가지 않음(`failureReason` `DROPPED_BY_CHAIN`, `txHash`는 빠진 거래, `BROADCAST` 뒤)
@@ -513,7 +513,7 @@ components:
                 amount: '3'
                 accountId: acc_01k71v3zt0fh6sn2sz5regrjtt
                 pool: BANK
-                addressRole: WITHDRAWAL
+                addressRole: WITHDRAWAL_POOL
                 destinationType: EXTERNAL
         - name: internal-finalized
           summary: 내부 이동 확정 — 고객용 옴니버스에서 은행 운영 자금으로 옮긴 USDC 25가 확정됨(레그 둘 — 보낸 계정·받은 계정)
@@ -883,9 +883,9 @@ components:
           x-depositDescription: 받은 계정의 풀. `CUSTOMER`(고객) 또는 `BANK`(은행) — 늘지 않는 값입니다.
         addressRole:
           type: string
-          enum: [DEPOSIT, OMNIBUS, TREASURY, WITHDRAWAL]
-          description: 'BCM 쪽 계정의 주소 역할. 지금 값은 `DEPOSIT`(고객 입금 주소)·`OMNIBUS`(고객 돈을 모아 두는 주소)·`TREASURY`(은행 운영 자금 지갑)·`WITHDRAWAL`(출금 Pool)이고, 풀과의 조합은 `CUSTOMER`{`DEPOSIT`, `OMNIBUS`}, `BANK`{`TREASURY`, `WITHDRAWAL`}입니다. 계정 용도가 늘면 늘 수 있는 값입니다 — 모르는 값은 그대로 표시합니다. DAW-CORE의 판단은 늘지 않는 `pool`과 `accountId`로 합니다.'
-          x-depositDescription: 받은 계정의 주소 역할. 지금 값은 `DEPOSIT`(고객 입금 주소)·`OMNIBUS`(옴니버스)·`TREASURY`(은행 운영 지갑)·`WITHDRAWAL`(출금 Pool)이고, 계정 용도가 늘면 늘 수 있는 값입니다 — 모르는 값은 그대로 표시합니다. DAW-CORE의 판단은 늘지 않는 `pool`과 `accountId`로 합니다.
+          enum: [DEPOSIT, OMNIBUS, TREASURY, WITHDRAWAL_POOL]
+          description: 'BCM 쪽 계정의 주소 역할. 지금 값은 `DEPOSIT`(고객 입금 주소)·`OMNIBUS`(고객 돈을 모아 두는 주소)·`TREASURY`(은행 운영 자금 지갑)·`WITHDRAWAL_POOL`(출금 Pool)이고, 풀과의 조합은 `CUSTOMER`{`DEPOSIT`, `OMNIBUS`}, `BANK`{`TREASURY`, `WITHDRAWAL_POOL`}입니다. 계정 용도가 늘면 늘 수 있는 값입니다 — 모르는 값은 그대로 표시합니다. DAW-CORE의 판단은 늘지 않는 `pool`과 `accountId`로 합니다.'
+          x-depositDescription: 받은 계정의 주소 역할. 지금 값은 `DEPOSIT`(고객 입금 주소)·`OMNIBUS`(옴니버스)·`TREASURY`(은행 운영 지갑)·`WITHDRAWAL_POOL`(출금 Pool)이고, 계정 용도가 늘면 늘 수 있는 값입니다 — 모르는 값은 그대로 표시합니다. DAW-CORE의 판단은 늘지 않는 `pool`과 `accountId`로 합니다.
         destinationType:
           type: string
           enum: [EXTERNAL]
@@ -903,4 +903,4 @@ components:
           else:
             properties:
               addressRole:
-                enum: [TREASURY, WITHDRAWAL]
+                enum: [TREASURY, WITHDRAWAL_POOL]
