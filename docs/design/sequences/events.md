@@ -8,7 +8,7 @@
 ## 1. 아웃박스에 쓰기
 
 - 상태가 바뀌는 트랜잭션에서 아웃박스에 이벤트 행을 넣는다(송금 `bcm-executor`·입금 `bcm-relay`).
-- 행: 이벤트 id(`evt_`), BCTX id, 순번(`bcTxSeq`), 본문(JSONB), 만든 시각, 보낸 시각, 처리 확인 시각, 처리 확인 요청 번호.
+- 행: 이벤트 id(`evt_`), BCTX id, 순번(발행 순서 — BCM 안에서만 쓰고 이벤트에는 싣지 않음), 본문(JSONB), 만든 시각, 보낸 시각, 처리 확인 시각, 처리 확인 요청 번호.
 - UNIQUE(이벤트 id), UNIQUE(BCTX id, 순번).
 - 본문은 넣을 때 정하고 바꾸지 않는다. 발행 결과를 몰라 다시 보낼 때도 같은 본문이다.
 
@@ -75,7 +75,7 @@ sequenceDiagram
       end
     else 이번에 확인함
       rect rgba(46, 160, 67, 0.18)
-      A-->>C: 200 eventId·bcTxId·bcTxSeq·ackedAt·ackRequestId
+      A-->>C: 200 eventId·bcTxId·ackedAt·ackRequestId
       end
     else 이미 확인됨
       rect rgba(56, 139, 253, 0.18)

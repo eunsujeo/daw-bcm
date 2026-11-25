@@ -298,7 +298,7 @@ figure.sq figcaption { font-size: 13.5px; font-weight: 600; color: var(--ink); m
 <g class="sq-back"><line x1="930" y1="356" x2="777" y2="356"/><polygon points="770,356 779,352 779,360"/><text x="778" y="349">벤더가 알린 상태</text></g>
 <g class="sq-st sq-st-run"><rect x="731" y="366" width="78" height="20" rx="10"/><text x="770" y="380">BROADCAST</text></g>
 <g class="sq-event"><line x1="770" y1="424" x2="353" y2="424"/><polygon points="346,424 355,420 355,428"/><text x="354" y="417">WITHDRAWAL BROADCAST — 전파됨(거래 해시 생김)</text></g>
-<g class="sq-note"><rect x="147" y="438" width="822" height="29" rx="5"/><text x="157" y="457">같은 송금의 이벤트는 순번(bcTxSeq)대로 보냅니다. ack(<a href="index.html#op-ackEvent"><tspan class="sq-api">POST /events/{eventId}/ack</tspan></a>)를 기다리지 않고 다음 순번을 보냅니다.</text></g>
+<g class="sq-note"><rect x="158" y="438" width="800" height="29" rx="5"/><text x="168" y="457">같은 송금의 이벤트는 단계 순서대로 보냅니다. ack(<a href="index.html#op-ackEvent"><tspan class="sq-api">POST /events/{eventId}/ack</tspan></a>)를 기다리지 않고 다음 이벤트를 보냅니다.</text></g>
 <g class="sq-event"><line x1="346" y1="499" x2="77" y2="499"/><polygon points="70,499 79,495 79,503"/><text x="78" y="492">WITHDRAWAL BROADCAST (CORE가 가져감)</text></g>
 <g class="sq-msg"><line x1="70" y1="539" x2="763" y2="539"/><polygon points="770,539 761,535 761,543"/><text x="78" y="532"><a href="index.html#op-ackEvent"><tspan class="sq-api">POST /events/{eventId}/ack</tspan></a> {} — 예: BROADCAST(이벤트 진행과 따로)</text></g>
 <g class="sq-back"><line x1="770" y1="579" x2="77" y2="579"/><polygon points="70,579 79,575 79,583"/><text x="78" y="572">200 data.ackedAt·ackRequestId — 처음 확인의 시각과 요청 번호</text></g>
@@ -371,7 +371,7 @@ figure.sq figcaption { font-size: 13.5px; font-weight: 600; color: var(--ink); m
 <g class="sq-msg"><line x1="770" y1="701" x2="923" y2="701"/><polygon points="930,701 921,697 921,705"/><text x="778" y="694">송금 제출</text></g>
 <g class="sq-fail"><line x1="930" y1="757" x2="777" y2="757"/><polygon points="770,757 779,753 779,761"/><text x="778" y="734">벤더가 체인에 내보내기</text><text x="778" y="750">전 실패</text></g>
 <g class="sq-st sq-st-bad"><rect x="741" y="767" width="57" height="20" rx="10"/><text x="770" y="781">FAILED</text></g>
-<g class="sq-evfail"><line x1="770" y1="841" x2="353" y2="841"/><polygon points="346,841 355,837 355,845"/><text x="354" y="818">WITHDRAWAL FAILED — BCM이 실패로 확정하면, BROADCAST 없이</text><text x="354" y="834">FAILED 하나(순번 1, txHash null)</text></g>
+<g class="sq-evfail"><line x1="770" y1="841" x2="353" y2="841"/><polygon points="346,841 355,837 355,845"/><text x="354" y="818">WITHDRAWAL FAILED — BCM이 실패로 확정하면, BROADCAST 없이</text><text x="354" y="834">FAILED 하나(txHash null)</text></g>
 <g class="sq-evfail"><line x1="346" y1="881" x2="77" y2="881"/><polygon points="70,881 79,877 79,885"/><text x="78" y="874">WITHDRAWAL FAILED (CORE가 가져감)</text></g>
 <g class="sq-note"><rect x="568" y="895" width="565" height="29" rx="5"/><text x="578" y="914">실패로 확정할 근거가 없으면 BCM이 결과를 확인할 때까지 이벤트가 오지 않습니다(아래).</text></g>
 <g class="sq-part"><line x1="6" y1="946" x2="1154" y2="946"/><text x="10" y="940">체인에 나간 뒤 실패 — BROADCAST가 먼저 감</text></g>
