@@ -1223,11 +1223,11 @@ def event_section(adoc, feats, group):
     head = ('<section id="' + EVENT_PAGE + '">\n<p class="crumb">' + esc(group) + " · 이벤트</p>\n<h2>이벤트</h2>\n"
             + '<p class="src">정본은 <a href="asyncapi.yaml">asyncapi.yaml</a>(AsyncAPI ' + esc(adoc["asyncapi"]) + ")입니다.</p>\n")
     desc = "".join(t for _, t in blocks(adoc["info"].get("description") or ""))
-    res = ('<p>토픽 <code>' + esc(channel["address"]) + "</code> · 메시지 키 <code>bcTxId</code></p>"
-           + fields_table("메시지 필드", rows) + example_blocks({"examples": examples}))
+    res = '<p>토픽 <code>' + esc(channel["address"]) + "</code> · 메시지 키 <code>bcTxId</code></p>" + fields_table("메시지 필드", rows)
     key = msg["bindings"]["kafka"]["key"]["$ref"].rsplit("/", 1)[-1]
     key = key[:1].lower() + key[1:]
-    return head + event_map(channel["address"], key) + part("설명", "desc", desc) + part("메시지", "res", res) + "\n</section>"
+    return (head + event_map(channel["address"], key) + part("메시지", "res", res)
+            + (part("예시", "res", example_blocks({"examples": examples})) if examples else "") + part("설명", "desc", desc) + "\n</section>")
 
 
 def render(raw, frame_src, status_raw, seq_raw, async_raw):

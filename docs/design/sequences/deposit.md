@@ -266,6 +266,7 @@ sequenceDiagram
 | `DROPPED` | 확정 | 입금 보류 `REINCLUDED_AFTER_DROP` | 없음 |
 
 - Dfns에서 블록 포함 알림을 켜지 않은 환경은 확정 알림만 받으므로 입금이 늘 `CONFIRMED`(1)·`FINALIZED`(2)를 함께 낸다(두 이벤트의 `occurredAt`·블록·금액이 같다). 켠 환경에서 블록 포함을 먼저 보면 `CONFIRMED`, 확정 때 `FINALIZED`를 따로 낸다(확정을 먼저 보면 위 표대로 함께).
+- 블록이 바뀌어 새 블록에서 다시 보이지 않은 입금은 `CONFIRMED`로 오래 남을 수 있다. 계속 다시 확인해 결과가 나면 `FINALIZED` 또는 `DROPPED`를 내고, 오래 남으면 경보하고 사람이 벤더 쪽을 확인한다.
 
 - 전이는 UNIQUE(입금, 단계)다. 같은 단계 전이가 이미 있으면 아무것도 하지 않는다. 같은 사건이 여러 입력으로 오거나(DFNS-WH-04) `COMPLETED`가 여러 번 와도(FB-TX-16) 이벤트·원장은 한 번이다.
 - 입금 상태 갱신은 조건부 UPDATE(`WHERE 상태 = 앞 상태`)다. `FINALIZED`·`DROPPED`는 닫힘이고 바뀌지 않는다.
