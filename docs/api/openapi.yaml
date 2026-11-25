@@ -170,8 +170,8 @@ x-errorCodes:
     - code: IDEMPOTENCY_KEY_REUSED
       status: 409
       feature: transfer
-      meaning: '같은 멱등 키(송금 요청은 본문 `externalTxId`, 송금 운영 API는 헤더 `Idempotency-Key`)에 다른 내용'
-      details: '송금 요청은 그 키로 이미 있는 송금 `{bcTxId}`(송금 운영 API는 없음)'
+      meaning: '같은 멱등 키(송금 요청 본문의 `externalTxId`)에 다른 내용'
+      details: '그 키로 이미 있는 송금 `{bcTxId}`'
     - code: SOURCE_NOT_ALLOWED
       status: 400
       feature: transfer
