@@ -390,11 +390,12 @@
     <tr><td>A</td><td>Connected HSM</td><td>온라인 — driver가 HSM에 늘 닿아 있고, 승인 뒤 몇 초 안에 서명</td><td>Securosys Primus, Thales Luna, IBM Crypto Express, AWS CloudHSM</td><td>AVAILABLE</td></tr>
     <tr><td>B</td><td>IBM Offline Signing Orchestrator</td><td>오프라인 — 망 없는 파티션 사이를 orchestrator가 단방향 메모리 링크로 옮김, 몇 분</td><td>IBM LinuxONE + Crypto Express</td><td>AVAILABLE</td></tr>
     <tr><td>C</td><td>DFNS Offline Signer</td><td>오프라인 — 에어갭 단말, SD 카드로 옮기고 batch마다 운영자가 직접 승인, 몇 시간</td><td>Apple MacBook + YubiHSM 2</td><td>AVAILABLE(early-access)</td></tr>
-    <tr><td>D</td><td>Securosys SKA</td><td>온라인 HSM + 오프라인 승인자 — HSM 펌웨어가 키마다 승인 quorum·time lock을 강제, Transaction Security Broker가 승인을 전달</td><td>Securosys Primus + Smart Key Attributes</td><td>DESIGNED</td></tr>
-    <tr><td>E</td><td>Thales Luna offline signer</td><td>오프라인 — 에어갭 서버, SD 카드 등 이동 매체로 옮김</td><td>Linux 호스트의 Thales Luna USB HSM</td><td>PRODUCTION ROLL-OUT</td></tr>
+    <tr><td>D</td><td>Securosys SKA</td><td>온라인 HSM + 오프라인 승인자 — HSM 펌웨어가 키마다 승인 quorum을 강제, 온라인 HSM 구성에서는 time lock도 설정 가능, Transaction Security Broker가 승인을 전달</td><td>Securosys Primus + Smart Key Attributes</td><td>DESIGNED</td></tr>
+    <tr><td>E</td><td>Thales Luna offline signer</td><td>오프라인 — 에어갭 서버, 요청과 서명을 이동식 매체로 전달</td><td>Linux 호스트의 Thales Luna USB HSM</td><td>PRODUCTION ROLL-OUT</td></tr>
   </table>
   <ul class="sub">
-    <li>출처는 HSM 서명 소개서다. 그림의 HSM 경로는 모델 A, Offline Signer는 모델 C다.</li>
+    <li>출처: <a href="../source/dfns/DFNS-HSM-Signing-Solutions-Overview-v1.2.md">HSM 서명 소개서</a>(모델 요약 2쪽, 작동 방식·승인 통제 5쪽·7~11쪽).</li>
+    <li>그림의 연결형 HSM 경로는 모델 A다. Offline Signer 칸에서 설명하는 MacBook·YubiHSM 2 구성은 모델 C, Linux·Thales Luna USB 구성은 모델 E다.</li>
     <li>A~C에서는 승인 quorum을 Dfns 정책 엔진이 지킨다. D는 여기에 HSM 안의 quorum을 하나 더 둔다.</li>
   </ul>
 
