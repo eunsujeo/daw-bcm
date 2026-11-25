@@ -53,12 +53,28 @@ def build(lang):
     A(f'<line class="gap" x1="1060" y1="60" x2="1060" y2="790"/><text class="t-gap" x="1060" y="56" text-anchor="middle">{T("에어갭 — 소개서: SD 카드만 · 데모 표기: transport medium", "AIRGAP — factsheet: SD card only · demo: transport medium")}</text>')
     A(f'<g class="hov"><title>{T("데모에서 송금은 같은 호출로 시작한다. 다른 지갑과 같다(DFNS-FLOW-04).", "In the demo a transfer starts with the same call as any wallet (DFNS-FLOW-04).")}</title><text class="t-api" x="{colx[0]}" y="132">{T("데모 진입점: 송금마다 POST /wallets/{walletId}/transfers (다른 지갑과 같음)", "Demo entry point: each transfer, POST /wallets/{walletId}/transfers (as any wallet)")}</text></g>')
     pos = {}
+    # 한글 툴팁에서 부연 줄마다 꼬리표와 근거를 붙인다(칸 안 글자는 extra 그대로)
+    TL = {
+        'Dfns가 발급한 서명 — HSM 서명 소개서: Dfns가 전송용으로 서명한 batch': '소개서: Dfns가 발급한 서명, 곧 Dfns가 전송용으로 서명한 batch (HSM 서명 소개서 p.09)',
+        '데모: signer에 닿기 전에 정책·컴플라이언스 검사를 거친다': '데모: signer에 닿기 전에 정책·컴플라이언스 검사를 거친다 (DFNS-FLOW-04)',
+        'POST /key-stores/{storeId}/onchain-sign/input · user action 서명': '데모 API: POST /key-stores/{storeId}/onchain-sign/input · user action 서명 (DFNS-FLOW-04)',
+        '권한 KeyStores:Instructions:Keys:Sign': '권한: KeyStores:Instructions:Keys:Sign (DFNS-FLOW-04)',
+        'zip: input/input.json, input-annex/keys.jsonl': 'zip: input/input.json, input-annex/keys.jsonl (DFNS-FLOW-04)',
+        '사람이 손으로 옮긴다 · 오프라인 쪽에는 API 호출이 닿지 않음': '데모: 사람이 손으로 옮긴다 · 오프라인 쪽에는 API 호출이 닿지 않음 (DFNS-FLOW-04)',
+        '데모: 운영자 Touch ID + YubiKey 인증 → 묶음 manifest 확인·미리보기': '데모: 운영자 Touch ID + YubiKey 인증 → 묶음 manifest 확인·미리보기 (DFNS-FLOW-04)',
+        'manifest 확인이 governance 서명 확인과 같은 검사인지는 자료에 없음': '자료에 없음: manifest 확인이 governance 서명 확인과 같은 검사인지 (DFNS-FLOW-04)',
+        '소개서 기준 · 데모 출력에 장치 서명이 붙는지는 데모에 없음': '소개서 기준: 데모 출력에 장치 서명이 붙는지는 데모에 없음 (DFNS-FLOW-04)',
+        '데모: Touch ID 한 번 더 → HSM 서명': '데모: Touch ID 한 번 더 → HSM 서명 (DFNS-FLOW-04)',
+        '데모 출력 keystore-output (outputs 각 항목 type: onchain-sign-v1)': '데모 출력: keystore-output (outputs 각 항목 type: onchain-sign-v1) (DFNS-FLOW-04)',
+        'POST /key-stores/{storeId}/onchain-sign/output · user action 서명': '데모 API: POST /key-stores/{storeId}/onchain-sign/output · user action 서명 (DFNS-FLOW-04)',
+        'multipart: data(fileChecksum 64자 hex·outputJson) + file(출력 묶음)': 'multipart: data(fileChecksum 64자 hex·outputJson) + file(출력 묶음) (DFNS-FLOW-04)',
+    }
     for n, c, r, t, d in steps:
         x, y = colx[c], rowy(r)
         pos[n] = (x, y)
         ex = extra.get(n, [])
         src = 'DFNS-OFFLINE-01, DFNS-OFFLINE-05' if n == 8 else 'DFNS-OFFLINE-01, DFNS-OFFLINE-03' if n == 7 else 'DFNS-OFFLINE-01'
-        tip_ex = (' ' + ' · '.join(ex) + (T(' (HSM 서명 소개서 p.09)', ' (HSM signing overview p.09)') if n == 3 else ' (DFNS-FLOW-04)')) if ex else ''
+        tip_ex = (T('\n' + '\n'.join(TL.get(l, l) for l in ex), ' ' + ' · '.join(ex) + (' (HSM signing overview p.09)' if n == 3 else ' (DFNS-FLOW-04)'))) if ex else ''
         A(f'<g class="hov"><title>{esc(f"{n}. {t}")} — {esc(d)} ({src}){esc(tip_ex)}</title><rect class="item" x="{x}" y="{y}" width="{colw}" height="{bh}" rx="6"/>'
           f'<g class="badge"><circle cx="{x+24}" cy="{y+28}" r="11"/><text x="{x+24}" y="{y+32}">{n}</text></g>'
           f'<text class="t-md" x="{x+46}" y="{y+24}">{esc(t)}</text><text class="t-sm" x="{x+46}" y="{y+42}">{esc(d)}</text>'
@@ -66,7 +82,7 @@ def build(lang):
     # 운영자가 응답을 받아 올리는 칸(9단계의 앞부분)
     mx, my = colx[1], rowy(4)
     ux = extra['up']
-    A(f'<g class="hov"><title>{T("응답 받아 올리기", "Receive and upload the response")} — {T("운영자가 매체로 돌아온 응답을 온라인에서 플랫폼에 올린다(소개서는 SD 카드)", "The operator uploads the response brought back on the medium to the platform online (SD card in the factsheet)")} (DFNS-OFFLINE-01) {esc(" · ".join(ux))} (DFNS-FLOW-04)</title><rect class="item" x="{mx}" y="{my}" width="{colw}" height="{bh}" rx="6"/>'
+    A(f'<g class="hov"><title>{T("응답 받아 올리기", "Receive and upload the response")} — {T("운영자가 매체로 돌아온 응답을 온라인에서 플랫폼에 올린다(소개서는 SD 카드)", "The operator uploads the response brought back on the medium to the platform online (SD card in the factsheet)")} (DFNS-OFFLINE-01){esc(T(chr(10) + chr(10).join(TL.get(l, l) for l in ux), " " + " · ".join(ux) + " (DFNS-FLOW-04)"))}</title><rect class="item" x="{mx}" y="{my}" width="{colw}" height="{bh}" rx="6"/>'
       f'<text class="t-md" x="{mx+46}" y="{my+24}">{T("응답 받아 올리기", "Receive and upload the response")}</text><text class="t-sm" x="{mx+46}" y="{my+42}">{T("매체로 돌아온 응답을 API로 플랫폼에 올린다", "Uploads the response brought back on the medium to the platform via API")}</text>'
       + ''.join(f'<text class="t-api" x="{mx+46}" y="{my+58+i*16}">{esc(l)}</text>' for i, l in enumerate(ux)) + '</g>')
     def right(n): x, y = pos[n]; return (x + colw, y + bh / 2)
@@ -199,7 +215,7 @@ def build(lang):
   .theme {{ position:absolute; top:20px; right:16px; font-size:13px; color:var(--muted); }}
   .theme button {{ font:inherit; margin-left:4px; padding:3px 10px; border:1px solid var(--line); border-radius:6px; background:var(--panel); color:var(--ink); cursor:pointer; }}
   .theme button[aria-pressed="true"] {{ background:var(--ink); color:var(--bg); }}
-  .tip {{ position:fixed; z-index:10; max-width:380px; padding:8px 10px; border-radius:8px; background:var(--ink); color:var(--bg); font-size:12.5px; line-height:1.5; pointer-events:none; box-shadow:0 4px 14px rgba(0,0,0,.25); display:none; }}
+  .tip {{ position:fixed; z-index:10; max-width:440px; padding:8px 10px; border-radius:8px; background:var(--ink); color:var(--bg); font-size:12.5px; line-height:1.5; pointer-events:none; box-shadow:0 4px 14px rgba(0,0,0,.25); display:none; }}
   svg g[data-tip] {{ cursor:help; }}
 </style>
 </head>

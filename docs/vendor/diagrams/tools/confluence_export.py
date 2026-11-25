@@ -51,7 +51,7 @@ for name in ['dfns-onprem-infra','dfns-onprem-infra.en','dfns-onprem-signing','d
     else:  # 표가 여럿: 머리말은 첫 h2 앞 설명 줄만, 표마다 h2 소제목·표·뒤따르는 설명 줄
         body=s[:s.index('</main>')]
         sub=re.findall(r'<p class="sub"[^>]*>(.*?)</p>',body[:body.index('<h2>')])
-        more=[(h2,tb,re.findall(r'<p class="sub"[^>]*>(.*?)</p>',after)) for h2,tb,after in re.findall(r'<h2>(.*?)</h2>\s*(<table>.*?</table>)(.*?)(?=<h2>|$)',body,re.S)]
+        more=[(h2,tb,re.findall(r'<p class="sub"[^>]*>(.*?)</p>',after)) for h2,tb,after in re.findall(r'<h2>([^<]*)</h2>\s*(<table>.*?</table>)(.*?)(?=<h2>|$)',body,re.S)]
         if len(more) != ntab: raise SystemExit(f'표 추출 수가 원본과 다름: {name} — 표가 여럿이면 표마다 속성 없는 <h2>제목</h2> 바로 뒤 속성 없는 <table>이어야 한다')
         t=None; notes=[]
     if variant != 'vendor': tables.append((name,title,sub,t,notes,more))
@@ -63,7 +63,7 @@ def md_table(t):
     out=[]
     rows=re.findall(r'<tr>(.*?)</tr>',t,re.S)
     for i,row in enumerate(rows):
-        cells=[html.unescape(re.sub('<[^>]+>','',c)).replace('|','\\|').strip() for c in re.findall(r'<t[hd][^>]*>(.*?)</t[hd]>',row,re.S)]
+        cells=[html.unescape(re.sub('<[^>]+>','',re.sub('<br>',' ',c))).replace('|','\\|').strip() for c in re.findall(r'<t[hd][^>]*>(.*?)</t[hd]>',row,re.S)]
         out.append('| '+' | '.join(cells)+' |')
         if i==0: out.append('|'+'---|'*len(cells))
     return out

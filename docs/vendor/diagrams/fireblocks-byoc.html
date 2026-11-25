@@ -1,0 +1,395 @@
+<!doctype html>
+<html lang="ko" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fireblocks BYOC 구성도</title>
+<style>
+  :root {
+    --bg: #f7f7f5; --panel: #ffffff; --ink: #1d1d1f; --muted: #5b5b61; --line: #8a8a92;
+    --idc: #2f5d8a; --tbd: #b45309; --tag-d: #3b5b8c; --tag-d-bg: #e8eef7; --tag-b-bg: #fdecd8; --tag-n: #1f7a4a; --tag-n-bg: #e2f3e9;
+    --k8s: #eef4ea; --k8s-b: #6f9a5b; --sign: #f1ecf7; --sign-b: #7b5ea7; --ours: #fdf1e7; --ours-b: #c07a3a; --arrow: #3d3d45; --ext-b: #2f8f83;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #161618; --panel: #1f1f22; --ink: #ececef; --muted: #a4a4ab; --line: #6c6c74;
+      --idc: #7fb0e0; --tbd: #f0a640; --tag-d: #9db8e0; --tag-d-bg: #1d2633; --tag-b-bg: #33240f; --tag-n: #6fd19a; --tag-n-bg: #15291d;
+      --k8s: #1d2a1b; --k8s-b: #86b46f; --sign: #261f31; --sign-b: #a488d1; --ours: #2e2116; --ours-b: #d99456; --arrow: #cfcfd6; --ext-b: #5cc2b4;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #161618; --panel: #1f1f22; --ink: #ececef; --muted: #a4a4ab; --line: #6c6c74;
+    --idc: #7fb0e0; --tbd: #f0a640; --tag-d: #9db8e0; --tag-d-bg: #1d2633; --tag-b-bg: #33240f; --tag-n: #6fd19a; --tag-n-bg: #15291d;
+    --k8s: #1d2a1b; --k8s-b: #86b46f; --sign: #261f31; --sign-b: #a488d1; --ours: #2e2116; --ours-b: #d99456; --arrow: #cfcfd6; --ext-b: #5cc2b4;
+  }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.5 -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; }
+  main { max-width: 1640px; margin: 0 auto; padding: 20px 16px 48px; position: relative; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  h2 { font-size: 16px; margin: 24px 0 8px; }
+  .sub { color: var(--muted); margin: 0 0 10px; }
+  ul.sub { padding-left: 20px; }
+  .wrap { overflow-x: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 8px; }
+  svg { display: block; width: 100%; min-width: 1100px; height: auto; }
+  svg text { fill: var(--ink); font-family: inherit; }
+  .t-title { font-size: 15px; font-weight: 700; }
+  .t-md { font-size: 12.5px; }
+  .t-sm { font-size: 11.5px; fill: var(--muted); }
+  svg text.t-tbd { font-size: 10.5px; font-weight: 700; fill: var(--tbd); }
+  .box-k8s { fill: var(--k8s); stroke: var(--tbd); stroke-width: 1.6; }
+  .box-sign { fill: var(--sign); stroke: var(--sign-b); stroke-width: 2; }
+  .box-vendor { fill: var(--panel); stroke: var(--line); stroke-width: 1.2; }
+  .box-ext { fill: var(--panel); stroke: var(--ext-b); stroke-width: 1.4; }
+  .item { fill: var(--panel); stroke: var(--line); stroke-width: 0.8; }
+  .dashed { stroke-dasharray: 5 4; }
+  .arr { stroke: var(--arrow); stroke-width: 1.6; fill: none; marker-end: url(#ah); }
+  .arr-d { stroke: var(--arrow); stroke-width: 1.4; fill: none; stroke-dasharray: 5 4; marker-end: url(#ah); }
+  .badge circle { fill: var(--arrow); }
+  .badge text { fill: var(--bg); font-size: 11px; font-weight: 700; text-anchor: middle; }
+  .hov { cursor: help; }
+  .tag rect, .hov:hover .tag rect { stroke-width: 1; }
+  .hov:hover .tag-d rect { stroke: var(--tag-d); } .hov:hover .tag-b rect { stroke: var(--tbd); }
+  svg .tag text { font-size: 9.5px; font-weight: 700; text-anchor: middle; }
+  .tag-d rect { fill: var(--tag-d-bg); stroke: var(--tag-d); } svg .tag-d text { fill: var(--tag-d); }
+  .tag-b rect { fill: var(--tag-b-bg); stroke: var(--tbd); } svg .tag-b text { fill: var(--tbd); }
+  .tg { display: inline-block; font-style: normal; font-size: 11px; font-weight: 700; line-height: 1; padding: 2px 7px; border-radius: 8px; border: 1px solid; margin-right: 6px; }
+  .tg-d { color: var(--tag-d); background: var(--tag-d-bg); } .tg-b { color: var(--tbd); background: var(--tag-b-bg); }
+  .hov:hover rect { stroke: var(--ink); stroke-width: 1.6; }
+  .legend { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 12px 2px 0; color: var(--muted); font-size: 13px; }
+  .sw { display: inline-block; width: 14px; height: 14px; border-radius: 3px; vertical-align: -2px; margin-right: 6px; border: 1.5px solid; }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; }
+  th, td { border-top: 1px solid var(--line); padding: 6px 8px; text-align: left; vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; white-space: nowrap; }
+  td:first-child { white-space: nowrap; }
+  .tbd { color: var(--tbd); font-weight: 600; }
+  .theme { position: absolute; top: 20px; right: 16px; font-size: 13px; color: var(--muted); }
+  .theme button { font: inherit; margin-left: 4px; padding: 3px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--ink); cursor: pointer; }
+  .theme button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+  .tip { position: fixed; z-index: 10; max-width: 440px; padding: 8px 10px; border-radius: 8px; background: var(--ink); color: var(--bg);
+         font-size: 12.5px; line-height: 1.5; pointer-events: none; box-shadow: 0 4px 14px rgba(0,0,0,.25); display: none; }
+  .sec { color: #c62828; font-size: 12.5px; font-weight: 700; border-top: 3px solid #c62828; padding: 6px 240px 0 0; margin: 0 0 10px; }
+  .sec.bottom { border-top: none; border-bottom: 3px solid #c62828; padding: 0 0 6px; margin: 18px 0 0; text-align: center; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .sec { color: #ff7b7b; border-color: #ff7b7b; } }
+  :root[data-theme="dark"] .sec { color: #ff7b7b; border-color: #ff7b7b; }
+  @media (max-width: 700px) { .theme { position: static; margin: 0 0 8px; } .sec { padding-right: 0; } }
+  .box-aws { fill: none; stroke: var(--ours-b); stroke-width: 1.6; }
+</style>
+</head>
+<body>
+  <!-- dnav --><style>.dnav{--dn-bg:rgba(255,255,255,.92);--dn-b:#dcdfe4;--dn-ink:#1f2328;--dn-mut:#59606b;--dn-sh:rgba(0,0,0,.06);--dn-idc:#2f855a;--dn-aws:#c05621;--dn-com:#2b6cb0;--dn-fb:#6b46c1;position:sticky;top:0;z-index:20;margin:0;background:var(--dn-bg);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);border-bottom:1px solid var(--dn-b);box-shadow:0 2px 6px var(--dn-sh);font-size:14px;line-height:1.3;color:var(--dn-ink)}.dnav .in{overflow:hidden;padding:0 180px 0 16px}.dnav .v{display:flex;flex-wrap:wrap;align-items:center;row-gap:2px}.dnav .v+.v{border-top:1px solid var(--dn-b)}.dnav .vn{display:inline-block;min-width:76px;margin:6px 10px 6px 0;padding:3px 10px;border-radius:5px;font-size:13px;font-weight:800;text-align:center;color:#fff;background:var(--vc)}.dnav .vd{--vc:#2b6cb0}.dnav .vf{--vc:#6b46c1}:root .theme{position:fixed;top:5px;right:16px;margin:0;z-index:21;font-size:0}:root .theme button{font-size:13px}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .dnav{--dn-bg:rgba(22,22,24,.92);--dn-b:#3a3a40;--dn-ink:#ececef;--dn-mut:#a4a4ab;--dn-sh:rgba(0,0,0,.5);--dn-idc:#6fc28f;--dn-aws:#f0a35e;--dn-com:#8fb3ef;--dn-fb:#b69cf0}}:root[data-theme="dark"] .dnav{--dn-bg:rgba(22,22,24,.92);--dn-b:#3a3a40;--dn-ink:#ececef;--dn-mut:#a4a4ab;--dn-sh:rgba(0,0,0,.5);--dn-idc:#6fc28f;--dn-aws:#f0a35e;--dn-com:#8fb3ef;--dn-fb:#b69cf0}.dnav .g{display:flex;flex-wrap:wrap;align-items:center;column-gap:12px;padding:0 12px;margin-left:-1px;border-left:1px solid var(--dn-b)}.dnav .t{color:var(--dn-mut);font-size:12.5px;font-weight:700;white-space:nowrap}.dnav .t::before{content:"\25CF";margin-right:5px;color:var(--c)}.dnav .idc{--c:var(--dn-idc)}.dnav .aws{--c:var(--dn-aws)}.dnav .com{--c:var(--dn-com)}.dnav .fb{--c:var(--dn-fb)}.dnav .i{white-space:nowrap}.dnav a{color:inherit;text-decoration:none}.dnav .i>a:first-child{display:inline-flex;flex-direction:column;padding:9px 0 7px;border-bottom:2px solid transparent}.dnav .i>a:first-child::after{content:attr(data-t);display:block;height:0;overflow:hidden;visibility:hidden;font-weight:700}.dnav .i>a:first-child:hover{border-bottom-color:var(--dn-b)}.dnav .i>a[aria-current="page"]:first-child{font-weight:700;border-bottom-color:var(--c)}.dnav sup{margin-left:2px;font-size:10px;font-weight:700}.dnav sup.ko{color:var(--dn-mut);font-weight:600}.dnav sup a{color:var(--dn-mut)}.dnav sup a:hover{text-decoration:underline}.dnav sup a[aria-current="page"]{color:var(--c);text-decoration:underline}@media (max-width:700px){.dnav .in{padding:0 8px}.dnav .g{flex-basis:100%;margin:-1px 0 0;padding:0;border-left:0;border-top:1px solid var(--dn-b)}:root .theme{position:static;margin:0 0 8px;font-size:13px}}@media print{.dnav{display:none}}</style><nav class="dnav" aria-label="구성도"><div class="in"><div class="v vd"><span class="vn">Dfns</span><span class="g idc"><span class="t" title="onprem-idc">은행 IDC</span><span class="i"><a href="dfns-onprem-infra-idc.html" data-t="인프라 구성도">인프라 구성도</a></span><span class="i"><a href="dfns-onprem-infra-idc-hsm.html" data-t="인프라 구성도 (HSM 전용)">인프라 구성도 (HSM 전용)</a></span><span class="i"><a href="dfns-onprem-signing-idc.html" data-t="서명 영역 상세">서명 영역 상세</a><sup><a class="en" href="dfns-onprem-signing-idc.en.html">EN</a></sup></span></span><span class="g aws"><span class="t" title="onprem-aws">AWS</span><span class="i"><a href="dfns-onprem-infra.html" data-t="인프라 구성도">인프라 구성도</a><sup><a class="en" href="dfns-onprem-infra.en.html">EN</a></sup></span><span class="i"><a href="dfns-onprem-infra-baseline.html" data-t="인프라 구성도 (Vault)">인프라 구성도 (Vault)</a></span><span class="i"><a href="dfns-onprem-signing.html" data-t="서명 영역 상세">서명 영역 상세</a><sup><a class="en" href="dfns-onprem-signing.en.html">EN</a></sup></span><span class="i"><a href="dfns-onprem-deploy.html" data-t="배포 절차도">배포 절차도</a><sup><a class="en" href="dfns-onprem-deploy.en.html">EN</a></sup></span></span><span class="g com"><span class="t">공통</span><span class="i"><a href="dfns-offline-signer.html" data-t="Offline Signer 서명 흐름">Offline Signer 서명 흐름</a><sup><a class="en" href="dfns-offline-signer.en.html">EN</a></sup></span></span></div><div class="v vf"><span class="vn">Fireblocks</span><span class="g fb"><span class="t">BYOC</span><span class="i"><a href="fireblocks-byoc.html" data-t="인프라 구성도" aria-current="page">인프라 구성도</a></span></span></div></div></nav><!-- /dnav -->
+<main>
+  <div class="sec" role="note">대외비 · 사내 한정 · NDA</div>
+  <div class="theme">화면 <button type="button" data-t="auto">자동</button><button type="button" data-t="light">라이트</button><button type="button" data-t="dark">다크</button></div>
+    <h1>Fireblocks BYOC 구성도</h1>
+  <p class="sub">Fireblocks 플랫폼을 고객 AWS 계정 안에서 돌리는 BYOC(Bring Your Own Cloud) 구성이다. 은행 IDC 배치는 확인 필요.</p>
+  <ul class="sub">
+    <li>망 구역·서버 배치는 확인 필요라 그리지 않았다. 그림 속 칸의 자리는 실제 설치 위치가 아니다.</li>
+  </ul>
+  <div class="wrap">
+<svg viewBox="0 0 1600 636" role="img" aria-label="Fireblocks BYOC 구성도">
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="var(--arrow)"/>
+    </marker>
+  </defs>
+  <g class="hov"><title>Fireblocks 쪽 — BYOC에서도 Fireblocks 쪽에 남는 것.</title><rect class="box-vendor" x="16" y="60" width="290" height="330" rx="8"/><text class="t-title" x="32" y="84">Fireblocks 쪽</text></g>
+  <g class="hov"><title>BYOC Release Mgt Hub — 서명된 이미지 저장소. 고객 클러스터가 여기서 당겨 간다.
+방식: pull만 하고 Fireblocks가 밀어 넣지 않는다. 서명된 버전별 이미지·템플릿.</title><rect class="item" x="32" y="100" width="258" height="56" rx="5"/><text class="t-md" x="44" y="120">BYOC Release Mgt Hub</text><text class="t-sm" x="44" y="137">서명된 이미지 저장소 · 고객이 당겨 감</text></g>
+  <g class="hov"><title>BYOC 고객 콘솔(SaaS) — 환경 만들기, 버전, 저장소 접근, 문서, 접근 관리.
+로그인: 초대 메일 뒤 고객 IdP로 SSO.
+업그레이드: 새 버전 알림이 뜨고 시점은 고객이 정한다(자동 갱신 없음).</title><rect class="item" x="32" y="168" width="258" height="56" rx="5"/><text class="t-md" x="44" y="188">BYOC 고객 콘솔 (SaaS)</text><text class="t-sm" x="44" y="205">환경 · 버전 · 저장소 · 문서 · 접근</text></g>
+  <g class="hov"><title>Blockchain Network Access(RPC) — Fireblocks가 운영하는 노드 인프라.
+망분리: 클러스터는 완전 망분리로 돌 수 있고, 예외는 블록체인 RPC 노드 연결뿐이다.</title><rect class="item" x="32" y="250" width="258" height="56" rx="5"/><text class="t-md" x="44" y="270">Blockchain Network Access</text><text class="t-sm" x="44" y="287">RPC · 노드는 Fireblocks 운영</text></g>
+  <g class="hov"><title>SaaS workspace — 도입은 SaaS workspace로 먼저 시작한다.
+이전: Fireblocks가 고객 AWS에 BYOC 환경을 지은 뒤 vault·정책·트래픽을 SaaS에서 BYOC로 옮긴다.</title><rect class="item" x="32" y="318" width="258" height="56" rx="5"/><text class="t-md" x="44" y="338">SaaS workspace</text><text class="t-sm" x="44" y="355">먼저 시작 → BYOC로 이전</text></g>
+  <g class="hov"><title>고객 AWS 계정 — Fireblocks 플랫폼이 고객 AWS 계정의 EKS에서 돈다.
+계정: 네 클러스터는 고객 AWS에서 운영한다. 자원 요구사항은 계정 3개이고 Prod와 DR은 같은 계정을 쓴다.
+확인 필요: "환경마다 전용 계정"이라는 표현과 계정 3개의 나눔.</title><rect class="box-aws" x="330" y="60" width="900" height="560" rx="4"/><text class="t-title" x="346" y="84">고객 AWS 계정</text><text class="t-tbd" x="470" y="84">계정 3개 · Prod·DR은 같은 계정</text></g>
+  <g class="hov"><title>Dev — 변경·연동·업그레이드를 만들고 시험한다. 한 리전과 그 AZ.</title><rect class="item" x="350" y="100" width="200" height="48" rx="5"/><text class="t-md" x="362" y="120">Dev</text><text class="t-sm" x="362" y="137">한 리전 · 만들고 시험</text></g>
+  <g class="hov"><title>Stage — 운영 전 단계로 Prod를 그대로 따른다. UAT와 업그레이드 예행.</title><rect class="item" x="566" y="100" width="200" height="48" rx="5"/><text class="t-md" x="578" y="120">Stage</text><text class="t-sm" x="578" y="137">한 리전 · Prod와 같게</text></g>
+  <g class="hov"><title>Prod(active) — 실제 거래를 처리한다. 주 리전과 그 AZ.</title><rect class="item" x="782" y="100" width="200" height="48" rx="5"/><text class="t-md" x="794" y="120">Prod</text><text class="t-sm" x="794" y="137">주 리전 · 실거래</text></g>
+  <g class="hov"><title>Prod-DR(passive) — 두 번째 리전의 대기 클러스터. 동기화해 두고 DR 선언 때만 트래픽을 받는다.
+계정: Prod와 같은 계정, 따로 조달·계정 설정 없음.
+목표: 주 리전이 영향을 받으면 다시 짓지 않고 Prod를 대신하도록 설계.</title><rect class="item" x="998" y="100" width="200" height="48" rx="5"/><text class="t-md" x="1010" y="120">Prod-DR</text><text class="t-sm" x="1010" y="137">두 번째 리전 · passive</text></g>
+  <text class="t-sm" x="350" y="170">네 클러스터마다 아래 자원을 따로 둔다 — 아래는 클러스터 하나</text>
+  <g class="hov"><title>네트워크 — 고객이 준비한다.
+구성: VPC, Transit Gateway, 2개 AZ의 private·data subnet, Network Firewall, 내부 전용 ALB, private Route 53, ACM 인증서.
+출구: 인터넷 게이트웨이·NAT가 없고 모든 트래픽이 Transit Gateway로 고객 네트워크에 간다.
+CloudFormation: Fireblocks가 VPC·DB·security group용 스택을 선택으로 준다(권장, 직접 만들어도 됨).</title><rect class="item" x="350" y="182" width="848" height="62" rx="5"/><text class="t-md" x="362" y="202">네트워크</text><text class="t-sm" x="362" y="220">VPC · Transit Gateway · private·data subnet(2 AZ) · Network Firewall · 내부 ALB · private Route 53 · ACM</text><text class="t-sm" x="362" y="236">인터넷 게이트웨이·NAT 없음 — 모든 트래픽이 Transit Gateway로 고객 네트워크에</text><g class="tag tag-b"><rect x="1126" y="176" width="62" height="12" rx="6"/><text x="1157.0" y="185.5">고객 준비</text></g></g>
+  <g class="hov"><title>Amazon EKS — Fireblocks 서비스가 도는 클러스터.
+준비: EKS·EC2 node pool·ingress용 ELB는 고객이 준비하고, autoscaling·CNI·CSI·모니터링 add-on도 고객 담당이다.
+배포: Fireblocks 서비스를 고객 계정에 띄운다. 환경은 Fireblocks가 원격으로 짓는다.
+운영 규모: CPU 300코어, Nitro CPU 180코어, 메모리 1,085.3 GiB, ALB·Ingress 14, EBS 20TB. 운영(production) 클러스터 하나 기준, 유럽 리전 기준 수치.</title><rect class="box-k8s" x="350" y="258" width="580" height="262" rx="8"/><text class="t-title" x="366" y="280">Amazon EKS — Fireblocks 플랫폼</text><text class="t-sm" x="366" y="296">EC2 node pool · ingress ELB · autoscaling·CNI·CSI·모니터링 add-on은 고객 담당</text><g class="tag tag-b"><rect x="858" y="252" width="62" height="12" rx="6"/><text x="889.0" y="261.5">고객 준비</text></g></g>
+  <g class="hov"><title>Core services — 다른 서비스가 모두 기대는 Fireblocks 서비스. 배포 4에서 먼저 배포한다.
+업그레이드: 한 번에 pod 하나씩, 준비 확인 뒤 넘어가는 rolling update.</title><rect class="item" x="366" y="310" width="270" height="50" rx="5"/><text class="t-md" x="378" y="330">Core services</text><text class="t-sm" x="378" y="347">다른 서비스가 모두 기대는 서비스</text><g class="tag tag-d"><rect x="566" y="304" width="62" height="12" rx="6"/><text x="597.0" y="313.5">Fireblocks</text></g></g>
+  <g class="hov"><title>Peripheral services — 나머지 서비스. 배포 5.
+업그레이드: Core와 같은 rolling update, 우선순위가 낮다.</title><rect class="item" x="648" y="310" width="270" height="50" rx="5"/><text class="t-md" x="660" y="330">Peripheral services</text><text class="t-sm" x="660" y="347">나머지 서비스</text><g class="tag tag-d"><rect x="848" y="304" width="62" height="12" rx="6"/><text x="879.0" y="313.5">Fireblocks</text></g></g>
+  <g class="hov"><title>Key Link — 고객 AWS 쪽에 있는 HSM 기반 서명 전달 구성 요소. BYOC 클러스터는 MPC가 아니라 Key Link(Fireblocks의 HSM 기반 서명 방식)로 서명한다.
+하는 일: 서명 작업을 고객 HSM으로 보낸다.
+키: 개인 키는 고객 HSM에서 만들고 보관하며 밖으로 나가지 않는다.
+승인: 모바일 앱 없이 승인·서명이 고객 인프라 안에서 끝난다.
+확인 필요: Key Link 구성 요소(agent 등)와 실행 위치.</title><rect class="box-sign" x="946" y="258" width="252" height="64" rx="5"/><text class="t-md" x="958" y="278">Key Link</text><text class="t-sm" x="958" y="295">서명 작업을 고객 HSM으로 · MPC 아님</text><text class="t-sm" x="958" y="311">AWS 계정 쪽 별도 칸</text></g>
+  <g class="hov"><title>AWS Nitro — AWS 하드웨어 격리 컴퓨팅에서 돌려 신뢰 경계를 하나 더 둔다.
+규모: Nitro CPU 180코어(운영 규모 요청).
+확인 필요: 어떤 서비스가 Nitro에서 도는지.</title><rect class="item" x="366" y="372" width="270" height="50" rx="5"/><text class="t-md" x="378" y="392">AWS Nitro</text><text class="t-sm" x="378" y="409">하드웨어 격리 실행 · Nitro CPU 180코어</text></g>
+  <g class="hov"><title>Admin Panel — 클러스터 상태·버전·접근 관리를 한곳에서 본다.
+SSO: 배포 7에서 고객 IdP를 on-prem Admin Console에 연결한다.
+운영: 고객이 날마다 관리·모니터링한다. 운영 주체는 운영 방식에 따라 다르다.
+확인 필요: 어디서 도는지(on-prem Admin Console이라 부름).</title><rect class="item dashed" x="946" y="334" width="252" height="64" rx="5"/><text class="t-md" x="958" y="354">Admin Panel</text><text class="t-sm" x="958" y="371">클러스터 상태 · 버전 · 접근</text><text class="t-tbd" x="958" y="388">도는 위치는 확인 필요</text></g>
+  <g class="hov"><title>Grafana stack — 클러스터에 함께 들어 있고 대시보드·경보가 미리 만들어져 있다.</title><rect class="item" x="648" y="372" width="270" height="50" rx="5"/><text class="t-md" x="660" y="392">Grafana stack</text><text class="t-sm" x="660" y="409">대시보드·경보 기본 포함</text><g class="tag tag-d"><rect x="848" y="366" width="62" height="12" rx="6"/><text x="879.0" y="375.5">Fireblocks</text></g></g>
+  <text class="t-sm" x="366" y="448">설치·업그레이드 순서는 아래 표</text>
+  <text class="t-sm" x="366" y="484">운영 클러스터 하나 규모(유럽 리전 기준): CPU 300코어 · Nitro CPU 180코어</text>
+  <text class="t-sm" x="366" y="502">메모리 1,085.3 GiB · ALB·Ingress 14 · EBS 20TB</text>
+  <g class="hov"><title>AWS 제품 — 클러스터마다 준비하는 AWS 제품은 아래 "AWS 제품 한눈에" 그림에 범주별로 모았다.</title><rect class="item" x="350" y="536" width="848" height="58" rx="5"/><text class="t-md" x="362" y="558">데이터 · 메시지·스트리밍 · 검색·분석 · 비밀·보안 · 메일</text><text class="t-sm" x="362" y="578">제품별 카드는 아래 "AWS 제품 한눈에" — 네 클러스터마다 자원을 따로 둔다</text><g class="tag tag-b"><rect x="1126" y="530" width="62" height="12" rx="6"/><text x="1157.0" y="539.5">고객 준비</text></g></g>
+  <g class="hov"><title>고객(은행) 쪽 — BYOC가 기대는 고객 자원. 망 구역·배치는 확인이 필요하다.</title><rect class="box-ext" x="1250" y="182" width="334" height="340" rx="10"/><text class="t-title" x="1266" y="206">고객 쪽</text></g>
+  <g class="hov"><title>고객 HSM — Key Link가 서명 작업을 보내는 곳. 개인 키를 만들고 보관하며 밖으로 나가지 않는다.
+확인 필요: HSM 종류, 놓는 위치(AWS 안인지 고객망인지), 연결 방식.</title><rect class="box-sign dashed" x="1250" y="92" width="334" height="72" rx="8"/><text class="t-md" x="1266" y="114">고객 HSM</text><text class="t-sm" x="1266" y="132">키를 만들고 보관 · 밖으로 나가지 않음</text><text class="t-tbd" x="1266" y="150">종류·위치·연결 방식은 확인 필요 — 테두리 밖에 둠</text></g>
+  <g class="hov"><title>고객 IdP(SSO) — 직원 접속에 고객 IdP를 쓴다.
+SaaS 고객 콘솔: 초대 메일 뒤 고객 IdP로 설정한다. 비밀번호 없음.
+Admin Console: 배포 7에서 고객 IdP를 on-prem Admin Console에 연결한다.</title><rect class="item" x="1266" y="222" width="302" height="56" rx="5"/><text class="t-md" x="1278" y="242">고객 IdP (SSO)</text><text class="t-sm" x="1278" y="259">고객 콘솔 · Admin Console 로그인</text></g>
+  <g class="hov"><title>고객 내부 registry — 당겨 온 이미지를 고객 은행 기준으로 검사·검증한 뒤 올리는 곳.
+원칙: 당기고, 목록을 보고, 검증하기 전에는 내부 registry에 아무것도 들어가지 않는다.
+확인 필요: 배포 4·5에서 EKS가 이 registry에서 이미지를 가져오는지.</title><rect class="item" x="1266" y="290" width="302" height="56" rx="5"/><text class="t-md" x="1278" y="310">고객 내부 registry</text><text class="t-sm" x="1278" y="327">검사·검증 뒤 올림</text></g>
+  <g class="hov"><title>고객 관측 플랫폼 — metric·로그·경보를 여기로 보낼 수 있다.
+확인 필요: 보내는 구성 요소.</title><rect class="item" x="1266" y="358" width="302" height="56" rx="5"/><text class="t-md" x="1278" y="378">고객 관측 플랫폼</text><text class="t-sm" x="1278" y="395">metric · 로그 · 경보 전달 가능</text></g>
+  <g class="hov"><title>고객 네트워크 — 클러스터의 모든 트래픽이 Transit Gateway를 거쳐 여기로 온다.</title><rect class="item" x="1266" y="426" width="302" height="56" rx="5"/><text class="t-md" x="1278" y="446">고객 네트워크</text><text class="t-sm" x="1278" y="463">Transit Gateway로 모든 트래픽</text></g>
+  <g class="hov"><title>확인이 필요한 것 — BCM 같은 고객 시스템이 Fireblocks API를 어디서 어떻게 부르는지, 웹훅을 어떻게 받는지.</title><rect class="item dashed" x="1266" y="540" width="302" height="56" rx="5"/><text class="t-md" x="1278" y="560">BCM 연결</text><text class="t-tbd" x="1278" y="578">API·웹훅 경로는 확인 필요</text></g>
+  <g class="hov"><title>1. 이미지 받기·반입 — 클러스터는 Fireblocks 저장소(Release Mgt Hub)에서 당겨 간다. 반입 순서는 저장소 로그인 → 목록 → 고객 기준 검사·검증 → 고객 내부 registry에 올리기다. 배포 4·5에서 EKS가 어느 registry에서 이미지를 가져오는지는 확인이 필요하다.</title><path class="arr" d="M161,100 L161,44 L1592,44 L1592,318 L1570,318"/></g>
+  <g class="hov"><title>2. 서명 — Key Link는 고객 AWS 쪽에 있고, 서명 작업을 고객 HSM으로 보낸다. Key Link의 실행 위치, HSM의 배치·연결 방식은 확인이 필요하다.</title><path class="arr-d" d="M1198,290 C1226,290 1222,128 1248,128"/></g>
+  <g class="hov"><title>3. 블록체인 RPC — Fireblocks가 운영하는 노드로. 망분리의 유일한 예외.</title><path class="arr" d="M350,300 C318,300 322,278 292,278"/></g>
+  <g class="hov"><title>4. 콘솔 — 클러스터 버전·상태가 고객 콘솔에 보인다. 실제 통신 방식은 확인 필요.</title><path class="arr-d" d="M350,420 C312,420 322,203 292,203"/></g>
+  <g class="hov"><title>5. 관측 전달 — metric·로그·경보를 고객 관측 플랫폼으로 보낼 수 있다. 보내는 구성 요소는 확인이 필요하다.</title><path class="arr-d" d="M930,470 C1100,470 1200,386 1264,386"/></g>
+  <g class="hov"><title>6. 네트워크 — 모든 트래픽이 Transit Gateway로 고객 네트워크에.</title><path class="arr" d="M1198,213 C1236,213 1230,454 1264,454"/></g>
+  <g class="badge"><circle cx="900" cy="44" r="9"/><text x="900" y="48">1</text></g>
+  <g class="badge"><circle cx="1224" cy="200" r="9"/><text x="1224" y="204">2</text></g>
+  <g class="badge"><circle cx="318" cy="289" r="9"/><text x="318" y="293">3</text></g>
+  <g class="badge"><circle cx="318" cy="330" r="9"/><text x="318" y="334">4</text></g>
+  <g class="badge"><circle cx="1150" cy="440" r="9"/><text x="1150" y="444">5</text></g>
+  <g class="badge"><circle cx="1238" cy="300" r="9"/><text x="1238" y="304">6</text></g>
+</svg>
+  </div>
+  <div class="legend">
+    <span><i class="sw" style="border-color:var(--line)"></i>Fireblocks 쪽</span>
+    <span><i class="sw" style="border-color:var(--ours-b)"></i>고객 AWS 계정</span>
+    <span><i class="sw" style="background:var(--k8s);border-color:var(--tbd)"></i>EKS 클러스터</span>
+    <span><i class="sw" style="background:var(--sign);border-color:var(--sign-b)"></i>Key Link·HSM</span>
+    <span><i class="sw" style="border-color:var(--ext-b)"></i>고객 쪽</span>
+    <span>점선 화살표: 관계만 있고 통신 경로·위치는 확인 필요</span><span>점선 칸: 위치 확인 필요</span>
+  </div>
+  <div class="legend">
+    <span><i class="tg tg-d">Fireblocks</i>Fireblocks가 배포·제공</span>
+    <span><i class="tg tg-b">고객 준비</i>고객이 AWS에 준비</span>
+  </div>
+
+  <h2>AWS 제품 한눈에</h2>
+  <p class="sub">고객 AWS 계정에 준비하는 AWS 제품. 네 클러스터(Dev·Stage·Prod·Prod-DR)마다 자원을 따로 둔다. OpenSearch는 감사 로그·데이터 서비스가 범위일 때만, GuardDuty·AWS Config·Security Hub는 계정 수준 기본 보안이다. 최종 목록이 아니라 예비 목록이다. 카드에 마우스를 올리면 용도가 보인다.</p>
+  <div class="wrap">
+<svg viewBox="0 0 1600 528" role="img" aria-label="AWS 제품 한눈에">
+  <g class="hov"><title>네트워크 — 고객 AWS 계정에 준비한다.</title><rect class="box-aws" x="16" y="8" width="250" height="512" rx="8"/><text class="t-title" x="30" y="32">네트워크</text></g>
+  <g class="hov"><title>Amazon VPC — VPC와 private·data subnet을 2개 AZ에 둔다.</title><rect class="item" x="26" y="46" width="230" height="50" rx="5"/><text class="t-md" x="38" y="66" style="font-weight:700">Amazon VPC</text><text class="t-sm" x="38" y="84">private·data subnet, 2개 AZ</text></g>
+  <g class="hov"><title>AWS Transit Gateway — 인터넷 게이트웨이·NAT 없이 모든 트래픽이 Transit Gateway로 고객 네트워크에 간다.</title><rect class="item" x="26" y="104" width="230" height="50" rx="5"/><text class="t-md" x="38" y="124" style="font-weight:700">AWS Transit Gateway</text><text class="t-sm" x="38" y="142">모든 트래픽을 고객 네트워크로</text></g>
+  <g class="hov"><title>AWS Network Firewall — Network Firewall을 둔다.</title><rect class="item" x="26" y="162" width="230" height="50" rx="5"/><text class="t-md" x="38" y="182" style="font-weight:700">AWS Network Firewall</text><text class="t-sm" x="38" y="200">망 방화벽</text></g>
+  <g class="hov"><title>Application Load Balancer — 내부 전용(internal-only) ALB. 운영 규모 요청은 ALB·Ingress 14개.</title><rect class="item" x="26" y="220" width="230" height="50" rx="5"/><text class="t-md" x="38" y="240" style="font-weight:700">Application Load Balancer</text><text class="t-sm" x="38" y="258">내부 전용 ALB</text></g>
+  <g class="hov"><title>Amazon Route 53 — private Route 53.</title><rect class="item" x="26" y="278" width="230" height="50" rx="5"/><text class="t-md" x="38" y="298" style="font-weight:700">Amazon Route 53</text><text class="t-sm" x="38" y="316">private DNS</text></g>
+  <g class="hov"><title>AWS Certificate Manager — ACM 인증서.</title><rect class="item" x="26" y="336" width="230" height="50" rx="5"/><text class="t-md" x="38" y="356" style="font-weight:700">AWS Certificate Manager</text><text class="t-sm" x="38" y="374">ACM 인증서</text></g>
+  <g class="hov"><title>AWS CloudFormation — Fireblocks가 VPC·DB·security group용 스택을 선택으로 준다. 권장하지만 직접 만들어도 된다.</title><rect class="item" x="26" y="394" width="230" height="50" rx="5"/><text class="t-md" x="38" y="414" style="font-weight:700">AWS CloudFormation</text><text class="t-sm" x="38" y="432">VPC·DB·security group 스택(선택)</text></g>
+  <g class="hov"><title>컴퓨팅 — 고객 AWS 계정에 준비한다.</title><rect class="box-aws" x="280" y="8" width="250" height="512" rx="8"/><text class="t-title" x="294" y="32">컴퓨팅</text></g>
+  <g class="hov"><title>Amazon EKS — EKS. autoscaling·CNI·CSI·모니터링 add-on은 고객 담당이다.</title><rect class="item" x="290" y="46" width="230" height="50" rx="5"/><text class="t-md" x="302" y="66" style="font-weight:700">Amazon EKS</text><text class="t-sm" x="302" y="84">Fireblocks 플랫폼이 도는 클러스터</text></g>
+  <g class="hov"><title>Amazon EC2 — EKS의 EC2 node pool.</title><rect class="item" x="290" y="104" width="230" height="50" rx="5"/><text class="t-md" x="302" y="124" style="font-weight:700">Amazon EC2</text><text class="t-sm" x="302" y="142">EKS node pool</text></g>
+  <g class="hov"><title>Amazon EBS — EBS 20TB — 운영(production) EKS 클러스터 하나 기준, 유럽 리전 기준 수치.</title><rect class="item" x="290" y="162" width="230" height="50" rx="5"/><text class="t-md" x="302" y="182" style="font-weight:700">Amazon EBS</text><text class="t-sm" x="302" y="200">EKS 저장</text></g>
+  <g class="hov"><title>Elastic Load Balancing — ingress용 ELB.</title><rect class="item" x="290" y="220" width="230" height="50" rx="5"/><text class="t-md" x="302" y="240" style="font-weight:700">Elastic Load Balancing</text><text class="t-sm" x="302" y="258">ingress용 ELB</text></g>
+  <g class="hov"><title>AWS Nitro — AWS 하드웨어 격리 컴퓨팅에서 돌려 신뢰 경계를 하나 더 둔다. 운영 규모 요청은 Nitro CPU 180코어.</title><rect class="item" x="290" y="278" width="230" height="50" rx="5"/><text class="t-md" x="302" y="298" style="font-weight:700">AWS Nitro</text><text class="t-sm" x="302" y="316">하드웨어 격리 컴퓨팅</text></g>
+  <g class="hov"><title>AWS Lambda — 서버리스 — API rate limiting과 웹훅 전달.</title><rect class="item" x="290" y="336" width="230" height="50" rx="5"/><text class="t-md" x="302" y="356" style="font-weight:700">AWS Lambda</text><text class="t-sm" x="302" y="374">API rate limiting · 웹훅 전달</text></g>
+  <g class="hov"><title>데이터 — 고객 AWS 계정에 준비한다.</title><rect class="box-aws" x="544" y="8" width="250" height="512" rx="8"/><text class="t-title" x="558" y="32">데이터</text></g>
+  <g class="hov"><title>Amazon Aurora MySQL — RDS Aurora(MySQL). 서비스마다 schema 하나, DR용 point-in-time recovery.</title><rect class="item" x="554" y="46" width="230" height="50" rx="5"/><text class="t-md" x="566" y="66" style="font-weight:700">Amazon Aurora MySQL</text><text class="t-sm" x="566" y="84">관계형 DB · 서비스마다 schema</text></g>
+  <g class="hov"><title>Amazon Aurora PostgreSQL — RDS Aurora(PostgreSQL). 서비스마다 schema 하나, DR용 point-in-time recovery.</title><rect class="item" x="554" y="104" width="230" height="50" rx="5"/><text class="t-md" x="566" y="124" style="font-weight:700">Amazon Aurora PostgreSQL</text><text class="t-sm" x="566" y="142">관계형 DB · 서비스마다 schema</text></g>
+  <g class="hov"><title>Amazon RDS Proxy — Aurora와 함께 RDS Proxy를 쓴다.</title><rect class="item" x="554" y="162" width="230" height="50" rx="5"/><text class="t-md" x="566" y="182" style="font-weight:700">Amazon RDS Proxy</text><text class="t-sm" x="566" y="200">Aurora 앞 연결 proxy</text></g>
+  <g class="hov"><title>Amazon DynamoDB — NoSQL DB.</title><rect class="item" x="554" y="220" width="230" height="50" rx="5"/><text class="t-md" x="566" y="240" style="font-weight:700">Amazon DynamoDB</text><text class="t-sm" x="566" y="258">NoSQL</text></g>
+  <g class="hov"><title>Amazon DocumentDB — NoSQL DB.</title><rect class="item" x="554" y="278" width="230" height="50" rx="5"/><text class="t-md" x="566" y="298" style="font-weight:700">Amazon DocumentDB</text><text class="t-sm" x="566" y="316">NoSQL(문서)</text></g>
+  <g class="hov"><title>AWS Amplify — Real-Time Sync.</title><rect class="item" x="554" y="336" width="230" height="50" rx="5"/><text class="t-md" x="566" y="356" style="font-weight:700">AWS Amplify</text><text class="t-sm" x="566" y="374">실시간 동기화</text></g>
+  <g class="hov"><title>Amazon ElastiCache — 캐시 — Redis cluster mode, 서비스별 캐시 인스턴스.</title><rect class="item" x="554" y="394" width="230" height="50" rx="5"/><text class="t-md" x="566" y="414" style="font-weight:700">Amazon ElastiCache</text><text class="t-sm" x="566" y="432">Redis cluster mode · 서비스별 캐시</text></g>
+  <g class="hov"><title>Amazon S3 — 저장 — 큰 메시지, 앱·인프라 백업, 리포트.</title><rect class="item" x="554" y="452" width="230" height="50" rx="5"/><text class="t-md" x="566" y="472" style="font-weight:700">Amazon S3</text><text class="t-sm" x="566" y="490">큰 메시지 · 백업 · 리포트</text></g>
+  <g class="hov"><title>메시지·스트리밍 — 고객 AWS 계정에 준비한다.</title><rect class="box-aws" x="808" y="8" width="250" height="512" rx="8"/><text class="t-title" x="822" y="32">메시지·스트리밍</text></g>
+  <g class="hov"><title>Amazon SQS — 메시지 — SQS.</title><rect class="item" x="818" y="46" width="230" height="50" rx="5"/><text class="t-md" x="830" y="66" style="font-weight:700">Amazon SQS</text><text class="t-sm" x="830" y="84">메시지 큐</text></g>
+  <g class="hov"><title>Amazon SNS — 메시지 — SNS.</title><rect class="item" x="818" y="104" width="230" height="50" rx="5"/><text class="t-md" x="830" y="124" style="font-weight:700">Amazon SNS</text><text class="t-sm" x="830" y="142">메시지 알림</text></g>
+  <g class="hov"><title>Amazon MQ — 관리형 RabbitMQ. 범위에 든 서비스에 맞춰 크기를 정한다.</title><rect class="item" x="818" y="162" width="230" height="50" rx="5"/><text class="t-md" x="830" y="182" style="font-weight:700">Amazon MQ</text><text class="t-sm" x="830" y="200">관리형 RabbitMQ</text></g>
+  <g class="hov"><title>Amazon MSK — 관리형 Kafka. CDC 파이프라인에 쓴다(관리형 Airflow·EMR과 함께).</title><rect class="item" x="818" y="220" width="230" height="50" rx="5"/><text class="t-md" x="830" y="240" style="font-weight:700">Amazon MSK</text><text class="t-sm" x="830" y="258">관리형 Kafka · CDC 파이프라인</text></g>
+  <g class="hov"><title>관리형 Airflow — MSK와 함께 쓰는 managed Airflow.</title><rect class="item" x="818" y="278" width="230" height="50" rx="5"/><text class="t-md" x="830" y="298" style="font-weight:700">관리형 Airflow</text><text class="t-sm" x="830" y="316">MSK와 함께 사용</text></g>
+  <g class="hov"><title>Amazon EMR — MSK와 함께 쓰는 EMR.</title><rect class="item" x="818" y="336" width="230" height="50" rx="5"/><text class="t-md" x="830" y="356" style="font-weight:700">Amazon EMR</text><text class="t-sm" x="830" y="374">MSK와 함께 사용</text></g>
+  <g class="hov"><title>Amazon Kinesis — BI·감사 이벤트 스트리밍.</title><rect class="item" x="818" y="394" width="230" height="50" rx="5"/><text class="t-md" x="830" y="414" style="font-weight:700">Amazon Kinesis</text><text class="t-sm" x="830" y="432">BI·감사 이벤트 스트리밍</text></g>
+  <g class="hov"><title>검색·분석 — 고객 AWS 계정에 준비한다.</title><rect class="box-aws" x="1072" y="8" width="250" height="512" rx="8"/><text class="t-title" x="1086" y="32">검색·분석</text></g>
+  <g class="hov"><title>Amazon OpenSearch — 검색·감사 — 감사 로그·데이터 서비스가 범위에 들 때만.</title><rect class="item" x="1082" y="46" width="230" height="50" rx="5"/><text class="t-md" x="1094" y="66" style="font-weight:700">Amazon OpenSearch</text><text class="t-sm" x="1094" y="84">감사 로그 · 데이터 서비스 범위일 때만</text></g>
+  <g class="hov"><title>AWS Glue — Glue·Athena로 BI 이벤트를 ETL하고 조회한다.</title><rect class="item" x="1082" y="104" width="230" height="50" rx="5"/><text class="t-md" x="1094" y="124" style="font-weight:700">AWS Glue</text><text class="t-sm" x="1094" y="142">Glue·Athena로 BI 이벤트 ETL·조회</text></g>
+  <g class="hov"><title>Amazon Athena — Glue·Athena로 BI 이벤트를 ETL하고 조회한다.</title><rect class="item" x="1082" y="162" width="230" height="50" rx="5"/><text class="t-md" x="1094" y="182" style="font-weight:700">Amazon Athena</text><text class="t-sm" x="1094" y="200">Glue·Athena로 BI 이벤트 ETL·조회</text></g>
+  <g class="hov"><title>비밀·보안·메일 — 고객 AWS 계정에 준비한다.</title><rect class="box-aws" x="1336" y="8" width="250" height="512" rx="8"/><text class="t-title" x="1350" y="32">비밀·보안·메일</text></g>
+  <g class="hov"><title>AWS Secrets Manager — 비밀·설정 — Secrets Manager.</title><rect class="item" x="1346" y="46" width="230" height="50" rx="5"/><text class="t-md" x="1358" y="66" style="font-weight:700">AWS Secrets Manager</text><text class="t-sm" x="1358" y="84">secret 보관</text></g>
+  <g class="hov"><title>SSM Parameter Store — 비밀·설정 — Systems Manager Parameter Store.</title><rect class="item" x="1346" y="104" width="230" height="50" rx="5"/><text class="t-md" x="1358" y="124" style="font-weight:700">SSM Parameter Store</text><text class="t-sm" x="1358" y="142">설정 값</text></g>
+  <g class="hov"><title>AWS KMS — 고객 데이터를 암호화하는 KMS 키는 고객이 소유·관리한다.</title><rect class="item" x="1346" y="162" width="230" height="50" rx="5"/><text class="t-md" x="1358" y="182" style="font-weight:700">AWS KMS</text><text class="t-sm" x="1358" y="200">고객 데이터 암호화 키 · 고객 소유</text></g>
+  <g class="hov"><title>Amazon GuardDuty — 계정 수준 기본 보안 — 여느 AWS 계정과 같다.</title><rect class="item" x="1346" y="220" width="230" height="50" rx="5"/><text class="t-md" x="1358" y="240" style="font-weight:700">Amazon GuardDuty</text><text class="t-sm" x="1358" y="258">계정 기본 보안</text></g>
+  <g class="hov"><title>AWS Config — 계정 수준 기본 보안 — 여느 AWS 계정과 같다.</title><rect class="item" x="1346" y="278" width="230" height="50" rx="5"/><text class="t-md" x="1358" y="298" style="font-weight:700">AWS Config</text><text class="t-sm" x="1358" y="316">계정 기본 보안</text></g>
+  <g class="hov"><title>AWS Security Hub — 계정 수준 기본 보안 — 여느 AWS 계정과 같다.</title><rect class="item" x="1346" y="336" width="230" height="50" rx="5"/><text class="t-md" x="1358" y="356" style="font-weight:700">AWS Security Hub</text><text class="t-sm" x="1358" y="374">계정 기본 보안</text></g>
+  <g class="hov"><title>Amazon SES — 운영 메일 발송.</title><rect class="item" x="1346" y="394" width="230" height="50" rx="5"/><text class="t-md" x="1358" y="414" style="font-weight:700">Amazon SES</text><text class="t-sm" x="1358" y="432">운영 메일 발송</text></g>
+</svg>
+  </div>
+  <ul class="sub">
+    <li>인터넷 게이트웨이·NAT는 없다.</li>
+    <li>Fireblocks가 VPC·DB·security group용 CloudFormation 스택을 선택으로 준다(권장, 직접 만들어도 됨).</li>
+  </ul>
+  <table>
+    <tr><th>운영 규모 요청</th><th>값</th></tr>
+    <tr><td>CPU</td><td>300코어</td></tr>
+    <tr><td>Nitro CPU</td><td>180코어</td></tr>
+    <tr><td>메모리</td><td>1,085.3 GiB</td></tr>
+    <tr><td>ALB·Ingress</td><td>14</td></tr>
+    <tr><td>EBS(저장)</td><td>20TB</td></tr>
+  </table>
+  <ul class="sub">
+    <li>운영(production) 클러스터 하나 기준이다. Dev·Stage·Prod·DR 네 개를 합친 값이 아니다.</li>
+    <li>유럽 리전 기준 수치다. 서울 등 다른 리전 값은 확인 필요.</li>
+  </ul>
+
+  <h2>연결 흐름</h2>
+  <table>
+    <tr><th>번호</th><th>흐름</th></tr>
+    <tr><td>1</td><td>이미지 받기·반입 — 클러스터는 Fireblocks 저장소(Release Mgt Hub)에서 당겨 가고, Fireblocks가 밀어 넣지 않는다. 반입 순서는 저장소 로그인 → 목록 → 고객 기준 검사·검증 → 고객 내부 registry에 올리기다. 배포 4·5에서 EKS가 어느 registry에서 이미지를 가져오는지는 확인이 필요하다.</td></tr>
+    <tr><td>2</td><td>서명 — Key Link는 고객 AWS 쪽에 있고, 서명 작업을 고객 HSM으로 보낸다. Key Link의 실행 위치, HSM의 배치·연결 방식은 확인이 필요하다(점선).</td></tr>
+    <tr><td>3</td><td>블록체인 RPC — Fireblocks가 운영하는 노드로. 망분리의 유일한 예외.</td></tr>
+    <tr><td>4</td><td>콘솔 — 클러스터 버전·상태가 고객 콘솔에 보인다. 실제 통신 방식은 확인 필요(점선).</td></tr>
+    <tr><td>5</td><td>관측 전달 — metric·로그·경보를 고객 관측 플랫폼으로 보낼 수 있다. 보내는 구성 요소는 확인이 필요하다(점선).</td></tr>
+    <tr><td>6</td><td>네트워크 — 인터넷 게이트웨이·NAT 없이 모든 트래픽이 Transit Gateway로 고객 네트워크에.</td></tr>
+  </table>
+
+  <h2>설치 흐름 — 개요</h2>
+  <table>
+    <tr><th>단계</th><th>하는 일</th></tr>
+    <tr><td>1</td><td>Register — 클러스터가 Fireblocks 아티팩트 registry에 등록한다</td></tr>
+    <tr><td>2</td><td>Pull Artifacts — 서명된 버전별 이미지·템플릿을 당겨 온다. Fireblocks가 밀어 넣지 않는다</td></tr>
+    <tr><td>3</td><td>Security Audit — 당겨 온 아티팩트를 배포 전에 고객 은행 보안 기준으로 검사·검증한다</td></tr>
+    <tr><td>4</td><td>Provision AWS — 고객이 클러스터가 돌 AWS 계정과 네트워크를 준비한다</td></tr>
+    <tr><td>5</td><td>Deploy — Fireblocks 서비스를 고객 계정에 띄운다</td></tr>
+    <tr><td>6</td><td>Your SSO — 직원 접속에 고객 IdP를 연결한다</td></tr>
+    <tr><td>7</td><td>Admin Panel — 고객이 날마다 관리·모니터링한다</td></tr>
+  </table>
+
+  <h2>설치 흐름 — 단계별</h2>
+  <table>
+    <tr><th>단계</th><th>하는 일</th></tr>
+    <tr><td>시작 전</td><td>고객이 계정을 준비한다(VPC·DB·security group). Fireblocks가 CloudFormation 스택을 선택으로 준다.</td></tr>
+    <tr><td>사용자 등록</td><td>사용자가 SaaS 고객 콘솔에 초대 메일 → 고객 IdP로 SSO → 콘솔 접속.</td></tr>
+    <tr><td>환경·접근</td><td>환경을 만들고 저장소 접근·자격 증명을 받는다. 환경마다 자기 저장소 자격 증명이 있다.</td></tr>
+    <tr><td>반입</td><td>저장소 로그인 → 목록 → 고객 기준 검사·검증 → 내부 registry에 올리기.</td></tr>
+    <tr><td>배포 1</td><td>CloudFormation으로 AWS 기반 — VPC·subnet·Aurora·security group</td></tr>
+    <tr><td>배포 2</td><td>CloudFormation으로 컴퓨팅·네트워크 — EKS·ALB·SQS/SNS</td></tr>
+    <tr><td>배포 3</td><td>DB bootstrap — Aurora에 DB·사용자·자격 증명. 멱등이고 배포 때마다 돈다</td></tr>
+    <tr><td>배포 4</td><td>Core services 배포</td></tr>
+    <tr><td>배포 5</td><td>Peripheral services 배포</td></tr>
+    <tr><td>배포 6</td><td>클러스터 상태 확인 — 종단 상태 점검</td></tr>
+    <tr><td>배포 7</td><td>SSO — 고객 IdP를 on-prem Admin Console에 연결</td></tr>
+    <tr><td>배포 8</td><td>Fireblocks workspace 만들기 — 체인·지갑·자산 설정</td></tr>
+    <tr><td>배포 9</td><td>고객 승인 — 요구사항을 종단으로 확인</td></tr>
+  </table>
+  <ul class="sub">
+    <li>배포 1~9는 단계마다 따로 성공 기준이 있고, Dev·Stage·Prod·Prod-DR 클러스터마다 한 번씩 돈다.</li>
+    <li><span class="tbd">확인 필요</span>: 등록 — 클러스터의 저장소 등록과 사용자의 콘솔 등록의 관계.</li>
+    <li><span class="tbd">확인 필요</span>: 선후 — AWS 준비가 등록·반입·검사 뒤인지(개요), 시작 전인지(단계별).</li>
+  </ul>
+
+  <h2>업그레이드</h2>
+  <table>
+    <tr><th>흐름</th><th>하는 일</th></tr>
+    <tr><td>1</td><td>Get Version Update — 새 BYOC release가 저장소에 게시된다</td></tr>
+    <tr><td>2</td><td>Pull Artifacts — 서명된 버전별 이미지·템플릿을 당겨 온다</td></tr>
+    <tr><td>3</td><td>Security Audit — 배포 전에 고객 은행 보안 기준으로 검사·검증한다</td></tr>
+    <tr><td>4~6</td><td>Dev → Stage → Prod 순서로 배포한다. Stage에서 확인한 뒤 Prod로 올린다</td></tr>
+  </table>
+  <table>
+    <tr><th>환경마다</th><th>하는 일</th></tr>
+    <tr><td>1</td><td>새 버전의 서명된 이미지·템플릿 받기</td></tr>
+    <tr><td>2</td><td>서명 확인 — 모든 아티팩트가 서명됐고 manifest와 맞는지</td></tr>
+    <tr><td>3</td><td>DB migration — Aurora에 새 schema·설정 반영</td></tr>
+    <tr><td>4</td><td>Core services 갱신 — pod 하나씩, 준비 확인 뒤 넘어감</td></tr>
+    <tr><td>5</td><td>Peripheral services 갱신 — 같은 방식, 낮은 우선순위</td></tr>
+    <tr><td>6</td><td>클러스터 상태 확인</td></tr>
+    <tr><td>7</td><td>고객 승인</td></tr>
+  </table>
+  <ul class="sub">
+    <li>시점은 고객이 정하고 자동 갱신은 없다. 진행은 관리 화면에서 단계마다 보인다.</li>
+    <li>hotfix는 다음 정기 release와 따로 Prod에 검토·적용할 수 있다.</li>
+    <li>확인 필요: Prod-DR을 언제 올리는지.</li>
+  </ul>
+
+  <h2>운영 방식</h2>
+  <table>
+    <tr><th>방식</th><th>내용</th></tr>
+    <tr><td>Fully Managed</td><td>Fireblocks SRE·DevOps가 상주해 24/7로 직접 운영한다. 업그레이드와 DR 예행도 운영에 포함.</td></tr>
+    <tr><td>Self-Managed</td><td>고객 팀이 날마다 운영한다. Premium·Platinum 지원을 더할 수 있고, 범위·가격은 아직 정하는 중.</td></tr>
+  </table>
+  <ul class="sub">
+    <li>관측: 클러스터 상태를 늘 감시하고 종단 시험을 계속 돌린다. Grafana stack이 대시보드·경보와 함께 들어 있고, metric·로그·경보를 고객 관측 플랫폼으로 보낼 수 있다.</li>
+  </ul>
+
+  <h2>확인 필요</h2>
+  <ul class="sub">
+    <li><span class="tbd">확인 필요</span>: AWS 계정 — 자원 요구사항은 계정 3개이고 Prod와 DR은 같은 계정을 쓴다. "환경마다 전용 계정"이라는 표현과 계정 3개의 나눔.</li>
+    <li><span class="tbd">확인 필요</span>: 망분리 — 클러스터는 "RPC만 빼고 완전 망분리 가능". 사람의 SaaS 콘솔 접속과 최초 등록·반입, 업그레이드 안내와 아티팩트 받기가 망분리일 때 어떤 경로로 되는지.</li>
+    <li><span class="tbd">확인 필요</span>: 배포 4·5에서 EKS가 Fireblocks 저장소와 고객 내부 registry 가운데 어디서 이미지를 가져오는지.</li>
+    <li><span class="tbd">확인 필요</span>: Key Link 구성 요소와 배치, 고객 HSM의 종류·위치·연결 방식, Admin Panel이 도는 곳.</li>
+    <li><span class="tbd">확인 필요</span>: BCM 같은 고객 시스템이 API를 부르고 웹훅을 받는 경로.</li>
+    <li><span class="tbd">확인 필요</span>: AWS 없는 은행 IDC 배치.</li>
+    <li>AWS 자원 목록은 최종 목록이 아니라 예비 목록이다.</li>
+  </ul>
+  <div class="sec bottom" role="note">대외비 · 사내 한정 · NDA</div>
+</main>
+<script>
+(function () {
+  var KEY = "dfns-diagram-theme", root = document.documentElement;
+  function apply(t) {
+    if (t === "light" || t === "dark") root.setAttribute("data-theme", t); else root.removeAttribute("data-theme");
+    document.querySelectorAll(".theme button").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.t === (t || "auto"))); });
+  }
+  var saved = "light";
+  try { saved = localStorage.getItem(KEY) || "light"; } catch (e) {}
+  apply(saved);
+  document.querySelectorAll(".theme button").forEach(function (b) {
+    b.addEventListener("click", function () {
+      apply(b.dataset.t);
+      try { localStorage.setItem(KEY, b.dataset.t); } catch (e) {}
+    });
+  });
+})();
+</script>
+<script>
+(function () {
+  var tip = document.createElement("div"); tip.className = "tip"; tip.setAttribute("role", "tooltip"); document.body.appendChild(tip);
+  var cur = null;
+  function place(e) {
+    var x = e.clientX + 14, y = e.clientY + 16, r = tip.getBoundingClientRect();
+    if (x + r.width > window.innerWidth - 8) x = e.clientX - r.width - 14;
+    if (y + r.height > window.innerHeight - 8) y = e.clientY - r.height - 16;
+    tip.style.left = Math.max(8, x) + "px"; tip.style.top = Math.max(8, y) + "px";
+  }
+  function esc(t) { return t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+  function fmt(t) {
+    return t.split("\n").map(function (l, i) {
+      var m = i === 0 ? l.match(/^(.+?)( — .*)$/) : l.match(/^([^:—]{1,24}):( .*)$/);
+      return m ? "<b>" + esc(m[1]) + "</b>" + esc(i === 0 ? m[2] : ":" + m[2]) : esc(l);
+    }).join("<br>");
+  }
+  function show(g, e) { cur = g; tip.innerHTML = fmt(g.getAttribute("data-tip")); tip.style.display = "block"; place(e); }
+  function hide() { cur = null; tip.style.display = "none"; }
+  document.querySelectorAll("svg g").forEach(function (g) {
+    var t = g.querySelector(":scope > title");
+    if (!t) return;
+    g.setAttribute("data-tip", t.textContent); g.setAttribute("aria-label", t.textContent); t.remove();
+    g.addEventListener("mouseenter", function (e) { show(g, e); });
+    g.addEventListener("mousemove", place);
+    g.addEventListener("mouseleave", hide);
+    g.setAttribute("tabindex", "0");
+    g.addEventListener("focus", function () { var r = g.getBoundingClientRect(); show(g, { clientX: r.left + 10, clientY: r.top + 10 }); });
+    g.addEventListener("blur", hide);
+    g.addEventListener("click", function (e) { if (cur === g) hide(); else show(g, e); e.stopPropagation(); });
+  });
+  document.addEventListener("click", hide);
+})();
+</script>
+</body>
+</html>
