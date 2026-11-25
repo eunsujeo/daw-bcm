@@ -2,7 +2,59 @@
 
 아직 정하지 않은 부분(BCM 배포 위치, BCM과 Dfns 사이의 연결 방식, 노드 요구 조건, DR)은 넣지 않았다.
 
-### 참조 배포 기본 규모
+### AWS 제품 한눈에</h2>
+  <p class="sub">AWS-Native 참조 배포의 고객 AWS 계정에 두는 AWS 제품. 4개 범주, 카드 20장. 수치는 기본값이고 모두 조정할 수 있다(DFNS-ANS-28). 카드에 마우스를 올리면 용도와 근거가 보인다.</p>
+  <div class="wrap">
+<svg viewBox="0 0 1600 470" role="img" aria-label="AWS 제품 한눈에">
+  <g class="hov"><title>네트워크 — 고객 AWS 계정에 두는 AWS 제품. 카드 7장.</title><rect class="box-account" x="16" y="8" width="381" height="454" rx="8"/><text class="t-title" x="30" y="32">네트워크</text><text class="t-sm" x="383" y="32" text-anchor="end">7장</text></g>
+  <g class="hov"><title>Amazon VPC — VPC·네트워크는 L1 substrate가 만든다(DFNS-ONPREM-20).
+복원력: 리전 안 3-AZ VPC(DFNS-ANS-21).</title><rect class="item" x="26" y="46" width="361" height="50" rx="5"/><text class="t-md" x="38" y="66" style="font-weight:700">Amazon VPC</text><text class="t-sm" x="38" y="84">서울 리전 · 가용 영역 3개</text></g>
+  <g class="hov"><title>Network Load Balancer — 밖에서 들어온 요청을 Istio ingress gateway로 넘긴다(DFNS-ANS-19).
+TLS: 여기서 끝나고, gateway까지는 사설 서브넷 안 평문 HTTP다(DFNS-ANS-19).
+공개 여부: 기본은 internet-facing이고 internal로 바꿀 수 있다(DFNS-ANS-19).</title><rect class="item" x="26" y="104" width="361" height="50" rx="5"/><text class="t-md" x="38" y="124" style="font-weight:700">Network Load Balancer</text><text class="t-sm" x="38" y="142">Istio ingress 앞 · TLS 종료</text></g>
+  <g class="hov"><title>Network Load Balancer (HSM) — Istio ingress NLB와 별도인 전용 NLB, TLS passthrough(DFNS-ANS-19).
+제한: driver의 egress IP로 제한할 수 있다(DFNS-ANS-19).</title><rect class="item" x="26" y="162" width="361" height="50" rx="5"/><text class="t-md" x="38" y="182" style="font-weight:700">Network Load Balancer (HSM)</text><text class="t-sm" x="38" y="200">HSM driver 전용 · TLS passthrough</text></g>
+  <g class="hov"><title>NAT gateway — 기본은 NAT gateway 하나를 3개 AZ가 함께 쓴다(DFNS-ANS-19).
+지나는 것: 메일, 이미지 받기, VPC endpoint 없는 AWS API, VPC 밖 노드 RPC(DFNS-ANS-19).</title><rect class="item" x="26" y="220" width="361" height="50" rx="5"/><text class="t-md" x="38" y="240" style="font-weight:700">NAT gateway</text><text class="t-sm" x="38" y="258">VPC 밖 통신 출구</text></g>
+  <g class="hov"><title>Amazon Route 53 — DNS hosted zone(DFNS-ONPREM-20).
+edge TLS: Route 53과 ACM이 맡는다(DFNS-ANS-06).</title><rect class="item" x="26" y="278" width="361" height="50" rx="5"/><text class="t-md" x="38" y="298" style="font-weight:700">Amazon Route 53</text><text class="t-sm" x="38" y="316">Dfns API 주소 DNS</text></g>
+  <g class="hov"><title>AWS Certificate Manager — ACM TLS 인증서(DFNS-ONPREM-20).</title><rect class="item" x="26" y="336" width="361" height="50" rx="5"/><text class="t-md" x="38" y="356" style="font-weight:700">AWS Certificate Manager</text><text class="t-sm" x="38" y="374">HTTPS 인증서</text></g>
+  <g class="hov"><title>Amazon CloudFront · AWS WAF — 선택 — edge의 CloudFront CDN과 WAF(DFNS-ONPREM-20).</title><rect class="item" x="26" y="394" width="361" height="50" rx="5"/><text class="t-md" x="38" y="414" style="font-weight:700">Amazon CloudFront · AWS WAF</text><text class="t-sm" x="38" y="432">(선택) CDN · 웹 방화벽</text></g>
+  <g class="hov"><title>컴퓨팅 — 고객 AWS 계정에 두는 AWS 제품. 카드 6장.</title><rect class="box-account" x="411" y="8" width="381" height="454" rx="8"/><text class="t-title" x="425" y="32">컴퓨팅</text><text class="t-sm" x="778" y="32" text-anchor="end">6장</text></g>
+  <g class="hov"><title>Amazon EKS — EKS 클러스터(DFNS-ONPREM-20).
+이미지: 앱 계층은 arm64(DFNS-ONPREM-14).</title><rect class="item" x="421" y="46" width="361" height="50" rx="5"/><text class="t-md" x="433" y="66" style="font-weight:700">Amazon EKS</text><text class="t-sm" x="433" y="84">Dfns 서비스 · signing layer</text></g>
+  <g class="hov"><title>Amazon EC2 — 앱 계층 — EKS 앱 계층 m7g.large(2 vCPU / 8 GiB, Graviton) 8대, on-demand, 2~10대로 확장(DFNS-ANS-28).</title><rect class="item" x="421" y="104" width="361" height="50" rx="5"/><text class="t-md" x="433" y="124" style="font-weight:700">Amazon EC2 — 앱 계층</text><text class="t-sm" x="433" y="142">m7g.large 8대 · 2~10대</text></g>
+  <g class="hov"><title>Amazon EC2 — MPC signing layer — signer 5개(각 약 1 vCPU / 256 MiB 요청)와 relay용(DFNS-ANS-28).</title><rect class="item" x="421" y="162" width="361" height="50" rx="5"/><text class="t-md" x="433" y="182" style="font-weight:700">Amazon EC2 — MPC signing layer</text><text class="t-sm" x="433" y="200">m7g.large 약 3대 추가</text></g>
+  <g class="hov"><title>AWS Nitro Enclaves — Nitro를 고르면 signing layer 대신 enclave를 켠 m6g.xlarge 5대(DFNS-ANS-28).
+조건: signer 키를 KMS와 Secrets Manager로 seal하므로 AWS-Native secret backend에서만 쓴다(DFNS-ANS-08).</title><rect class="item" x="421" y="220" width="361" height="50" rx="5"/><text class="t-md" x="433" y="240" style="font-weight:700">AWS Nitro Enclaves</text><text class="t-sm" x="433" y="258">(선택) m6g.xlarge 5대</text></g>
+  <g class="hov"><title>Amazon EC2 — amd64 — hsm-driver·governance engine용 amd64 노드 그룹(DFNS-ANS-28).
+확인 필요: 사양·대수.</title><rect class="item" x="421" y="278" width="361" height="50" rx="5"/><text class="t-md" x="433" y="298" style="font-weight:700">Amazon EC2 — amd64</text><text class="t-sm" x="433" y="316">HSM 선택 시 driver · engine</text></g>
+  <g class="hov"><title>AWS Systems Manager — 운영자가 서버에 들어갈 때 쓰는 접속 경로, 밖으로 포트를 열지 않는다.
+규모: t4g.small SSM bastion(DFNS-ANS-28).</title><rect class="item" x="421" y="336" width="361" height="50" rx="5"/><text class="t-md" x="433" y="356" style="font-weight:700">AWS Systems Manager</text><text class="t-sm" x="433" y="374">t4g.small SSM bastion</text></g>
+  <g class="hov"><title>데이터 · 메시지 — 고객 AWS 계정에 두는 AWS 제품. 카드 4장.</title><rect class="box-account" x="806" y="8" width="381" height="454" rx="8"/><text class="t-title" x="820" y="32">데이터 · 메시지</text><text class="t-sm" x="1173" y="32" text-anchor="end">4장</text></g>
+  <g class="hov"><title>Amazon Aurora PostgreSQL 16 — 모든 서비스 DB(9개)와 Keyshares DB(별도 DB)를 담는다(DFNS-ANS-28).
+규모: 인스턴스 2개, 각 Serverless v2 0.5~16 ACU(DFNS-ANS-28).</title><rect class="item" x="816" y="46" width="361" height="50" rx="5"/><text class="t-md" x="828" y="66" style="font-weight:700">Amazon Aurora PostgreSQL 16</text><text class="t-sm" x="828" y="84">공유 클러스터 1 · writer + reader</text></g>
+  <g class="hov"><title>Amazon MSK — 서비스 사이 message bus(Kafka).
+규모: 브로커당 저장소 100 GB, 1,000 GB까지 자동 확장(DFNS-ANS-28).</title><rect class="item" x="816" y="104" width="361" height="50" rx="5"/><text class="t-md" x="828" y="124" style="font-weight:700">Amazon MSK</text><text class="t-sm" x="828" y="142">kafka.m7g.large 3대 · AZ마다 1대</text></g>
+  <g class="hov"><title>Amazon ElastiCache — 자주 쓰는 데이터를 잠시 담아 두는 캐시(Redis).
+규모: Serverless, 데이터 1 GB·1,000 ECPU/s 상한(DFNS-ANS-28).</title><rect class="item" x="816" y="162" width="361" height="50" rx="5"/><text class="t-md" x="828" y="182" style="font-weight:700">Amazon ElastiCache</text><text class="t-sm" x="828" y="200">Serverless · Redis 캐시</text></g>
+  <g class="hov"><title>Amazon S3 — Terraform state backend — 버전 관리·KMS 암호화 bucket(DFNS-ONPREM-16).
+MPC 백업(선택): key share를 우리 공개키로 한 번 더 암호화해 버전 관리 bucket에 쓴다. Dfns 없이 복구할 수 있다(DFNS-ONPREM-16).</title><rect class="item" x="816" y="220" width="361" height="50" rx="5"/><text class="t-md" x="828" y="240" style="font-weight:700">Amazon S3</text><text class="t-sm" x="828" y="258">Terraform state · MPC 백업(선택)</text></g>
+  <g class="hov"><title>비밀 · 권한 — 고객 AWS 계정에 두는 AWS 제품. 카드 3장.</title><rect class="box-account" x="1201" y="8" width="381" height="454" rx="8"/><text class="t-title" x="1215" y="32">비밀 · 권한</text><text class="t-sm" x="1568" y="32" text-anchor="end">3장</text></g>
+  <g class="hov"><title>AWS Secrets Manager — 서비스가 IRSA로 직접 읽는다(DFNS-ANS-06).
+준비: 비어 있는 항목은 L1이 만들고 L3가 채운다(DFNS-ANS-07).</title><rect class="item" x="1211" y="46" width="361" height="50" rx="5"/><text class="t-md" x="1223" y="66" style="font-weight:700">AWS Secrets Manager</text><text class="t-sm" x="1223" y="84">서비스 secret 보관</text></g>
+  <g class="hov"><title>AWS KMS — application-crypto KMS 키(DFNS-ANS-07).
+Terraform state: bucket 암호화, signing layer 상태에는 전용 키 권장(DFNS-ONPREM-16).
+Nitro: 선택 시 PCR8 증명에 묶인 seal 키(DFNS-ANS-08).</title><rect class="item" x="1211" y="104" width="361" height="50" rx="5"/><text class="t-md" x="1223" y="124" style="font-weight:700">AWS KMS</text><text class="t-sm" x="1223" y="142">암호화 키</text></g>
+  <g class="hov"><title>AWS IAM — 서비스별 IAM 역할(IRSA)을 L1이 만든다(DFNS-ANS-07).
+접속: Kafka·DB·캐시에 고정 비밀번호 없이 접속한다.</title><rect class="item" x="1211" y="162" width="361" height="50" rx="5"/><text class="t-md" x="1223" y="182" style="font-weight:700">AWS IAM</text><text class="t-sm" x="1223" y="200">서비스별 역할(IRSA)</text></g>
+</svg>
+  </div>
+  <ul class="sub">
+    <li>container registry(우리 registry)는 그림에 있지만 쓰는 AWS 제품 이름은 확인 필요.</li>
+  </ul>
+
+  <h2>참조 배포 기본 규모
 
 | 자원 | 기본 구성 | 확장·범위 |
 |---|---|---|
