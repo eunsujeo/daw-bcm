@@ -198,7 +198,8 @@ Baseline: secret backend가 Vault이고 day 0 뒤에는 바꿀 수 없다(DFNS-O
 접근: signer마다 자기 DB 사용자로 접속하고 Row-level security로 자기 행만 본다(DFNS-ANS-25).
 담는 것: key share, 키 메타데이터(공개 키·curve·threshold), presignature, 프로비저닝 상태. key share·presignature·상태는 signer가 암호화해 쓰고, 메타데이터는 암호화하지 않는다(DFNS-ANS-25).
 복구: signer는 자기 키로 암호화하고 그 키는 secret backend(Baseline은 Vault)에 있다. 복구에는 DB와 이 키들이 함께 필요하다(DFNS-ANS-24).
-자리: 개요 구성도(p.09)는 서명 영역 안에 그린다(DFNS-ONPREM-13). 기본 구성에서는 별도 DB로, 서비스 DB들과 같은 Aurora PostgreSQL 16 클러스터에 올라간다(DFNS-ANS-28).
+개요 그림: 개요 구성도(p.09)는 서명 영역 안에 그린다(DFNS-ONPREM-13).
+AWS-Native 참조 배포: 기본 구성에서는 별도 DB로, 서비스 DB들과 같은 Aurora PostgreSQL 16 클러스터에 올라간다(DFNS-ANS-28).
 미확인: 이 배치는 AWS-Native 참조 배포 회신 기준이며 Baseline의 실제 배치·버전은 미확인이다.</title><rect class="item" x="808" y="480" width="114" height="44" rx="5"/><text class="t-md" x="818" y="497">Keyshares DB</text><text class="t-sm" x="818" y="513">PostgreSQL·key share</text></g>
   <g class="hov"><title>Nitro Enclave — Baseline에서는 해당 없음.
 이유: Nitro Enclave는 signer 키를 PCR8 증명에 묶인 AWS KMS 키와 Secrets Manager로 seal하므로 AWS-Native secret backend가 필요하다(DFNS-ANS-08).
@@ -215,7 +216,7 @@ Nitro: gate 호스트를 signer 시작 전에 설정해야 하고, 옮기면 sig
   <g class="hov"><title>hsm-proxy — HSM 경로일 때 클러스터 안에 두는 중계기.
 연결: HSM 옆의 hsm-driver가 mTLS로 먼저 연결해 오고 proxy가 그 연결을 받는다. HSM 쪽으로 들어오는 연결이 필요 없다(DFNS-ONPREM-13).</title><text class="t-sm" x="640" y="550">HSM: hsm-proxy</text></g>
 
-  <g class="hov"><title>HashiCorp Vault — Baseline의 secret backend로 배포 키트의 기본 프로필이다(release ≥ 1.929).
+  <g class="hov"><title>HashiCorp Vault — Baseline의 secret backend로 배포 키트의 기본 프로필이다(release ≥ 1.929)(DFNS-ONPREM-03).
 조건: secret backend는 day 0에 고정되며 이후 전환할 수 없다(DFNS-ONPREM-03).
 자리: EKS 안에서 돈다(DFNS-ANS-19). L2 Platform 계층이 Raft HA와 AWS KMS auto-unseal로 띄운다(Deployment Overview p.05).
 역할: 비밀 저장은 Vault KV, envelope 암호화는 Vault Transit, PKI·mTLS는 Vault PKI, 서비스 인증은 Vault Kubernetes auth(서비스마다 역할 하나), 클러스터로 비밀 전달은 Vault Agent injector다(Deployment Backends p.02).
