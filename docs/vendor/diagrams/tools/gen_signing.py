@@ -413,7 +413,7 @@ def build(lang, idc=False):
   .theme {{ position:absolute; top:20px; right:16px; font-size:13px; color:var(--muted); }}
   .theme button {{ font:inherit; margin-left:4px; padding:3px 10px; border:1px solid var(--line); border-radius:6px; background:var(--panel); color:var(--ink); cursor:pointer; }}
   .theme button[aria-pressed="true"] {{ background:var(--ink); color:var(--bg); }}
-  .tip {{ position:fixed; z-index:10; max-width:380px; padding:8px 10px; border-radius:8px; background:var(--ink); color:var(--bg); font-size:12.5px; line-height:1.5; pointer-events:none; box-shadow:0 4px 14px rgba(0,0,0,.25); display:none; }}
+  .tip {{ position:fixed; z-index:10; max-width:440px; padding:8px 10px; border-radius:8px; background:var(--ink); color:var(--bg); font-size:12.5px; line-height:1.5; pointer-events:none; box-shadow:0 4px 14px rgba(0,0,0,.25); display:none; }}
   svg g[data-tip] {{ cursor:help; }}
 {tag_css}</style>
 </head>

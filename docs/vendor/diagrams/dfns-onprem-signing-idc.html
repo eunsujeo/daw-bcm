@@ -32,7 +32,7 @@
   .theme { position:absolute; top:20px; right:16px; font-size:13px; color:var(--muted); }
   .theme button { font:inherit; margin-left:4px; padding:3px 10px; border:1px solid var(--line); border-radius:6px; background:var(--panel); color:var(--ink); cursor:pointer; }
   .theme button[aria-pressed="true"] { background:var(--ink); color:var(--bg); }
-  .tip { position:fixed; z-index:10; max-width:380px; padding:8px 10px; border-radius:8px; background:var(--ink); color:var(--bg); font-size:12.5px; line-height:1.5; pointer-events:none; box-shadow:0 4px 14px rgba(0,0,0,.25); display:none; }
+  .tip { position:fixed; z-index:10; max-width:440px; padding:8px 10px; border-radius:8px; background:var(--ink); color:var(--bg); font-size:12.5px; line-height:1.5; pointer-events:none; box-shadow:0 4px 14px rgba(0,0,0,.25); display:none; }
   svg g[data-tip] { cursor:help; }
   :root { --tbd:#b45309; --tag-d:#3b5b8c; --tag-d-bg:#e8eef7; --tag-b-bg:#fdecd8; }
   @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --tbd:#f0a640; --tag-d:#9db8e0; --tag-d-bg:#1d2633; --tag-b-bg:#33240f; } }
@@ -196,7 +196,14 @@
     if (y + r.height > window.innerHeight - 8) y = e.clientY - r.height - 16;
     tip.style.left = Math.max(8, x) + "px"; tip.style.top = Math.max(8, y) + "px";
   }
-  function show(g, e) { cur = g; tip.textContent = g.getAttribute("data-tip"); tip.style.display = "block"; place(e); }
+  function esc(t) { return t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+  function fmt(t) {
+    return t.split("\n").map(function (l, i) {
+      var m = i === 0 ? l.match(/^(.+?)( — .*)$/) : l.match(/^([^:—]{1,24}):( .*)$/);
+      return m ? "<b>" + esc(m[1]) + "</b>" + esc(i === 0 ? m[2] : ":" + m[2]) : esc(l);
+    }).join("<br>");
+  }
+  function show(g, e) { cur = g; tip.innerHTML = fmt(g.getAttribute("data-tip")); tip.style.display = "block"; place(e); }
   function hide() { cur = null; tip.style.display = "none"; }
   document.querySelectorAll("svg g").forEach(function (g) {
     var t = g.querySelector(":scope > title");
