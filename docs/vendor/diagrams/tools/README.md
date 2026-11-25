@@ -16,7 +16,7 @@
 - `gen_signing.py`는 인프라 HTML의 `<script>`(테마·툴팁)를 가져다 쓰고, `gen_offline.py`는 서명 상세 HTML의 `<script>`를 가져다 쓴다.
 - 아이콘은 `icons.json`에서 읽는다. 출처는 AWS Architecture Icons(https://aws.amazon.com/architecture/icons/)이고, 추출한 자산 이름과 판은 `icons.json`의 `_source`에 적었다. 사용 조건은 그 페이지의 안내를 따른다.
 - 보안 표시(위·아래 띠)는 `add_sec_mark.py`가 넣는다.
-- 위쪽 분류 탐색 바(onprem-baseline-idc·onprem-baseline·onprem-aws·공통)는 `add_nav.py`가 넣는다. 분류와 이름은 그 파일의 `GROUPS`에서 고친다. `gen_signing.py`·`gen_offline.py`는 만든 파일에 바로 넣고, 손으로 고치는 HTML은 `python3 docs/vendor/diagrams/tools/add_nav.py`로 전부 다시 넣는다. 새 그림을 더하면 `GROUPS`에 먼저 넣는다(없으면 멈춘다).
+- 위쪽 분류 탐색 바(은행 IDC·AWS·공통)는 `add_nav.py`가 넣는다. 분류와 이름은 그 파일의 `GROUPS`에서 고친다. `gen_signing.py`·`gen_offline.py`는 만든 파일에 바로 넣고, 손으로 고치는 HTML은 `python3 docs/vendor/diagrams/tools/add_nav.py`로 전부 다시 넣는다. 새 그림을 더하면 `GROUPS`에 먼저 넣는다(없으면 멈춘다).
 
 ## 실행 순서
 
