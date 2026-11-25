@@ -9,7 +9,7 @@ DAW-CORE가 보는 계약 가운데 CORE와 맞춘 것만 모은다. 규칙 설�
 | 항목 | 내용 | 구분 | 출처 | 정본 |
 |---|---|---|---|---|
 | 거래 상태 여섯 | 전파됨 `BROADCAST` · 컨펌됨 `CONFIRMED` · 확정됨 `FINALIZED` · 대체됨 `REPLACED`(새 txHash로 발행) · 폐기됨 `DROPPED`(체인에 기록 없이 빠짐만) · 실패함 `FAILED`(송금만 — 그 밖의 근거 있는 실패: 정책 거절·차단, 벤더가 전파 전 실패, 잔액 부족, 블록에 들어갔다가 revert, 사유 미분류) | 약속(실패함 `FAILED`와 폐기됨의 좁힌 뜻은 결정 — CORE 협의 전) | 사용자 2026-10-20, 실패함 2026-11-02 | [asyncapi](../api/asyncapi.yaml), [transfer.md 3.1절](sequences/transfer.md) |
-| 레그 풀·구분 | `pool` 고객/은행(`CUSTOMER`·`BANK`), 구분 `addressRole`(받는주소·정산주소·보내는주소 … → `DEPOSIT`·`OMNIBUS`·`TREASURY`·`WITHDRAWAL_POOL`) | 약속 | 원래 설계(DAWBC), 사용자 2026-10-20 | [asyncapi](../api/asyncapi.yaml), [ADR-0054 결정 4·사용자 결정 기록 15(되살림)](../adr/0054-event-transfer-contract.md) |
+| 레그 풀·구분 | `pool` 고객/은행(`CUSTOMER`·`BANK`), 구분 `addressRole`(받는주소·정산주소·보내는주소 … → `DEPOSIT`·`OMNIBUS`·`TREASURY`·`WITHDRAWAL_POOL` — `WITHDRAWAL_POOL` 이름은 2026-11-25 사용자 결정, 알릴 것(종류 이름 바꿈 행)) | 약속 | 원래 설계(DAWBC), 사용자 2026-10-20 | [asyncapi](../api/asyncapi.yaml), [ADR-0054 결정 4·사용자 결정 기록 15(되살림)](../adr/0054-event-transfer-contract.md) |
 | 입금 두 단계 | 블록 포함 "입금중"(컨펌됨) → 확정 "입금완료"(확정됨) | 약속 | 원래 설계(DAWBC) | [ADR-0036](../adr/0036-event-stages-and-ack.md) |
 | CORE 거래 id(`tid`) | 송금 요청의 `tid`를 모든 이벤트에 그대로 | 약속 | 원래 설계(DAWBC) — CORE와 합의(사용자 확인 2026-10-26) | [ADR-0054 결정 3](../adr/0054-event-transfer-contract.md) |
 | 금액 형식 | 실제 값의 소수 문자열(`"10.5"`) | 약속 | CORE 요청 2026-10-16 | [ADR-0057](../adr/0057-decimal-amount-at-boundary.md) |
