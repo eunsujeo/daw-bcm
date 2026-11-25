@@ -181,6 +181,7 @@ leader·impl이 새로 시작할 때 먼저 읽는다. 결정 내용은 여기 �
 - 2026-11-25 주소 역할 `addressRole` `WITHDRAWAL` → `WITHDRAWAL_POOL`(사용자 결정, 이벤트 `kind`·송금 `type`의 `WITHDRAWAL`과 겹치지 않게). 계정 용도 코드 `BANK_WITHDRAWAL`은 그대로.
 - 2026-11-25 계정 용도 코드 `BANK_WITHDRAWAL` → `BANK_WITHDRAWAL_POOL`(사용자 결정, 주소 역할 `WITHDRAWAL_POOL`과 꼴 맞춤).
 - 2026-11-25 이벤트 레그 모양 바꿈(사용자 결정): `legs` 늘 1개, `fromAccountId`·`toAccountId`·`fromPool`·`toPool`, `legSeq`·`legIndex`·`destinationType`·`asset`·`addressRole` 뺌, `occurredAt` 한 줄. 송금 응답 `destinationType`도 뺌. 원장 API 칸은 그대로(`leg`는 원장 줄 차례).
+- 2026-11-26 이벤트 `legs` 개수를 계약에 못 박지 않음(사용자 결정): '늘 한 개' 문구·`maxItems: 1` 뺌, 지금 동작은 레그 한 개(나중 한 거래에 여러 이동을 담으면 늘 수 있음).
 
 ## 다음 할 일
 1. API 문서 송금 부분 사용자 리뷰 계속(openapi 출금·내부 이동·송금 조회·송금 운영, asyncapi WITHDRAWAL·INTERNAL_TRANSFER) → 수정은 모아서 한 브랜치.
