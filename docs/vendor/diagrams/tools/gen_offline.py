@@ -58,7 +58,7 @@ def build(lang):
         pos[n] = (x, y)
         ex = extra.get(n, [])
         src = 'DFNS-OFFLINE-01, DFNS-OFFLINE-05' if n == 8 else 'DFNS-OFFLINE-01, DFNS-OFFLINE-03' if n == 7 else 'DFNS-OFFLINE-01'
-        tip_ex = (' ' + ' · '.join(ex) + (T(' (HSM 서명 소개서 p.09)', ' (HSM signing overview p.09)') if n == 3 else ' (DFNS-FLOW-04)')) if ex else ''
+        tip_ex = (T('\n', ' ') + T('\n', ' · ').join(ex) + (T(' (HSM 서명 소개서 p.09)', ' (HSM signing overview p.09)') if n == 3 else ' (DFNS-FLOW-04)')) if ex else ''
         A(f'<g class="hov"><title>{esc(f"{n}. {t}")} — {esc(d)} ({src}){esc(tip_ex)}</title><rect class="item" x="{x}" y="{y}" width="{colw}" height="{bh}" rx="6"/>'
           f'<g class="badge"><circle cx="{x+24}" cy="{y+28}" r="11"/><text x="{x+24}" y="{y+32}">{n}</text></g>'
           f'<text class="t-md" x="{x+46}" y="{y+24}">{esc(t)}</text><text class="t-sm" x="{x+46}" y="{y+42}">{esc(d)}</text>'
@@ -66,7 +66,7 @@ def build(lang):
     # 운영자가 응답을 받아 올리는 칸(9단계의 앞부분)
     mx, my = colx[1], rowy(4)
     ux = extra['up']
-    A(f'<g class="hov"><title>{T("응답 받아 올리기", "Receive and upload the response")} — {T("운영자가 매체로 돌아온 응답을 온라인에서 플랫폼에 올린다(소개서는 SD 카드)", "The operator uploads the response brought back on the medium to the platform online (SD card in the factsheet)")} (DFNS-OFFLINE-01) {esc(" · ".join(ux))} (DFNS-FLOW-04)</title><rect class="item" x="{mx}" y="{my}" width="{colw}" height="{bh}" rx="6"/>'
+    A(f'<g class="hov"><title>{T("응답 받아 올리기", "Receive and upload the response")} — {T("운영자가 매체로 돌아온 응답을 온라인에서 플랫폼에 올린다(소개서는 SD 카드)", "The operator uploads the response brought back on the medium to the platform online (SD card in the factsheet)")} (DFNS-OFFLINE-01){T(chr(10), " ")}{esc(T(chr(10), " · ").join(ux))} (DFNS-FLOW-04)</title><rect class="item" x="{mx}" y="{my}" width="{colw}" height="{bh}" rx="6"/>'
       f'<text class="t-md" x="{mx+46}" y="{my+24}">{T("응답 받아 올리기", "Receive and upload the response")}</text><text class="t-sm" x="{mx+46}" y="{my+42}">{T("매체로 돌아온 응답을 API로 플랫폼에 올린다", "Uploads the response brought back on the medium to the platform via API")}</text>'
       + ''.join(f'<text class="t-api" x="{mx+46}" y="{my+58+i*16}">{esc(l)}</text>' for i, l in enumerate(ux)) + '</g>')
     def right(n): x, y = pos[n]; return (x + colw, y + bh / 2)

@@ -63,7 +63,7 @@ def md_table(t):
     out=[]
     rows=re.findall(r'<tr>(.*?)</tr>',t,re.S)
     for i,row in enumerate(rows):
-        cells=[html.unescape(re.sub('<[^>]+>','',c)).replace('|','\\|').strip() for c in re.findall(r'<t[hd][^>]*>(.*?)</t[hd]>',row,re.S)]
+        cells=[html.unescape(re.sub('<[^>]+>','',re.sub('<br>',' ',c))).replace('|','\\|').strip() for c in re.findall(r'<t[hd][^>]*>(.*?)</t[hd]>',row,re.S)]
         out.append('| '+' | '.join(cells)+' |')
         if i==0: out.append('|'+'---|'*len(cells))
     return out
