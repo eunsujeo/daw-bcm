@@ -209,6 +209,19 @@ def json_block(value):
     return '<pre class="code"><code>' + esc(json.dumps(value, ensure_ascii=False, indent=2)) + "</code></pre>"
 
 
+def example_blocks(content):
+    """본문 예시 — 단일 `example`은 JSON 하나, 이름 붙은 `examples`는 모두(예시마다 summary를 제목으로, 첫 예시만 펼침)."""
+    if not content:
+        return ""
+    if "example" in content:
+        return json_block(content["example"])
+    out = []
+    for i, (name, ex) in enumerate((content.get("examples") or {}).items()):
+        out.append('<details class="ex"' + (" open" if i == 0 else "") + "><summary>" + inline(ex.get("summary") or name)
+                   + "</summary>" + json_block(ex.get("value")) + "</details>")
+    return "".join(out)
+
+
 # ─── 기능 상태(docs/api/feature-status.yaml) ─────────────────────────────────
 # render_events_board.py도 같은 함수를 쓴다
 
@@ -577,9 +590,7 @@ def operation_html(doc, path, method, op):
     req = []
     body = op.get("requestBody")
     if body:
-        request = first_example(resolve(doc, body)["content"]["application/json"])
-        if request is not None:
-            req.append(json_block(request))
+        req.append(example_blocks(resolve(doc, body)["content"]["application/json"]))
     req.append(request_fields(doc, op))
     if body:
         req.extend(text for _, text in blocks(resolve(doc, body).get("description") or ""))
@@ -589,7 +600,7 @@ def operation_html(doc, path, method, op):
     res = [ok_line(c, r.get("description") or "") for c, r in oks]
     success = next((r for _, r in oks if first_example((r.get("content") or {}).get("application/json")) is not None), None)
     if success:
-        res.append(json_block(first_example(success["content"]["application/json"])))
+        res.append(example_blocks(success["content"]["application/json"]))
     res.append(response_fields(doc, success))
     parts.append(part("응답", "res", "".join(res)))
     return "".join(parts)
