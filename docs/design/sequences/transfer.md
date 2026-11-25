@@ -22,7 +22,7 @@ sequenceDiagram
   U->>D: 같은 externalTxId 송금 읽기
   alt 같은 키·같은 내용
     rect rgba(56, 139, 253, 0.16)
-    A-->>C: 202 기존 txId
+    A-->>C: 202 기존 bcTxId
     end
   else 같은 키·다른 내용(다른 흐름 포함)
     rect rgba(218, 54, 51, 0.18)
@@ -41,12 +41,12 @@ sequenceDiagram
       U->>D: 송금 저장(REQUESTED) — 정지 중이 아닐 때만, ON CONFLICT(externalTxId) DO NOTHING
       alt 저장됨
         rect rgba(46, 160, 67, 0.18)
-        A-->>C: 202 txId
+        A-->>C: 202 bcTxId
         end
       else 0행 — 같은 키로 다시 읽음
         alt 같은 키·같은 내용(동시 요청)
           rect rgba(56, 139, 253, 0.16)
-          A-->>C: 202 기존 txId
+          A-->>C: 202 기존 bcTxId
           end
         else 같은 키·다른 내용
           rect rgba(218, 54, 51, 0.18)
@@ -96,11 +96,11 @@ sequenceDiagram
   U->>D: 이동들의 externalTxId 송금 읽기
   alt 모든 키가 이미 있고 같은 내용
     rect rgba(56, 139, 253, 0.16)
-    A-->>C: 202 기존 txId들
+    A-->>C: 202 기존 bcTxId들
     end
   else 이미 있는 키가 하나라도 있음(처음인 키와 섞임·다른 내용·다른 흐름)
     rect rgba(218, 54, 51, 0.18)
-    A-->>C: 409 IDEMPOTENCY_KEY_REUSED [{index, txId}]
+    A-->>C: 409 IDEMPOTENCY_KEY_REUSED [{index, bcTxId}]
     end
   else 모든 키가 처음
     U->>U: 이동마다 자산·금액 자릿수 확인
@@ -113,12 +113,12 @@ sequenceDiagram
       U->>D: 한 트랜잭션 — 이동을 키 순서로 저장(REQUESTED), 정지 중이 아닐 때만, ON CONFLICT(externalTxId) DO NOTHING
       alt 모두 저장됨
         rect rgba(46, 160, 67, 0.18)
-        A-->>C: 202 txId들
+        A-->>C: 202 bcTxId들
         end
       else 0행인 이동이 있음 — 모두 되돌리고 그 키들로 다시 읽음
         alt 모든 키가 있고 같은 내용(동시 요청)
           rect rgba(56, 139, 253, 0.16)
-          A-->>C: 202 txId들
+          A-->>C: 202 bcTxId들
           end
         else 있는 키가 하나라도 있음
           rect rgba(218, 54, 51, 0.18)
@@ -143,8 +143,8 @@ sequenceDiagram
 - 이동의 내용은 네트워크·자산·두 계정 id(문자 그대로)·금액(값으로)·`tid`.
 - 접수는 한 덩어리
   - 모든 키가 처음이면 접수, 틀리면 전부 거절.
-  - 모든 키가 이미 있고 같은 내용이면 규칙을 다시 보지 않고 그 `txId`들.
-  - 처음인 키와 이미 있는 키가 섞이거나 다른 내용인 이동이 있으면 요청 전체 409. `details`는 이미 있는 키의 이동 모두(`index`, `txId`).
+  - 모든 키가 이미 있고 같은 내용이면 규칙을 다시 보지 않고 그 `bcTxId`들.
+  - 처음인 키와 이미 있는 키가 섞이거나 다른 내용인 이동이 있으면 요청 전체 409. `details`는 이미 있는 키의 이동 모두(`index`, `bcTxId`).
 - 자산·자릿수는 이동마다 본다. `details`는 틀린 이동 모두(`index`). 네트워크가 없으면 모든 이동.
 - 계정 쌍은 BCM이 제한하지 않는다(어느 계정끼리 옮겨도 되는지는 CORE·정책 엔진, 2026-11-24). 보내는 계정과 받는 계정이 같으면 400 `DESTINATION_NOT_ALLOWED`(reason `SAME_ACCOUNT`).
 - 출발 계정이 없거나 그 네트워크에 주소나 벤더 지갑이 없으면 400 `SOURCE_NOT_ALLOWED`(reason `SOURCE_NOT_FOUND`).
@@ -154,7 +154,7 @@ sequenceDiagram
   - 이동들은 한 트랜잭션에 `externalTxId` 순서로 저장한다. 하나라도 0행이면 모두 되돌린다.
   - 정지 확인은 출금과 같다(이동마다 저장과 한 문장). 정지 중이면 새 묶음은 503이다.
   - 모두 이미 있고 같은 내용이면 저장이 없어 정지 중에도 202다.
-- 202 응답은 요청 순서대로 `[{externalTxId, txId}]`.
+- 202 응답은 요청 순서대로 `[{externalTxId, bcTxId}]`.
 - `tid`는 멱등 키가 아니다(출금과 같다).
 - 이동마다 송금 한 건·체인 거래 한 건·`INTERNAL` 이벤트. 접수 뒤엔 이동마다 따로 끝나고, 일부만 실패할 수 있다.
 - 실패한 이동은 살리지 않는다. CORE가 새 `externalTxId`로 다시 요청한다.
@@ -470,9 +470,9 @@ sequenceDiagram
 
 | API | 읽는 것 | 언제 쓰나 |
 |---|---|---|
-| `GET /transactions/external/{externalTxId}` | 송금 표 | 송금 하나 조회 — 지금 상태·보류 사유 확인(부르는 때는 CORE가 정함), 송금 요청 응답을 못 받았을 때 그 키로 송금이 만들어졌는지 확인(같은 키 재요청도 202·같은 `txId`) |
-| `GET /transactions?tid=` | 송금 표 | 그 `tid`의 출금·내부 이동 모두와 상태 확인(`txId` 순, 페이지 없이 한 응답에 모두, 없으면 빈 목록) |
-| `GET /admin/transactions`<br>`GET /admin/transactions/{txId}` | 송금·시도 표(운영 — 시도 포함) | 목록: 보류·오래 진행 중인 송금 찾기. 단건: 시도(`attempts`)까지 보는 운영 조회 |
+| `GET /transactions/external/{externalTxId}` | 송금 표 | 송금 하나 조회 — 지금 상태·보류 사유 확인(부르는 때는 CORE가 정함), 송금 요청 응답을 못 받았을 때 그 키로 송금이 만들어졌는지 확인(같은 키 재요청도 202·같은 `bcTxId`) |
+| `GET /transactions?tid=` | 송금 표 | 그 `tid`의 출금·내부 이동 모두와 상태 확인(`bcTxId` 순, 페이지 없이 한 응답에 모두, 없으면 빈 목록) |
+| `GET /admin/transactions`<br>`GET /admin/transactions/{bcTxId}` | 송금·시도 표(운영 — 시도 포함) | 목록: 보류·오래 진행 중인 송금 찾기. 단건: 시도(`attempts`)까지 보는 운영 조회 |
 | `GET /admin/transfer-halt` | 정지 행 | 정지 켜기·끄기 전에 `version` 읽기(8절) |
 
-- `GET /admin/transactions`의 커서는 `txId` 순이다. `txId` 순서와 커밋 순서가 다를 수 있어, 커서로 이어 받으면 늦게 커밋된 송금이나 뒤늦게 조건에 맞게 된 송금이 지나간 커서 앞에 생길 수 있다. 빠짐없이 보려면 같은 조건으로 처음부터 다시 읽는다.
+- `GET /admin/transactions`의 커서는 `bcTxId` 순이다. `bcTxId` 순서와 커밋 순서가 다를 수 있어, 커서로 이어 받으면 늦게 커밋된 송금이나 뒤늦게 조건에 맞게 된 송금이 지나간 커서 앞에 생길 수 있다. 빠짐없이 보려면 같은 조건으로 처음부터 다시 읽는다.

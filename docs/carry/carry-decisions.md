@@ -172,7 +172,7 @@ daw-bcm ADR 0001~0072를 지금 상태(바뀐 것은 최종 모양)로 줄였다
 - 확정 뒤 되돌림 이벤트 없음(확정 기준을 메인넷 최종 확정까지, 만에 하나면 BCM 보류·경보) — 약속 (0064)
 - ack 없음, CORE는 Kafka 소비 위치로 관리, BCM 재전송 없음 — 약속 (0054·0033) → 바뀜(사용자 2026-10-30): REST 처리 확인, 확인 기한이 지나면 BCM이 다시 보냄(events.md) → 바뀜(사용자 결정 2026-11-24): 이벤트 하나씩 `POST /events/{eventId}/ack`(전신 ADR-0036 결정 6 모양 — 본문 `{}`, 없는 id 404 `EVENT_NOT_FOUND`, 처음 확인의 시각·요청 번호를 돌려줌), `eventIds` 1~500 묶음 없앰 → 바뀜(사용자 2026-11-25): 다시 보내기 없앰, 기한 지나면 BCM 경보만
   - 전신과 다른 점(사용자 결정 2026-11-24): 발행 기록 전의 확인도 받는다(전신은 409 `EVENT_NOT_PUBLISHED`)
-- 토픽 하나 `bcm.bctx-events.v1`, 키 `bctxId`, 파티션 1 — 약속 (0054)
+- 토픽 하나 `bcm.bctx-events.v1`, 키 `bctxId`, 파티션 1 — 약속 (0054) → 바뀜(사용자 2026-11-25): 이름 `bcTxId`(순번 `bcTxSeq`)
 
 **API**
 - 전신 API 모양(경로·`externalTxId`·`from`/`to`/`amount`·응답 `txId` 등·늘 202·`limit`/`order`·오류 코드) — 약속(언제든 바꿔도 됨) (0063)
@@ -180,7 +180,7 @@ daw-bcm ADR 0001~0072를 지금 상태(바뀐 것은 최종 모양)로 줄였다
 - 보류 사유에서 벤더 이름 뺌(`HISTORY_HELD`, `DFNS_SIGNATURE_GATE` 없앰) — 알릴 것 (0069·0062)
 - 입금 동결 보류 `SCREENING_HELD`(`network`·`txHash` null, 원장·이벤트 없음) — 알릴 것
 - 운영 응답 `attempts[].entityKind` `TRANSACTION`·`TRANSFER`·`TRANSFER_REPLACEMENT` — 알릴 것 (0070)
-- 송금 202는 `data.txId` 하나, CORE 조회 두 경로에 `attempts` 없음(운영 조회에만) — 알릴 것 → 바뀜(사용자 2026-11-25): txId 조회 없앰, externalTxId 조회 하나
+- 송금 202는 `data.txId` 하나, CORE 조회 두 경로에 `attempts` 없음(운영 조회에만) — 알릴 것 → 바뀜(사용자 2026-11-25): txId 조회 없앰, externalTxId 조회 하나 → 바뀜(사용자 2026-11-25): 이름 `bcTxId`(순번 `bcTxSeq`)
 - `GET /transactions?tid=` 커서 페이지(사용자 2026-11-02) — 알릴 것 → 바뀜(사용자 2026-11-25): tid 조회는 페이지 없이 모두
 - 멱등 키 문자 규칙 — 알릴 것 (0063)
 - 형식 규칙 명세(`tid` 1~64자 ASCII 공백 없음, 틀린 계정 id는 400 `SOURCE_NOT_ALLOWED` 등) — 알릴 것 (0070 10절)
