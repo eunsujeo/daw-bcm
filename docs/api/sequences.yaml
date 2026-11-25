@@ -28,7 +28,7 @@ tags:
       label: 출금 요청부터 확정 이벤트와 처리 확인까지
       steps:
         - [msg, DAW-CORE, BCM, 'POST /transactions/withdrawals {externalTxId, network, symbol, amount, to, tid}']
-        - [note, BCM, BCM, ['보내는 주소는 BCM이 정합니다(송금 조회의 from)']]
+        - [note, BCM, BCM, ['보내는 주소는 BCM이 정합니다', '(송금 조회의 from)']]
         - [status, REQUESTED]
         - [back, BCM, DAW-CORE, '202 data.txId — 접수함']
         - [msg, BCM, 벤더, '송금 제출']
