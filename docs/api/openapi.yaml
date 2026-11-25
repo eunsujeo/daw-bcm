@@ -772,7 +772,7 @@ paths:
                 $ref: '#/components/schemas/TransferSummaryPage'
               examples:
                 held:
-                  summary: 보류된 송금(`held=true`) — 체인에 나간 뒤와 나가기 전 하나씩
+                  summary: 보류된 송금(`held=true`) — 체인 전파를 확인한 송금과 전파 여부를 모르는 송금 하나씩
                   value:
                     data:
                       - bcTxId: trf_01k7d8q2r4t6v8x0z2b4d6f8h0
@@ -828,7 +828,7 @@ paths:
       operationId: getOpsTransfer
       summary: 운영 송금 조회 — 시도 포함
       description: |
-        - 송금 조회(`GET /transactions/external/{externalTxId}`)의 칸에 벤더에 보낸 시도 `attempts`를 더한 것입니다.
+        - 운영 조회에는 보류 사유·시각과 벤더 제출 시도(`attempts`)가 포함됩니다.
       parameters:
         - $ref: '#/components/parameters/BcTxId'
         - $ref: '#/components/parameters/RequestId'
@@ -3382,7 +3382,7 @@ components:
           items:
             type: string
     AdminTransfer:
-      description: 운영 송금 — 송금 조회(`Transfer`)의 칸 뒤에 `attempts`를 더한 운영 응답 모양
+      description: 운영 송금 — 운영 조회에는 보류 사유·시각과 벤더 제출 시도(`attempts`)가 포함됩니다
       type: object
       required:
         - bcTxId
@@ -3487,7 +3487,7 @@ components:
           items:
             $ref: '#/components/schemas/TransferAttempt'
     TransferSummary:
-      description: 송금 목록의 한 줄 — 송금 조회(`Transfer`)에서 해시·시도를 뺀 모양
+      description: 운영 송금 목록의 한 줄
       type: object
       required: [bcTxId, type, status, holdReason, heldAt, internalState, failureReason, createdAt, statusChangedAt, externalTxId, tid, network, symbol, amount, sourceAccountId, from, to, toAccountId, destinationType]
       additionalProperties: false
