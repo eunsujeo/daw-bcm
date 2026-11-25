@@ -11,9 +11,9 @@ info:
     - 토픽은 하나이고 파티션도 하나입니다. 보존 기간은 7일 이상입니다.
 
     **메시지**
-    - 키: `bcTxId`(UTF-8 문자열). 같은 송금의 이벤트는 같은 키입니다.
+    - 키: `bcTxId`(UTF-8 문자열).<!-- feature: transfer --> 같은 송금의 이벤트는 같은 키입니다.<!-- /feature -->
     - 값: 이벤트 JSON(UTF-8 문자열).
-    - 칸: 이벤트 종류(`kind`: <!-- feature: deposit -->`DEPOSIT` 입금<!-- /feature --><!-- feature: deposit+transfer -->, <!-- /feature --><!-- feature: transfer -->`TRANSFER` 외부 송금, `INTERNAL` 내부 이동<!-- /feature -->)마다 그 종류의 칸은 늘 있고, 값이 없으면 `null`입니다.<!-- feature: transfer --> 예외로 송금의 `failureReason`은 `FAILED`·`DROPPED`에만 있습니다.<!-- /feature -->
+    - 칸: 이벤트 종류(`kind`<!-- feature: deposit transfer -->: <!-- /feature --><!-- feature: deposit -->`DEPOSIT` 입금<!-- /feature --><!-- feature: deposit+transfer -->, <!-- /feature --><!-- feature: transfer -->`TRANSFER` 외부 송금, `INTERNAL` 내부 이동<!-- /feature -->)마다 그 종류의 칸은 늘 있고, 값이 없으면 `null`입니다.<!-- feature: transfer --> 예외로 송금의 `failureReason`은 `FAILED`·`DROPPED`에만 있습니다.<!-- /feature -->
       - 다른 종류에만 있는 칸은 아예 없습니다<!-- feature: transfer -->(예: `destinationType`은 외부 송금 레그에만 있음)<!-- /feature -->.
     - 헤더: 없습니다.
 
