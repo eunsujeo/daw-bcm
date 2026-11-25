@@ -273,49 +273,49 @@ figure.sq figcaption { font-size: 13.5px; font-weight: 600; color: var(--ink); m
 <div class="sq-legend"><span><svg width="28" height="8" aria-hidden="true"><line class="sq-key sq-msg" x1="0" y1="4" x2="28" y2="4"/></svg>요청</span><span><svg width="28" height="8" aria-hidden="true"><line class="sq-key sq-back" x1="0" y1="4" x2="28" y2="4"/></svg>응답</span><span><svg width="28" height="8" aria-hidden="true"><line class="sq-key sq-fail" x1="0" y1="4" x2="28" y2="4"/></svg>오류 응답·실패</span><span><svg width="28" height="8" aria-hidden="true"><line class="sq-key sq-event" x1="0" y1="4" x2="28" y2="4"/></svg>이벤트</span><span><svg width="28" height="14" aria-hidden="true"><rect class="sq-key-st" x="1" y="1" width="26" height="12" rx="6"/></svg>status(송금 조회 값)</span></div>
 <figure class="sq">
 <figcaption>정상 흐름</figcaption>
-<div class="sq-box"><svg viewBox="0 0 1160 1340" style="--w:1160px" role="img" aria-label="출금 요청부터 확정 이벤트와 처리 확인까지">
-<g class="sq-band"><rect x="4" y="4" width="1003" height="1332" rx="6"/><text x="12" y="19">오프체인</text></g>
-<g class="sq-band"><rect x="1013" y="4" width="143" height="1332" rx="6"/><text x="1021" y="19">온체인</text></g>
+<div class="sq-box"><svg viewBox="0 0 1160 1359" style="--w:1160px" role="img" aria-label="출금 요청부터 확정 이벤트와 처리 확인까지">
+<g class="sq-band"><rect x="4" y="4" width="1003" height="1351" rx="6"/><text x="12" y="19">오프체인</text></g>
+<g class="sq-band"><rect x="1013" y="4" width="143" height="1351" rx="6"/><text x="1021" y="19">온체인</text></g>
 <g class="sq-actor"><rect x="10" y="28" width="120" height="30" rx="6"/><text x="70" y="48">DAW-CORE</text></g>
-<line class="sq-life" x1="70" y1="58" x2="70" y2="1330"/>
+<line class="sq-life" x1="70" y1="58" x2="70" y2="1349"/>
 <g class="sq-actor"><rect x="170" y="28" width="120" height="30" rx="6"/><text x="230" y="48">Kafka</text></g>
-<line class="sq-life" x1="230" y1="58" x2="230" y2="1330"/>
+<line class="sq-life" x1="230" y1="58" x2="230" y2="1349"/>
 <g class="sq-actor"><rect x="710" y="28" width="120" height="30" rx="6"/><text x="770" y="48">BCM</text></g>
-<line class="sq-life" x1="770" y1="58" x2="770" y2="1330"/>
+<line class="sq-life" x1="770" y1="58" x2="770" y2="1349"/>
 <g class="sq-actor"><rect x="870" y="28" width="120" height="30" rx="6"/><text x="930" y="48">벤더</text></g>
-<line class="sq-life" x1="930" y1="58" x2="930" y2="1330"/>
+<line class="sq-life" x1="930" y1="58" x2="930" y2="1349"/>
 <g class="sq-actor"><rect x="1030" y="28" width="120" height="30" rx="6"/><text x="1090" y="48">체인</text></g>
-<line class="sq-life" x1="1090" y1="58" x2="1090" y2="1330"/>
+<line class="sq-life" x1="1090" y1="58" x2="1090" y2="1349"/>
 <g class="sq-msg"><line x1="70" y1="114" x2="763" y2="114"/><polygon points="770,114 761,110 761,118"/><text x="78" y="107"><a href="index.html#op-createWithdrawal"><tspan class="sq-api">POST /transactions/withdrawals</tspan></a> {externalTxId, network, symbol, amount, to, tid}</text></g>
-<g class="sq-note"><rect x="608" y="128" width="325" height="29" rx="5"/><text x="618" y="147">보내는 주소는 BCM이 정합니다(송금 조회의 from)</text></g>
-<g class="sq-st sq-st-run"><rect x="731" y="159" width="78" height="20" rx="10"/><text x="770" y="173">REQUESTED</text></g>
-<g class="sq-back"><line x1="770" y1="217" x2="77" y2="217"/><polygon points="70,217 79,213 79,221"/><text x="78" y="210">202 data.txId — 접수함</text></g>
-<g class="sq-msg"><line x1="770" y1="257" x2="923" y2="257"/><polygon points="930,257 921,253 921,261"/><text x="778" y="250">송금 제출</text></g>
-<g class="sq-msg"><line x1="930" y1="297" x2="1083" y2="297"/><polygon points="1090,297 1081,293 1081,301"/><text x="938" y="290">거래를 체인에 내보냄</text></g>
-<g class="sq-back"><line x1="930" y1="337" x2="777" y2="337"/><polygon points="770,337 779,333 779,341"/><text x="778" y="330">벤더가 알린 상태</text></g>
-<g class="sq-st sq-st-run"><rect x="731" y="347" width="78" height="20" rx="10"/><text x="770" y="361">BROADCAST</text></g>
-<g class="sq-event"><line x1="770" y1="405" x2="237" y2="405"/><polygon points="230,405 239,401 239,409"/><text x="238" y="398">TRANSFER BROADCAST — 전파됨(거래 해시 생김)</text></g>
-<g class="sq-note"><rect x="131" y="419" width="738" height="67" rx="5"/><text x="141" y="438">BCM은 같은 송금의 이벤트를 순번(bctxSeq)대로 Kafka에 처음 보냅니다.</text><text x="141" y="457">앞 순번을 Kafka가 받았다는 응답을 받은 뒤에만 다음 순번을 보냅니다. DAW-CORE의 처리 확인은 기다리지 않습니다.</text><text x="141" y="476">다시 보낸 사본은 다음 순번보다 늦게 올 수 있습니다.</text></g>
-<g class="sq-event"><line x1="230" y1="518" x2="77" y2="518"/><polygon points="70,518 79,514 79,522"/><text x="78" y="511">TRANSFER BROADCAST</text></g>
-<g class="sq-msg"><line x1="70" y1="558" x2="763" y2="558"/><polygon points="770,558 761,554 761,562"/><text x="78" y="551"><a href="index.html#op-ackEvent"><tspan class="sq-api">POST /events/{eventId}/ack</tspan></a> {} — 예: BROADCAST(이벤트 진행과 따로)</text></g>
-<g class="sq-back"><line x1="770" y1="598" x2="77" y2="598"/><polygon points="70,598 79,594 79,602"/><text x="78" y="591">200 data.ackedAt·ackRequestId — 처음 확인의 시각과 요청 번호</text></g>
-<g class="sq-note"><rect x="8" y="612" width="824" height="29" rx="5"/><text x="18" y="631">처리 확인은 한 요청에 이벤트 하나입니다. 이미 확인된 이벤트도 200입니다.</text></g>
-<g class="sq-note"><rect x="539" y="647" width="615" height="48" rx="5"/><text x="549" y="666">대체 거래의 새 해시를 보면 TRANSFER REPLACED(송금마다 많아야 한 번)</text><text x="549" y="685">txHash는 새 해시, replacedTxHashes는 대체된 해시 — 원래 거래가 먼저 확정될 수도 있습니다</text></g>
-<g class="sq-st sq-st-run"><rect x="731" y="697" width="78" height="20" rx="10"/><text x="770" y="711">CONFIRMED</text></g>
-<g class="sq-event"><line x1="770" y1="755" x2="237" y2="755"/><polygon points="230,755 239,751 239,759"/><text x="238" y="748">TRANSFER CONFIRMED — 블록에 들어감(아직 확정 전)</text></g>
-<g class="sq-event"><line x1="230" y1="795" x2="77" y2="795"/><polygon points="70,795 79,791 79,799"/><text x="78" y="788">TRANSFER CONFIRMED</text></g>
-<g class="sq-st sq-st-ok"><rect x="731" y="805" width="78" height="20" rx="10"/><text x="770" y="819">FINALIZED</text></g>
-<g class="sq-event"><line x1="770" y1="863" x2="237" y2="863"/><polygon points="230,863 239,859 239,867"/><text x="238" y="856">TRANSFER FINALIZED — 확정됨(txHash는 실제로 확정된 거래의 해시)</text></g>
-<g class="sq-event"><line x1="230" y1="903" x2="77" y2="903"/><polygon points="70,903 79,899 79,907"/><text x="78" y="896">TRANSFER FINALIZED</text></g>
-<g class="sq-note"><rect x="8" y="917" width="1144" height="105" rx="5"/><text x="18" y="936">FINALIZED 앞에는 늘 CONFIRMED가 있습니다. 블록 포함을 따로 알리지 못한 송금(지금 Dfns)은</text><text x="18" y="955">BCM이 확정을 처음 볼 때 같은 bctxId로 CONFIRMED와 FINALIZED를 이어서 보냅니다</text><text x="18" y="974">(두 이벤트의 txHash·blockNumber·occurredAt은 같습니다).</text><text x="18" y="993">송금의 처음 본 알림이 이미 확정이면 BROADCAST·CONFIRMED·FINALIZED를,</text><text x="18" y="1012">대체 거래의 처음 본 알림이 확정이면 REPLACED·CONFIRMED·FINALIZED를 이어서 보냅니다.</text></g>
-<g class="sq-msg"><line x1="70" y1="1054" x2="763" y2="1054"/><polygon points="770,1054 761,1050 761,1058"/><text x="78" y="1047"><a href="index.html#op-ackEvent"><tspan class="sq-api">POST /events/{eventId}/ack</tspan></a> {} — CONFIRMED, FINALIZED 각각</text></g>
-<g class="sq-back"><line x1="770" y1="1094" x2="77" y2="1094"/><polygon points="70,1094 79,1090 79,1098"/><text x="78" y="1087">200</text></g>
-<g class="sq-note"><rect x="8" y="1108" width="1144" height="29" rx="5"/><text x="18" y="1127">요청의 externalTxId는 이벤트의 requestKey, 송금의 txId(202·조회의 data.txId)는 이벤트의 bctxId와 같은 값입니다.</text></g>
-<g class="sq-part"><line x1="6" y1="1159" x2="1154" y2="1159"/><text x="10" y="1153">상태 확인 — 언제든</text></g>
-<g class="sq-msg"><line x1="70" y1="1199" x2="763" y2="1199"/><polygon points="770,1199 761,1195 761,1203"/><text x="78" y="1192"><a href="index.html#op-getTransfer"><tspan class="sq-api">GET /transactions/{txId}</tspan></a></text></g>
-<g class="sq-back"><line x1="770" y1="1239" x2="77" y2="1239"/><polygon points="70,1239 79,1235 79,1243"/><text x="78" y="1232">200 그 송금 — status는 이벤트 단계와 같은 값(REQUESTED는 조회에서만)</text></g>
-<g class="sq-fail"><line x1="770" y1="1279" x2="77" y2="1279"/><polygon points="70,1279 79,1275 79,1283"/><text x="78" y="1272">404 NOT_FOUND — 송금이 없음(형식이 틀린 txId 포함)</text></g>
-<g class="sq-note"><rect x="8" y="1293" width="824" height="29" rx="5"/><text x="18" y="1312">status는 지금 단계입니다. 이벤트보다 먼저 바뀔 수 있습니다.</text></g>
+<g class="sq-note"><rect x="669" y="128" width="202" height="48" rx="5"/><text x="679" y="147">보내는 주소는 BCM이 정합니다</text><text x="679" y="166">(송금 조회의 from)</text></g>
+<g class="sq-st sq-st-run"><rect x="731" y="178" width="78" height="20" rx="10"/><text x="770" y="192">REQUESTED</text></g>
+<g class="sq-back"><line x1="770" y1="236" x2="77" y2="236"/><polygon points="70,236 79,232 79,240"/><text x="78" y="229">202 data.txId — 접수함</text></g>
+<g class="sq-msg"><line x1="770" y1="276" x2="923" y2="276"/><polygon points="930,276 921,272 921,280"/><text x="778" y="269">송금 제출</text></g>
+<g class="sq-msg"><line x1="930" y1="316" x2="1083" y2="316"/><polygon points="1090,316 1081,312 1081,320"/><text x="938" y="309">거래를 체인에 내보냄</text></g>
+<g class="sq-back"><line x1="930" y1="356" x2="777" y2="356"/><polygon points="770,356 779,352 779,360"/><text x="778" y="349">벤더가 알린 상태</text></g>
+<g class="sq-st sq-st-run"><rect x="731" y="366" width="78" height="20" rx="10"/><text x="770" y="380">BROADCAST</text></g>
+<g class="sq-event"><line x1="770" y1="424" x2="237" y2="424"/><polygon points="230,424 239,420 239,428"/><text x="238" y="417">TRANSFER BROADCAST — 전파됨(거래 해시 생김)</text></g>
+<g class="sq-note"><rect x="131" y="438" width="738" height="67" rx="5"/><text x="141" y="457">BCM은 같은 송금의 이벤트를 순번(bctxSeq)대로 Kafka에 처음 보냅니다.</text><text x="141" y="476">앞 순번을 Kafka가 받았다는 응답을 받은 뒤에만 다음 순번을 보냅니다. DAW-CORE의 처리 확인은 기다리지 않습니다.</text><text x="141" y="495">다시 보낸 사본은 다음 순번보다 늦게 올 수 있습니다.</text></g>
+<g class="sq-event"><line x1="230" y1="537" x2="77" y2="537"/><polygon points="70,537 79,533 79,541"/><text x="78" y="530">TRANSFER BROADCAST</text></g>
+<g class="sq-msg"><line x1="70" y1="577" x2="763" y2="577"/><polygon points="770,577 761,573 761,581"/><text x="78" y="570"><a href="index.html#op-ackEvent"><tspan class="sq-api">POST /events/{eventId}/ack</tspan></a> {} — 예: BROADCAST(이벤트 진행과 따로)</text></g>
+<g class="sq-back"><line x1="770" y1="617" x2="77" y2="617"/><polygon points="70,617 79,613 79,621"/><text x="78" y="610">200 data.ackedAt·ackRequestId — 처음 확인의 시각과 요청 번호</text></g>
+<g class="sq-note"><rect x="8" y="631" width="824" height="29" rx="5"/><text x="18" y="650">처리 확인은 한 요청에 이벤트 하나입니다. 이미 확인된 이벤트도 200입니다.</text></g>
+<g class="sq-note"><rect x="539" y="666" width="615" height="48" rx="5"/><text x="549" y="685">대체 거래의 새 해시를 보면 TRANSFER REPLACED(송금마다 많아야 한 번)</text><text x="549" y="704">txHash는 새 해시, replacedTxHashes는 대체된 해시 — 원래 거래가 먼저 확정될 수도 있습니다</text></g>
+<g class="sq-st sq-st-run"><rect x="731" y="716" width="78" height="20" rx="10"/><text x="770" y="730">CONFIRMED</text></g>
+<g class="sq-event"><line x1="770" y1="774" x2="237" y2="774"/><polygon points="230,774 239,770 239,778"/><text x="238" y="767">TRANSFER CONFIRMED — 블록에 들어감(아직 확정 전)</text></g>
+<g class="sq-event"><line x1="230" y1="814" x2="77" y2="814"/><polygon points="70,814 79,810 79,818"/><text x="78" y="807">TRANSFER CONFIRMED</text></g>
+<g class="sq-st sq-st-ok"><rect x="731" y="824" width="78" height="20" rx="10"/><text x="770" y="838">FINALIZED</text></g>
+<g class="sq-event"><line x1="770" y1="882" x2="237" y2="882"/><polygon points="230,882 239,878 239,886"/><text x="238" y="875">TRANSFER FINALIZED — 확정됨(txHash는 실제로 확정된 거래의 해시)</text></g>
+<g class="sq-event"><line x1="230" y1="922" x2="77" y2="922"/><polygon points="70,922 79,918 79,926"/><text x="78" y="915">TRANSFER FINALIZED</text></g>
+<g class="sq-note"><rect x="8" y="936" width="1144" height="105" rx="5"/><text x="18" y="955">FINALIZED 앞에는 늘 CONFIRMED가 있습니다. 블록 포함을 따로 알리지 못한 송금(지금 Dfns)은</text><text x="18" y="974">BCM이 확정을 처음 볼 때 같은 bctxId로 CONFIRMED와 FINALIZED를 이어서 보냅니다</text><text x="18" y="993">(두 이벤트의 txHash·blockNumber·occurredAt은 같습니다).</text><text x="18" y="1012">송금의 처음 본 알림이 이미 확정이면 BROADCAST·CONFIRMED·FINALIZED를,</text><text x="18" y="1031">대체 거래의 처음 본 알림이 확정이면 REPLACED·CONFIRMED·FINALIZED를 이어서 보냅니다.</text></g>
+<g class="sq-msg"><line x1="70" y1="1073" x2="763" y2="1073"/><polygon points="770,1073 761,1069 761,1077"/><text x="78" y="1066"><a href="index.html#op-ackEvent"><tspan class="sq-api">POST /events/{eventId}/ack</tspan></a> {} — CONFIRMED, FINALIZED 각각</text></g>
+<g class="sq-back"><line x1="770" y1="1113" x2="77" y2="1113"/><polygon points="70,1113 79,1109 79,1117"/><text x="78" y="1106">200</text></g>
+<g class="sq-note"><rect x="8" y="1127" width="1144" height="29" rx="5"/><text x="18" y="1146">요청의 externalTxId는 이벤트의 requestKey, 송금의 txId(202·조회의 data.txId)는 이벤트의 bctxId와 같은 값입니다.</text></g>
+<g class="sq-part"><line x1="6" y1="1178" x2="1154" y2="1178"/><text x="10" y="1172">상태 확인 — 언제든</text></g>
+<g class="sq-msg"><line x1="70" y1="1218" x2="763" y2="1218"/><polygon points="770,1218 761,1214 761,1222"/><text x="78" y="1211"><a href="index.html#op-getTransfer"><tspan class="sq-api">GET /transactions/{txId}</tspan></a></text></g>
+<g class="sq-back"><line x1="770" y1="1258" x2="77" y2="1258"/><polygon points="70,1258 79,1254 79,1262"/><text x="78" y="1251">200 그 송금 — status는 이벤트 단계와 같은 값(REQUESTED는 조회에서만)</text></g>
+<g class="sq-fail"><line x1="770" y1="1298" x2="77" y2="1298"/><polygon points="70,1298 79,1294 79,1302"/><text x="78" y="1291">404 NOT_FOUND — 송금이 없음(형식이 틀린 txId 포함)</text></g>
+<g class="sq-note"><rect x="8" y="1312" width="824" height="29" rx="5"/><text x="18" y="1331">status는 지금 단계입니다. 이벤트보다 먼저 바뀔 수 있습니다.</text></g>
 </svg></div>
 </figure>
 <figure class="sq">
