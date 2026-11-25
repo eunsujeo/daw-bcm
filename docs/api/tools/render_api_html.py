@@ -410,8 +410,9 @@ def field_rows(doc, schema, prefix=""):
 def fields_table(head, rows):
     if not rows:
         return ""
-    return ('<div class="tbl"><table><thead><tr><th>' + head + "</th><th>필수</th><th>설명</th></tr></thead><tbody>"
-            + "".join('<tr><td class="nw"><code>' + esc(n) + '</code></td><td class="nw">' + esc(r) + "</td><td>" + field_desc(t)
+    return ('<div class="tbl"><table class="ftbl"><thead><tr><th>' + head + "</th><th>필수</th><th>설명</th></tr></thead><tbody>"
+            + "".join('<tr><td class="nw"><code>' + esc(n).replace(".", ".<wbr>") + '</code></td><td class="need">' + esc(r).replace(" ", "&nbsp;").replace("·", "·<wbr>")
+                      + "</td><td>" + field_desc(t)
                       + "</td></tr>" for n, r, t in rows)
             + "</tbody></table></div>")
 
@@ -994,6 +995,11 @@ EXTRA_CSS = """<style>
 .status { font-family: var(--font-mono); font-size: 12.5px; font-weight: 600; }
 .s-ok { color: var(--ok); }
 td.nw { white-space: nowrap; }
+/* 표는 본문 폭 안에 — 이름·필수 열은 내용 폭만, 설명 열이 남은 폭을 쓰고 긴 코드 조각도 칸 안에서 줄바꿈 */
+.tbl td:not(.nw) { overflow-wrap: anywhere; }
+table.ftbl td:last-child { width: 100%; }
+table.ftbl td.need { min-width: 7em; }
+@media (max-width: 600px) { td.nw { white-space: normal; } }
 nav.toc .theme-seg { margin: 0 0 14px; }
 /* 왼쪽 목차 — 묶음 제목은 메뉴와 다른 종류로(작고 흐린 글씨·위 구분선), 메뉴는 한 단계 들여 세로 안내선 위에.
    마우스 올림은 옅은 배경, 선택은 강조 배경 + 왼쪽 강조색 막대, 키보드 포커스는 테두리로. 색은 모두 테마 토큰 */
