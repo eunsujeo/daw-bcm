@@ -615,7 +615,8 @@ def frame(src):
 SEQ = {}  # render가 채운다 — {"doc": sequences.yaml, "ops": {(METHOD, 경로): 실린 operationId}}
 # 그림 글 속 API 이름(예: POST /transactions/withdrawals) — API 문서의 그 페이지로 잇는다. 줄 나눔에서 떨어지지 않게 사이는 줄바꿈 없는 빈칸으로 둔다
 # 글에서 /로 시작하는 낱말과 그 앞 낱말은 늘 API 이름(메서드 경로)으로 읽는다 — 검사(check_apis)와 링크(svg_text)가 같은 것을 쓴다
-API_NAME = re.compile(r"(?<!\S)(\S+)(\s+)(/\S*)")
+# 괄호 안에 둔 이름(예: ack(POST /events/{eventId}/ack)를)도 읽게 앞 '('와 뒤 ')'는 경계로 본다
+API_NAME = re.compile(r"(?<![^\s(])([^\s(]+)(\s+)(/[^\s)]*)")
 
 
 def api_names(text):
