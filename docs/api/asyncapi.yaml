@@ -45,7 +45,7 @@ info:
     - 풀은 `CUSTOMER`·`BANK`이고 늘지 않습니다. 계정의 풀은 계정이 생긴 뒤 바뀌지 않습니다.
 
     **BCTX 하나**
-    - 거래 하나에 BCM 주소로 가는 이동이 여럿이면 이동마다 따로 BCTX·이벤트이고, 같은 거래는 `network`와 `txHash`로 묶습니다. 이벤트의 `legs`는 늘 한 개입니다.
+    - 거래 하나에 BCM 주소로 가는 이동이 여럿이면 이동마다 따로 BCTX·이벤트이고, 같은 거래는 `network`와 `txHash`로 묶습니다.
     - BCM 주소(고객·은행 주소 모두)로 들어온 이동은 보낸 곳에 따라 다릅니다.
     <!-- feature: transfer -->
       - DAW-CORE가 요청한 내부 이동의 받는 쪽: 입금으로 알리지 않고 내부 이동 이벤트(`INTERNAL_TRANSFER`) 하나로 알립니다.
@@ -84,7 +84,7 @@ info:
     **내부 이동(`kind` `INTERNAL_TRANSFER`)**
     - BCM의 두 계정 사이 이동입니다. 한 요청의 이동들은 따로 끝나고, 이벤트는 이동마다 가며 모두 요청의 `tid`를 싣습니다.
     - 단계·순서·칸은 출금과 같습니다(가속하면 `REPLACED`).
-    - 레그 하나에 보낸 계정(`fromAccountId`·`fromPool`)과 받은 계정(`toAccountId`·`toPool`)이 함께 실립니다. 두 계정의 풀은 같을 수도 있습니다.
+    - 레그에 보낸 계정(`fromAccountId`·`fromPool`)과 받은 계정(`toAccountId`·`toPool`)이 함께 실립니다. 두 계정의 풀은 같을 수도 있습니다.
     - 한 이벤트로 보낸 계정 차감과 받은 계정 증가를 함께 다룹니다(`FINALIZED`에서).<!-- feature: deposit --> 받는 쪽은 따로 입금 이벤트(`DEPOSIT`)로 오지 않습니다.<!-- /feature -->
     <!-- /feature -->
 
@@ -452,7 +452,7 @@ components:
                 fromPool: BANK
                 toPool: null
         - name: internal-finalized
-          summary: 내부 이동 확정 — 고객용 옴니버스에서 은행 운영 자금으로 옮긴 USDC 25가 확정됨(레그 하나에 보낸 계정·받은 계정)
+          summary: 내부 이동 확정 — 고객용 옴니버스에서 은행 운영 자금으로 옮긴 USDC 25가 확정됨(레그에 보낸 계정·받은 계정이 함께)
           headers: {}
           payload:
             eventId: evt_01k7d4d1e2f3g4h5j6k7m8n9p0
@@ -534,8 +534,7 @@ components:
         legs:
           type: array
           minItems: 1
-          maxItems: 1
-          description: 이동 목록. 늘 한 개입니다.
+          description: 이동 목록.
           items:
             $ref: '#/components/schemas/Leg'
         externalTxId:
