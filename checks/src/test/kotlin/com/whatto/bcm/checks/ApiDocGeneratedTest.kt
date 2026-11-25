@@ -19,7 +19,9 @@ class ApiDocGeneratedTest {
                     .redirectErrorStream(true)
                     .start()
             val log = proc.inputStream.bufferedReader().readText()
-            assertThat(proc.waitFor()).describedAs("API 문서 생성기가 멈췄다 — 명세를 고친다\n$log").isZero()
+            assertThat(
+                proc.waitFor(),
+            ).describedAs("API 문서 생성기가 멈췄다 — 명세 오류이거나 Python 3·PyYAML이 없다(docs/api/tools/README.md)\n$log").isZero()
             val stale = GENERATED.filter {
                 !File(out, it).readBytes().contentEquals(File(root, "docs/api/$it").readBytes())
             }
