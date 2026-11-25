@@ -3,8 +3,8 @@ info:
   title: BCM 이벤트 — 체인 이동(BCTX)
   version: m3a
   description: |
-    BCM이 추적하는 체인 이동 한 건을 BCTX라 부릅니다.<!-- feature: deposit --> 입금은 BCM 주소로 들어온 이동(레그) 하나가 BCTX 하나입니다.<!-- /feature --><!-- feature: transfer --> 외부 송금은 DAW-CORE가 요청한 송금 하나가 BCTX 하나입니다.<!-- /feature -->
-    BCTX의 단계가 바뀔 때마다 BCM이 Kafka로 이벤트를 보내고 DAW-CORE가 받습니다. DAW-CORE는 처리를 끝낸 이벤트를 처리 확인 API(`POST /events/{eventId}/ack`)로 BCM에 알립니다.
+    <!-- feature: transfer -->송금 하나(출금 하나, 또는 내부 이동의 이동 하나)를 BCTX라 부르고, id는 `bcTxId`입니다.<!-- /feature --><!-- feature: deposit+transfer --> <!-- /feature --><!-- feature: deposit -->입금은 BCM 주소로 들어온 이동(레그) 하나가 BCTX 하나입니다.<!-- /feature -->
+    BCTX의 단계가 바뀔 때마다 BCM이 이벤트를 보냅니다. DAW-CORE는 처리한 이벤트를 ack(`POST /events/{eventId}/ack`)로 알립니다.
 
     **토픽**
     - `<env>.bcm.bctx-events.v1`(예: `dev.bcm.bctx-events.v1`, `prd.bcm.bctx-events.v1`). `<env>`는 배포 환경 값입니다.
