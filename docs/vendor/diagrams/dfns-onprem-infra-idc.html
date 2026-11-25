@@ -126,12 +126,12 @@
   <text class="t-sm" x="400" y="99">AWS 없음 · 망 구역·서버 배치는 자료에 없음</text></g>
 
   <text class="t-sm" x="250" y="128">기반 인프라 — 은행 준비</text>
-  <g class="hov"><title>DNS — Dfns API 주소. 은행 준비로 보이며, 키트에 외부 구성 요소로 지정할 수 있는지는 확인 필요.</title><rect class="box-tbd" x="250" y="140" width="176" height="40" rx="5"/><text class="t-md" x="260" y="157">DNS</text><text class="t-sm" x="260" y="173">API 주소</text><g class="tag tag-c"><rect x="370" y="134" width="50" height="12" rx="6"/><text x="395" y="143.5">확인 필요</text></g></g>
-  <g class="hov"><title>TLS 인증서 — 밖에서 들어오는 HTTPS 연결용. 은행 준비로 보이며, 외부 지정이 되는지와 TLS가 끝나는 위치는 확인 필요.</title><rect class="box-tbd" x="250" y="188" width="176" height="40" rx="5"/><text class="t-md" x="260" y="205">TLS 인증서</text><text class="t-sm" x="260" y="221">HTTPS</text><g class="tag tag-c"><rect x="370" y="182" width="50" height="12" rx="6"/><text x="395" y="191.5">확인 필요</text></g></g>
-  <g class="hov"><title>운영 접속 경로 — 비공개 클러스터에 닿는 길. VPN이나 내부 runner도 된다. 외부 지정이 되는지는 확인 필요.</title><rect class="box-tbd" x="250" y="236" width="176" height="40" rx="5"/><text class="t-md" x="260" y="253">운영 접속 경로</text><text class="t-sm" x="260" y="269">VPN 등</text><g class="tag tag-c"><rect x="370" y="230" width="50" height="12" rx="6"/><text x="395" y="239.5">확인 필요</text></g></g>
+  <g class="hov"><title>DNS — Dfns API 주소. 은행이 준비하고 키트에 외부 구성 요소로 지정한다(추정, Dfns 검토로 확인).</title><rect class="box-bank" x="250" y="140" width="176" height="40" rx="5"/><text class="t-md" x="260" y="157">DNS</text><text class="t-sm" x="260" y="173">API 주소</text><g class="tag tag-b"><rect x="370" y="134" width="50" height="12" rx="6"/><text x="395" y="143.5">은행 준비</text></g></g>
+  <g class="hov"><title>TLS 인증서 — 밖에서 들어오는 HTTPS 연결용. 은행이 준비하고 키트에 외부 구성 요소로 지정한다(추정, Dfns 검토로 확인). TLS가 끝나는 위치는 확인 필요.</title><rect class="box-bank" x="250" y="188" width="176" height="40" rx="5"/><text class="t-md" x="260" y="205">TLS 인증서</text><text class="t-sm" x="260" y="221">HTTPS</text><g class="tag tag-b"><rect x="370" y="182" width="50" height="12" rx="6"/><text x="395" y="191.5">은행 준비</text></g></g>
+  <g class="hov"><title>운영 접속 경로 — 비공개 클러스터에 닿는 길. VPN이나 내부 runner도 된다. 은행이 준비하고 키트에 외부 구성 요소로 지정한다(추정, Dfns 검토로 확인).</title><rect class="box-bank" x="250" y="236" width="176" height="40" rx="5"/><text class="t-md" x="260" y="253">운영 접속 경로</text><text class="t-sm" x="260" y="269">VPN 등</text><g class="tag tag-b"><rect x="370" y="230" width="50" height="12" rx="6"/><text x="395" y="239.5">은행 준비</text></g></g>
 
-  <g class="hov"><title>로드 밸런서 — 밖에서 온 요청을 클러스터 입구로 넘긴다. 은행 준비로 보이며, 외부 지정이 되는지와 TLS 종료 위치는 확인 필요.</title><rect class="box-tbd" x="676" y="140" width="156" height="40" rx="5"/><text class="t-md" x="686" y="157">로드 밸런서</text><text class="t-sm" x="686" y="173">클러스터 입구로</text><g class="tag tag-c"><rect x="776" y="134" width="50" height="12" rx="6"/><text x="801" y="143.5">확인 필요</text></g></g>
-  <g class="hov"><title>외부 통신 출구 — 메일, 이미지 받기, 밖에 있는 노드 RPC가 지나는 곳. IDC에서 무엇으로 두는지는 확인 필요.</title><rect class="box-tbd" x="840" y="140" width="156" height="40" rx="5"/><text class="t-md" x="850" y="157">외부 통신 출구</text><text class="t-sm" x="850" y="173">메일·이미지·노드 RPC</text><g class="tag tag-c"><rect x="940" y="134" width="50" height="12" rx="6"/><text x="965" y="143.5">확인 필요</text></g></g>
+  <g class="hov"><title>로드 밸런서 — 밖에서 온 요청을 클러스터 입구로 넘긴다. 은행이 준비하고 키트에 외부 구성 요소로 지정한다(추정, Dfns 검토로 확인). TLS 종료 위치는 확인 필요.</title><rect class="box-bank" x="676" y="140" width="156" height="40" rx="5"/><text class="t-md" x="686" y="157">로드 밸런서</text><text class="t-sm" x="686" y="173">클러스터 입구로</text><g class="tag tag-b"><rect x="776" y="134" width="50" height="12" rx="6"/><text x="801" y="143.5">은행 준비</text></g></g>
+  <g class="hov"><title>외부 통신 출구 — 메일, 이미지 받기, 밖에 있는 노드 RPC가 지나는 곳. 은행이 준비한다(추정, Dfns 검토로 확인).</title><rect class="box-bank" x="840" y="140" width="156" height="40" rx="5"/><text class="t-md" x="850" y="157">외부 통신 출구</text><text class="t-sm" x="850" y="173">메일·이미지·노드 RPC</text><g class="tag tag-b"><rect x="940" y="134" width="50" height="12" rx="6"/><text x="965" y="143.5">은행 준비</text></g></g>
 
   <g class="hov"><title>Kubernetes 클러스터 — 은행이 준비하고 키트에 외부 구성 요소로 지정한다. Dfns 서비스, 서명 계층, Vault가 여기서 돈다. 앱 계층은 arm64 노드가 필요하다. Kafka와 Istio는 필수다.</title>
   <rect class="box-k8s" x="440" y="196" width="556" height="436" rx="8"/>
@@ -209,13 +209,13 @@
 
   <text class="t-sm" x="440" y="726">데이터 · 이벤트</text>
   <g class="hov"><title>PostgreSQL — 서비스별 논리 DB 9개. 비밀번호 인증. 은행이 준비하고 키트에 외부 구성 요소로 지정한다.</title><rect class="box-bank" x="440" y="734" width="136" height="50" rx="5"/><text class="t-md" x="450" y="753">PostgreSQL</text><text class="t-sm" x="450" y="772">논리 DB 9개</text><g class="tag tag-b"><rect x="520" y="728" width="50" height="12" rx="6"/><text x="545" y="737.5">은행 준비</text></g></g>
-  <g class="hov"><title>Kafka — 서비스 사이 이벤트 통로. 필수이고 바꿀 수 없다. SCRAM 인증. 외부 지정이 되는지는 확인 필요.</title><rect class="box-tbd" x="584" y="734" width="136" height="50" rx="5"/><text class="t-md" x="594" y="753">Kafka (필수)</text><text class="t-sm" x="594" y="772">이벤트 통로</text><g class="tag tag-c"><rect x="664" y="728" width="50" height="12" rx="6"/><text x="689" y="737.5">확인 필요</text></g></g>
-  <g class="hov"><title>Redis — 캐시. 비밀번호 인증. 외부 지정이 되는지는 확인 필요.</title><rect class="box-tbd" x="728" y="734" width="136" height="50" rx="5"/><text class="t-md" x="738" y="753">Redis</text><text class="t-sm" x="738" y="772">캐시</text><g class="tag tag-c"><rect x="808" y="728" width="50" height="12" rx="6"/><text x="833" y="737.5">확인 필요</text></g></g>
+  <g class="hov"><title>Kafka — 서비스 사이 이벤트 통로. 필수이고 바꿀 수 없다. SCRAM 인증. 은행이 준비하고 키트에 외부 구성 요소로 지정한다(추정, Dfns 검토로 확인).</title><rect class="box-bank" x="584" y="734" width="136" height="50" rx="5"/><text class="t-md" x="594" y="753">Kafka (필수)</text><text class="t-sm" x="594" y="772">이벤트 통로</text><g class="tag tag-b"><rect x="664" y="728" width="50" height="12" rx="6"/><text x="689" y="737.5">은행 준비</text></g></g>
+  <g class="hov"><title>Redis — 캐시. 비밀번호 인증. 은행이 준비하고 키트에 외부 구성 요소로 지정한다(추정, Dfns 검토로 확인).</title><rect class="box-bank" x="728" y="734" width="136" height="50" rx="5"/><text class="t-md" x="738" y="753">Redis</text><text class="t-sm" x="738" y="772">캐시</text><g class="tag tag-b"><rect x="808" y="728" width="50" height="12" rx="6"/><text x="833" y="737.5">은행 준비</text></g></g>
 
   <text class="t-sm" x="440" y="812">저장소 · 백업</text>
   <g class="hov"><title>컨테이너 저장소 — Dfns 이미지를 두는 은행 registry. 받는 방식은 오프라인 tarball 반입, 복제, Dfns registry에서 받기 중 하나다.</title><rect class="box-bank" x="440" y="820" width="168" height="50" rx="5"/><text class="t-md" x="450" y="839">컨테이너 저장소</text><text class="t-sm" x="450" y="858">은행 registry</text><g class="tag tag-b"><rect x="552" y="814" width="50" height="12" rx="6"/><text x="577" y="823.5">은행 준비</text></g></g>
-  <g class="hov"><title>Terraform 상태 저장소 — 계층별 Terraform 상태. IDC에서 어디에 두는지, 외부 지정이 되는지 확인 필요.</title><rect class="box-tbd" x="616" y="820" width="168" height="50" rx="5"/><text class="t-md" x="626" y="839">Terraform 상태</text><text class="t-sm" x="626" y="858">저장 위치</text><g class="tag tag-c"><rect x="728" y="814" width="50" height="12" rx="6"/><text x="753" y="823.5">확인 필요</text></g></g>
-  <g class="hov"><title>MPC 백업(선택) — 키 조각을 은행 공개키로 한 번 더 암호화한 백업. Dfns 없이 복구할 수 있다. 저장 위치는 확인 필요.</title><rect class="box-tbd" x="792" y="820" width="168" height="50" rx="5"/><text class="t-md" x="802" y="839">MPC 백업 (선택)</text><text class="t-sm" x="802" y="858">저장 위치</text><g class="tag tag-c"><rect x="904" y="814" width="50" height="12" rx="6"/><text x="929" y="823.5">확인 필요</text></g></g>
+  <g class="hov"><title>Terraform 상태 저장소 — 계층별 Terraform 상태. 은행이 준비한 저장소에 둔다(추정, Dfns 검토로 확인).</title><rect class="box-bank" x="616" y="820" width="168" height="50" rx="5"/><text class="t-md" x="626" y="839">Terraform 상태</text><text class="t-sm" x="626" y="858">저장 위치</text><g class="tag tag-b"><rect x="728" y="814" width="50" height="12" rx="6"/><text x="753" y="823.5">은행 준비</text></g></g>
+  <g class="hov"><title>MPC 백업(선택) — 키 조각을 은행 공개키로 한 번 더 암호화한 백업. Dfns 없이 복구할 수 있다. 저장소는 은행이 준비한다(추정, Dfns 검토로 확인).</title><rect class="box-bank" x="792" y="820" width="168" height="50" rx="5"/><text class="t-md" x="802" y="839">MPC 백업 (선택)</text><text class="t-sm" x="802" y="858">저장 위치</text><g class="tag tag-b"><rect x="904" y="814" width="50" height="12" rx="6"/><text x="929" y="823.5">은행 준비</text></g></g>
   <path class="arr-d" d="M790,40 L1026,40 L1026,906 L524,906 L524,872"/>
 
   <g class="hov"><title>Offline Signer(선택) — 네트워크 경로가 없는 서명 방식. 승인된 batch를 SD 카드로 서명 장치에 옮기고, 서명 응답은 API로 올린다. Offline Signer 방식의 오프라인 모델은 MacBook + YubiHSM 2(early-access)와 Thales Luna USB·Linux 서버(PRODUCTION ROLL-OUT)다. 에어갭은 랙형(Securosys)·데스크톱형(MacOS + YubiHSM) 둘 다 지원한다고 워크숍에서 답했다. 워크숍 회신은 랙형(Securosys) 지원을 말하지만 제공 시기는 말하지 않았다. HSM 소개서에는 Securosys SKA 모델 D의 true air gap 변형(DESIGNED·개별 계약)이 있다. 개발 중인 SKA 승인자용 버전, Securosys·SKA·TSB 에어갭 변형과 이 구성들이 서로 같은지는 확인 필요. MacBook + YubiHSM 구성에서는 Offline Signer가 자산 키를 이중 래핑해 HSM 밖에 둔다(안쪽 YubiHSM fleet 래핑 키, 바깥쪽 Mac Secure Enclave 보호 catalog 키, Mac·YubiHSM 2-of-2). 같은 구성에서 HSM 활성화에는 Macbook 로그인·Touch ID·운영용 YubiKey가 모두 필요하고, DFNS 증명 batch만 처리한다. 같은 구성에서 앱의 서명과 실행 보호 기능으로 변조를 막는다. 변조되면 Mac이 앱을 실행하지 않는다. Mac 칩(M5)의 메모리 보호로 비밀을 지킨다고 Dfns가 설명한다. Apple 공개 글에는 iPhone 칩만 적혀 있다. Offline Signer는 그냥 전달만 하지 않는다. 요청이 올바른지 확인한 뒤에야 키의 바깥 암호화를 푼다. 키는 YubiHSM 안에 늘 있지 않다. Offline Signer(C)·Thales offline(E)에는 validation gate가 없다. 별개로 에어갭 흐름의 Validation Tool(clear signing 위험 완화 무결성 확인)이 제안됐고 제공 상태는 미확인이다. 개발 중: SKA 승인자에게 거래 바이트·뜻을 보여 주는 Offline Signer·Validation Tool 버전, Securosys·SKA·TSB를 쓰는 에어갭 변형(승인자 키를 YubiKey에서 만드는 기능 지원 예정) — 둘이 같은 개발인지와 각 release 일정은 자료에 없다. MacBook + YubiHSM 모델은 지금 Dfns가 승인·전송 서명한 batch만 받아 그 서명과 무결성을 확인하고, 운영자가 돌리는 Governance Engine의 요청별 유효한 증명이 없으면 거부하는 서명 무결성 강제(Signing Integrity)는 목표 2027.</title>
@@ -315,6 +315,9 @@
     <tr><td>은행</td><td>
       Kubernetes 클러스터(앱 계층 arm64 노드)<br>
       PostgreSQL(논리 DB 9개)<br>
+      Kafka·Redis(추정)<br>
+      DNS·TLS 인증서·로드 밸런서·운영 접속 경로·외부 통신 출구(추정)<br>
+      Terraform 상태 저장소·MPC 백업 저장소(추정)<br>
       체인 RPC 엔드포인트(네트워크마다 하나 이상, Vault에 둠)<br>
       메일(SMTP 또는 SendGrid)<br>
       컨테이너 저장소<br>
@@ -346,12 +349,10 @@
       governance engine 정책 tamper-evidence(한도·quorum 포함), 목표: 2026년 말 · 독립 정책·승인 검증과 정확한 거래 해시 binding(시기 없음)
     </td></tr>
     <tr><td class="tbd">확인 필요</td><td>
-      Kafka·Redis·로드 밸런서·DNS·TLS 인증서·운영 접속 경로·외부 통신 출구·Terraform 상태 저장소를 키트에 외부 지정할 수 있는지<br>
       IDC에서 Vault·Istio를 키트가 설치하는지<br>
       은행이 준비한 클러스터에 키트를 설치하는 지원 범위<br>
       TLS가 끝나는 위치<br>
       HSM driver 연결용 로드 밸런서<br>
-      MPC 백업 저장 위치<br>
       IDC 규모<br>
       은행 사이트 MPC signer의 TDX TEE 지원(제안서 그림에만 있음)<br>
       컴플라이언스 검사 제공자 연결(AML·제재·Travel Rule): 온프렘에서 쓸 수 있는지, 검사 제공자를 어디에 두고 어떻게 연결하는지, Travel Rule과 다른 제공자가 같은 규칙 방식인지
