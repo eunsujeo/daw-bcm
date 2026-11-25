@@ -179,7 +179,7 @@ leader·impl이 새로 시작할 때 먼저 읽는다. 결정 내용은 여기 �
 - 2026-11-25 종류 이름을 API 이름에 맞춤(사용자 결정): 이벤트 `kind`·송금 `type`을 `WITHDRAWAL`·`INTERNAL_TRANSFER`로, 이벤트 칸 `requestKey` → `externalTxId`, '외부 송금' → '출금'.
 
 ## 다음 할 일
-1. API 문서 송금 부분 사용자 리뷰 계속(openapi 출금·내부 이동·송금 조회·송금 운영, asyncapi TRANSFER·INTERNAL) → 수정은 모아서 한 브랜치.
+1. API 문서 송금 부분 사용자 리뷰 계속(openapi 출금·내부 이동·송금 조회·송금 운영, asyncapi WITHDRAWAL·INTERNAL_TRANSFER) → 수정은 모아서 한 브랜치.
 2. 사용자 리뷰: `deposit.md`·`events.md`·`account.md`(읽을 순서는 leader가 안내).
 3. 운영 설계 O1~O6(처음부터, 기존 명세 참조 안 함): O1 사람이 할 일 목록 → O2 운영 경로·최소 API(사용자 결정) → O3 송금 보류 → O4 입금 보류 → O5 그 밖 → O6 명세·안내.
    - 운영 설계 나중 목록: 대상 밖 토큰 오입금 돌려주기 — Fireblocks: 자산 등록·vault 켜기 → 입금 거래 없이 잔고·체인으로 확인 → 그 주소에 가스 채움 → 송금([직접 시험](vendor/questions/fireblocks-custom-asset-direct-test-2026-11-04.md)). Dfns 돌려보내기는 시험 전. 등록 전 몫의 송금은 미확인.

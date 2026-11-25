@@ -51,7 +51,7 @@ tags:
         - [note, DAW-CORE, 체인, ['FINALIZED 앞에는 늘 CONFIRMED가 있습니다. 여러 단계가 거의 동시에 이어서 올 수 있습니다.']]
         - [msg, DAW-CORE, BCM, 'POST /events/{eventId}/ack {} — CONFIRMED, FINALIZED 각각']
         - [back, BCM, DAW-CORE, '200']
-        - [note, DAW-CORE, 체인, ['externalTxId·bcTxId는 요청·202·조회·이벤트에 같은 이름으로 실립니다.']]
+        - [note, DAW-CORE, 체인, ['요청의 externalTxId와 202의 bcTxId는 조회·이벤트에도 같은 이름으로 실립니다.']]
     - title: 상태 확인
       label: 언제든 송금 상태 조회
       steps:
