@@ -8,7 +8,7 @@ info:
 
     **토픽**
     - `bcm.bctx-events.v1`(기본값). 실제 이름은 운영 설정입니다.
-    - 토픽은 운영이 미리 만듭니다. 필수 설정: 파티션 1, replication factor 3, `min.insync.replicas=2`, `unclean.leader.election.enable=false`, 보존 기간 7일 이상.
+    - 토픽은 하나이고 파티션도 하나입니다. 보존 기간은 7일 이상입니다.
 
     **메시지**
     - 키: BCTX id(`bcTxId`, UTF-8 문자열). 같은 BCTX의 이벤트는 같은 키입니다.
@@ -30,8 +30,8 @@ info:
     | `FINALIZED` | 확정됐습니다. | 입금완료 |
     | `DROPPED` | 확정 전에 거래가 빠졌습니다. | 입금중 취소 |
 
-    - **늘 `CONFIRMED` 다음 `FINALIZED`입니다.** 처음 본 알림이 이미 확정이어도 BCM은 같은 `bcTxId`로 `CONFIRMED`(순번 1)와 `FINALIZED`(순번 2)를 이어서 보냅니다. 두 이벤트는 `occurredAt`·블록·금액이 같고 `eventId`·`stage`·`bcTxSeq`만 다릅니다.
-    - Dfns에서 블록 포함 알림을 켜지 않은 환경은 확정 알림만 받으므로, Dfns 입금이 늘 이렇게 `CONFIRMED`와 `FINALIZED`가 거의 동시에 옵니다 — 입금중으로 보이는 시간이 사실상 없습니다. 켠 환경에서는 블록 포함 때 `CONFIRMED`, 확정 때 `FINALIZED`가 따로 옵니다.
+    - `FINALIZED` 앞에는 늘 `CONFIRMED`가 있습니다.
+    - `CONFIRMED`와 `FINALIZED`가 거의 동시에 올 수 있습니다(입금중으로 보이는 시간이 거의 없을 수 있음).
     - `FINALIZED`는 끝입니다 — 확정 뒤 되돌림을 알리는 이벤트는 없습니다. BCM은 확정 기준을 체인 최종 확정(finality)에 맞춰 두고, 그래도 확정 뒤 되돌림 신호를 받으면 이벤트를 보내지 않고 원장도 바꾸지 않습니다(BCM이 확인합니다).
     - 확정 전에 같은 거래가 다른 블록에 다시 들어가도 이동 내용(받는 주소·자산·금액·보낸 주소)이 같으면 같은 `bcTxId`로 이어 갑니다. **이때 `CONFIRMED`를 다시 보내지 않습니다** — 다음 이벤트(`FINALIZED` 등)에 새 블록의 `blockNumber`·`legs[].legIndex`가 실립니다. 그래서 `FINALIZED`의 블록 번호가 앞서 받은 `CONFIRMED`와 다를 수 있습니다.
     - 새 블록에서 다시 보이지 않은 BCTX는 입금중(`CONFIRMED`)으로 오래 남을 수 있습니다. BCM은 계속 다시 확인해 결과가 나면 `FINALIZED` 또는 `DROPPED`를 보냅니다. 오래 남으면 BCM이 경보하고 사람이 벤더 쪽을 확인합니다.
@@ -71,29 +71,26 @@ info:
     | stage | 뜻 |
     |---|---|
     | `BROADCAST` | 전파됐습니다. 거래가 체인에 나가 거래 해시가 생겼습니다. |
-    | `REPLACED` | 체인 거래가 다른 거래로 대체됐고 새 해시를 보았습니다(예: 수수료를 올린 가속). `txHash`는 새 해시, `replacedTxHashes`는 대체된 해시입니다. 대체된 쪽이 진 것을 뜻하지 않습니다 — 실제로 블록에 들어간 거래는 `FINALIZED`의 `txHash`입니다. |
-    | `CONFIRMED` | 거래가 블록에 들어갔습니다(아직 확정 전). `txHash`는 블록에 들어간 거래의 해시입니다. 벤더가 블록 포함을 따로 알리면(지금 Fireblocks) 그때 보내고, 알리지 않으면(지금 Dfns) 확정을 처음 볼 때 그 앞에 이어 보냅니다(아래). |
+    | `REPLACED` | 체인 거래가 다른 거래로 대체됐고 새 해시를 보았습니다(예: 수수료를 올린 가속). `txHash`는 새 해시, `replacedTxHashes`는 대체된 해시입니다. 실제로 블록에 들어간 거래는 `FINALIZED`의 `txHash`입니다. |
+    | `CONFIRMED` | 거래가 블록에 들어갔습니다(아직 확정 전). `txHash`는 블록에 들어간 거래의 해시입니다. `FINALIZED`와 거의 동시에 올 수 있습니다. |
     | `FINALIZED` | 확정됐습니다. `txHash`는 실제로 확정된 거래의 해시입니다. |
     | `FAILED` | 실패해 자금이 나가지 않고 끝났습니다(체인에서 빠진 경우는 `DROPPED`). 정책 거절·차단, 벤더가 체인에 내보내기 전 실패, 잔액 부족, 블록에 들어갔다가 되돌려짐(`ONCHAIN_REVERTED`), 사유를 정하지 못한 실패가 여기입니다. 거래가 체인에 나가기 전에 실패했으면 `txHash`가 null이고, 되돌려진 거래면 `txHash`는 그 거래의 해시입니다(이때는 `BROADCAST`가 먼저 갑니다). |
     | `DROPPED` | 거래가 체인에 기록 없이 빠져 자금이 나가지 않고 끝났습니다(`failureReason` `DROPPED_BY_CHAIN`). 체인에 나간 거래라 `txHash`가 늘 있고 `BROADCAST`가 먼저 갑니다. |
 
     - 순서는 `BROADCAST` → (`REPLACED`) → `CONFIRMED` → `FINALIZED`, 또는 어느 단계에서든 `FAILED`·`DROPPED`입니다.
     - `REPLACED`·`CONFIRMED`는 송금마다 많아야 한 번입니다.
-    - **`FINALIZED` 앞에는 늘 `CONFIRMED`가 있습니다.** 블록 포함을 따로 알리지 못한 송금은 확정을 처음 볼 때 같은 `bcTxId`로 `CONFIRMED`와 `FINALIZED`를 이어서 보냅니다. 두 이벤트의 `txHash`·`blockNumber`·`occurredAt`은 같습니다.
-    - 처음 본 알림이 이미 확정이면 같은 `bcTxId`로 `BROADCAST`·`CONFIRMED`·`FINALIZED`를 이어서 보냅니다.
-    - 대체 거래의 처음 본 알림이 확정이면 `REPLACED`·`CONFIRMED`·`FINALIZED`를 이어서 보냅니다.
+    - `FINALIZED` 앞에는 늘 `CONFIRMED`가 있습니다.
+    - `txHash`가 있는 `FAILED`·`DROPPED` 앞에는 늘 `BROADCAST`가 있습니다.
+    - 여러 단계가 거의 동시에 이어서 올 수 있습니다.
     - 거래가 체인에 나가기 전에 실패한 송금은 `BROADCAST` 없이 `FAILED` 하나(순번 1, `txHash` null)로 끝날 수 있습니다. 받는 쪽은 `BROADCAST`를 기다리지 않습니다.
     - `FAILED`·`DROPPED`에 `txHash`가 있으면
       - 그 송금은 앞서 `BROADCAST`를 보냈습니다.
       - 그 해시는 BCM이 마지막으로 본 시도의 해시입니다. 앞서 `BROADCAST`·`REPLACED`로 알린 해시와 다를 수 있습니다(예: 가속한 거래의 첫 관찰이 곧 실패인 경우).
       - `txHash`가 있어도 단계가 `FAILED`·`DROPPED`면 자금은 나가지 않았습니다.
-    - 아직 `BROADCAST`를 보내지 않은 송금이 해시 있는 실패로 끝나면 같은 `bcTxId`로 `BROADCAST`(같은 해시·같은 시각)와 `FAILED` 또는 `DROPPED`를 이어서 보냅니다.
-      - 예: 체인에서 실행됐다가 되돌려진 거래(`ONCHAIN_REVERTED`), 체인에서 빠진 거래(`DROPPED_BY_CHAIN`)
     - 가속한 뒤 원래 거래가 먼저 확정될 수 있습니다. 그때 `FINALIZED`의 `txHash`는 원래 거래의 해시입니다.
     - DAW-CORE는 `FINALIZED`의 `txHash`를 확정된 해시로 씁니다.
     - `FINALIZED`의 `occurredAt`은 이긴 거래가 확정된 시각입니다(가속 거래가 이기면 그 거래, 원래 거래가 이기면 원래 거래).
     - BCM이 결과를 확인하지 못한 송금은 확인할 때까지 이벤트가 오지 않아, 결과가 평소보다 오래 걸릴 수 있습니다. BCM은 벤더 상태를 계속 확인합니다.
-    - 송금의 끝(`FINALIZED`·`FAILED`·`DROPPED`)은 늘 벤더가 알린 상태로 정합니다.
     - 송금의 원장 동작(요청 때 묶고, `FINALIZED`에서 차감하고, `FAILED`·`DROPPED`에서 해제)은 `kind`·`stage`로 정합니다. DAW-CORE와 맞출 계약입니다.
     - 금액·자산은 늘 요청한 값입니다(`FINALIZED`도 같습니다).
     <!-- /feature -->
@@ -106,21 +103,17 @@ info:
     - 내부 이동 요청(`POST /transactions/internal-transfers`)의 이동(`transactions`의 한 항목) 하나가 BCTX 하나입니다. BCM의 두 계정 사이의 이동입니다.
     - 한 요청의 이동들은 따로 끝납니다. 이벤트는 이동마다 가고, 모두 요청의 `tid`를 싣습니다.
     - 단계·순서·필드·`tid`·`failureReason`·`requestKey`는 외부 송금과 같습니다.
-    - 확정은 보내는 쪽 거래 기준입니다. 가속하면 `REPLACED`가 갑니다.
+    - 가속하면 `REPLACED`가 갑니다.
     - 두 레그(`legs[0]` 보낸 계정, `legs[1]` 받은 계정)의 거래 사실(`from`·`to`·자산·금액)은 같고 `accountId`는 다릅니다. `pool`·`addressRole`은 각 계정의 값이라 같을 수도 있습니다.
     - 한 이벤트로 보낸 계정 차감과 받은 계정 증가를 함께 다룹니다(`FINALIZED`에서).<!-- feature: deposit --> 받는 쪽은 따로 입금 이벤트(`DEPOSIT`)로 오지 않습니다.<!-- /feature -->
     <!-- /feature -->
 
     **거래 안 번호(`legSeq`)**
-    - `legSeq`는 같은 거래(`network`, `txHash`) 안에서 BCM이 다루는 BCTX마다 붙는 번호입니다. 정수이고 1부터입니다.<!-- feature: transfer --> 입금·외부 송금·내부 이동을 통틀어 매깁니다. 내부 이동은 레그가 둘이어도 BCTX 하나라 번호도 하나입니다.<!-- /feature -->
-    - 이름이 비슷하지만 `legs[]`의 차례가 아니고, 레그의 `legIndex`(벤더가 준 거래 안 이동 번호)도 아닙니다.
-    - 그 거래에 BCTX가 하나면 1, 여럿이면 1부터 n까지입니다.
-    - 매기는 기준은 <!-- feature: transfer -->BCM이 만든 거래(외부 송금·내부 이동)는 만들 때 정한 차례, <!-- /feature -->입금은 BCM이 처음 본 차례입니다. 체인 안 순서가 아닙니다 — 체인 순서가 필요하면 `blockNumber`와 `legs[].legIndex`로 봅니다.
-    - 한 번 붙인 번호는 바꾸지 않습니다. 확정 전에 블록이 바뀌어 같은 BCTX로 이어 가도 그대로입니다.
-    - 같은 `network`에서 `txHash`와 `legSeq`가 같은 BCTX는 둘이 아닙니다<!-- feature: transfer -->(`txHash`가 null인 송금 실패는 빼고)<!-- /feature -->. DAW-CORE는 이것을 중복 확인에 쓸 수 있습니다.
-    - 예외: 확정 전 재편성 뒤 같은 거래가 다른 결과로 다시 실행되면(일부 이동이 실패해도 되는 묶음 거래) 번호가 빌 수 있습니다.
+    - `legSeq`는 같은 거래(`network`, `txHash`) 안에서 BCM이 다루는 이동마다 붙는 번호입니다(1부터).
+    - 체인 안 순서가 아닙니다 — 체인 순서는 `blockNumber`와 `legs[].legIndex`로 봅니다.
+    - `legs[]`의 차례나 `legIndex`와는 다른 번호입니다.
     <!-- feature: transfer -->
-    - 송금은 지금 송금 하나가 체인 거래 하나라 늘 1입니다. 가속(`REPLACED`)으로 `txHash`가 바뀌면 새 `txHash` 안에서의 번호입니다(지금 송금은 늘 1).
+    - 송금은 늘 1입니다.
     <!-- /feature -->
 
     **순서**
