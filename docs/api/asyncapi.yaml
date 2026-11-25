@@ -18,7 +18,7 @@ info:
     - 헤더: 없습니다.
 
     **종류와 단계**
-    - `kind`는 거래 종류입니다.<!-- feature: deposit --> `DEPOSIT`(입금)<!-- /feature --><!-- feature: deposit+transfer -->,<!-- /feature --><!-- feature: transfer --> `TRANSFER`(외부 송금), `INTERNAL`(내부 이동)<!-- /feature -->입니다. 종류마다 쓰는 단계와 필드가 다릅니다.
+    - `kind`마다 쓰는 단계와 칸이 다릅니다.
     <!-- feature: deposit -->
     - 입금 소비자는 모르는 `kind`<!-- feature: transfer -->(예: `TRANSFER`·`INTERNAL`)<!-- /feature -->를 만나도 멈추지 않아야 합니다.
     <!-- /feature -->
