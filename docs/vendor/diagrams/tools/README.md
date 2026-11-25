@@ -8,6 +8,7 @@
 |---|---|---|
 | `dfns-onprem-infra(.en).html` | HTML 자체 | HTML을 직접 고친다 |
 | `dfns-onprem-infra-baseline.html` | HTML 자체 | HTML을 직접 고친다 |
+| `dfns-onprem-infra-idc.html`, `dfns-onprem-infra-idc-hsm.html` | HTML 자체 | HTML을 직접 고친다. 두 판에 함께 해당하는 내용은 둘 다 고친다 |
 | `dfns-onprem-deploy(.en).html` | HTML 자체 | HTML을 직접 고친다 |
 | `dfns-onprem-signing(.en).html`, `dfns-onprem-signing-idc(.en).html` | `gen_signing.py` | 생성기만 고친다. HTML을 손으로 고치지 않는다 |
 | `dfns-offline-signer(.en).html` | `gen_offline.py` | 생성기만 고친다. HTML을 손으로 고치지 않는다 |

@@ -94,7 +94,8 @@
   <p class="sub">Dfns 온프렘(Baseline, 비밀 저장소 Vault)을 AWS 없이 은행 데이터센터에 둘 때의 그림이다.</p>
   <ul class="sub">
     <li>기반 인프라는 은행이 준비한다. 설치 키트는 기반 인프라를 만들지 않는다.</li>
-    <li>주황 실선은 은행이 준비해 키트에 외부 구성 요소로 지정하는 것, 주황 점선은 외부 지정이 되는지 확인이 필요한 것이다.</li>
+    <li>주황 실선은 은행이 준비하는 것이다. 툴팁·표에 추정이라고 적은 것은 Dfns 검토로 확인한다.</li>
+    <li>물리 데이터센터 배포는 Dfns가 별도 범위로 제공한다. 문서화된 키트는 은행 소유 AWS 계정 대상이다.</li>
     <li>망 구역·서버 배치·이중화는 자료에 없어 그리지 않았다. 칸의 위치는 실제 배치가 아니다.</li>
   </ul>
   <div class="wrap">
@@ -177,7 +178,7 @@
   <text class="t-sm" x="262" y="340">MPC와 함께 또는 따로</text>
   <rect class="item" x="262" y="350" width="146" height="42" rx="5"/><text class="t-md" x="272" y="367">HSM</text><text class="t-sm" x="272" y="384">Thales Luna · Securosys</text><g class="tag tag-b"><rect x="352" y="344" width="50" height="12" rx="6"/><text x="377" y="353.5">은행 준비</text></g>
   <rect class="item" x="262" y="400" width="146" height="42" rx="5"/><text class="t-md" x="272" y="417">hsm-driver</text><text class="t-sm" x="272" y="434">호스트는 은행 준비</text><g class="tag tag-d"><rect x="352" y="394" width="50" height="12" rx="6"/><text x="377" y="403.5">Dfns 제공</text></g>
-  <rect class="item" x="262" y="450" width="146" height="42" rx="5"/><text class="t-md" x="272" y="467">keystore DB</text><text class="t-sm" x="272" y="484">PostgreSQL</text><g class="tag tag-b"><rect x="352" y="444" width="50" height="12" rx="6"/><text x="377" y="453.5">은행 준비</text></g>
+  <rect class="item" x="262" y="450" width="146" height="42" rx="5"/><text class="t-md" x="272" y="467">keystore DB</text><text class="t-sm" x="272" y="484">PostgreSQL · sealed만</text><g class="tag tag-b"><rect x="352" y="444" width="50" height="12" rx="6"/><text x="377" y="453.5">은행 준비</text></g>
   <text class="t-tbd" x="262" y="512">driver 연결 LB 확인 필요</text>
   <text class="t-sm" x="262" y="528">칸 위치는 배치가 아님</text></g>
   <path class="arr" d="M408,421 C436,421 432,518 452,518"/>
@@ -257,7 +258,7 @@
   <path class="arr-x" d="M620,363 L986,363 C1016,363 1012,830 1038,830"/>
   <path class="arr" d="M110,200 C110,130 640,120 690,138"/>
   <path class="arr" d="M754,180 L754,242"/>
-  <path class="arr" d="M454,380 C432,380 436,286 194,286"/>
+  <path class="arr" d="M454,380 C436,380 440,286 420,286 L194,286"/>
 
   <g class="sb"><rect x="134" y="208" width="22" height="14" rx="4"/><text x="145" y="218.5">S1</text></g><g class="sb"><rect x="162" y="208" width="22" height="14" rx="4"/><text x="173" y="218.5">S2</text></g><g class="sb"><rect x="594" y="305" width="22" height="14" rx="4"/><text x="605" y="315.5">S3</text></g><g class="sb"><rect x="594" y="339" width="22" height="14" rx="4"/><text x="605" y="349.5">S4</text></g><g class="sb"><rect x="952" y="305" width="22" height="14" rx="4"/><text x="963" y="315.5">S6</text></g><g class="sb"><rect x="958" y="373" width="22" height="14" rx="4"/><text x="969" y="383.5">S7</text></g><g class="sb"><rect x="392" y="654" width="22" height="14" rx="4"/><text x="403" y="664.5">S8</text></g><g class="sb"><rect x="800" y="413" width="22" height="14" rx="4"/><text x="811" y="423.5">S9</text></g><g class="sb"><rect x="388" y="309" width="22" height="14" rx="4"/><text x="399" y="319.5">S9</text></g><g class="sb"><rect x="1150" y="207" width="26" height="14" rx="4"/><text x="1163" y="217.5">S10</text></g>
   <g class="badge"><circle cx="560" cy="126" r="9"/><text x="560" y="130">1</text></g>
@@ -297,8 +298,7 @@
     <span><i class="sw" style="background:var(--sign);border-color:var(--sign-b)"></i>서명 영역·HSM·Vault 봉인 해제</span>
     <span><i class="sw" style="background:var(--ours);border-color:var(--ours-b)"></i>BCM · 체인 노드</span>
     <span><i class="sw" style="border-color:var(--ext-b)"></i>외부 연동(위치는 자료에 없음)</span>
-    <span><i class="sw" style="border-color:var(--tbd)"></i>주황 실선: 은행 준비, 키트에 외부 지정</span>
-    <span><i class="sw" style="border-color:var(--tbd);border-style:dashed"></i>주황 점선: 외부 지정이 되는지 확인 필요</span>
+    <span><i class="sw" style="border-color:var(--tbd)"></i>주황 실선: 은행 준비</span>
     <span><i class="sw" style="border-color:var(--line);border-style:dashed"></i>회색 점선: 선택 항목</span>
     <span><i class="sbi">S1</i>보라 번호: 서명 순서(칸이 일하는 순서) · 검은 번호: 연결 흐름 · 청록 점선: 컴플라이언스 검사(개념상 관계 · 네트워크 경로 미확인)</span>
   </div>
@@ -317,7 +317,8 @@
       PostgreSQL(논리 DB 9개)<br>
       Kafka·Redis(추정)<br>
       DNS·TLS 인증서·로드 밸런서·운영 접속 경로·외부 통신 출구(추정)<br>
-      Terraform 상태 저장소·MPC 백업 저장소(추정)<br>
+      Terraform 상태 저장소(추정)<br>
+      MPC 백업 저장소(선택, 추정)<br>
       체인 RPC 엔드포인트(네트워크마다 하나 이상, Vault에 둠)<br>
       메일(SMTP 또는 SendGrid)<br>
       컨테이너 저장소<br>
@@ -327,15 +328,14 @@
       validation gate 서버(선택)<br>
       OIDC·시세 API·captcha·Slack(선택)<br>
       Offline Signer 장비·키(선택)<br>
-      HSM 경로를 쓰면 HSM(partition·user·PIN), PKCS#11 클라이언트 설정, amd64 driver 호스트(Linux·Windows 서버 또는 컨테이너 호스트), driver 인증서 발급 ceremony, keystore용 PostgreSQL, root wrap key 백업 방안(HSM 벤더 도구)
+      HSM 경로를 쓰면 HSM(partition·user·PIN), PKCS#11 클라이언트 설정, amd64 driver 호스트(Linux·Windows 서버 또는 컨테이너 호스트), driver 인증서 발급 ceremony, sealed 방식이면 keystore용 PostgreSQL과 root wrap key 백업 방안(HSM 벤더 도구)
     </td></tr>
     <tr><td>Dfns 키트</td><td>
       버전마다 서명된 설치 묶음(handbook·runbook 포함)<br>
       Helm release 하나에 약 20개 workload(플랫폼 서비스·대시보드·초기화 작업)<br>
       서명 계층 소프트웨어: MPC signer, delivery relay, hsm-proxy, hsm-driver(호스트는 은행)<br>
       governance engine(선택), Offline Signer 앱(선택)<br>
-      서명된 릴리스·Terraform + Helm 배포 도구<br>
-      Kafka·Istio는 필수, 바꾸거나 미룰 수 없음
+      서명된 릴리스·Terraform + Helm 배포 도구
     </td></tr>
     <tr><td>개발 중(Dfns)</td><td>
       Securosys TSB·SKA 전체 지원(hsm-driver), 4분기 작업 우선순위, 회신에 release 일정 없음<br>
@@ -358,6 +358,10 @@
       컴플라이언스 검사 제공자 연결(AML·제재·Travel Rule): 온프렘에서 쓸 수 있는지, 검사 제공자를 어디에 두고 어떻게 연결하는지, Travel Rule과 다른 제공자가 같은 규칙 방식인지
     </td></tr>
   </table>
+  <ul class="sub">
+    <li>(추정)은 Dfns 검토로 확인한다. 은행이 준비하는 것이 맞는지와 키트에 외부 구성 요소로 지정할 수 있는지를 함께 본다.</li>
+    <li>Kafka·Istio는 필수이고 바꾸거나 미룰 수 없다.</li>
+  </ul>
 
   <h2>HSM 후보</h2>
   <table>
