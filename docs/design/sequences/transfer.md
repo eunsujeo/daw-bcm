@@ -90,37 +90,37 @@ sequenceDiagram
   participant U as transfer.usecase
   participant D as DB
 
-  C->>A: POST {tid, network, from, to, transactions[1~10]}
+  C->>A: POST {externalTxId, tid, network, legs[1~10]}
   A->>U: 내부 이동 접수
   U->>U: 요청 값 확인(틀리면 400)
-  U->>D: 이동들의 externalTxId 송금 읽기
-  alt 모든 키가 이미 있고 같은 내용
+  U->>D: 같은 externalTxId 송금 읽기
+  alt 같은 키·같은 내용
     rect rgba(56, 139, 253, 0.16)
-    A-->>C: 202 기존 bcTxId들
+    A-->>C: 202 기존 bcTxId
     end
-  else 이미 있는 키가 하나라도 있음(처음인 키와 섞임·다른 내용·다른 흐름)
+  else 같은 키·다른 내용(다른 흐름 포함)
     rect rgba(218, 54, 51, 0.18)
-    A-->>C: 409 IDEMPOTENCY_KEY_REUSED [{index, bcTxId}]
+    A-->>C: 409 IDEMPOTENCY_KEY_REUSED
     end
-  else 모든 키가 처음
+  else 새 키
     U->>U: 이동마다 자산·금액 자릿수 확인
-    U->>D: 두 계정의 용도와 그 네트워크 주소 읽기(account)
+    U->>D: 보내는 계정과 이동마다 받는 계정의 용도·그 네트워크 주소 읽기(account)
     alt 틀림
       rect rgba(218, 54, 51, 0.18)
-      A-->>C: 400
+      A-->>C: 400(이동 단위 오류는 index)
       end
     else
-      U->>D: 한 트랜잭션 — 이동을 키 순서로 저장(REQUESTED), 정지 중이 아닐 때만, ON CONFLICT(externalTxId) DO NOTHING
-      alt 모두 저장됨
+      U->>D: 송금 한 건 저장(REQUESTED, 이동들은 legs) — 정지 중이 아닐 때만, ON CONFLICT(externalTxId) DO NOTHING
+      alt 저장됨
         rect rgba(46, 160, 67, 0.18)
-        A-->>C: 202 bcTxId들
+        A-->>C: 202 bcTxId
         end
-      else 0행인 이동이 있음 — 모두 되돌리고 그 키들로 다시 읽음
-        alt 모든 키가 있고 같은 내용(동시 요청)
+      else 0행 — 같은 키로 다시 읽음
+        alt 같은 내용(동시 요청)
           rect rgba(56, 139, 253, 0.16)
-          A-->>C: 202 bcTxId들
+          A-->>C: 202 bcTxId
           end
-        else 있는 키가 하나라도 있음
+        else 다른 내용
           rect rgba(218, 54, 51, 0.18)
           A-->>C: 409 IDEMPOTENCY_KEY_REUSED
           end
@@ -134,30 +134,26 @@ sequenceDiagram
   end
 ```
 
+- 요청 하나 = `externalTxId` 하나 = 송금 한 건 = 체인 거래 하나 = `bcTxId` 하나. 이벤트(`INTERNAL_TRANSFER`)는 단계마다 하나이고 이동들은 그 `legs`다(사용자 2026-11-26).
 - 요청 값
-  - `tid`, `network`, `from`·`to`(계정 id)는 요청에 하나.
-  - `transactions` 1~10개, 이동마다 `externalTxId`·`symbol`·`amount`.
+  - `externalTxId`·`tid`·`network`는 요청에 하나.
+  - `legs` 1~10개, 이동마다 `from`·`to`(계정 id)·`symbol`·`amount`.
   - 형식은 출금과 같다.
-- 묶음은 같은 네트워크·같은 보내는 계정·같은 받는 계정. 다르면 CORE가 요청을 나누고 같은 `tid`를 싣는다.
-- 한 요청 안에 같은 `externalTxId`나 같은 `symbol`이 둘이면 400 `VALIDATION_FAILED`(`field`에 이동 위치).
-- 이동의 내용은 네트워크·자산·두 계정 id(문자 그대로)·금액(값으로)·`tid`.
-- 접수는 한 덩어리
-  - 모든 키가 처음이면 접수, 틀리면 전부 거절.
-  - 모든 키가 이미 있고 같은 내용이면 규칙을 다시 보지 않고 그 `bcTxId`들.
-  - 처음인 키와 이미 있는 키가 섞이거나 다른 내용인 이동이 있으면 요청 전체 409. `details`는 이미 있는 키의 이동 모두(`index`, `bcTxId`).
-- 자산·자릿수는 이동마다 본다. `details`는 틀린 이동 모두(`index`). 네트워크가 없으면 모든 이동.
-- 계정 쌍은 BCM이 제한하지 않는다(어느 계정끼리 옮겨도 되는지는 CORE·정책 엔진, 2026-11-24). 보내는 계정과 받는 계정이 같으면 400 `DESTINATION_NOT_ALLOWED`(reason `SAME_ACCOUNT`).
+- 지금은 모든 이동의 `from`이 같아야 한다. 다르면 400 `VALIDATION_FAILED`(`field`에 다른 이동의 `legs[n].from`). 네트워크나 보내는 계정이 다르면 CORE가 요청을 나누고 같은 `tid`를 싣는다.
+- 같은 (`to`, `symbol`)의 이동이 둘이면 400 `VALIDATION_FAILED`(`field`에 이동 위치).
+- 키 비교가 규칙 확인보다 먼저다(출금과 같다). 내용은 네트워크·`tid`·`legs`(차례, 이동마다 두 계정 id(문자 그대로)·자산·금액(값으로)).
+- 접수는 한 덩어리 — 새 키면 접수, 틀리면 전부 거절. 이미 있는 키·같은 내용이면 규칙을 다시 보지 않고 그 `bcTxId`. 다른 내용이면 409(`details.bcTxId`).
+- 자산·자릿수는 이동마다 본다. `details`는 틀린 이동 모두(`index` = `legs` 차례). 네트워크가 없으면 모든 이동.
+- 계정 쌍은 BCM이 제한하지 않는다(어느 계정끼리 옮겨도 되는지는 CORE·정책 엔진, 2026-11-24). 이동의 보내는 계정과 받는 계정이 같으면 400 `DESTINATION_NOT_ALLOWED`(reason `SAME_ACCOUNT`, `details.index`).
 - 출발 계정이 없거나 그 네트워크에 주소나 벤더 지갑이 없으면 400 `SOURCE_NOT_ALLOWED`(reason `SOURCE_NOT_FOUND`).
-- 받는 계정이 없거나 그 네트워크에 주소가 없으면 400 `DESTINATION_NOT_ALLOWED`(reason `DESTINATION_NOT_FOUND`).
+- 받는 계정이 없거나 그 네트워크에 주소가 없으면 400 `DESTINATION_NOT_ALLOWED`(reason `DESTINATION_NOT_FOUND`, `details.index`).
 - 그 벤더가 그 내부 이동을 하지 않으면 400 `UNSUPPORTED_OPERATION`.
-- 저장
-  - 이동들은 한 트랜잭션에 `externalTxId` 순서로 저장한다. 하나라도 0행이면 모두 되돌린다.
-  - 정지 확인은 출금과 같다(이동마다 저장과 한 문장). 정지 중이면 새 묶음은 503이다.
-  - 모두 이미 있고 같은 내용이면 저장이 없어 정지 중에도 202다.
-- 202 응답은 요청 순서대로 `[{externalTxId, bcTxId}]`.
+- 저장·정지 확인은 출금과 같다(송금 한 건 저장과 정지 확인이 한 문장). 이미 있고 같은 내용이면 저장이 없어 정지 중에도 202다.
+- 202 응답은 `{externalTxId, bcTxId}`.
 - `tid`는 멱등 키가 아니다(출금과 같다).
-- 이동마다 송금 한 건·체인 거래 한 건·`INTERNAL_TRANSFER` 이벤트. 접수 뒤엔 이동마다 따로 끝나고, 일부만 실패할 수 있다.
-- 실패한 이동은 살리지 않는다. CORE가 새 `externalTxId`로 다시 요청한다.
+- 모든 이동이 함께 끝난다. 실패하면 모두 실패하고, CORE가 새 `externalTxId`로 요청 전체를 다시 보낸다.
+- 이동이 둘 이상이면 한 체인 거래로 묶어 보낸다(컨트랙트 묶음 실행 — 설계 전, 보내는 계정이 같아야 함).
+- 나중: sweep 이벤트도 같은 모양(`tid`·`externalTxId` null, `legs` 여럿)으로 담을 수 있다(sweep 설계 전).
 
 ## 3. 송금 처리 순서 — bcm-executor
 
@@ -206,7 +202,7 @@ sequenceDiagram
 | `SUBMITTED`(벤더 접수) | `REQUESTED` | 없음 | 안 씀 |
 | `BROADCAST`(전파됨 — 벤더가 체인 멤풀에 보냄, 블록 전) | `BROADCAST` | `BROADCAST` | 안 씀 |
 | `INCLUDED`(블록 포함) | `CONFIRMED` | `CONFIRMED` | 안 씀 |
-| `FINALIZED`(확정) | `FINALIZED` | `FINALIZED` | 보낸 주소 −(내부 이동은 받은 주소 + 함께) |
+| `FINALIZED`(확정) | `FINALIZED` | `FINALIZED` | 보낸 주소 −(내부 이동은 이동마다 받은 주소 + 함께) |
 | `FAILED`(근거 있는 실패, 체인에서 빠짐 제외 — 사유 미분류 포함) | `FAILED` | `FAILED`(+`failureReason`) | 안 씀 |
 | `DROPPED`(체인에 기록 없이 빠짐) | `DROPPED` | `DROPPED`(+`failureReason` `DROPPED_BY_CHAIN`) | 안 씀 |
 | 보류 | 그대로(보류 칸은 운영 조회에만 — `holdReason`·`heldAt`) | 없음 | 안 씀 — 뒤에 벤더 종결을 보면 그 상태로 |
@@ -335,7 +331,7 @@ sequenceDiagram
   - Dfns의 체인 전 실패는 벤더가 실패 시각을 주지 않아 BCM이 그 실패를 읽은 시각을 쓴다(다시 읽는 간격만큼 늦을 수 있음).
   - 벤더가 생성 요청을 거절해 실패한 `FAILED`는 BCM이 거절 응답을 받은 시각이다.
 - 실패·빠짐은 시도 사슬 전체로 판정한다(열린 시도가 남아 있으면 실패로 정하지 않음).
-- 확정은 원장 쓰기·아웃박스와 한 트랜잭션이다. 내부 이동은 보낸 주소 −, 받은 주소 + 두 줄.
+- 확정은 원장 쓰기·아웃박스와 한 트랜잭션이다. 내부 이동은 이동마다 보낸 주소 −, 받은 주소 + 두 줄.
 - 보류된 송금을 다시 조회해 확정·실패·빠짐을 보면 보류를 풀고 같은 트랜잭션에서 반영한다. 판단 불가면 보류 그대로다.
 - 반영은 송금 행을 잠그고 한다.
 
@@ -423,7 +419,7 @@ sequenceDiagram
     rect rgba(46, 160, 67, 0.18)
     U-->>W: 아무것도 바꾸지 않음
     end
-  else 없음 · 같은 from→to·자산의 열린 내부 이동이 있음
+  else 없음 · 같은 from→to·자산의 레그가 있는 열린 내부 이동이 있음
     rect rgba(210, 153, 34, 0.20)
     U->>D: 그 송금에 송금 재확인 요청
     end

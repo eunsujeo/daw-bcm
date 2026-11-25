@@ -3,7 +3,7 @@ info:
   title: BCM 이벤트 — 체인 이동(BCTX)
   version: m3a
   description: |
-    <!-- feature: transfer -->송금 하나(출금 하나, 또는 내부 이동의 이동 하나)를 BCTX라 부르고, id는 `bcTxId`입니다.<!-- /feature --><!-- feature: deposit+transfer --> <!-- /feature --><!-- feature: deposit -->입금은 BCM 주소로 들어온 이동(레그) 하나가 BCTX 하나입니다.<!-- /feature -->
+    <!-- feature: transfer -->송금 하나(출금 하나, 또는 내부 이동 요청 하나)를 BCTX라 부르고, id는 `bcTxId`입니다.<!-- /feature --><!-- feature: deposit+transfer --> <!-- /feature --><!-- feature: deposit -->입금은 BCM 주소로 들어온 이동(레그) 하나가 BCTX 하나입니다.<!-- /feature -->
     BCTX의 단계가 바뀔 때마다 BCM이 이벤트를 보냅니다. DAW-CORE는 처리한 이벤트를 ack(`POST /events/{eventId}/ack`)로 알립니다.
 
     **토픽**
@@ -45,10 +45,10 @@ info:
     - 풀은 `CUSTOMER`·`BANK`이고 늘지 않습니다. 계정의 풀은 계정이 생긴 뒤 바뀌지 않습니다.
 
     **BCTX 하나**
-    - 거래 하나에 BCM 주소로 가는 이동이 여럿이면 이동마다 따로 BCTX·이벤트이고, 같은 거래는 `network`와 `txHash`로 묶습니다.
+    - <!-- feature: deposit -->입금은 거래 하나에 BCM 주소로 들어온 이동이 여럿이면 이동마다 따로 BCTX·이벤트입니다. <!-- /feature --><!-- feature: transfer -->내부 이동은 요청 하나가 BCTX 하나이고 이동들은 `legs`입니다. <!-- /feature -->같은 거래는 `network`와 `txHash`로 묶습니다.
     - BCM 주소(고객·은행 주소 모두)로 들어온 이동은 보낸 곳에 따라 다릅니다.
     <!-- feature: transfer -->
-      - DAW-CORE가 요청한 내부 이동의 받는 쪽: 입금으로 알리지 않고 내부 이동 이벤트(`INTERNAL_TRANSFER`) 하나로 알립니다.
+      - DAW-CORE가 요청한 내부 이동의 받는 쪽: 입금으로 알리지 않고 그 내부 이동 이벤트(`INTERNAL_TRANSFER`)로 알립니다.
     <!-- /feature -->
       - 요청 없이 다른 BCM 주소에서 왔거나 보낸 주소를 모르는 것: 입금으로 알리지 않습니다(BCM이 확인합니다).
       - 바깥 주소에서 온 것: 입금입니다.
@@ -82,10 +82,10 @@ info:
     <!-- feature: transfer -->
 
     **내부 이동(`kind` `INTERNAL_TRANSFER`)**
-    - BCM의 두 계정 사이 이동입니다. 한 요청의 이동들은 따로 끝나고, 이벤트는 이동마다 가며 모두 요청의 `tid`를 싣습니다.
+    - BCM의 계정 사이 이동입니다. 요청 하나가 체인 거래 하나이고, 이동들은 `legs`에 실립니다. 모든 이동이 함께 끝납니다(실패하면 모두 실패).
     - 단계·순서·칸은 출금과 같습니다(가속하면 `REPLACED`).
-    - 레그에 보낸 계정(`fromAccountId`·`fromPool`)과 받은 계정(`toAccountId`·`toPool`)이 함께 실립니다. 두 계정의 풀은 같을 수도 있습니다.
-    - 한 이벤트로 보낸 계정 차감과 받은 계정 증가를 함께 다룹니다(`FINALIZED`에서).<!-- feature: deposit --> 받는 쪽은 따로 입금 이벤트(`DEPOSIT`)로 오지 않습니다.<!-- /feature -->
+    - 레그마다 보낸 계정(`fromAccountId`·`fromPool`)과 받은 계정(`toAccountId`·`toPool`)이 함께 실립니다. 두 계정의 풀은 같을 수도 있습니다.
+    - 한 이벤트로 모든 이동의 보낸 계정 차감과 받은 계정 증가를 함께 다룹니다(`FINALIZED`에서).<!-- feature: deposit --> 받는 쪽은 따로 입금 이벤트(`DEPOSIT`)로 오지 않습니다.<!-- /feature -->
     <!-- /feature -->
 
     **순서**
@@ -471,6 +471,38 @@ components:
                 from: '0x8b1e3d5f7a9c0e2b4d6f8a0c1e3b5d7f9a1c3e5b'
                 to: '0x3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d'
                 amount: '25'
+                fromAccountId: acc_01k71v4at0fh6sn2sz5regrjtt
+                toAccountId: acc_01k71v6ct0fh6sn2sz5regrjtt
+                fromPool: CUSTOMER
+                toPool: BANK
+        - name: internal-batch-finalized
+          summary: 내부 이동 묶음 확정 — 옴니버스에서 운영 자금으로 USDC 1.5와 KRWK 2를 한 요청(한 거래)으로 옮김, 레그 둘
+          headers: {}
+          payload:
+            eventId: evt_01k7c3qa2b4c6d8e0f2g4h6j8k
+            kind: INTERNAL_TRANSFER
+            tid: tid-20261026-0002
+            stage: FINALIZED
+            bcTxId: trf_01k7c3m9x2a4b6c8d0e2f4g6h8
+            occurredAt: '2026-10-26T01:26:48.000Z'
+            network: ETHEREUM_SEPOLIA
+            txHash: '0x9e2c4a6b8d0f1e3c5a7b9d1f3e5c7a9b1d3f5e7c9a1b3d5f7e9c1a3b5d7f9e1c'
+            blockNumber: 9131877
+            externalTxId: itx-20261026-0001
+            replacedTxHashes: []
+            legs:
+              - symbol: USDC
+                from: '0x8b1e3d5f7a9c0e2b4d6f8a0c1e3b5d7f9a1c3e5b'
+                to: '0x3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d'
+                amount: '1.5'
+                fromAccountId: acc_01k71v4at0fh6sn2sz5regrjtt
+                toAccountId: acc_01k71v6ct0fh6sn2sz5regrjtt
+                fromPool: CUSTOMER
+                toPool: BANK
+              - symbol: KRWK
+                from: '0x8b1e3d5f7a9c0e2b4d6f8a0c1e3b5d7f9a1c3e5b'
+                to: '0x3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d'
+                amount: '2'
                 fromAccountId: acc_01k71v4at0fh6sn2sz5regrjtt
                 toAccountId: acc_01k71v6ct0fh6sn2sz5regrjtt
                 fromPool: CUSTOMER

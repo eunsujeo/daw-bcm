@@ -134,7 +134,7 @@ bcm-api ─▶ transfer.usecase
               └─ 송금 행 INSERT → 202 + bcTxId
 ```
 
-**내부 이동** `POST /transactions/internal-transfers` — 같은 흐름, 같은 네트워크·같은 계정 쌍의 이동 묶음(1~10개, 이동마다 송금 한 건), 계정 id끼리(BCM의 두 계정, 쌍 제한 없음 — 같은 계정은 거절)
+**내부 이동** `POST /transactions/internal-transfers` — 같은 흐름, 요청 하나가 송금 한 건(체인 거래 하나), 같은 네트워크의 이동 `legs` 1~10개(지금은 보내는 계정이 모두 같음), 계정 id끼리(쌍 제한 없음 — 이동의 보내는·받는 계정이 같으면 거절)
 
 **송금 조회** `GET /transactions/external/{externalTxId}` · `GET /transactions?tid=`
 
