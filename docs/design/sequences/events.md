@@ -41,7 +41,7 @@ sequenceDiagram
 - 한 번에 BCTX마다 하나만 보낸다. 앞 순번이 Kafka 확인을 받은 뒤에만 다음 순번을 고른다.
 - 보낸 시각을 저장하기 전에 멈추면 다음 주기에 같은 행을 다시 보낸다. 받는 쪽은 `eventId`로 거른다.
 - 발행 작업 행은 하나다. 선점·만료·토큰 규칙은 account.md 3.1절의 채우기 작업과 같다.
-- 토픽 설정(파티션 1 등)은 asyncapi.yaml을 따른다. 프로듀서는 `acks=all`, 멱등 켬.
+- 토픽은 운영이 미리 만든다. 설정: 파티션 1, replication factor 3, `min.insync.replicas=2`, `unclean.leader.election.enable=false`, 보존 기간 7일 이상. 프로듀서는 `acks=all`, 멱등 켬.
 - 설정: 발행 간격, 한 번에 고르는 수.
 
 ## 3. 처리 확인 받기 — `POST /events/{eventId}/ack`
