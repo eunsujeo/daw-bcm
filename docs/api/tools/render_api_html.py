@@ -399,7 +399,7 @@ def field_rows(doc, schema, prefix=""):
         if not text:
             raise SystemExit("필드 설명이 없다: " + prefix + name + " — 명세에 description 한 줄을 넣는다")
         if name == "status" and text.startswith("송금 단계."):  # 송금 조회 status — 전체 보기 팝업 단추
-            text = text.replace("송금 단계.", "송금 단계. \u2063STATUSQ\u2063", 1)
+            text = text.replace("송금 단계.", "\u2063STATUSQ\u2063", 1)  # 화면엔 단추만
         rows.append((prefix + name, need(name in required, nullable(doc, prop)), text))
         target = resolve(doc, prop)
         if target.get("type") == "array" and "properties" in resolve(doc, target.get("items", {})):
@@ -1271,7 +1271,7 @@ def event_section(adoc, feats, group):
         if name not in base and name in extra:
             need_text = "필수(" + "·".join(extra[name]) + ")"
         if name == "status" and table:
-            text = text.replace("단계.", "단계. \u2063STATUS\u2063", 1)
+            text = text.replace("단계.", "\u2063STATUS\u2063", 1)  # 화면엔 단추만
         rows.append((name, need_text, text))
     channel = next(iter(adoc["channels"].values()))
     examples = {e["name"]: {"summary": e.get("summary"), "value": e["payload"]} for e in msg.get("examples") or []
