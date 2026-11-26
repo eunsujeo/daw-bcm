@@ -1786,7 +1786,7 @@ paths:
         - 같은 계정·네트워크의 여러 자산이 같은 주소일 수 있습니다.
         - 발급은 동기입니다. 주소를 응답에 바로 싣고, 결과 이벤트는 없습니다.
         - 계정 단위로 멱등입니다. 다시 보내면 같은 주소를 돌려주고, 그 사이 자산 목록에 열린 조합이 있으면 그 줄도 함께 돌려줍니다.
-        - 자산·체인이 자산 목록에 새로 열리면 그 줄은 주소 조회(`GET /accounts/{accountId}/addresses`)에 생깁니다. 다시 발급을 요청할 필요는 없고, 따로 알리지 않습니다. 새 체인이면 새 주소입니다.
+        - 자산·체인이 자산 목록에 새로 열리면 그 줄은 주소 조회(`GET /accounts/{accountId}/addresses`)에 생깁니다. 다시 발급을 요청할 필요는 없고, 따로 알리지 않습니다. 새 체인이면 그 체인의 줄이 새로 생깁니다(EVM 체인끼리는 주소 문자열이 같을 수 있습니다).
         - 주소를 바꾸는 API는 없습니다.
       parameters:
         - $ref: '#/components/parameters/AccountId'
@@ -1858,7 +1858,23 @@ paths:
                     meta:
                       requestId: req-20260930-0004
         '400':
-          $ref: '#/components/responses/ValidationFailed'
+          description: '`VALIDATION_FAILED` — 본문 규칙'
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationFailedBody'
+              example:
+                error:
+                  code: VALIDATION_FAILED
+                  message: the request is invalid
+                  details:
+                    - field: symbol
+                      reason: unknown field
+                meta:
+                  requestId: req-20260930-0003
         '404':
           $ref: '#/components/responses/AccountNotFound'
         '415':
@@ -1956,7 +1972,7 @@ paths:
       description: |
         - 이 배포에서 쓸 수 있는 (네트워크, 자산) 목록입니다. 고객 대상 자산만 있고, 가스용 ETH는 없습니다.
         - 목록에 있으면 모든 고객 계정에 열려 있습니다(주소 준비가 끝난 뒤 목록에 올립니다).
-        - 송금 요청과 은행 계정 주소 발급의 `network`·`symbol`은 이 목록에 있어야 합니다.
+        - 송금 요청의 `network`·`symbol`과 은행 계정 주소 발급에서 새로 받는 조합은 이 목록에 있어야 합니다.
       parameters:
         - $ref: '#/components/parameters/PageLimit'
         - $ref: '#/components/parameters/PageCursor'
