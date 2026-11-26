@@ -3447,7 +3447,7 @@ components:
           description: 보내는 BCM 계정
           $ref: '#/components/schemas/AccountId'
         fromPool:
-          description: 보내는 계정의 풀
+          description: "보내는 계정의 풀. `pool`은 고객 돈(`CUSTOMER`)과 은행 돈(`BANK`)을 나누는 계정 분류입니다. 출금 주소 묶음인 '출금 Pool'과는 다릅니다(출금 Pool의 계정은 `pool`이 `BANK`)."
           $ref: '#/components/schemas/LegPool'
         toAccountId:
           description: 받는 BCM 계정 — 출금은 null
