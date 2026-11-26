@@ -60,7 +60,7 @@ tags:
       고객 출금입니다.
   - name: 내부 이동
     description: |
-      BCM의 두 계정 사이의 이동입니다.
+      BCM 계정 사이의 이동입니다. 한 보내는 계정에서 이동(`legs`)마다 정한 받는 계정으로 옮깁니다.
   - name: 계정 운영
     description: |
       BCM 운영자용 은행 계정(계정 종류 `BANK`)을 만들고 조회합니다(경로 `/admin/`).
@@ -145,7 +145,7 @@ x-errorCodes:
     - code: ASSET_NOT_SUPPORTED
       status: 400
       meaning: 이 배포가 지원하지 않는 (네트워크, 자산) — `GET /assets`에 없는 조합
-      details: 주소 발급은 지원하지 않는 항목이 `networks` 배열의 몇 번째인지(0부터, 보낸 순서 그대로 — 중복을 합치기 전), 내부 이동은 `transactions`의 몇 번째인지(0부터, 없는 네트워크면 모든 이동), 출금은 없음
+      details: 주소 발급은 지원하지 않는 항목이 `networks` 배열의 몇 번째인지(0부터, 보낸 순서 그대로 — 중복을 합치기 전), 내부 이동은 `legs`의 몇 번째인지(0부터, 없는 네트워크면 모든 이동), 출금은 없음
     - code: ACCOUNT_NOT_FOUND
       status: 404
       meaning: 경로의 계정이 없음(형식이 틀린 id 포함)
@@ -170,8 +170,8 @@ x-errorCodes:
     - code: IDEMPOTENCY_KEY_REUSED
       status: 409
       feature: transfer
-      meaning: '같은 멱등 키(송금 요청은 본문 `externalTxId`, 송금 운영 API는 헤더 `Idempotency-Key`)에 다른 내용 — 내부 이동은 처음인 키와 이미 있는 키가 섞여도 같음'
-      details: '출금은 그 키로 이미 있는 송금, 내부 이동은 이미 있는 키의 이동마다 `[{index, bcTxId}]`(송금 운영 API는 없음)'
+      meaning: '같은 멱등 키(송금 요청 본문의 `externalTxId`)에 다른 내용'
+      details: '그 키로 이미 있는 송금 `{bcTxId}`'
     - code: SOURCE_NOT_ALLOWED
       status: 400
       feature: transfer
@@ -181,7 +181,7 @@ x-errorCodes:
       status: 400
       feature: transfer
       meaning: 받는 곳을 받지 않음 — 사유는 `details.reason`
-      details: '`SAME_ACCOUNT`(내부 이동의 보내는 계정과 받는 계정이 같음) · `DESTINATION_NOT_FOUND`(내부 이동의 받는 계정이 없거나(형식이 틀린 id 포함) 그 네트워크에 주소가 없음) · `INTERNAL_DESTINATION`(출금의 받는 주소가 요청한 네트워크에서 BCM이 관리하는 주소)'
+      details: '`SAME_ACCOUNT`(내부 이동의 한 이동에서 보내는 계정과 받는 계정이 같음, `index`에 이동 위치) · `DESTINATION_NOT_FOUND`(내부 이동의 받는 계정이 없거나(형식이 틀린 id 포함) 그 네트워크에 주소가 없음, `index`에 이동 위치) · `INTERNAL_DESTINATION`(출금의 받는 주소가 요청한 네트워크에서 BCM이 관리하는 주소)'
     - code: NOT_FOUND
       status: 404
       meaning: 경로의 자원이 없음(형식이 틀린 id 포함) — 계정은 `ACCOUNT_NOT_FOUND`
@@ -218,7 +218,7 @@ paths:
       summary: 고객 출금 요청 (멱등)
       description: |
         - BCM 밖의 주소로 보냅니다.
-        - 보내는 주소는 BCM이 정합니다. 송금 조회의 `from`에서 볼 수 있습니다.
+        - 보내는 주소는 BCM이 정합니다. 송금 조회의 `legs[].from`에서 볼 수 있습니다.
         - 진행 상황은 이벤트(`WITHDRAWAL`)와 송금 조회로 확인합니다.
       parameters:
         - $ref: '#/components/parameters/RequestId'
@@ -315,39 +315,40 @@ paths:
       operationId: createInternalTransfers
       summary: 내부 이동 요청 (묶음, 멱등)
       description: |
-        - BCM의 두 계정 사이에서 옮깁니다.
-        - 접수는 한 덩어리입니다. 전부 받거나 전부 거절합니다. 거절하면 어떤 이동도 접수되지 않습니다.
-        - 접수 뒤에는 이동마다 따로 끝나고, 일부만 실패할 수 있습니다.
-        - 실패한 이동은 새 `externalTxId`로 다시 요청합니다.
+        - BCM의 계정 사이에서 옮깁니다.
+        - 요청 하나가 송금 하나(체인 거래 하나)입니다. 이동들은 `legs`에 담습니다.
+        - 접수는 한 덩어리입니다. 전부 받거나 전부 거절합니다.
+        - 접수 뒤에는 모든 이동이 함께 끝납니다. 실패하면 모두 실패합니다.
+        - 응답을 받지 못했거나 503이면 같은 `externalTxId`로 같은 요청을 다시 보냅니다. 송금이 실패로 끝난 뒤 다시 하려면 새 `externalTxId`로 요청 전체를 보냅니다.
       x-errorsDescription: |
         **오류의 이동 위치**
 
-        - 형식 오류(400 `VALIDATION_FAILED`)는 `field`에 이동 위치(`transactions[2].amount`)를 싣습니다.
-        - 이동 단위 오류(금액 자릿수·자산·409)는 `details`의 `index`(0부터)에 이동 위치를 싣습니다.
-        - 계정·같은 계정·송금 미지원 오류(`SOURCE_NOT_ALLOWED`·`DESTINATION_NOT_ALLOWED`·`UNSUPPORTED_OPERATION`)는 요청에 하나라 위치가 없습니다.
+        - 형식 오류(400 `VALIDATION_FAILED`)의 `field`는 틀린 칸입니다. 요청 칸이면 그 이름(`externalTxId`·`tid`·`legs`), 이동 칸이면 이동 위치까지(`legs[2].amount`)입니다.
+        - 이동 단위 오류(금액 자릿수·자산·받는 계정)는 `details`의 `index`(`legs`의 0부터)에 이동 위치를 싣습니다.
+        - 출발 계정·송금 미지원 오류(`SOURCE_NOT_ALLOWED`·`UNSUPPORTED_OPERATION`)는 요청에 하나라 위치가 없습니다.
         - 지원하지 않는 네트워크면 `ASSET_NOT_SUPPORTED`의 `details`에 모든 이동의 `index`를 싣습니다.
       parameters:
         - $ref: '#/components/parameters/RequestId'
       requestBody:
         description: |
-          - 한 요청은 같은 네트워크·같은 보내는 계정·같은 받는 계정의 이동 1~10개입니다.
-            - `network`·`from`·`to`는 요청에 하나, 이동마다 `externalTxId`·`symbol`·`amount`입니다.
-            - 네트워크나 계정 쌍이 다르면 요청을 나누고 같은 `tid`를 싣습니다.
+          - 한 요청은 같은 네트워크의 이동(`legs`) 1~10개입니다.
+            - 지금은 모든 이동의 보내는 계정(`legs[].from`)이 같아야 합니다. 다르면 400 `VALIDATION_FAILED`입니다.
+            - 같은 받는 계정·같은 자산(`to`·`symbol`)의 이동이 둘이면 400 `VALIDATION_FAILED`입니다.
+            - 네트워크나 보내는 계정이 다르면 요청을 나누고 같은 `tid`를 싣습니다.
 
           **같은 `externalTxId`로 다시 보내면**
 
-          요청 형식이 맞으면 이동들의 키를 보고 셋 중 하나로 답합니다.
+          요청 형식이 맞으면 키를 보고 셋 중 하나로 답합니다.
 
           | 경우 | 응답 |
           |---|---|
-          | 키가 모두 처음 | 202, 새로 접수 |
-          | 키가 모두 이미 있고 내용도 모두 같음 | 202, 처음 받은 `bcTxId`들을 그대로 |
-          | 그 밖(처음인 키와 있던 키가 섞임, 내용이 다른 이동이 있음) | 409 `IDEMPOTENCY_KEY_REUSED`, 아무것도 접수하지 않음 |
+          | 키가 처음 | 202, 새로 접수 |
+          | 키가 이미 있고 내용이 같음 | 202, 처음 받은 `bcTxId` 그대로 |
+          | 키가 이미 있고 내용이 다름(출금에 쓴 키 포함) | 409 `IDEMPOTENCY_KEY_REUSED` |
 
           - 새 키는 처음 요청처럼 검사합니다(틀리면 400 등, 오류 표 참고).
-          - 같은 내용: 네트워크, 자산, 보내는·받는 계정 id, 금액, `tid`가 같은 것입니다. 금액은 값으로 비교하고(`"1.50"` = `"1.5"`), 계정 id는 글자 그대로 비교합니다.
-          - 출금에 쓴 키도 "이미 있는 키"로 봅니다.
-          - 송금 비상 정지 중: 키가 모두 처음이면 503 `TRANSFERS_HALTED`입니다. 키가 모두 이미 있고 내용이 같으면 그대로 202입니다. 섞이거나 내용이 다른 이동이 있으면 정지 중에도 409입니다.
+          - 같은 내용: 네트워크, `tid`, `legs`(차례·이동마다 보내는·받는 계정 id, 자산, 금액)가 같은 것입니다. 금액은 값으로 비교하고(`"1.50"` = `"1.5"`), 계정 id는 글자 그대로 비교합니다.
+          - 송금 비상 정지 중: 키가 처음이면 503 `TRANSFERS_HALTED`입니다. 키가 이미 있으면 위 표대로 202·409입니다.
         required: true
         content:
           application/json:
@@ -355,36 +356,34 @@ paths:
               $ref: '#/components/schemas/CreateInternalTransfersRequest'
             examples:
               toTreasury:
-                summary: 네팅 뒤 정산 — 옴니버스 → 운영 자금, 자산 둘
+                summary: 네팅 뒤 정산 — 옴니버스 → 운영 자금, 자산 둘을 한 요청(한 거래)으로
                 value:
+                  externalTxId: itx-20261026-0001
                   tid: tid-20261026-0002
                   network: ETHEREUM_SEPOLIA
-                  from: acc_01k71v4at0fh6sn2sz5regrjtt
-                  to: acc_01k71v6ct0fh6sn2sz5regrjtt
-                  transactions:
-                    - externalTxId: itx-20261026-0001
+                  legs:
+                    - from: acc_01k71v4at0fh6sn2sz5regrjtt
+                      to: acc_01k71v6ct0fh6sn2sz5regrjtt
                       symbol: USDC
                       amount: '1.5'
-                    - externalTxId: itx-20261026-0002
+                    - from: acc_01k71v4at0fh6sn2sz5regrjtt
+                      to: acc_01k71v6ct0fh6sn2sz5regrjtt
                       symbol: KRWK
                       amount: '2.0'
               toOmnibusOtherNetwork:
-                summary: 같은 정산의 다른 네트워크 — 운영 자금 → 옴니버스, 요청을 나누고 같은 tid
+                summary: 같은 정산의 다른 네트워크 — 운영 자금 → 옴니버스, 이동 하나, 요청을 나누고 같은 tid
                 value:
+                  externalTxId: itx-20261026-0003
                   tid: tid-20261026-0002
                   network: BASE_SEPOLIA
-                  from: acc_01k71v6ct0fh6sn2sz5regrjtt
-                  to: acc_01k71v4at0fh6sn2sz5regrjtt
-                  transactions:
-                    - externalTxId: itx-20261026-0003
+                  legs:
+                    - from: acc_01k71v6ct0fh6sn2sz5regrjtt
+                      to: acc_01k71v4at0fh6sn2sz5regrjtt
                       symbol: USDC
                       amount: '20'
-                    - externalTxId: itx-20261026-0004
-                      symbol: KRWK
-                      amount: '5'
       x-errors:
         - code: VALIDATION_FAILED
-          when: '본문 형식(모르는 칸 포함), 이동 수(1~10), 키·금액 형식, 계정 id 길이, `tid`, 한 요청 안의 같은 `externalTxId`·같은 `symbol` — `field`에 이동 위치'
+          when: '본문 형식(모르는 칸 포함), 이동 수(1~10), 키·금액 형식, 계정 id 길이, `tid`, 이동마다 보내는 계정이 다름, 같은 받는 계정·자산의 이동이 둘 — `field`에 틀린 칸(이동 칸은 `legs[n].x`)'
         - code: AMOUNT_PRECISION_EXCEEDED
           details: '`[{index, field, decimals}]`'
           when: '금액의 소수가 자산 자릿수보다 김(소수 끝의 0을 뗀 뒤)'
@@ -396,25 +395,21 @@ paths:
           when: '출발 계정이 없음(형식이 틀린 id 포함), 또는 그 네트워크에 출발 계정의 주소나 지갑이 아직 준비되지 않음'
         - code: DESTINATION_NOT_ALLOWED
           reason: 'DESTINATION_NOT_FOUND'
-          when: '받는 계정이 없음(형식이 틀린 id 포함)·그 네트워크에 주소가 없음'
+          when: '받는 계정이 없음(형식이 틀린 id 포함)·그 네트워크에 주소가 없음 — `details.index`에 이동 위치'
         - code: DESTINATION_NOT_ALLOWED
           reason: 'SAME_ACCOUNT'
-          when: '보내는 계정과 받는 계정이 같음'
+          when: '이동의 보내는 계정과 받는 계정이 같음 — `details.index`에 이동 위치'
         - code: UNSUPPORTED_OPERATION
           when: '네트워크·자산은 지원하지만 그 내부 이동은 지원하지 않음'
         - code: IDEMPOTENCY_KEY_REUSED
-          details: '`[{index, bcTxId}]` — 이미 있는 키의 이동과 그 송금'
-          when: '처음인 키와 이미 있는 키가 섞임, 또는 같은 `externalTxId`에 다른 내용인 이동이 있음(출금에 쓴 키 포함)'
+          details: '`{bcTxId}` — 그 키로 이미 있는 송금'
+          when: '같은 `externalTxId`에 다른 내용(출금에 쓴 키 포함)'
         - code: TRANSFERS_HALTED
-          when: '송금 비상 정지 중의 새 묶음 — 접수하지 않습니다. 정지가 풀린 뒤 같은 키로 다시 보냅니다.'
+          when: '송금 비상 정지 중의 새 요청 — 접수하지 않습니다. 정지가 풀린 뒤 같은 키로 다시 보냅니다.'
       responses:
         '202':
           description: |
-            접수했습니다(또는 모두 이미 있는 같은 내용). 이동마다 송금 조회는 `externalTxId`로, 이벤트는 `bcTxId`로 추적합니다.
-
-            - 이동마다 송금 한 건입니다.
-              - 이동마다 `externalTxId`(멱등 키)와 `bcTxId`가 있습니다.
-              - 이벤트(`INTERNAL_TRANSFER`)와 송금 조회(`GET /transactions/external/{externalTxId}`·`GET /transactions?tid=`)는 이동마다입니다.
+            접수했습니다(또는 이미 있는 같은 내용). 송금 조회는 `externalTxId`로, 이벤트(`INTERNAL_TRANSFER`)는 `bcTxId`로 추적합니다. 이동들은 그 송금의 `legs`입니다.
           headers:
             X-Request-Id:
               $ref: '#/components/headers/RequestId'
@@ -424,11 +419,8 @@ paths:
                 $ref: '#/components/schemas/InternalTransfersAcceptedBody'
               example:
                 data:
-                  transactions:
-                    - externalTxId: itx-20261026-0001
-                      bcTxId: trf_01k7c3m9x2a4b6c8d0e2f4g6h8
-                    - externalTxId: itx-20261026-0002
-                      bcTxId: trf_01k7c3m9y4b6c8d0e2f4g6h8j0
+                  externalTxId: itx-20261026-0001
+                  bcTxId: trf_01k7c3m9x2a4b6c8d0e2f4g6h8
                 meta:
                   requestId: req-20261026-0001
         '400':
@@ -445,7 +437,7 @@ paths:
                   - $ref: '#/components/schemas/UnsupportedOperationBody'
                   - $ref: '#/components/schemas/AssetNotSupportedBody'
                   - $ref: '#/components/schemas/SourceNotAllowedBody'
-                  - $ref: '#/components/schemas/DestinationNotAllowedBody'
+                  - $ref: '#/components/schemas/InternalDestinationNotAllowedBody'
               examples:
                 precision:
                   summary: 이동 단위 오류 — 금액 자릿수
@@ -455,21 +447,22 @@ paths:
                       message: amount has more decimals than the asset allows
                       details:
                         - index: 0
-                          field: transactions[0].amount
+                          field: legs[0].amount
                           decimals: 6
                         - index: 1
-                          field: transactions[1].amount
+                          field: legs[1].amount
                           decimals: 6
                     meta:
                       requestId: req-20261026-0002
                 sameAccount:
-                  summary: 요청 단위 오류 — 같은 계정
+                  summary: 이동 단위 오류 — 같은 계정(두 번째 이동)
                   value:
                     error:
                       code: DESTINATION_NOT_ALLOWED
                       message: source and destination accounts are the same
                       details:
                         reason: SAME_ACCOUNT
+                        index: 1
                     meta:
                       requestId: req-20261026-0003
         '409':
@@ -480,16 +473,13 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ItemsIdempotencyKeyReusedBody'
+                $ref: '#/components/schemas/IdempotencyKeyReusedBody'
               example:
                 error:
                   code: IDEMPOTENCY_KEY_REUSED
-                  message: transaction keys were used with other content
+                  message: the idempotency key was used for another transfer
                   details:
-                    - index: 0
-                      bcTxId: trf_01k7c3m9x2a4b6c8d0e2f4g6h8
-                    - index: 1
-                      bcTxId: trf_01k7c3m9y4b6c8d0e2f4g6h8j0
+                    bcTxId: trf_01k7c3m9x2a4b6c8d0e2f4g6h8
                 meta:
                   requestId: req-20261026-0004
         '415':
@@ -540,7 +530,7 @@ paths:
                   summary: 접수됨 — 아직 체인에 나가기 전
                   value:
                     data:
-                      bcTxId: trf_01k7c3m9x2a4b6c8d0e2f4g6h8
+                      bcTxId: trf_01k7c2a3b4c5d6e7f8g9h0j1k2
                       type: WITHDRAWAL
                       status: REQUESTED
                       failureReason: null
@@ -549,12 +539,15 @@ paths:
                       externalTxId: wd-20261012-0001
                       tid: tid-20261012-0001
                       network: ETHEREUM_SEPOLIA
-                      symbol: USDC
-                      amount: '1.5'
-                      sourceAccountId: acc_01k71t2ysefh6sn2sz5regrjtt
-                      from: '0x4f2a9c1e7b3d5a6f8e0c2b4d6a8f0e1c3b5d7a9f'
-                      to: '0x8ba1f109551bd432803012645ac136ddd64dba72'
-                      toAccountId: null
+                      legs:
+                        - symbol: USDC
+                          amount: '1.5'
+                          from: '0x5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a'
+                          to: '0x8ba1f109551bd432803012645ac136ddd64dba72'
+                          fromAccountId: acc_01k71v3zt0fh6sn2sz5regrjtt
+                          fromPool: BANK
+                          toAccountId: null
+                          toPool: null
                       txHash: null
                       replacedTxHashes: []
                     meta:
@@ -572,12 +565,15 @@ paths:
                       externalTxId: wd-20261016-0031
                       tid: tid-20261016-0031
                       network: ETHEREUM_SEPOLIA
-                      symbol: USDC
-                      amount: '0.01'
-                      sourceAccountId: acc_01k71t2ysefh6sn2sz5regrjtt
-                      from: '0x4f2a9c1e7b3d5a6f8e0c2b4d6a8f0e1c3b5d7a9f'
-                      to: '0x8ba1f109551bd432803012645ac136ddd64dba72'
-                      toAccountId: null
+                      legs:
+                        - symbol: USDC
+                          amount: '0.01'
+                          from: '0x5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a'
+                          to: '0x8ba1f109551bd432803012645ac136ddd64dba72'
+                          fromAccountId: acc_01k71v3zt0fh6sn2sz5regrjtt
+                          fromPool: BANK
+                          toAccountId: null
+                          toPool: null
                       txHash: '0x3d5f7a9c1e3b5d7f9a1c3e5b7d9f1a3c5e7b9d1f3a5c7e9b1d3f5a7c9e1b3d5f'
                       replacedTxHashes:
                         - '0x1b3d5f7a9c1e3b5d7f9a1c3e5b7d9f1a3c5e7b9d1f3a5c7e9b1d3f5a7c9e1b3d'
@@ -637,12 +633,23 @@ paths:
                     externalTxId: itx-20261026-0001
                     tid: tid-20261026-0002
                     network: ETHEREUM_SEPOLIA
-                    symbol: USDC
-                    amount: '1.5'
-                    sourceAccountId: acc_01k71v4at0fh6sn2sz5regrjtt
-                    from: '0x8b1e3d5f7a9c0e2b4d6f8a0c1e3b5d7f9a1c3e5b'
-                    to: '0x3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d'
-                    toAccountId: acc_01k71v6ct0fh6sn2sz5regrjtt
+                    legs:
+                      - symbol: USDC
+                        amount: '1.5'
+                        from: '0x8b1e3d5f7a9c0e2b4d6f8a0c1e3b5d7f9a1c3e5b'
+                        to: '0x3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d'
+                        fromAccountId: acc_01k71v4at0fh6sn2sz5regrjtt
+                        fromPool: CUSTOMER
+                        toAccountId: acc_01k71v6ct0fh6sn2sz5regrjtt
+                        toPool: BANK
+                      - symbol: KRWK
+                        amount: '2'
+                        from: '0x8b1e3d5f7a9c0e2b4d6f8a0c1e3b5d7f9a1c3e5b'
+                        to: '0x3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d'
+                        fromAccountId: acc_01k71v4at0fh6sn2sz5regrjtt
+                        fromPool: CUSTOMER
+                        toAccountId: acc_01k71v6ct0fh6sn2sz5regrjtt
+                        toPool: BANK
                     txHash: '0x9e2c4a6b8d0f1e3c5a7b9d1f3e5c7a9b1d3f5e7c9a1b3d5f7e9c1a3b5d7f9e1c'
                     replacedTxHashes: []
                   - bcTxId: trf_01k7c3p4r6t8v0x2z4b6d8f0h2
@@ -651,15 +658,18 @@ paths:
                     failureReason: null
                     createdAt: '2026-10-26T01:10:05.032Z'
                     statusChangedAt: '2026-10-26T01:10:19.468Z'
-                    externalTxId: itx-20261026-0002
+                    externalTxId: itx-20261026-0003
                     tid: tid-20261026-0002
                     network: BASE_SEPOLIA
-                    symbol: USDC
-                    amount: '20'
-                    sourceAccountId: acc_01k71v6ct0fh6sn2sz5regrjtt
-                    from: '0x3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d'
-                    to: '0x8b1e3d5f7a9c0e2b4d6f8a0c1e3b5d7f9a1c3e5b'
-                    toAccountId: acc_01k71v4at0fh6sn2sz5regrjtt
+                    legs:
+                      - symbol: USDC
+                        amount: '20'
+                        from: '0x3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d'
+                        to: '0x8b1e3d5f7a9c0e2b4d6f8a0c1e3b5d7f9a1c3e5b'
+                        fromAccountId: acc_01k71v6ct0fh6sn2sz5regrjtt
+                        fromPool: BANK
+                        toAccountId: acc_01k71v4at0fh6sn2sz5regrjtt
+                        toPool: CUSTOMER
                     txHash: '0x2f4a6c8e0b1d3f5a7c9e1b3d5f7a9c0e2b4d6f8a1c3e5b7d9f0a2c4e6b8d0f1a'
                     replacedTxHashes: []
                 meta:
@@ -783,12 +793,15 @@ paths:
                         externalTxId: wd-20261013-0042
                         tid: tid-20261013-0042
                         network: ETHEREUM_SEPOLIA
-                        symbol: USDC
-                        amount: '250'
-                        sourceAccountId: acc_01k71t2ysefh6sn2sz5regrjtt
-                        from: '0x4f2a9c1e7b3d5a6f8e0c2b4d6a8f0e1c3b5d7a9f'
-                        to: '0x2b5ad5c4795c026514f8317c7a215e218dccd6cf'
-                        toAccountId: null
+                        legs:
+                          - symbol: USDC
+                            amount: '250'
+                            from: '0x5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a'
+                            to: '0x2b5ad5c4795c026514f8317c7a215e218dccd6cf'
+                            fromAccountId: acc_01k71v3zt0fh6sn2sz5regrjtt
+                            fromPool: BANK
+                            toAccountId: null
+                            toPool: null
                       - bcTxId: trf_01k7e1a3c5e7g9j1k3n5q7s9w1
                         type: WITHDRAWAL
                         status: REQUESTED
@@ -801,12 +814,15 @@ paths:
                         externalTxId: wd-20261014-0007
                         tid: tid-20261014-0007
                         network: ETHEREUM_SEPOLIA
-                        symbol: USDC
-                        amount: '12.75'
-                        sourceAccountId: acc_01k71t2ysefh6sn2sz5regrjtt
-                        from: '0x4f2a9c1e7b3d5a6f8e0c2b4d6a8f0e1c3b5d7a9f'
-                        to: '0x8ba1f109551bd432803012645ac136ddd64dba72'
-                        toAccountId: null
+                        legs:
+                          - symbol: USDC
+                            amount: '12.75'
+                            from: '0x5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a'
+                            to: '0x8ba1f109551bd432803012645ac136ddd64dba72'
+                            fromAccountId: acc_01k71v3zt0fh6sn2sz5regrjtt
+                            fromPool: BANK
+                            toAccountId: null
+                            toPool: null
                     pagination:
                       nextCursor: 'MQpvcHMtdHJhbnNmZXJzfGFzY3xFVEhFUkVVTV9TRVBPTElBfHx8fHx8dHJ1ZXwKdHJmXzAxazdlMWEzYzVlN2c5ajFrM241cTdzOXcx'
                       hasMore: false
@@ -853,12 +869,15 @@ paths:
                   externalTxId: wd-20261016-0031
                   tid: tid-20261016-0031
                   network: ETHEREUM_SEPOLIA
-                  symbol: USDC
-                  amount: '0.01'
-                  sourceAccountId: acc_01k71t2ysefh6sn2sz5regrjtt
-                  from: '0x4f2a9c1e7b3d5a6f8e0c2b4d6a8f0e1c3b5d7a9f'
-                  to: '0x8ba1f109551bd432803012645ac136ddd64dba72'
-                  toAccountId: null
+                  legs:
+                    - symbol: USDC
+                      amount: '0.01'
+                      from: '0x5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a'
+                      to: '0x8ba1f109551bd432803012645ac136ddd64dba72'
+                      fromAccountId: acc_01k71v3zt0fh6sn2sz5regrjtt
+                      fromPool: BANK
+                      toAccountId: null
+                      toPool: null
                   txHash: '0x3d5f7a9c1e3b5d7f9a1c3e5b7d9f1a3c5e7b9d1f3a5c7e9b1d3f5a7c9e1b3d5f'
                   replacedTxHashes:
                     - '0x1b3d5f7a9c1e3b5d7f9a1c3e5b7d9f1a3c5e7b9d1f3a5c7e9b1d3f5a7c9e1b3d'
@@ -1596,7 +1615,7 @@ paths:
                 $ref: '#/components/schemas/LedgerEntryPage'
               examples:
                 finalized:
-                  summary: 입금·출금·내부 이동 확정 — 거르기 없이 `after=1053`(내부 이동은 같은 `eventId`의 두 줄, 마지막 줄은 다른 네트워크·자산)
+                  summary: 입금·출금·내부 이동 확정 — 거르기 없이 `after=1053`(내부 이동은 같은 `eventId`·같은 `leg`의 두 줄, 마지막 줄은 다른 네트워크·자산)
                   value:
                     data:
                       - ledgerNo: 1054
@@ -1651,7 +1670,7 @@ paths:
                         pool: BANK
                         addressRole: TREASURY
                         eventId: evt_01k7d4d1e2f3g4h5j6k7m8n9p0
-                        leg: 1
+                        leg: 0
                         delta: '25'
                         reason: INTERNAL_FINALIZED_IN
                         occurredAt: '2026-10-13T02:10:00.000Z'
@@ -2142,7 +2161,7 @@ components:
               code: IDEMPOTENCY_KEY_REUSED
               message: the idempotency key was used for another transfer
               details:
-                bcTxId: trf_01k7c3m9x2a4b6c8d0e2f4g6h8
+                bcTxId: trf_01k7c2a3b4c5d6e7f8g9h0j1k2
             meta:
               requestId: req-20261012-0003
     ValidationFailed:
@@ -2961,7 +2980,38 @@ components:
               properties:
                 reason:
                   type: string
-                  enum: [SAME_ACCOUNT, DESTINATION_NOT_FOUND, INTERNAL_DESTINATION]
+                  enum: [INTERNAL_DESTINATION]
+        meta:
+          $ref: '#/components/schemas/Meta'
+    InternalDestinationNotAllowedBody:
+      description: 내부 이동 요청의 받는 계정 오류 — 문제 이동의 위치를 함께 싣는다
+      type: object
+      required: [error, meta]
+      additionalProperties: false
+      properties:
+        error:
+          type: object
+          required: [code, message, details]
+          additionalProperties: false
+          properties:
+            code:
+              const: DESTINATION_NOT_ALLOWED
+            message:
+              $ref: '#/components/schemas/ErrorMessage'
+            retryAfterSeconds:
+              $ref: '#/components/schemas/RetryAfterSeconds'
+            details:
+              type: object
+              required: [reason, index]
+              additionalProperties: false
+              properties:
+                reason:
+                  type: string
+                  enum: [SAME_ACCOUNT, DESTINATION_NOT_FOUND]
+                index:
+                  description: 문제 이동의 위치(`legs`의 0부터)
+                  type: integer
+                  minimum: 0
         meta:
           $ref: '#/components/schemas/Meta'
     IdempotencyKeyReusedBody:
@@ -2971,7 +3021,7 @@ components:
       properties:
         error:
           type: object
-          required: [code, message]
+          required: [code, message, details]
           additionalProperties: false
           properties:
             code:
@@ -2981,7 +3031,7 @@ components:
             retryAfterSeconds:
               $ref: '#/components/schemas/RetryAfterSeconds'
             details:
-              description: 송금 생성이면 그 키로 이미 있는 송금(운영자 요청이면 없음)
+              description: 그 키로 이미 있는 송금
               type: object
               required: [bcTxId]
               additionalProperties: false
@@ -3041,15 +3091,21 @@ components:
             pattern: '[ \t\n\x0B\f\r]'
     CreateInternalTransfersRequest:
       type: object
-      required: [tid, network, from, to, transactions]
+      required: [externalTxId, tid, network, legs]
       additionalProperties: false
       properties:
+        externalTxId:
+          description: 요청의 멱등 키입니다. 출금과 내부 이동이 함께 씁니다. 형식은 출금 요청과 같습니다.
+          type: string
+          pattern: '^[A-Za-z0-9_.:-]{1,128}$'
+          not:
+            enum: ['.', '..']
         tid:
           description: |
             CORE의 거래 id입니다.
             - 형식은 출금 요청과 같습니다.
-            - 같은 정산을 네트워크·계정 쌍으로 나눈 요청과, 실패한 이동을 다시 요청할 때도 같은 값을 싣습니다. 이때 `externalTxId`는 새로 만들어 보냅니다.
-            - 모든 이동의 이벤트에 실립니다.
+            - 같은 정산을 네트워크·보내는 계정으로 나눈 요청과, 송금이 실패로 끝나 다시 요청할 때도 같은 값을 싣습니다. 이때 `externalTxId`는 새로 만들어 보냅니다.
+            - 그 송금의 모든 이벤트에 실립니다.
             - 멱등 키가 아닙니다.
           type: string
           minLength: 1
@@ -3059,9 +3115,25 @@ components:
         network:
           description: 네트워크 — 모든 이동이 같다
           $ref: '#/components/schemas/NetworkId'
+        legs:
+          description: |
+            이동 목록입니다.
+            - 1~10개입니다. 모두 한 거래로 함께 끝납니다.
+            - 지금은 모든 이동의 `from`이 같아야 합니다(다르면 400 `VALIDATION_FAILED`).
+            - 같은 `to`·`symbol`의 이동이 둘이면 400 `VALIDATION_FAILED`입니다.
+          type: array
+          minItems: 1
+          maxItems: 10
+          items:
+            $ref: '#/components/schemas/InternalTransferLeg'
+    InternalTransferLeg:
+      type: object
+      required: [from, to, symbol, amount]
+      additionalProperties: false
+      properties:
         from:
           description: |
-            출발 계정 id입니다. 모든 이동이 같습니다.
+            보내는 계정 id입니다.
             - 비었거나 UTF-16 36단위를 넘으면 400 `VALIDATION_FAILED`입니다.
             - 그 밖에 형식이 틀린 id는 없는 계정으로 거절합니다.
           type: string
@@ -3070,28 +3142,6 @@ components:
           description: 받는 계정 id — `from`과 같은 규칙
           type: string
           minLength: 1
-        transactions:
-          description: |
-            이동 목록입니다.
-            - 1~10개입니다.
-            - 이동마다 송금 한 건입니다.
-            - 한 요청 안에 같은 `externalTxId`나 같은 `symbol`이 둘이면 400 `VALIDATION_FAILED`입니다.
-          type: array
-          minItems: 1
-          maxItems: 10
-          items:
-            $ref: '#/components/schemas/InternalTransferItem'
-    InternalTransferItem:
-      type: object
-      required: [externalTxId, symbol, amount]
-      additionalProperties: false
-      properties:
-        externalTxId:
-          description: 이동의 멱등 키입니다. 출금과 내부 이동이 함께 씁니다. 형식은 출금 요청과 같습니다.
-          type: string
-          pattern: '^[A-Za-z0-9_.:-]{1,128}$'
-          not:
-            enum: ['.', '..']
         symbol:
           description: 자산 기호
           $ref: '#/components/schemas/AssetSymbol'
@@ -3291,12 +3341,7 @@ components:
         - externalTxId
         - tid
         - network
-        - symbol
-        - amount
-        - sourceAccountId
-        - from
-        - to
-        - toAccountId
+        - legs
         - txHash
         - replacedTxHashes
       additionalProperties: false
@@ -3334,27 +3379,12 @@ components:
         network:
           description: 네트워크
           $ref: '#/components/schemas/NetworkId'
-        symbol:
-          description: 자산 기호
-          $ref: '#/components/schemas/AssetSymbol'
-        amount:
-          description: 실제 값의 소수 문자열(끝자리 0·지수 없음 — `"1.50"` 요청도 `"1.5"`). 값으로 비교한다
-          type: string
-          pattern: '^(0|[1-9][0-9]*)(\.[0-9]*[1-9])?$'
-        sourceAccountId:
-          description: 출발 계정
-          $ref: '#/components/schemas/AccountId'
-        from:
-          description: 보내는 주소(출발 계정의 그 네트워크 주소)
-          type: string
-        to:
-          description: 받는 주소 — 받는 곳은 하나다
-          type: string
-        toAccountId:
-          description: 내부 이동의 받는 계정(받는 주소를 가진 BCM 계정) — 출금은 null
-          oneOf:
-            - $ref: '#/components/schemas/AccountId'
-            - type: 'null'
+        legs:
+          description: 이동 목록 — 출금은 하나(받는 쪽 계정 칸 null), 내부 이동은 요청의 `legs` 차례 그대로. 칸은 이벤트 레그와 같다
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/TransferLeg'
         txHash:
           description: 지금의 거래 hash(아직 없으면 null)
           type: [string, 'null']
@@ -3363,6 +3393,72 @@ components:
           type: array
           items:
             type: string
+      allOf:
+        - if:
+            properties:
+              type:
+                const: WITHDRAWAL
+            required: [type]
+          then:
+            properties:
+              legs:
+                maxItems: 1
+                items:
+                  properties:
+                    toAccountId:
+                      type: 'null'
+                    toPool:
+                      type: 'null'
+        - if:
+            properties:
+              type:
+                const: INTERNAL_TRANSFER
+            required: [type]
+          then:
+            properties:
+              legs:
+                maxItems: 10
+                items:
+                  properties:
+                    toAccountId:
+                      type: string
+                    toPool:
+                      type: string
+    TransferLeg:
+      description: 송금의 이동 하나 — 이벤트 레그와 같은 칸
+      type: object
+      required: [symbol, amount, from, to, fromAccountId, fromPool, toAccountId, toPool]
+      additionalProperties: false
+      properties:
+        symbol:
+          description: 자산 기호
+          $ref: '#/components/schemas/AssetSymbol'
+        amount:
+          description: 실제 값의 소수 문자열(끝자리 0·지수 없음 — `"1.50"` 요청도 `"1.5"`). 값으로 비교한다
+          type: string
+          pattern: '^(0|[1-9][0-9]*)(\.[0-9]*[1-9])?$'
+        from:
+          description: 보내는 주소(보내는 계정의 그 네트워크 주소)
+          type: string
+        to:
+          description: 받는 주소
+          type: string
+        fromAccountId:
+          description: 보내는 BCM 계정
+          $ref: '#/components/schemas/AccountId'
+        fromPool:
+          description: 보내는 계정의 풀
+          $ref: '#/components/schemas/LegPool'
+        toAccountId:
+          description: 받는 BCM 계정 — 출금은 null
+          oneOf:
+            - $ref: '#/components/schemas/AccountId'
+            - type: 'null'
+        toPool:
+          description: 받는 계정의 풀 — 출금은 null
+          oneOf:
+            - $ref: '#/components/schemas/LegPool'
+            - type: 'null'
     AdminTransfer:
       description: 운영 송금 — 운영 조회에는 보류 사유·시각과 벤더 제출 시도(`attempts`)가 포함됩니다
       type: object
@@ -3378,12 +3474,7 @@ components:
         - externalTxId
         - tid
         - network
-        - symbol
-        - amount
-        - sourceAccountId
-        - from
-        - to
-        - toAccountId
+        - legs
         - txHash
         - replacedTxHashes
         - attempts
@@ -3429,27 +3520,12 @@ components:
         network:
           description: 네트워크
           $ref: '#/components/schemas/NetworkId'
-        symbol:
-          description: 자산 기호
-          $ref: '#/components/schemas/AssetSymbol'
-        amount:
-          description: 실제 값의 소수 문자열(끝자리 0·지수 없음 — `"1.50"` 요청도 `"1.5"`). 값으로 비교한다
-          type: string
-          pattern: '^(0|[1-9][0-9]*)(\.[0-9]*[1-9])?$'
-        sourceAccountId:
-          description: 출발 계정
-          $ref: '#/components/schemas/AccountId'
-        from:
-          description: 보내는 주소(출발 계정의 그 네트워크 주소)
-          type: string
-        to:
-          description: 받는 주소 — 받는 곳은 하나다
-          type: string
-        toAccountId:
-          description: 내부 이동의 받는 계정(받는 주소를 가진 BCM 계정) — 출금은 null
-          oneOf:
-            - $ref: '#/components/schemas/AccountId'
-            - type: 'null'
+        legs:
+          description: 이동 목록 — 출금은 하나(받는 쪽 계정 칸 null), 내부 이동은 요청의 `legs` 차례 그대로. 칸은 이벤트 레그와 같다
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/TransferLeg'
         txHash:
           description: 지금의 거래 hash(아직 없으면 null)
           type: [string, 'null']
@@ -3463,10 +3539,41 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/TransferAttempt'
+      allOf:
+        - if:
+            properties:
+              type:
+                const: WITHDRAWAL
+            required: [type]
+          then:
+            properties:
+              legs:
+                maxItems: 1
+                items:
+                  properties:
+                    toAccountId:
+                      type: 'null'
+                    toPool:
+                      type: 'null'
+        - if:
+            properties:
+              type:
+                const: INTERNAL_TRANSFER
+            required: [type]
+          then:
+            properties:
+              legs:
+                maxItems: 10
+                items:
+                  properties:
+                    toAccountId:
+                      type: string
+                    toPool:
+                      type: string
     TransferSummary:
       description: 운영 송금 목록의 한 줄
       type: object
-      required: [bcTxId, type, status, holdReason, heldAt, internalState, failureReason, createdAt, statusChangedAt, externalTxId, tid, network, symbol, amount, sourceAccountId, from, to, toAccountId]
+      required: [bcTxId, type, status, holdReason, heldAt, internalState, failureReason, createdAt, statusChangedAt, externalTxId, tid, network, legs]
       additionalProperties: false
       properties:
         bcTxId:
@@ -3512,27 +3619,43 @@ components:
         network:
           description: 네트워크
           $ref: '#/components/schemas/NetworkId'
-        symbol:
-          description: 자산 기호
-          $ref: '#/components/schemas/AssetSymbol'
-        amount:
-          description: 실제 값의 소수 문자열(끝자리 0·지수 없음 — `"1.50"` 요청도 `"1.5"`). 값으로 비교한다
-          type: string
-          pattern: '^(0|[1-9][0-9]*)(\.[0-9]*[1-9])?$'
-        sourceAccountId:
-          description: 출발 계정
-          $ref: '#/components/schemas/AccountId'
-        from:
-          description: 보내는 주소(출발 계정의 그 네트워크 주소)
-          type: string
-        to:
-          description: 받는 주소 — 받는 곳은 하나다
-          type: string
-        toAccountId:
-          description: 내부 이동의 받는 계정(받는 주소를 가진 BCM 계정) — 출금은 null
-          oneOf:
-            - $ref: '#/components/schemas/AccountId'
-            - type: 'null'
+        legs:
+          description: 이동 목록 — 출금은 하나(받는 쪽 계정 칸 null), 내부 이동은 요청의 `legs` 차례 그대로. 칸은 이벤트 레그와 같다
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/TransferLeg'
+      allOf:
+        - if:
+            properties:
+              type:
+                const: WITHDRAWAL
+            required: [type]
+          then:
+            properties:
+              legs:
+                maxItems: 1
+                items:
+                  properties:
+                    toAccountId:
+                      type: 'null'
+                    toPool:
+                      type: 'null'
+        - if:
+            properties:
+              type:
+                const: INTERNAL_TRANSFER
+            required: [type]
+          then:
+            properties:
+              legs:
+                maxItems: 10
+                items:
+                  properties:
+                    toAccountId:
+                      type: string
+                    toPool:
+                      type: string
     TransferSummaryPage:
       type: object
       required: [data, pagination, meta]
@@ -3582,25 +3705,15 @@ components:
       properties:
         data:
           type: object
-          required: [transactions]
+          required: [externalTxId, bcTxId]
           additionalProperties: false
           properties:
-            transactions:
-              description: 요청 순서대로 이동마다 키와 송금 id
-              type: array
-              minItems: 1
-              maxItems: 10
-              items:
-                type: object
-                required: [externalTxId, bcTxId]
-                additionalProperties: false
-                properties:
-                  externalTxId:
-                    description: 요청한 이동의 멱등 키
-                    type: string
-                  bcTxId:
-                    description: BCM 송금 id(`trf_…`) — 같은 `externalTxId`의 재요청도 같은 값
-                    $ref: '#/components/schemas/BcTxId'
+            externalTxId:
+              description: 요청의 멱등 키
+              type: string
+            bcTxId:
+              description: BCM 송금 id(`trf_…`) — 같은 `externalTxId`의 재요청도 같은 값
+              $ref: '#/components/schemas/BcTxId'
         meta:
           $ref: '#/components/schemas/Meta'
     ItemsAmountPrecisionExceededBody:
@@ -3629,50 +3742,16 @@ components:
                 additionalProperties: false
                 properties:
                   index:
-                    description: 이동 위치(`transactions`의 0부터)
+                    description: 이동 위치(`legs`의 0부터)
                     type: integer
                     minimum: 0
                   field:
-                    description: 금액 필드(`amount`)
+                    description: 금액 필드(`legs[n].amount` — n은 같은 항목의 `index`)
                     type: string
                   decimals:
                     description: 그 자산의 자릿수 — 소수는 이 자릿수까지
                     type: integer
                     minimum: 0
-        meta:
-          $ref: '#/components/schemas/Meta'
-    ItemsIdempotencyKeyReusedBody:
-      description: 내부 이동 요청에서 이미 있는 키의 이동(처음인 키와 섞임 또는 다른 내용) — 아무것도 남기지 않는다
-      type: object
-      required: [error, meta]
-      additionalProperties: false
-      properties:
-        error:
-          type: object
-          required: [code, message, details]
-          additionalProperties: false
-          properties:
-            code:
-              const: IDEMPOTENCY_KEY_REUSED
-            message:
-              $ref: '#/components/schemas/ErrorMessage'
-            retryAfterSeconds:
-              $ref: '#/components/schemas/RetryAfterSeconds'
-            details:
-              type: array
-              minItems: 1
-              items:
-                type: object
-                required: [index, bcTxId]
-                additionalProperties: false
-                properties:
-                  index:
-                    description: 이동 위치(`transactions`의 0부터)
-                    type: integer
-                    minimum: 0
-                  bcTxId:
-                    description: 그 키로 이미 있는 송금
-                    $ref: '#/components/schemas/BcTxId'
         meta:
           $ref: '#/components/schemas/Meta'
     TransferAcceptedBody:
@@ -3754,7 +3833,7 @@ components:
           description: 이벤트의 `eventId`
           type: string
         leg:
-          description: 원장 줄의 차례(0부터). 내부 이동은 보낸 쪽 0, 받는 쪽 1.
+          description: 이벤트 `legs`의 차례(0부터). 내부 이동은 같은 `leg`에 두 줄(보낸 쪽 −, 받는 쪽 +)이고 `reason`으로 가른다.
           type: integer
           minimum: 0
         delta:

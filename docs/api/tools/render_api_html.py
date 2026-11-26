@@ -491,7 +491,8 @@ def details_shape(doc, body):
         return "없음", False
     details = resolve(doc, details)
     item = resolve(doc, details["items"]) if details.get("type") == "array" else details
-    shape = "{" + ", ".join(item.get("properties") or {}) + "}"
+    req = set(item.get("required") or [])
+    shape = "{" + ", ".join(k + ("" if k in req else "?") for k in (item.get("properties") or {})) + "}"
     return "`" + ("[" + shape + "]" if details.get("type") == "array" else shape) + "`", "details" not in (error.get("required") or [])
 
 
@@ -1214,7 +1215,7 @@ def event_map(topic, key):
 def id_tree(deposit):
     """메시지 칸 표 위 id 관계 — tid → 송금(externalTxId·bcTxId) → 이벤트(단계 순서). 입금 글은 입금 기능이 실릴 때만."""
     return ('<ul class="id-tree"><li>' + inline("`tid` (CORE 거래 id) — 송금 여럿" + (" (입금은 `tid` null)" if deposit else ""))
-            + "<ul><li>" + inline("송금 하나 = `externalTxId` 하나 = `bcTxId` 하나 (출금 하나, 또는 내부 이동의 이동 하나)")
+            + "<ul><li>" + inline("송금 하나 = `externalTxId` 하나 = `bcTxId` 하나 (출금 하나, 또는 내부 이동 요청 하나)")
             + "<ul><li>" + inline("이벤트 여럿(단계 순서대로, 예: `BROADCAST` → `CONFIRMED` → `FINALIZED`)")
             + "</li></ul></li></ul></li></ul>"
             + "<p>" + inline("이벤트는 송금(`bcTxId`)마다 따로 옵니다. `tid`로 묶인 송금 전체는 [`GET /transactions?tid=`](#op-listTransfersByTid)로 봅니다.") + "</p>")
