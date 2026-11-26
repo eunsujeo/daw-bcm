@@ -199,6 +199,7 @@ leader·impl이 새로 시작할 때 먼저 읽는다. 결정 내용은 여기 �
    - Fireblocks vault가 컨트랙트로 묶어 보내면 이동별 순번 없음 — 받는 주소만으로는 이동을 가를 수 없음(같은 계정에 USDC·KRWK를 함께 보내는 묶음이 정상). 받는 곳과 자산을 함께 써서 요청 레그를 맞출 수 있는지는 묶음 실행 설계에서 검증, 묶음 sweep은 AA 쪽 검토.
 
 ## 기다리는 것·정할 것
+- 주소 발급 단위 — 고객이 쓸 체인·자산을 누가 정하나(CORE가 조합 지정 `items` / 자산 목록 전부 자동), 여러 자산 한 번에 요청, 체인 추가(Solana 등) 때 동작. 사용자가 기획자와 협의 중(앱 화면 관련), F1 표 설계 전에 정함(11-26).
 - AA 채택 범위 — 정함(11-05): 고객 입금 주소는 AA로 만들지 않음, EIP-7702 먼저, 4337은 나중 시험 때. 나머지(출금 Pool·옴니버스·운영 자금, 시기)는 결정 초안 [aa-decision-draft.md](design/aa-decision-draft.md). 지금 할 일 없음.
 - vendor-tx-policy 결과 대기: 질문 안 DQ-46·FQ-32·FQ-33 등록 여부(보고서 `report-vendor-tx-policy.md`), FQ-33 안은 콘솔 관찰(SafeOp도 Verifying Contract뿐)에 맞게 좁힘.
 - Co-Signer 콜백 재시험 — 사용자 결정 대기(콜백 서버 배포 또는 공용 Co-Signer 전용 서버, 응답키 RSA 2048·오류 응답에도 `requestId`). 정책 3번 규칙(시험용)은 결정 뒤 지움.
