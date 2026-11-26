@@ -21,7 +21,7 @@ sequenceDiagram
   participant D as DB
 
   C->>A: POST /accounts {externalAccountId}
-  A->>U: 고객 계정 만들기(ref)
+  A->>U: 고객 계정 만들기(externalAccountId)
   U->>U: externalAccountId 확인(틀리면 400)
   U->>U: 계정 id = acc_ + UUIDv7
   U->>D: 계정 저장(같은 (CUSTOMER, ref)가 있으면 건너뜀)
