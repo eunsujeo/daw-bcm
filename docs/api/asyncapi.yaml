@@ -556,7 +556,7 @@ components:
         status:
           type: string
           enum: [CONFIRMED, FINALIZED, DROPPED, BROADCAST, REPLACED, FAILED]
-          description: '단계.<!-- feature: transfer --> 송금은 송금 조회의 `status`와 같은 값입니다(`REQUESTED`는 조회에만).<!-- /feature -->'
+          description: 단계.
           x-depositDescription: 단계.
         bcTxId:
           type: string
