@@ -29,7 +29,7 @@ info:
     - `FINALIZED`는 끝입니다. 확정 뒤 되돌림을 알리는 이벤트는 없습니다.
     - 확정 전에 블록이 바뀌어도 같은 `bcTxId`로 이어 가고, `CONFIRMED`는 다시 오지 않습니다.
     - 결과가 날 때까지 `CONFIRMED`로 오래 남을 수 있습니다. 결과가 나면 `FINALIZED` 또는 `DROPPED`가 옵니다.
-    - `DROPPED`의 블록·금액·주소는 그 BCTX의 마지막 값입니다.
+    - `DROPPED`의 금액·주소는 그 BCTX의 마지막 값입니다.
     <!-- /feature -->
 
     **입금의 잔액 반영**
@@ -223,7 +223,7 @@ components:
                 fromPool: null
                 toPool: CUSTOMER
         - name: finalized
-          summary: '`FINALIZED` — 첫 예시(`confirmed`) BCTX의 다음 이벤트(확정 전에 블록이 바뀌어 이어 갔다면 새 블록 번호가 실린다)'
+          summary: '`FINALIZED` — 첫 예시(`confirmed`) BCTX의 다음 이벤트'
           headers: {}
           payload:
             eventId: evt_01k79a9a1b2c3d4e5f6g7h8j9k
@@ -312,7 +312,7 @@ components:
                 fromPool: BANK
                 toPool: null
         - name: transfer-confirmed
-          summary: 송금 컨펌됨 — 가속 거래가 블록에 들어감. 확정을 처음 본 이 송금은 같은 관찰로 `CONFIRMED`와 `FINALIZED`를 이어 보낸다(두 이벤트의 해시·블록·시각이 같다)
+          summary: 송금 컨펌됨 — 가속 거래가 블록에 들어감. 확정을 처음 본 이 송금은 같은 관찰로 `CONFIRMED`와 `FINALIZED`를 이어 보낸다(두 이벤트의 해시·시각이 같다)
           headers: {}
           payload:
             eventId: evt_01k7d0c1d2e3f4g5h6j7k8m9aa
