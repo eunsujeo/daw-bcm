@@ -111,7 +111,7 @@ info:
     | `status` | 뜻 | 오는 종류 | 다음에 올 수 있는 것 |
     |---|---|---|---|
     <!-- feature: transfer -->
-    | `REQUESTED` | 접수함(BCM이 아직 체인에 나간 것을 확인하기 전 — 조회에만, 이벤트로는 오지 않음) | 송금 | `BROADCAST`, `FAILED` |
+    | `REQUESTED` | 접수함(BCM이 아직 체인에 나간 것을 확인하기 전 — 조회에만, 이벤트로는 오지 않음) | 송금(조회) | `BROADCAST`, `FAILED` |
     | `BROADCAST` | 체인에 나갔고 거래 해시가 생김 | 송금 | `REPLACED`, `CONFIRMED`, `FAILED`, `DROPPED` |
     | `REPLACED` | 가속으로 새 거래로 바뀜. `txHash`는 새 해시 | 송금 | `CONFIRMED`, `FAILED`, `DROPPED` |
     <!-- /feature -->
