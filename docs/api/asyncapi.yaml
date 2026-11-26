@@ -19,14 +19,8 @@ info:
 
     **종류와 단계**
     - `kind`마다 쓰는 단계와 칸이 다릅니다.
-    - `status`는 단계입니다.<!-- feature: deposit --> 입금의 단계는 아래와 같습니다<!-- /feature --><!-- feature: transfer -->(송금은 아래 **출금** 절)<!-- /feature -->.
+    - `status`는 단계입니다. 값과 흐름은 메시지 영역의 `status` 표에 있습니다.
     <!-- feature: deposit -->
-
-    | status | 뜻 |
-    |---|---|
-    | `CONFIRMED` | 블록에 들어갔습니다(아직 확정 전). |
-    | `FINALIZED` | 확정됐습니다. |
-    | `DROPPED` | 확정 전에 거래가 빠졌습니다. |
 
     - `FINALIZED` 앞에는 늘 `CONFIRMED`가 있습니다.
     - `CONFIRMED`와 `FINALIZED`가 거의 동시에 올 수 있습니다(`CONFIRMED`로 있는 시간이 거의 없을 수 있음).
@@ -59,16 +53,6 @@ info:
     **출금(`kind` `WITHDRAWAL`)**
     - 출금 하나는 체인 거래 하나입니다.
 
-    | status | 뜻 |
-    |---|---|
-    | `BROADCAST` | 전파됐습니다. 거래가 체인에 나가 거래 해시가 생겼습니다. |
-    | `REPLACED` | 체인 거래가 다른 거래로 대체됐고 새 해시를 보았습니다(예: 수수료를 올린 가속). `txHash`는 새 해시, `replacedTxHashes`는 대체된 해시입니다. 실제로 블록에 들어간 거래는 `FINALIZED`의 `txHash`입니다. |
-    | `CONFIRMED` | 거래가 블록에 들어갔습니다(아직 확정 전). `txHash`는 블록에 들어간 거래의 해시입니다. `FINALIZED`와 거의 동시에 올 수 있습니다. |
-    | `FINALIZED` | 확정됐습니다. `txHash`는 실제로 확정된 거래의 해시입니다. |
-    | `FAILED` | 실패해 자금이 나가지 않고 끝났습니다(체인에서 빠진 경우는 `DROPPED`). 사유 분류는 `failureReason`입니다. |
-    | `DROPPED` | 거래가 체인에 기록 없이 빠져 자금이 나가지 않고 끝났습니다(`failureReason` `DROPPED_BY_CHAIN`, `txHash` 늘 있음). |
-
-    - 순서는 `BROADCAST` → (`REPLACED`) → `CONFIRMED` → `FINALIZED`, 또는 어느 단계에서든 `FAILED`·`DROPPED`입니다.
     - `REPLACED`·`CONFIRMED`는 송금마다 많아야 한 번입니다.
     - `FINALIZED` 앞에는 늘 `CONFIRMED`가 있습니다.
     - `txHash`가 있는 `FAILED`·`DROPPED` 앞에는 늘 `BROADCAST`가 있습니다.
@@ -116,6 +100,31 @@ info:
 
     **id 형식**
     - `eventId`는 `evt_`, <!-- feature: deposit -->입금 BCTX id는 `dep_`, <!-- /feature --><!-- feature: transfer -->송금 BCTX id는 `trf_`, <!-- /feature -->계정 id(`fromAccountId`·`toAccountId`)는 `acc_` 뒤에 26자입니다.
+  # 이벤트 페이지 메시지 영역(칸 표 아래)의 status 표 — 생성기가 그 자리에 싣는다
+  x-statusTable: |
+    <!-- feature: transfer -->
+    송금은 출금과 내부 이동입니다.
+    <!-- /feature -->
+
+    | `status` | 뜻 | 오는 종류 | 다음에 올 수 있는 것 |
+    |---|---|---|---|
+    <!-- feature: transfer -->
+    | `BROADCAST` | 체인에 나갔고 거래 해시가 생김 | 송금 | `REPLACED`, `CONFIRMED`, `FAILED`, `DROPPED` |
+    | `REPLACED` | 가속으로 새 거래로 바뀜. `txHash`는 새 해시 | 송금 | `CONFIRMED`, `FAILED`, `DROPPED` |
+    <!-- /feature -->
+    | `CONFIRMED` | 블록에 들어감(아직 확정 전) | <!-- feature: transfer -->송금<!-- /feature --><!-- feature: deposit+transfer -->, <!-- /feature --><!-- feature: deposit -->입금<!-- /feature --> | `FINALIZED`, <!-- feature: transfer -->`FAILED`<!-- /feature --><!-- feature: deposit+transfer -->(송금)<!-- /feature --><!-- feature: transfer -->, <!-- /feature -->`DROPPED` |
+    | `FINALIZED` | 확정. 돈이 옮겨짐 | <!-- feature: transfer -->송금<!-- /feature --><!-- feature: deposit+transfer -->, <!-- /feature --><!-- feature: deposit -->입금<!-- /feature --> | 끝 |
+    <!-- feature: transfer -->
+    | `FAILED` | 실패. 돈은 나가지 않음. 사유는 `failureReason` | 송금 | 끝 |
+    <!-- /feature -->
+    | `DROPPED` | 체인에서 빠짐. 돈은 나가지 않음 | <!-- feature: transfer -->송금<!-- /feature --><!-- feature: deposit+transfer -->, <!-- /feature --><!-- feature: deposit -->입금<!-- /feature --> | 끝 |
+
+    <!-- feature: transfer -->
+    - 송금: `BROADCAST` → (`REPLACED`) → `CONFIRMED` → `FINALIZED`. 어느 단계에서든 `FAILED`나 `DROPPED`로 끝날 수 있습니다(체인에 나가기 전 실패는 첫 이벤트가 `FAILED`).
+    <!-- /feature -->
+    <!-- feature: deposit -->
+    - 입금: `CONFIRMED` → `FINALIZED`. 확정 전에 `DROPPED`로 끝날 수 있습니다.
+    <!-- /feature -->
   x-terms:
     Crockford Base32: UUID 128비트를 26자로 줄여 쓰는 방식입니다. 헷갈리는 글자(i·l·o·u)를 빼고 숫자와 소문자만 씁니다.
   # 단계마다 DAW-CORE가 할 일 — 위 설명의 잔액·원장 규칙을 단계별로 모은 것(연동 문서 docs/design/daw-core-events-board.html의 단계 페이지에 실린다).
