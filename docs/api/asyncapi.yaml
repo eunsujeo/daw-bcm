@@ -523,7 +523,7 @@ components:
         eventId:
           type: string
           pattern: '^evt_[0-7][0-9a-hjkmnp-tv-z]{25}$'
-          description: 이벤트 번호. 중복 확인에 씁니다.
+          description: 이벤트 id(`evt_` 뒤 26자). 이벤트는 BCTX 하나의 단계가 한 번 바뀐 것이고, 바뀔 때마다 하나 생깁니다. 다른 이벤트와 겹치지 않고, 같은 이벤트가 다시 와도 `eventId`와 내용이 같습니다. 중복 확인에 씁니다.
         kind:
           type: string
           enum: [DEPOSIT, WITHDRAWAL, INTERNAL_TRANSFER]
