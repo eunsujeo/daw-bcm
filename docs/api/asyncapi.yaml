@@ -550,8 +550,8 @@ components:
         status:
           type: string
           enum: [CONFIRMED, FINALIZED, DROPPED, BROADCAST, REPLACED, FAILED]
-          description: '단계.<!-- feature: deposit --> 입금은 `CONFIRMED`·`FINALIZED`·`DROPPED`<!-- /feature --><!-- feature: deposit+transfer -->,<!-- /feature --><!-- feature: transfer --> 송금은 `BROADCAST`·`REPLACED`·`CONFIRMED`·`FINALIZED`·`FAILED`·`DROPPED`<!-- /feature -->.<!-- feature: transfer --> 송금은 송금 조회의 `status`와 같은 값입니다(`REQUESTED`는 조회에만).<!-- /feature -->'
-          x-depositDescription: 단계. `CONFIRMED`·`FINALIZED`·`DROPPED`.
+          description: '단계.<!-- feature: transfer --> 송금은 송금 조회의 `status`와 같은 값입니다(`REQUESTED`는 조회에만).<!-- /feature -->'
+          x-depositDescription: 단계.
         bcTxId:
           type: string
           pattern: '^(dep|trf)_[0-7][0-9a-hjkmnp-tv-z]{25}$'
