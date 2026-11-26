@@ -16,10 +16,12 @@ info:
     - 칸: 이벤트 종류(`kind`<!-- feature: deposit transfer -->: <!-- /feature --><!-- feature: deposit -->`DEPOSIT` 입금<!-- /feature --><!-- feature: deposit+transfer -->, <!-- /feature --><!-- feature: transfer -->`WITHDRAWAL` 출금, `INTERNAL_TRANSFER` 내부 이동<!-- /feature -->)마다 값이 있는 칸이 다릅니다. 모든 칸은 늘 있고, 값이 없으면 `null`입니다.
     - 헤더: 없습니다.
 
+    <!-- feature: deposit transfer -->
     **단계 규칙**
     - `FINALIZED` 앞에는 늘 `CONFIRMED`가 있습니다.
     - 여러 단계가 거의 동시에 이어서 올 수 있습니다.
     - 결과를 확인할 때까지 이벤트가 오지 않아 결과가 늦을 수 있습니다<!-- feature: deposit -->(입금은 `CONFIRMED`로 오래 남을 수 있음)<!-- /feature -->.
+    <!-- /feature -->
     <!-- feature: transfer -->
     - `REPLACED`·`CONFIRMED`는 송금마다 많아야 한 번입니다.
     <!-- /feature -->
@@ -520,7 +522,7 @@ components:
   schemas:
     BcTxId:
       type: string
-      description: 'BCTX id — 메시지 키.<!-- feature: deposit --> 입금은 `dep_`<!-- /feature --><!-- feature: deposit+transfer -->,<!-- /feature --><!-- feature: transfer --> 송금은 `trf_`<!-- /feature -->로 시작합니다.'
+      description: BCTX id — 메시지 키
       x-depositDescription: BCTX id — 메시지 키
       pattern: '^(dep|trf)_[0-7][0-9a-hjkmnp-tv-z]{25}$'
       examples: [dep_01k79a8tz3q4w5e6r7t8y9v0ab, trf_01k7d0a0z1y2x3w4v5t6s7r8q9]
