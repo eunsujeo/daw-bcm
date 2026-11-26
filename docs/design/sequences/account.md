@@ -51,37 +51,31 @@ sequenceDiagram
   participant U as account.usecase
   participant D as DB
 
-  C->>A: POST {symbol, networks[]}
-  A->>U: 고객 계정 발급(accountId, symbol, networks)
-  U->>U: 요청 값 확인(틀리면 400)
-  U->>U: 중복 네트워크 합침
+  C->>A: POST (본문 없음 또는 {})
+  A->>U: 고객 계정 발급(accountId)
+  U->>U: 본문 확인(있으면 빈 객체만, 틀리면 400)
   rect rgba(127, 127, 127, 0.15)
     note over U,D: 한 트랜잭션
     U->>D: 계정 행 잠그기(FOR UPDATE — 고객 계정 아니면 404 ACCOUNT_NOT_FOUND)
-    U->>D: 이 요청의 (계정, 네트워크, 자산) 발급 읽기
-    alt 새 조합 중 하나라도 발급 가능 목록에 없음
-      rect rgba(218, 54, 51, 0.18)
-      A-->>C: 400 ASSET_NOT_SUPPORTED
-      end
-    else 계정에 재고가 없고 요청 조합이 다 있는 READY 재고도 없음 · 연결된 재고에 새 조합의 주소가 아직 없음(3.5절)
+    alt 계정에 재고가 없고 공개 목록 조합이 다 있는 READY 재고도 없음
       rect rgba(210, 153, 34, 0.20)
       U-->>U: 되돌림, 경보
       A-->>C: 503 ADDRESS_STOCK_UNAVAILABLE(Retry-After)
       end
     else
       rect rgba(46, 160, 67, 0.18)
-      U->>D: 계정에 재고가 없으면 요청 조합이 다 있는 READY 재고 하나 연결(3.4절)
-      U->>D: 새 조합 발급 저장(주소)
-      A-->>C: 200 items[{network, symbol, address}]
+      U->>D: 계정에 재고가 없으면 공개 목록 조합이 다 있는 READY 재고 하나 연결(3.4절)
+      U->>D: 연결된 재고의 주소 중 공개 목록 조합 읽기
+      A-->>C: 200 items[{network, symbol, address}] — (network, symbol) 순
       end
     end
   end
 ```
 
-- 요청 값 확인: 요청 본문(JSON)의 `symbol`, `networks` 1~20개. 틀리면 400 `VALIDATION_FAILED`(계정 확인보다 먼저).
-- 중복 네트워크는 하나로 합친다 — 처음 나온 순서, 응답 항목도 이 순서.
-- 새 조합 발급은 네트워크 이름 순으로 INSERT한다(`ON CONFLICT DO NOTHING`). 이미 받은 조합은 발급 가능 목록에서 빠졌어도 그 주소를 돌려준다.
-- 발급 가능 목록(`GET /assets`)은 재고 구성과 같다.
+- 본문은 없거나 빈 JSON 객체다. 본문이 있으면 Content-Type 공통 규칙(415), 빈 객체가 아니면 400 `VALIDATION_FAILED`(계정 확인보다 먼저).
+- 응답은 공개 목록(`GET /assets`)의 모든 조합이다. 순서는 주소 조회와 같은 (network, symbol) 오름차순.
+- 고객 계정은 자산별 발급 기록을 두지 않는다. 계정의 주소는 연결된 재고의 자원 중 공개 목록 조합이다.
+- 다시 보내면 같은 재고의 주소를 돌려준다. 그 사이 공개 목록에 올라온 조합도 함께 나온다(올리기 전에 보강이 끝나 있다, 3.5절).
 - 503이면 트랜잭션을 되돌려 아무것도 바꾸지 않는다. `Retry-After`는 설정값(초)이다.
 - 같은 계정의 요청이 동시에 오면 계정 행 잠금으로 차례가 정해진다.
 - 벤더를 부르지 않는다. 주소 발급 이벤트는 없다.
@@ -150,18 +144,18 @@ sequenceDiagram
     note over U,D: 한 트랜잭션
     U->>D: 계정 행 잠그기(FOR UPDATE — 은행 계정 아니면 404 ACCOUNT_NOT_FOUND)
     U->>D: 이 요청의 (계정, 네트워크, 자산) 발급 읽기
-    alt 새 조합 중 하나라도 발급 가능 목록에 없음
+    alt 새 조합 중 하나라도 공개 목록(GET /assets)에 없음
       rect rgba(218, 54, 51, 0.18)
       A-->>C: 400 ASSET_NOT_SUPPORTED
       end
-    else 계정에 재고가 없고 요청 조합이 다 있는 READY 재고도 없음 · 연결된 재고에 새 조합의 주소가 아직 없음(3.5절)
+    else 계정에 재고가 없고 공개 목록 조합이 다 있는 READY 재고도 없음
       rect rgba(210, 153, 34, 0.20)
       U-->>U: 되돌림, 경보
       A-->>C: 503 ADDRESS_STOCK_UNAVAILABLE(Retry-After)
       end
     else
       rect rgba(46, 160, 67, 0.18)
-      U->>D: 계정에 재고가 없으면 요청 조합이 다 있는 READY 재고 하나 연결(3.4절)
+      U->>D: 계정에 재고가 없으면 공개 목록 조합이 다 있는 READY 재고 하나 연결(3.4절)
       U->>D: 새 조합 발급 저장(주소, operator)
       A-->>C: 200 items[{network, symbol, address}]
       end
@@ -169,8 +163,13 @@ sequenceDiagram
   end
 ```
 
-- 요청 값 확인: 요청 본문(JSON)의 `symbol`, `networks` 1~20개, `operator`.
-- 그 밖은 1.2절과 같다. 재요청의 `operator`가 달라도 처음 기록을 유지한다.
+- 은행 계정은 지금 모양(자산 하나 + 네트워크들)을 유지한다. 운영 API 검토 때 다시 본다.
+- 요청 값 확인: 요청 본문(JSON)의 `symbol`, `networks` 1~20개, `operator`. 틀리면 400 `VALIDATION_FAILED`(계정 확인보다 먼저).
+- 중복 네트워크는 하나로 합친다 — 처음 나온 순서, 응답 항목도 이 순서.
+- 새 조합 발급은 네트워크 이름 순으로 INSERT한다(`ON CONFLICT DO NOTHING`). 이미 받은 조합은 공개 목록에서 빠졌어도 그 주소를 돌려준다. 재요청의 `operator`가 달라도 처음 기록을 유지한다.
+- 503이면 트랜잭션을 되돌려 아무것도 바꾸지 않는다. `Retry-After`는 설정값(초)이다.
+- 같은 은행 계정의 요청이 동시에 오면 계정 행 잠금으로 차례가 정해진다.
+- 벤더를 부르지 않는다. 주소 발급 이벤트는 없다.
 
 ## 3. 주소 재고 — bcm-scheduler
 
@@ -383,7 +382,7 @@ sequenceDiagram
 - 받은 주소가 이미 다른 재고의 주소면(UNIQUE `(network, address)` 위반) 자원 실패(ADDRESS_CONFLICT) — 저장하지 않고 운영 처리, 경보.
 - 이 절은 bulk 시작에는 쓰지 않는다(bulk 복구는 3.1절).
 
-### 3.4 재고 연결 — bcm-api(1.2절 트랜잭션 안)
+### 3.4 재고 연결 — bcm-api(1.2·2.2절 트랜잭션 안)
 
 ```mermaid
 sequenceDiagram
@@ -391,8 +390,8 @@ sequenceDiagram
   participant U as account.usecase
   participant D as DB
 
-  note over U,D: 1.2절 트랜잭션 — 계정 행은 이미 잠금
-  U->>D: 이 벤더의 READY 재고 중 요청 조합의 자산 주소가 다 있는 것 하나 고르기(FOR UPDATE SKIP LOCKED)
+  note over U,D: 1.2·2.2절 트랜잭션 — 계정 행은 이미 잠금
+  U->>D: 이 벤더의 READY 재고 중 공개 목록 조합의 자산 주소가 다 있는 것 하나 고르기(FOR UPDATE SKIP LOCKED)
   alt 있음
     rect rgba(46, 160, 67, 0.18)
     U->>D: 재고 ASSIGNED + 계정 연결 + 연결 시각(조건부 UPDATE — 상태 READY일 때만)
@@ -405,19 +404,22 @@ sequenceDiagram
 ```
 
 - 재고가 없으면 503이다. 벤더를 불러 바로 만들지 않는다.
-- 계정 행 잠금, 재고 연결, 발급 저장은 한 트랜잭션이다. 잠금 순서는 계정 행 → 재고 행이다. 연결 UPDATE가 0행이면 전체를 되돌린다. 연결한 재고는 다른 계정에 다시 연결하지 않는다.
+- 계정 행 잠금, 재고 연결(은행 계정은 발급 저장까지)은 한 트랜잭션이다. 잠금 순서는 계정 행 → 재고 행이다. 연결 UPDATE가 0행이면 전체를 되돌린다. 연결한 재고는 다른 계정에 다시 연결하지 않는다.
 - 계정 하나에 재고 하나다. 이미 연결된 계정은 고르지 않는다.
 
 ### 3.5 재고 구성에 조합을 더할 때
 
-- 재고 구성(= 발급 가능 목록)에 조합을 더하면 `bcm-scheduler`가 READY·ASSIGNED 재고 모두에 빠진 자원을 2단계로 만든다. 만드는 것은 `bcm-scheduler`뿐이다.
+- 재고 구성과 공개 목록(`GET /assets`)은 따로 둔다. 공개 목록은 재고 구성 안에 있다.
+- 조합을 더하는 순서: 재고 구성에 더함 → `bcm-scheduler`가 READY·ASSIGNED 재고 모두에 빠진 자원을 2단계로 만듦(보강) → 보강이 다 끝나면 공개 목록에 올림. 올리는 방법(설정·표)은 F1 표 설계 때 정한다. 만드는 것은 `bcm-scheduler`뿐이다.
 - 보강은 채우기 작업 선점마다 READY 수와 상관없이 한다(3.1절). 지금 재고 구성에 있는데 READY·ASSIGNED 재고에 없는 조합을 찾아 채우기 작업 lease 아래에서 3.2·3.3절로 만든다. 구성을 바꿀 때 PENDING이던 재고는 READY가 된 뒤 같은 규칙으로 보강된다.
 - 보강 반영: 그 재고 행을 `FOR UPDATE`로 잠그고 상태가 READY·ASSIGNED일 때만 자원을 더한다(재고에 딸림 — 연결과 상관없음). 기존 자원은 덮어쓰지 않는다. DISCARDED면 응답 기록만 남기고 자원으로 붙이지 않으며 경보한다.
-- 계정에 그 조합의 자원이 아직 없으면 그 조합의 발급은 503이다(1.2절).
+- 공개 목록에 올리기 전에 처음 관찰한 그 조합의 입금은 3.6절.
 - 재고 구성에서 조합을 빼는 것은 나중에 정한다.
 
-### 3.6 연결 전 재고 주소로 들어온 입금
+### 3.6 연결 전 재고 주소·목록에 열리기 전 조합으로 들어온 입금
 
+- 공개 목록에 열리기 전에 처음 관찰한 조합의 입금은 재고 상태와 상관없이 관리 밖 자산으로 기록만 하고 운영자가 처리한다(deposit.md 3.2절 1번, 운영 설계). 재고는 폐기하지 않는다(상태 그대로).
+- 아래는 공개 목록 조합이 연결 전 재고 주소로 들어온 입금이다(같은 (네트워크, txHash, 받는 주소, 자산)의 열리기 전 관찰이 없는 것 — 있으면 위 줄).
 - 이벤트를 내지 않고 BCM에 기록한다. 운영자가 어드민에서 조회해 수동으로 처리하고, 그 재고는 폐기한다(DISCARDED, 다시 연결하지 않음).
 - 연결 전 입금: 입금을 판단할 때 재고가 READY·DISCARDED인 것. ASSIGNED면 고객 입금이다(시각을 비교하지 않음, deposit.md 3.5절).
 - READY 재고를 폐기하는 갱신과 연결하는 갱신은 둘 다 조건부 UPDATE(상태 READY일 때만)라 하나만 성공한다.
@@ -425,7 +427,7 @@ sequenceDiagram
 
 ### 3.7 표 초안 — 주소 재고
 
-재고 머리 표와 재고 구성 표. 재고의 자원(vault·키, 네트워크 지갑, 자산 주소)은 계정 자원 표들에 두고 재고 번호에 딸리게 한다. 계정의 주소는 재고 머리 표의 계정 id로 찾는다(계정 자원 표는 F1 표 설계 때 정한다).
+고객 계정의 자산별 발급 기록 표는 필요 없다(1.2절). 은행 계정 발급 기록은 2.2절. 재고 머리 표와 재고 구성 표. 재고의 자원(vault·키, 네트워크 지갑, 자산 주소)은 계정 자원 표들에 두고 재고 번호에 딸리게 한다. 계정의 주소는 재고 머리 표의 계정 id로 찾는다(계정 자원 표는 F1 표 설계 때 정한다).
 
 | 칼럼 | 타입 | 뜻 |
 |---|---|---|
@@ -450,10 +452,11 @@ sequenceDiagram
 
 ## 4. 조회 — 벤더 안 부름
 
-발급 가능 자산 `GET /assets`는 [common.md](common.md) 2절.
+자산 목록 `GET /assets`는 [common.md](common.md) 2절.
 
 | API | 읽는 것 |
 |---|---|
 | `GET /accounts/{id}`<br>`GET /admin/accounts` | 계정 표(공개 경로는 고객 계정만) |
-| `GET /accounts/{id}/addresses`<br>`GET /admin/accounts/{id}/addresses` | 받은 주소만(발급하지 않음) |
+| `GET /accounts/{id}/addresses` | 연결된 재고의 주소 중 공개 목록 조합(발급하지 않음 — 발급 전이면 빈 목록) |
+| `GET /admin/accounts/{id}/addresses` | 은행 계정 발급 기록의 주소(발급하지 않음) |
 | `GET /admin/account-purposes` | 은행 계정 용도 |
