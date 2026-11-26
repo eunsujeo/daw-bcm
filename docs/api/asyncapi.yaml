@@ -13,8 +13,7 @@ info:
     **메시지**
     - 키: `bcTxId`(UTF-8 문자열).<!-- feature: transfer --> 같은 송금의 이벤트는 같은 키입니다.<!-- /feature -->
     - 값: 이벤트 JSON(UTF-8 문자열).
-    - 칸: 이벤트 종류(`kind`<!-- feature: deposit transfer -->: <!-- /feature --><!-- feature: deposit -->`DEPOSIT` 입금<!-- /feature --><!-- feature: deposit+transfer -->, <!-- /feature --><!-- feature: transfer -->`WITHDRAWAL` 출금, `INTERNAL_TRANSFER` 내부 이동<!-- /feature -->)마다 그 종류의 칸은 늘 있고, 값이 없으면 `null`입니다.<!-- feature: transfer --> 예외로 송금의 `failureReason`은 `FAILED`·`DROPPED`에만 있습니다.<!-- /feature -->
-      - 다른 종류에만 있는 칸은 아예 없습니다<!-- feature: transfer -->(예: `externalTxId`는 송금 이벤트에만 있음)<!-- /feature -->.
+    - 칸: 이벤트 종류(`kind`<!-- feature: deposit transfer -->: <!-- /feature --><!-- feature: deposit -->`DEPOSIT` 입금<!-- /feature --><!-- feature: deposit+transfer -->, <!-- /feature --><!-- feature: transfer -->`WITHDRAWAL` 출금, `INTERNAL_TRANSFER` 내부 이동<!-- /feature -->)마다 값이 있는 칸이 다릅니다. 모든 칸은 늘 있고, 값이 없으면 `null`입니다.
     - 헤더: 없습니다.
 
     **종류와 단계**
@@ -145,7 +144,7 @@ info:
       REPLACED: 원장은 그대로 둡니다. `txHash`(새 해시)와 `replacedTxHashes`(대체된 해시)를 기록하되, 확정된 해시로 쓰지 않습니다. 확정된 해시는 `FINALIZED`의 `txHash`입니다.
       CONFIRMED: 원장은 그대로 둡니다. 블록에 들어갔지만 아직 확정 전입니다. 확정 전에 실패하면 `FAILED` 또는 `DROPPED`가 옵니다.
       FINALIZED: 묶은 금액을 차감합니다. `txHash`를 확정된 해시로 씁니다. 내부 이동은 이 이벤트 하나로 보낸 계정 차감과 받은 계정 증가를 함께 합니다. 끝 단계입니다. 뒤에 되돌림 이벤트는 오지 않습니다.
-      FAILED: 묶은 금액을 해제합니다. 자금은 나가지 않았습니다. `failureReason`은 표시·운영용이고, 모르는 값·null·키 없음은 사유 미분류 실패로 다루고 멈추지 않습니다.
+      FAILED: 묶은 금액을 해제합니다. 자금은 나가지 않았습니다. `failureReason`은 표시·운영용이고, 모르는 값·null은 사유 미분류 실패로 다루고 멈추지 않습니다.
       DROPPED: 묶은 금액을 해제합니다. 자금은 나가지 않았습니다. 거래가 체인에 기록 없이 빠졌습니다(`failureReason` `DROPPED_BY_CHAIN`).
 defaultContentType: application/json
 channels:
@@ -192,6 +191,9 @@ components:
             occurredAt: '2026-10-10T01:02:03.123Z'
             network: ETHEREUM_SEPOLIA
             txHash: '0x64778899bbc41a9360426b0803fa73b503dec3b861d2d150532862549ba30570'
+            externalTxId: null
+            replacedTxHashes: null
+            failureReason: null
             legs:
               - symbol: USDC
                 from: '0x1111111111111111111111111111111111111111'
@@ -213,6 +215,9 @@ components:
             occurredAt: '2026-10-10T01:02:03.123Z'
             network: ETHEREUM_SEPOLIA
             txHash: '0x64778899bbc41a9360426b0803fa73b503dec3b861d2d150532862549ba30570'
+            externalTxId: null
+            replacedTxHashes: null
+            failureReason: null
             legs:
               - symbol: USDC
                 from: '0x1111111111111111111111111111111111111111'
@@ -234,6 +239,9 @@ components:
             occurredAt: '2026-10-10T01:04:41.007Z'
             network: ETHEREUM_SEPOLIA
             txHash: '0x64778899bbc41a9360426b0803fa73b503dec3b861d2d150532862549ba30570'
+            externalTxId: null
+            replacedTxHashes: null
+            failureReason: null
             legs:
               - symbol: USDC
                 from: '0x1111111111111111111111111111111111111111'
@@ -255,6 +263,9 @@ components:
             occurredAt: '2026-10-10T01:05:00.000Z'
             network: ETHEREUM_SEPOLIA
             txHash: '0x8b0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b'
+            externalTxId: null
+            replacedTxHashes: null
+            failureReason: null
             legs:
               - symbol: USDC
                 from: '0x1111111111111111111111111111111111111111'
@@ -278,6 +289,7 @@ components:
             txHash: '0x8b20c4d1b839a965089633852069704f2ddcbd0d512377034ad35708ba7b81b0'
             externalTxId: wd-20261012-000123
             replacedTxHashes: []
+            failureReason: null
             legs:
               - symbol: USDC
                 from: '0x5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a'
@@ -302,6 +314,7 @@ components:
             externalTxId: wd-20261012-000123
             replacedTxHashes:
               - '0x8b20c4d1b839a965089633852069704f2ddcbd0d512377034ad35708ba7b81b0'
+            failureReason: null
             legs:
               - symbol: USDC
                 from: '0x5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a'
@@ -326,6 +339,7 @@ components:
             externalTxId: wd-20261012-000123
             replacedTxHashes:
               - '0x8b20c4d1b839a965089633852069704f2ddcbd0d512377034ad35708ba7b81b0'
+            failureReason: null
             legs:
               - symbol: USDC
                 from: '0x5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a'
@@ -350,6 +364,7 @@ components:
             externalTxId: wd-20261012-000123
             replacedTxHashes:
               - '0x8b20c4d1b839a965089633852069704f2ddcbd0d512377034ad35708ba7b81b0'
+            failureReason: null
             legs:
               - symbol: USDC
                 from: '0x5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a'
@@ -469,6 +484,7 @@ components:
             txHash: '0x4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d'
             externalTxId: mv-20261013-000007
             replacedTxHashes: []
+            failureReason: null
             legs:
               - symbol: USDC
                 from: '0x8b1e3d5f7a9c0e2b4d6f8a0c1e3b5d7f9a1c3e5b'
@@ -492,6 +508,7 @@ components:
             txHash: '0x9e2c4a6b8d0f1e3c5a7b9d1f3e5c7a9b1d3f5e7c9a1b3d5f7e9c1a3b5d7f9e1c'
             externalTxId: itx-20261026-0001
             replacedTxHashes: []
+            failureReason: null
             legs:
               - symbol: USDC
                 from: '0x8b1e3d5f7a9c0e2b4d6f8a0c1e3b5d7f9a1c3e5b'
@@ -519,7 +536,7 @@ components:
     BctxEvent:
       type: object
       additionalProperties: false
-      required: [eventId, kind, tid, status, bcTxId, occurredAt, network, txHash, legs]
+      required: [eventId, kind, tid, status, bcTxId, occurredAt, network, txHash, externalTxId, replacedTxHashes, failureReason, legs]
       properties:
         eventId:
           type: string
@@ -567,22 +584,22 @@ components:
           items:
             $ref: '#/components/schemas/Leg'
         externalTxId:
-          type: string
+          type: [string, 'null']
           minLength: 1
           maxLength: 128
-          description: '송금만. DAW-CORE가 송금을 요청할 때 보낸 멱등 키(요청 본문의 `externalTxId`) 그대로입니다. 송금 이벤트를 요청과 잇는 데 씁니다.<!-- feature: deposit --> 입금 이벤트에는 이 키가 없습니다.<!-- /feature -->'
+          description: '송금만. DAW-CORE가 송금을 요청할 때 보낸 멱등 키(요청 본문의 `externalTxId`) 그대로입니다. 송금 이벤트를 요청과 잇는 데 씁니다.<!-- feature: deposit --> 입금은 null입니다.<!-- /feature -->'
         replacedTxHashes:
-          type: array
+          type: [array, 'null']
           maxItems: 1
           items:
             type: string
             pattern: '^\S{1,128}$'
-          description: '송금만. 가속으로 대체된 거래 해시입니다. 규칙상 하나 이하(가속은 한 번)이고, 가속하지 않았으면 빈 배열입니다.<!-- feature: deposit --> 입금 이벤트에는 이 키가 없습니다.<!-- /feature -->'
+          description: '송금만. 가속으로 대체된 거래 해시입니다. 규칙상 하나 이하(가속은 한 번)이고, 가속하지 않았으면 빈 배열입니다.<!-- feature: deposit --> 입금은 null입니다.<!-- /feature -->'
         failureReason:
           type: [string, 'null']
           enum: [POLICY_REJECTED, POLICY_BLOCKED, DROPPED_BY_CHAIN, VENDOR_FAILED, INSUFFICIENT_FUNDS, ONCHAIN_REVERTED, null]
           description: |
-            송금 `FAILED`·`DROPPED`에만 있는 실패 사유 분류입니다. 다른 단계<!-- feature: deposit -->와 입금 이벤트<!-- /feature -->에는 이 키가 없습니다.
+            송금 `FAILED`·`DROPPED`의 실패 사유 분류입니다. 다른 단계는 null입니다.<!-- feature: deposit --> 입금도 null입니다.<!-- /feature -->
             - `DROPPED`는 늘 `DROPPED_BY_CHAIN`입니다. `FAILED`는 그 밖의 값 또는 null(정하지 못함)입니다.
             - `POLICY_REJECTED`: 승인 정책에서 거절됨
             - `POLICY_BLOCKED`: 정책으로 차단됨
@@ -595,10 +612,10 @@ components:
             - `INSUFFICIENT_FUNDS`: 잔액(수수료 포함) 부족
             - `ONCHAIN_REVERTED`: 체인에서 실행됐다가 되돌려짐
             - 표시·운영용입니다. 원장 동작(`FAILED`·`DROPPED`에서 해제)은 바꾸지 않습니다.
-            - 값 목록은 늘 수 있습니다. 모르는 값·null·키 없음은 사유 미분류 실패로 다루고 멈추지 않습니다.
+            - 값 목록은 늘 수 있습니다. 모르는 값·null은 사유 미분류 실패로 다루고 멈추지 않습니다.
             - 상세(벤더 실패 문구·정책 결정)는 송금 조회 API로 봅니다.
       allOf:
-        # 입금 — 송금 전용 키 없음, 해시·자산 기호·금액 늘 있음, 받은 쪽 계정만
+        # 입금 — 송금 전용 칸은 null, 해시 늘 있음, 받은 쪽 계정만
         - if:
             properties:
               kind:
@@ -614,16 +631,15 @@ components:
                 type: 'null'
               txHash:
                 type: string
-              externalTxId: false
-              replacedTxHashes: false
-              failureReason: false
+              externalTxId:
+                type: 'null'
+              replacedTxHashes:
+                type: 'null'
+              failureReason:
+                type: 'null'
               legs:
                 items:
                   properties:
-                    symbol:
-                      type: string
-                    amount:
-                      type: string
                     fromAccountId:
                       type: 'null'
                     fromPool:
@@ -632,15 +648,18 @@ components:
                       type: string
                     toPool:
                       type: string
-        # 출금 — 송금 전용 키 필수, tid 있음, 요청한 자산·금액, 보낸 쪽 계정만
+        # 출금 — 송금 전용 칸 값 있음, tid 있음, 보낸 쪽 계정만
         - if:
             properties:
               kind:
                 const: WITHDRAWAL
             required: [kind]
           then:
-            required: [externalTxId, replacedTxHashes]
             properties:
+              externalTxId:
+                type: string
+              replacedTxHashes:
+                type: array
               status:
                 enum: [BROADCAST, REPLACED, CONFIRMED, FINALIZED, FAILED, DROPPED]
               bcTxId:
@@ -650,11 +669,7 @@ components:
               legs:
                 items:
                   properties:
-                    symbol:
-                      type: string
                     from:
-                      type: string
-                    amount:
                       type: string
                     fromAccountId:
                       type: string
@@ -671,8 +686,11 @@ components:
                 const: INTERNAL_TRANSFER
             required: [kind]
           then:
-            required: [externalTxId, replacedTxHashes]
             properties:
+              externalTxId:
+                type: string
+              replacedTxHashes:
+                type: array
               status:
                 enum: [BROADCAST, REPLACED, CONFIRMED, FINALIZED, FAILED, DROPPED]
               bcTxId:
@@ -682,11 +700,7 @@ components:
               legs:
                 items:
                   properties:
-                    symbol:
-                      type: string
                     from:
-                      type: string
-                    amount:
                       type: string
                     fromAccountId:
                       type: string
@@ -709,7 +723,8 @@ components:
                 type: string
               replacedTxHashes:
                 maxItems: 0
-              failureReason: false
+              failureReason:
+                type: 'null'
         - if:
             properties:
               kind:
@@ -721,7 +736,8 @@ components:
             properties:
               txHash:
                 type: string
-              failureReason: false
+              failureReason:
+                type: 'null'
         - if:
             properties:
               kind:
@@ -735,7 +751,8 @@ components:
                 type: string
               replacedTxHashes:
                 minItems: 1
-              failureReason: false
+              failureReason:
+                type: 'null'
         - if:
             properties:
               kind:
@@ -747,7 +764,8 @@ components:
             properties:
               txHash:
                 type: string
-              failureReason: false
+              failureReason:
+                type: 'null'
         - if:
             properties:
               kind:
@@ -756,7 +774,6 @@ components:
                 const: FAILED
             required: [kind, status]
           then:
-            required: [failureReason]
             properties:
               failureReason:
                 not:
@@ -769,7 +786,6 @@ components:
                 const: DROPPED
             required: [kind, status]
           then:
-            required: [failureReason]
             properties:
               txHash:
                 type: string
@@ -781,7 +797,7 @@ components:
       required: [symbol, from, to, amount, fromAccountId, toAccountId, fromPool, toPool]
       properties:
         symbol:
-          type: [string, 'null']
+          type: string
           pattern: '^[A-Z][A-Z0-9]{1,15}$'
           description: '자산 기호. 예: `USDC`.'
         from:
@@ -795,7 +811,7 @@ components:
           description: '받은 주소.<!-- feature: deposit --> 입금은 받은 BCM 주소<!-- /feature --><!-- feature: deposit+transfer -->,<!-- /feature --><!-- feature: transfer --> 송금은 요청한 받는 주소<!-- /feature -->입니다.'
           x-depositDescription: 받은 BCM 주소.
         amount:
-          type: [string, 'null']
+          type: string
           pattern: '^(0|[1-9][0-9]*)(\.[0-9]*[1-9])?$'
           maxLength: 257
           description: 실제 값의 소수 문자열(예 USDC 10.5 → `"10.5"`). 끝자리 0·지수 표기·부호가 없습니다.

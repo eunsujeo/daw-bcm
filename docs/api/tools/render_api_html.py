@@ -419,12 +419,19 @@ def with_null_note(need_text, text):
 
 
 def fields_table(head, rows):
+    """요청 칸 표는 필수 열(Required/Optional)을 둔다. 응답·이벤트는 키가 늘 있으므로(값이 없으면 null) 필수 열이 없다."""
     if not rows:
         return ""
-    return ('<div class="tbl"><table class="ftbl"><thead><tr><th>' + head + "</th><th>필수</th><th>설명</th></tr></thead><tbody>"
-            + "".join('<tr><td class="nw"><code>' + esc(n).replace(".", ".<wbr>") + '</code></td><td class="need">'
-                      + ("Required" if r.startswith("필수") else "Optional")
-                      + "</td><td>" + field_desc(with_null_note(r, t))
+    request = head == "요청 필드"
+    if not request:
+        loose = [n for n, r, _ in rows if not r.startswith("필수")]
+        if loose:
+            raise SystemExit("응답·이벤트 칸은 늘 있어야 한다(값이 없으면 null) — required에 넣는다: " + ", ".join(loose))
+    return ('<div class="tbl"><table class="ftbl"><thead><tr><th>' + head + "</th>" + ("<th>필수</th>" if request else "")
+            + "<th>설명</th></tr></thead><tbody>"
+            + "".join('<tr><td class="nw"><code>' + esc(n).replace(".", ".<wbr>") + "</code></td>"
+                      + ('<td class="need">' + ("Required" if r.startswith("필수") else "Optional") + "</td>" if request else "")
+                      + "<td>" + field_desc(with_null_note(r, t))
                       + "</td></tr>" for n, r, t in rows)
             + "</tbody></table></div>")
 

@@ -2607,7 +2607,7 @@ components:
           $ref: '#/components/schemas/Meta'
     Asset:
       type: object
-      required: [network, symbol, decimals, kind]
+      required: [network, symbol, decimals, kind, contract]
       additionalProperties: false
       properties:
         network:
@@ -2625,8 +2625,8 @@ components:
           type: string
           enum: [NATIVE, ERC20]
         contract:
-          description: 토큰 컨트랙트 주소. ERC20일 때만
-          type: string
+          description: 토큰 컨트랙트 주소. `NATIVE`면 null
+          type: [string, 'null']
     AssetPage:
       type: object
       required: [data, pagination, meta]
