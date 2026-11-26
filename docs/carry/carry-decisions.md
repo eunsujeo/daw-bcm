@@ -35,8 +35,8 @@ daw-bcm ADR 0001~0072를 지금 상태(바뀐 것은 최종 모양)로 줄였다
 | 계정 id `acc_` + UUIDv7(Crockford Base32, 30자). 벤더 이름에는 본문 26자만 (0017) | 가져감 |
 | 주소는 정규형 문자열(EVM 소문자), 형식 검사는 경계에서만 (0018) | 가져감 |
 | 주소 발급은 동기 API. 단위는 (계정, 네트워크, 자산), 지원 밖 조합이 하나라도 있으면 전체 400 (0015·0019) | **바뀜(사용자 2026-10-28)** — 동기: `bcm-api`가 한 트랜잭션에서 주소 재고를 연결하고 200으로 주소를 줌(벤더 안 부름), 준비 안 됐으면 503 `ADDRESS_STOCK_UNAVAILABLE`. 주소 발급 이벤트 없음(2026-10-27의 비동기·이벤트 결정을 바꿈). 단위·전부 또는 전무 검증은 그대로, 지원 확인은 새 조합에만 |
-| 발급 응답은 `{network, symbol, address, addressStatus}`, 아직이면 address null → CORE가 같은 요청을 다시 보냄(멱등). 내부 상태·실패 이유는 BCM 안에만 (0030) | 가져감(사용자 2026-10-28) — 응답 항목은 `{network, symbol, address, addressStatus}`, 늘 주소 있음. 2026-10-27에 더했던 `issuanceStatus`·`failureReason`은 동기 발급으로 없앰 |
-| `addressStatus`는 지금 `ACTIVE`만. 모르는 값이면 입금 안내를 하지 않는다 (0025) | 가져감 |
+| 발급 응답은 `{network, symbol, address, addressStatus}`, 아직이면 address null → CORE가 같은 요청을 다시 보냄(멱등). 내부 상태·실패 이유는 BCM 안에만 (0030) | 가져감(사용자 2026-10-28) — 응답 항목은 `{network, symbol, address, addressStatus}`, 늘 주소 있음 → 바뀜(사용자 2026-11-26): `addressStatus` 뺌, 항목은 `{network, symbol, address}`. 2026-10-27에 더했던 `issuanceStatus`·`failureReason`은 동기 발급으로 없앰 |
+| `addressStatus`는 지금 `ACTIVE`만. 모르는 값이면 입금 안내를 하지 않는다 (0025) | 바뀜(사용자 2026-11-26) — 늘 `ACTIVE`뿐이라 칸을 뺌 |
 | 발급 단계 실패 이름은 `FAILED` 하나, 이유 `VENDOR_REJECTED`·`OUTCOME_UNCERTAIN`·`EXPIRED`·`ADDRESS_CONFLICT` (0024·0029·0031) | 바뀜(2026-10-28) — 발급은 실패 상태가 없음(동기). 사유 분류는 재고 채우기 자원 실패에만(BCM 안) |
 | 응답을 잃은 뒤 조회해서 "없음"이면 새 시도로 다시 만든다. 후보가 여럿이면 규칙(`pickFirst`)으로 하나 고르고 나머지는 경보 (0027, 0016 일부 대체) | 가져감 |
 | Dfns는 계정마다 키 하나, EVM 지갑은 그 키로. BCM은 지갑을 지우지 않는다 (0016) | 가져감 — 계정은 키 종류마다 하나(EVM·Tron은 secp256k1 키, Solana는 ed25519 키, 2026-10-28) |
