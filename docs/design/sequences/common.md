@@ -18,7 +18,7 @@ sequenceDiagram
   App->>D: 연결 환경 읽기(없으면 처음 기록)
   App->>App: 설정의 연결 환경 다섯 값과 대조 — 다르면 기동 거절
   App->>F: 환경별 자산 읽기(벤더 서면 회신 근거)
-  App->>App: 재고 구성(설정)이 고객 대상 카탈로그 ∩ 환경별 자산 안에 있는지 — 밖이거나 실제 벤더인데 0개면 기동 거절(fake는 카탈로그 그대로). 발급 가능 = 재고 구성
+  App->>App: 재고 구성(설정)이 고객 대상 카탈로그 ∩ 환경별 자산 안에 있는지 — 밖이거나 실제 벤더인데 0개면 기동 거절(fake는 카탈로그 그대로). 공개 목록(`GET /assets`)은 재고 구성 안(account.md 3.5절)
   opt bcm-scheduler만(계정 쪽 벤더 자격 증명이 있는 앱)
     App->>P: 카탈로그 자산이 벤더에 있는지
     P->>V: 자산 조회(벤더에 따라 호출 없음)
@@ -29,7 +29,7 @@ sequenceDiagram
 - 어긋나면 뜨지 않는다.
 - 연결 환경 행은 고치지 않는다(UPDATE 권한 없음).
 
-## 2. 발급 가능 자산 — `GET /assets`
+## 2. 자산 목록 — `GET /assets`
 
 ```mermaid
 sequenceDiagram
@@ -39,12 +39,12 @@ sequenceDiagram
   participant U as common.usecase
 
   C->>A: GET /assets?limit=&order=&cursor=
-  A->>U: 발급 가능 목록(페이지)
+  A->>U: 공개 목록(페이지)
   U->>U: 쿼리 값 확인(틀리면 400)
-  U->>U: 기동 때 만든 목록에서 (network, symbol) 순·방향대로, 커서 다음부터 limit개
+  U->>U: 공개 목록에서 (network, symbol) 순·방향대로, 커서 다음부터 limit개
   A-->>C: 200 data[{network, symbol, decimals, kind, contract}] + pagination{nextCursor, hasMore} + meta{requestId}
 ```
 
-- 목록 = 재고 구성(1절, 고객 대상 카탈로그 ∩ 환경별 자산 안). DB·벤더 안 부름.
+- 목록 = 공개 목록 — 재고 구성(1절, 고객 대상 카탈로그 ∩ 환경별 자산 안) 중 보강이 끝나 올린 조합(account.md 3.5절). 목록에 있으면 모든 고객 계정에 열려 있다. 벤더 안 부름.
 - 쿼리: `limit` 1~500(기본 200), `order` `asc`·`desc`(기본 `asc`), `cursor`는 앞 응답의 `nextCursor`. 마지막 페이지(`hasMore: false`)의 `nextCursor`는 null. 형식 오류·깨진 커서·다른 방향 커서는 400 `VALIDATION_FAILED`.
-- 발급 접수의 400 판단과 같은 목록이다.
+- 은행 계정 주소 발급·송금 접수의 400 판단, 입금의 관리 여부(deposit.md 3.2절 1번)와 같은 목록이다.

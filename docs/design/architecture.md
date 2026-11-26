@@ -91,7 +91,7 @@ bcm-api ─▶ account.usecase ─ 계정 표(멱등 (CUSTOMER, ref))
 **주소 발급(동기)** `POST /accounts/{id}/addresses` — 은행 계정 `POST /admin/accounts/{id}/addresses`도 같은 흐름
 
 ```
-bcm-api ─▶ account.usecase ─ 한 트랜잭션: 계정 행 잠금 → 재고가 없으면 READY 재고 연결 → 발급 저장 → 200 주소(벤더 안 부름, 준비 안 됐으면 503)
+bcm-api ─▶ account.usecase ─ 한 트랜잭션: 계정 행 잠금 → 재고가 없으면 READY 재고 연결 → (은행 계정만) 발급 저장 → 200 주소(고객은 공개 목록 조합 전부, 벤더 안 부름, 준비 안 됐으면 503)
 ```
 
 **주소 재고 채우기** — `bcm-scheduler`가 간격마다
@@ -110,10 +110,10 @@ bcm-scheduler(스케줄) ─▶ account.usecase
 bcm-api ─▶ account.usecase ─ 주소 표(벤더 안 부름)
 ```
 
-**발급 가능 자산** `GET /assets`
+**자산 목록** `GET /assets`
 
 ```
-bcm-api ─▶ common.usecase ─ 재고 구성(자산 카탈로그 ∩ 환경별 자산 안에서 고름, 기동 때 확인)
+bcm-api ─▶ common.usecase ─ 공개 목록(재고 구성 안에서 보강이 끝난 조합, 재고 구성은 자산 카탈로그 ∩ 환경별 자산 안에서 고름)
 ```
 
 **은행 계정 만들기·목록** `POST·GET /admin/accounts`
