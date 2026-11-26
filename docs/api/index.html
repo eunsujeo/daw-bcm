@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- 생성본 — 손으로 고치지 않는다. docs/api/openapi.yaml을 고친 뒤 docs/api/tools/render_api_html.py로 다시 만든다. -->
-<meta name="openapi-sha256" content="2b7a031e2a9015987666c86fa558d0aa4cbfafc3f264f53d92bcb1281ba8acf2">
+<meta name="openapi-sha256" content="a89065237cde24acb1edd529d6c9392868eb6d4be99d629e448093d3262ec9f6">
 <meta name="feature-status-sha256" content="ec1e946befc3c5873f1f316469af3fd5f9b86a56f7306a1e0779cef95f655737">
 <meta name="bcm-features" content="[{&quot;id&quot;:&quot;account&quot;,&quot;name&quot;:&quot;계정·주소&quot;,&quot;status&quot;:&quot;작업 중&quot;,&quot;shown&quot;:true},{&quot;id&quot;:&quot;deposit&quot;,&quot;name&quot;:&quot;입금&quot;,&quot;status&quot;:&quot;작업 중&quot;,&quot;shown&quot;:true},{&quot;id&quot;:&quot;transfer&quot;,&quot;name&quot;:&quot;송금&quot;,&quot;status&quot;:&quot;작업 중&quot;,&quot;shown&quot;:true},{&quot;id&quot;:&quot;event&quot;,&quot;name&quot;:&quot;이벤트 처리 확인&quot;,&quot;status&quot;:&quot;작업 중&quot;,&quot;shown&quot;:true},{&quot;id&quot;:&quot;ledger&quot;,&quot;name&quot;:&quot;원장&quot;,&quot;status&quot;:&quot;작업 중&quot;,&quot;shown&quot;:true},{&quot;id&quot;:&quot;ops&quot;,&quot;name&quot;:&quot;운영&quot;,&quot;status&quot;:&quot;작업 중&quot;,&quot;shown&quot;:false}]">
 <title>BCM API</title>
@@ -269,7 +269,7 @@ dialog.dlg .dlg-x { font: inherit; font-size: 20px; line-height: 1; color: var(-
   &quot;meta&quot;: {
     &quot;requestId&quot;: &quot;req-20260930-0001&quot;
   }
-}</code></pre><ul><li>페이지로 나누는 목록은 응답에 늘 <code>pagination</code>이 있습니다.</li><li><code>hasMore</code>가 true면 <code>nextCursor</code>를 다음 요청의 <code>cursor</code>로 그대로 보냅니다. <code>hasMore: false</code>면 끝이고 <code>nextCursor</code>는 null입니다(운영 API는 그 API 설명을 따릅니다). 원장 내역은 <code>cursor</code> 대신 <code>after</code>로 이어 받습니다(그 API 설명).</li><li>커서는 같은 경로·같은 조건·같은 <code>order</code>에서만 씁니다. 바꾸면 400(<code>field = cursor</code>)입니다.</li></ul><pre class="code"><code>&quot;pagination&quot;: {
+}</code></pre><ul><li>페이지로 나누는 목록은 응답에 늘 <code>pagination</code>이 있습니다.</li><li><code>hasMore</code>가 true면 <code>nextCursor</code>를 다음 요청의 <code>cursor</code>로 그대로 보냅니다. <code>hasMore: false</code>면 끝이고, 그때 <code>nextCursor</code>는 null입니다(운영 API는 그 API 설명을 따릅니다). 원장 내역은 <code>nextCursor</code>가 없고 <code>cursor</code> 대신 <code>after</code>로 이어 받습니다(그 API 설명).</li><li>커서는 같은 경로·같은 조건·같은 <code>order</code>에서만 씁니다. 바꾸면 400(<code>field = cursor</code>)입니다.</li></ul><pre class="code"><code>&quot;pagination&quot;: {
   &quot;nextCursor&quot;: &quot;q7Zk3pT8vWn2LxR9bH4d&quot;,
   &quot;hasMore&quot;: true
 }</code></pre><h4>오류 응답</h4><ul><li>모양·코드 표·모든 API에 나는 공통 오류는 <a href="#api-errors">오류 코드</a> 페이지에 있습니다. API마다 날 수 있는 오류는 그 API 페이지 끝의 표에 있습니다.</li></ul><h4>시각</h4><ul><li>시각은 ISO 8601 UTC 밀리초입니다(<code>2026-09-30T01:02:03.123Z</code>).</li></ul>
