@@ -43,6 +43,7 @@ info:
     **레그의 계정·풀**
     - 레그에는 보낸 쪽 `fromAccountId`·`fromPool`과 받은 쪽 `toAccountId`·`toPool`이 실립니다. BCM 밖 쪽은 null입니다<!-- feature: deposit transfer -->(<!-- /feature --><!-- feature: transfer -->출금은 받은 쪽<!-- /feature --><!-- feature: deposit+transfer -->, <!-- /feature --><!-- feature: deposit -->입금은 보낸 쪽<!-- /feature --><!-- feature: deposit transfer -->)<!-- /feature -->.
     - 풀은 `CUSTOMER`·`BANK`이고 늘지 않습니다. 계정의 풀은 계정이 생긴 뒤 바뀌지 않습니다.
+    - `pool`은 고객 돈(`CUSTOMER`)과 은행 돈(`BANK`)을 나누는 계정 분류입니다. 출금 주소 묶음인 '출금 Pool'과는 다릅니다(출금 Pool의 계정은 `pool`이 `BANK`).
 
     **BCTX 하나**
     - <!-- feature: deposit -->입금은 거래 하나에 BCM 주소로 들어온 이동이 여럿이면 이동마다 따로 BCTX·이벤트입니다. <!-- /feature --><!-- feature: transfer -->내부 이동은 요청 하나가 BCTX 하나이고 이동들은 `legs`입니다. <!-- /feature -->같은 거래는 `network`와 `txHash`로 묶습니다.

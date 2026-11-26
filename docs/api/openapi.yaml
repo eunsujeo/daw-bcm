@@ -3770,7 +3770,7 @@ components:
         meta:
           $ref: '#/components/schemas/Meta'
     LegPool:
-      description: 풀 — 주소를 발급한 계정의 용도에서 정해진다(이벤트 레그의 `fromPool`·`toPool`과 같은 값). 늘지 않는 값이다
+      description: "풀 — 주소를 발급한 계정의 용도에서 정해진다(이벤트 레그의 `fromPool`·`toPool`과 같은 값). 늘지 않는 값이다. `pool`은 고객 돈(`CUSTOMER`)과 은행 돈(`BANK`)을 나누는 계정 분류입니다. 출금 주소 묶음인 '출금 Pool'과는 다릅니다(출금 Pool의 계정은 `pool`이 `BANK`)."
       type: string
       enum: [CUSTOMER, BANK]
     AddressRole:
