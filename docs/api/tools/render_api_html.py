@@ -419,12 +419,15 @@ def with_null_note(need_text, text):
 
 
 def fields_table(head, rows):
+    """요청 칸 표는 필수 열(Required/Optional)을 둔다. 응답·이벤트는 키가 늘 있으므로(값이 없으면 null) 필수 열이 없다."""
     if not rows:
         return ""
-    return ('<div class="tbl"><table class="ftbl"><thead><tr><th>' + head + "</th><th>필수</th><th>설명</th></tr></thead><tbody>"
-            + "".join('<tr><td class="nw"><code>' + esc(n).replace(".", ".<wbr>") + '</code></td><td class="need">'
-                      + ("Required" if r.startswith("필수") else "Optional")
-                      + "</td><td>" + field_desc(with_null_note(r, t))
+    request = head == "요청 필드"  # 응답·이벤트 키가 늘 있는지는 check_keys_present가 본다
+    return ('<div class="tbl"><table class="ftbl"><thead><tr><th>' + head + "</th>" + ("<th>필수</th>" if request else "")
+            + "<th>설명</th></tr></thead><tbody>"
+            + "".join('<tr><td class="nw"><code>' + esc(n).replace(".", ".<wbr>") + "</code></td>"
+                      + ('<td class="need">' + ("Required" if r.startswith("필수") else "Optional") + "</td>" if request else "")
+                      + "<td>" + field_desc(with_null_note(r, t))
                       + "</td></tr>" for n, r, t in rows)
             + "</tbody></table></div>")
 
@@ -496,12 +499,12 @@ def response_codes(doc, op):
 
 
 def details_shape(doc, body):
-    """오류 본문 details의 모양 — `[{field, reason}]`·`{reason}`·없음과 선택인가."""
+    """오류 본문 details의 모양 — `[{field, reason}]`·`{reason}`·`null`과 선택인가."""
     error = body["properties"]["error"]
     details = error["properties"].get("details")
-    if details is None:
-        return "없음", False
     details = resolve(doc, details)
+    if details.get("type") == "null":
+        return "`null`", False
     item = resolve(doc, details["items"]) if details.get("type") == "array" else details
     req = set(item.get("required") or [])
     shape = "{" + ", ".join(k + ("" if k in req else "?") for k in (item.get("properties") or {})) + "}"
@@ -1275,11 +1278,55 @@ def event_section(adoc, feats, group):
             + (part("예시", "res", example_blocks({"examples": examples})) if examples else "") + part("설명", "desc", desc) + "\n</section>")
 
 
+def loose_keys(doc, node, where, seen=None):
+    """응답·이벤트 본문에서 required가 아닌 키 — 참조·배열·oneOf/anyOf·allOf의 참조를 따라간다(if/then 조건은 키를 선언하지 않는다)."""
+    seen = set() if seen is None else seen
+    if isinstance(node, dict) and "$ref" in node:
+        if node["$ref"] in seen:
+            return []
+        seen = seen | {node["$ref"]}
+    node = resolve(doc, node)
+    if not isinstance(node, dict):
+        return []
+    out = []
+    required = set(node.get("required") or [])
+    for name, prop in (node.get("properties") or {}).items():
+        if name not in required:
+            out.append(where + "." + name)
+        out += loose_keys(doc, prop, where + "." + name, seen)
+    if isinstance(node.get("items"), dict):
+        out += loose_keys(doc, node["items"], where + "[]", seen)
+    for key in ("oneOf", "anyOf"):
+        for sub in node.get(key) or []:
+            out += loose_keys(doc, sub, where, seen)
+    for sub in node.get("allOf") or []:
+        if "$ref" in sub:
+            out += loose_keys(doc, sub, where, seen)
+    return out
+
+
+def check_keys_present(spec, adoc):
+    """응답(성공·오류)과 이벤트의 키는 늘 있다(값이 없으면 null) — required가 아닌 키가 있으면 멈춘다. 요청 본문은 보지 않는다."""
+    loose = []
+    for path, item in spec["paths"].items():
+        for method, op in item.items():
+            if method not in ("get", "post", "put", "patch", "delete"):
+                continue
+            for status, res in (op.get("responses") or {}).items():
+                body = ((resolve(spec, res).get("content") or {}).get("application/json") or {}).get("schema")
+                if body:
+                    loose += loose_keys(spec, body, method.upper() + " " + path + " " + str(status))
+    loose += loose_keys(adoc, adoc["components"]["messages"]["BctxEvent"]["payload"], "BctxEvent")
+    if loose:
+        raise SystemExit("응답·이벤트 키는 늘 있어야 한다(값이 없으면 null) — required에 넣는다: " + ", ".join(sorted(set(loose))))
+
+
 def render(raw, frame_src, status_raw, seq_raw, async_raw):
     feats = features(status_raw)
     adoc = strip_doc(yaml.safe_load(async_raw), feats)
     SEQ.clear()
     spec = yaml.safe_load(raw)
+    check_keys_present(spec, yaml.safe_load(async_raw))  # 기능 거르기 전 명세 전체로
     SEQ.update(doc=yaml.load(seq_raw, Loader=SeqLoader) or {}, ops={})
     check_seqs(SEQ["doc"], spec)  # 기능 거르기 전 명세로 — 숨긴 그림의 API도 본다
     doc = strip_doc(yaml.safe_load(raw), feats)

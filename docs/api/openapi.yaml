@@ -131,6 +131,7 @@ x-errorCodes:
     }
     ```
     - `message`는 사람이 읽는 설명입니다. 분기는 `code`와 `details`로만 합니다.
+    - `details`는 늘 있습니다. 상세가 없는 코드는 null입니다.
     - API마다 날 수 있는 코드는 그 API 페이지 끝의 오류 표에 있습니다.
   codes:
     - code: VALIDATION_FAILED
@@ -145,7 +146,7 @@ x-errorCodes:
     - code: ASSET_NOT_SUPPORTED
       status: 400
       meaning: 이 배포가 지원하지 않는 (네트워크, 자산) — `GET /assets`에 없는 조합
-      details: 주소 발급은 지원하지 않는 항목이 `networks` 배열의 몇 번째인지(0부터, 보낸 순서 그대로 — 중복을 합치기 전), 내부 이동은 `legs`의 몇 번째인지(0부터, 없는 네트워크면 모든 이동), 출금은 없음
+      details: 주소 발급은 지원하지 않는 항목이 `networks` 배열의 몇 번째인지(0부터, 보낸 순서 그대로 — 중복을 합치기 전), 내부 이동은 `legs`의 몇 번째인지(0부터, 없는 네트워크면 모든 이동), 출금은 null
     - code: ACCOUNT_NOT_FOUND
       status: 404
       meaning: 경로의 계정이 없음(형식이 틀린 id 포함)
@@ -2202,6 +2203,7 @@ components:
             error:
               code: ADDRESS_STOCK_UNAVAILABLE
               message: addresses are not ready — send the same request again later
+              details: null
             meta:
               requestId: req-20261028-0001
     TransfersHalted:
@@ -2217,6 +2219,7 @@ components:
             error:
               code: TRANSFERS_HALTED
               message: transfers are halted — send the same request again later
+              details: null
             meta:
               requestId: req-20261015-0002
     Conflict:
@@ -2241,6 +2244,7 @@ components:
             error:
               code: ACCOUNT_NOT_FOUND
               message: account not found
+              details: null
             meta:
               requestId: req-20260930-0002
     EventNotFound:
@@ -2256,6 +2260,7 @@ components:
             error:
               code: EVENT_NOT_FOUND
               message: event not found
+              details: null
             meta:
               requestId: req-20261030-0003
     InternalError:
@@ -2271,6 +2276,7 @@ components:
             error:
               code: INTERNAL
               message: internal error
+              details: null
             meta:
               requestId: req-20260930-0001
     UnsupportedMediaType:
@@ -2607,7 +2613,7 @@ components:
           $ref: '#/components/schemas/Meta'
     Asset:
       type: object
-      required: [network, symbol, decimals, kind]
+      required: [network, symbol, decimals, kind, contract]
       additionalProperties: false
       properties:
         network:
@@ -2625,8 +2631,22 @@ components:
           type: string
           enum: [NATIVE, ERC20]
         contract:
-          description: 토큰 컨트랙트 주소. ERC20일 때만
-          type: string
+          description: 토큰 컨트랙트 주소. `NATIVE`면 null
+          type: [string, 'null']
+      allOf:
+        - if:
+            properties:
+              kind:
+                const: NATIVE
+            required: [kind]
+          then:
+            properties:
+              contract:
+                type: 'null'
+          else:
+            properties:
+              contract:
+                type: string
     AssetPage:
       type: object
       required: [data, pagination, meta]
@@ -2671,8 +2691,6 @@ components:
               const: VALIDATION_FAILED
             message:
               $ref: '#/components/schemas/ErrorMessage'
-            retryAfterSeconds:
-              $ref: '#/components/schemas/RetryAfterSeconds'
             details:
               type: array
               minItems: 1
@@ -2702,8 +2720,6 @@ components:
               const: AMOUNT_PRECISION_EXCEEDED
             message:
               $ref: '#/components/schemas/ErrorMessage'
-            retryAfterSeconds:
-              $ref: '#/components/schemas/RetryAfterSeconds'
             details:
               type: object
               required: [field, decimals]
@@ -2732,8 +2748,6 @@ components:
               const: ASSET_NOT_SUPPORTED
             message:
               $ref: '#/components/schemas/ErrorMessage'
-            retryAfterSeconds:
-              $ref: '#/components/schemas/RetryAfterSeconds'
             details:
               type: array
               minItems: 1
@@ -2748,22 +2762,23 @@ components:
         meta:
           $ref: '#/components/schemas/Meta'
     TransferAssetNotSupportedBody:
-      description: 출금 요청의 (네트워크, 자산)이 이 배포의 고객 대상 자산이 아니다 — 요청에 자산이 하나라 `details`가 없다(주소 발급·내부 이동은 `AssetNotSupportedBody`)
+      description: 출금 요청의 (네트워크, 자산)이 이 배포의 고객 대상 자산이 아니다 — 요청에 자산이 하나라 `details`는 null이다(주소 발급·내부 이동은 `AssetNotSupportedBody`)
       type: object
       required: [error, meta]
       additionalProperties: false
       properties:
         error:
           type: object
-          required: [code, message]
+          required: [code, message, details]
           additionalProperties: false
           properties:
             code:
               const: ASSET_NOT_SUPPORTED
             message:
               $ref: '#/components/schemas/ErrorMessage'
-            retryAfterSeconds:
-              $ref: '#/components/schemas/RetryAfterSeconds'
+            details:
+              description: 상세 없음 — 늘 null
+              type: 'null'
         meta:
           $ref: '#/components/schemas/Meta'
     AccountNotFoundBody:
@@ -2773,15 +2788,16 @@ components:
       properties:
         error:
           type: object
-          required: [code, message]
+          required: [code, message, details]
           additionalProperties: false
           properties:
             code:
               const: ACCOUNT_NOT_FOUND
             message:
               $ref: '#/components/schemas/ErrorMessage'
-            retryAfterSeconds:
-              $ref: '#/components/schemas/RetryAfterSeconds'
+            details:
+              description: 상세 없음 — 늘 null
+              type: 'null'
         meta:
           $ref: '#/components/schemas/Meta'
     EventNotFoundBody:
@@ -2791,15 +2807,16 @@ components:
       properties:
         error:
           type: object
-          required: [code, message]
+          required: [code, message, details]
           additionalProperties: false
           properties:
             code:
               const: EVENT_NOT_FOUND
             message:
               $ref: '#/components/schemas/ErrorMessage'
-            retryAfterSeconds:
-              $ref: '#/components/schemas/RetryAfterSeconds'
+            details:
+              description: 상세 없음 — 늘 null
+              type: 'null'
         meta:
           $ref: '#/components/schemas/Meta'
     NotFoundBody:
@@ -2825,14 +2842,8 @@ components:
                   description: 없는 것 — 경로의 송금. 계정은 `ACCOUNT_NOT_FOUND`
                   type: string
                   enum: [TRANSFER]
-            retryAfterSeconds:
-              $ref: '#/components/schemas/RetryAfterSeconds'
         meta:
           $ref: '#/components/schemas/Meta'
-    RetryAfterSeconds:
-      description: 다시 보내기까지 기다릴 초 — 전신 오류 봉투의 칸. 정의만 하고 지금은 싣지 않습니다(BCM이 다시 보낼 때를 아는 오류가 없음)
-      type: integer
-      minimum: 0
     ConflictBody:
       type: object
       required: [error, meta]
@@ -2847,8 +2858,6 @@ components:
               const: CONFLICT
             message:
               $ref: '#/components/schemas/ErrorMessage'
-            retryAfterSeconds:
-              $ref: '#/components/schemas/RetryAfterSeconds'
             details:
               type: object
               required: [reason]
@@ -2866,15 +2875,16 @@ components:
       properties:
         error:
           type: object
-          required: [code, message]
+          required: [code, message, details]
           additionalProperties: false
           properties:
             code:
               const: INTERNAL
             message:
               $ref: '#/components/schemas/ErrorMessage'
-            retryAfterSeconds:
-              $ref: '#/components/schemas/RetryAfterSeconds'
+            details:
+              description: 상세 없음 — 늘 null
+              type: 'null'
         meta:
           $ref: '#/components/schemas/Meta'
     AddressStockUnavailableBody:
@@ -2884,15 +2894,16 @@ components:
       properties:
         error:
           type: object
-          required: [code, message]
+          required: [code, message, details]
           additionalProperties: false
           properties:
             code:
               const: ADDRESS_STOCK_UNAVAILABLE
             message:
               $ref: '#/components/schemas/ErrorMessage'
-            retryAfterSeconds:
-              $ref: '#/components/schemas/RetryAfterSeconds'
+            details:
+              description: 상세 없음 — 늘 null
+              type: 'null'
         meta:
           $ref: '#/components/schemas/Meta'
     TransfersHaltedBody:
@@ -2902,15 +2913,16 @@ components:
       properties:
         error:
           type: object
-          required: [code, message]
+          required: [code, message, details]
           additionalProperties: false
           properties:
             code:
               const: TRANSFERS_HALTED
             message:
               $ref: '#/components/schemas/ErrorMessage'
-            retryAfterSeconds:
-              $ref: '#/components/schemas/RetryAfterSeconds'
+            details:
+              description: 상세 없음 — 늘 null
+              type: 'null'
         meta:
           $ref: '#/components/schemas/Meta'
     UnsupportedOperationBody:
@@ -2920,15 +2932,16 @@ components:
       properties:
         error:
           type: object
-          required: [code, message]
+          required: [code, message, details]
           additionalProperties: false
           properties:
             code:
               const: UNSUPPORTED_OPERATION
             message:
               $ref: '#/components/schemas/ErrorMessage'
-            retryAfterSeconds:
-              $ref: '#/components/schemas/RetryAfterSeconds'
+            details:
+              description: 상세 없음 — 늘 null
+              type: 'null'
         meta:
           $ref: '#/components/schemas/Meta'
     SourceNotAllowedBody:
@@ -2945,8 +2958,6 @@ components:
               const: SOURCE_NOT_ALLOWED
             message:
               $ref: '#/components/schemas/ErrorMessage'
-            retryAfterSeconds:
-              $ref: '#/components/schemas/RetryAfterSeconds'
             details:
               type: object
               required: [reason]
@@ -2971,8 +2982,6 @@ components:
               const: DESTINATION_NOT_ALLOWED
             message:
               $ref: '#/components/schemas/ErrorMessage'
-            retryAfterSeconds:
-              $ref: '#/components/schemas/RetryAfterSeconds'
             details:
               type: object
               required: [reason]
@@ -2998,8 +3007,6 @@ components:
               const: DESTINATION_NOT_ALLOWED
             message:
               $ref: '#/components/schemas/ErrorMessage'
-            retryAfterSeconds:
-              $ref: '#/components/schemas/RetryAfterSeconds'
             details:
               type: object
               required: [reason, index]
@@ -3028,8 +3035,6 @@ components:
               const: IDEMPOTENCY_KEY_REUSED
             message:
               $ref: '#/components/schemas/ErrorMessage'
-            retryAfterSeconds:
-              $ref: '#/components/schemas/RetryAfterSeconds'
             details:
               description: 그 키로 이미 있는 송금
               type: object
@@ -3731,8 +3736,6 @@ components:
               const: AMOUNT_PRECISION_EXCEEDED
             message:
               $ref: '#/components/schemas/ErrorMessage'
-            retryAfterSeconds:
-              $ref: '#/components/schemas/RetryAfterSeconds'
             details:
               type: array
               minItems: 1
