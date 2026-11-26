@@ -1155,7 +1155,28 @@ def kind_required(adoc, kinds):
 
 
 # 이벤트 페이지 맨 위 구성도 — BCM → Kafka → DAW-CORE, 처리 확인은 DAW-CORE → BCM. 토픽·키 글은 asyncapi.yaml에서 읽는다
+# status 칸의 "값과 뜻 보기" — 같은 x-statusTable을 브라우저 기본 <dialog>로 띄운다(Esc·X·바깥 클릭으로 닫힘)
+STATUS_BUTTON = '<button type="button" class="dlg-open" data-dialog="status-dialog">값과 뜻 보기</button>'
+STATUS_DIALOG_HEAD = ('<dialog id="status-dialog" class="dlg" aria-labelledby="status-dialog-h"><div class="dlg-head">'
+                      '<h4 id="status-dialog-h"><code>status</code> 값과 뜻</h4>'
+                      '<form method="dialog"><button class="dlg-x" aria-label="닫기">×</button></form></div>')
+DIALOG_SCRIPT = """(function () {
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('button.dlg-open');
+    if (b) { var d = document.getElementById(b.getAttribute('data-dialog')); if (d && d.showModal) d.showModal(); return; }
+    if (e.target.tagName === 'DIALOG' && e.target.open) e.target.close();  // 바깥(배경) 클릭
+  });
+})();"""
 EVENT_CSS = """<style>
+/* status 값과 뜻 팝업 — 테마 토큰, 좁은 화면에서도 화면 안에 */
+button.dlg-open { font: inherit; font-size: 12.5px; color: var(--accent); background: none; border: 1px solid var(--line); border-radius: 6px; padding: 0 6px; cursor: pointer; }
+dialog.dlg { width: min(760px, calc(100vw - 24px)); max-height: calc(100vh - 48px); overflow: auto; background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px 16px; box-sizing: border-box; }
+dialog.dlg::backdrop { background: rgba(0, 0, 0, .45); }
+dialog.dlg td:first-child code { white-space: nowrap; }
+@media (max-width: 600px) { dialog.dlg { padding: 10px 10px 12px; } dialog.dlg td:not(:first-child) code { white-space: normal; overflow-wrap: anywhere; } }
+dialog.dlg .dlg-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+dialog.dlg .dlg-head h4 { margin: 0; padding: 0; border: 0; }
+dialog.dlg .dlg-x { font: inherit; font-size: 20px; line-height: 1; color: var(--muted); background: none; border: 0; cursor: pointer; padding: 2px 6px; }
 /* 이벤트 페이지 구성도(인라인 SVG) — 색은 테마 토큰이라 라이트·다크를 따른다 */
 .ev-map { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 8px; overflow-x: auto; margin: 8px 0 4px; }
 .ev-map svg { display: block; width: 100%; max-width: var(--w); height: auto; }
@@ -1229,9 +1250,12 @@ def event_section(adoc, feats, group):
     base = set(payload.get("required") or [])
     extra = kind_required(payload, kinds)
     rows = []
+    status_table = "".join(h for _, h in blocks(adoc["info"].get("x-statusTable") or "")) if kinds else ""
     for name, need_text, text in field_rows(adoc, payload):
         if name not in base and name in extra:
             need_text = "필수(" + "·".join(extra[name]) + ")"
+        if name == "status" and status_table:
+            text = text.replace("단계.", "단계. \u2063STATUS\u2063", 1)
         rows.append((name, need_text, text))
     channel = next(iter(adoc["channels"].values()))
     examples = {e["name"]: {"summary": e.get("summary"), "value": e["payload"]} for e in msg.get("examples") or []
@@ -1240,8 +1264,9 @@ def event_section(adoc, feats, group):
             + '<p class="src">정본은 <a href="asyncapi.yaml">asyncapi.yaml</a>(AsyncAPI ' + esc(adoc["asyncapi"]) + ")입니다.</p>\n")
     desc = "".join(t for _, t in blocks(adoc["info"].get("description") or ""))
     res = ('<p>토픽 <code>' + esc(channel["address"]) + "</code> · 메시지 키 <code>bcTxId</code></p>" + id_tree("DEPOSIT" in kinds)
-           + fields_table("메시지 필드", rows)
-           + ("".join(h for _, h in blocks(adoc["info"].get("x-statusTable") or "")) if kinds else ""))
+           + fields_table("메시지 필드", rows).replace("\u2063STATUS\u2063", STATUS_BUTTON)
+           + status_table
+           + (STATUS_DIALOG_HEAD + status_table + "</dialog>" if status_table else ""))
     key = msg["bindings"]["kafka"]["key"]["$ref"].rsplit("/", 1)[-1]
     key = key[:1].lower() + key[1:]
     return (head + event_map(channel["address"], key) + part("메시지", "res", res)
@@ -1339,7 +1364,7 @@ def render(raw, frame_src, status_raw, seq_raw, async_raw):
         + "\n\n".join(sections)
         + '\n\n<nav class="pager" aria-label="이전·다음 절"></nav>\n'
         + "</main>\n</div>\n"
-        "<script>\n" + PAGES_SCRIPT + "\n" + theme_script + "\n</script>\n" + tooltip_script + "\n</body>\n</html>\n"
+        "<script>\n" + PAGES_SCRIPT + "\n" + DIALOG_SCRIPT + "\n" + theme_script + "\n</script>\n" + tooltip_script + "\n</body>\n</html>\n"
     )
     if SEQ.get("unlinked"):
         print("흐름 그림의 API 중 이 화면에 싣지 않은 것(링크 없이 글자만): " + ", ".join(sorted(SEQ["unlinked"]))
