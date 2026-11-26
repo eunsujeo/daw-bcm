@@ -46,5 +46,5 @@ sequenceDiagram
 ```
 
 - 목록 = 재고 구성(1절, 고객 대상 카탈로그 ∩ 환경별 자산 안). DB·벤더 안 부름.
-- 쿼리: `limit` 1~500(기본 200), `order` `asc`·`desc`(기본 `asc`), `cursor`는 앞 응답의 `nextCursor`. 형식 오류·깨진 커서·다른 방향 커서는 400 `VALIDATION_FAILED`.
+- 쿼리: `limit` 1~500(기본 200), `order` `asc`·`desc`(기본 `asc`), `cursor`는 앞 응답의 `nextCursor`. 마지막 페이지(`hasMore: false`)의 `nextCursor`는 null. 형식 오류·깨진 커서·다른 방향 커서는 400 `VALIDATION_FAILED`.
 - 발급 접수의 400 판단과 같은 목록이다.

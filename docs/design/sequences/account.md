@@ -72,7 +72,7 @@ sequenceDiagram
       rect rgba(46, 160, 67, 0.18)
       U->>D: 계정에 재고가 없으면 요청 조합이 다 있는 READY 재고 하나 연결(3.4절)
       U->>D: 새 조합 발급 저장(주소)
-      A-->>C: 200 items[{network, symbol, address, addressStatus}]
+      A-->>C: 200 items[{network, symbol, address}]
       end
     end
   end
@@ -163,7 +163,7 @@ sequenceDiagram
       rect rgba(46, 160, 67, 0.18)
       U->>D: 계정에 재고가 없으면 요청 조합이 다 있는 READY 재고 하나 연결(3.4절)
       U->>D: 새 조합 발급 저장(주소, operator)
-      A-->>C: 200 items[{network, symbol, address, addressStatus}]
+      A-->>C: 200 items[{network, symbol, address}]
       end
     end
   end
