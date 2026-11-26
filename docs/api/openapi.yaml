@@ -60,7 +60,7 @@ tags:
       고객 출금입니다.
   - name: 내부 이동
     description: |
-      BCM의 두 계정 사이의 이동입니다.
+      BCM 계정 사이의 이동입니다. 한 보내는 계정에서 이동(`legs`)마다 정한 받는 계정으로 옮깁니다.
   - name: 계정 운영
     description: |
       BCM 운영자용 은행 계정(계정 종류 `BANK`)을 만들고 조회합니다(경로 `/admin/`).

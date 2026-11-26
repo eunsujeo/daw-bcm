@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- 생성본 — 손으로 고치지 않는다. docs/api/openapi.yaml을 고친 뒤 docs/api/tools/render_api_html.py로 다시 만든다. -->
-<meta name="openapi-sha256" content="44254e571d82a13d4c0b47b2056049fbef528d76889b09f54933f6f391507743">
+<meta name="openapi-sha256" content="937f4f80f4985b98a2ebfc426602912590ecce8fbc5c7731df2b6c2516e2e2dd">
 <meta name="feature-status-sha256" content="ec1e946befc3c5873f1f316469af3fd5f9b86a56f7306a1e0779cef95f655737">
 <meta name="bcm-features" content="[{&quot;id&quot;:&quot;account&quot;,&quot;name&quot;:&quot;계정·주소&quot;,&quot;status&quot;:&quot;작업 중&quot;,&quot;shown&quot;:true},{&quot;id&quot;:&quot;deposit&quot;,&quot;name&quot;:&quot;입금&quot;,&quot;status&quot;:&quot;작업 중&quot;,&quot;shown&quot;:true},{&quot;id&quot;:&quot;transfer&quot;,&quot;name&quot;:&quot;송금&quot;,&quot;status&quot;:&quot;작업 중&quot;,&quot;shown&quot;:true},{&quot;id&quot;:&quot;event&quot;,&quot;name&quot;:&quot;이벤트 처리 확인&quot;,&quot;status&quot;:&quot;작업 중&quot;,&quot;shown&quot;:true},{&quot;id&quot;:&quot;ledger&quot;,&quot;name&quot;:&quot;원장&quot;,&quot;status&quot;:&quot;작업 중&quot;,&quot;shown&quot;:true},{&quot;id&quot;:&quot;ops&quot;,&quot;name&quot;:&quot;운영&quot;,&quot;status&quot;:&quot;작업 중&quot;,&quot;shown&quot;:false}]">
 <title>BCM API</title>
@@ -487,7 +487,7 @@ nav.pager { display: flex; justify-content: space-between; gap: 12px; margin-top
 <section id="op-createInternalTransfers" data-was="api-7">
 <p class="crumb">송금 · 내부 이동 <span class="badge">작업 중</span></p>
 <h2>내부 이동</h2>
-<p>BCM의 두 계정 사이의 이동입니다.</p><div class="endpoint"><span class="method">POST</span><span class="path">/transactions/internal-transfers</span><span class="note">내부 이동 요청 (묶음, 멱등)</span></div><div class="part part-desc"><h3 class="part-h">설명</h3><ul><li>BCM의 계정 사이에서 옮깁니다.</li><li>요청 하나가 송금 하나(체인 거래 하나)입니다. 이동들은 <code>legs</code>에 담습니다.</li><li>접수는 한 덩어리입니다. 전부 받거나 전부 거절합니다.</li><li>접수 뒤에는 모든 이동이 함께 끝납니다. 실패하면 모두 실패합니다.</li><li>응답을 받지 못했거나 503이면 같은 <code>externalTxId</code>로 같은 요청을 다시 보냅니다. 송금이 실패로 끝난 뒤 다시 하려면 새 <code>externalTxId</code>로 요청 전체를 보냅니다.</li></ul></div><div class="part part-req"><h3 class="part-h">요청</h3><details class="ex" open><summary>네팅 뒤 정산 — 옴니버스 → 운영 자금, 자산 둘을 한 요청(한 거래)으로</summary><pre class="code"><code>{
+<p>BCM 계정 사이의 이동입니다. 한 보내는 계정에서 이동(<code>legs</code>)마다 정한 받는 계정으로 옮깁니다.</p><div class="endpoint"><span class="method">POST</span><span class="path">/transactions/internal-transfers</span><span class="note">내부 이동 요청 (묶음, 멱등)</span></div><div class="part part-desc"><h3 class="part-h">설명</h3><ul><li>BCM의 계정 사이에서 옮깁니다.</li><li>요청 하나가 송금 하나(체인 거래 하나)입니다. 이동들은 <code>legs</code>에 담습니다.</li><li>접수는 한 덩어리입니다. 전부 받거나 전부 거절합니다.</li><li>접수 뒤에는 모든 이동이 함께 끝납니다. 실패하면 모두 실패합니다.</li><li>응답을 받지 못했거나 503이면 같은 <code>externalTxId</code>로 같은 요청을 다시 보냅니다. 송금이 실패로 끝난 뒤 다시 하려면 새 <code>externalTxId</code>로 요청 전체를 보냅니다.</li></ul></div><div class="part part-req"><h3 class="part-h">요청</h3><details class="ex" open><summary>네팅 뒤 정산 — 옴니버스 → 운영 자금, 자산 둘을 한 요청(한 거래)으로</summary><pre class="code"><code>{
   &quot;externalTxId&quot;: &quot;itx-20261026-0001&quot;,
   &quot;tid&quot;: &quot;tid-20261026-0002&quot;,
   &quot;network&quot;: &quot;ETHEREUM_SEPOLIA&quot;,
