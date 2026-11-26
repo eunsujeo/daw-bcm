@@ -1483,7 +1483,7 @@ paths:
                     meta:
                       requestId: req-20261012-0102
         '400':
-          $ref: '#/components/responses/ValidationFailed'
+          $ref: '#/components/responses/EmptyBodyInvalid'
         '404':
           $ref: '#/components/responses/EventNotFound'
         '415':
@@ -1858,23 +1858,7 @@ paths:
                     meta:
                       requestId: req-20260930-0004
         '400':
-          description: '`VALIDATION_FAILED` — 본문 규칙'
-          headers:
-            X-Request-Id:
-              $ref: '#/components/headers/RequestId'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ValidationFailedBody'
-              example:
-                error:
-                  code: VALIDATION_FAILED
-                  message: the request is invalid
-                  details:
-                    - field: symbol
-                      reason: unknown field
-                meta:
-                  requestId: req-20260930-0003
+          $ref: '#/components/responses/EmptyBodyInvalid'
         '404':
           $ref: '#/components/responses/AccountNotFound'
         '415':
@@ -2155,6 +2139,24 @@ components:
                   reason: must be an integer 1..500
             meta:
               requestId: req-20261021-0011
+    EmptyBodyInvalid:
+      description: '`VALIDATION_FAILED` — 본문이 빈 JSON 객체가 아님'
+      headers:
+        X-Request-Id:
+          $ref: '#/components/headers/RequestId'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ValidationFailedBody'
+          example:
+            error:
+              code: VALIDATION_FAILED
+              message: the request is invalid
+              details:
+                - field: note
+                  reason: unknown field
+            meta:
+              requestId: req-20261127-0001
     AddressStockUnavailable:
       description: '`ADDRESS_STOCK_UNAVAILABLE`'
       headers:
