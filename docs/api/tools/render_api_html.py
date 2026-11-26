@@ -398,7 +398,7 @@ def field_rows(doc, schema, prefix=""):
         text = prop.get("description") if isinstance(prop, dict) else None
         if not text:
             raise SystemExit("필드 설명이 없다: " + prefix + name + " — 명세에 description 한 줄을 넣는다")
-        if name == "status" and text.startswith("송금 단계."):  # 송금 조회 status — 값과 뜻 팝업 단추
+        if name == "status" and text.startswith("송금 단계."):  # 송금 조회 status — 전체 보기 팝업 단추
             text = text.replace("송금 단계.", "송금 단계. \u2063STATUSQ\u2063", 1)
         rows.append((prefix + name, need(name in required, nullable(doc, prop)), text))
         target = resolve(doc, prop)
@@ -1157,18 +1157,18 @@ def kind_required(adoc, kinds):
 
 
 # 이벤트 페이지 맨 위 구성도 — BCM → Kafka → DAW-CORE, 처리 확인은 DAW-CORE → BCM. 토픽·키 글은 asyncapi.yaml에서 읽는다
-# status 칸의 "값과 뜻 보기" — 같은 x-statusTable을 브라우저 기본 <dialog>로 띄운다(Esc·X·바깥 클릭으로 닫힘)
+# status 칸의 "전체 보기" — 같은 x-statusTable을 브라우저 기본 <dialog>로 띄운다(Esc·X·바깥 클릭으로 닫힘)
 # 이벤트 칸은 <!-- query --> 구간을 빼고, 송금 조회 칸은 그 구간을 넣고 입금 글을 뺀다
 QUERY_PART = re.compile(r"<!-- query -->(.*?)<!-- /query -->\n?", re.S)
 
 
 def status_button(dialog_id):
-    return '<button type="button" class="dlg-open" data-dialog="' + dialog_id + '">값과 뜻 보기</button>'
+    return '<button type="button" class="dlg-open" data-dialog="' + dialog_id + '">전체 보기</button>'
 
 
 def status_dialog(dialog_id, table):
     return ('<dialog id="' + dialog_id + '" class="dlg" aria-labelledby="' + dialog_id + '-h"><div class="dlg-head">'
-            '<h4 id="' + dialog_id + '-h"><code>status</code> 값과 뜻</h4>'
+            '<h4 id="' + dialog_id + '-h"><code>status</code> 전체</h4>'
             '<form method="dialog"><button class="dlg-x" aria-label="닫기">×</button></form></div>' + table + "</dialog>")
 
 
@@ -1184,7 +1184,7 @@ DIALOG_SCRIPT = """(function () {
   });
 })();"""
 EVENT_CSS = """<style>
-/* status 값과 뜻 팝업 — 테마 토큰, 좁은 화면에서도 화면 안에 */
+/* status 전체 팝업 — 테마 토큰, 좁은 화면에서도 화면 안에 */
 button.dlg-open { font: inherit; font-size: 12.5px; color: var(--accent); background: none; border: 1px solid var(--line); border-radius: 6px; padding: 0 6px; cursor: pointer; }
 dialog.dlg { width: min(760px, calc(100vw - 24px)); max-height: calc(100vh - 48px); overflow: auto; background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px 16px; box-sizing: border-box; }
 dialog.dlg::backdrop { background: rgba(0, 0, 0, .45); }
