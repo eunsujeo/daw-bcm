@@ -337,7 +337,7 @@ figure.sq figcaption { font-size: 13.5px; font-weight: 600; color: var(--ink); m
 <g class="sq-actor"><rect x="1030" y="28" width="120" height="30" rx="6"/><text x="1090" y="48">체인</text></g>
 <line class="sq-life" x1="1090" y1="58" x2="1090" y2="285"/>
 <g class="sq-msg"><line x1="70" y1="114" x2="763" y2="114"/><polygon points="770,114 761,110 761,118"/><text x="78" y="107"><a href="index.html#op-findTransferByKey"><tspan class="sq-api">GET /transactions/external/{externalTxId}</tspan></a></text></g>
-<g class="sq-back"><line x1="770" y1="154" x2="77" y2="154"/><polygon points="70,154 79,150 79,158"/><text x="78" y="147">200 그 송금 — status는 이벤트 단계와 같은 값(REQUESTED는 조회에서만)</text></g>
+<g class="sq-back"><line x1="770" y1="154" x2="77" y2="154"/><polygon points="70,154 79,150 79,158"/><text x="78" y="147">200 그 송금 — status는 이벤트의 status와 같은 값(REQUESTED는 조회에서만)</text></g>
 <g class="sq-fail"><line x1="770" y1="194" x2="77" y2="194"/><polygon points="70,194 79,190 79,198"/><text x="78" y="187">404 NOT_FOUND — 그 키의 송금이 없음</text></g>
 <g class="sq-fail"><line x1="770" y1="234" x2="77" y2="234"/><polygon points="70,234 79,230 79,238"/><text x="78" y="227">400 VALIDATION_FAILED — 경로의 externalTxId 형식</text></g>
 <g class="sq-note"><rect x="8" y="248" width="824" height="29" rx="5"/><text x="18" y="267">status는 지금 단계입니다. 이벤트보다 먼저 바뀔 수 있습니다.</text></g>

@@ -1143,7 +1143,7 @@ def kind_required(adoc, kinds):
         hit = [cond["const"]] if "const" in cond else list(cond.get("enum") or [])
         hit = [k for k in hit if k in kinds]
         then = rule.get("then") or {}
-        if not hit or "stage" in ((rule.get("if") or {}).get("properties") or {}):
+        if not hit or "status" in ((rule.get("if") or {}).get("properties") or {}):
             continue
         names = list(then.get("required") or [])
         legs = ((then.get("properties") or {}).get("legs") or {}).get("items") or {}

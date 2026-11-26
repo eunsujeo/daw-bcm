@@ -19,10 +19,10 @@ info:
 
     **종류와 단계**
     - `kind`마다 쓰는 단계와 칸이 다릅니다.
-    - `stage`는 단계입니다.<!-- feature: deposit --> 입금의 단계는 아래와 같습니다<!-- /feature --><!-- feature: transfer -->(송금은 아래 **출금** 절)<!-- /feature -->.
+    - `status`는 단계입니다.<!-- feature: deposit --> 입금의 단계는 아래와 같습니다<!-- /feature --><!-- feature: transfer -->(송금은 아래 **출금** 절)<!-- /feature -->.
     <!-- feature: deposit -->
 
-    | stage | 뜻 |
+    | status | 뜻 |
     |---|---|
     | `CONFIRMED` | 블록에 들어갔습니다(아직 확정 전). |
     | `FINALIZED` | 확정됐습니다. |
@@ -59,7 +59,7 @@ info:
     **출금(`kind` `WITHDRAWAL`)**
     - 출금 하나는 체인 거래 하나입니다.
 
-    | stage | 뜻 |
+    | status | 뜻 |
     |---|---|
     | `BROADCAST` | 전파됐습니다. 거래가 체인에 나가 거래 해시가 생겼습니다. |
     | `REPLACED` | 체인 거래가 다른 거래로 대체됐고 새 해시를 보았습니다(예: 수수료를 올린 가속). `txHash`는 새 해시, `replacedTxHashes`는 대체된 해시입니다. 실제로 블록에 들어간 거래는 `FINALIZED`의 `txHash`입니다. |
@@ -77,7 +77,7 @@ info:
     - `FAILED`·`DROPPED`의 `txHash`는 BCM이 마지막으로 본 시도의 해시라 앞서 알린 해시와 다를 수 있습니다. 해시가 있어도 자금은 나가지 않았습니다.
     - 가속한 뒤 원래 거래가 먼저 확정될 수 있습니다. 확정된 해시·시각은 `FINALIZED`의 `txHash`·`occurredAt`으로 봅니다.
     - 결과를 확인할 때까지 이벤트가 오지 않아, 결과가 평소보다 오래 걸릴 수 있습니다.
-    - 송금의 원장 동작(요청 때 묶고, `FINALIZED`에서 차감하고, `FAILED`·`DROPPED`에서 해제)은 `kind`·`stage`로 정합니다. DAW-CORE와 맞출 계약입니다.
+    - 송금의 원장 동작(요청 때 묶고, `FINALIZED`에서 차감하고, `FAILED`·`DROPPED`에서 해제)은 `kind`·`status`로 정합니다. DAW-CORE와 맞출 계약입니다.
     - 금액·자산은 늘 요청한 값입니다(`FINALIZED`도 같습니다).
     <!-- /feature -->
     <!-- feature: transfer -->
@@ -119,7 +119,7 @@ info:
   x-terms:
     Crockford Base32: UUID 128비트를 26자로 줄여 쓰는 방식입니다. 헷갈리는 글자(i·l·o·u)를 빼고 숫자와 소문자만 씁니다.
   # 단계마다 DAW-CORE가 할 일 — 위 설명의 잔액·원장 규칙을 단계별로 모은 것(연동 문서 docs/design/daw-core-events-board.html의 단계 페이지에 실린다).
-  # 키는 그 kind의 stage enum과 정확히 같아야 한다(AsyncApiSpecTest). 내부 이동(INTERNAL_TRANSFER)은 출금과 같은 단계를 쓴다.
+  # 키는 그 kind의 status enum과 정확히 같아야 한다(AsyncApiSpecTest). 내부 이동(INTERNAL_TRANSFER)은 출금과 같은 단계를 쓴다.
   x-coreActions:
     DEPOSIT:
       CONFIRMED: 입금중으로 보여 줍니다. 잔액은 바꾸지 않습니다 — `CONFIRMED`는 잔액이 아니라 진행 표시입니다.
@@ -172,7 +172,7 @@ components:
             eventId: evt_01k79a8v0yfcx9y82xhs61pyk3
             kind: DEPOSIT
             tid: null
-            stage: CONFIRMED
+            status: CONFIRMED
             bcTxId: dep_01k79a8tz3q4w5e6r7t8y9v0ab
             occurredAt: '2026-10-10T01:02:03.123Z'
             network: ETHEREUM_SEPOLIA
@@ -194,7 +194,7 @@ components:
             eventId: evt_01k79a8v0yfcx9y82xhs61pyk4
             kind: DEPOSIT
             tid: null
-            stage: CONFIRMED
+            status: CONFIRMED
             bcTxId: dep_01k79a8tz3q4w5e6r7t8y9v0ac
             occurredAt: '2026-10-10T01:02:03.123Z'
             network: ETHEREUM_SEPOLIA
@@ -216,7 +216,7 @@ components:
             eventId: evt_01k79a9a1b2c3d4e5f6g7h8j9k
             kind: DEPOSIT
             tid: null
-            stage: FINALIZED
+            status: FINALIZED
             bcTxId: dep_01k79a8tz3q4w5e6r7t8y9v0ab
             occurredAt: '2026-10-10T01:04:41.007Z'
             network: ETHEREUM_SEPOLIA
@@ -238,7 +238,7 @@ components:
             eventId: evt_01k79a9f1g2h3j4k5m6n7p8q9r
             kind: DEPOSIT
             tid: null
-            stage: DROPPED
+            status: DROPPED
             bcTxId: dep_01k79a9e1f2g3h4j5k6m7n8p9q
             occurredAt: '2026-10-10T01:05:00.000Z'
             network: ETHEREUM_SEPOLIA
@@ -260,7 +260,7 @@ components:
             eventId: evt_01k7d0a1b2c3d4e5f6g7h8j9k0
             kind: WITHDRAWAL
             tid: tid-20261012-0001
-            stage: BROADCAST
+            status: BROADCAST
             bcTxId: trf_01k7d0a0z1y2x3w4v5t6s7r8q9
             occurredAt: '2026-10-12T03:00:05.120Z'
             network: ETHEREUM_SEPOLIA
@@ -284,7 +284,7 @@ components:
             eventId: evt_01k7d0b1c2d3e4f5g6h7j8k9m0
             kind: WITHDRAWAL
             tid: tid-20261012-0001
-            stage: REPLACED
+            status: REPLACED
             bcTxId: trf_01k7d0a0z1y2x3w4v5t6s7r8q9
             occurredAt: '2026-10-12T03:12:40.000Z'
             network: ETHEREUM_SEPOLIA
@@ -309,7 +309,7 @@ components:
             eventId: evt_01k7d0c1d2e3f4g5h6j7k8m9aa
             kind: WITHDRAWAL
             tid: tid-20261012-0001
-            stage: CONFIRMED
+            status: CONFIRMED
             bcTxId: trf_01k7d0a0z1y2x3w4v5t6s7r8q9
             occurredAt: '2026-10-12T03:15:02.311Z'
             network: ETHEREUM_SEPOLIA
@@ -334,7 +334,7 @@ components:
             eventId: evt_01k7d0c1d2e3f4g5h6j7k8m9n0
             kind: WITHDRAWAL
             tid: tid-20261012-0001
-            stage: FINALIZED
+            status: FINALIZED
             bcTxId: trf_01k7d0a0z1y2x3w4v5t6s7r8q9
             occurredAt: '2026-10-12T03:15:02.311Z'
             network: ETHEREUM_SEPOLIA
@@ -359,7 +359,7 @@ components:
             eventId: evt_01k7d1a1b2c3d4e5f6g7h8j9k0
             kind: WITHDRAWAL
             tid: tid-20261012-0001
-            stage: FAILED
+            status: FAILED
             bcTxId: trf_01k7d1a0z1y2x3w4v5t6s7r8q9
             occurredAt: '2026-10-12T04:00:00.500Z'
             network: ETHEREUM_SEPOLIA
@@ -384,7 +384,7 @@ components:
             eventId: evt_01k7d2b1c2d3e4f5g6h7j8k9m0
             kind: WITHDRAWAL
             tid: tid-20261012-0001
-            stage: FAILED
+            status: FAILED
             bcTxId: trf_01k7d2b0z1y2x3w4v5t6s7r8q9
             occurredAt: '2026-10-12T09:24:28.555Z'
             network: ETHEREUM_SEPOLIA
@@ -409,7 +409,7 @@ components:
             eventId: evt_01k7d3c1d2e3f4g5h6j7k8m9n0
             kind: WITHDRAWAL
             tid: tid-20261012-0001
-            stage: FAILED
+            status: FAILED
             bcTxId: trf_01k7d3c0z1y2x3w4v5t6s7r8q9
             occurredAt: '2026-10-12T10:40:00.000Z'
             network: ETHEREUM_SEPOLIA
@@ -434,7 +434,7 @@ components:
             eventId: evt_01k7d3e1f2g3h4j5k6m7n8p9q0
             kind: WITHDRAWAL
             tid: tid-20261012-0001
-            stage: DROPPED
+            status: DROPPED
             bcTxId: trf_01k7d3e0z1y2x3w4v5t6s7r8q9
             occurredAt: '2026-10-12T11:30:00.000Z'
             network: ETHEREUM_SEPOLIA
@@ -459,7 +459,7 @@ components:
             eventId: evt_01k7d4d1e2f3g4h5j6k7m8n9p0
             kind: INTERNAL_TRANSFER
             tid: tid-20261013-0002
-            stage: FINALIZED
+            status: FINALIZED
             bcTxId: trf_01k7d4d0z1y2x3w4v5t6s7r8q9
             occurredAt: '2026-10-13T02:10:00.000Z'
             network: ETHEREUM_SEPOLIA
@@ -483,7 +483,7 @@ components:
             eventId: evt_01k7c3qa2b4c6d8e0f2g4h6j8k
             kind: INTERNAL_TRANSFER
             tid: tid-20261026-0002
-            stage: FINALIZED
+            status: FINALIZED
             bcTxId: trf_01k7c3m9x2a4b6c8d0e2f4g6h8
             occurredAt: '2026-10-26T01:26:48.000Z'
             network: ETHEREUM_SEPOLIA
@@ -518,7 +518,7 @@ components:
     BctxEvent:
       type: object
       additionalProperties: false
-      required: [eventId, kind, tid, stage, bcTxId, occurredAt, network, txHash, blockNumber, legs]
+      required: [eventId, kind, tid, status, bcTxId, occurredAt, network, txHash, blockNumber, legs]
       properties:
         eventId:
           type: string
@@ -536,10 +536,10 @@ components:
           pattern: '^[^ \t\n\x0B\f\r]+$'
           description: 'CORE의 거래 id.<!-- feature: transfer --> 송금(`WITHDRAWAL`·`INTERNAL_TRANSFER`)은 DAW-CORE가 요청에 실은 값 그대로(ASCII 공백 없는 1~64자)이고, 그 송금의 모든 이벤트에 같은 값이 실립니다. BCM은 해석하지 않고, 같은 `tid`의 송금이 여럿일 수 있습니다.<!-- /feature --><!-- feature: deposit --> 입금은 null입니다.<!-- /feature -->'
           x-depositDescription: CORE의 거래 id. 입금은 늘 null입니다.
-        stage:
+        status:
           type: string
           enum: [CONFIRMED, FINALIZED, DROPPED, BROADCAST, REPLACED, FAILED]
-          description: '단계.<!-- feature: deposit --> 입금은 `CONFIRMED`·`FINALIZED`·`DROPPED`<!-- /feature --><!-- feature: deposit+transfer -->,<!-- /feature --><!-- feature: transfer --> 송금은 `BROADCAST`·`REPLACED`·`CONFIRMED`·`FINALIZED`·`FAILED`·`DROPPED`<!-- /feature -->.'
+          description: '단계.<!-- feature: deposit --> 입금은 `CONFIRMED`·`FINALIZED`·`DROPPED`<!-- /feature --><!-- feature: deposit+transfer -->,<!-- /feature --><!-- feature: transfer --> 송금은 `BROADCAST`·`REPLACED`·`CONFIRMED`·`FINALIZED`·`FAILED`·`DROPPED`<!-- /feature -->.<!-- feature: transfer --> 송금은 송금 조회의 `status`와 같은 값입니다(`REQUESTED`는 조회에만).<!-- /feature -->'
           x-depositDescription: 단계. `CONFIRMED`·`FINALIZED`·`DROPPED`.
         bcTxId:
           type: string
@@ -610,7 +610,7 @@ components:
             required: [kind]
           then:
             properties:
-              stage:
+              status:
                 enum: [CONFIRMED, FINALIZED, DROPPED]
               bcTxId:
                 pattern: '^dep_'
@@ -645,7 +645,7 @@ components:
           then:
             required: [externalTxId, replacedTxHashes]
             properties:
-              stage:
+              status:
                 enum: [BROADCAST, REPLACED, CONFIRMED, FINALIZED, FAILED, DROPPED]
               bcTxId:
                 pattern: '^trf_'
@@ -677,7 +677,7 @@ components:
           then:
             required: [externalTxId, replacedTxHashes]
             properties:
-              stage:
+              status:
                 enum: [BROADCAST, REPLACED, CONFIRMED, FINALIZED, FAILED, DROPPED]
               bcTxId:
                 pattern: '^trf_'
@@ -704,9 +704,9 @@ components:
             properties:
               kind:
                 enum: [WITHDRAWAL, INTERNAL_TRANSFER]
-              stage:
+              status:
                 const: BROADCAST
-            required: [kind, stage]
+            required: [kind, status]
           then:
             properties:
               txHash:
@@ -720,9 +720,9 @@ components:
             properties:
               kind:
                 enum: [WITHDRAWAL, INTERNAL_TRANSFER]
-              stage:
+              status:
                 const: CONFIRMED
-            required: [kind, stage]
+            required: [kind, status]
           then:
             properties:
               txHash:
@@ -732,9 +732,9 @@ components:
             properties:
               kind:
                 enum: [WITHDRAWAL, INTERNAL_TRANSFER]
-              stage:
+              status:
                 const: REPLACED
-            required: [kind, stage]
+            required: [kind, status]
           then:
             properties:
               txHash:
@@ -748,9 +748,9 @@ components:
             properties:
               kind:
                 enum: [WITHDRAWAL, INTERNAL_TRANSFER]
-              stage:
+              status:
                 const: FINALIZED
-            required: [kind, stage]
+            required: [kind, status]
           then:
             properties:
               txHash:
@@ -760,9 +760,9 @@ components:
             properties:
               kind:
                 enum: [WITHDRAWAL, INTERNAL_TRANSFER]
-              stage:
+              status:
                 const: FAILED
-            required: [kind, stage]
+            required: [kind, status]
           then:
             required: [failureReason]
             properties:
@@ -773,9 +773,9 @@ components:
             properties:
               kind:
                 enum: [WITHDRAWAL, INTERNAL_TRANSFER]
-              stage:
+              status:
                 const: DROPPED
-            required: [kind, stage]
+            required: [kind, status]
           then:
             required: [failureReason]
             properties:
