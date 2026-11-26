@@ -19,8 +19,10 @@ info:
 
     **종류와 단계**
     - `kind`마다 쓰는 단계와 칸이 다릅니다.
-    - `status`는 단계입니다. 값과 흐름은 메시지 영역의 `status` 표에 있습니다.
+    - `status`는 단계입니다.<!-- feature: deposit transfer --> 값과 흐름은 메시지 영역의 `status` 표에 있습니다.<!-- /feature -->
     <!-- feature: deposit -->
+
+    **입금의 단계 규칙**
 
     - `FINALIZED` 앞에는 늘 `CONFIRMED`가 있습니다.
     - `CONFIRMED`와 `FINALIZED`가 거의 동시에 올 수 있습니다(`CONFIRMED`로 있는 시간이 거의 없을 수 있음).
