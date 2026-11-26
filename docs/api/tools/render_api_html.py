@@ -409,11 +409,25 @@ def field_rows(doc, schema, prefix=""):
     return rows
 
 
+# 응답·이벤트 칸 표의 "값" 열 — 받는 쪽이 보는 말로(요청 칸 표는 필수·선택 그대로)
+VALUE_TEXT = {"필수": "늘 있음", "필수(null 가능)": "없을 수 있음(null)", "선택": "조건부"}
+KIND_KO = {"DEPOSIT": "입금", "WITHDRAWAL": "출금", "INTERNAL_TRANSFER": "내부 이동"}
+
+
+def kinds_only(kinds):
+    """kind별로만 required인 칸 — 출금·내부 이동 둘 다면 '송금'으로 묶는다."""
+    names = ["송금" if k == "WITHDRAWAL" and "INTERNAL_TRANSFER" in kinds else KIND_KO[k] for k in kinds
+             if not (k == "INTERNAL_TRANSFER" and "WITHDRAWAL" in kinds)]
+    return "·".join(names) + "에만 있음"
+
+
 def fields_table(head, rows):
     if not rows:
         return ""
-    return ('<div class="tbl"><table class="ftbl"><thead><tr><th>' + head + "</th><th>필수</th><th>설명</th></tr></thead><tbody>"
-            + "".join('<tr><td class="nw"><code>' + esc(n).replace(".", ".<wbr>") + '</code></td><td class="need">' + esc(r).replace(" ", "&nbsp;").replace("·", "·<wbr>")
+    request = head == "요청 필드"
+    return ('<div class="tbl"><table class="ftbl"><thead><tr><th>' + head + "</th><th>" + ("필수" if request else "값") + "</th><th>설명</th></tr></thead><tbody>"
+            + "".join('<tr><td class="nw"><code>' + esc(n).replace(".", ".<wbr>") + '</code></td><td class="need">'
+                      + esc(r if request else VALUE_TEXT.get(r, r)).replace(" ", "&nbsp;").replace("·", "·<wbr>")
                       + "</td><td>" + field_desc(t)
                       + "</td></tr>" for n, r, t in rows)
             + "</tbody></table></div>")
@@ -998,7 +1012,7 @@ EXTRA_CSS = """<style>
 .status { font-family: var(--font-mono); font-size: 12.5px; font-weight: 600; }
 .s-ok { color: var(--ok); }
 td.nw { white-space: nowrap; }
-/* 표는 본문 폭 안에 — 이름·필수 열은 내용 폭만, 설명 열이 남은 폭을 쓰고 긴 코드 조각도 칸 안에서 줄바꿈 */
+/* 표는 본문 폭 안에 — 이름·필수(값) 열은 내용 폭만, 설명 열이 남은 폭을 쓰고 긴 코드 조각도 칸 안에서 줄바꿈 */
 .tbl td:not(.nw) { overflow-wrap: anywhere; }
 table.ftbl td:last-child { width: 100%; }
 table.ftbl td.need { min-width: 7em; }
@@ -1269,7 +1283,7 @@ def event_section(adoc, feats, group):
     table = status_table(adoc["info"].get("x-statusTable"), False) if kinds else ""
     for name, need_text, text in field_rows(adoc, payload):
         if name not in base and name in extra:
-            need_text = "필수(" + "·".join(extra[name]) + ")"
+            need_text = kinds_only(extra[name])
         if name == "status" and table:
             text = text.replace("단계.", "\u2063STATUS\u2063", 1)  # 화면엔 단추만
         rows.append((name, need_text, text))
