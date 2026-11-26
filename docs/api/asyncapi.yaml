@@ -19,7 +19,7 @@ info:
 
     **종류와 단계**
     - `kind`마다 쓰는 단계와 칸이 다릅니다.
-    - `status`는 단계입니다.<!-- feature: deposit transfer --> 값과 흐름은 `status` 칸의 '값과 뜻 보기'에 있습니다.<!-- /feature -->
+    - `status`는 단계입니다.<!-- feature: deposit transfer --> 값과 흐름은 `status` 칸의 '전체 보기'에 있습니다.<!-- /feature -->
     <!-- feature: deposit -->
 
     **입금의 단계 규칙**
@@ -102,7 +102,7 @@ info:
 
     **id 형식**
     - `eventId`는 `evt_`, <!-- feature: deposit -->입금 BCTX id는 `dep_`, <!-- /feature --><!-- feature: transfer -->송금 BCTX id는 `trf_`, <!-- /feature -->계정 id(`fromAccountId`·`toAccountId`)는 `acc_` 뒤에 26자입니다.
-  # status 값과 뜻 팝업 — 이벤트 status 칸과 송금 조회 status 칸(openapi '송금 단계.')에 싣는다. <!-- query -->…<!-- /query -->는 송금 조회 팝업에만
+  # status 전체 팝업 — 이벤트 status 칸과 송금 조회 status 칸(openapi '송금 단계.')에 싣는다. <!-- query -->…<!-- /query -->는 송금 조회 팝업에만
   x-statusTable: |
     <!-- feature: transfer -->
     송금은 출금과 내부 이동입니다.
