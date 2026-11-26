@@ -96,7 +96,7 @@ sequenceDiagram
   U->>D: 같은 externalTxId 송금 읽기
   alt 같은 키·같은 내용
     rect rgba(56, 139, 253, 0.16)
-    A-->>C: 202 기존 bcTxId
+    A-->>C: 202 {externalTxId, 처음 받은 bcTxId}
     end
   else 같은 키·다른 내용(다른 흐름 포함)
     rect rgba(218, 54, 51, 0.18)
@@ -113,12 +113,12 @@ sequenceDiagram
       U->>D: 송금 한 건 저장(REQUESTED, 이동들은 legs) — 정지 중이 아닐 때만, ON CONFLICT(externalTxId) DO NOTHING
       alt 저장됨
         rect rgba(46, 160, 67, 0.18)
-        A-->>C: 202 bcTxId
+        A-->>C: 202 {externalTxId, bcTxId}
         end
       else 0행 — 같은 키로 다시 읽음
         alt 같은 내용(동시 요청)
           rect rgba(56, 139, 253, 0.16)
-          A-->>C: 202 bcTxId
+          A-->>C: 202 {externalTxId, bcTxId}
           end
         else 다른 내용
           rect rgba(218, 54, 51, 0.18)

@@ -9,7 +9,7 @@
 | ☐ | 경우 → 처리 | 근거 | 지키는 법 |
 |---|---|---|---|
 | ☐ | 등록 목록에 없는 벤더 상태 → "진행 중"이 아니라 판단 불가(보류) | FB-TX-16, DFNS-TX-10 · `TransferPortContract` | 앱+시험(공통 계약 시험) |
-| ☐ | 생성 응답 유실(시간 초과·5xx) → 다시 만들지 말고 결과 불명, 등록된 방법으로 조회해 그 하나를 이어받음 | FB-TX-06, DFNS-ANS-30 · fb-direct-test-2026-10-07-fq06-07-12 | 앱+시험(공통 계약) |
+| ☐ | 생성 응답 유실(시간 초과·5xx) → 다시 만들지 말고 결과 불명, 등록된 방법으로 조회해 그 하나를 이어받음 | FB-TX-06, DFNS-ANS-30 · fb-direct-test-2026-10-07-fq06-07-12 | 앱+시험(공통 계약) → 바뀜(사용자 2026-11-26): 레그 하나인 송금만. 레그 둘 이상 묶음은 제출 결과를 모르면 재전송·조회 없이 바로 `UNKNOWN_OUTCOME` 보류, 보류 뒤에도 재조회 없음 |
 | ☐ | 조회 결과 "없음"(404)은 안 만들어졌다는 증거가 아님 | FB-IDEMP-05 · `WalletProvisioningPortContract` | 앱+시험 |
 | ☐ | 문서에 나온 거절만 확정 실패, 나머지 4xx·깨진 응답은 결과 불명 | FB-ERR-01 · `FireblocksErrorClassificationTest` | 앱+시험(어댑터 안 분류표) |
 | ☐ | Fireblocks `Idempotency-Key`는 본문이 달라도 첫 응답을 그대로 줌(오류 응답도 24시간) → 내용 비교는 BCM이 함. 거래 생성에는 이 헤더를 싣지 않고 `externalTxId`만 | FB-IDEMP-03·FB-IDEMP-04, FB-TX-26 · fb-direct-test-2026-10-06-fq14, token-direct-test-2026-10-12-o | 앱+시험 |
