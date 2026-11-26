@@ -382,10 +382,8 @@ def nullable(doc, prop):
 
 
 def need(required, may_be_null):
-    """필수 열 — 스키마의 required면 '필수'(null을 받으면 '필수(null 가능)'), 아니면 '선택'."""
-    if not required:
-        return "선택"
-    return "필수(null 가능)" if may_be_null else "필수"
+    """필수 열의 판정 — 스키마의 required면 '필수', 아니면 '선택'. null을 받으면 뒤에 '(null 가능)'."""
+    return ("필수" if required else "선택") + ("(null 가능)" if may_be_null else "")
 
 
 def field_rows(doc, schema, prefix=""):
@@ -409,26 +407,24 @@ def field_rows(doc, schema, prefix=""):
     return rows
 
 
-# 응답·이벤트 칸 표의 "값" 열 — 받는 쪽이 보는 말로(요청 칸 표는 필수·선택 그대로)
-VALUE_TEXT = {"필수": "늘 있음", "필수(null 가능)": "없을 수 있음(null)", "선택": "조건부"}
-KIND_KO = {"DEPOSIT": "입금", "WITHDRAWAL": "출금", "INTERNAL_TRANSFER": "내부 이동"}
+# 칸 표 필수 열 — Required/Optional. null을 받는 칸은 설명이 null을 말하지 않으면 한 문장을 붙인다
+NULL_NOTE = "값이 없으면 null입니다."
 
 
-def kinds_only(kinds):
-    """kind별로만 required인 칸 — 출금·내부 이동 둘 다면 '송금'으로 묶는다."""
-    names = ["송금" if k == "WITHDRAWAL" and "INTERNAL_TRANSFER" in kinds else KIND_KO[k] for k in kinds
-             if not (k == "INTERNAL_TRANSFER" and "WITHDRAWAL" in kinds)]
-    return "·".join(names) + "에만 있음"
+def with_null_note(need_text, text):
+    if "(null 가능)" not in need_text or "null" in text:
+        return text
+    body = text.rstrip()
+    return body + ("" if body.endswith(".") else ".") + " " + NULL_NOTE
 
 
 def fields_table(head, rows):
     if not rows:
         return ""
-    request = head == "요청 필드"
-    return ('<div class="tbl"><table class="ftbl"><thead><tr><th>' + head + "</th><th>" + ("필수" if request else "값") + "</th><th>설명</th></tr></thead><tbody>"
+    return ('<div class="tbl"><table class="ftbl"><thead><tr><th>' + head + "</th><th>필수</th><th>설명</th></tr></thead><tbody>"
             + "".join('<tr><td class="nw"><code>' + esc(n).replace(".", ".<wbr>") + '</code></td><td class="need">'
-                      + esc(r if request else VALUE_TEXT.get(r, r)).replace(" ", "&nbsp;").replace("·", "·<wbr>")
-                      + "</td><td>" + field_desc(t)
+                      + ("Required" if r.startswith("필수") else "Optional")
+                      + "</td><td>" + field_desc(with_null_note(r, t))
                       + "</td></tr>" for n, r, t in rows)
             + "</tbody></table></div>")
 
@@ -1012,7 +1008,7 @@ EXTRA_CSS = """<style>
 .status { font-family: var(--font-mono); font-size: 12.5px; font-weight: 600; }
 .s-ok { color: var(--ok); }
 td.nw { white-space: nowrap; }
-/* 표는 본문 폭 안에 — 이름·필수(값) 열은 내용 폭만, 설명 열이 남은 폭을 쓰고 긴 코드 조각도 칸 안에서 줄바꿈 */
+/* 표는 본문 폭 안에 — 이름·필수 열은 내용 폭만, 설명 열이 남은 폭을 쓰고 긴 코드 조각도 칸 안에서 줄바꿈 */
 .tbl td:not(.nw) { overflow-wrap: anywhere; }
 table.ftbl td:last-child { width: 100%; }
 table.ftbl td.need { min-width: 7em; }
@@ -1151,25 +1147,6 @@ EVENT_TAG = "이벤트 처리 확인"  # 이 태그 바로 앞에 이벤트 페�
 EVENT_PAGE = "api-events"
 
 
-def kind_required(adoc, kinds):
-    """kind마다 더 필수인 칸(allOf의 if kind → then.required, then.properties.legs.items.required) — {칸 이름: [kind…]}."""
-    out = {}
-    for rule in adoc.get("allOf") or []:
-        cond = ((rule.get("if") or {}).get("properties") or {}).get("kind") or {}
-        hit = [cond["const"]] if "const" in cond else list(cond.get("enum") or [])
-        hit = [k for k in hit if k in kinds]
-        then = rule.get("then") or {}
-        if not hit or "status" in ((rule.get("if") or {}).get("properties") or {}):
-            continue
-        names = list(then.get("required") or [])
-        legs = ((then.get("properties") or {}).get("legs") or {}).get("items") or {}
-        names += ["legs[]." + n for n in legs.get("required") or []]
-        for n in names:
-            out.setdefault(n, [])
-            out[n] += [k for k in hit if k not in out[n]]
-    return out
-
-
 # 이벤트 페이지 맨 위 구성도 — BCM → Kafka → DAW-CORE, 처리 확인은 DAW-CORE → BCM. 토픽·키 글은 asyncapi.yaml에서 읽는다
 # status 칸의 "전체 보기" — 같은 x-statusTable을 브라우저 기본 <dialog>로 띄운다(Esc·X·바깥 클릭으로 닫힘)
 # 이벤트 칸은 <!-- query --> 구간을 빼고, 송금 조회 칸은 그 구간을 넣고 입금 글을 뺀다
@@ -1277,13 +1254,9 @@ def event_section(adoc, feats, group):
     kinds = [k for f in feats if f["shown"] for k in f["kinds"]]
     msg = resolve(adoc, adoc["components"]["messages"]["BctxEvent"])
     payload = resolve(adoc, msg["payload"])
-    base = set(payload.get("required") or [])
-    extra = kind_required(payload, kinds)
     rows = []
     table = status_table(adoc["info"].get("x-statusTable"), False) if kinds else ""
     for name, need_text, text in field_rows(adoc, payload):
-        if name not in base and name in extra:
-            need_text = kinds_only(extra[name])
         if name == "status" and table:
             text = text.replace("단계.", "\u2063STATUS\u2063", 1)  # 화면엔 단추만
         rows.append((name, need_text, text))
