@@ -600,7 +600,7 @@ components:
           enum: [POLICY_REJECTED, POLICY_BLOCKED, DROPPED_BY_CHAIN, VENDOR_FAILED, INSUFFICIENT_FUNDS, ONCHAIN_REVERTED, null]
           description: |
             송금 `FAILED`·`DROPPED`의 실패 사유 분류입니다. 다른 단계는 null입니다.<!-- feature: deposit --> 입금도 null입니다.<!-- /feature -->
-            - `DROPPED`는 늘 `DROPPED_BY_CHAIN`입니다. `FAILED`는 그 밖의 값 또는 null(정하지 못함)입니다.
+            - 송금의 `DROPPED`는 늘 `DROPPED_BY_CHAIN`입니다. `FAILED`는 그 밖의 값 또는 null(정하지 못함)입니다.
             - `POLICY_REJECTED`: 승인 정책에서 거절됨
             - `POLICY_BLOCKED`: 정책으로 차단됨
             - `DROPPED_BY_CHAIN`: 체인에 기록 없이 빠짐(`ONCHAIN_REVERTED`와 다름)

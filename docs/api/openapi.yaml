@@ -2627,6 +2627,20 @@ components:
         contract:
           description: 토큰 컨트랙트 주소. `NATIVE`면 null
           type: [string, 'null']
+      allOf:
+        - if:
+            properties:
+              kind:
+                const: NATIVE
+            required: [kind]
+          then:
+            properties:
+              contract:
+                type: 'null'
+          else:
+            properties:
+              contract:
+                type: string
     AssetPage:
       type: object
       required: [data, pagination, meta]
