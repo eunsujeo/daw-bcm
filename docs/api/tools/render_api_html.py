@@ -223,6 +223,22 @@ def example_blocks(content):
     return "".join(out)
 
 
+def status_example_blocks(with_ex):
+    """예시가 있는 성공 응답이 둘 이상이면 상태 코드마다 — 제목은 `코드 설명`(이름 붙은 예시는 `코드 · summary`), 첫 예시만 펼침."""
+    out = []
+    for code, r in with_ex:
+        content = r["content"]["application/json"]
+        if "example" in content:
+            items = [(code + " " + (r.get("description") or "").rstrip("."), content["example"])]
+        else:
+            items = [(code + " · " + (ex.get("summary") or name), ex.get("value"))
+                     for name, ex in (content.get("examples") or {}).items()]
+        for title, value in items:
+            out.append('<details class="ex"' + (" open" if not out else "") + "><summary>" + inline(title)
+                       + "</summary>" + json_block(value) + "</details>")
+    return "".join(out)
+
+
 # ─── 기능 상태(docs/api/feature-status.yaml) ─────────────────────────────────
 # render_events_board.py도 같은 함수를 쓴다
 
@@ -616,9 +632,12 @@ def operation_html(doc, path, method, op):
     parts.append(part("요청", "req", "".join(req) or '<p class="none">요청 칸 없음</p>'))
     oks = [(str(c), resolve(doc, r)) for c, r in op["responses"].items() if str(c).startswith("2")]
     res = [ok_line(c, r.get("description") or "") for c, r in oks]
-    success = next((r for _, r in oks if first_example((r.get("content") or {}).get("application/json")) is not None), None)
-    if success:
+    with_ex = [(c, r) for c, r in oks if first_example((r.get("content") or {}).get("application/json")) is not None]
+    success = with_ex[0][1] if with_ex else None
+    if len(with_ex) == 1:
         res.append(example_blocks(success["content"]["application/json"]))
+    elif with_ex:
+        res.append(status_example_blocks(with_ex))
     res.append(response_fields(doc, success))
     parts.append(part("응답", "res", "".join(res)))
     return "".join(parts)

@@ -2,6 +2,7 @@
 
 계약은 [docs/api/openapi.yaml](../../api/openapi.yaml), 구조는 [architecture.md](../architecture.md), 예외 목록은 [carry-edge-cases.md](../../carry/carry-edge-cases.md) 3절.
 표 이름은 F1 표 설계 때 정한다. 그림의 "계정 표"·"발급 표"·"재고"는 역할 이름이다.
+그림과 제약의 `ref`는 계정의 호출자 키 칼럼 초안이다. API 이름은 `externalAccountId`이고, DB 칼럼 이름은 F1 표 설계 때 정한다.
 
 계정(고객·은행)의 주소는 `bcm-scheduler`가 미리 만들어 둔 주소 재고(재고 구성의 네트워크·자산 전부)에서 연결한다(3절). 발급은 동기이고 벤더를 부르지 않는다(1.2절). 벤더를 부르는 것은 재고 채우기뿐이다.
 
@@ -19,9 +20,9 @@ sequenceDiagram
   participant U as account.usecase
   participant D as DB
 
-  C->>A: POST /accounts {ref}
-  A->>U: 고객 계정 만들기(ref)
-  U->>U: ref 확인(틀리면 400)
+  C->>A: POST /accounts {externalAccountId}
+  A->>U: 고객 계정 만들기(externalAccountId)
+  U->>U: externalAccountId 확인(틀리면 400)
   U->>U: 계정 id = acc_ + UUIDv7
   U->>D: 계정 저장(같은 (CUSTOMER, ref)가 있으면 건너뜀)
   alt 새로 들어감
@@ -36,7 +37,7 @@ sequenceDiagram
   end
 ```
 
-- ref 확인이 틀리면 400 `VALIDATION_FAILED`. 종류는 늘 CUSTOMER, 용도는 늘 고객 입금용이다.
+- `externalAccountId` 확인이 틀리면 400 `VALIDATION_FAILED`. 종류는 늘 CUSTOMER, 용도는 늘 고객 입금용이다.
 - 벤더를 부르지 않는다.
 - 동시 요청도 UNIQUE `(종류, ref)`가 하나만 남긴다.
 - 계정은 만든 뒤 바뀌지 않는다. 조회 `GET /accounts/{accountId}`는 고객 계정만 — 은행 계정 id는 404.
@@ -92,8 +93,8 @@ sequenceDiagram
   participant U as account.usecase
   participant D as DB
 
-  C->>A: POST /admin/accounts {ref, purpose, operator}
-  A->>U: 은행 계정 만들기(ref, purpose, operator)
+  C->>A: POST /admin/accounts {externalAccountId, purpose, operator}
+  A->>U: 은행 계정 만들기(externalAccountId, purpose, operator)
   U->>U: 요청 값 확인 · 은행 용도인지(틀리면 400)
   U->>U: 계정 id = acc_ + UUIDv7
   U->>D: 계정 저장(operator 기록, 이미 있으면 건너뜀)
@@ -119,7 +120,7 @@ sequenceDiagram
   end
 ```
 
-- 요청 값 확인: 요청 본문(JSON)의 `ref`·`purpose`·`operator`(틀리면 400 `VALIDATION_FAILED`). 은행 용도는 용도 목록에서 `accountTypes`에 `BANK`가 있는 코드다.
+- 요청 값 확인: 요청 본문(JSON)의 `externalAccountId`·`purpose`·`operator`(틀리면 400 `VALIDATION_FAILED`). 은행 용도는 용도 목록에서 `accountTypes`에 `BANK`가 있는 코드다.
 - 벤더를 부르지 않는다.
 - 동시 요청도 UNIQUE `(종류, ref)`가 하나만 남긴다. 배포에 하나뿐인 용도(옴니버스)는 부분 UNIQUE로 막는다.
 - 출금 Pool은 네트워크마다 출금 주소들의 묶음이다. 출금용 은행 계정(`BANK_WITHDRAWAL_POOL`) 하나가 그 네트워크의 Pool 주소 하나다. 출금용 계정은 여러 개 만들 수 있다(개수 제약 없음). 출금 주소마다 마지막 배정 시각을 두고, 출금 접수 때 transfer의 요청으로 고른다(막힘·원장 잔고 조건은 transfer.md 1절).
