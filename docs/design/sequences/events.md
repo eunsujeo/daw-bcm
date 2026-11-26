@@ -56,12 +56,12 @@ sequenceDiagram
   participant U as common.usecase
   participant D as DB
 
-  C->>A: POST /events/{eventId}/ack {}
-  alt Content-Type이 없거나 application/json이 아님(공통 규칙 — charset 같은 파라미터는 받음)
+  C->>A: POST /events/{eventId}/ack (본문 없음 또는 {})
+  alt 본문이 있는데 Content-Type이 없거나 application/json이 아님(공통 규칙 — charset 같은 파라미터는 받음)
     rect rgba(218, 54, 51, 0.18)
     A-->>C: 415 — 아무것도 바꾸지 않음
     end
-  else 본문이 빈 JSON 객체가 아님
+  else 본문이 있는데 빈 JSON 객체가 아님
     rect rgba(218, 54, 51, 0.18)
     A-->>C: 400 VALIDATION_FAILED — 아무것도 바꾸지 않음
     end
@@ -75,22 +75,22 @@ sequenceDiagram
       end
     else 이번에 확인함
       rect rgba(46, 160, 67, 0.18)
-      A-->>C: 200 eventId·bcTxId·ackedAt·ackRequestId
+      A-->>C: 200 eventId·ackedAt
       end
     else 이미 확인됨
       rect rgba(56, 139, 253, 0.18)
-      A-->>C: 200 처음 확인의 ackedAt·ackRequestId
+      A-->>C: 200 처음 확인의 ackedAt
       end
     end
   end
 ```
 
-- 이벤트 하나씩. 본문은 빈 JSON 객체 `{}`다. Content-Type은 공통 규칙대로 `application/json`(파라미터 허용)이 아니거나 없으면 415, 그다음 본문이 없거나 객체가 아니거나 칸이 있으면 400이다. 둘 다 저장 전에 거른다.
+- 이벤트 하나씩. 본문은 없거나 빈 JSON 객체 `{}`다. 본문이 없으면 Content-Type을 보지 않는다. 본문이 있으면 Content-Type이 공통 규칙대로 `application/json`(파라미터 허용)이 아니거나 없을 때 415, 그다음 객체가 아니거나 칸이 있으면 400이다. 둘 다 저장 전에 거른다.
 - 요청 번호는 그 요청의 `X-Request-Id`(없으면 BCM이 만든 값)다.
-- 이미 확인된 행은 그대로 둔다(처음 확인 시각·요청 번호 유지). 다시 보내도 200이고 `data`는 처음 확인의 값, `meta.requestId`와 응답 헤더는 이번 요청의 값이다. 동시에 온 첫 확인 둘도 조건부 UPDATE라 하나만 남는다.
+- 이미 확인된 행은 그대로 둔다(처음 확인 시각·요청 번호 유지). 다시 보내도 200이고 `ackedAt`은 처음 확인한 시각이다. 처음 확인한 요청의 번호는 응답에 싣지 않고, `meta.requestId`와 응답 헤더는 이번 요청의 값이다. 동시에 온 첫 확인 둘도 조건부 UPDATE라 하나만 남는다.
 - 아웃박스에 없는 id(형식이 틀린 것 포함)는 404 `EVENT_NOT_FOUND`다.
 - 아직 보내지 않은 행의 확인도 받는다.
-- 순서를 강제하지 않는다(같은 BCTX의 앞 순번 확인이 없어도 받는다).
+- 순서와 상관없이 받는다.
 - 벤더를 부르지 않는다.
 
 ## 4. 확인 없는 이벤트 — bcm-relay

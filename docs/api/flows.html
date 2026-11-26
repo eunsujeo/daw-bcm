@@ -305,8 +305,8 @@ figure.sq figcaption { font-size: 13.5px; font-weight: 600; color: var(--ink); m
 <g class="sq-event"><line x1="770" y1="424" x2="353" y2="424"/><polygon points="346,424 355,420 355,428"/><text x="354" y="417">WITHDRAWAL BROADCAST — 전파됨(거래 해시 생김)</text></g>
 <g class="sq-note"><rect x="158" y="438" width="800" height="29" rx="5"/><text x="168" y="457">같은 송금의 이벤트는 단계 순서대로 보냅니다. ack(<a href="index.html#op-ackEvent"><tspan class="sq-api">POST /events/{eventId}/ack</tspan></a>)를 기다리지 않고 다음 이벤트를 보냅니다.</text></g>
 <g class="sq-event"><line x1="346" y1="499" x2="77" y2="499"/><polygon points="70,499 79,495 79,503"/><text x="78" y="492">WITHDRAWAL BROADCAST (CORE가 가져감)</text></g>
-<g class="sq-msg"><line x1="70" y1="539" x2="763" y2="539"/><polygon points="770,539 761,535 761,543"/><text x="78" y="532"><a href="index.html#op-ackEvent"><tspan class="sq-api">POST /events/{eventId}/ack</tspan></a> {} — 예: BROADCAST(이벤트 진행과 따로)</text></g>
-<g class="sq-back"><line x1="770" y1="579" x2="77" y2="579"/><polygon points="70,579 79,575 79,583"/><text x="78" y="572">200 data.ackedAt·ackRequestId — 처음 확인의 시각과 요청 번호</text></g>
+<g class="sq-msg"><line x1="70" y1="539" x2="763" y2="539"/><polygon points="770,539 761,535 761,543"/><text x="78" y="532"><a href="index.html#op-ackEvent"><tspan class="sq-api">POST /events/{eventId}/ack</tspan></a> — 예: BROADCAST(이벤트 진행과 따로)</text></g>
+<g class="sq-back"><line x1="770" y1="579" x2="77" y2="579"/><polygon points="70,579 79,575 79,583"/><text x="78" y="572">200 data.ackedAt — 처음 확인한 시각</text></g>
 <g class="sq-note"><rect x="8" y="593" width="824" height="29" rx="5"/><text x="18" y="612">처리 확인은 한 요청에 이벤트 하나입니다. 이미 확인된 이벤트도 200입니다.</text></g>
 <g class="sq-note"><rect x="539" y="628" width="615" height="48" rx="5"/><text x="549" y="647">대체 거래의 새 해시를 보면 WITHDRAWAL REPLACED(송금마다 많아야 한 번)</text><text x="549" y="666">txHash는 새 해시, replacedTxHashes는 대체된 해시 — 원래 거래가 먼저 확정될 수도 있습니다</text></g>
 <g class="sq-st sq-st-run"><rect x="731" y="678" width="78" height="20" rx="10"/><text x="770" y="692">CONFIRMED</text></g>
