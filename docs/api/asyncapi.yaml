@@ -72,6 +72,7 @@ info:
 
     **순서**
     - 같은 BCTX의 이벤트는 단계 순서대로 옵니다. BCM은 처리 확인(`POST /events/{eventId}/ack`)을 기다리지 않고 다음 이벤트를 보냅니다.
+    - 같은 BCTX의 이벤트는 도착 순서대로 반영합니다.
     - 서로 다른 BCTX 사이의 순서는 정하지 않습니다<!-- feature: deposit -->(예: 한 거래로 들어온 입금 A·B의 `FINALIZED`는 어느 쪽이 먼저 와도 됨)<!-- /feature -->.
 
     **중복**
