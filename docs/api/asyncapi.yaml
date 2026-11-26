@@ -27,9 +27,9 @@ info:
     - `FINALIZED` 앞에는 늘 `CONFIRMED`가 있습니다.
     - `CONFIRMED`와 `FINALIZED`가 거의 동시에 올 수 있습니다(`CONFIRMED`로 있는 시간이 거의 없을 수 있음).
     - `FINALIZED`는 끝입니다. 확정 뒤 되돌림을 알리는 이벤트는 없습니다.
-    - 확정 전에 블록이 바뀌어도 같은 `bcTxId`로 이어 가고, `CONFIRMED`는 다시 오지 않습니다. 그래서 `FINALIZED`의 `blockNumber`가 `CONFIRMED`와 다를 수 있습니다.
+    - 확정 전에 블록이 바뀌어도 같은 `bcTxId`로 이어 가고, `CONFIRMED`는 다시 오지 않습니다.
     - 결과가 날 때까지 `CONFIRMED`로 오래 남을 수 있습니다. 결과가 나면 `FINALIZED` 또는 `DROPPED`가 옵니다.
-    - `DROPPED`의 블록·금액·주소는 그 BCTX의 마지막 값입니다.
+    - `DROPPED`의 금액·주소는 그 BCTX의 마지막 값입니다.
     <!-- /feature -->
 
     **입금의 잔액 반영**
@@ -192,7 +192,6 @@ components:
             occurredAt: '2026-10-10T01:02:03.123Z'
             network: ETHEREUM_SEPOLIA
             txHash: '0x64778899bbc41a9360426b0803fa73b503dec3b861d2d150532862549ba30570'
-            blockNumber: 9876543
             legs:
               - symbol: USDC
                 from: '0x1111111111111111111111111111111111111111'
@@ -214,7 +213,6 @@ components:
             occurredAt: '2026-10-10T01:02:03.123Z'
             network: ETHEREUM_SEPOLIA
             txHash: '0x64778899bbc41a9360426b0803fa73b503dec3b861d2d150532862549ba30570'
-            blockNumber: 9876543
             legs:
               - symbol: USDC
                 from: '0x1111111111111111111111111111111111111111'
@@ -225,7 +223,7 @@ components:
                 fromPool: null
                 toPool: CUSTOMER
         - name: finalized
-          summary: '`FINALIZED` — 첫 예시(`confirmed`) BCTX의 다음 이벤트(확정 전에 블록이 바뀌어 이어 갔다면 새 블록 번호가 실린다)'
+          summary: '`FINALIZED` — 첫 예시(`confirmed`) BCTX의 다음 이벤트'
           headers: {}
           payload:
             eventId: evt_01k79a9a1b2c3d4e5f6g7h8j9k
@@ -236,7 +234,6 @@ components:
             occurredAt: '2026-10-10T01:04:41.007Z'
             network: ETHEREUM_SEPOLIA
             txHash: '0x64778899bbc41a9360426b0803fa73b503dec3b861d2d150532862549ba30570'
-            blockNumber: 9876544
             legs:
               - symbol: USDC
                 from: '0x1111111111111111111111111111111111111111'
@@ -258,7 +255,6 @@ components:
             occurredAt: '2026-10-10T01:05:00.000Z'
             network: ETHEREUM_SEPOLIA
             txHash: '0x8b0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b'
-            blockNumber: 9876545
             legs:
               - symbol: USDC
                 from: '0x1111111111111111111111111111111111111111'
@@ -280,7 +276,6 @@ components:
             occurredAt: '2026-10-12T03:00:05.120Z'
             network: ETHEREUM_SEPOLIA
             txHash: '0x8b20c4d1b839a965089633852069704f2ddcbd0d512377034ad35708ba7b81b0'
-            blockNumber: null
             externalTxId: wd-20261012-000123
             replacedTxHashes: []
             legs:
@@ -304,7 +299,6 @@ components:
             occurredAt: '2026-10-12T03:12:40.000Z'
             network: ETHEREUM_SEPOLIA
             txHash: '0x1fc14f25efda3f28e3b862e98843846af535196845f764e3d65c29ce5bd32fd5'
-            blockNumber: null
             externalTxId: wd-20261012-000123
             replacedTxHashes:
               - '0x8b20c4d1b839a965089633852069704f2ddcbd0d512377034ad35708ba7b81b0'
@@ -318,7 +312,7 @@ components:
                 fromPool: BANK
                 toPool: null
         - name: transfer-confirmed
-          summary: 송금 컨펌됨 — 가속 거래가 블록에 들어감. 확정을 처음 본 이 송금은 같은 관찰로 `CONFIRMED`와 `FINALIZED`를 이어 보낸다(두 이벤트의 해시·블록·시각이 같다)
+          summary: 송금 컨펌됨 — 가속 거래가 블록에 들어감. 확정을 처음 본 이 송금은 같은 관찰로 `CONFIRMED`와 `FINALIZED`를 이어 보낸다(두 이벤트의 해시·시각이 같다)
           headers: {}
           payload:
             eventId: evt_01k7d0c1d2e3f4g5h6j7k8m9aa
@@ -329,7 +323,6 @@ components:
             occurredAt: '2026-10-12T03:15:02.311Z'
             network: ETHEREUM_SEPOLIA
             txHash: '0x1fc14f25efda3f28e3b862e98843846af535196845f764e3d65c29ce5bd32fd5'
-            blockNumber: 11895061
             externalTxId: wd-20261012-000123
             replacedTxHashes:
               - '0x8b20c4d1b839a965089633852069704f2ddcbd0d512377034ad35708ba7b81b0'
@@ -354,7 +347,6 @@ components:
             occurredAt: '2026-10-12T03:15:02.311Z'
             network: ETHEREUM_SEPOLIA
             txHash: '0x1fc14f25efda3f28e3b862e98843846af535196845f764e3d65c29ce5bd32fd5'
-            blockNumber: 11895061
             externalTxId: wd-20261012-000123
             replacedTxHashes:
               - '0x8b20c4d1b839a965089633852069704f2ddcbd0d512377034ad35708ba7b81b0'
@@ -379,7 +371,6 @@ components:
             occurredAt: '2026-10-12T04:00:00.500Z'
             network: ETHEREUM_SEPOLIA
             txHash: null
-            blockNumber: null
             externalTxId: wd-20261012-000124
             replacedTxHashes: []
             failureReason: null
@@ -404,7 +395,6 @@ components:
             occurredAt: '2026-10-12T09:24:28.555Z'
             network: ETHEREUM_SEPOLIA
             txHash: null
-            blockNumber: null
             externalTxId: wd-20261012-000131
             replacedTxHashes: []
             failureReason: POLICY_REJECTED
@@ -429,7 +419,6 @@ components:
             occurredAt: '2026-10-12T10:40:00.000Z'
             network: ETHEREUM_SEPOLIA
             txHash: '0x3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c'
-            blockNumber: null
             externalTxId: wd-20261012-000140
             replacedTxHashes: []
             failureReason: ONCHAIN_REVERTED
@@ -454,7 +443,6 @@ components:
             occurredAt: '2026-10-12T11:30:00.000Z'
             network: ETHEREUM_SEPOLIA
             txHash: '0x5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e'
-            blockNumber: null
             externalTxId: wd-20261012-000141
             replacedTxHashes: []
             failureReason: DROPPED_BY_CHAIN
@@ -479,7 +467,6 @@ components:
             occurredAt: '2026-10-13T02:10:00.000Z'
             network: ETHEREUM_SEPOLIA
             txHash: '0x4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d'
-            blockNumber: 9120400
             externalTxId: mv-20261013-000007
             replacedTxHashes: []
             legs:
@@ -503,7 +490,6 @@ components:
             occurredAt: '2026-10-26T01:26:48.000Z'
             network: ETHEREUM_SEPOLIA
             txHash: '0x9e2c4a6b8d0f1e3c5a7b9d1f3e5c7a9b1d3f5e7c9a1b3d5f7e9c1a3b5d7f9e1c'
-            blockNumber: 9131877
             externalTxId: itx-20261026-0001
             replacedTxHashes: []
             legs:
@@ -533,7 +519,7 @@ components:
     BctxEvent:
       type: object
       additionalProperties: false
-      required: [eventId, kind, tid, status, bcTxId, occurredAt, network, txHash, blockNumber, legs]
+      required: [eventId, kind, tid, status, bcTxId, occurredAt, network, txHash, legs]
       properties:
         eventId:
           type: string
@@ -564,7 +550,7 @@ components:
         occurredAt:
           type: string
           format: date-time
-          description: 그 상태가 된 시각(UTC).
+          description: 벤더가 알린 그 상태의 시각(UTC). 벤더가 시각을 주지 않으면 BCM이 그 상태를 확인한 시각입니다.
         network:
           type: string
           pattern: '^[A-Z][A-Z0-9_]{1,63}$'
@@ -574,11 +560,6 @@ components:
           pattern: '^\S{1,128}$'
           description: '거래 해시.<!-- feature: deposit --> 입금은 늘 있습니다.<!-- /feature --><!-- feature: transfer --> 송금은 체인에 나가기 전에 실패한 `FAILED`에서만 null입니다.<!-- /feature -->'
           x-depositDescription: 거래 해시.
-        blockNumber:
-          type: [integer, 'null']
-          minimum: 0
-          description: '거래가 들어간 블록 번호. 벤더가 주지 않으면 null.<!-- feature: transfer --> 송금의 `BROADCAST`·`REPLACED`는 null이고, `CONFIRMED`는 블록을 알면 그 번호입니다(확정과 이어 보낼 때는 확정과 같은 값).<!-- /feature -->'
-          x-depositDescription: 거래가 들어간 블록 번호. 벤더가 주지 않으면 null.
         legs:
           type: array
           minItems: 1
@@ -726,8 +707,6 @@ components:
             properties:
               txHash:
                 type: string
-              blockNumber:
-                type: 'null'
               replacedTxHashes:
                 maxItems: 0
               failureReason: false
@@ -754,8 +733,6 @@ components:
             properties:
               txHash:
                 type: string
-              blockNumber:
-                type: 'null'
               replacedTxHashes:
                 minItems: 1
               failureReason: false
