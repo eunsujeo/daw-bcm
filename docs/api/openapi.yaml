@@ -3354,7 +3354,7 @@ components:
           type: string
           enum: [WITHDRAWAL, INTERNAL_TRANSFER]
         status:
-          description: 송금 단계. 이벤트 `status`와 같은 값에 `REQUESTED`(조회에만)가 더 있습니다. 지금 단계라 이벤트보다 먼저 바뀔 수 있습니다.
+          description: 송금 단계. 지금 단계라 이벤트보다 먼저 바뀔 수 있습니다.
           type: string
           enum: [REQUESTED, BROADCAST, REPLACED, CONFIRMED, FINALIZED, FAILED, DROPPED]
         failureReason:
@@ -3488,7 +3488,7 @@ components:
           type: string
           enum: [WITHDRAWAL, INTERNAL_TRANSFER]
         status:
-          description: 송금 단계. 이벤트 `status`와 같은 값에 `REQUESTED`(조회에만)가 더 있습니다. 지금 단계라 이벤트보다 먼저 바뀔 수 있습니다. 보류는 `status`를 바꾸지 않습니다 — `holdReason`·`heldAt`으로 봅니다.
+          description: 송금 단계. 지금 단계라 이벤트보다 먼저 바뀔 수 있습니다. 보류는 `status`를 바꾸지 않습니다 — `holdReason`·`heldAt`으로 봅니다.
           type: string
           enum: [REQUESTED, BROADCAST, REPLACED, CONFIRMED, FINALIZED, FAILED, DROPPED]
         holdReason:
@@ -3584,7 +3584,7 @@ components:
           type: string
           enum: [WITHDRAWAL, INTERNAL_TRANSFER]
         status:
-          description: 송금 단계. 이벤트 `status`와 같은 값에 `REQUESTED`(조회에만)가 더 있습니다. 지금 단계라 이벤트보다 먼저 바뀔 수 있습니다. 보류는 `status`를 바꾸지 않습니다 — `holdReason`·`heldAt`으로 봅니다.
+          description: 송금 단계. 지금 단계라 이벤트보다 먼저 바뀔 수 있습니다. 보류는 `status`를 바꾸지 않습니다 — `holdReason`·`heldAt`으로 봅니다.
           type: string
           enum: [REQUESTED, BROADCAST, REPLACED, CONFIRMED, FINALIZED, FAILED, DROPPED]
         holdReason:
