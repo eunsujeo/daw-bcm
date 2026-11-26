@@ -398,6 +398,8 @@ def field_rows(doc, schema, prefix=""):
         text = prop.get("description") if isinstance(prop, dict) else None
         if not text:
             raise SystemExit("필드 설명이 없다: " + prefix + name + " — 명세에 description 한 줄을 넣는다")
+        if name == "status" and text.startswith("송금 단계."):  # 송금 조회 status — 값과 뜻 팝업 단추
+            text = text.replace("송금 단계.", "송금 단계. \u2063STATUSQ\u2063", 1)
         rows.append((prefix + name, need(name in required, nullable(doc, prop)), text))
         target = resolve(doc, prop)
         if target.get("type") == "array" and "properties" in resolve(doc, target.get("items", {})):
@@ -1156,10 +1158,24 @@ def kind_required(adoc, kinds):
 
 # 이벤트 페이지 맨 위 구성도 — BCM → Kafka → DAW-CORE, 처리 확인은 DAW-CORE → BCM. 토픽·키 글은 asyncapi.yaml에서 읽는다
 # status 칸의 "값과 뜻 보기" — 같은 x-statusTable을 브라우저 기본 <dialog>로 띄운다(Esc·X·바깥 클릭으로 닫힘)
-STATUS_BUTTON = '<button type="button" class="dlg-open" data-dialog="status-dialog">값과 뜻 보기</button>'
-STATUS_DIALOG_HEAD = ('<dialog id="status-dialog" class="dlg" aria-labelledby="status-dialog-h"><div class="dlg-head">'
-                      '<h4 id="status-dialog-h"><code>status</code> 값과 뜻</h4>'
-                      '<form method="dialog"><button class="dlg-x" aria-label="닫기">×</button></form></div>')
+# 이벤트 칸은 <!-- query --> 구간을 빼고, 송금 조회 칸은 그 구간을 넣고 입금 글을 뺀다
+QUERY_PART = re.compile(r"<!-- query -->(.*?)<!-- /query -->\n?", re.S)
+
+
+def status_button(dialog_id):
+    return '<button type="button" class="dlg-open" data-dialog="' + dialog_id + '">값과 뜻 보기</button>'
+
+
+def status_dialog(dialog_id, table):
+    return ('<dialog id="' + dialog_id + '" class="dlg" aria-labelledby="' + dialog_id + '-h"><div class="dlg-head">'
+            '<h4 id="' + dialog_id + '-h"><code>status</code> 값과 뜻</h4>'
+            '<form method="dialog"><button class="dlg-x" aria-label="닫기">×</button></form></div>' + table + "</dialog>")
+
+
+def status_table(text, query):
+    return "".join(h for _, h in blocks(QUERY_PART.sub((lambda m: m.group(1).lstrip("\n")) if query else "", text or "")))
+
+
 DIALOG_SCRIPT = """(function () {
   document.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('button.dlg-open');
@@ -1172,8 +1188,8 @@ EVENT_CSS = """<style>
 button.dlg-open { font: inherit; font-size: 12.5px; color: var(--accent); background: none; border: 1px solid var(--line); border-radius: 6px; padding: 0 6px; cursor: pointer; }
 dialog.dlg { width: min(760px, calc(100vw - 24px)); max-height: calc(100vh - 48px); overflow: auto; background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px 16px; box-sizing: border-box; }
 dialog.dlg::backdrop { background: rgba(0, 0, 0, .45); }
-dialog.dlg td:first-child code { white-space: nowrap; }
-@media (max-width: 600px) { dialog.dlg { padding: 10px 10px 12px; } dialog.dlg td:not(:first-child) code { white-space: normal; overflow-wrap: anywhere; } }
+dialog.dlg td code { white-space: nowrap; } dialog.dlg th, dialog.dlg td { word-break: keep-all; overflow-wrap: normal; }
+@media (max-width: 600px) { dialog.dlg { padding: 10px 8px 12px; } dialog.dlg th, dialog.dlg td { padding: 6px 4px; } dialog.dlg td code { font-size: 11px; } }
 dialog.dlg .dlg-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 dialog.dlg .dlg-head h4 { margin: 0; padding: 0; border: 0; }
 dialog.dlg .dlg-x { font: inherit; font-size: 20px; line-height: 1; color: var(--muted); background: none; border: 0; cursor: pointer; padding: 2px 6px; }
@@ -1250,11 +1266,11 @@ def event_section(adoc, feats, group):
     base = set(payload.get("required") or [])
     extra = kind_required(payload, kinds)
     rows = []
-    status_table = "".join(h for _, h in blocks(adoc["info"].get("x-statusTable") or "")) if kinds else ""
+    table = status_table(adoc["info"].get("x-statusTable"), False) if kinds else ""
     for name, need_text, text in field_rows(adoc, payload):
         if name not in base and name in extra:
             need_text = "필수(" + "·".join(extra[name]) + ")"
-        if name == "status" and status_table:
+        if name == "status" and table:
             text = text.replace("단계.", "단계. \u2063STATUS\u2063", 1)
         rows.append((name, need_text, text))
     channel = next(iter(adoc["channels"].values()))
@@ -1264,9 +1280,8 @@ def event_section(adoc, feats, group):
             + '<p class="src">정본은 <a href="asyncapi.yaml">asyncapi.yaml</a>(AsyncAPI ' + esc(adoc["asyncapi"]) + ")입니다.</p>\n")
     desc = "".join(t for _, t in blocks(adoc["info"].get("description") or ""))
     res = ('<p>토픽 <code>' + esc(channel["address"]) + "</code> · 메시지 키 <code>bcTxId</code></p>" + id_tree("DEPOSIT" in kinds)
-           + fields_table("메시지 필드", rows).replace("\u2063STATUS\u2063", STATUS_BUTTON)
-           + status_table
-           + (STATUS_DIALOG_HEAD + status_table + "</dialog>" if status_table else ""))
+           + fields_table("메시지 필드", rows).replace("\u2063STATUS\u2063", status_button("status-dialog"))
+           + (status_dialog("status-dialog", table) if table else ""))
     key = msg["bindings"]["kafka"]["key"]["$ref"].rsplit("/", 1)[-1]
     key = key[:1].lower() + key[1:]
     return (head + event_map(channel["address"], key) + part("메시지", "res", res)
@@ -1350,6 +1365,12 @@ def render(raw, frame_src, status_raw, seq_raw, async_raw):
         if items:
             toc.append('<li class="grp"><span class="grp-title">' + esc(title) + "</span><ol>" + "".join(items) + "</ol></li>")
 
+    body = "\n\n".join(sections)
+    if "\u2063STATUSQ\u2063" in body:  # 송금 조회 status 칸 — 팝업 하나를 절 밖에 두고 여러 칸이 함께 연다
+        no_deposit = [dict(f, shown=f["shown"] and f["id"] != "deposit") for f in feats]
+        qdoc = strip_doc(yaml.safe_load(async_raw), no_deposit)
+        body = (body.replace("\u2063STATUSQ\u2063", status_button("status-dialog-query"))
+                + "\n" + status_dialog("status-dialog-query", status_table(qdoc["info"].get("x-statusTable"), True)))
     index = (
         "<!doctype html>\n<html lang=\"ko\">\n<head>\n<meta charset=\"utf-8\">\n"
         '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n'
@@ -1361,7 +1382,7 @@ def render(raw, frame_src, status_raw, seq_raw, async_raw):
         + TOC_THEME + "\n"
         "<ol>" + "".join(toc) + "</ol>\n</nav>\n\n<main>\n"
         '<p class="src">정본은 <a href="openapi.yaml">openapi.yaml</a>(OpenAPI ' + esc(doc["openapi"]) + ")이고, 이 화면은 그것으로 만든 생성본입니다.</p>\n"
-        + "\n\n".join(sections)
+        + body
         + '\n\n<nav class="pager" aria-label="이전·다음 절"></nav>\n'
         + "</main>\n</div>\n"
         "<script>\n" + PAGES_SCRIPT + "\n" + DIALOG_SCRIPT + "\n" + theme_script + "\n</script>\n" + tooltip_script + "\n</body>\n</html>\n"
