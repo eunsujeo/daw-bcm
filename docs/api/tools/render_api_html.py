@@ -1627,6 +1627,19 @@ def md_examples(content):
                      for name, ex in (content.get("examples") or {}).items())
 
 
+def md_headers(doc, response):
+    """응답 헤더 — 공통 `X-Request-Id`(공통 절) 밖의 것만, 설명과 형식 제약."""
+    out = []
+    for name, h in (response.get("headers") or {}).items():
+        if name == "X-Request-Id":
+            continue
+        h = resolve(doc, h)
+        rule = rule_text(doc, h.get("schema") or {})
+        out.append("- 헤더 `" + name + "` (" + type_of(doc, h.get("schema") or {}) + "): " + md_text(h.get("description") or "")
+                   + (" — " + rule if rule else "") + "\n")
+    return "".join(out)
+
+
 def md_status_examples(with_ex):
     out = []
     for code, r in with_ex:
@@ -1648,6 +1661,11 @@ def rule_text(doc, prop):
         out = []
         if "pattern" in node:
             out.append(("항목 " if items else "") + "패턴 `" + node["pattern"] + "`")
+        neg = node.get("not") or {}
+        if neg.get("enum") or "const" in neg:
+            out.append(("항목 " if items else "") + "제외 " + ", ".join("`" + str(v) + "`" for v in (neg.get("enum") or [neg.get("const")])))
+        if "pattern" in neg:
+            out.append(("항목 " if items else "") + "금지 패턴 `" + neg["pattern"] + "`")
         for lo, hi, what in (("minLength", "maxLength", "길이"), ("minItems", "maxItems", "개수"), ("minimum", "maximum", "범위")):
             if lo in node or hi in node:
                 span = (str(node[lo]) + "~" + str(node[hi]) if lo in node and hi in node
@@ -1714,16 +1732,20 @@ def md_request_rows(doc, op):
     return rows
 
 
-def md_response_rows(doc, success):
+def response_data(doc, success):
+    """성공 응답 본문 `data`의 칸 스키마(배열이면 항목) — 없으면 None."""
     if not success:
-        return []
+        return None
     data = (resolve(doc, success["content"]["application/json"]["schema"]).get("properties") or {}).get("data")
     if not data:
-        return []
+        return None
     target = resolve(doc, data)
-    if target.get("type") == "array":
-        target = target.get("items", {})
-    return field_rows(doc, target)
+    return target.get("items", {}) if target.get("type") == "array" else target
+
+
+def md_response_rows(doc, success):
+    target = response_data(doc, success)
+    return field_rows(doc, target) if target is not None else []
 
 
 def md_operation(doc, path, method, op, tag, ops, n, codes, qtable, shared):
@@ -1757,7 +1779,10 @@ def md_operation(doc, path, method, op, tag, ops, n, codes, qtable, shared):
         res.append(md_status_examples(with_ex))
     rows = md_response_rows(doc, success_body(oks))
     marked = any("⁣STATUSQ⁣" in t for _, _, _, t in rows)  # 송금 조회 status — index.html은 전체 보기 팝업
-    res.append(md_fields("응답 필드", [(nm, ty, nd, t.replace("⁣STATUSQ⁣", "송금 단계.")) for nm, ty, nd, t in rows]))
+    target = response_data(doc, success_body(oks))
+    res.append(md_fields("응답 필드", [(nm, ty, nd, t.replace("⁣STATUSQ⁣", "송금 단계.")) for nm, ty, nd, t in rows],
+                         rule_map(doc, target) if target is not None else None)
+               + (cond_lines(doc, target, title="값에 따른 조건") if target is not None else ""))
     if marked:
         res.append("`status` 전체\n\n" + qtable)
     out.append("#### 응답\n\n" + "\n".join(x for x in res if x))
@@ -1776,6 +1801,8 @@ def md_operation(doc, path, method, op, tag, ops, n, codes, qtable, shared):
         content = (raw.get("content") or {}).get("application/json")
         if content and first_example(content) is not None:
             err.append(md_status_examples([(str(status), raw)]))
+        if md_headers(doc, raw):
+            err.append(str(status) + " 응답 헤더\n\n" + md_headers(doc, raw))
     err.append(md_text(doc["x-errorCodes"]["common"]) + "\n")
     out.append("#### 오류\n\n" + "\n".join(x for x in err if x))
     return "\n".join(out)
@@ -1796,7 +1823,7 @@ def md_events(adoc, feats):
            "토픽 `" + channel["address"] + "` · 메시지 키 `" + key + "`\n",
            "".join("  " * d + "- " + t + "\n" for d, t in lines), md_text(note) + "\n" if note else "",
            "#### 메시지\n\n" + md_fields("메시지 필드", rows, {n: t for n, t in rule_map(adoc, payload).items() if n not in null_only})
-           + cond_lines(payload, kinds)]
+           + cond_lines(adoc, payload, kinds)]
     if kinds:
         out.append("`status` 전체\n\n" + md_status_table(adoc["info"].get("x-statusTable"), False))
     examples = {e["name"]: {"summary": e.get("summary"), "value": e["payload"]} for e in msg.get("examples") or []
@@ -1828,29 +1855,50 @@ def cond_words(node):
     return out
 
 
-def cond_lines(payload, kinds):
-    """메시지 스키마 allOf의 종류·단계별 조건 — 실린 kind에 걸리는 것만, 한 조건에 한 줄."""
-    def walk(props, prefix):
+def cond_lines(doc, schema, kinds=None, prefix="", title="종류·단계별 조건"):
+    """스키마 allOf의 if/then 조건 — 조건마다 한 줄(if의 값 → then의 타입·값·패턴·개수, 명세 그대로). 하위 객체·배열 항목의
+    allOf도 칸 이름(`legs[].…`)을 붙여 모은다. kinds가 있으면 `kind` 조건은 그 값들만(이벤트)."""
+    def walk(props, pre):
         out = []
         for name, node in props.items():
             words = cond_words(node)
             if words:
-                out.append("`" + prefix + name + "` " + " ".join(words))
+                out.append("`" + pre + name + "` " + " ".join(words))
             if (node.get("items") or {}).get("properties"):
-                out += walk(node["items"]["properties"], prefix + name + "[].")
+                out += walk(node["items"]["properties"], pre + name + "[].")
         return out
-    lines = []
-    for cond in payload.get("allOf") or []:
-        when = (cond.get("if") or {}).get("properties") or {}
-        k = when.get("kind") or {}
-        ks = [v for v in ([k["const"]] if "const" in k else k.get("enum") or []) if v in kinds]
-        if not ks:
-            continue
-        st = when.get("status") or {}
-        head = "`kind` = " + "·".join("`" + v + "`" for v in ks) + ("" if not st else ", `status` = " + "·".join(
-            "`" + v + "`" for v in ([st["const"]] if "const" in st else st.get("enum") or [])))
-        lines.append("- " + head + ": " + "; ".join(walk((cond.get("then") or {}).get("properties") or {}, "")) + "\n")
-    return ("\n**종류·단계별 조건**(메시지 스키마 allOf)\n\n" + "".join(lines)) if lines else ""
+
+    def values(node):
+        return [node["const"]] if "const" in node else list(node.get("enum") or [])
+
+    def collect(node, pre, seen):
+        node = object_branch(doc, node)
+        if id(node) in seen:
+            return []
+        seen = seen | {id(node)}
+        lines = []
+        for cond in node.get("allOf") or []:
+            when = (cond.get("if") or {}).get("properties") or {}
+            heads = []
+            for key, v in when.items():
+                vals = values(v)
+                if key == "kind" and kinds is not None:
+                    vals = [x for x in vals if x in kinds]
+                    if not vals:
+                        break
+                heads.append("`" + pre + key + "` = " + "·".join("`" + str(x) + "`" for x in vals))
+            else:
+                lines.append("- " + ", ".join(heads) + ": " + "; ".join(walk((cond.get("then") or {}).get("properties") or {}, pre)) + "\n")
+        for name, prop in (node.get("properties") or {}).items():
+            t = object_branch(doc, prop)
+            if "array" in (t.get("type") if isinstance(t.get("type"), list) else [t.get("type")]) and t.get("items"):
+                lines += collect(t["items"], pre + name + "[].", seen)
+            elif "properties" in t:
+                lines += collect(t, pre + name + ".", seen)
+        return lines
+
+    lines = collect(schema, prefix, frozenset())
+    return ("\n**" + title + "**(스키마 allOf)\n\n" + "".join(lines)) if lines else ""
 
 
 def api_md(doc, adoc, async_raw, feats, groups, at, tags, owner, codes, visible):
@@ -1879,9 +1927,13 @@ def api_md(doc, adoc, async_raw, feats, groups, at, tags, owner, codes, visible)
         if items:
             out.append("## " + title + "\n\n" + "\n".join(items))
     # 오류 코드 절 — 표, 글, 실린 API가 쓰는 공통 오류 응답의 예시(처음 쓰인 순서)
-    examples = [md_status_examples([(st + " `" + name + "`", resolve(doc, {"$ref": "#/components/responses/" + name}))])
-                for name, st in shared.items()
-                if first_example((resolve(doc, {"$ref": "#/components/responses/" + name}).get("content") or {}).get("application/json")) is not None]
+    examples = []
+    for name, st in shared.items():
+        resp = resolve(doc, {"$ref": "#/components/responses/" + name})
+        if first_example((resp.get("content") or {}).get("application/json")) is not None:
+            examples.append(md_status_examples([(st + " `" + name + "`", resp)]))
+        if md_headers(doc, resp):
+            examples.append(st + " `" + name + "` 응답 헤더\n\n" + md_headers(doc, resp))
     out.insert(errors_at, "## 오류 코드\n\n" + md_text(spec.get("description") or "") + "\n\n"
                + md_table(["code", "HTTP", "뜻", "details"], [["`" + c + "`", str(st), md_cell(m), md_cell(sh)]
                                                           for c, st, m, sh in error_page_rows(doc, codes, visible)])

@@ -192,6 +192,10 @@
 }
 ```
 
+503 `AddressStockUnavailable` 응답 헤더
+
+- 헤더 `Retry-After` (integer): 다시 보내기까지 기다릴 초 — 형식: 범위 ≥ 1
+
 예시 — 409 `IdempotencyKeyReused` `IDEMPOTENCY_KEY_REUSED`
 
 ```json
@@ -316,7 +320,7 @@
 
 | 응답 필드 | 타입 | 설명 |
 |---|---|---|
-| `accountId` | `string` | BCM 계정 id |
+| `accountId` | `string` | BCM 계정 id — 형식: 패턴 `^acc_[0-7][0-9a-hjkmnp-tv-z]{25}$` |
 | `externalAccountId` | `string` | 계정을 만들 때 보낸 `externalAccountId` |
 
 #### 오류
@@ -359,7 +363,7 @@
 
 | 응답 필드 | 타입 | 설명 |
 |---|---|---|
-| `accountId` | `string` | BCM 계정 id |
+| `accountId` | `string` | BCM 계정 id — 형식: 패턴 `^acc_[0-7][0-9a-hjkmnp-tv-z]{25}$` |
 | `externalAccountId` | `string` | 계정을 만들 때 보낸 `externalAccountId` |
 
 #### 오류
@@ -474,10 +478,10 @@
 
 | 응답 필드 | 타입 | 설명 |
 |---|---|---|
-| `accountId` | `string` | 계정 id |
+| `accountId` | `string` | 계정 id — 형식: 패턴 `^acc_[0-7][0-9a-hjkmnp-tv-z]{25}$` |
 | `items` | `array<object>` | 조합마다 한 줄의 주소(순서는 그 API 설명) |
-| `items[].network` | `string` | 네트워크 |
-| `items[].symbol` | `string` | 자산 기호 |
+| `items[].network` | `string` | 네트워크 — 형식: 패턴 `^[A-Z][A-Z0-9_]{1,63}$` |
+| `items[].symbol` | `string` | 자산 기호 — 형식: 패턴 `^[A-Z][A-Z0-9]{1,15}$` |
 | `items[].address` | `string` | 주소 |
 
 #### 오류
@@ -569,9 +573,9 @@
 
 | 응답 필드 | 타입 | 설명 |
 |---|---|---|
-| `symbol` | `string` | 자산 기호 |
+| `symbol` | `string` | 자산 기호 — 형식: 패턴 `^[A-Z][A-Z0-9]{1,15}$` |
 | `address` | `string` | 주소(네트워크 형식의 정규형, EVM은 소문자) |
-| `network` | `string` | 네트워크 |
+| `network` | `string` | 네트워크 — 형식: 패턴 `^[A-Z][A-Z0-9_]{1,63}$` |
 
 #### 오류
 
@@ -639,9 +643,9 @@
 
 | 응답 필드 | 타입 | 설명 |
 |---|---|---|
-| `network` | `string` | 네트워크 |
-| `symbol` | `string` | 자산 기호 |
-| `decimals` | `integer` | 소수 자릿수. 송금 요청 금액의 소수 자릿수는 이 값까지입니다. |
+| `network` | `string` | 네트워크 — 형식: 패턴 `^[A-Z][A-Z0-9_]{1,63}$` |
+| `symbol` | `string` | 자산 기호 — 형식: 패턴 `^[A-Z][A-Z0-9]{1,15}$` |
+| `decimals` | `integer` | 소수 자릿수. 송금 요청 금액의 소수 자릿수는 이 값까지입니다. — 형식: 범위 ≥ 0 |
 | `contract` | `string` | 토큰 컨트랙트 주소 |
 
 #### 오류
@@ -682,14 +686,14 @@
 
 | 요청 필드 | 타입 | 필수 | 설명 |
 |---|---|---|---|
-| `externalTxId` | `string` | Required | 멱등 키입니다. 출금과 내부 이동이 함께 씁니다. • 쓸 수 있는 글자: 영문, 숫자, `-` `_` `.` `:` • 길이: 1~128자 • `.` 또는 `..` 하나로만 된 키는 안 됩니다. — 형식: 패턴 `^[A-Za-z0-9_.:-]{1,128}$` |
+| `externalTxId` | `string` | Required | 멱등 키입니다. 출금과 내부 이동이 함께 씁니다. • 쓸 수 있는 글자: 영문, 숫자, `-` `_` `.` `:` • 길이: 1~128자 • `.` 또는 `..` 하나로만 된 키는 안 됩니다. — 형식: 패턴 `^[A-Za-z0-9_.:-]{1,128}$` · 제외 `.`, `..` |
 | `network` | `string` | Required | 네트워크 — 형식: 패턴 `^[A-Z][A-Z0-9_]{1,63}$` |
 | `symbol` | `string` | Required | 자산 기호 — 형식: 패턴 `^[A-Z][A-Z0-9]{1,15}$` |
 | `amount` | `string(decimal)` | Required | 실제 값의 소수 문자열입니다. 예: USDC 1.5 → `"1.5"` • 숫자와 소수점 하나만 씁니다. ◦ 안 되는 것: JSON 숫자, 앞뒤 공백, 부호, 지수(`1e6`), 쉼표, 밑줄, `.5`, `5.`, `01.5` • 0보다 커야 합니다. • 소수 끝의 0은 허용합니다(`"1.50"` = `"1.5"`). • 정수부와 소수부는 각각 18자리 이하입니다. 소수 끝의 0도 자릿수에 셉니다. • 소수 자릿수는 자산 자릿수(`GET /assets`의 `decimals`)까지입니다. 소수 끝의 0을 뗀 뒤에도 더 길면 400 `AMOUNT_PRECISION_EXCEEDED`입니다. 반올림하지 않고 접수하지 않습니다. `details`에 자릿수를 담습니다. • 조회와 이벤트의 금액은 끝자리 0을 뗀 모양으로 나옵니다(`"1.50"` 요청 → `"1.5"`). 금액은 값으로 비교하세요. • 내부 이동 요청도 같은 규칙입니다. — 형식: 패턴 `^(0\|[1-9][0-9]{0,17})(\.[0-9]{1,18})?$` |
 | `to` | `object` | Required | 받는 주소. 그 네트워크에서 BCM이 관리하는 주소로는 보낼 수 없습니다(400). |
 | `to.type` | `string(enum)` | Required | `ADDRESS`만(`ACCOUNT`·`WHITELISTED`는 400) |
 | `to.address` | `string` | Required | 받는 주소(그 네트워크 형식) — 어떤 주소를 받는지는 경로마다 다르다(경로 설명) |
-| `tid` | `string` | Required | CORE의 거래 id입니다. 실패한 출금을 다시 요청할 때도 같은 값을 싣습니다. 이때 `externalTxId`는 새로 만들어 보냅니다. 모든 이벤트에 그대로 실립니다. 멱등 키가 아닙니다. ASCII 공백(스페이스·탭·줄바꿈 등) 없는 1~64자. — 형식: 길이 1~64 |
+| `tid` | `string` | Required | CORE의 거래 id입니다. 실패한 출금을 다시 요청할 때도 같은 값을 싣습니다. 이때 `externalTxId`는 새로 만들어 보냅니다. 모든 이벤트에 그대로 실립니다. 멱등 키가 아닙니다. ASCII 공백(스페이스·탭·줄바꿈 등) 없는 1~64자. — 형식: 금지 패턴 `[ \t\n\x0B\f\r]` · 길이 1~64 |
 
 **같은 `externalTxId`로 다시 보내면**
 
@@ -722,7 +726,7 @@
 
 | 응답 필드 | 타입 | 설명 |
 |---|---|---|
-| `bcTxId` | `string` | BCM 송금 id(`trf_…`) — 같은 `externalTxId`의 재요청도 같은 값 |
+| `bcTxId` | `string` | BCM 송금 id(`trf_…`) — 같은 `externalTxId`의 재요청도 같은 값 — 형식: 패턴 `^trf_[0-7][0-9a-hjkmnp-tv-z]{25}$` |
 
 #### 오류
 
@@ -799,8 +803,8 @@ BCM 계정 사이의 이동입니다. 한 보내는 계정에서 이동(`legs`)�
 
 | 요청 필드 | 타입 | 필수 | 설명 |
 |---|---|---|---|
-| `externalTxId` | `string` | Required | 요청의 멱등 키입니다. 출금과 내부 이동이 함께 씁니다. 형식은 출금 요청과 같습니다. — 형식: 패턴 `^[A-Za-z0-9_.:-]{1,128}$` |
-| `tid` | `string` | Required | CORE의 거래 id입니다. • 형식은 출금 요청과 같습니다. • 같은 정산을 네트워크·보내는 계정으로 나눈 요청과, 송금이 실패로 끝나 다시 요청할 때도 같은 값을 싣습니다. 이때 `externalTxId`는 새로 만들어 보냅니다. • 그 송금의 모든 이벤트에 실립니다. • 멱등 키가 아닙니다. — 형식: 길이 1~64 |
+| `externalTxId` | `string` | Required | 요청의 멱등 키입니다. 출금과 내부 이동이 함께 씁니다. 형식은 출금 요청과 같습니다. — 형식: 패턴 `^[A-Za-z0-9_.:-]{1,128}$` · 제외 `.`, `..` |
+| `tid` | `string` | Required | CORE의 거래 id입니다. • 형식은 출금 요청과 같습니다. • 같은 정산을 네트워크·보내는 계정으로 나눈 요청과, 송금이 실패로 끝나 다시 요청할 때도 같은 값을 싣습니다. 이때 `externalTxId`는 새로 만들어 보냅니다. • 그 송금의 모든 이벤트에 실립니다. • 멱등 키가 아닙니다. — 형식: 금지 패턴 `[ \t\n\x0B\f\r]` · 길이 1~64 |
 | `network` | `string` | Required | 네트워크 — 모든 이동이 같다 — 형식: 패턴 `^[A-Z][A-Z0-9_]{1,63}$` |
 | `legs` | `array<object>` | Required | 이동 목록입니다. • 1~10개입니다. 모두 한 거래로 함께 끝납니다. • 지금은 모든 이동의 `from`이 같아야 합니다(다르면 400 `VALIDATION_FAILED`). • 같은 `to`·`symbol`의 이동이 둘이면 400 `VALIDATION_FAILED`입니다. — 형식: 개수 1~10 |
 | `legs[].from` | `string` | Required | 보내는 계정 id입니다. • 비었거나 UTF-16 36단위를 넘으면 400 `VALIDATION_FAILED`입니다. • 그 밖에 형식이 틀린 id는 없는 계정으로 거절합니다. — 형식: 길이 ≥ 1 |
@@ -846,7 +850,7 @@ BCM 계정 사이의 이동입니다. 한 보내는 계정에서 이동(`legs`)�
 | 응답 필드 | 타입 | 설명 |
 |---|---|---|
 | `externalTxId` | `string` | 요청의 멱등 키 |
-| `bcTxId` | `string` | BCM 송금 id(`trf_…`) — 같은 `externalTxId`의 재요청도 같은 값 |
+| `bcTxId` | `string` | BCM 송금 id(`trf_…`) — 같은 `externalTxId`의 재요청도 같은 값 — 형식: 패턴 `^trf_[0-7][0-9a-hjkmnp-tv-z]{25}$` |
 
 #### 오류
 
@@ -946,7 +950,7 @@ BCM 계정 사이의 이동입니다. 한 보내는 계정에서 이동(`legs`)�
 
 | 요청 필드 | 타입 | 필수 | 설명 |
 |---|---|---|---|
-| `externalTxId` | `string` | Required | 송금 요청 본문의 `externalTxId` — 형식: 패턴 `^[A-Za-z0-9_.:-]{1,128}$` |
+| `externalTxId` | `string` | Required | 송금 요청 본문의 `externalTxId` — 형식: 패턴 `^[A-Za-z0-9_.:-]{1,128}$` · 제외 `.`, `..` |
 
 #### 응답
 
@@ -1028,7 +1032,7 @@ BCM 계정 사이의 이동입니다. 한 보내는 계정에서 이동(`legs`)�
 
 | 응답 필드 | 타입 | 설명 |
 |---|---|---|
-| `bcTxId` | `string` | BCM 송금 id(`trf_…`). 이벤트에도 같은 이름으로 실립니다 |
+| `bcTxId` | `string` | BCM 송금 id(`trf_…`). 이벤트에도 같은 이름으로 실립니다 — 형식: 패턴 `^trf_[0-7][0-9a-hjkmnp-tv-z]{25}$` |
 | `type` | `string(enum)` | 송금 종류 |
 | `status` | `string(enum)` | 송금 단계. |
 | `failureReason` | `string(enum) \| null` | `status` `FAILED`·`DROPPED`의 사유 분류(같은 `status` 이벤트의 `failureReason`과 같은 값). `DROPPED`는 늘 `DROPPED_BY_CHAIN`, `FAILED`는 그 밖의 값 또는 null(정하지 못함), 다른 status는 null |
@@ -1036,18 +1040,23 @@ BCM 계정 사이의 이동입니다. 한 보내는 계정에서 이동(`legs`)�
 | `statusChangedAt` | `string(date-time)` | 조회 `status`가 지금 값이 된 시각 — BCM 기록 시각(벤더 시각이 아님). `REQUESTED`면 요청을 받은 시각입니다. |
 | `externalTxId` | `string` | 송금 요청 본문의 `externalTxId`(멱등 키) 그대로 |
 | `tid` | `string` | 송금 요청의 `tid`(CORE의 거래 id) 그대로 |
-| `network` | `string` | 네트워크 |
-| `legs` | `array<object>` | 이동 목록 — 출금은 하나(받는 쪽 계정 칸 null), 내부 이동은 요청의 `legs` 차례 그대로. 칸은 이벤트 레그와 같다 |
-| `legs[].symbol` | `string` | 자산 기호 |
-| `legs[].amount` | `string(decimal)` | 실제 값의 소수 문자열(끝자리 0·지수 없음 — `"1.50"` 요청도 `"1.5"`). 값으로 비교한다 |
+| `network` | `string` | 네트워크 — 형식: 패턴 `^[A-Z][A-Z0-9_]{1,63}$` |
+| `legs` | `array<object>` | 이동 목록 — 출금은 하나(받는 쪽 계정 칸 null), 내부 이동은 요청의 `legs` 차례 그대로. 칸은 이벤트 레그와 같다 — 형식: 개수 ≥ 1 |
+| `legs[].symbol` | `string` | 자산 기호 — 형식: 패턴 `^[A-Z][A-Z0-9]{1,15}$` |
+| `legs[].amount` | `string(decimal)` | 실제 값의 소수 문자열(끝자리 0·지수 없음 — `"1.50"` 요청도 `"1.5"`). 값으로 비교한다 — 형식: 패턴 `^(0\|[1-9][0-9]*)(\.[0-9]*[1-9])?$` |
 | `legs[].from` | `string` | 보내는 주소(보내는 계정의 그 네트워크 주소) |
 | `legs[].to` | `string` | 받는 주소 |
-| `legs[].fromAccountId` | `string` | 보내는 BCM 계정 |
+| `legs[].fromAccountId` | `string` | 보내는 BCM 계정 — 형식: 패턴 `^acc_[0-7][0-9a-hjkmnp-tv-z]{25}$` |
 | `legs[].fromPool` | `string(enum)` | 보내는 계정의 풀. `pool`은 고객 돈(`CUSTOMER`)과 은행 돈(`BANK`)을 나누는 계정 분류입니다. 출금 주소 묶음인 '출금 Pool'과는 다릅니다(출금 Pool의 계정은 `pool`이 `BANK`). |
-| `legs[].toAccountId` | `string \| null` | 받는 BCM 계정 — 출금은 null |
+| `legs[].toAccountId` | `string \| null` | 받는 BCM 계정 — 출금은 null — 형식: 패턴 `^acc_[0-7][0-9a-hjkmnp-tv-z]{25}$` |
 | `legs[].toPool` | `string(enum) \| null` | 받는 계정의 풀 — 출금은 null |
 | `txHash` | `string \| null` | 지금의 거래 hash(아직 없으면 null) |
 | `replacedTxHashes` | `array<string>` | 가속으로 대체된 해시. 많아야 하나이고, 없으면 빈 배열입니다. |
+
+**값에 따른 조건**(스키마 allOf)
+
+- `type` = `WITHDRAWAL`: `legs` 개수 ≤ 1; `legs[].toAccountId` null; `legs[].toPool` null
+- `type` = `INTERNAL_TRANSFER`: `legs` 개수 ≤ 10; `legs[].toAccountId` 타입 string; `legs[].toPool` 타입 string
 
 `status` 전체
 
@@ -1089,7 +1098,7 @@ BCM 계정 사이의 이동입니다. 한 보내는 계정에서 이동(`legs`)�
 
 | 요청 필드 | 타입 | 필수 | 설명 |
 |---|---|---|---|
-| `tid` | `string` | Required | CORE의 거래 id(송금 요청의 `tid`, 필수) — 요청 본문 `tid`와 같은 형식 — 형식: 길이 1~64 |
+| `tid` | `string` | Required | CORE의 거래 id(송금 요청의 `tid`, 필수) — 요청 본문 `tid`와 같은 형식 — 형식: 금지 패턴 `[ \t\n\x0B\f\r]` · 길이 1~64 |
 
 #### 응답
 
@@ -1171,7 +1180,7 @@ BCM 계정 사이의 이동입니다. 한 보내는 계정에서 이동(`legs`)�
 
 | 응답 필드 | 타입 | 설명 |
 |---|---|---|
-| `bcTxId` | `string` | BCM 송금 id(`trf_…`). 이벤트에도 같은 이름으로 실립니다 |
+| `bcTxId` | `string` | BCM 송금 id(`trf_…`). 이벤트에도 같은 이름으로 실립니다 — 형식: 패턴 `^trf_[0-7][0-9a-hjkmnp-tv-z]{25}$` |
 | `type` | `string(enum)` | 송금 종류 |
 | `status` | `string(enum)` | 송금 단계. |
 | `failureReason` | `string(enum) \| null` | `status` `FAILED`·`DROPPED`의 사유 분류(같은 `status` 이벤트의 `failureReason`과 같은 값). `DROPPED`는 늘 `DROPPED_BY_CHAIN`, `FAILED`는 그 밖의 값 또는 null(정하지 못함), 다른 status는 null |
@@ -1179,18 +1188,23 @@ BCM 계정 사이의 이동입니다. 한 보내는 계정에서 이동(`legs`)�
 | `statusChangedAt` | `string(date-time)` | 조회 `status`가 지금 값이 된 시각 — BCM 기록 시각(벤더 시각이 아님). `REQUESTED`면 요청을 받은 시각입니다. |
 | `externalTxId` | `string` | 송금 요청 본문의 `externalTxId`(멱등 키) 그대로 |
 | `tid` | `string` | 송금 요청의 `tid`(CORE의 거래 id) 그대로 |
-| `network` | `string` | 네트워크 |
-| `legs` | `array<object>` | 이동 목록 — 출금은 하나(받는 쪽 계정 칸 null), 내부 이동은 요청의 `legs` 차례 그대로. 칸은 이벤트 레그와 같다 |
-| `legs[].symbol` | `string` | 자산 기호 |
-| `legs[].amount` | `string(decimal)` | 실제 값의 소수 문자열(끝자리 0·지수 없음 — `"1.50"` 요청도 `"1.5"`). 값으로 비교한다 |
+| `network` | `string` | 네트워크 — 형식: 패턴 `^[A-Z][A-Z0-9_]{1,63}$` |
+| `legs` | `array<object>` | 이동 목록 — 출금은 하나(받는 쪽 계정 칸 null), 내부 이동은 요청의 `legs` 차례 그대로. 칸은 이벤트 레그와 같다 — 형식: 개수 ≥ 1 |
+| `legs[].symbol` | `string` | 자산 기호 — 형식: 패턴 `^[A-Z][A-Z0-9]{1,15}$` |
+| `legs[].amount` | `string(decimal)` | 실제 값의 소수 문자열(끝자리 0·지수 없음 — `"1.50"` 요청도 `"1.5"`). 값으로 비교한다 — 형식: 패턴 `^(0\|[1-9][0-9]*)(\.[0-9]*[1-9])?$` |
 | `legs[].from` | `string` | 보내는 주소(보내는 계정의 그 네트워크 주소) |
 | `legs[].to` | `string` | 받는 주소 |
-| `legs[].fromAccountId` | `string` | 보내는 BCM 계정 |
+| `legs[].fromAccountId` | `string` | 보내는 BCM 계정 — 형식: 패턴 `^acc_[0-7][0-9a-hjkmnp-tv-z]{25}$` |
 | `legs[].fromPool` | `string(enum)` | 보내는 계정의 풀. `pool`은 고객 돈(`CUSTOMER`)과 은행 돈(`BANK`)을 나누는 계정 분류입니다. 출금 주소 묶음인 '출금 Pool'과는 다릅니다(출금 Pool의 계정은 `pool`이 `BANK`). |
-| `legs[].toAccountId` | `string \| null` | 받는 BCM 계정 — 출금은 null |
+| `legs[].toAccountId` | `string \| null` | 받는 BCM 계정 — 출금은 null — 형식: 패턴 `^acc_[0-7][0-9a-hjkmnp-tv-z]{25}$` |
 | `legs[].toPool` | `string(enum) \| null` | 받는 계정의 풀 — 출금은 null |
 | `txHash` | `string \| null` | 지금의 거래 hash(아직 없으면 null) |
 | `replacedTxHashes` | `array<string>` | 가속으로 대체된 해시. 많아야 하나이고, 없으면 빈 배열입니다. |
+
+**값에 따른 조건**(스키마 allOf)
+
+- `type` = `WITHDRAWAL`: `legs` 개수 ≤ 1; `legs[].toAccountId` null; `legs[].toPool` null
+- `type` = `INTERNAL_TRANSFER`: `legs` 개수 ≤ 10; `legs[].toAccountId` 타입 string; `legs[].toPool` 타입 string
 
 `status` 전체
 
@@ -1280,9 +1294,9 @@ BCM 원장(확정된 입금·송금·내부 이동만)의 풀 잔고를 읽습�
 | 응답 필드 | 타입 | 설명 |
 |---|---|---|
 | `pool` | `string(enum)` | 풀 |
-| `network` | `string` | 네트워크 |
-| `symbol` | `string` | 자산 기호(이벤트·자산 목록과 같은 값) |
-| `balance` | `string(decimal)` | 잔고 — 그 풀 주소들의 확정 증감 합, 실제 값의 소수 문자열 |
+| `network` | `string` | 네트워크 — 형식: 패턴 `^[A-Z][A-Z0-9_]{1,63}$` |
+| `symbol` | `string` | 자산 기호(이벤트·자산 목록과 같은 값) — 형식: 패턴 `^[A-Z][A-Z0-9]{1,15}$` |
+| `balance` | `string(decimal)` | 잔고 — 그 풀 주소들의 확정 증감 합, 실제 값의 소수 문자열 — 형식: 패턴 `^(0\|-?[1-9][0-9]*(\.[0-9]*[1-9])?\|-?0\.[0-9]*[1-9])$` |
 
 #### 오류
 
@@ -1327,7 +1341,7 @@ BCM 원장(확정된 입금·송금·내부 이동만)의 풀 잔고를 읽습�
 | `replacedTxHashes` | `array<string> \| null` | 송금만. 가속으로 대체된 거래 해시입니다. 규칙상 하나 이하(가속은 한 번)이고, 가속하지 않았으면 빈 배열입니다. 입금은 null입니다. — 형식: 개수 ≤ 1 · 항목 패턴 `^\S{1,128}$` |
 | `failureReason` | `string(enum) \| null` | 송금 `FAILED`·`DROPPED`의 실패 사유 분류입니다. 다른 단계는 null입니다. 입금도 null입니다. • 송금의 `DROPPED`는 늘 `DROPPED_BY_CHAIN`입니다. `FAILED`는 그 밖의 값 또는 null(정하지 못함)입니다. • `POLICY_REJECTED`: 승인 정책에서 거절됨 • `POLICY_BLOCKED`: 정책으로 차단됨 • `DROPPED_BY_CHAIN`: 체인에 기록 없이 빠짐(`ONCHAIN_REVERTED`와 다름) ◦ 수수료를 올린 같은 nonce 거래로 교체(가속) ◦ 대기열에서 제거(낮은 가스·혼잡·시간 초과) ◦ 블록 전 노드 거절 ◦ 블록에 들어갔다가 재편성으로 빠지고 다시 들어가지 못함 • `VENDOR_FAILED`: 벤더가 전파 전에 실패로 끝냄 • `INSUFFICIENT_FUNDS`: 잔액(수수료 포함) 부족 • `ONCHAIN_REVERTED`: 체인에서 실행됐다가 되돌려짐 • 표시·운영용입니다. 원장 동작(`FAILED`·`DROPPED`에서 해제)은 바꾸지 않습니다. • 값 목록은 늘 수 있습니다. 모르는 값·null은 사유 미분류 실패로 다루고 멈추지 않습니다. • 상세(벤더 실패 문구·정책 결정)는 송금 조회 API로 봅니다. |
 
-**종류·단계별 조건**(메시지 스키마 allOf)
+**종류·단계별 조건**(스키마 allOf)
 
 - `kind` = `DEPOSIT`: `status` ∈ `CONFIRMED`, `FINALIZED`, `DROPPED`; `bcTxId` 패턴 `^dep_`; `tid` null; `txHash` 타입 string; `externalTxId` null; `replacedTxHashes` null; `failureReason` null; `legs[].fromAccountId` null; `legs[].fromPool` null; `legs[].toAccountId` 타입 string; `legs[].toPool` 타입 string
 - `kind` = `WITHDRAWAL`: `externalTxId` 타입 string; `replacedTxHashes` 타입 array; `status` ∈ `BROADCAST`, `REPLACED`, `CONFIRMED`, `FINALIZED`, `FAILED`, `DROPPED`; `bcTxId` 패턴 `^trf_`; `tid` 타입 string; `legs[].from` 타입 string; `legs[].fromAccountId` 타입 string; `legs[].fromPool` 타입 string; `legs[].toAccountId` null; `legs[].toPool` null
@@ -1935,7 +1949,7 @@ DAW-CORE가 이벤트를 처리했다고 BCM에 알립니다. 이벤트 계약�
 
 | 응답 필드 | 타입 | 설명 |
 |---|---|---|
-| `eventId` | `string` | 확인한 이벤트의 `eventId`(경로의 값) |
+| `eventId` | `string` | 확인한 이벤트의 `eventId`(경로의 값) — 형식: 패턴 `^evt_[0-7][0-9a-hjkmnp-tv-z]{25}$` |
 | `ackedAt` | `string(date-time)` | 처음 확인한 시각 |
 
 #### 오류
@@ -2004,7 +2018,7 @@ BCM 운영자용 은행 계정(계정 종류 `BANK`)을 만들고 조회합니�
 
 | 응답 필드 | 타입 | 설명 |
 |---|---|---|
-| `accountId` | `string` | BCM 계정 id |
+| `accountId` | `string` | BCM 계정 id — 형식: 패턴 `^acc_[0-7][0-9a-hjkmnp-tv-z]{25}$` |
 | `accountType` | `string(enum)` | 계정 종류 |
 | `externalAccountId` | `string` | 계정을 만들 때 보낸 `externalAccountId` |
 | `purpose` | `string` | 주소 용도 |
@@ -2082,7 +2096,7 @@ BCM 운영자용 은행 계정(계정 종류 `BANK`)을 만들고 조회합니�
 
 | 응답 필드 | 타입 | 설명 |
 |---|---|---|
-| `accountId` | `string` | BCM 계정 id |
+| `accountId` | `string` | BCM 계정 id — 형식: 패턴 `^acc_[0-7][0-9a-hjkmnp-tv-z]{25}$` |
 | `accountType` | `string(enum)` | 계정 종류 |
 | `externalAccountId` | `string` | 계정을 만들 때 보낸 `externalAccountId` |
 | `purpose` | `string` | 주소 용도 |
@@ -2166,7 +2180,7 @@ BCM 운영자용 은행 계정(계정 종류 `BANK`)을 만들고 조회합니�
 | `code` | `string` | 용도 코드(계정의 `purpose`) |
 | `displayName` | `string` | 표시 이름 |
 | `description` | `string` | 설명 |
-| `accountTypes` | `array<string(enum)>` | 이 용도를 쓰는 계정 종류 — `CUSTOMER`는 계정 만들기, `BANK`는 운영 API로 만든다. 지금은 용도마다 하나 |
+| `accountTypes` | `array<string(enum)>` | 이 용도를 쓰는 계정 종류 — `CUSTOMER`는 계정 만들기, `BANK`는 운영 API로 만든다. 지금은 용도마다 하나 — 형식: 개수 ≥ 1 |
 | `pool` | `string(enum)` | 이 용도 주소의 풀(이벤트 레그의 `fromPool`·`toPool`, 풀 잔고의 `pool`) |
 | `addressRole` | `string` | 이 용도 주소의 역할 |
 | `singleAccount` | `boolean` | 계정을 하나만 둘 수 있다(두 번째는 409 `OMNIBUS_ALREADY_EXISTS`) |
@@ -2241,10 +2255,10 @@ BCM 운영자용 은행 계정(`BANK`) 주소 발급·조회입니다(경로 `/a
 
 | 응답 필드 | 타입 | 설명 |
 |---|---|---|
-| `accountId` | `string` | 계정 id |
+| `accountId` | `string` | 계정 id — 형식: 패턴 `^acc_[0-7][0-9a-hjkmnp-tv-z]{25}$` |
 | `items` | `array<object>` | 조합마다 한 줄의 주소(순서는 그 API 설명) |
-| `items[].network` | `string` | 네트워크 |
-| `items[].symbol` | `string` | 자산 기호 |
+| `items[].network` | `string` | 네트워크 — 형식: 패턴 `^[A-Z][A-Z0-9_]{1,63}$` |
+| `items[].symbol` | `string` | 자산 기호 — 형식: 패턴 `^[A-Z][A-Z0-9]{1,15}$` |
 | `items[].address` | `string` | 주소 |
 
 #### 오류
@@ -2336,9 +2350,9 @@ BCM 운영자용 은행 계정(`BANK`) 주소 발급·조회입니다(경로 `/a
 
 | 응답 필드 | 타입 | 설명 |
 |---|---|---|
-| `symbol` | `string` | 자산 기호 |
+| `symbol` | `string` | 자산 기호 — 형식: 패턴 `^[A-Z][A-Z0-9]{1,15}$` |
 | `address` | `string` | 주소(네트워크 형식의 정규형, EVM은 소문자) |
-| `network` | `string` | 네트워크 |
+| `network` | `string` | 네트워크 — 형식: 패턴 `^[A-Z][A-Z0-9_]{1,63}$` |
 
 #### 오류
 
@@ -2467,7 +2481,7 @@ BCM 운영자용 은행 계정(`BANK`) 주소 발급·조회입니다(경로 `/a
 
 | 응답 필드 | 타입 | 설명 |
 |---|---|---|
-| `bcTxId` | `string` | BCM 송금 id(`trf_…`). 이벤트에도 같은 이름으로 실립니다 |
+| `bcTxId` | `string` | BCM 송금 id(`trf_…`). 이벤트에도 같은 이름으로 실립니다 — 형식: 패턴 `^trf_[0-7][0-9a-hjkmnp-tv-z]{25}$` |
 | `type` | `string(enum)` | 송금 종류 |
 | `status` | `string(enum)` | 송금 단계. 보류는 `status`를 바꾸지 않습니다 — `holdReason`·`heldAt`으로 봅니다. |
 | `holdReason` | `string \| null` | BCM 운영용 보류 사유(문자열)입니다. 값에 따라 처리를 나누지 마세요. 보류가 아니면 null입니다. |
@@ -2478,16 +2492,21 @@ BCM 운영자용 은행 계정(`BANK`) 주소 발급·조회입니다(경로 `/a
 | `statusChangedAt` | `string(date-time)` | 지금 상태가 된 시각 — BCM 기록 시각 |
 | `externalTxId` | `string` | 송금 요청의 `externalTxId`(멱등 키) 그대로 |
 | `tid` | `string` | 송금 요청의 `tid`(CORE의 거래 id) 그대로 |
-| `network` | `string` | 네트워크 |
-| `legs` | `array<object>` | 이동 목록 — 출금은 하나(받는 쪽 계정 칸 null), 내부 이동은 요청의 `legs` 차례 그대로. 칸은 이벤트 레그와 같다 |
-| `legs[].symbol` | `string` | 자산 기호 |
-| `legs[].amount` | `string(decimal)` | 실제 값의 소수 문자열(끝자리 0·지수 없음 — `"1.50"` 요청도 `"1.5"`). 값으로 비교한다 |
+| `network` | `string` | 네트워크 — 형식: 패턴 `^[A-Z][A-Z0-9_]{1,63}$` |
+| `legs` | `array<object>` | 이동 목록 — 출금은 하나(받는 쪽 계정 칸 null), 내부 이동은 요청의 `legs` 차례 그대로. 칸은 이벤트 레그와 같다 — 형식: 개수 ≥ 1 |
+| `legs[].symbol` | `string` | 자산 기호 — 형식: 패턴 `^[A-Z][A-Z0-9]{1,15}$` |
+| `legs[].amount` | `string(decimal)` | 실제 값의 소수 문자열(끝자리 0·지수 없음 — `"1.50"` 요청도 `"1.5"`). 값으로 비교한다 — 형식: 패턴 `^(0\|[1-9][0-9]*)(\.[0-9]*[1-9])?$` |
 | `legs[].from` | `string` | 보내는 주소(보내는 계정의 그 네트워크 주소) |
 | `legs[].to` | `string` | 받는 주소 |
-| `legs[].fromAccountId` | `string` | 보내는 BCM 계정 |
+| `legs[].fromAccountId` | `string` | 보내는 BCM 계정 — 형식: 패턴 `^acc_[0-7][0-9a-hjkmnp-tv-z]{25}$` |
 | `legs[].fromPool` | `string(enum)` | 보내는 계정의 풀. `pool`은 고객 돈(`CUSTOMER`)과 은행 돈(`BANK`)을 나누는 계정 분류입니다. 출금 주소 묶음인 '출금 Pool'과는 다릅니다(출금 Pool의 계정은 `pool`이 `BANK`). |
-| `legs[].toAccountId` | `string \| null` | 받는 BCM 계정 — 출금은 null |
+| `legs[].toAccountId` | `string \| null` | 받는 BCM 계정 — 출금은 null — 형식: 패턴 `^acc_[0-7][0-9a-hjkmnp-tv-z]{25}$` |
 | `legs[].toPool` | `string(enum) \| null` | 받는 계정의 풀 — 출금은 null |
+
+**값에 따른 조건**(스키마 allOf)
+
+- `type` = `WITHDRAWAL`: `legs` 개수 ≤ 1; `legs[].toAccountId` null; `legs[].toPool` null
+- `type` = `INTERNAL_TRANSFER`: `legs` 개수 ≤ 10; `legs[].toAccountId` 타입 string; `legs[].toPool` 타입 string
 
 `status` 전체
 
@@ -2595,7 +2614,7 @@ BCM 운영자용 은행 계정(`BANK`) 주소 발급·조회입니다(경로 `/a
 
 | 응답 필드 | 타입 | 설명 |
 |---|---|---|
-| `bcTxId` | `string` | BCM 송금 id(`trf_…`). 이벤트에도 같은 이름으로 실립니다 |
+| `bcTxId` | `string` | BCM 송금 id(`trf_…`). 이벤트에도 같은 이름으로 실립니다 — 형식: 패턴 `^trf_[0-7][0-9a-hjkmnp-tv-z]{25}$` |
 | `type` | `string(enum)` | 송금 종류 |
 | `status` | `string(enum)` | 송금 단계. 보류는 `status`를 바꾸지 않습니다 — `holdReason`·`heldAt`으로 봅니다. |
 | `holdReason` | `string \| null` | BCM 운영용 보류 사유(문자열)입니다. 값에 따라 처리를 나누지 마세요. 보류가 아니면 null입니다. |
@@ -2605,30 +2624,35 @@ BCM 운영자용 은행 계정(`BANK`) 주소 발급·조회입니다(경로 `/a
 | `statusChangedAt` | `string(date-time)` | 조회 `status`가 지금 값이 된 시각 — BCM 기록 시각(벤더 시각이 아님). `REQUESTED`면 요청을 받은 시각이고, 보류가 되어도 바뀌지 않습니다(보류 시각은 `heldAt`). |
 | `externalTxId` | `string` | 송금 요청의 `externalTxId`(멱등 키) 그대로 |
 | `tid` | `string` | 송금 요청의 `tid`(CORE의 거래 id) 그대로 |
-| `network` | `string` | 네트워크 |
-| `legs` | `array<object>` | 이동 목록 — 출금은 하나(받는 쪽 계정 칸 null), 내부 이동은 요청의 `legs` 차례 그대로. 칸은 이벤트 레그와 같다 |
-| `legs[].symbol` | `string` | 자산 기호 |
-| `legs[].amount` | `string(decimal)` | 실제 값의 소수 문자열(끝자리 0·지수 없음 — `"1.50"` 요청도 `"1.5"`). 값으로 비교한다 |
+| `network` | `string` | 네트워크 — 형식: 패턴 `^[A-Z][A-Z0-9_]{1,63}$` |
+| `legs` | `array<object>` | 이동 목록 — 출금은 하나(받는 쪽 계정 칸 null), 내부 이동은 요청의 `legs` 차례 그대로. 칸은 이벤트 레그와 같다 — 형식: 개수 ≥ 1 |
+| `legs[].symbol` | `string` | 자산 기호 — 형식: 패턴 `^[A-Z][A-Z0-9]{1,15}$` |
+| `legs[].amount` | `string(decimal)` | 실제 값의 소수 문자열(끝자리 0·지수 없음 — `"1.50"` 요청도 `"1.5"`). 값으로 비교한다 — 형식: 패턴 `^(0\|[1-9][0-9]*)(\.[0-9]*[1-9])?$` |
 | `legs[].from` | `string` | 보내는 주소(보내는 계정의 그 네트워크 주소) |
 | `legs[].to` | `string` | 받는 주소 |
-| `legs[].fromAccountId` | `string` | 보내는 BCM 계정 |
+| `legs[].fromAccountId` | `string` | 보내는 BCM 계정 — 형식: 패턴 `^acc_[0-7][0-9a-hjkmnp-tv-z]{25}$` |
 | `legs[].fromPool` | `string(enum)` | 보내는 계정의 풀. `pool`은 고객 돈(`CUSTOMER`)과 은행 돈(`BANK`)을 나누는 계정 분류입니다. 출금 주소 묶음인 '출금 Pool'과는 다릅니다(출금 Pool의 계정은 `pool`이 `BANK`). |
-| `legs[].toAccountId` | `string \| null` | 받는 BCM 계정 — 출금은 null |
+| `legs[].toAccountId` | `string \| null` | 받는 BCM 계정 — 출금은 null — 형식: 패턴 `^acc_[0-7][0-9a-hjkmnp-tv-z]{25}$` |
 | `legs[].toPool` | `string(enum) \| null` | 받는 계정의 풀 — 출금은 null |
 | `txHash` | `string \| null` | 지금의 거래 hash(아직 없으면 null) |
 | `replacedTxHashes` | `array<string>` | 가속으로 대체된 해시. 많아야 하나이고, 없으면 빈 배열입니다. |
 | `attempts` | `array<object>` | 벤더에 보낸 시도 — 가속 전에는 규칙상 하나(원 제출), 가속하면 둘(원 제출·가속) |
-| `attempts[].attemptNo` | `integer` | 시도 번호(1부터 — 2는 가속) |
+| `attempts[].attemptNo` | `integer` | 시도 번호(1부터 — 2는 가속) — 형식: 범위 ≥ 1 |
 | `attempts[].kind` | `string(enum)` | `SUBMIT`(원 송금) · `SPEED_UP`(가속) |
 | `attempts[].entityKind` | `string(enum)` | 벤더 엔티티 모양 — `TRANSACTION`(벤더 요청 키로 만든 거래 — 제출·가속) · `TRANSFER`(벤더가 체인 거래를 대신 만드는 전송 — 제출만) · `TRANSFER_REPLACEMENT`(전송에 매달린 대체 거래 — 가속만). 벤더 이름이 아니라 모양이다 |
 | `attempts[].vendorStatus` | `string \| null` | 마지막으로 본 벤더 상태(벤더 값 그대로) |
 | `attempts[].txHash` | `string \| null` | 그 시도의 거래 hash(아직 없으면 null) |
 | `attempts[].failureReason` | `string(enum) \| null` | 그 시도의 실패 사유 분류(실패로 읽힌 시도만, 정하지 못하면 null) — 표시용 |
-| `attempts[].vendorReason` | `string \| null` | 벤더 실패 문구를 정제한 표시용 문구(원문이 아님, 최대 256자, 없으면 null) — 판정에 쓰지 않는다 |
+| `attempts[].vendorReason` | `string \| null` | 벤더 실패 문구를 정제한 표시용 문구(원문이 아님, 최대 256자, 없으면 null) — 판정에 쓰지 않는다 — 형식: 길이 ≤ 256 |
 | `attempts[].policyDecision` | `object \| null` | 승인 정책에서 거절된 시도의 결정 상세 — 승인 id(`approvalId`)·결정 값(`decision`)·결정 시각(`decidedAt`). 정하지 못하면 null. 결정한 사람은 싣지 않는다 |
 | `attempts[].policyDecision.approvalId` | `string` | 벤더 승인 요청 id |
 | `attempts[].policyDecision.decision` | `string` | 결정 값(지금은 `Denied`) |
 | `attempts[].policyDecision.decidedAt` | `string(date-time)` | 결정 시각(UTC ISO-8601) |
+
+**값에 따른 조건**(스키마 allOf)
+
+- `type` = `WITHDRAWAL`: `legs` 개수 ≤ 1; `legs[].toAccountId` null; `legs[].toPool` null
+- `type` = `INTERNAL_TRANSFER`: `legs` 개수 ≤ 10; `legs[].toAccountId` 타입 string; `legs[].toPool` 타입 string
 
 `status` 전체
 
@@ -2719,15 +2743,15 @@ BCM 운영자용 은행 계정(`BANK`) 주소 발급·조회입니다(경로 `/a
 | 응답 필드 | 타입 | 설명 |
 |---|---|---|
 | `halted` | `boolean` | 송금 비상 정지 중인가 |
-| `version` | `integer(int64)` | 지금 버전 — 처음 1, 바꿀 때마다 1씩 는다 |
+| `version` | `integer(int64)` | 지금 버전 — 처음 1, 바꿀 때마다 1씩 는다 — 형식: 범위 ≥ 1 |
 | `lastChange` | `object \| null` | 마지막 변경 — 처음 상태(버전 1)는 null |
-| `lastChange.version` | `integer(int64)` | 바뀐 뒤의 버전 |
+| `lastChange.version` | `integer(int64)` | 바뀐 뒤의 버전 — 형식: 범위 ≥ 2 |
 | `lastChange.halted` | `boolean` | 바뀐 뒤의 값 |
 | `lastChange.operator` | `string` | 바꾼 운영자 |
 | `lastChange.reason` | `string` | 사유 |
 | `lastChange.changedAt` | `string(date-time)` | 바뀐 시각 |
 | `history` | `array<object>` | 최근 변경부터 20개 |
-| `history[].version` | `integer(int64)` | 바뀐 뒤의 버전 |
+| `history[].version` | `integer(int64)` | 바뀐 뒤의 버전 — 형식: 범위 ≥ 2 |
 | `history[].halted` | `boolean` | 바뀐 뒤의 값 |
 | `history[].operator` | `string` | 바꾼 운영자 |
 | `history[].reason` | `string` | 사유 |
@@ -2779,15 +2803,15 @@ BCM 운영자용 은행 계정(`BANK`) 주소 발급·조회입니다(경로 `/a
 | 응답 필드 | 타입 | 설명 |
 |---|---|---|
 | `halted` | `boolean` | 송금 비상 정지 중인가 |
-| `version` | `integer(int64)` | 지금 버전 — 처음 1, 바꿀 때마다 1씩 는다 |
+| `version` | `integer(int64)` | 지금 버전 — 처음 1, 바꿀 때마다 1씩 는다 — 형식: 범위 ≥ 1 |
 | `lastChange` | `object \| null` | 마지막 변경 — 처음 상태(버전 1)는 null |
-| `lastChange.version` | `integer(int64)` | 바뀐 뒤의 버전 |
+| `lastChange.version` | `integer(int64)` | 바뀐 뒤의 버전 — 형식: 범위 ≥ 2 |
 | `lastChange.halted` | `boolean` | 바뀐 뒤의 값 |
 | `lastChange.operator` | `string` | 바꾼 운영자 |
 | `lastChange.reason` | `string` | 사유 |
 | `lastChange.changedAt` | `string(date-time)` | 바뀐 시각 |
 | `history` | `array<object>` | 최근 변경부터 20개 |
-| `history[].version` | `integer(int64)` | 바뀐 뒤의 버전 |
+| `history[].version` | `integer(int64)` | 바뀐 뒤의 버전 — 형식: 범위 ≥ 2 |
 | `history[].halted` | `boolean` | 바뀐 뒤의 값 |
 | `history[].operator` | `string` | 바꾼 운영자 |
 | `history[].reason` | `string` | 사유 |
