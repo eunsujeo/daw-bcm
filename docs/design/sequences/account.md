@@ -447,7 +447,7 @@ F1 = account 모듈 + `bcm-scheduler`(주소 재고) + 은행 계정 만들기·
 
 - 이름은 전신식 약어(`bcm_<이름>_m` 지금 값, `_l` 쌓이는 기록), 감사 칼럼 없음.
 - 길이: 밖 id·코드·네트워크·운영자 `VARCHAR(64)`, 벤더 id·주소·작업 id `VARCHAR(128)`, 자산 기호 `VARCHAR(32)`.
-- 값이 늘 수 있는 코드(계정 종류·용도·상태·자원 종류·호출 종류·결과)는 CHECK에 묶지 않고 앱이 검사한다.
+- 값이 늘 수 있는 코드(계정 종류·용도·상태·자원 종류·결과)는 CHECK에 묶지 않고 앱이 검사한다. 늘지 않는 호출 종류 네 값만 CHECK(5.7절).
 - 함수·트리거 없음. 상태 변경은 조건부 UPDATE(바뀐 행 수로 판단), 쌓기만 하는 표는 INSERT·SELECT 권한만.
 - FK는 모두 `ON DELETE RESTRICT`(지우지 않는 데이터), FK 칼럼에는 인덱스(PK·UNIQUE의 왼쪽이면 따로 두지 않음).
 - 정한 것은 그대로 옮겼고, 정하지 않은 것은 추천안으로 적었다(5.13절 사용자 확인 필요).
@@ -583,7 +583,9 @@ erDiagram
 | `addr` | `VARCHAR(128)` | NOT NULL | 정규형 주소(EVM 소문자) |
 | `reg_dttm` | `TIMESTAMPTZ` | NOT NULL | |
 
-- UNIQUE `(ntwk_cd, addr)` — 한 네트워크 주소는 한 재고(= 한 계정)에만. 위반은 `ADDRESS_CONFLICT`(3.3절).
+- UNIQUE `(ntwk_cd, addr)` — 한 네트워크 주소는 한 재고(= 한 계정)에만. 위반하면:
+  - 2단계 → 그 `CREATE` 결과 `ADDRESS_CONFLICT`(3.3절).
+  - 1단계 bulk 결과 → 결과 쓸 `CREATE`가 없으므로 충돌한 재고만 저장하지 않고 PENDING으로 둔다. 그 `BULK_FIND` 응답 기록과 경보가 남는다(5.12절).
 - 부분 UNIQUE `(vndr_ref) WHERE vndr_ref IS NOT NULL` — Dfns 지갑 하나가 두 재고에 쓰이지 않게.
 - CHECK `addr !~ '\s'`.
 - 인덱스 `(acnt_rsrc_id, stck_no)`(FK).
@@ -626,6 +628,7 @@ erDiagram
 | `call_dttm` | `TIMESTAMPTZ` | NOT NULL | 커밋 시각(첫 전송 기준 — Fireblocks 24시간) |
 
 - CHECK — 호출 종류는 늘지 않는 네 값이라 CHECK에 적는다:
+  - `call_knd_cd IN ('BULK_START', 'BULK_FIND', 'CREATE', 'FIND')`
   - `(call_knd_cd IN ('BULK_START', 'BULK_FIND')) = (bat_id IS NOT NULL)`
   - `(call_knd_cd IN ('CREATE', 'FIND')) = (stck_no IS NOT NULL)`
   - `(call_knd_cd IN ('FIND', 'BULK_FIND')) = (ref_call_id IS NOT NULL)`
@@ -646,7 +649,7 @@ erDiagram
 - `FIND`에는 결과 줄을 쓰지 않는다. 조회 응답은 응답 기록만 남기고, 그 내용으로 원래 `CREATE`를 닫는다(3.3절):
   - 조회됨 → `DONE`(자원 저장과 같은 트랜잭션), 애매·모순 → `OUTCOME_UNCERTAIN`.
   - 없음 → `NOT_FOUND`는 "`CREATE`의 응답 기록 시각(없으면 '응답 없음' 기록 시각) + 반영 지연" 뒤에 시작한 `FIND`일 때만. 그 전에 시작한 조회의 없음은 `CREATE`를 열어 둔 채 다시 조회한다.
-  - `NOT_FOUND`로 닫힌 대상만 다음 주기에 새 `CREATE`(새 멱등 키)를 만든다.
+  - 다음 주기에 새 `CREATE`(새 멱등 키)를 만드는 것은 마지막 `CREATE`가 `NOT_FOUND`로 닫혔거나, 실패 결과가 풀린 뒤(아래) 조회가 없음일 때뿐이다.
 
 `bcm_vndr_rslv_l` — 사람이 푼 실패(5.12절)
 
@@ -656,7 +659,10 @@ erDiagram
 | `rslv_oprt` | `VARCHAR(64)` | NOT NULL | 푼 사람 |
 | `rslv_dttm` | `TIMESTAMPTZ` | NOT NULL | |
 
-- 대상의 마지막 `CREATE`가 실패 결과(`VENDOR_REJECTED`·`OUTCOME_UNCERTAIN`·`EXPIRED`·`ADDRESS_CONFLICT`)이고 풀기 줄이 없으면 그 대상은 자동으로 다시 만들지 않는다. 풀기 줄이 생기면 다음 주기에 조회(`FIND`)부터 새 시도를 한다.
+- 대상의 마지막 `CREATE`가 실패 결과(`VENDOR_REJECTED`·`OUTCOME_UNCERTAIN`·`EXPIRED`·`ADDRESS_CONFLICT`)이고 풀기 줄이 없으면 그 대상은 자동으로 다시 만들지 않는다. 풀기 줄이 생기면 다음 주기에 그 `CREATE`를 참조하는 `FIND`를 새로 한다(실패 결과 줄은 그대로 둠):
+  - 조회됨 → 자원 저장.
+  - 없음(풀기 시각 뒤 시작한 조회) → 새 `CREATE`.
+  - 애매·모름 → 다음 주기에 다시 조회(실패 결과가 이미 있어 결과 줄은 더 쓰지 않음, 경보).
 - 풀기는 `INSERT … SELECT … FROM bcm_vndr_rslt_l WHERE call_id = ? AND rslt_cd IN (네 실패 코드) ON CONFLICT (call_id) DO NOTHING` — 실패가 아니거나 이미 풀었으면 0행.
 
 `bcm_vndr_rsp_l`
@@ -748,9 +754,10 @@ API로 열지 BCM 안 도구로 둘지는 정하지 않는다(사용자 2026-11-
 
 | 멈춤 | 확인할 것 | 푸는 방법(바뀌는 행) |
 |---|---|---|
-| Dfns bulk 시작 응답 유실(묶음은 있는데 `job_id` 없음, 그 `BULK_START`의 응답 기록에도 작업 id 없음 — 응답 기록에 있으면 scheduler가 자동으로 복원, 3.1절) | 벤더에 그 접두어 지갑 묶음이 생겼는지 | 생겼으면 확인한 작업 id 넣기: `bcm_stck_bat_m.job_id`(`WHERE job_id IS NULL`) → 다음 주기에 이어받음. 안 생겼으면 그 묶음 재고를 `PENDING→DISCARDED` |
+| Dfns bulk 시작 응답 유실(묶음의 `BULK_START` 행이 있는데 `job_id` 없음, 그 응답 기록에도 작업 id 없음 — 응답 기록에 있으면 scheduler가 자동으로 복원, `BULK_START` 행이 없으면 아직 안 보낸 것이라 5.3절대로 첫 전송, 3.1절) | 벤더에 그 접두어 지갑 묶음이 생겼는지 | 생겼으면 확인한 작업 id 넣기: `bcm_stck_bat_m.job_id`(`WHERE job_id IS NULL`) → 다음 주기에 이어받음. 안 생겼으면 그 묶음 재고를 `PENDING→DISCARDED` |
 | Fireblocks bulk 24시간 지남·이름으로 못 맞춤 | 그 이름(재고 번호) vault가 벤더에 있는지 | 맞출 수 없으면 그 재고 `PENDING→DISCARDED`. 버리기 전에 뒤늦게 생긴 vault는 이름 조회로 자동으로 맞춤(PENDING일 때만). 버린 뒤 발견한 vault는 응답 기록·경보만 |
 | Fireblocks 작업 Error·Canceled·Pending Approval | 벤더 콘솔의 작업 상태·승인 | 승인되면 자동으로 이어짐. 끝내 실패면 그 재고 `PENDING→DISCARDED` |
+| bulk 결과 주소가 다른 재고 주소와 겹침(그 재고만 PENDING, 5.5절) | 두 재고의 벤더 자원과 주소 | 그 재고 `PENDING→DISCARDED` |
 | Dfns 작업 PartiallyCompleted·Failed(만든 지갑만 맞춤) | 남은 재고 번호의 지갑이 없는지 | 남은 재고 `PENDING→DISCARDED` |
 | 작업은 Success·Completed인데 이름(재고 번호·접두어 + N)으로 못 맞춘 재고 | 결과 목록을 끝까지(페이지 전부) 읽었는지, 그 이름의 자원이 벤더에 있는지 | 맞춘 재고만 반영. 끝내 못 맞춘 재고 `PENDING→DISCARDED` |
 | 2단계 자원 실패(`VENDOR_REJECTED`·`OUTCOME_UNCERTAIN`·`EXPIRED`·`ADDRESS_CONFLICT`) — PENDING·READY 재고 | 벤더에 그 자원이 있는지, 주소가 다른 재고와 겹치는지 | 그 재고 `PENDING/READY→DISCARDED`. 또는 원인을 고친 뒤 실패를 풂: 그 실패 시도의 풀기 줄 `bcm_vndr_rslv_l` 넣기(PK라 한 번만) → 다음 주기에 조회부터 새 시도 |
