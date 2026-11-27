@@ -466,7 +466,7 @@ erDiagram
   bcm_stck_bat_m |o--o{ bcm_vndr_call_l : "bulk 호출"
   bcm_vndr_call_l ||--o{ bcm_vndr_rsp_l : "응답"
   bcm_vndr_call_l ||--o| bcm_vndr_rslt_l : "결과"
-  bcm_vndr_call_l ||--o| bcm_vndr_rslv_l : "실패 풀기"
+  bcm_vndr_rslt_l ||--o| bcm_vndr_rslv_l : "실패 풀기"
 ```
 
 - 호출 하나의 대상은 재고(2단계)와 bulk 묶음 중 하나다(5.7절 CHECK).
@@ -549,7 +549,8 @@ erDiagram
 
 - `bcm_stck_bat_m`: 부분 UNIQUE `(nm_prfx) WHERE nm_prfx IS NOT NULL`. 시작 요청은 `bcm_vndr_call_l`의 그 묶음 `BULK_START` 행이다.
 - `bcm_stck_bat_l`: PK `(stck_no, bat_id)`, UNIQUE `(bat_id, bat_idx)`. Dfns는 재고 하나가 EVM·Solana 두 묶음에 한 줄씩. 쌓기만 한다.
-- 묶음·묶음 안 번호는 시작 호출 기록과 같은 트랜잭션에 넣고 보내기 전에 커밋한다(3.1절).
+- 묶음(벤더가 정한 bulk 종류마다 한 줄 — Fireblocks 하나, Dfns EVM·Solana 둘)과 묶음 안 번호는 PENDING 재고 행·재고 구성 행과 같은 트랜잭션에 넣는다(3.1절 "PENDING 재고 행 넣기"). Dfns 두 묶음은 같은 재고에 같은 `bat_idx`를 쓴다. 다시 시작한 실행자는 이 표로 진행 중 묶음의 재고와 번호를 그대로 이어받는다.
+- 시작 호출(`BULK_START`, 5.7절)은 묶음마다 보내기 직전에 따로 커밋한다. 시작 호출이 없는 묶음은 아직 보내지 않은 것이다.
 - 쓰기·읽기 `bcm-scheduler`.
 
 ### 5.4 계정 자원 — `bcm_acnt_rsrc_m`
@@ -617,27 +618,35 @@ erDiagram
 | `call_id` | `BIGINT` identity | NOT NULL | PK |
 | `call_knd_cd` | `VARCHAR(64)` | NOT NULL | `BULK_START` · `BULK_FIND`(묶음의 종결 결과·지갑 목록, Fireblocks 24시간 뒤 이름 조회) · `CREATE` · `FIND`(2단계 복구 조회) |
 | `stck_no` | `BIGINT` | NULL | 2단계 대상 재고, FK `bcm_stck_m` |
-| `bat_id` | `BIGINT` | NULL | bulk 대상 묶음, FK `bcm_stck_bat_m`(`BULK_START`는 묶음과 같은 트랜잭션에 넣음 — 5.3절) |
+| `bat_id` | `BIGINT` | NULL | bulk 대상 묶음, FK `bcm_stck_bat_m` |
 | `ntwk_cd` · `tkn_smbl` | `VARCHAR(64)` · `VARCHAR(32)` | NULL | 2단계 대상 조합(키 재사용 지갑은 자산 NULL) |
 | `ref_call_id` | `BIGINT` | NULL | `FIND`가 복구하는 `CREATE`, `BULK_FIND`가 보는 `BULK_START`. FK 자기 표 |
 | `req_body` | `BYTEA` | NOT NULL | 보낸(보낼) 요청 바이트 — 재전송은 이것만 |
 | `idmp_key` | `VARCHAR(128)` | NULL | 멱등 키(Fireblocks). 없는 벤더 호출은 NULL |
 | `call_dttm` | `TIMESTAMPTZ` | NOT NULL | 커밋 시각(첫 전송 기준 — Fireblocks 24시간) |
 
-- CHECK `(stck_no IS NULL) <> (bat_id IS NULL)`, `(call_knd_cd IN ('FIND', 'BULK_FIND')) = (ref_call_id IS NOT NULL)` — 호출 종류는 늘지 않는 네 값이라 CHECK에 적는다.
-- 부분 UNIQUE `(idmp_key) WHERE idmp_key IS NOT NULL`.
+- CHECK — 호출 종류는 늘지 않는 네 값이라 CHECK에 적는다:
+  - `(call_knd_cd IN ('BULK_START', 'BULK_FIND')) = (bat_id IS NOT NULL)`
+  - `(call_knd_cd IN ('CREATE', 'FIND')) = (stck_no IS NOT NULL)`
+  - `(call_knd_cd IN ('FIND', 'BULK_FIND')) = (ref_call_id IS NOT NULL)`
+- 참조는 같은 대상만: `FIND`는 같은 (재고, 네트워크, 자산)의 `CREATE`, `BULK_FIND`는 같은 묶음의 `BULK_START`. 앱이 넣기 전에 대조한다(여러 칼럼이 NULL일 수 있어 FK로 묶지 않음).
+- 부분 UNIQUE `(idmp_key) WHERE idmp_key IS NOT NULL`, 부분 UNIQUE `(bat_id) WHERE call_knd_cd = 'BULK_START'`(묶음 하나에 시작 호출 하나 — 같은 Idempotency-Key 재전송은 새 호출 행 없이 그 호출의 응답만 더함).
 - 인덱스: `(stck_no, ntwk_cd, tkn_smbl, call_id)`(대상의 마지막 시도), `(bat_id)`, `(ref_call_id)`.
 - bulk 작업 상태 조회(주기마다)는 기록하지 않고, 종결 상태의 결과·지갑 목록과 이름 조회만 `BULK_FIND`로 남긴다(5.13절 9번).
 
-`bcm_vndr_rslt_l` — 시도의 끝난 결과(시도 하나에 한 줄)
+`bcm_vndr_rslt_l` — 2단계 생성 시도(`CREATE`)의 끝난 결과(시도 하나에 한 줄)
 
 | 칼럼 | 타입 | NULL | 뜻 |
 |---|---|---|---|
-| `call_id` | `BIGINT` | NOT NULL | PK, FK `bcm_vndr_call_l` |
-| `rslt_cd` | `VARCHAR(64)` | NOT NULL | `DONE` · `VENDOR_REJECTED` · `OUTCOME_UNCERTAIN` · `EXPIRED` · `ADDRESS_CONFLICT` · `NOT_FOUND`(조회 없음 → 새 시도) |
+| `call_id` | `BIGINT` | NOT NULL | PK, FK `bcm_vndr_call_l`(`CREATE`만 — 앱이 확인) |
+| `rslt_cd` | `VARCHAR(64)` | NOT NULL | `DONE` · `VENDOR_REJECTED` · `OUTCOME_UNCERTAIN` · `EXPIRED` · `ADDRESS_CONFLICT` · `NOT_FOUND` |
 | `rslt_dttm` | `TIMESTAMPTZ` | NOT NULL | |
 
-- 결과 줄이 없는 시도가 "열린 시도"(결과 모름 포함)다. PK가 결과를 한 번만 쓰게 한다(`ON CONFLICT DO NOTHING`). 채우기 lease 확인과 같은 트랜잭션에 넣는다.
+- 결과 줄이 없는 `CREATE`가 "열린 시도"(결과 모름 포함)다. PK가 결과를 한 번만 쓰게 한다(`ON CONFLICT DO NOTHING`). 채우기 lease 확인과 같은 트랜잭션에 넣는다.
+- `FIND`에는 결과 줄을 쓰지 않는다. 조회 응답은 응답 기록만 남기고, 그 내용으로 원래 `CREATE`를 닫는다(3.3절):
+  - 조회됨 → `DONE`(자원 저장과 같은 트랜잭션), 애매·모순 → `OUTCOME_UNCERTAIN`.
+  - 없음 → `NOT_FOUND`는 "`CREATE`의 응답 기록 시각(없으면 '응답 없음' 기록 시각) + 반영 지연" 뒤에 시작한 `FIND`일 때만. 그 전에 시작한 조회의 없음은 `CREATE`를 열어 둔 채 다시 조회한다.
+  - `NOT_FOUND`로 닫힌 대상만 다음 주기에 새 `CREATE`(새 멱등 키)를 만든다.
 
 `bcm_vndr_rslv_l` — 사람이 푼 실패(5.12절)
 
@@ -647,7 +656,8 @@ erDiagram
 | `rslv_oprt` | `VARCHAR(64)` | NOT NULL | 푼 사람 |
 | `rslv_dttm` | `TIMESTAMPTZ` | NOT NULL | |
 
-- 대상의 마지막 시도가 실패 결과이고 풀기 줄이 없으면 그 대상은 자동으로 다시 만들지 않는다. 풀기 줄이 생기면 다음 주기에 조회(`FIND`)부터 새 시도를 한다.
+- 대상의 마지막 `CREATE`가 실패 결과(`VENDOR_REJECTED`·`OUTCOME_UNCERTAIN`·`EXPIRED`·`ADDRESS_CONFLICT`)이고 풀기 줄이 없으면 그 대상은 자동으로 다시 만들지 않는다. 풀기 줄이 생기면 다음 주기에 조회(`FIND`)부터 새 시도를 한다.
+- 풀기는 `INSERT … SELECT … FROM bcm_vndr_rslt_l WHERE call_id = ? AND rslt_cd IN (네 실패 코드) ON CONFLICT (call_id) DO NOTHING` — 실패가 아니거나 이미 풀었으면 0행.
 
 `bcm_vndr_rsp_l`
 
