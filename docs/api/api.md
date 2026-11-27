@@ -101,6 +101,161 @@
 - 404·405 — 없는 경로, 허용하지 않는 메서드
 - 404·405·415는 이 형식이 아니라 프레임워크 기본 응답입니다. 이때도 `X-Request-Id` 헤더는 실립니다.
 
+**공통 오류 응답 예시**
+
+예시 — 400 `ValidationFailed` `VALIDATION_FAILED`
+
+```json
+{
+  "error": {
+    "code": "VALIDATION_FAILED",
+    "message": "the request is invalid",
+    "details": [
+      {
+        "field": "order",
+        "reason": "must be asc or desc"
+      },
+      {
+        "field": "limit",
+        "reason": "must be an integer 1..500"
+      }
+    ]
+  },
+  "meta": {
+    "requestId": "req-20261021-0011"
+  }
+}
+```
+
+예시 — 500 `InternalError` `INTERNAL`
+
+```json
+{
+  "error": {
+    "code": "INTERNAL",
+    "message": "internal error",
+    "details": null
+  },
+  "meta": {
+    "requestId": "req-20260930-0001"
+  }
+}
+```
+
+예시 — 404 `AccountNotFound` `ACCOUNT_NOT_FOUND`
+
+```json
+{
+  "error": {
+    "code": "ACCOUNT_NOT_FOUND",
+    "message": "account not found",
+    "details": null
+  },
+  "meta": {
+    "requestId": "req-20260930-0002"
+  }
+}
+```
+
+예시 — 400 `EmptyBodyInvalid` `VALIDATION_FAILED` — 본문이 빈 JSON 객체가 아님
+
+```json
+{
+  "error": {
+    "code": "VALIDATION_FAILED",
+    "message": "the request is invalid",
+    "details": [
+      {
+        "field": "note",
+        "reason": "unknown field"
+      }
+    ]
+  },
+  "meta": {
+    "requestId": "req-20261127-0001"
+  }
+}
+```
+
+예시 — 503 `AddressStockUnavailable` `ADDRESS_STOCK_UNAVAILABLE`
+
+```json
+{
+  "error": {
+    "code": "ADDRESS_STOCK_UNAVAILABLE",
+    "message": "addresses are not ready — send the same request again later",
+    "details": null
+  },
+  "meta": {
+    "requestId": "req-20261028-0001"
+  }
+}
+```
+
+예시 — 409 `IdempotencyKeyReused` `IDEMPOTENCY_KEY_REUSED`
+
+```json
+{
+  "error": {
+    "code": "IDEMPOTENCY_KEY_REUSED",
+    "message": "the idempotency key was used for another transfer",
+    "details": {
+      "bcTxId": "trf_01k7c2a3b4c5d6e7f8g9h0j1k2"
+    }
+  },
+  "meta": {
+    "requestId": "req-20261012-0003"
+  }
+}
+```
+
+예시 — 503 `TransfersHalted` `TRANSFERS_HALTED` — `Retry-After` 없음
+
+```json
+{
+  "error": {
+    "code": "TRANSFERS_HALTED",
+    "message": "transfers are halted — send the same request again later",
+    "details": null
+  },
+  "meta": {
+    "requestId": "req-20261015-0002"
+  }
+}
+```
+
+예시 — 404 `TransferNotFound` `NOT_FOUND` — `details.resource` `TRANSFER`
+
+```json
+{
+  "error": {
+    "code": "NOT_FOUND",
+    "message": "no such transfer",
+    "details": {
+      "resource": "TRANSFER"
+    }
+  },
+  "meta": {
+    "requestId": "req-20261012-0002"
+  }
+}
+```
+
+예시 — 404 `EventNotFound` `EVENT_NOT_FOUND`
+
+```json
+{
+  "error": {
+    "code": "EVENT_NOT_FOUND",
+    "message": "event not found",
+    "details": null
+  },
+  "meta": {
+    "requestId": "req-20261030-0003"
+  }
+}
+```
+
 ## 계정·주소
 
 ### 고객 계정 만들기 (멱등)
@@ -168,7 +323,7 @@
 
 | HTTP | code | details | 언제 |
 |---|---|---|---|
-| 400 | `VALIDATION_FAILED` | `[{field, reason}]` | `externalAccountId` 길이·공백, JSON 형식 |
+| 400 | [`VALIDATION_FAILED`](index.html#err-VALIDATION_FAILED) | `[{field, reason}]` | `externalAccountId` 길이·공백, JSON 형식 |
 
 공통 오류(`X-Request-Id` 형식 400·415·500 등)는 [오류 코드](index.html#api-errors) 페이지에 있습니다.
 
@@ -211,7 +366,7 @@
 
 | HTTP | code | details | 언제 |
 |---|---|---|---|
-| 404 | `ACCOUNT_NOT_FOUND` | `null` | 고객 계정이 없음(형식이 틀린 id, 은행 계정의 id 포함) |
+| 404 | [`ACCOUNT_NOT_FOUND`](index.html#err-ACCOUNT_NOT_FOUND) | `null` | 고객 계정이 없음(형식이 틀린 id, 은행 계정의 id 포함) |
 
 공통 오류(`X-Request-Id` 형식 400·415·500 등)는 [오류 코드](index.html#api-errors) 페이지에 있습니다.
 
@@ -329,9 +484,9 @@
 
 | HTTP | code | details | 언제 |
 |---|---|---|---|
-| 400 | `VALIDATION_FAILED` | `[{field, reason}]` | 본문이 있는데 빈 JSON 객체가 아님(객체 아님·칸 있음) — 계정 확인보다 먼저, 아무것도 바꾸지 않습니다. `Content-Type`은 본문이 있을 때만 `application/json`이어야 하고, 아니면 공통 규칙대로 415 |
-| 404 | `ACCOUNT_NOT_FOUND` | `null` | 경로의 고객 계정이 없음(형식이 틀린 id, 은행 계정의 id 포함) |
-| 503 | `ADDRESS_STOCK_UNAVAILABLE` | `null` | 주소가 아직 준비되지 않음 — 아무것도 바꾸지 않습니다. `Retry-After`(초) 뒤 같은 요청을 다시 보냅니다 |
+| 400 | [`VALIDATION_FAILED`](index.html#err-VALIDATION_FAILED) | `[{field, reason}]` | 본문이 있는데 빈 JSON 객체가 아님(객체 아님·칸 있음) — 계정 확인보다 먼저, 아무것도 바꾸지 않습니다. `Content-Type`은 본문이 있을 때만 `application/json`이어야 하고, 아니면 공통 규칙대로 415 |
+| 404 | [`ACCOUNT_NOT_FOUND`](index.html#err-ACCOUNT_NOT_FOUND) | `null` | 경로의 고객 계정이 없음(형식이 틀린 id, 은행 계정의 id 포함) |
+| 503 | [`ADDRESS_STOCK_UNAVAILABLE`](index.html#err-ADDRESS_STOCK_UNAVAILABLE) | `null` | 주소가 아직 준비되지 않음 — 아무것도 바꾸지 않습니다. `Retry-After`(초) 뒤 같은 요청을 다시 보냅니다 |
 
 공통 오류(`X-Request-Id` 형식 400·415·500 등)는 [오류 코드](index.html#api-errors) 페이지에 있습니다.
 
@@ -422,8 +577,8 @@
 
 | HTTP | code | details | 언제 |
 |---|---|---|---|
-| 400 | `VALIDATION_FAILED` | `[{field, reason}]` | 쿼리 형식(`network`·`symbol`·`limit`·`order`·`cursor`) — 계정 확인보다 먼저 |
-| 404 | `ACCOUNT_NOT_FOUND` | `null` | 고객 계정이 없음(형식이 틀린 id, 은행 계정의 id 포함) |
+| 400 | [`VALIDATION_FAILED`](index.html#err-VALIDATION_FAILED) | `[{field, reason}]` | 쿼리 형식(`network`·`symbol`·`limit`·`order`·`cursor`) — 계정 확인보다 먼저 |
+| 404 | [`ACCOUNT_NOT_FOUND`](index.html#err-ACCOUNT_NOT_FOUND) | `null` | 고객 계정이 없음(형식이 틀린 id, 은행 계정의 id 포함) |
 
 공통 오류(`X-Request-Id` 형식 400·415·500 등)는 [오류 코드](index.html#api-errors) 페이지에 있습니다.
 
@@ -573,14 +728,14 @@
 
 | HTTP | code | details | 언제 |
 |---|---|---|---|
-| 400 | `VALIDATION_FAILED` | `[{field, reason}]` | 본문 형식, 모르는 칸(보내는 주소 `from`도 받지 않음), 키·금액·주소 형식, `to.type`, 금액 범위 |
-| 400 | `AMOUNT_PRECISION_EXCEEDED` | `{field, decimals}` | 금액의 소수가 자산 자릿수보다 김(소수 끝의 0을 뗀 뒤) |
-| 400 | `ASSET_NOT_SUPPORTED` | `null` | `GET /assets`에 없는 네트워크·자산 조합(지원하지 않는 네트워크, 고객 대상이 아닌 자산 포함) |
-| 400 | `SOURCE_NOT_ALLOWED` | `reason = SOURCE_NOT_FOUND` | 그 네트워크에 출금할 지갑이 아직 준비되지 않음 |
-| 400 | `DESTINATION_NOT_ALLOWED` | `reason = INTERNAL_DESTINATION` | 받는 주소가 그 네트워크에서 BCM이 관리하는 주소 |
-| 400 | `UNSUPPORTED_OPERATION` | `null` | 네트워크·자산은 지원하지만 그 출금은 지원하지 않음 |
-| 409 | `IDEMPOTENCY_KEY_REUSED` | `{bcTxId}` — 그 키로 이미 있는 출금이나 송금 | 같은 `externalTxId`에 다른 내용(다른 송금 요청에 쓴 키 포함) |
-| 503 | `TRANSFERS_HALTED` | `null` | 송금 비상 정지 중의 새 요청 — 접수하지 않습니다. 정지가 풀린 뒤 같은 키로 다시 보냅니다. |
+| 400 | [`VALIDATION_FAILED`](index.html#err-VALIDATION_FAILED) | `[{field, reason}]` | 본문 형식, 모르는 칸(보내는 주소 `from`도 받지 않음), 키·금액·주소 형식, `to.type`, 금액 범위 |
+| 400 | [`AMOUNT_PRECISION_EXCEEDED`](index.html#err-AMOUNT_PRECISION_EXCEEDED) | `{field, decimals}` | 금액의 소수가 자산 자릿수보다 김(소수 끝의 0을 뗀 뒤) |
+| 400 | [`ASSET_NOT_SUPPORTED`](index.html#err-ASSET_NOT_SUPPORTED) | `null` | `GET /assets`에 없는 네트워크·자산 조합(지원하지 않는 네트워크, 고객 대상이 아닌 자산 포함) |
+| 400 | [`SOURCE_NOT_ALLOWED`](index.html#err-SOURCE_NOT_ALLOWED) | `reason = SOURCE_NOT_FOUND` | 그 네트워크에 출금할 지갑이 아직 준비되지 않음 |
+| 400 | [`DESTINATION_NOT_ALLOWED`](index.html#err-DESTINATION_NOT_ALLOWED) | `reason = INTERNAL_DESTINATION` | 받는 주소가 그 네트워크에서 BCM이 관리하는 주소 |
+| 400 | [`UNSUPPORTED_OPERATION`](index.html#err-UNSUPPORTED_OPERATION) | `null` | 네트워크·자산은 지원하지만 그 출금은 지원하지 않음 |
+| 409 | [`IDEMPOTENCY_KEY_REUSED`](index.html#err-IDEMPOTENCY_KEY_REUSED) | `{bcTxId}` — 그 키로 이미 있는 출금이나 송금 | 같은 `externalTxId`에 다른 내용(다른 송금 요청에 쓴 키 포함) |
+| 503 | [`TRANSFERS_HALTED`](index.html#err-TRANSFERS_HALTED) | `null` | 송금 비상 정지 중의 새 요청 — 접수하지 않습니다. 정지가 풀린 뒤 같은 키로 다시 보냅니다. |
 
 공통 오류(`X-Request-Id` 형식 400·415·500 등)는 [오류 코드](index.html#api-errors) 페이지에 있습니다.
 
@@ -704,15 +859,76 @@ BCM 계정 사이의 이동입니다. 한 보내는 계정에서 이동(`legs`)�
 
 | HTTP | code | details | 언제 |
 |---|---|---|---|
-| 400 | `VALIDATION_FAILED` | `[{field, reason}]` | 본문 형식(모르는 칸 포함), 이동 수(1~10), 키·금액 형식, 계정 id 길이, `tid`, 이동마다 보내는 계정이 다름, 같은 받는 계정·자산의 이동이 둘 — `field`에 틀린 칸(이동 칸은 `legs[n].x`) |
-| 400 | `AMOUNT_PRECISION_EXCEEDED` | `[{index, field, decimals}]` | 금액의 소수가 자산 자릿수보다 김(소수 끝의 0을 뗀 뒤) |
-| 400 | `ASSET_NOT_SUPPORTED` | `[{index}]` — 네트워크가 없으면 모든 이동 | `GET /assets`에 없는 네트워크·자산 조합(지원하지 않는 네트워크, 고객 대상이 아닌 자산 포함) |
-| 400 | `SOURCE_NOT_ALLOWED` | `reason = SOURCE_NOT_FOUND` | 출발 계정이 없음(형식이 틀린 id 포함), 또는 그 네트워크에 출발 계정의 주소나 지갑이 아직 준비되지 않음 |
-| 400 | `DESTINATION_NOT_ALLOWED` | `reason = DESTINATION_NOT_FOUND` | 받는 계정이 없음(형식이 틀린 id 포함)·그 네트워크에 주소가 없음 — `details.index`에 이동 위치 |
-| 400 | `DESTINATION_NOT_ALLOWED` | `reason = SAME_ACCOUNT` | 이동의 보내는 계정과 받는 계정이 같음 — `details.index`에 이동 위치 |
-| 400 | `UNSUPPORTED_OPERATION` | `null` | 네트워크·자산은 지원하지만 그 내부 이동은 지원하지 않음 |
-| 409 | `IDEMPOTENCY_KEY_REUSED` | `{bcTxId}` — 그 키로 이미 있는 송금 | 같은 `externalTxId`에 다른 내용(출금에 쓴 키 포함) |
-| 503 | `TRANSFERS_HALTED` | `null` | 송금 비상 정지 중의 새 요청 — 접수하지 않습니다. 정지가 풀린 뒤 같은 키로 다시 보냅니다. |
+| 400 | [`VALIDATION_FAILED`](index.html#err-VALIDATION_FAILED) | `[{field, reason}]` | 본문 형식(모르는 칸 포함), 이동 수(1~10), 키·금액 형식, 계정 id 길이, `tid`, 이동마다 보내는 계정이 다름, 같은 받는 계정·자산의 이동이 둘 — `field`에 틀린 칸(이동 칸은 `legs[n].x`) |
+| 400 | [`AMOUNT_PRECISION_EXCEEDED`](index.html#err-AMOUNT_PRECISION_EXCEEDED) | `[{index, field, decimals}]` | 금액의 소수가 자산 자릿수보다 김(소수 끝의 0을 뗀 뒤) |
+| 400 | [`ASSET_NOT_SUPPORTED`](index.html#err-ASSET_NOT_SUPPORTED) | `[{index}]` — 네트워크가 없으면 모든 이동 | `GET /assets`에 없는 네트워크·자산 조합(지원하지 않는 네트워크, 고객 대상이 아닌 자산 포함) |
+| 400 | [`SOURCE_NOT_ALLOWED`](index.html#err-SOURCE_NOT_ALLOWED) | `reason = SOURCE_NOT_FOUND` | 출발 계정이 없음(형식이 틀린 id 포함), 또는 그 네트워크에 출발 계정의 주소나 지갑이 아직 준비되지 않음 |
+| 400 | [`DESTINATION_NOT_ALLOWED`](index.html#err-DESTINATION_NOT_ALLOWED) | `reason = DESTINATION_NOT_FOUND` | 받는 계정이 없음(형식이 틀린 id 포함)·그 네트워크에 주소가 없음 — `details.index`에 이동 위치 |
+| 400 | [`DESTINATION_NOT_ALLOWED`](index.html#err-DESTINATION_NOT_ALLOWED) | `reason = SAME_ACCOUNT` | 이동의 보내는 계정과 받는 계정이 같음 — `details.index`에 이동 위치 |
+| 400 | [`UNSUPPORTED_OPERATION`](index.html#err-UNSUPPORTED_OPERATION) | `null` | 네트워크·자산은 지원하지만 그 내부 이동은 지원하지 않음 |
+| 409 | [`IDEMPOTENCY_KEY_REUSED`](index.html#err-IDEMPOTENCY_KEY_REUSED) | `{bcTxId}` — 그 키로 이미 있는 송금 | 같은 `externalTxId`에 다른 내용(출금에 쓴 키 포함) |
+| 503 | [`TRANSFERS_HALTED`](index.html#err-TRANSFERS_HALTED) | `null` | 송금 비상 정지 중의 새 요청 — 접수하지 않습니다. 정지가 풀린 뒤 같은 키로 다시 보냅니다. |
+
+예시 — 400 · 이동 단위 오류 — 금액 자릿수
+
+```json
+{
+  "error": {
+    "code": "AMOUNT_PRECISION_EXCEEDED",
+    "message": "amount has more decimals than the asset allows",
+    "details": [
+      {
+        "index": 0,
+        "field": "legs[0].amount",
+        "decimals": 6
+      },
+      {
+        "index": 1,
+        "field": "legs[1].amount",
+        "decimals": 6
+      }
+    ]
+  },
+  "meta": {
+    "requestId": "req-20261026-0002"
+  }
+}
+```
+
+예시 — 400 · 이동 단위 오류 — 같은 계정(두 번째 이동)
+
+```json
+{
+  "error": {
+    "code": "DESTINATION_NOT_ALLOWED",
+    "message": "source and destination accounts are the same",
+    "details": {
+      "reason": "SAME_ACCOUNT",
+      "index": 1
+    }
+  },
+  "meta": {
+    "requestId": "req-20261026-0003"
+  }
+}
+```
+
+예시 — 409 `IDEMPOTENCY_KEY_REUSED`
+
+```json
+{
+  "error": {
+    "code": "IDEMPOTENCY_KEY_REUSED",
+    "message": "the idempotency key was used for another transfer",
+    "details": {
+      "bcTxId": "trf_01k7c3m9x2a4b6c8d0e2f4g6h8"
+    }
+  },
+  "meta": {
+    "requestId": "req-20261026-0004"
+  }
+}
+```
 
 공통 오류(`X-Request-Id` 형식 400·415·500 등)는 [오류 코드](index.html#api-errors) 페이지에 있습니다.
 
@@ -854,8 +1070,8 @@ BCM 계정 사이의 이동입니다. 한 보내는 계정에서 이동(`legs`)�
 
 | HTTP | code | details | 언제 |
 |---|---|---|---|
-| 400 | `VALIDATION_FAILED` | `[{field, reason}]` | 경로의 `externalTxId` 형식(요청 본문 `externalTxId`와 같은 규칙) |
-| 404 | `NOT_FOUND` | `resource = TRANSFER` | 그 키의 송금이 없음 |
+| 400 | [`VALIDATION_FAILED`](index.html#err-VALIDATION_FAILED) | `[{field, reason}]` | 경로의 `externalTxId` 형식(요청 본문 `externalTxId`와 같은 규칙) |
+| 404 | [`NOT_FOUND`](index.html#err-NOT_FOUND) | `resource = TRANSFER` | 그 키의 송금이 없음 |
 
 공통 오류(`X-Request-Id` 형식 400·415·500 등)는 [오류 코드](index.html#api-errors) 페이지에 있습니다.
 
@@ -863,7 +1079,7 @@ BCM 계정 사이의 이동입니다. 한 보내는 계정에서 이동(`legs`)�
 
 `GET /transactions?tid=` — CORE 거래 id(tid)로 송금 조회
 
-송금 조회 설명은 「송금 조회(externalTxId)」 머리에 있습니다.
+송금 조회 설명은 [송금 조회(externalTxId)](index.html#op-findTransferByKey) 머리에 있습니다.
 
 #### 설명
 
@@ -997,7 +1213,7 @@ BCM 계정 사이의 이동입니다. 한 보내는 계정에서 이동(`legs`)�
 
 | HTTP | code | details | 언제 |
 |---|---|---|---|
-| 400 | `VALIDATION_FAILED` | `[{field, reason}]` | 쿼리 형식 — `tid` 빠짐·형식 |
+| 400 | [`VALIDATION_FAILED`](index.html#err-VALIDATION_FAILED) | `[{field, reason}]` | 쿼리 형식 — `tid` 빠짐·형식 |
 
 공통 오류(`X-Request-Id` 형식 400·415·500 등)는 [오류 코드](index.html#api-errors) 페이지에 있습니다.
 
@@ -1714,8 +1930,8 @@ DAW-CORE가 이벤트를 처리했다고 BCM에 알립니다. 이벤트 계약�
 
 | HTTP | code | details | 언제 |
 |---|---|---|---|
-| 400 | `VALIDATION_FAILED` | `[{field, reason}]` | 본문이 있는데 빈 JSON 객체가 아님(객체 아님·칸 있음) — 아무것도 남기지 않습니다. `Content-Type`은 본문이 있을 때만 `application/json`이어야 하고, 아니면 공통 규칙대로 415 |
-| 404 | `EVENT_NOT_FOUND` | `null` | 경로의 이벤트가 BCM에 없음(형식이 틀린 id 포함) — 아무것도 남기지 않습니다 |
+| 400 | [`VALIDATION_FAILED`](index.html#err-VALIDATION_FAILED) | `[{field, reason}]` | 본문이 있는데 빈 JSON 객체가 아님(객체 아님·칸 있음) — 아무것도 남기지 않습니다. `Content-Type`은 본문이 있을 때만 `application/json`이어야 하고, 아니면 공통 규칙대로 415 |
+| 404 | [`EVENT_NOT_FOUND`](index.html#err-EVENT_NOT_FOUND) | `null` | 경로의 이벤트가 BCM에 없음(형식이 틀린 id 포함) — 아무것도 남기지 않습니다 |
 
 공통 오류(`X-Request-Id` 형식 400·415·500 등)는 [오류 코드](index.html#api-errors) 페이지에 있습니다.
 
@@ -1785,9 +2001,26 @@ BCM 운영자용 은행 계정(계정 종류 `BANK`)을 만들고 조회합니�
 
 | HTTP | code | details | 언제 |
 |---|---|---|---|
-| 400 | `VALIDATION_FAILED` | `[{field, reason}]` | `operator` 형식(공백 없는 1~64자), `externalAccountId` 길이·공백, 목록 밖·고객 용도 |
-| 409 | `CONFLICT` | `reason = PURPOSE_MISMATCH` | 같은 `externalAccountId`에 다른 용도 |
-| 409 | `CONFLICT` | `reason = OMNIBUS_ALREADY_EXISTS` | 하나만 두는 용도(`singleAccount`)의 두 번째 계정 |
+| 400 | [`VALIDATION_FAILED`](index.html#err-VALIDATION_FAILED) | `[{field, reason}]` | `operator` 형식(공백 없는 1~64자), `externalAccountId` 길이·공백, 목록 밖·고객 용도 |
+| 409 | [`CONFLICT`](index.html#err-CONFLICT) | `reason = PURPOSE_MISMATCH` | 같은 `externalAccountId`에 다른 용도 |
+| 409 | [`CONFLICT`](index.html#err-CONFLICT) | `reason = OMNIBUS_ALREADY_EXISTS` | 하나만 두는 용도(`singleAccount`)의 두 번째 계정 |
+
+예시 — 409 `CONFLICT`
+
+```json
+{
+  "error": {
+    "code": "CONFLICT",
+    "message": "an account with this accountType and externalAccountId has another purpose",
+    "details": {
+      "reason": "PURPOSE_MISMATCH"
+    }
+  },
+  "meta": {
+    "requestId": "req-20261019-0001"
+  }
+}
+```
 
 공통 오류(`X-Request-Id` 형식 400·415·500 등)는 [오류 코드](index.html#api-errors) 페이지에 있습니다.
 
@@ -1795,7 +2028,7 @@ BCM 운영자용 은행 계정(계정 종류 `BANK`)을 만들고 조회합니�
 
 `GET /admin/accounts?purpose=` — 은행 계정 목록
 
-계정 운영 설명은 「은행 계정 만들기 (멱등)」 머리에 있습니다.
+계정 운영 설명은 [은행 계정 만들기 (멱등)](index.html#op-createBankAccount) 머리에 있습니다.
 
 #### 설명
 
@@ -1846,7 +2079,7 @@ BCM 운영자용 은행 계정(계정 종류 `BANK`)을 만들고 조회합니�
 
 | HTTP | code | details | 언제 |
 |---|---|---|---|
-| 400 | `VALIDATION_FAILED` | `[{field, reason}]` | `purpose`가 목록 밖·고객 용도 |
+| 400 | [`VALIDATION_FAILED`](index.html#err-VALIDATION_FAILED) | `[{field, reason}]` | `purpose`가 목록 밖·고객 용도 |
 
 공통 오류(`X-Request-Id` 형식 400·415·500 등)는 [오류 코드](index.html#api-errors) 페이지에 있습니다.
 
@@ -1854,7 +2087,7 @@ BCM 운영자용 은행 계정(계정 종류 `BANK`)을 만들고 조회합니�
 
 `GET /admin/account-purposes` — 계정 용도 목록
 
-계정 운영 설명은 「은행 계정 만들기 (멱등)」 머리에 있습니다.
+계정 운영 설명은 [은행 계정 만들기 (멱등)](index.html#op-createBankAccount) 머리에 있습니다.
 
 #### 설명
 
@@ -2006,10 +2239,34 @@ BCM 운영자용 은행 계정(`BANK`) 주소 발급·조회입니다(경로 `/a
 
 | HTTP | code | details | 언제 |
 |---|---|---|---|
-| 400 | `VALIDATION_FAILED` | `[{field, reason}]` | 본문 형식(`symbol`·`networks`·`operator`) — 계정 확인보다 먼저 |
-| 404 | `ACCOUNT_NOT_FOUND` | `null` | 경로의 은행 계정이 없음(형식이 틀린 id, 고객 계정의 id 포함) |
-| 400 | `ASSET_NOT_SUPPORTED` | `[{index}]` | (네트워크, `symbol`)이 자산 목록(`GET /assets`)에 없음 — 그런 항목 번호를 모두 담고 아무것도 바꾸지 않습니다. 이미 받은 조합은 목록에서 빠졌어도 이 오류 없이 그 주소를 돌려줍니다. 이미 받은 조합과 새 조합이 섞인 요청에서 새 조합이 하나라도 목록에 없으면 전부 400입니다 |
-| 503 | `ADDRESS_STOCK_UNAVAILABLE` | `null` | 주소가 아직 준비되지 않음 — 아무것도 바꾸지 않습니다. `Retry-After`(초) 뒤 같은 요청을 다시 보냅니다 |
+| 400 | [`VALIDATION_FAILED`](index.html#err-VALIDATION_FAILED) | `[{field, reason}]` | 본문 형식(`symbol`·`networks`·`operator`) — 계정 확인보다 먼저 |
+| 404 | [`ACCOUNT_NOT_FOUND`](index.html#err-ACCOUNT_NOT_FOUND) | `null` | 경로의 은행 계정이 없음(형식이 틀린 id, 고객 계정의 id 포함) |
+| 400 | [`ASSET_NOT_SUPPORTED`](index.html#err-ASSET_NOT_SUPPORTED) | `[{index}]` | (네트워크, `symbol`)이 자산 목록(`GET /assets`)에 없음 — 그런 항목 번호를 모두 담고 아무것도 바꾸지 않습니다. 이미 받은 조합은 목록에서 빠졌어도 이 오류 없이 그 주소를 돌려줍니다. 이미 받은 조합과 새 조합이 섞인 요청에서 새 조합이 하나라도 목록에 없으면 전부 400입니다 |
+| 503 | [`ADDRESS_STOCK_UNAVAILABLE`](index.html#err-ADDRESS_STOCK_UNAVAILABLE) | `null` | 주소가 아직 준비되지 않음 — 아무것도 바꾸지 않습니다. `Retry-After`(초) 뒤 같은 요청을 다시 보냅니다 |
+
+예시 — 400 `VALIDATION_FAILED` 또는 `ASSET_NOT_SUPPORTED`
+
+```json
+{
+  "error": {
+    "code": "VALIDATION_FAILED",
+    "message": "the request is invalid",
+    "details": [
+      {
+        "field": "operator",
+        "reason": "must be 1..64 characters without whitespace"
+      },
+      {
+        "field": "networks",
+        "reason": "must hold 1..20 networks"
+      }
+    ]
+  },
+  "meta": {
+    "requestId": "req-20261026-0001"
+  }
+}
+```
 
 공통 오류(`X-Request-Id` 형식 400·415·500 등)는 [오류 코드](index.html#api-errors) 페이지에 있습니다.
 
@@ -2017,7 +2274,7 @@ BCM 운영자용 은행 계정(`BANK`) 주소 발급·조회입니다(경로 `/a
 
 `GET /admin/accounts/{accountId}/addresses?network=&symbol=&limit=&cursor=&order=` — 은행 계정 주소 목록 (발급이 끝난 주소만)
 
-은행 계정 주소 운영 설명은 「은행 계정 주소 발급 (동기, 멱등)」 머리에 있습니다.
+은행 계정 주소 운영 설명은 [은행 계정 주소 발급 (동기, 멱등)](index.html#op-issueBankAddresses) 머리에 있습니다.
 
 #### 설명
 
@@ -2075,8 +2332,8 @@ BCM 운영자용 은행 계정(`BANK`) 주소 발급·조회입니다(경로 `/a
 
 | HTTP | code | details | 언제 |
 |---|---|---|---|
-| 400 | `VALIDATION_FAILED` | `[{field, reason}]` | 쿼리 형식(`network`·`symbol`·`limit`·`order`·`cursor`) — 계정 확인보다 먼저 |
-| 404 | `ACCOUNT_NOT_FOUND` | `null` | 은행 계정이 없음(형식이 틀린 id, 고객 계정의 id 포함) |
+| 400 | [`VALIDATION_FAILED`](index.html#err-VALIDATION_FAILED) | `[{field, reason}]` | 쿼리 형식(`network`·`symbol`·`limit`·`order`·`cursor`) — 계정 확인보다 먼저 |
+| 404 | [`ACCOUNT_NOT_FOUND`](index.html#err-ACCOUNT_NOT_FOUND) | `null` | 은행 계정이 없음(형식이 틀린 id, 고객 계정의 id 포함) |
 
 공통 오류(`X-Request-Id` 형식 400·415·500 등)는 [오류 코드](index.html#api-errors) 페이지에 있습니다.
 
@@ -2241,7 +2498,7 @@ BCM 운영자용 은행 계정(`BANK`) 주소 발급·조회입니다(경로 `/a
 
 | HTTP | code | details | 언제 |
 |---|---|---|---|
-| 400 | `VALIDATION_FAILED` | `[{field, reason}]` | 쿼리 형식 — `network` 빠짐·카탈로그 밖, 상태·보류 조건, 기간, `limit`·`order`·`cursor` |
+| 400 | [`VALIDATION_FAILED`](index.html#err-VALIDATION_FAILED) | `[{field, reason}]` | 쿼리 형식 — `network` 빠짐·카탈로그 밖, 상태·보류 조건, 기간, `limit`·`order`·`cursor` |
 
 공통 오류(`X-Request-Id` 형식 400·415·500 등)는 [오류 코드](index.html#api-errors) 페이지에 있습니다.
 
@@ -2249,7 +2506,7 @@ BCM 운영자용 은행 계정(`BANK`) 주소 발급·조회입니다(경로 `/a
 
 `GET /admin/transactions/{bcTxId}` — 운영 송금 조회 — 시도 포함
 
-송금 운영 설명은 「송금 목록 — 상태·보류 사유·상태가 된 시각으로 거르기」 머리에 있습니다.
+송금 운영 설명은 [송금 목록 — 상태·보류 사유·상태가 된 시각으로 거르기](index.html#op-listOpsTransfers) 머리에 있습니다.
 
 #### 설명
 
@@ -2357,6 +2614,9 @@ BCM 운영자용 은행 계정(`BANK`) 주소 발급·조회입니다(경로 `/a
 | `attempts[].failureReason` | `string(enum) \| null` | 그 시도의 실패 사유 분류(실패로 읽힌 시도만, 정하지 못하면 null) — 표시용 |
 | `attempts[].vendorReason` | `string \| null` | 벤더 실패 문구를 정제한 표시용 문구(원문이 아님, 최대 256자, 없으면 null) — 판정에 쓰지 않는다 |
 | `attempts[].policyDecision` | `object \| null` | 승인 정책에서 거절된 시도의 결정 상세 — 승인 id(`approvalId`)·결정 값(`decision`)·결정 시각(`decidedAt`). 정하지 못하면 null. 결정한 사람은 싣지 않는다 |
+| `attempts[].policyDecision.approvalId` | `string` | 벤더 승인 요청 id |
+| `attempts[].policyDecision.decision` | `string` | 결정 값(지금은 `Denied`) |
+| `attempts[].policyDecision.decidedAt` | `string(date-time)` | 결정 시각(UTC ISO-8601) |
 
 `status` 전체
 
@@ -2379,7 +2639,7 @@ BCM 운영자용 은행 계정(`BANK`) 주소 발급·조회입니다(경로 `/a
 
 | HTTP | code | details | 언제 |
 |---|---|---|---|
-| 404 | `NOT_FOUND` | `resource = TRANSFER` | 송금이 없음(형식이 틀린 `bcTxId` 포함) |
+| 404 | [`NOT_FOUND`](index.html#err-NOT_FOUND) | `resource = TRANSFER` | 송금이 없음(형식이 틀린 `bcTxId` 포함) |
 
 공통 오류(`X-Request-Id` 형식 400·415·500 등)는 [오류 코드](index.html#api-errors) 페이지에 있습니다.
 
@@ -2387,7 +2647,7 @@ BCM 운영자용 은행 계정(`BANK`) 주소 발급·조회입니다(경로 `/a
 
 `GET /admin/transfer-halt` — 송금 비상 정지 상태
 
-송금 운영 설명은 「송금 목록 — 상태·보류 사유·상태가 된 시각으로 거르기」 머리에 있습니다.
+송금 운영 설명은 [송금 목록 — 상태·보류 사유·상태가 된 시각으로 거르기](index.html#op-listOpsTransfers) 머리에 있습니다.
 
 #### 설명
 
@@ -2449,6 +2709,11 @@ BCM 운영자용 은행 계정(`BANK`) 주소 발급·조회입니다(경로 `/a
 | `halted` | `boolean` | 송금 비상 정지 중인가 |
 | `version` | `integer(int64)` | 지금 버전 — 처음 1, 바꿀 때마다 1씩 는다 |
 | `lastChange` | `object \| null` | 마지막 변경 — 처음 상태(버전 1)는 null |
+| `lastChange.version` | `integer(int64)` | 바뀐 뒤의 버전 |
+| `lastChange.halted` | `boolean` | 바뀐 뒤의 값 |
+| `lastChange.operator` | `string` | 바꾼 운영자 |
+| `lastChange.reason` | `string` | 사유 |
+| `lastChange.changedAt` | `string(date-time)` | 바뀐 시각 |
 | `history` | `array<object>` | 최근 변경부터 20개 |
 | `history[].version` | `integer(int64)` | 바뀐 뒤의 버전 |
 | `history[].halted` | `boolean` | 바뀐 뒤의 값 |
@@ -2464,7 +2729,7 @@ BCM 운영자용 은행 계정(`BANK`) 주소 발급·조회입니다(경로 `/a
 
 `POST /admin/transfer-halt` — 송금 비상 정지 켜기·끄기
 
-송금 운영 설명은 「송금 목록 — 상태·보류 사유·상태가 된 시각으로 거르기」 머리에 있습니다.
+송금 운영 설명은 [송금 목록 — 상태·보류 사유·상태가 된 시각으로 거르기](index.html#op-listOpsTransfers) 머리에 있습니다.
 
 #### 설명
 
@@ -2499,11 +2764,28 @@ BCM 운영자용 은행 계정(`BANK`) 주소 발급·조회입니다(경로 `/a
 
 200 바꾼 뒤(또는 이미 그 값인) 지금 상태.
 
+| 응답 필드 | 타입 | 설명 |
+|---|---|---|
+| `halted` | `boolean` | 송금 비상 정지 중인가 |
+| `version` | `integer(int64)` | 지금 버전 — 처음 1, 바꿀 때마다 1씩 는다 |
+| `lastChange` | `object \| null` | 마지막 변경 — 처음 상태(버전 1)는 null |
+| `lastChange.version` | `integer(int64)` | 바뀐 뒤의 버전 |
+| `lastChange.halted` | `boolean` | 바뀐 뒤의 값 |
+| `lastChange.operator` | `string` | 바꾼 운영자 |
+| `lastChange.reason` | `string` | 사유 |
+| `lastChange.changedAt` | `string(date-time)` | 바뀐 시각 |
+| `history` | `array<object>` | 최근 변경부터 20개 |
+| `history[].version` | `integer(int64)` | 바뀐 뒤의 버전 |
+| `history[].halted` | `boolean` | 바뀐 뒤의 값 |
+| `history[].operator` | `string` | 바꾼 운영자 |
+| `history[].reason` | `string` | 사유 |
+| `history[].changedAt` | `string(date-time)` | 바뀐 시각 |
+
 #### 오류
 
 | HTTP | code | details | 언제 |
 |---|---|---|---|
-| 400 | `VALIDATION_FAILED` | `[{field, reason}]` | 본문 형식 — `operator`·`reason`·`version`(1 이상) |
-| 409 | `CONFLICT` | `reason = HALT_VERSION_CHANGED` | `version`이 지금 버전과 다름 — 바꾸지 않습니다 |
+| 400 | [`VALIDATION_FAILED`](index.html#err-VALIDATION_FAILED) | `[{field, reason}]` | 본문 형식 — `operator`·`reason`·`version`(1 이상) |
+| 409 | [`CONFLICT`](index.html#err-CONFLICT) | `reason = HALT_VERSION_CHANGED` | `version`이 지금 버전과 다름 — 바꾸지 않습니다 |
 
 공통 오류(`X-Request-Id` 형식 400·415·500 등)는 [오류 코드](index.html#api-errors) 페이지에 있습니다.

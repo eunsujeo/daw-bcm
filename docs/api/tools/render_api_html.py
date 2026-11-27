@@ -454,12 +454,22 @@ def field_rows(doc, schema, prefix=""):
         if name == "status" and text.startswith("송금 단계."):  # 송금 조회 status — 전체 보기 팝업 단추
             text = text.replace("송금 단계.", "\u2063STATUSQ\u2063", 1)  # 화면엔 단추만
         rows.append((prefix + name, type_of(doc, prop), need(name in required, nullable(doc, prop)), text))
-        target = resolve(doc, prop)
-        if target.get("type") == "array" and "properties" in resolve(doc, target.get("items", {})):
-            rows.extend(field_rows(doc, target["items"], prefix + name + "[]."))
+        target = object_branch(doc, prop)
+        if target.get("type") == "array" and "properties" in object_branch(doc, target.get("items", {})):
+            rows.extend(field_rows(doc, object_branch(doc, target["items"]), prefix + name + "[]."))
         elif "properties" in target:
             rows.extend(field_rows(doc, target, prefix + name + "."))
     return rows
+
+
+def object_branch(doc, node):
+    """하위 칸을 펼칠 스키마 — oneOf·anyOf에 객체가 하나뿐이면(객체 | null 등) 그 객체, 아니면 그대로."""
+    target = resolve(doc, node)
+    for key in ("oneOf", "anyOf"):
+        objs = [resolve(doc, x) for x in target.get(key) or [] if "properties" in resolve(doc, x)]
+        if len(objs) == 1:
+            return objs[0]
+    return target
 
 
 def fields_table(head, rows):
@@ -652,6 +662,11 @@ def ok_line(code, text):
     return head + "</p>" + "".join(t for _, t in blocks(text))
 
 
+def success_body(oks):
+    """응답 칸 표를 뽑을 성공 응답 — 본문 스키마가 있는 첫 2xx(예시가 없어도)."""
+    return next((r for _, r in oks if ((r.get("content") or {}).get("application/json") or {}).get("schema")), None)
+
+
 def operation_html(doc, path, method, op):
     """엔드포인트 → 설명 → 요청(예시·필드 표·요청 본문 설명) → 응답(성공 코드·예시·필드 표). 오류 영역은 page가 붙인다."""
     parts = [endpoint(doc, path, method, op)]
@@ -670,12 +685,11 @@ def operation_html(doc, path, method, op):
     oks = [(str(c), resolve(doc, r)) for c, r in op["responses"].items() if str(c).startswith("2")]
     res = [ok_line(c, r.get("description") or "") for c, r in oks]
     with_ex = [(c, r) for c, r in oks if first_example((r.get("content") or {}).get("application/json")) is not None]
-    success = with_ex[0][1] if with_ex else None
     if len(with_ex) == 1:
-        res.append(example_blocks(success["content"]["application/json"]))
+        res.append(example_blocks(with_ex[0][1]["content"]["application/json"]))
     elif with_ex:
         res.append(status_example_blocks(with_ex))
-    res.append(response_fields(doc, success))
+    res.append(response_fields(doc, success_body(oks)))
     parts.append(part("응답", "res", "".join(res)))
     return "".join(parts)
 
@@ -1301,13 +1315,30 @@ def event_map(topic, key):
     return svg
 
 
-def id_tree(deposit):
-    """메시지 칸 표 위 id 관계 — tid → 송금(externalTxId·bcTxId) → 이벤트(단계 순서). 입금 글은 입금 기능이 실릴 때만."""
-    return ('<ul class="id-tree"><li>' + inline("`tid` (CORE 거래 id) — 송금 여럿" + (" (입금은 `tid` null)" if deposit else ""))
-            + "<ul><li>" + inline("송금 하나 = `externalTxId` 하나 = `bcTxId` 하나 (출금 하나, 또는 내부 이동 요청 하나)")
-            + "<ul><li>" + inline("이벤트 여럿(단계 순서대로, 예: `BROADCAST` → `CONFIRMED` → `FINALIZED`)")
-            + "</li></ul></li></ul></li></ul>"
-            + "<p>" + inline("이벤트는 송금(`bcTxId`)마다 따로 옵니다. `tid`로 묶인 송금 전체는 [`GET /transactions?tid=`](#op-listTransfersByTid)로 봅니다.") + "</p>")
+def id_lines(kinds):
+    """메시지 칸 표 위 id 관계 — (깊이, 글) 줄들과 아래 문단. 송금 글은 송금 종류가, 입금 글은 입금이 실릴 때만.
+    `tid` 조회 링크는 그 API가 이 화면에 실릴 때만."""
+    deposit = "DEPOSIT" in kinds
+    if not any(k != "DEPOSIT" for k in kinds):
+        return ([(0, "입금 이동(레그) 하나 = `bcTxId` 하나"), (1, "이벤트 여럿(단계 순서대로, 예: `CONFIRMED` → `FINALIZED`)")]
+                if deposit else []), None
+    lines = [(0, "`tid` (CORE 거래 id) — 송금 여럿" + (" (입금은 `tid` null)" if deposit else "")),
+             (1, "송금 하나 = `externalTxId` 하나 = `bcTxId` 하나 (출금 하나, 또는 내부 이동 요청 하나)"),
+             (2, "이벤트 여럿(단계 순서대로, 예: `BROADCAST` → `CONFIRMED` → `FINALIZED`)")]
+    note = ("이벤트는 송금(`bcTxId`)마다 따로 옵니다. `tid`로 묶인 송금 전체는 [`GET /transactions?tid=`](#op-listTransfersByTid)로 봅니다."
+            if "listTransfersByTid" in SEQ["ops"].values() else "이벤트는 송금(`bcTxId`)마다 따로 옵니다.")
+    return lines, note
+
+
+def id_tree(kinds):
+    lines, note = id_lines(kinds)
+    out, depth = [], -1
+    for d, text in lines:
+        out.append("</li>" if d == depth else '<ul class="id-tree">' if depth < 0 else "<ul>")
+        out.append("<li>" + inline(text))
+        depth = d
+    out += ["</li></ul>"] * (depth + 1)
+    return "".join(out) + ("<p>" + inline(note) + "</p>" if note else "")
 
 
 def event_section(adoc, feats, group):
@@ -1327,7 +1358,7 @@ def event_section(adoc, feats, group):
     head = ('<section id="' + EVENT_PAGE + '">\n<p class="crumb">' + esc(group) + " · 이벤트</p>\n<h2>이벤트</h2>\n"
             + '<p class="src">정본은 <a href="asyncapi.yaml">asyncapi.yaml</a>(AsyncAPI ' + esc(adoc["asyncapi"]) + ")입니다.</p>\n")
     desc = "".join(t for _, t in blocks(adoc["info"].get("description") or ""))
-    res = ('<p>토픽 <code>' + esc(channel["address"]) + "</code> · 메시지 키 <code>bcTxId</code></p>" + id_tree("DEPOSIT" in kinds)
+    res = ('<p>토픽 <code>' + esc(channel["address"]) + "</code> · 메시지 키 <code>bcTxId</code></p>" + id_tree(kinds)
            + fields_table("메시지 필드", rows).replace("\u2063STATUS\u2063", status_button("status-dialog"))
            + (status_dialog("status-dialog", table) if table else ""))
     key = msg["bindings"]["kafka"]["key"]["$ref"].rsplit("/", 1)[-1]
@@ -1599,13 +1630,13 @@ def md_response_rows(doc, success):
     return field_rows(doc, target)
 
 
-def md_operation(doc, path, method, op, tag, ops, n, codes, qtable):
+def md_operation(doc, path, method, op, tag, ops, n, codes, qtable, shared):
     """엔드포인트 하나 — index.html 페이지와 같은 순서(태그 설명·흐름 링크·엔드포인트·설명·요청·응답·오류)."""
     query = [resolve(doc, p)["name"] for p in op.get("parameters", []) if resolve(doc, p)["in"] == "query"]
     out = ["### " + label(tag, ops, op) + "\n\n`" + method.upper() + " " + path + ("?" + "&".join(q + "=" for q in query) if query else "")
            + "` — " + op["summary"] + "\n"]
     if tag.get("description"):
-        out.append(md_text(tag["description"]) + "\n" if n == 0 else tag["name"] + " 설명은 「" + ops[0][2]["summary"] + "」 머리에 있습니다.\n")
+        out.append(md_text(tag["description"]) + "\n" if n == 0 else tag["name"] + " 설명은 [" + ops[0][2]["summary"] + "](index.html#op-" + ops[0][2]["operationId"] + ") 머리에 있습니다.\n")
     if n == 0 and tag["name"] in (SEQ["doc"].get("tags") or {}):
         out.append("[" + SEQ["doc"]["indexLink"] + "](flows.html#" + flow_id(ops) + ")\n")
     if (op.get("description") or "").strip():
@@ -1624,12 +1655,11 @@ def md_operation(doc, path, method, op, tag, ops, n, codes, qtable):
     oks = [(str(c), resolve(doc, r)) for c, r in op["responses"].items() if str(c).startswith("2")]
     res = [c + " " + md_text(r.get("description") or "") + "\n" for c, r in oks]
     with_ex = [(c, r) for c, r in oks if first_example((r.get("content") or {}).get("application/json")) is not None]
-    success = with_ex[0][1] if with_ex else None
     if len(with_ex) == 1:
-        res.append(md_examples(success["content"]["application/json"]))
+        res.append(md_examples(with_ex[0][1]["content"]["application/json"]))
     elif with_ex:
         res.append(md_status_examples(with_ex))
-    rows = md_response_rows(doc, success)
+    rows = md_response_rows(doc, success_body(oks))
     marked = any("⁣STATUSQ⁣" in t for _, _, _, t in rows)  # 송금 조회 status — index.html은 전체 보기 팝업
     res.append(md_fields("응답 필드", [(nm, ty, nd, t.replace("⁣STATUSQ⁣", "송금 단계.")) for nm, ty, nd, t in rows]))
     if marked:
@@ -1638,7 +1668,18 @@ def md_operation(doc, path, method, op, tag, ops, n, codes, qtable):
     errs = op_errors(doc, op, codes)
     err = [md_text(op.get("x-errorsDescription") or "") + "\n" if (op.get("x-errorsDescription") or "").strip() else ""]
     if errs:
-        err.append(md_table(["HTTP", "code", "details", "언제"], [[str(s), "`" + c + "`", md_cell(d), md_cell(w)] for s, c, d, w in errs]))
+        err.append(md_table(["HTTP", "code", "details", "언제"],
+                            [[str(s), "[`" + c + "`](index.html#err-" + c + ")", md_cell(d), md_cell(w)] for s, c, d, w in errs]))
+    # 오류 응답 예시 — 이 API에만 있는 응답은 여기, 공통 응답(components.responses)은 오류 코드 절에 한 번(shared에 모음)
+    for status, raw in op["responses"].items():
+        if str(status).startswith("2"):
+            continue
+        if "$ref" in raw:
+            shared.setdefault(raw["$ref"].rsplit("/", 1)[-1], str(status))
+            continue
+        content = (raw.get("content") or {}).get("application/json")
+        if content and first_example(content) is not None:
+            err.append(md_status_examples([(str(status), raw)]))
     err.append(md_text(doc["x-errorCodes"]["common"]) + "\n")
     out.append("#### 오류\n\n" + "\n".join(x for x in err if x))
     return "\n".join(out)
@@ -1651,13 +1692,10 @@ def md_events(adoc, feats):
     channel = next(iter(adoc["channels"].values()))
     key = msg["bindings"]["kafka"]["key"]["$ref"].rsplit("/", 1)[-1]
     key = key[:1].lower() + key[1:]
-    deposit = "DEPOSIT" in kinds
+    lines, note = id_lines(kinds)
     out = ["### 이벤트\n\n정본은 [asyncapi.yaml](asyncapi.yaml)(AsyncAPI " + str(adoc["asyncapi"]) + ")입니다.\n",
            "토픽 `" + channel["address"] + "` · 메시지 키 `" + key + "`\n",
-           "- `tid` (CORE 거래 id) — 송금 여럿" + (" (입금은 `tid` null)" if deposit else "")
-           + "\n  - 송금 하나 = `externalTxId` 하나 = `bcTxId` 하나 (출금 하나, 또는 내부 이동 요청 하나)"
-           + "\n    - 이벤트 여럿(단계 순서대로, 예: `BROADCAST` → `CONFIRMED` → `FINALIZED`)\n",
-           md_text("이벤트는 송금(`bcTxId`)마다 따로 옵니다. `tid`로 묶인 송금 전체는 [`GET /transactions?tid=`](#op-listTransfersByTid)로 봅니다.") + "\n",
+           "".join("  " * d + "- " + t + "\n" for d, t in lines), md_text(note) + "\n" if note else "",
            "#### 메시지\n\n" + md_fields("메시지 필드", field_rows(adoc, resolve(adoc, msg["payload"])))]
     if kinds:
         out.append("`status` 전체\n\n" + md_status_table(adoc["info"].get("x-statusTable"), False))
@@ -1678,12 +1716,10 @@ def api_md(doc, adoc, async_raw, feats, groups, at, tags, owner, codes, visible)
     if info.get("x-terms"):
         out.append("**용어**\n\n" + "".join("- " + t + ": " + md_text(n) + "\n" for t, n in info["x-terms"].items()))
     spec = doc["x-errorCodes"]
-    out.append("## 오류 코드\n\n" + md_text(spec.get("description") or "") + "\n\n"
-               + md_table(["code", "HTTP", "뜻", "details"], [["`" + c + "`", str(st), md_cell(m), md_cell(sh)]
-                                                          for c, st, m, sh in error_page_rows(doc, codes, visible)])
-               + ("\n" + md_text(spec.get("notes")) + "\n" if (spec.get("notes") or "").strip() else ""))
+    errors_at = len(out)
     no_deposit = [dict(f, shown=f["shown"] and f["id"] != "deposit") for f in feats]
     qtable = md_status_table(strip_doc(yaml.safe_load(async_raw), no_deposit)["info"].get("x-statusTable"), True)
+    shared = {}
     for title, names in groups:
         items = []
         for name in names:
@@ -1693,9 +1729,18 @@ def api_md(doc, adoc, async_raw, feats, groups, at, tags, owner, codes, visible)
                 continue
             if name == EVENT_TAG:
                 items.append(md_events(adoc, feats))
-            items += [md_operation(doc, path, method, op, tag, ops, k, codes, qtable) for k, (path, method, op) in enumerate(ops)]
+            items += [md_operation(doc, path, method, op, tag, ops, k, codes, qtable, shared) for k, (path, method, op) in enumerate(ops)]
         if items:
             out.append("## " + title + "\n\n" + "\n".join(items))
+    # 오류 코드 절 — 표, 글, 실린 API가 쓰는 공통 오류 응답의 예시(처음 쓰인 순서)
+    examples = [md_status_examples([(st + " `" + name + "`", resolve(doc, {"$ref": "#/components/responses/" + name}))])
+                for name, st in shared.items()
+                if first_example((resolve(doc, {"$ref": "#/components/responses/" + name}).get("content") or {}).get("application/json")) is not None]
+    out.insert(errors_at, "## 오류 코드\n\n" + md_text(spec.get("description") or "") + "\n\n"
+               + md_table(["code", "HTTP", "뜻", "details"], [["`" + c + "`", str(st), md_cell(m), md_cell(sh)]
+                                                          for c, st, m, sh in error_page_rows(doc, codes, visible)])
+               + ("\n" + md_text(spec.get("notes")) + "\n" if (spec.get("notes") or "").strip() else "")
+               + ("\n**공통 오류 응답 예시**\n\n" + "\n".join(examples) if examples else ""))
     return re.sub(r"\n{3,}", "\n\n", "\n".join(out)).rstrip("\n") + "\n"
 
 
@@ -1714,10 +1759,18 @@ def llms_txt(doc, adoc, feats, groups, at, owner):
         if lines:
             out.append("### " + title + "\n\n" + "".join(lines))
     kinds = [k for f in feats if f["shown"] for k in f["kinds"]]
-    payload = resolve(adoc, resolve(adoc, adoc["components"]["messages"]["BctxEvent"])["payload"])
-    channel = next(iter(adoc["channels"].values()))
-    out.append("## 이벤트\n\n- 토픽: `" + channel["address"] + "`\n- `kind`: " + ", ".join("`" + k + "`" for k in kinds)
-               + "\n- `status`: " + ", ".join("`" + v + "`" for v in payload["properties"]["status"]["enum"]) + "\n")
+    if kinds:  # 이벤트 종류가 실릴 때만 — status는 그 종류들이 쓰는 단계(asyncapi x-coreActions의 kind별 키, 내부 이동은 출금과 같은 단계)
+        payload = resolve(adoc, resolve(adoc, adoc["components"]["messages"]["BctxEvent"])["payload"])
+        actions = adoc["info"].get("x-coreActions") or {}
+        used = set()
+        for k in kinds:
+            steps = actions.get(k) or actions.get("WITHDRAWAL" if k == "INTERNAL_TRANSFER" else k)
+            if not steps:
+                raise SystemExit("asyncapi.yaml info.x-coreActions에 " + k + "의 단계가 없다 — llms.txt의 status 목록을 만들 수 없다")
+            used |= set(steps)
+        channel = next(iter(adoc["channels"].values()))
+        out.append("## 이벤트\n\n- 토픽: `" + channel["address"] + "`\n- `kind`: " + ", ".join("`" + k + "`" for k in kinds)
+                   + "\n- `status`: " + ", ".join("`" + v + "`" for v in payload["properties"]["status"]["enum"] if v in used) + "\n")
     return "\n".join(out).rstrip("\n") + "\n"
 
 
