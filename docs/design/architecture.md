@@ -218,13 +218,7 @@ bcm-api ─▶ common.usecase ─ 처리 확인 `POST /events/{eventId}/ack` →
 **풀 잔고** `GET /ledger/pool-balances`
 
 ```
-bcm-api ─▶ ledger.usecase ─ 원장 번호 발급 행 + 주소별 잔고 표(한 스냅샷)
-```
-
-**이력** `GET /ledger/entries`
-
-```
-bcm-api ─▶ ledger.usecase ─ 원장 변동 표 + account 주소
+bcm-api ─▶ ledger.usecase ─ 주소별 잔고 표
 ```
 
 ### 운영 (bcm-api)
