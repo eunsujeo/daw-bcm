@@ -581,7 +581,7 @@ erDiagram
 - 부분 UNIQUE `(vndr_ref) WHERE vndr_ref IS NOT NULL` — Dfns 지갑 하나가 두 재고에 쓰이지 않게.
 - CHECK `addr !~ '\s'`.
 - 인덱스 `(acnt_rsrc_id, stck_no)`(FK).
-- 같은 네트워크의 자산은 이 주소를 함께 쓴다(자산 표에 주소 없음 — 사용자 2026-11-27 확정). Fireblocks 토큰 wallet 응답 주소가 이 주소와 다르면 그 `CREATE`를 결과 모름으로 두고 경보한다(테스트넷 관찰 FB-VAULT-20·21에서는 같았음).
+- 같은 네트워크의 자산은 이 주소를 함께 쓴다(자산 표에 주소 없음 — 사용자 2026-11-27 확정). Fireblocks 토큰 wallet 응답 주소가 이 주소와 다르면 그 `CREATE`를 결과 모름으로 두고 경보한다(테스트넷 관찰 FB-VAULT-20·FB-VAULT-21에서는 같았음).
 - 쓰기 `bcm-scheduler`. 읽기 `bcm-scheduler`(이어받기·2단계)·`bcm-api`(주소 응답)·`bcm-relay`(받는 주소 판단)·`bcm-executor`.
 
 ### 5.6 자산 자원 — `bcm_ast_rsrc_m`
