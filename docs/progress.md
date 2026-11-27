@@ -177,6 +177,7 @@ leader·impl이 새로 시작할 때 먼저 읽는다. 결정 내용은 여기 �
 - 2026-11-27 계정 API를 CORE 입장으로 정리(사용자 결정): `ref` → `externalAccountId`(공개·운영, 멱등·길이 그대로, 설명 'DAW-CORE가 이 계정을 가리키는 값·개인정보 넣지 않음'), 공개 계정 만들기 설명·스키마의 종류·용도 흔적 지움, 고객 계정 조회의 400 응답 지움(자체 400 없음 — `X-Request-Id`는 공통 오류), 다시 보냄 200 예시.
 - 2026-11-27 원장 API를 CORE 입장으로 정리(사용자 결정): 풀 잔고·내역의 자산을 `symbol`로(`LedgerAsset` 뺌, 풀 잔고 정렬 (`pool`, `network`, `symbol`)), 내역 `addressRole` 뺌, `reason` → `kind`(`DEPOSIT`·`WITHDRAWAL`·`INTERNAL_TRANSFER`, `DEPOSIT_REVERSED` 없앰), 태그 설명 '원장 줄은 이벤트의 `FINALIZED`에서만 생깁니다'. ledger.md 칼럼 초안은 그대로.
 - 2026-11-27 CORE용 원장 API 줄이기(사용자 결정): `GET /ledger/entries`·풀 잔고 `lastLedgerNo` 없앰, 풀 잔고 응답은 `data`·`meta`, 대사는 풀 잔고 비교 + 잠시 뒤 다시 비교(놓친 이벤트는 ack 확인 기한 경보). 주소별 잔고·원장 내역 표는 BCM 안에 남김, 원장 번호 발급 행은 쓰임이 없어 표 초안에서 뺌.
+- 2026-11-27 운영 API 방침(사용자 결정): 운영 API 검토는 지금 하지 않음. 대시보드용 조회 API는 기본 기능 뒤, 보류 푸는 방법은 기능마다 표 설계 때, CORE에 API로 열지 BCM 안 도구로 둘지는 나중. 은행 계정 만들기·주소 발급은 F1과 같이.
 - 2026-11-25 txId 송금 조회 API 없앰(사용자 결정): `GET /transactions/{txId}` 삭제, CORE의 송금 하나 조회는 `GET /transactions/external/{externalTxId}` 하나(보류 설명·예시를 그쪽으로 옮김). 운영 조회는 그대로.
 - 2026-11-25 `GET /transactions?tid=` 페이지 없앰(사용자 결정): 그 `tid`의 송금을 한 응답에 모두, `limit`·`cursor`·`pagination` 뺌(`TransferPage` → `TransferList`).
 - 2026-11-25 이름 바꿈(사용자 결정): API `txId`·이벤트 `bctxId` → `bcTxId`, `bctxSeq` → `bcTxSeq`(openapi·asyncapi·흐름 그림·설계·CORE 약속). DB 이름 약어는 그대로.
@@ -194,9 +195,9 @@ leader·impl이 새로 시작할 때 먼저 읽는다. 결정 내용은 여기 �
 ## 다음 할 일
 1. API 문서 송금 부분 사용자 리뷰 계속(openapi 출금·내부 이동·송금 조회·송금 운영, asyncapi WITHDRAWAL·INTERNAL_TRANSFER) → 수정은 모아서 한 브랜치.
 2. 사용자 리뷰: `deposit.md`·`events.md`·`account.md`(읽을 순서는 leader가 안내).
-3. 운영 설계 O1~O6(처음부터, 기존 명세 참조 안 함): O1 사람이 할 일 목록 → O2 운영 경로·최소 API(사용자 결정) → O3 송금 보류 → O4 입금 보류 → O5 그 밖 → O6 명세·안내.
+3. 운영 설계 O1~O6(처음부터, 기존 명세 참조 안 함, 지금 하지 않음 — 11-27: 대시보드용 조회 API는 기본 기능 뒤, 보류 푸는 방법은 기능마다 표 설계 때, CORE에 열지 BCM 안 도구로 둘지는 나중): O1 사람이 할 일 목록 → O2 운영 경로·최소 API(사용자 결정) → O3 송금 보류 → O4 입금 보류 → O5 그 밖 → O6 명세·안내.
    - 운영 설계 나중 목록: 대상 밖 토큰 오입금 돌려주기 — Fireblocks: 자산 등록·vault 켜기 → 입금 거래 없이 잔고·체인으로 확인 → 그 주소에 가스 채움 → 송금([직접 시험](vendor/questions/fireblocks-custom-asset-direct-test-2026-11-04.md)). Dfns 돌려보내기는 시험 전. 등록 전 몫의 송금은 미확인.
-4. F1(account 모듈 + `bcm-scheduler` 앱 추가) — 표 설계를 먼저 사용자에게 확정.
+4. F1(account 모듈 + `bcm-scheduler` 앱 추가, 은행 계정 만들기·은행 계정 주소 발급 포함 — 11-27) — 표 설계를 먼저 사용자에게 확정.
 5. 가속(수동 먼저) — 첫 배포 뒤, 가스 대납 설계와 함께.
 6. 나중: 출금 가능 잔고 API — 은행이 Pool 부족 시 출금 거절·지연 안내 정책을 정하면 만든다.
 7. 나중: 같은 네트워크 여러 자산 이동을 컨트랙트로 묶어 한 거래로(함께 성공·실패) — 컨트랙트 배포·토큰 권한·벤더 시험 필요, sweep 묶음과 함께. AA면 같은 내부 이동 요청을 userOp 하나로 실행해 함께 성공·실패 — 계약 그대로.
