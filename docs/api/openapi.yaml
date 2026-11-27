@@ -86,7 +86,7 @@ tags:
       DAW-CORE가 이벤트를 처리했다고 BCM에 알립니다. 이벤트 계약은 asyncapi.yaml입니다.
   - name: 원장 조회
     description: |
-      DAW-CORE 대사용입니다. BCM 주소 원장(확정된 입금·송금·내부 이동만)의 풀 잔고를 읽습니다.
+      BCM 원장(확정된 입금·송금·내부 이동만)의 풀 잔고를 읽습니다.
       - 원장은 이벤트의 `FINALIZED`에서만 바뀝니다. 바뀌는 양은 그 이벤트 레그의 `amount`(들어옴 +, 나감 −)입니다.
       - 가스비(ETH)·관리하지 않는 자산은 원장 밖입니다.
 # 읽기 화면(docs/api/index.html) 왼쪽 목차의 묶음과 순서(Redoc 관례). 태그마다 정확히 한 묶음에 넣는다 — OpenApiSpecTest·생성기가 검사한다.
@@ -96,7 +96,7 @@ x-tagGroups:
     tags: [계정, 주소 발급, 주소 조회, 자산]
   - name: 송금
     tags: [출금, 내부 이동, 송금 조회]
-  - name: 원장·대사
+  - name: 원장
     tags: [원장 조회]
   - name: 이벤트
     tags: [이벤트 처리 확인]
@@ -1488,7 +1488,7 @@ paths:
       operationId: listLedgerPoolBalances
       summary: 풀 잔고
       description: |
-        - 상시 대사용입니다. 확정만 반영합니다(보내는 중인 금액은 빠지지 않습니다).
+        - 확정만 반영합니다(보내는 중인 금액은 빠지지 않습니다).
         - 조회할 때의 원장으로 계산합니다.
         - 자산 목록에 없는 자산(가스용 ETH 포함)과 목록에 열리기 전에 BCM이 본 입금은 들어 있지 않습니다.
         - 풀(`CUSTOMER`·`BANK`)·네트워크·자산별 잔고입니다.
