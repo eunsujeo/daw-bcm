@@ -278,7 +278,7 @@
 
 | 요청 필드 | 타입 | 필수 | 설명 |
 |---|---|---|---|
-| `externalAccountId` | `string` | Required | DAW-CORE가 이 계정을 가리키는 값(예: CORE의 고객 번호), 1~128자. 같은 값이면 같은 계정입니다. 개인정보(이름·전화번호 등)는 넣지 않습니다. |
+| `externalAccountId` | `string` | Required | DAW-CORE가 이 계정을 가리키는 값(예: CORE의 고객 번호), 1~128자. 같은 값이면 같은 계정입니다. 개인정보(이름·전화번호 등)는 넣지 않습니다. — 형식: 길이 1~128 |
 
 #### 응답
 
@@ -339,7 +339,7 @@
 
 | 요청 필드 | 타입 | 필수 | 설명 |
 |---|---|---|---|
-| `accountId` | `string` | Required | 계정 id — `acc_` + 26자(예 `acc_01k71t2ysefh6sn2sz5regrjtt`) |
+| `accountId` | `string` | Required | 계정 id — `acc_` + 26자(예 `acc_01k71t2ysefh6sn2sz5regrjtt`) — 형식: 패턴 `^acc_[0-7][0-9a-hjkmnp-tv-z]{25}$` |
 
 #### 응답
 
@@ -394,7 +394,7 @@
 
 | 요청 필드 | 타입 | 필수 | 설명 |
 |---|---|---|---|
-| `accountId` | `string` | Required | 계정 id — `acc_` + 26자(예 `acc_01k71t2ysefh6sn2sz5regrjtt`) |
+| `accountId` | `string` | Required | 계정 id — `acc_` + 26자(예 `acc_01k71t2ysefh6sn2sz5regrjtt`) — 형식: 패턴 `^acc_[0-7][0-9a-hjkmnp-tv-z]{25}$` |
 
 본문은 없거나 빈 JSON 객체 `{}`입니다.
 
@@ -502,10 +502,10 @@
 
 | 요청 필드 | 타입 | 필수 | 설명 |
 |---|---|---|---|
-| `accountId` | `string` | Required | 계정 id — `acc_` + 26자(예 `acc_01k71t2ysefh6sn2sz5regrjtt`) |
-| `network` | `string` | Optional | 이 네트워크의 주소만 |
-| `symbol` | `string` | Optional | 이 자산 기호의 주소만 |
-| `limit` | `integer` | Optional | 한 페이지 개수 — 1~500, 기본 200. 범위 밖이면 400(`field = limit`) |
+| `accountId` | `string` | Required | 계정 id — `acc_` + 26자(예 `acc_01k71t2ysefh6sn2sz5regrjtt`) — 형식: 패턴 `^acc_[0-7][0-9a-hjkmnp-tv-z]{25}$` |
+| `network` | `string` | Optional | 이 네트워크의 주소만 — 형식: 패턴 `^[A-Z][A-Z0-9_]{1,63}$` |
+| `symbol` | `string` | Optional | 이 자산 기호의 주소만 — 형식: 패턴 `^[A-Z][A-Z0-9]{1,15}$` |
+| `limit` | `integer` | Optional | 한 페이지 개수 — 1~500, 기본 200. 범위 밖이면 400(`field = limit`) — 형식: 범위 1~500 |
 | `cursor` | `string` | Optional | 앞 응답의 `nextCursor` 그대로 — 깨진 커서는 400(`field = cursor`) |
 | `order` | `string(enum)` | Optional | 정렬 방향 — `asc`(기본)·`desc`. 정렬 키는 목록마다 정해져 있고 방향만 고릅니다. 커서는 방향에 묶입니다(다른 방향의 커서는 400) |
 
@@ -682,14 +682,14 @@
 
 | 요청 필드 | 타입 | 필수 | 설명 |
 |---|---|---|---|
-| `externalTxId` | `string` | Required | 멱등 키입니다. 출금과 내부 이동이 함께 씁니다. • 쓸 수 있는 글자: 영문, 숫자, `-` `_` `.` `:` • 길이: 1~128자 • `.` 또는 `..` 하나로만 된 키는 안 됩니다. |
-| `network` | `string` | Required | 네트워크 |
-| `symbol` | `string` | Required | 자산 기호 |
-| `amount` | `string(decimal)` | Required | 실제 값의 소수 문자열입니다. 예: USDC 1.5 → `"1.5"` • 숫자와 소수점 하나만 씁니다. ◦ 안 되는 것: JSON 숫자, 앞뒤 공백, 부호, 지수(`1e6`), 쉼표, 밑줄, `.5`, `5.`, `01.5` • 0보다 커야 합니다. • 소수 끝의 0은 허용합니다(`"1.50"` = `"1.5"`). • 정수부와 소수부는 각각 18자리 이하입니다. 소수 끝의 0도 자릿수에 셉니다. • 소수 자릿수는 자산 자릿수(`GET /assets`의 `decimals`)까지입니다. 소수 끝의 0을 뗀 뒤에도 더 길면 400 `AMOUNT_PRECISION_EXCEEDED`입니다. 반올림하지 않고 접수하지 않습니다. `details`에 자릿수를 담습니다. • 조회와 이벤트의 금액은 끝자리 0을 뗀 모양으로 나옵니다(`"1.50"` 요청 → `"1.5"`). 금액은 값으로 비교하세요. • 내부 이동 요청도 같은 규칙입니다. |
+| `externalTxId` | `string` | Required | 멱등 키입니다. 출금과 내부 이동이 함께 씁니다. • 쓸 수 있는 글자: 영문, 숫자, `-` `_` `.` `:` • 길이: 1~128자 • `.` 또는 `..` 하나로만 된 키는 안 됩니다. — 형식: 패턴 `^[A-Za-z0-9_.:-]{1,128}$` |
+| `network` | `string` | Required | 네트워크 — 형식: 패턴 `^[A-Z][A-Z0-9_]{1,63}$` |
+| `symbol` | `string` | Required | 자산 기호 — 형식: 패턴 `^[A-Z][A-Z0-9]{1,15}$` |
+| `amount` | `string(decimal)` | Required | 실제 값의 소수 문자열입니다. 예: USDC 1.5 → `"1.5"` • 숫자와 소수점 하나만 씁니다. ◦ 안 되는 것: JSON 숫자, 앞뒤 공백, 부호, 지수(`1e6`), 쉼표, 밑줄, `.5`, `5.`, `01.5` • 0보다 커야 합니다. • 소수 끝의 0은 허용합니다(`"1.50"` = `"1.5"`). • 정수부와 소수부는 각각 18자리 이하입니다. 소수 끝의 0도 자릿수에 셉니다. • 소수 자릿수는 자산 자릿수(`GET /assets`의 `decimals`)까지입니다. 소수 끝의 0을 뗀 뒤에도 더 길면 400 `AMOUNT_PRECISION_EXCEEDED`입니다. 반올림하지 않고 접수하지 않습니다. `details`에 자릿수를 담습니다. • 조회와 이벤트의 금액은 끝자리 0을 뗀 모양으로 나옵니다(`"1.50"` 요청 → `"1.5"`). 금액은 값으로 비교하세요. • 내부 이동 요청도 같은 규칙입니다. — 형식: 패턴 `^(0\|[1-9][0-9]{0,17})(\.[0-9]{1,18})?$` |
 | `to` | `object` | Required | 받는 주소. 그 네트워크에서 BCM이 관리하는 주소로는 보낼 수 없습니다(400). |
 | `to.type` | `string(enum)` | Required | `ADDRESS`만(`ACCOUNT`·`WHITELISTED`는 400) |
 | `to.address` | `string` | Required | 받는 주소(그 네트워크 형식) — 어떤 주소를 받는지는 경로마다 다르다(경로 설명) |
-| `tid` | `string` | Required | CORE의 거래 id입니다. 실패한 출금을 다시 요청할 때도 같은 값을 싣습니다. 이때 `externalTxId`는 새로 만들어 보냅니다. 모든 이벤트에 그대로 실립니다. 멱등 키가 아닙니다. ASCII 공백(스페이스·탭·줄바꿈 등) 없는 1~64자. |
+| `tid` | `string` | Required | CORE의 거래 id입니다. 실패한 출금을 다시 요청할 때도 같은 값을 싣습니다. 이때 `externalTxId`는 새로 만들어 보냅니다. 모든 이벤트에 그대로 실립니다. 멱등 키가 아닙니다. ASCII 공백(스페이스·탭·줄바꿈 등) 없는 1~64자. — 형식: 길이 1~64 |
 
 **같은 `externalTxId`로 다시 보내면**
 
@@ -799,14 +799,14 @@ BCM 계정 사이의 이동입니다. 한 보내는 계정에서 이동(`legs`)�
 
 | 요청 필드 | 타입 | 필수 | 설명 |
 |---|---|---|---|
-| `externalTxId` | `string` | Required | 요청의 멱등 키입니다. 출금과 내부 이동이 함께 씁니다. 형식은 출금 요청과 같습니다. |
-| `tid` | `string` | Required | CORE의 거래 id입니다. • 형식은 출금 요청과 같습니다. • 같은 정산을 네트워크·보내는 계정으로 나눈 요청과, 송금이 실패로 끝나 다시 요청할 때도 같은 값을 싣습니다. 이때 `externalTxId`는 새로 만들어 보냅니다. • 그 송금의 모든 이벤트에 실립니다. • 멱등 키가 아닙니다. |
-| `network` | `string` | Required | 네트워크 — 모든 이동이 같다 |
-| `legs` | `array<object>` | Required | 이동 목록입니다. • 1~10개입니다. 모두 한 거래로 함께 끝납니다. • 지금은 모든 이동의 `from`이 같아야 합니다(다르면 400 `VALIDATION_FAILED`). • 같은 `to`·`symbol`의 이동이 둘이면 400 `VALIDATION_FAILED`입니다. |
-| `legs[].from` | `string` | Required | 보내는 계정 id입니다. • 비었거나 UTF-16 36단위를 넘으면 400 `VALIDATION_FAILED`입니다. • 그 밖에 형식이 틀린 id는 없는 계정으로 거절합니다. |
-| `legs[].to` | `string` | Required | 받는 계정 id — `from`과 같은 규칙 |
-| `legs[].symbol` | `string` | Required | 자산 기호 |
-| `legs[].amount` | `string(decimal)` | Required | 실제 값의 양수 소수 문자열 — 출금 요청과 같은 규칙 |
+| `externalTxId` | `string` | Required | 요청의 멱등 키입니다. 출금과 내부 이동이 함께 씁니다. 형식은 출금 요청과 같습니다. — 형식: 패턴 `^[A-Za-z0-9_.:-]{1,128}$` |
+| `tid` | `string` | Required | CORE의 거래 id입니다. • 형식은 출금 요청과 같습니다. • 같은 정산을 네트워크·보내는 계정으로 나눈 요청과, 송금이 실패로 끝나 다시 요청할 때도 같은 값을 싣습니다. 이때 `externalTxId`는 새로 만들어 보냅니다. • 그 송금의 모든 이벤트에 실립니다. • 멱등 키가 아닙니다. — 형식: 길이 1~64 |
+| `network` | `string` | Required | 네트워크 — 모든 이동이 같다 — 형식: 패턴 `^[A-Z][A-Z0-9_]{1,63}$` |
+| `legs` | `array<object>` | Required | 이동 목록입니다. • 1~10개입니다. 모두 한 거래로 함께 끝납니다. • 지금은 모든 이동의 `from`이 같아야 합니다(다르면 400 `VALIDATION_FAILED`). • 같은 `to`·`symbol`의 이동이 둘이면 400 `VALIDATION_FAILED`입니다. — 형식: 개수 1~10 |
+| `legs[].from` | `string` | Required | 보내는 계정 id입니다. • 비었거나 UTF-16 36단위를 넘으면 400 `VALIDATION_FAILED`입니다. • 그 밖에 형식이 틀린 id는 없는 계정으로 거절합니다. — 형식: 길이 1~ |
+| `legs[].to` | `string` | Required | 받는 계정 id — `from`과 같은 규칙 — 형식: 길이 1~ |
+| `legs[].symbol` | `string` | Required | 자산 기호 — 형식: 패턴 `^[A-Z][A-Z0-9]{1,15}$` |
+| `legs[].amount` | `string(decimal)` | Required | 실제 값의 양수 소수 문자열 — 출금 요청과 같은 규칙 — 형식: 패턴 `^(0\|[1-9][0-9]{0,17})(\.[0-9]{1,18})?$` |
 
 - 한 요청은 같은 네트워크의 이동(`legs`) 1~10개입니다.
   - 지금은 모든 이동의 보내는 계정(`legs[].from`)이 같아야 합니다. 다르면 400 `VALIDATION_FAILED`입니다.
@@ -946,7 +946,7 @@ BCM 계정 사이의 이동입니다. 한 보내는 계정에서 이동(`legs`)�
 
 | 요청 필드 | 타입 | 필수 | 설명 |
 |---|---|---|---|
-| `externalTxId` | `string` | Required | 송금 요청 본문의 `externalTxId` |
+| `externalTxId` | `string` | Required | 송금 요청 본문의 `externalTxId` — 형식: 패턴 `^[A-Za-z0-9_.:-]{1,128}$` |
 
 #### 응답
 
@@ -1089,7 +1089,7 @@ BCM 계정 사이의 이동입니다. 한 보내는 계정에서 이동(`legs`)�
 
 | 요청 필드 | 타입 | 필수 | 설명 |
 |---|---|---|---|
-| `tid` | `string` | Required | CORE의 거래 id(송금 요청의 `tid`, 필수) — 요청 본문 `tid`와 같은 형식 |
+| `tid` | `string` | Required | CORE의 거래 id(송금 요청의 `tid`, 필수) — 요청 본문 `tid`와 같은 형식 — 형식: 길이 1~64 |
 
 #### 응답
 
@@ -1306,25 +1306,25 @@ BCM 원장(확정된 입금·송금·내부 이동만)의 풀 잔고를 읽습�
 
 | 메시지 필드 | 타입 | 설명 |
 |---|---|---|
-| `eventId` | `string` | 이벤트 id. 각 이벤트는 BCTX 하나의 단계를 알립니다. 이벤트마다 다른 값입니다. 같은 이벤트가 두 번 올 수 있는데, 그때는 `eventId`도 같습니다. 이미 처리한 `eventId`는 건너뛰면 됩니다. |
+| `eventId` | `string` | 이벤트 id. 각 이벤트는 BCTX 하나의 단계를 알립니다. 이벤트마다 다른 값입니다. 같은 이벤트가 두 번 올 수 있는데, 그때는 `eventId`도 같습니다. 이미 처리한 `eventId`는 건너뛰면 됩니다. — 형식: 패턴 `^evt_[0-7][0-9a-hjkmnp-tv-z]{25}$` |
 | `kind` | `string(enum)` | 거래 종류. `DEPOSIT`(입금), `WITHDRAWAL`(출금) 또는 `INTERNAL_TRANSFER`(내부 이동). |
-| `tid` | `string \| null` | CORE의 거래 id. 송금(`WITHDRAWAL`·`INTERNAL_TRANSFER`)은 DAW-CORE가 요청에 실은 값 그대로(ASCII 공백 없는 1~64자)이고, 그 송금의 모든 이벤트에 같은 값이 실립니다. BCM은 해석하지 않고, 같은 `tid`의 송금이 여럿일 수 있습니다. 입금은 null입니다. |
+| `tid` | `string \| null` | CORE의 거래 id. 송금(`WITHDRAWAL`·`INTERNAL_TRANSFER`)은 DAW-CORE가 요청에 실은 값 그대로(ASCII 공백 없는 1~64자)이고, 그 송금의 모든 이벤트에 같은 값이 실립니다. BCM은 해석하지 않고, 같은 `tid`의 송금이 여럿일 수 있습니다. 입금은 null입니다. — 형식: 패턴 `^[^ \t\n\x0B\f\r]+$` · 길이 1~64 |
 | `status` | `string(enum)` | 단계. |
-| `bcTxId` | `string` | BCTX id. 메시지 키와 같습니다. |
+| `bcTxId` | `string` | BCTX id. 메시지 키와 같습니다. — 형식: 패턴 `^(dep\|trf)_[0-7][0-9a-hjkmnp-tv-z]{25}$` |
 | `occurredAt` | `string(date-time)` | 벤더가 알린 그 상태의 시각(UTC). 벤더가 시각을 주지 않으면 BCM이 그 상태를 확인한 시각입니다. |
-| `network` | `string` | 네트워크 id. 예 `ETHEREUM_SEPOLIA`. |
-| `txHash` | `string \| null` | 거래 해시. 입금은 늘 있습니다. 송금은 체인에 나가기 전에 실패한 `FAILED`에서만 null입니다. |
-| `legs` | `array<object>` | 이동 목록. |
-| `legs[].symbol` | `string` | 자산 기호. 예: `USDC`. |
-| `legs[].from` | `string \| null` | 보낸 주소. 입금은 벤더가 주지 않으면 null이고, 송금은 보낸 BCM 주소입니다. |
-| `legs[].to` | `string` | 받은 주소. 입금은 받은 BCM 주소, 송금은 요청한 받는 주소입니다. |
-| `legs[].amount` | `string(decimal)` | 실제 값의 소수 문자열(예 USDC 10.5 → `"10.5"`). 모양은 금액 절에 있습니다. |
-| `legs[].fromAccountId` | `string \| null` | 보낸 BCM 계정 id. 입금은 null이고, 출금·내부 이동은 보낸 계정입니다. |
-| `legs[].toAccountId` | `string \| null` | 받은 BCM 계정 id. 입금은 받은 주소의 계정, 출금은 null, 내부 이동은 받은 계정입니다. |
+| `network` | `string` | 네트워크 id. 예 `ETHEREUM_SEPOLIA`. — 형식: 패턴 `^[A-Z][A-Z0-9_]{1,63}$` |
+| `txHash` | `string \| null` | 거래 해시. 입금은 늘 있습니다. 송금은 체인에 나가기 전에 실패한 `FAILED`에서만 null입니다. — 형식: 패턴 `^\S{1,128}$` |
+| `legs` | `array<object>` | 이동 목록. — 형식: 개수 1~ |
+| `legs[].symbol` | `string` | 자산 기호. 예: `USDC`. — 형식: 패턴 `^[A-Z][A-Z0-9]{1,15}$` |
+| `legs[].from` | `string \| null` | 보낸 주소. 입금은 벤더가 주지 않으면 null이고, 송금은 보낸 BCM 주소입니다. — 형식: 길이 1~ |
+| `legs[].to` | `string` | 받은 주소. 입금은 받은 BCM 주소, 송금은 요청한 받는 주소입니다. — 형식: 길이 1~ |
+| `legs[].amount` | `string(decimal)` | 실제 값의 소수 문자열(예 USDC 10.5 → `"10.5"`). 모양은 금액 절에 있습니다. — 형식: 패턴 `^(0\|[1-9][0-9]*)(\.[0-9]*[1-9])?$` · 길이 ~257 |
+| `legs[].fromAccountId` | `string \| null` | 보낸 BCM 계정 id. 입금은 null이고, 출금·내부 이동은 보낸 계정입니다. — 형식: 패턴 `^acc_[0-7][0-9a-hjkmnp-tv-z]{25}$` |
+| `legs[].toAccountId` | `string \| null` | 받은 BCM 계정 id. 입금은 받은 주소의 계정, 출금은 null, 내부 이동은 받은 계정입니다. — 형식: 패턴 `^acc_[0-7][0-9a-hjkmnp-tv-z]{25}$` |
 | `legs[].fromPool` | `string(enum) \| null` | 보낸 계정의 풀. `CUSTOMER`(고객) 또는 `BANK`(은행) — 늘지 않는 값입니다. 보낸 계정이 없으면 null. |
 | `legs[].toPool` | `string(enum) \| null` | 받은 계정의 풀. `CUSTOMER`(고객) 또는 `BANK`(은행) — 늘지 않는 값입니다. 받은 계정이 없으면 null. 내부 이동은 보낸 계정의 풀과 같을 수도 있습니다. |
-| `externalTxId` | `string \| null` | 송금만. DAW-CORE가 송금을 요청할 때 보낸 멱등 키(요청 본문의 `externalTxId`) 그대로입니다. 송금 이벤트를 요청과 잇는 데 씁니다. 입금은 null입니다. |
-| `replacedTxHashes` | `array<string> \| null` | 송금만. 가속으로 대체된 거래 해시입니다. 규칙상 하나 이하(가속은 한 번)이고, 가속하지 않았으면 빈 배열입니다. 입금은 null입니다. |
+| `externalTxId` | `string \| null` | 송금만. DAW-CORE가 송금을 요청할 때 보낸 멱등 키(요청 본문의 `externalTxId`) 그대로입니다. 송금 이벤트를 요청과 잇는 데 씁니다. 입금은 null입니다. — 형식: 길이 1~128 |
+| `replacedTxHashes` | `array<string> \| null` | 송금만. 가속으로 대체된 거래 해시입니다. 규칙상 하나 이하(가속은 한 번)이고, 가속하지 않았으면 빈 배열입니다. 입금은 null입니다. — 형식: 개수 ~1 |
 | `failureReason` | `string(enum) \| null` | 송금 `FAILED`·`DROPPED`의 실패 사유 분류입니다. 다른 단계는 null입니다. 입금도 null입니다. • 송금의 `DROPPED`는 늘 `DROPPED_BY_CHAIN`입니다. `FAILED`는 그 밖의 값 또는 null(정하지 못함)입니다. • `POLICY_REJECTED`: 승인 정책에서 거절됨 • `POLICY_BLOCKED`: 정책으로 차단됨 • `DROPPED_BY_CHAIN`: 체인에 기록 없이 빠짐(`ONCHAIN_REVERTED`와 다름) ◦ 수수료를 올린 같은 nonce 거래로 교체(가속) ◦ 대기열에서 제거(낮은 가스·혼잡·시간 초과) ◦ 블록 전 노드 거절 ◦ 블록에 들어갔다가 재편성으로 빠지고 다시 들어가지 못함 • `VENDOR_FAILED`: 벤더가 전파 전에 실패로 끝냄 • `INSUFFICIENT_FUNDS`: 잔액(수수료 포함) 부족 • `ONCHAIN_REVERTED`: 체인에서 실행됐다가 되돌려짐 • 표시·운영용입니다. 원장 동작(`FAILED`·`DROPPED`에서 해제)은 바꾸지 않습니다. • 값 목록은 늘 수 있습니다. 모르는 값·null은 사유 미분류 실패로 다루고 멈추지 않습니다. • 상세(벤더 실패 문구·정책 결정)는 송금 조회 API로 봅니다. |
 
 `status` 전체
@@ -1966,9 +1966,9 @@ BCM 운영자용 은행 계정(계정 종류 `BANK`)을 만들고 조회합니�
 
 | 요청 필드 | 타입 | 필수 | 설명 |
 |---|---|---|---|
-| `externalAccountId` | `string` | Required | DAW-CORE가 이 계정을 가리키는 값, 1~128자. `(BANK, externalAccountId)`가 같으면 같은 계정입니다. 개인정보(이름·전화번호 등)는 넣지 않습니다. |
+| `externalAccountId` | `string` | Required | DAW-CORE가 이 계정을 가리키는 값, 1~128자. `(BANK, externalAccountId)`가 같으면 같은 계정입니다. 개인정보(이름·전화번호 등)는 넣지 않습니다. — 형식: 길이 1~128 |
 | `purpose` | `string` | Required | 용도 — `GET /admin/account-purposes`의 `accountTypes`에 `BANK`가 있는 코드. 목록 밖·고객 용도(`CUSTOMER_DEPOSIT`)는 400 |
-| `operator` | `string` | Required | 요청한 운영자 — 필수, 공백 없는 1~64자. 기록만 하고 BCM은 확인하지 않는다. 재요청의 값이 달라도 처음 기록을 유지한다 |
+| `operator` | `string` | Required | 요청한 운영자 — 필수, 공백 없는 1~64자. 기록만 하고 BCM은 확인하지 않는다. 재요청의 값이 달라도 처음 기록을 유지한다 — 형식: 패턴 `^\S{1,64}$` |
 
 #### 응답
 
@@ -2195,10 +2195,10 @@ BCM 운영자용 은행 계정(`BANK`) 주소 발급·조회입니다(경로 `/a
 
 | 요청 필드 | 타입 | 필수 | 설명 |
 |---|---|---|---|
-| `accountId` | `string` | Required | 계정 id — `acc_` + 26자(예 `acc_01k71t2ysefh6sn2sz5regrjtt`) |
-| `symbol` | `string` | Required | 발급할 자산 기호 |
-| `networks` | `array<string>` | Required | 발급할 네트워크 목록 — 1~20개 |
-| `operator` | `string` | Required | 요청한 운영자 — 필수, 공백 없는 1~64자. 새로 만든 발급에만 기록하고(재요청은 처음 기록 유지) BCM은 확인하지 않는다 |
+| `accountId` | `string` | Required | 계정 id — `acc_` + 26자(예 `acc_01k71t2ysefh6sn2sz5regrjtt`) — 형식: 패턴 `^acc_[0-7][0-9a-hjkmnp-tv-z]{25}$` |
+| `symbol` | `string` | Required | 발급할 자산 기호 — 형식: 패턴 `^[A-Z][A-Z0-9]{1,15}$` |
+| `networks` | `array<string>` | Required | 발급할 네트워크 목록 — 1~20개 — 형식: 개수 1~20 · 항목 패턴 `^[A-Z][A-Z0-9_]{1,63}$` |
+| `operator` | `string` | Required | 요청한 운영자 — 필수, 공백 없는 1~64자. 새로 만든 발급에만 기록하고(재요청은 처음 기록 유지) BCM은 확인하지 않는다 — 형식: 패턴 `^\S{1,64}$` |
 
 #### 응답
 
@@ -2285,10 +2285,10 @@ BCM 운영자용 은행 계정(`BANK`) 주소 발급·조회입니다(경로 `/a
 
 | 요청 필드 | 타입 | 필수 | 설명 |
 |---|---|---|---|
-| `accountId` | `string` | Required | 계정 id — `acc_` + 26자(예 `acc_01k71t2ysefh6sn2sz5regrjtt`) |
-| `network` | `string` | Optional | 이 네트워크의 주소만 |
-| `symbol` | `string` | Optional | 이 자산 기호의 주소만 |
-| `limit` | `integer` | Optional | 한 페이지 개수 — 1~500, 기본 200. 범위 밖이면 400(`field = limit`) |
+| `accountId` | `string` | Required | 계정 id — `acc_` + 26자(예 `acc_01k71t2ysefh6sn2sz5regrjtt`) — 형식: 패턴 `^acc_[0-7][0-9a-hjkmnp-tv-z]{25}$` |
+| `network` | `string` | Optional | 이 네트워크의 주소만 — 형식: 패턴 `^[A-Z][A-Z0-9_]{1,63}$` |
+| `symbol` | `string` | Optional | 이 자산 기호의 주소만 — 형식: 패턴 `^[A-Z][A-Z0-9]{1,15}$` |
+| `limit` | `integer` | Optional | 한 페이지 개수 — 1~500, 기본 200. 범위 밖이면 400(`field = limit`) — 형식: 범위 1~500 |
 | `cursor` | `string` | Optional | 앞 응답의 `nextCursor` 그대로 — 깨진 커서는 400(`field = cursor`) |
 | `order` | `string(enum)` | Optional | 정렬 방향 — `asc`(기본)·`desc`. 정렬 키는 목록마다 정해져 있고 방향만 고릅니다. 커서는 방향에 묶입니다(다른 방향의 커서는 400) |
 
@@ -2352,7 +2352,7 @@ BCM 운영자용 은행 계정(`BANK`) 주소 발급·조회입니다(경로 `/a
 
 | 요청 필드 | 타입 | 필수 | 설명 |
 |---|---|---|---|
-| `network` | `string` | Required | 네트워크(필수) |
+| `network` | `string` | Required | 네트워크(필수) — 형식: 패턴 `^[A-Z][A-Z0-9_]{1,63}$` |
 | `status` | `string` | Optional | 조회 status — 쉼표로 여럿(`REQUESTED`·`BROADCAST`·`REPLACED`·`CONFIRMED`·`FINALIZED`·`FAILED`·`DROPPED`). 빼면 모두 |
 | `held` | `string(enum)` | Optional | `true`면 보류된 송금만, `false`면 보류가 아닌 송금만. 빼면 모두 |
 | `holdReason` | `string` | Optional | 보류 사유(운영 문서의 사유, 문자열 그대로) — `held=true`일 때만 |
@@ -2360,7 +2360,7 @@ BCM 운영자용 은행 계정(`BANK`) 주소 발급·조회입니다(경로 `/a
 | `from` | `string(date-time)` | Optional | `statusChangedAt`이 이 시각부터(포함, ISO-8601 UTC). `to`와 함께 |
 | `to` | `string(date-time)` | Optional | `statusChangedAt`이 이 시각 전까지(제외, ISO-8601 UTC). `from`보다 뒤, 최대 31일 |
 | `statusChangedBefore` | `string(date-time)` | Optional | 이 시각보다 먼저 지금 status가 된 송금만(제외, ISO-8601 UTC) |
-| `limit` | `integer` | Optional | 한 페이지 개수 — 1~500, 기본 200. 범위 밖이면 400(`field = limit`) |
+| `limit` | `integer` | Optional | 한 페이지 개수 — 1~500, 기본 200. 범위 밖이면 400(`field = limit`) — 형식: 범위 1~500 |
 | `cursor` | `string` | Optional | 앞 응답의 `nextCursor` 그대로 — 깨진 커서는 400(`field = cursor`) |
 | `order` | `string(enum)` | Optional | 정렬 방향 — `asc`(기본)·`desc`. 정렬 키는 목록마다 정해져 있고 방향만 고릅니다. 커서는 방향에 묶입니다(다른 방향의 커서는 400) |
 
@@ -2516,7 +2516,7 @@ BCM 운영자용 은행 계정(`BANK`) 주소 발급·조회입니다(경로 `/a
 
 | 요청 필드 | 타입 | 필수 | 설명 |
 |---|---|---|---|
-| `bcTxId` | `string` | Required | 송금 id — `trf_` + 26자(송금 응답의 `bcTxId`) |
+| `bcTxId` | `string` | Required | 송금 id — `trf_` + 26자(송금 응답의 `bcTxId`) — 형식: 패턴 `^trf_[0-7][0-9a-hjkmnp-tv-z]{25}$` |
 
 #### 응답
 

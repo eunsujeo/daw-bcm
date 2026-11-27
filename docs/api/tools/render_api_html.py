@@ -1341,6 +1341,54 @@ def id_tree(kinds):
     return "".join(out) + ("<p>" + inline(note) + "</p>" if note else "")
 
 
+def kind_rules(payload, kind):
+    """메시지 스키마 allOf에서 그 kind에만 걸린 조건(if가 kind 하나만 보는 것)의 then.properties."""
+    out = {}
+    for cond in payload.get("allOf") or []:
+        props = ((cond.get("if") or {}).get("properties") or {})
+        k = props.get("kind") or {}
+        if set(props) == {"kind"} and (k.get("const") == kind or kind in (k.get("enum") or [])):
+            out.update((cond.get("then") or {}).get("properties") or {})
+    return out
+
+
+def rule_type(rule, name):
+    """kind 조건(then.properties)에서 칸 이름(`legs[].from` 꼴)의 type — 조건이 없으면 None."""
+    node = {"properties": rule}
+    for part in name.split("."):
+        node = (node.get("properties") or {}).get(part[:-2] if part.endswith("[]") else part) or {}
+        if part.endswith("[]"):
+            node = node.get("items") or {}
+    return node.get("type")
+
+
+def event_rows(adoc, payload, kinds):
+    """메시지 칸 표의 행 — 실린 kind들의 조건(allOf)으로 null 허용을 좁힌다. 모든 kind가 실리면 스키마 그대로."""
+    rows = field_rows(adoc, payload)
+    rules = [kind_rules(payload, k) for k in kinds]
+    out = []
+    for name, ty, need_text, text in rows:
+        base = ty[:-len(" | null")] if ty.endswith(" | null") else None
+        if base is not None and rules:
+            overrides = [rule_type(rule, name) for rule in rules]
+            may_null = any(t is None or t == "null" for t in overrides)
+            may_value = any(t != "null" for t in overrides)
+            ty = base + " | null" if may_null and may_value else base if may_value else "null"
+        out.append((name, ty, need_text, text))
+    return out
+
+
+def kind_statuses(payload, kinds):
+    """실린 kind들이 쓰는 status — allOf의 kind별 status enum(스키마 enum 순서)."""
+    used = set()
+    for k in kinds:
+        enum = (kind_rules(payload, k).get("status") or {}).get("enum")
+        if not enum:
+            raise SystemExit("asyncapi.yaml 메시지 allOf에 kind " + k + "의 status enum이 없다")
+        used |= set(enum)
+    return [v for v in payload["properties"]["status"]["enum"] if v in used]
+
+
 def event_section(adoc, feats, group):
     """이벤트 페이지 — 머리(asyncapi info.description), 메시지(채널·키, 칸 표, 예시 모두). 글은 asyncapi.yaml의 것."""
     kinds = [k for f in feats if f["shown"] for k in f["kinds"]]
@@ -1348,7 +1396,7 @@ def event_section(adoc, feats, group):
     payload = resolve(adoc, msg["payload"])
     rows = []
     table = status_table(adoc["info"].get("x-statusTable"), False) if kinds else ""
-    for name, ty, need_text, text in field_rows(adoc, payload):
+    for name, ty, need_text, text in event_rows(adoc, payload, kinds):
         if name == "status" and table:
             text = text.replace("단계.", "\u2063STATUS\u2063", 1)  # 화면엔 단추만
         rows.append((name, ty, need_text, text))
@@ -1591,18 +1639,63 @@ def md_status_examples(with_ex):
     return "\n".join(out)
 
 
-def md_fields(head, rows):
+def rule_text(doc, prop):
+    """칸의 형식 제약 한 줄 — 패턴·길이·개수·범위(배열이면 항목 패턴도). 명세 스키마에서 그대로."""
+    def one(node, items=False):
+        node = resolve(doc, node)
+        branches = [resolve(doc, x) for x in (node.get("oneOf") or node.get("anyOf") or []) if resolve(doc, x).get("type") != "null"]
+        node = branches[0] if len(branches) == 1 else node
+        out = []
+        if "pattern" in node:
+            out.append(("항목 " if items else "") + "패턴 `" + node["pattern"] + "`")
+        for lo, hi, what in (("minLength", "maxLength", "길이"), ("minItems", "maxItems", "개수"), ("minimum", "maximum", "범위")):
+            if lo in node or hi in node:
+                out.append(("항목 " if items else "") + what + " " + str(node.get(lo, "")) + "~" + str(node.get(hi, "")))
+        if node.get("type") == "array" and node.get("items") and not items:
+            out += one(node["items"], True)
+        return out
+    parts = one(prop)
+    return "형식: " + " · ".join(parts) if parts else ""
+
+
+def rule_map(doc, schema, prefix=""):
+    """field_rows와 같은 칸 이름 → 형식 제약 글."""
+    out = {}
+    target = resolve(doc, schema)
+    for name, prop in (target.get("properties") or {}).items():
+        out[prefix + name] = rule_text(doc, prop)
+        t = object_branch(doc, prop)
+        if t.get("type") == "array" and "properties" in object_branch(doc, t.get("items", {})):
+            out.update(rule_map(doc, object_branch(doc, t["items"]), prefix + name + "[]."))
+        elif "properties" in t:
+            out.update(rule_map(doc, t, prefix + name + "."))
+    return out
+
+
+def md_fields(head, rows, rules=None):
     """칸 표 — index.html과 같은 열(요청은 필수 열이 더 있음), 타입은 type_of 그대로."""
     if not rows:
         return ""
     request = head == "요청 필드"
     return md_table([head, "타입"] + (["필수"] if request else []) + ["설명"],
                     [["`" + n + "`", "`" + ty.replace("|", "\\|") + "`"] + (["Required" if r.startswith("필수") else "Optional"] if request else [])
-                     + [md_cell(t)] for n, ty, r, t in rows])
+                     + [md_cell(t) + ((" — " + (rules or {})[n].replace("|", "\\|")) if (rules or {}).get(n) else "")] for n, ty, r, t in rows])
 
 
 def md_status_table(text, query):
     return md_text(QUERY_PART.sub((lambda m: m.group(1).lstrip("\n")) if query else "", text or "")) + "\n"
+
+
+def md_request_rules(doc, op):
+    rules = {}
+    for raw in op.get("parameters", []):
+        p = resolve(doc, raw)
+        if p["in"] in ("path", "query"):
+            rules[p["name"]] = rule_text(doc, p.get("schema", {}))
+    body = op.get("requestBody")
+    if body:
+        rules.update(rule_map(doc, resolve(doc, body)["content"]["application/json"]["schema"]))
+    return rules
 
 
 def md_request_rows(doc, op):
@@ -1645,7 +1738,7 @@ def md_operation(doc, path, method, op, tag, ops, n, codes, qtable, shared):
     body = op.get("requestBody")
     if body:
         req.append(md_examples(resolve(doc, body)["content"]["application/json"]))
-    req.append(md_fields("요청 필드", md_request_rows(doc, op)))
+    req.append(md_fields("요청 필드", md_request_rows(doc, op), md_request_rules(doc, op)))
     if body and (resolve(doc, body).get("description") or "").strip():
         req.append(md_text(resolve(doc, body)["description"]) + "\n")
     if with_order(op).strip():
@@ -1696,7 +1789,7 @@ def md_events(adoc, feats):
     out = ["### 이벤트\n\n정본은 [asyncapi.yaml](asyncapi.yaml)(AsyncAPI " + str(adoc["asyncapi"]) + ")입니다.\n",
            "토픽 `" + channel["address"] + "` · 메시지 키 `" + key + "`\n",
            "".join("  " * d + "- " + t + "\n" for d, t in lines), md_text(note) + "\n" if note else "",
-           "#### 메시지\n\n" + md_fields("메시지 필드", field_rows(adoc, resolve(adoc, msg["payload"])))]
+           "#### 메시지\n\n" + md_fields("메시지 필드", event_rows(adoc, resolve(adoc, msg["payload"]), kinds), rule_map(adoc, resolve(adoc, msg["payload"])))]
     if kinds:
         out.append("`status` 전체\n\n" + md_status_table(adoc["info"].get("x-statusTable"), False))
     examples = {e["name"]: {"summary": e.get("summary"), "value": e["payload"]} for e in msg.get("examples") or []
@@ -1759,18 +1852,11 @@ def llms_txt(doc, adoc, feats, groups, at, owner):
         if lines:
             out.append("### " + title + "\n\n" + "".join(lines))
     kinds = [k for f in feats if f["shown"] for k in f["kinds"]]
-    if kinds and owner[EVENT_TAG]["shown"]:  # api.md에 이벤트 절이 실릴 때만(처리 확인 태그가 실리고 이벤트 종류가 있음) — status는 그 종류들이 쓰는 단계(asyncapi x-coreActions의 kind별 키, 내부 이동은 출금과 같은 단계)
+    if kinds and owner[EVENT_TAG]["shown"]:  # api.md에 이벤트 절이 실릴 때만(처리 확인 태그가 실리고 이벤트 종류가 있음) — status는 그 종류들이 쓰는 단계
         payload = resolve(adoc, resolve(adoc, adoc["components"]["messages"]["BctxEvent"])["payload"])
-        actions = adoc["info"].get("x-coreActions") or {}
-        used = set()
-        for k in kinds:
-            steps = actions.get(k) or actions.get("WITHDRAWAL" if k == "INTERNAL_TRANSFER" else k)
-            if not steps:
-                raise SystemExit("asyncapi.yaml info.x-coreActions에 " + k + "의 단계가 없다 — llms.txt의 status 목록을 만들 수 없다")
-            used |= set(steps)
         channel = next(iter(adoc["channels"].values()))
         out.append("## 이벤트\n\n- 토픽: `" + channel["address"] + "`\n- `kind`: " + ", ".join("`" + k + "`" for k in kinds)
-                   + "\n- `status`: " + ", ".join("`" + v + "`" for v in payload["properties"]["status"]["enum"] if v in used) + "\n")
+                   + "\n- `status`: " + ", ".join("`" + v + "`" for v in kind_statuses(payload, kinds)) + "\n")
     return "\n".join(out).rstrip("\n") + "\n"
 
 
