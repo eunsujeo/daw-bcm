@@ -283,7 +283,7 @@ sequenceDiagram
 - Dfns bulk 시작에는 멱등 키가 없다. 시작 요청을 보낸 뒤 응답을 잃으면 다시 보내지 않고 경보한다(같은 접두어 묶음이 생겼는지는 운영자가 본다).
 - Dfns Base·Tron 지갑은 EVM 키로 만든다(Base는 같은 주소 DFNS-WALLET-23, Tron은 DFNS-WALLET-25).
 - 작업 id가 저장되지 않았어도 같은 시도의 시작 응답 기록에 작업 id가 있으면(lease를 잃은 실행자의 응답 등) 새 토큰 소유자가 그 값으로 저장하고 조회를 이어 간다.
-- 2단계 자원이 실패(3.2절)하면 그 재고는 다시 만들지 않고 운영 처리를 기다린다.
+- 2단계 자원이 실패(3.2절)하면 그 재고는 다시 만들지 않는다. PENDING·READY 재고는 같은 트랜잭션에서 버리고(DISCARDED), ASSIGNED 재고(보강)는 그대로 두고 경보한다(5.7·5.11절).
 - 맞추지 못한 PENDING 재고(종결된 작업의 미생성분, 응답을 잃은 시작, 2단계 자원 실패)는 운영자가 처리한다: 확인한 작업 id를 묶음에 넣어 이어받게 하거나, 그 재고를 DISCARDED로 닫는다. PENDING이 없어지면 다음 주기에 새 묶음을 시작한다. 확인할 것과 푸는 방법은 5.11절.
 - 설정: 확인 간격, 목표 수(바꿀 수 있음), 채우기 시작 비율(10~30%), 재고 구성(네트워크·자산 목록), 발급 503의 `Retry-After`(초).
 
@@ -314,7 +314,7 @@ sequenceDiagram
     end
   else 거절(문서에 있는 거절만)
     rect rgba(218, 54, 51, 0.18)
-    U->>D: 자원 실패(VENDOR_REJECTED) — 운영 처리, 경보
+    U->>D: 자원 실패(VENDOR_REJECTED) — 재고 버림(ASSIGNED면 그대로), 경보
     end
   else lease를 잃음(토큰 다름)
     rect rgba(210, 153, 34, 0.20)
@@ -367,7 +367,7 @@ sequenceDiagram
     end
   else 애매(주소 후보 여럿)·모순
     rect rgba(218, 54, 51, 0.18)
-    U->>D: 자원 실패(OUTCOME_UNCERTAIN) — 운영 처리, 경보
+    U->>D: 자원 실패(OUTCOME_UNCERTAIN) — 재고 버림(ASSIGNED면 그대로), 경보
     end
   else 모름(응답 없음·빈 주소)
     rect rgba(210, 153, 34, 0.20)
@@ -379,8 +379,8 @@ sequenceDiagram
 - 새 시도는 "생성 호출의 응답 기록 시각 + 반영 지연(약 3초)" 뒤에 시작한 조회가 "없음"일 때만 한다. 생성 호출의 응답 기록이 없으면 먼저 "응답 없음" 기록을 남기고 그 시각을 기준으로 쓴다.
 - 다시 만들기 전에 늘 조회한다. Fireblocks 자산 wallet 재생성의 1026은 조회로 이어받는다.
 - Dfns 지갑 재생성의 오류 코드 없는 400은 결과 모름.
-- 시도 한도에 닿으면 자원 실패(EXPIRED) — 운영 처리, 경보.
-- 받은 주소가 이미 다른 재고의 주소면(UNIQUE `(network, address)` 위반) 자원 실패(ADDRESS_CONFLICT) — 저장하지 않고 운영 처리, 경보.
+- 시도 한도에 닿으면 자원 실패(EXPIRED) — 재고 버림(ASSIGNED면 그대로), 경보.
+- 받은 주소가 이미 다른 재고의 주소면(UNIQUE `(network, address)` 위반) 자원 실패(ADDRESS_CONFLICT) — 저장하지 않고 재고 버림(ASSIGNED면 그대로), 경보.
 - 이 절은 bulk 시작에는 쓰지 않는다(bulk 복구는 3.1절).
 
 ### 3.4 재고 연결 — bcm-api(1.2·2.2절 트랜잭션 안)
@@ -422,8 +422,8 @@ sequenceDiagram
 - 공개 목록에 열리기 전에 처음 관찰한 조합의 입금은 재고 상태와 상관없이 관리 밖 자산으로 기록만 하고 운영자가 처리한다(deposit.md 3.2절 1번, 운영 설계). 재고는 폐기하지 않는다(상태 그대로).
 - 아래는 공개 목록 조합이 연결 전 재고 주소로 들어온 입금이다(같은 (네트워크, txHash, 받는 주소, 자산)의 열리기 전 관찰이 없는 것 — 있으면 위 줄).
 - 이벤트를 내지 않고 BCM에 기록한다. 운영자가 어드민에서 조회해 수동으로 처리하고, 그 재고는 폐기한다(DISCARDED, 다시 연결하지 않음).
-- 연결 전 입금: 입금을 판단할 때 재고가 READY·DISCARDED인 것. ASSIGNED면 고객 입금이다(시각을 비교하지 않음, deposit.md 3.5절).
-- READY 재고를 폐기하는 갱신과 연결하는 갱신은 둘 다 조건부 UPDATE(상태 READY일 때만)라 하나만 성공한다.
+- 연결 전 입금: 입금을 판단할 때 재고가 PENDING·READY·DISCARDED인 것(PENDING도 1단계 뒤 주소가 있다 — 2026-11-27). ASSIGNED면 고객 입금이다(시각을 비교하지 않음, deposit.md 3.5절).
+- 폐기는 `PENDING·READY → DISCARDED` 조건부 UPDATE 하나다. 연결(READY일 때만)·READY 전환(PENDING일 때만)과 경합해도 조건부 UPDATE라 하나만 성공하고, 폐기가 이기면 그 재고는 READY·연결로 가지 않는다.
 - 폐기가 0행이고 재고가 이미 ASSIGNED면 상태·계정 연결은 그대로 두고(다른 계정에 다시 연결하지 않음), 그 입금만 수동 처리 대상으로 기록한다.
 
 ### 3.7 표
@@ -492,7 +492,7 @@ erDiagram
 ### 5.2 주소 재고 — `bcm_stck_m`, 넣을 때 구성 — `bcm_stck_cmps_l`
 
 목적: 계정 하나분 주소 묶음의 상태, 연결된 계정, bulk 묶음 안 자리.
-없으면: 발급이 고를 READY 재고, 재고 하나 = 계정 하나 보장, 연결 전 입금 판단(READY·DISCARDED)이 없다.
+없으면: 발급이 고를 READY 재고, 재고 하나 = 계정 하나 보장, 연결 전 입금 판단(PENDING·READY·DISCARDED)이 없다.
 
 | 칼럼 | 타입 | NULL | 뜻 |
 |---|---|---|---|
@@ -508,9 +508,9 @@ erDiagram
 - UNIQUE `(bat_grp_no, bat_idx)` — 묶음 안 번호 하나에 재고 하나(이름으로 결과를 맞출 때).
 - 부분 UNIQUE `(acnt_id) WHERE acnt_id IS NOT NULL` — 계정 하나에 재고 하나.
 - CHECK `(acnt_id IS NULL) = (asgn_dttm IS NULL)`.
-- 상태 바꾸기는 모두 조건부 UPDATE: `PENDING→READY`(scheduler, lease 토큰 확인과 같은 트랜잭션), `READY→ASSIGNED`(api, 3.4절), `READY→DISCARDED`(relay 연결 전 입금 3.6절, 운영 처리 5.11절), `PENDING→DISCARDED`(운영 처리). 그 밖의 칼럼은 바꾸지 않는다(칼럼 권한: 상태·연결·시각 칼럼만 UPDATE).
+- 상태 바꾸기는 모두 조건부 UPDATE: `PENDING→READY`(scheduler, lease 토큰 확인과 같은 트랜잭션), `READY→ASSIGNED`(api, 3.4절), `PENDING·READY→DISCARDED`(relay 연결 전 입금 3.6절, scheduler 2단계 실패 5.7절, 운영 처리 5.11절). 그 밖의 칼럼은 바꾸지 않는다(칼럼 권한: 상태·연결·시각 칼럼만 UPDATE).
 - 부분 인덱스: READY 고르기 `(prvd_cd, stck_no) WHERE stck_stcd = 'READY'`, 채우는 중 `(prvd_cd) WHERE stck_stcd = 'PENDING'`.
-- `bat_grp_no`는 앱이 시퀀스에서 하나 받아 그 채우기의 재고 행·묶음 행에 같이 쓴다(사용자 정의 함수 없음 — 시퀀스뿐).
+- `bat_grp_no`는 앱이 시퀀스에서 하나 받아 그 채우기의 재고 행·묶음 행에 같이 쓴다(사용자 정의 함수 없음 — 시퀀스뿐). `bcm-scheduler`에 그 시퀀스의 `USAGE` 권한.
 - 쓰기 `bcm-scheduler`·`bcm-api`·`bcm-relay`. 읽기 같음.
 
 `bcm_stck_cmps_l` — 넣을 때 고정한 재고 구성(3절, 사용자 2026-11-27 추천대로 둠)
@@ -581,7 +581,7 @@ erDiagram
 - 부분 UNIQUE `(vndr_ref) WHERE vndr_ref IS NOT NULL` — Dfns 지갑 하나가 두 재고에 쓰이지 않게.
 - CHECK `addr !~ '\s'`.
 - 인덱스 `(acnt_rsrc_id, stck_no)`(FK).
-- 같은 네트워크의 자산은 이 주소를 함께 쓴다(자산 표에 주소 없음 — 사용자 2026-11-27 확정). Fireblocks 토큰 wallet 응답 주소가 이 주소와 다르면 그 `CREATE`를 결과 모름으로 두고 경보한다(테스트넷 관찰 FB-VAULT-20·FB-VAULT-21에서는 같았음).
+- 같은 네트워크의 자산은 이 주소를 함께 쓴다(자산 표에 주소 없음 — 사용자 2026-11-27 확정). Fireblocks 토큰 wallet 주소가 이 주소와 다르면(생성 응답이든 복구 조회든 — 정규형으로 비교) 자원을 저장하지 않고 그 `CREATE`를 결과 모름으로 열어 둔 채 경보한다(테스트넷 관찰 FB-VAULT-20·FB-VAULT-21에서는 같았음).
 - 쓰기 `bcm-scheduler`. 읽기 `bcm-scheduler`(이어받기·2단계)·`bcm-api`(주소 응답)·`bcm-relay`(받는 주소 판단)·`bcm-executor`.
 
 ### 5.6 자산 자원 — `bcm_ast_rsrc_m`
@@ -633,9 +633,10 @@ erDiagram
 - 인덱스: `(stck_no, ntwk_cd, tkn_smbl, call_id)`(대상의 마지막 시도), `(bat_id)`, `(ref_call_id)`.
 - 요청 칼럼은 바꾸지 않는다. `rslt_cd`·`rslt_dttm` 두 칼럼만 UPDATE 권한을 주고 `WHERE rslt_cd IS NULL`로 한 번만 쓴다(채우기 lease 확인과 같은 트랜잭션).
 - 결과 쓰기(3.3절):
-  - `FIND` 조회됨 → 원래 `CREATE`에 `DONE`(자원 저장과 같은 트랜잭션). 애매·모순 → `OUTCOME_UNCERTAIN`.
+  - `FIND` 조회됨 → 원래 `CREATE`에 `DONE`(자원 저장과 같은 트랜잭션). 조회된 주소가 5.5절 주소 검사에 걸리면 저장하지 않고 열어 둔 채 경보. 애매·모순 → `OUTCOME_UNCERTAIN`.
   - 없음 → `NOT_FOUND`는 "`CREATE`의 응답 기록 시각(없으면 '응답 없음' 기록 시각) + 반영 지연" 뒤에 시작한 `FIND`일 때만. 그 전에 시작한 조회의 없음은 `CREATE`를 열어 둔 채 다시 조회한다.
-  - 새 `CREATE`(새 멱등 키)는 그 대상의 마지막 `CREATE`가 `NOT_FOUND`일 때만 만든다. 실패 결과(`VENDOR_REJECTED`·`OUTCOME_UNCERTAIN`·`EXPIRED`·`ADDRESS_CONFLICT`)면 자동으로 다시 만들지 않는다(5.11절 — 재고를 버린다).
+  - 새 `CREATE`(새 멱등 키)는 그 대상의 마지막 `CREATE`가 `NOT_FOUND`일 때만 만든다. 실패 결과(`VENDOR_REJECTED`·`OUTCOME_UNCERTAIN`·`EXPIRED`·`ADDRESS_CONFLICT`)면 자동으로 다시 만들지 않는다.
+  - 실패 결과를 쓰는 트랜잭션은 그 재고 행을 `FOR UPDATE`로 잠그고 `PENDING·READY → DISCARDED`(조건부)까지 함께 한다 — 발급(3.4절, READY일 때만 연결)과 차례가 정해져, 실패가 먼저면 그 재고는 연결되지 않는다. 이미 ASSIGNED면 상태 그대로 두고 경보(5.11절).
 - bulk 작업 상태 조회(주기마다)는 기록하지 않고, 종결 상태의 결과·지갑 목록과 이름 조회만 `BULK_FIND`로 남긴다(사용자 2026-11-27 추천대로).
 
 `bcm_vndr_rsp_l`
@@ -723,11 +724,11 @@ API로 열지 BCM 안 도구로 둘지는 정하지 않는다(사용자 2026-11-
 | bulk 결과 주소가 다른 재고 주소와 겹침(그 재고만 PENDING, 5.5절) | 두 재고의 벤더 자원과 주소 | 그 재고 `PENDING→DISCARDED` |
 | Dfns 작업 PartiallyCompleted·Failed(만든 지갑만 맞춤) | 남은 재고 번호의 지갑이 없는지 | 남은 재고 `PENDING→DISCARDED` |
 | 작업은 Success·Completed인데 이름(재고 번호·접두어 + N)으로 못 맞춘 재고 | 결과 목록을 끝까지(페이지 전부) 읽었는지, 그 이름의 자원이 벤더에 있는지 | 맞춘 재고만 반영. 끝내 못 맞춘 재고 `PENDING→DISCARDED` |
-| 2단계 자원 실패(`VENDOR_REJECTED`·`OUTCOME_UNCERTAIN`·`EXPIRED`·`ADDRESS_CONFLICT`) — PENDING·READY 재고 | 벤더에 그 자원이 있는지, 주소가 다른 재고와 겹치는지 | 그 재고 `PENDING/READY→DISCARDED` |
+| 2단계 자원 실패(`VENDOR_REJECTED`·`OUTCOME_UNCERTAIN`·`EXPIRED`·`ADDRESS_CONFLICT`) — PENDING·READY 재고 | 경보만(원인 확인) | scheduler가 실패 결과와 같은 트랜잭션에서 그 재고를 `PENDING·READY→DISCARDED`(5.7절). 사람이 바꿀 행 없음 |
 | 같은 실패 — ASSIGNED 재고 보강 중 | 같음 | 지금은 풀지 않는다 — 그 조합은 공개 목록에 오르지 않고(5.8절 ①) 경보가 남는다. 다시 만들기 장치는 나중 목록(5.14절) |
 | 보강 응답이 DISCARDED 재고로 옴 | 없음(응답 기록·경보만) | 할 일 없음 |
 | 공개 목록에 열리기 전에 처음 관찰한 조합의 입금(3.6절 첫 줄 — 공개 뒤 다시 관찰돼도 같음) | 입금 관찰 기록은 F4(deposit.md 3.2절 1번), 처리는 운영 | 재고는 상태 그대로(READY도 버리지 않음). F1에서 바뀌는 행 없음 |
-| 공개 목록 조합이 연결 전 재고 주소로 들어온 입금(3.6절) | 입금은 입금 설계(F4)·운영에서 처리 | 재고는 relay가 자동으로 `READY→DISCARDED`(이미 ASSIGNED면 그대로). F1에서 풀 것 없음 — 다시 연결하지 않음 |
+| 공개 목록 조합이 연결 전 재고 주소(PENDING·READY·DISCARDED)로 들어온 입금(3.6절) | 입금은 입금 설계(F4)·운영에서 처리 | 재고는 relay가 자동으로 `PENDING·READY→DISCARDED`(이미 ASSIGNED면 그대로). F1에서 풀 것 없음 — 다시 연결하지 않음 |
 | 연결할 READY 재고 없음(503) | 채우기 진행·위 멈춤들 | 채우기가 끝나면 저절로 풀림 |
 
 - 버린 재고(DISCARDED)의 벤더 자원은 지우지 않는다(BCM은 지갑을 지우지 않음). 버린 재고는 다시 연결하지 않으므로 그 주소가 계정에 붙지 않는다.
@@ -812,7 +813,7 @@ API로 열지 BCM 안 도구로 둘지는 정하지 않는다(사용자 2026-11-
 - 벤더 응답 원문 보관 기간·지우기(DBA와) — 송금 표 설계 때 함께.
 - 파티셔닝 — 1억 행이 넘는 표가 생기면.
 
-### 5.15 CORE와 맞춰 본 것 (DAW-CORE 테이블 관계도 2026-11-06 저장본 — 지금과 다를 수 있음)
+### 5.15 CORE와 맞춰 본 것 (DAW-CORE 테이블 관계도 `docs/vendor/bcm.html`, 2026-11-06 저장본 — 지금과 다를 수 있음, 칼럼 글과 그림 스크립트 안의 표 설명을 봄)
 
 CORE 계약을 바꾸지 않았다. 아래는 맞춰 본 결과와 CORE와 이야기할 것의 목록이다.
 
@@ -822,12 +823,12 @@ CORE 계약을 바꾸지 않았다. 아래는 맞춰 본 결과와 CORE와 이�
 | `daw_cust_dpst_addr_m`(`cstno`·`blkc_ntwk_dvcd`·`dpst_addr`·`addr_stcd` 발급됨·폐기됨) | 주소 발급 응답(조합마다 한 줄), `bcm_ntwk_rsrc_m` | 주소 단위는 네트워크당 하나로 맞는다(같은 네트워크 같은 주소 — 결정 4). BCM 응답은 (네트워크, 자산)마다 한 줄이라 CORE는 네트워크로 합쳐 담는다. BCM에는 주소를 바꾸거나 폐기하는 API가 없어 CORE의 `폐기됨`은 BCM이 알려 주지 않는다(목록 2) |
 | `daw_wllt_m`(회사지갑·고객옴니버스, 네트워크, `wllt_addr`, `vault_ref`) | 은행 계정(`BANK_TREASURY`·`CUSTOMER_OMNIBUS` 등) + 운영 주소 발급 | 주소는 운영 주소 발급·목록으로 받는다. `vault_ref`(벤더 볼트 id)는 BCM이 밖에 주지 않는다(벤더 자원은 BCM 안, 5.4절). 내부 이동 요청의 `from`·`to`는 BCM `accountId`라 CORE 지갑 표에 `accountId`가 필요해 보인다(목록 3) |
 | `daw_coin_ntwk_m`(`cntr_addr`·`dcml_cnt`·`tkn_smbl`)·`daw_blkc_ntwk_m`(`ntwk_cd` 등) | `GET /assets`(`network`·`symbol`·`decimals`·`contract`), 공개 목록 | 같은 사실(컨트랙트·자릿수)을 양쪽이 갖는다. BCM 쪽 정본은 저장소 카탈로그이고 CORE는 `GET /assets`로 맞출 수 있다. 네트워크 id(`ETHEREUM_SEPOLIA` 꼴)와 CORE `blkc_ntwk_dvcd`의 대응은 CORE가 둔다(목록 4) |
-| `daw_untrk_tkn_rfnd_l`(`dpst_tx_hash`·`dpst_log_idx`·`src_addr`·`rcv_addr`·`tkn_cntr_addr`·`qty`) | 목록 밖 자산 입금은 이벤트 없음(asyncapi), BCM 안 관찰 기록(F4) | CORE 표는 BCM이 주지 않는 값을 기대한다 — 목록 밖 토큰 입금은 BCM이 알리지 않고, 로그 순번(`log idx`)은 BCM 계약에 없다(목록 5) |
-| `daw_*`의 `qty`(최소단위 정수) | 금액은 실제 값의 소수 문자열 + `GET /assets`의 `decimals` | CORE가 바꿔 담는다. 계약 차이는 없다 |
+| `daw_untrk_tkn_rfnd_l`(`dpst_tx_hash`·`dpst_log_idx`·`src_addr`·`rcv_addr`·`tkn_cntr_addr`·`qty`·`onch_dcml_cnt`) | 목록 밖 자산 입금은 이벤트 없음(asyncapi), BCM 안 관찰 기록(F4) | 저장본의 표 설명(그림 스크립트 안의 설명 글)은 "감지·적재하지 않고, 요청이 오면 어드민이 체인 조회로 검증한 뒤 돌려보낸다"이다. 그래서 이 값을 BCM이 줄 필요는 저장본에서 나오지 않는다. 반환 송금을 BCM으로 할지는 BCM 운영 설계의 "대상 밖 토큰 오입금 돌려주기"와 함께(목록 5) |
+| 송금·입금 관련 `qty`(최소단위 정수)·`tkn_dcml`(decimals 스냅샷) | 금액은 실제 값의 소수 문자열, 공개된 (네트워크, 자산)의 자릿수는 `GET /assets`의 `decimals` | 공개된 (네트워크, 자산)의 온체인 수량은 CORE가 `decimals`로 바꿔 담을 수 있다. 비취급 토큰(`onch_dcml_cnt`)과 CORE 코인 원장 단위가 BCM 자릿수와 같다고는 보지 않았다 |
 
 CORE와 이야기할 것(계약 변경 아님 — 목록만):
 1. CORE 고객 표에 BCM `accountId`를 둘 곳.
 2. CORE 입금 주소의 `폐기됨` 상태는 BCM이 만들지 않는다(BCM 주소는 바뀌지 않음).
 3. CORE 지갑 표의 `vault_ref`는 BCM이 주지 않는다. 대신 은행 계정 `accountId`를 둘 곳.
 4. 네트워크·자산 카탈로그는 `GET /assets`를 따를지.
-5. 비취급 토큰 반환 표의 입금 해시·로그 순번·출처 주소 — BCM은 목록 밖 자산 입금을 알리지 않는다. 필요하면 BCM 운영 조회로 줄지 운영 설계 때 정한다.
+5. 비취급 토큰 반환 — CORE 저장본은 어드민이 체인 조회로 검증한다고 적고 있다. CORE가 BCM 쪽 기록(목록 밖 입금 관찰)이 따로 필요하다고 할 때에만 BCM 운영 조회로 줄지 운영 설계 때 논의한다.

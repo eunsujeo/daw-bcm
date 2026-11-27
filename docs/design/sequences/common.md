@@ -27,7 +27,7 @@ sequenceDiagram
 ```
 
 - 어긋나면 뜨지 않는다.
-- 연결 환경 행은 고치지 않는다(UPDATE 권한 없음).
+- 연결 환경 다섯 값은 고치지 않는다(그 칼럼 UPDATE 권한 없음). 같은 행의 채우기 lease 두 칼럼만 `bcm-scheduler`가 바꾼다(account.md 5.10절).
 
 ## 2. 자산 목록 — `GET /assets`
 
