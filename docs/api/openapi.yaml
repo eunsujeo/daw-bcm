@@ -1509,6 +1509,10 @@ paths:
                   value:
                     data:
                       - pool: BANK
+                        network: BASE_SEPOLIA
+                        symbol: KRWK
+                        balance: '250.75'
+                      - pool: BANK
                         network: ETHEREUM_SEPOLIA
                         symbol: USDC
                         balance: '500'
