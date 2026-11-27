@@ -1652,6 +1652,15 @@ def md_status_examples(with_ex):
     return "\n".join(out)
 
 
+def lit(v):
+    """값 목록의 한 값 — 문자열은 그대로, 그 밖(null·참거짓·수)은 JSON 표기."""
+    return v if isinstance(v, str) else json.dumps(v)
+
+
+def values_rule(name_values):
+    return "형식: 값 " + ", ".join("`" + lit(v) + "`" for v in name_values)
+
+
 def rule_text(doc, prop):
     """칸의 형식 제약 한 줄 — 패턴·길이·개수·범위(배열이면 항목 패턴도). 명세 스키마에서 그대로."""
     def one(node, items=False):
@@ -1662,9 +1671,9 @@ def rule_text(doc, prop):
         if "pattern" in node:
             out.append(("항목 " if items else "") + "패턴 `" + node["pattern"] + "`")
         if node.get("enum"):
-            out.append(("항목 " if items else "") + "값 " + ", ".join("`" + str(v) + "`" for v in node["enum"]))
+            out.append(("항목 " if items else "") + "값 " + ", ".join("`" + lit(v) + "`" for v in node["enum"]))
         if "const" in node:
-            out.append(("항목 " if items else "") + "값 `" + str(node["const"]) + "`")
+            out.append(("항목 " if items else "") + "값 `" + lit(node["const"]) + "`")
         neg = node.get("not") or {}
         if neg.get("enum") or "const" in neg:
             out.append(("항목 " if items else "") + "제외 " + ", ".join("`" + str(v) + "`" for v in (neg.get("enum") or [neg.get("const")])))
@@ -1834,7 +1843,7 @@ def md_events(adoc, feats):
     out = ["### 이벤트\n\n정본은 [asyncapi.yaml](asyncapi.yaml)(AsyncAPI " + str(adoc["asyncapi"]) + ")입니다.\n",
            "토픽 `" + channel["address"] + "` · 메시지 키 `" + key + "`\n",
            "".join("  " * d + "- " + t + "\n" for d, t in lines), md_text(note) + "\n" if note else "",
-           "#### 메시지\n\n" + md_fields("메시지 필드", rows, {n: t for n, t in rule_map(adoc, payload).items() if n not in null_only})
+           "#### 메시지\n\n" + md_fields("메시지 필드", rows, event_rules(adoc, payload, rows, kinds, null_only))
            + cond_lines(adoc, payload, kinds)]
     if kinds:
         out.append("`status` 전체\n\n" + md_status_table(adoc["info"].get("x-statusTable"), False))
@@ -1844,6 +1853,17 @@ def md_events(adoc, feats):
         out.append("#### 예시\n\n" + md_examples({"examples": examples}))
     out.append("#### 설명\n\n" + md_text(adoc["info"].get("description") or "") + "\n")
     return "\n".join(out)
+
+
+def event_rules(adoc, payload, rows, kinds, null_only):
+    """메시지 칸의 형식 — kind·status 값은 실린 종류의 것만, 실린 종류에서 null을 받지 않는 칸은 값 목록의 null을 뺀다."""
+    rules = {n: t for n, t in rule_map(adoc, payload).items() if n not in null_only}
+    rules["kind"] = values_rule(kinds)
+    rules["status"] = values_rule(kind_statuses(payload, kinds))
+    for n, ty, _, _ in rows:
+        if n in rules and "null" not in ty.split(" | "):
+            rules[n] = rules[n].replace(", `null`", "").replace("`null`, ", "")
+    return rules
 
 
 def cond_words(node):
@@ -1913,7 +1933,7 @@ def cond_lines(doc, schema, kinds=None, prefix="", title="종류·단계별 조�
     return ("\n**" + title + "**(스키마 allOf)\n\n" + "".join(lines)) if lines else ""
 
 
-def md_error_details(doc, codes, visible):
+def md_error_details(doc, codes, visible, used=None):
     """오류 본문 스키마마다 `details`의 칸 — 타입·필수·설명·형식(실리는 코드만). details가 null뿐인 본문은 뺀다."""
     out = []
     shown = {c for c, _, _, _ in error_page_rows(doc, codes, visible)}
@@ -1933,6 +1953,11 @@ def md_error_details(doc, codes, visible):
             for k, v in (item.get("properties") or {}).items()]  # details 칸은 설명이 없을 수 있다 — 필수 여부를 글로
         rules = {"details": rule_text(doc, details)}
         rules.update(rule_map(doc, item, pre))
+        for key in ("reason", "resource"):  # 공용 본문의 사유 값 — 실린 API의 x-errors에 나오는 값만
+            vals = (used or {}).get((code, key))
+            enum = ((item.get("properties") or {}).get(key) or {}).get("enum")
+            if enum and vals is not None:
+                rules[pre + key] = values_rule([v for v in enum if v in vals])
         out.append("`" + name + "` (`" + code + "`)\n\n" + md_fields("칸", rows, rules))
     return ("\n**오류 `details` 칸**\n\n" + "\n".join(out)) if out else ""
 
@@ -1950,6 +1975,15 @@ def api_md(doc, adoc, async_raw, feats, groups, at, tags, owner, codes, visible)
     no_deposit = [dict(f, shown=f["shown"] and f["id"] != "deposit") for f in feats]
     qtable = md_status_table(strip_doc(yaml.safe_load(async_raw), no_deposit)["info"].get("x-statusTable"), True)
     shared = {}
+    used = {}  # (code, reason|resource) → 실린 API의 x-errors에 나오는 값
+    for _, names in groups:
+        for name in names:
+            if owner[name]["shown"]:
+                for _, _, op in operations(doc, name):
+                    for e in op.get("x-errors") or []:
+                        for key in ("reason", "resource"):
+                            if key in e:
+                                used.setdefault((e["code"], key), set()).add(e[key])
     for title, names in groups:
         items = []
         for name in names:
@@ -1974,7 +2008,7 @@ def api_md(doc, adoc, async_raw, feats, groups, at, tags, owner, codes, visible)
                + md_table(["code", "HTTP", "뜻", "details"], [["`" + c + "`", str(st), md_cell(m), md_cell(sh)]
                                                           for c, st, m, sh in error_page_rows(doc, codes, visible)])
                + ("\n" + md_text(spec.get("notes")) + "\n" if (spec.get("notes") or "").strip() else "")
-               + md_error_details(doc, codes, visible)
+               + md_error_details(doc, codes, visible, used)
                + ("\n**공통 오류 응답 예시**\n\n" + "\n".join(examples) if examples else ""))
     return re.sub(r"\n{3,}", "\n\n", "\n".join(out)).rstrip("\n") + "\n"
 
