@@ -284,7 +284,7 @@ sequenceDiagram
 - Dfns Base·Tron 지갑은 EVM 키로 만든다(Base는 같은 주소 DFNS-WALLET-23, Tron은 DFNS-WALLET-25).
 - 작업 id가 저장되지 않았어도 같은 시도의 시작 응답 기록에 작업 id가 있으면(lease를 잃은 실행자의 응답 등) 새 토큰 소유자가 그 값으로 저장하고 조회를 이어 간다.
 - 2단계 자원이 실패(3.2절)하면 그 재고는 다시 만들지 않는다. PENDING·READY 재고는 같은 트랜잭션에서 버리고(DISCARDED), ASSIGNED 재고(보강)는 그대로 두고 경보한다(5.7·5.11절).
-- 맞추지 못한 PENDING 재고(종결된 작업의 미생성분, 응답을 잃은 시작, 2단계 자원 실패)는 운영자가 처리한다: 확인한 작업 id를 묶음에 넣어 이어받게 하거나, 그 재고를 DISCARDED로 닫는다. PENDING이 없어지면 다음 주기에 새 묶음을 시작한다. 확인할 것과 푸는 방법은 5.11절.
+- 맞추지 못한 PENDING 재고(종결된 작업의 미생성분, 응답을 잃은 시작)는 운영자가 처리한다(2단계 자원 실패는 그 재고를 바로 버린다 — 5.7절): 확인한 작업 id를 묶음에 넣어 이어받게 하거나, 그 재고를 DISCARDED로 닫는다. PENDING이 없어지면 다음 주기에 새 묶음을 시작한다. 확인할 것과 푸는 방법은 5.11절.
 - 설정: 확인 간격, 목표 수(바꿀 수 있음), 채우기 시작 비율(10~30%), 재고 구성(네트워크·자산 목록), 발급 503의 `Retry-After`(초).
 
 ### 3.2 2단계 벤더 호출 하나
@@ -423,7 +423,10 @@ sequenceDiagram
 - 아래는 공개 목록 조합이 연결 전 재고 주소로 들어온 입금이다(같은 (네트워크, txHash, 받는 주소, 자산)의 열리기 전 관찰이 없는 것 — 있으면 위 줄).
 - 이벤트를 내지 않고 BCM에 기록한다. 운영자가 어드민에서 조회해 수동으로 처리하고, 그 재고는 폐기한다(DISCARDED, 다시 연결하지 않음).
 - 연결 전 입금: 입금을 판단할 때 재고가 PENDING·READY·DISCARDED인 것(PENDING도 1단계 뒤 주소가 있다 — 2026-11-27). ASSIGNED면 고객 입금이다(시각을 비교하지 않음, deposit.md 3.5절).
-- 폐기는 `PENDING·READY → DISCARDED` 조건부 UPDATE 하나다. 연결(READY일 때만)·READY 전환(PENDING일 때만)과 경합해도 조건부 UPDATE라 하나만 성공하고, 폐기가 이기면 그 재고는 READY·연결로 가지 않는다.
+- 폐기는 `PENDING·READY → DISCARDED` 조건부 UPDATE 하나다.
+  - 폐기가 먼저면 READY 전환(PENDING일 때만)과 연결(READY일 때만)은 0행이라 그 재고는 READY·연결로 가지 않는다.
+  - READY 전환이 먼저 커밋돼도 이어지는 폐기는 READY를 대상으로 성공한다(최종 DISCARDED).
+  - 연결이 먼저면 폐기는 0행이다(아래 줄).
 - 폐기가 0행이고 재고가 이미 ASSIGNED면 상태·계정 연결은 그대로 두고(다른 계정에 다시 연결하지 않음), 그 입금만 수동 처리 대상으로 기록한다.
 
 ### 3.7 표
@@ -825,7 +828,7 @@ CORE 계약을 바꾸지 않았다. 아래는 맞춰 본 결과와 CORE와 이�
 | `daw_wllt_m`(회사지갑·고객옴니버스, 네트워크, `wllt_addr`, `vault_ref`) | 은행 계정(`BANK_TREASURY`·`CUSTOMER_OMNIBUS` 등) + 운영 주소 발급 | 주소는 운영 주소 발급·목록으로 받는다. `vault_ref`(벤더 볼트 id)는 BCM이 밖에 주지 않는다(벤더 자원은 BCM 안, 5.4절). 내부 이동 요청의 `from`·`to`는 BCM `accountId`라 CORE 지갑 표에 `accountId`가 필요해 보인다(목록 3) |
 | `daw_coin_ntwk_m`(`cntr_addr`·`dcml_cnt`·`tkn_smbl`)·`daw_blkc_ntwk_m`(`ntwk_cd` 등) | `GET /assets`(`network`·`symbol`·`decimals`·`contract`), 공개 목록 | 같은 사실(컨트랙트·자릿수)을 양쪽이 갖는다. BCM 쪽 정본은 저장소 카탈로그이고 CORE는 `GET /assets`로 맞출 수 있다. 네트워크 id(`ETHEREUM_SEPOLIA` 꼴)와 CORE `blkc_ntwk_dvcd`의 대응은 CORE가 둔다(목록 4) |
 | `daw_untrk_tkn_rfnd_l`(`dpst_tx_hash`·`dpst_log_idx`·`src_addr`·`rcv_addr`·`tkn_cntr_addr`·`qty`·`onch_dcml_cnt`) | 목록 밖 자산 입금은 이벤트 없음(asyncapi), BCM 안 관찰 기록(F4) | 저장본의 표 설명(그림 스크립트 안의 설명 글)은 "감지·적재하지 않고, 요청이 오면 어드민이 체인 조회로 검증한 뒤 돌려보낸다"이다. 그래서 이 값을 BCM이 줄 필요는 저장본에서 나오지 않는다. 반환 송금을 BCM으로 할지는 BCM 운영 설계의 "대상 밖 토큰 오입금 돌려주기"와 함께(목록 5) |
-| 송금·입금 관련 `qty`(최소단위 정수)·`tkn_dcml`(decimals 스냅샷) | 금액은 실제 값의 소수 문자열, 공개된 (네트워크, 자산)의 자릿수는 `GET /assets`의 `decimals` | 공개된 (네트워크, 자산)의 온체인 수량은 CORE가 `decimals`로 바꿔 담을 수 있다. 비취급 토큰(`onch_dcml_cnt`)과 CORE 코인 원장 단위가 BCM 자릿수와 같다고는 보지 않았다 |
+| 수량 칼럼(`qty` 최소단위 정수 — 예: `daw_susp_l.qty`)과 자릿수 `daw_coin_ntwk_m.dcml_cnt`(온체인 decimals) | 금액은 실제 값의 소수 문자열, 공개된 (네트워크, 자산)의 자릿수는 `GET /assets`의 `decimals` | 공개된 (네트워크, 자산)의 온체인 수량은 CORE가 `dcml_cnt`(= `decimals`)로 바꿔 담을 수 있다. 비취급 토큰(`daw_untrk_tkn_rfnd_l.onch_dcml_cnt`)과 CORE 코인 원장 단위가 BCM 자릿수와 같다고는 보지 않았다 |
 
 CORE와 이야기할 것(계약 변경 아님 — 목록만):
 1. CORE 고객 표에 BCM `accountId`를 둘 곳.
