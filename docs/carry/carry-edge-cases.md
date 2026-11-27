@@ -110,7 +110,7 @@
 |---|---|---|---|
 | ☐ | 원장은 확정 이벤트와 같은 트랜잭션에서, 이벤트에 원장 줄이 빠지지 않음 | (0053) · 옛 `bcm_fn_ldgr_otbx_verify` | 앱(한 메서드에서 둘 다) + 시험 |
 | ☐ | 같은 (이벤트 id, 레그, 사유) 두 번 반영 안 됨(내부 이동은 같은 레그에 OUT·IN 두 줄) | (0053) | **제약** UNIQUE |
-| ☐ | 내역은 쌓기만, 번호는 연속, 번호 순서 = 커밋 순서 | 옛 `bcm_fn_addr_bal_l_guard`·`_m_guard` | **권한**(내역 UPDATE·DELETE 없음) + 원장 번호 발급 행 **조건부 UPDATE** |
+| ☐ | 내역은 쌓기만(원장 번호는 11-27에 없앰 — CORE 이어 읽기 없음) | 옛 `bcm_fn_addr_bal_l_guard`·`_m_guard` | **권한**(내역 UPDATE·DELETE 없음) |
 | ☐ | 음수 잔고 → 막지 않고 경보 | (0053) | 앱+시험 |
 | ☐ | 금액 변환이 한 곳만 빠져도 CORE가 10^n배로 읽음 → 칸마다 값 단언 | (0057) · `AsyncApiSpecTest`, `RelayIntegrationTest` | 앱+시험(옛 DB 변환 대조 대신) |
 

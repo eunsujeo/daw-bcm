@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- 생성본 — 손으로 고치지 않는다. docs/api/openapi.yaml을 고친 뒤 docs/api/tools/render_api_html.py로 다시 만든다. -->
-<meta name="openapi-sha256" content="3d5c22a0027799e76ff80922bb0d0dc31514aeba20065a6d6c414c2ca30968b1">
+<meta name="openapi-sha256" content="79c3d389ed2b4645ffce032bf05e8d54b688a6b8ca41fc6fb98476a462ff5d21">
 <meta name="feature-status-sha256" content="ec1e946befc3c5873f1f316469af3fd5f9b86a56f7306a1e0779cef95f655737">
 <meta name="bcm-features" content="[{&quot;id&quot;:&quot;account&quot;,&quot;name&quot;:&quot;계정·주소&quot;,&quot;status&quot;:&quot;작업 중&quot;,&quot;shown&quot;:true},{&quot;id&quot;:&quot;deposit&quot;,&quot;name&quot;:&quot;입금&quot;,&quot;status&quot;:&quot;작업 중&quot;,&quot;shown&quot;:true},{&quot;id&quot;:&quot;transfer&quot;,&quot;name&quot;:&quot;송금&quot;,&quot;status&quot;:&quot;작업 중&quot;,&quot;shown&quot;:true},{&quot;id&quot;:&quot;event&quot;,&quot;name&quot;:&quot;이벤트 처리 확인&quot;,&quot;status&quot;:&quot;작업 중&quot;,&quot;shown&quot;:true},{&quot;id&quot;:&quot;ledger&quot;,&quot;name&quot;:&quot;원장&quot;,&quot;status&quot;:&quot;작업 중&quot;,&quot;shown&quot;:true},{&quot;id&quot;:&quot;ops&quot;,&quot;name&quot;:&quot;운영&quot;,&quot;status&quot;:&quot;작업 중&quot;,&quot;shown&quot;:false}]">
 <title>BCM API</title>
@@ -255,7 +255,7 @@ dialog.dlg .dlg-x { font: inherit; font-size: 20px; line-height: 1; color: var(-
 <nav class="toc" aria-label="목차">
 <div class="brand">BCM · API 문서</div>
 <div class="theme-seg" role="group" aria-label="화면 테마"><button type="button" data-theme-pick="auto" aria-pressed="false">자동</button><button type="button" data-theme-pick="light" aria-pressed="true">라이트</button><button type="button" data-theme-pick="dark" aria-pressed="false">다크</button></div>
-<ol><li><a href="#api-common">공통</a></li><li><a href="#api-errors">오류 코드</a></li><li class="grp"><span class="grp-title">계정·주소</span><ol><li><a href="#op-createAccount"><span>고객 계정 만들기 (멱등)</span><span class="m m-post">POST</span></a></li><li><a href="#op-getAccount"><span>고객 계정 조회</span><span class="m m-get">GET</span></a></li><li><a href="#op-issueAddresses"><span>주소 발급</span><span class="m m-post">POST</span></a></li><li><a href="#op-listAddresses"><span>주소 조회</span><span class="m m-get">GET</span></a></li><li><a href="#op-listAssets"><span>자산</span><span class="m m-get">GET</span></a></li></ol></li><li class="grp"><span class="grp-title">송금</span><ol><li><a href="#op-createWithdrawal"><span>출금</span><span class="m m-post">POST</span></a></li><li><a href="#op-createInternalTransfers"><span>내부 이동</span><span class="m m-post">POST</span></a></li><li><a href="#op-findTransferByKey"><span>송금 조회(externalTxId)</span><span class="m m-get">GET</span></a></li><li><a href="#op-listTransfersByTid"><span>CORE 거래 id(tid)로 송금 조회</span><span class="m m-get">GET</span></a></li></ol></li><li class="grp"><span class="grp-title">원장·대사</span><ol><li><a href="#op-listLedgerPoolBalances"><span>풀 잔고</span><span class="m m-get">GET</span></a></li><li><a href="#op-listLedgerEntries"><span>원장 내역 (번호 순 이어 읽기)</span><span class="m m-get">GET</span></a></li></ol></li><li class="grp"><span class="grp-title">이벤트</span><ol><li><a href="#api-events"><span>이벤트</span></a></li><li><a href="#op-ackEvent"><span>이벤트 처리 확인</span><span class="m m-post">POST</span></a></li></ol></li><li class="grp"><span class="grp-title">운영</span><ol><li><a href="#op-createBankAccount"><span>은행 계정 만들기 (멱등)</span><span class="m m-post">POST</span></a></li><li><a href="#op-listBankAccounts"><span>은행 계정 목록</span><span class="m m-get">GET</span></a></li><li><a href="#op-listAccountPurposes"><span>계정 용도 목록</span><span class="m m-get">GET</span></a></li><li><a href="#op-issueBankAddresses"><span>은행 계정 주소 발급 (동기, 멱등)</span><span class="m m-post">POST</span></a></li><li><a href="#op-listBankAddresses"><span>은행 계정 주소 목록 (발급이 끝난 주소만)</span><span class="m m-get">GET</span></a></li><li><a href="#op-listOpsTransfers"><span>송금 목록 — 상태·보류 사유·상태가 된 시각으로 거르기</span><span class="m m-get">GET</span></a></li><li><a href="#op-getOpsTransfer"><span>운영 송금 조회 — 시도 포함</span><span class="m m-get">GET</span></a></li><li><a href="#op-getTransferHalt"><span>송금 비상 정지 상태</span><span class="m m-get">GET</span></a></li><li><a href="#op-changeTransferHalt"><span>송금 비상 정지 켜기·끄기</span><span class="m m-post">POST</span></a></li></ol></li></ol>
+<ol><li><a href="#api-common">공통</a></li><li><a href="#api-errors">오류 코드</a></li><li class="grp"><span class="grp-title">계정·주소</span><ol><li><a href="#op-createAccount"><span>고객 계정 만들기 (멱등)</span><span class="m m-post">POST</span></a></li><li><a href="#op-getAccount"><span>고객 계정 조회</span><span class="m m-get">GET</span></a></li><li><a href="#op-issueAddresses"><span>주소 발급</span><span class="m m-post">POST</span></a></li><li><a href="#op-listAddresses"><span>주소 조회</span><span class="m m-get">GET</span></a></li><li><a href="#op-listAssets"><span>자산</span><span class="m m-get">GET</span></a></li></ol></li><li class="grp"><span class="grp-title">송금</span><ol><li><a href="#op-createWithdrawal"><span>출금</span><span class="m m-post">POST</span></a></li><li><a href="#op-createInternalTransfers"><span>내부 이동</span><span class="m m-post">POST</span></a></li><li><a href="#op-findTransferByKey"><span>송금 조회(externalTxId)</span><span class="m m-get">GET</span></a></li><li><a href="#op-listTransfersByTid"><span>CORE 거래 id(tid)로 송금 조회</span><span class="m m-get">GET</span></a></li></ol></li><li class="grp"><span class="grp-title">원장·대사</span><ol><li><a href="#op-listLedgerPoolBalances"><span>원장 조회</span><span class="m m-get">GET</span></a></li></ol></li><li class="grp"><span class="grp-title">이벤트</span><ol><li><a href="#api-events"><span>이벤트</span></a></li><li><a href="#op-ackEvent"><span>이벤트 처리 확인</span><span class="m m-post">POST</span></a></li></ol></li><li class="grp"><span class="grp-title">운영</span><ol><li><a href="#op-createBankAccount"><span>은행 계정 만들기 (멱등)</span><span class="m m-post">POST</span></a></li><li><a href="#op-listBankAccounts"><span>은행 계정 목록</span><span class="m m-get">GET</span></a></li><li><a href="#op-listAccountPurposes"><span>계정 용도 목록</span><span class="m m-get">GET</span></a></li><li><a href="#op-issueBankAddresses"><span>은행 계정 주소 발급 (동기, 멱등)</span><span class="m m-post">POST</span></a></li><li><a href="#op-listBankAddresses"><span>은행 계정 주소 목록 (발급이 끝난 주소만)</span><span class="m m-get">GET</span></a></li><li><a href="#op-listOpsTransfers"><span>송금 목록 — 상태·보류 사유·상태가 된 시각으로 거르기</span><span class="m m-get">GET</span></a></li><li><a href="#op-getOpsTransfer"><span>운영 송금 조회 — 시도 포함</span><span class="m m-get">GET</span></a></li><li><a href="#op-getTransferHalt"><span>송금 비상 정지 상태</span><span class="m m-get">GET</span></a></li><li><a href="#op-changeTransferHalt"><span>송금 비상 정지 켜기·끄기</span><span class="m m-post">POST</span></a></li></ol></li></ol>
 </nav>
 
 <main>
@@ -269,7 +269,7 @@ dialog.dlg .dlg-x { font: inherit; font-size: 20px; line-height: 1; color: var(-
   &quot;meta&quot;: {
     &quot;requestId&quot;: &quot;req-20260930-0001&quot;
   }
-}</code></pre><ul><li>페이지로 나누는 목록은 응답에 늘 <code>pagination</code>이 있습니다.</li><li><code>hasMore</code>가 true면 <code>nextCursor</code>를 다음 요청의 <code>cursor</code>로 그대로 보냅니다. <code>hasMore: false</code>면 끝이고, 그때 <code>nextCursor</code>는 null입니다(운영 API는 그 API 설명을 따릅니다). 원장 내역은 <code>nextCursor</code>가 없고 <code>cursor</code> 대신 <code>after</code>로 이어 받습니다(그 API 설명).</li><li>커서는 같은 경로·같은 조건·같은 <code>order</code>에서만 씁니다. 바꾸면 400(<code>field = cursor</code>)입니다.</li></ul><pre class="code"><code>&quot;pagination&quot;: {
+}</code></pre><ul><li>페이지로 나누는 목록은 응답에 늘 <code>pagination</code>이 있습니다.</li><li><code>hasMore</code>가 true면 <code>nextCursor</code>를 다음 요청의 <code>cursor</code>로 그대로 보냅니다. <code>hasMore: false</code>면 끝이고, 그때 <code>nextCursor</code>는 null입니다(운영 API는 그 API 설명을 따릅니다).</li><li>커서는 같은 경로·같은 조건·같은 <code>order</code>에서만 씁니다. 바꾸면 400(<code>field = cursor</code>)입니다.</li></ul><pre class="code"><code>&quot;pagination&quot;: {
   &quot;nextCursor&quot;: &quot;q7Zk3pT8vWn2LxR9bH4d&quot;,
   &quot;hasMore&quot;: true
 }</code></pre><h4>오류 응답</h4><ul><li>모양·코드 표·모든 API에 나는 공통 오류는 <a href="#api-errors">오류 코드</a> 페이지에 있습니다. API마다 날 수 있는 오류는 그 API 페이지 끝의 표에 있습니다.</li></ul><h4>시각</h4><ul><li>시각은 ISO 8601 UTC 밀리초입니다(<code>2026-09-30T01:02:03.123Z</code>).</li></ul>
@@ -692,9 +692,8 @@ dialog.dlg .dlg-x { font: inherit; font-size: 20px; line-height: 1; color: var(-
 
 <section id="op-listLedgerPoolBalances" data-was="api-13">
 <p class="crumb">원장·대사 · 원장 조회 <span class="badge">작업 중</span></p>
-<h2>풀 잔고</h2>
-<p>DAW-CORE 대사용입니다. BCM 주소 원장(확정된 입금·송금·내부 이동만)의 풀 잔고와 내역을 읽습니다.</p><ul><li>원장 줄은 이벤트의 <code>FINALIZED</code>에서만 생깁니다. <code>delta</code>의 절댓값은 그 이벤트 레그의 <code>amount</code>와 같습니다.</li><li>가스비(ETH)·관리하지 않는 자산은 원장 밖입니다.</li><li>원장 번호는 기록이 끝난(커밋) 순서입니다. 앞 번호가 나중에 끼어들지 않으므로, 내역은 마지막으로 읽은 번호 다음부터(<code>after</code>) 이어 읽으면 빠지거나 겹치지 않습니다.</li></ul><h4>대사</h4><ul><li>순서: DAW-CORE가 자기 풀 잔고와 처리한 이벤트를 한 스냅샷으로 먼저 읽고, 그다음 풀 잔고를 조회합니다. 응답의 <code>lastLedgerNo</code>가 N입니다.</li><li>미처리 확정: N 이하 원장 줄 중 그 스냅샷에서 DAW-CORE가 처리하지 않은 <code>eventId</code>의 줄입니다. 내역을 <code>after</code>로 N까지 이어 읽어 줄마다 <code>eventId</code>를 맞춰 찾습니다.</li><li>대사 식(풀·네트워크·자산별): DAW-CORE 풀 잔고 == BCM 풀 잔고 − 미처리 확정의 <code>delta</code> 합</li><li>미처리 확정 중 <code>occurredAt</code>에서 정한 시간이 지난 줄은 처리 지연이 아니라 불일치입니다(시간은 DAW-CORE와 협의).</li></ul><div class="endpoint"><span class="method get">GET</span><span class="path">/ledger/pool-balances</span><span class="note">풀 잔고</span></div><div class="part part-desc"><h3 class="part-h">설명</h3><ul><li>상시 대사용입니다. 확정만 반영합니다(보내는 중인 금액은 빠지지 않습니다).</li><li>조회할 때의 원장으로 계산합니다. <code>lastLedgerNo</code>까지 반영한 값입니다.</li><li>자산 목록에 없는 자산(가스용 ETH 포함)과 목록에 열리기 전에 BCM이 본 입금은 들어 있지 않습니다.</li><li>풀(<code>CUSTOMER</code>·<code>BANK</code>)·네트워크·자산별 잔고입니다.</li><li>원장 줄이 없는 풀·네트워크·자산은 나오지 않습니다.</li><li>정렬은 (<code>pool</code>, <code>network</code>, <code>symbol</code>) 오름차순입니다.</li><li>페이지가 없습니다. 한 번에 모두 줍니다.</li></ul></div><div class="part part-req"><h3 class="part-h">요청</h3><p class="none">요청 칸 없음</p></div><div class="part part-res"><h3 class="part-h">응답</h3><p class="ok-line"><span class="status s-ok">200</span> 풀 잔고 목록.</p><details class="ex" open><summary>두 네트워크·자산 — N = 1058</summary><pre class="code"><code>{
-  &quot;lastLedgerNo&quot;: 1058,
+<h2>원장 조회</h2>
+<p>DAW-CORE 대사용입니다. BCM 주소 원장(확정된 입금·송금·내부 이동만)의 풀 잔고를 읽습니다.</p><ul><li>원장은 이벤트의 <code>FINALIZED</code>에서만 바뀝니다. 바뀌는 양은 그 이벤트 레그의 <code>amount</code>(들어옴 +, 나감 −)입니다.</li><li>가스비(ETH)·관리하지 않는 자산은 원장 밖입니다.</li></ul><div class="endpoint"><span class="method get">GET</span><span class="path">/ledger/pool-balances</span><span class="note">풀 잔고</span></div><div class="part part-desc"><h3 class="part-h">설명</h3><ul><li>상시 대사용입니다. 확정만 반영합니다(보내는 중인 금액은 빠지지 않습니다).</li><li>조회할 때의 원장으로 계산합니다.</li><li>자산 목록에 없는 자산(가스용 ETH 포함)과 목록에 열리기 전에 BCM이 본 입금은 들어 있지 않습니다.</li><li>풀(<code>CUSTOMER</code>·<code>BANK</code>)·네트워크·자산별 잔고입니다.</li><li>원장 줄이 없는 풀·네트워크·자산은 나오지 않습니다.</li><li>정렬은 (<code>pool</code>, <code>network</code>, <code>symbol</code>) 오름차순입니다.</li><li>페이지가 없습니다. 한 번에 모두 줍니다.</li><li>DAW-CORE 잔고와 다르면 이벤트가 오는 중일 수 있습니다. 잠시 뒤 다시 비교해 계속 다르면 불일치입니다.</li></ul></div><div class="part part-req"><h3 class="part-h">요청</h3><p class="none">요청 칸 없음</p></div><div class="part part-res"><h3 class="part-h">응답</h3><p class="ok-line"><span class="status s-ok">200</span> 풀 잔고 목록.</p><details class="ex" open><summary>두 네트워크·두 자산</summary><pre class="code"><code>{
   &quot;data&quot;: [
     {
       &quot;pool&quot;: &quot;BANK&quot;,
@@ -718,88 +717,7 @@ dialog.dlg .dlg-x { font: inherit; font-size: 20px; line-height: 1; color: var(-
   &quot;meta&quot;: {
     &quot;requestId&quot;: &quot;req-20261014-0003&quot;
   }
-}</code></pre></details><div class="tbl"><table class="ftbl"><thead><tr><th>응답 필드</th><th>설명</th></tr></thead><tbody><tr><td class="nw"><code>pool</code></td><td>풀</td></tr><tr><td class="nw"><code>network</code></td><td>네트워크</td></tr><tr><td class="nw"><code>symbol</code></td><td>자산 기호(이벤트·자산 목록과 같은 값)</td></tr><tr><td class="nw"><code>balance</code></td><td>잔고 — 그 풀 주소들의 원장 <code>delta</code> 합, 실제 값의 소수 문자열</td></tr></tbody></table></div></div><div class="part part-err"><h3 class="part-h">오류</h3><p>공통 오류(<code>X-Request-Id</code> 형식 400·415·500 등)는 <a href="#api-errors">오류 코드</a> 페이지에 있습니다.</p></div>
-</section>
-
-<section id="op-listLedgerEntries">
-<p class="crumb">원장·대사 · 원장 조회 <span class="badge">작업 중</span></p>
-<h2>원장 내역 (번호 순 이어 읽기)</h2>
-<p class="tag-note">원장 조회 설명은 <a href="#op-listLedgerPoolBalances">풀 잔고</a> 페이지 머리에 있습니다.</p><div class="endpoint"><span class="method get">GET</span><span class="path">/ledger/entries?after=&amp;from=&amp;to=&amp;network=&amp;address=&amp;limit=</span><span class="note">원장 내역 (번호 순 이어 읽기)</span></div><div class="part part-desc"><h3 class="part-h">설명</h3><ul><li><code>after</code>(마지막으로 읽은 번호, 처음이면 0) 다음 번호부터 번호 순으로 줍니다.</li><li>받은 줄이 있으면 응답의 <code>pagination.lastLedgerNo</code>가 다음 <code>after</code>입니다. 빈 페이지(<code>lastLedgerNo</code> null)면 앞의 <code>after</code>를 그대로 씁니다.</li><li><code>hasMore=false</code>면 지금 커밋된 줄까지 다 읽은 것입니다. 그 뒤에 생긴 줄은 그 위치에서 다시 조회하면 나옵니다.</li><li>거르기 없이 읽으면 번호에 빈칸이 없습니다. <code>from</code>·<code>to</code>(발생 시각, 이벤트의 <code>occurredAt</code>)·<code>network</code>·<code>address</code>로 거르면 번호가 띄엄띄엄 나옵니다.</li></ul></div><div class="part part-req"><h3 class="part-h">요청</h3><div class="tbl"><table class="ftbl"><thead><tr><th>요청 필드</th><th>필수</th><th>설명</th></tr></thead><tbody><tr><td class="nw"><code>after</code></td><td class="need">Optional</td><td>이 번호 다음부터(기본 0)</td></tr><tr><td class="nw"><code>from</code></td><td class="need">Optional</td><td>이 발생 시각부터(포함, ISO-8601 UTC)</td></tr><tr><td class="nw"><code>to</code></td><td class="need">Optional</td><td>이 발생 시각 전까지(제외, ISO-8601 UTC). <code>from</code>과 함께면 <code>from</code>보다 뒤</td></tr><tr><td class="nw"><code>network</code></td><td class="need">Optional</td><td>네트워크</td></tr><tr><td class="nw"><code>address</code></td><td class="need">Optional</td><td>주소(<code>network</code>와 함께)</td></tr><tr><td class="nw"><code>limit</code></td><td class="need">Optional</td><td>한 페이지 개수(원장 내역) — 1~1000, 기본 500. 범위 밖이면 400(<code>field = limit</code>)</td></tr></tbody></table></div><p>정렬: <code>ledgerNo</code> 순. 커서는 이 페이지 마지막 항목의 (<code>ledgerNo</code>) 다음부터 줍니다.</p></div><div class="part part-res"><h3 class="part-h">응답</h3><p class="ok-line"><span class="status s-ok">200</span> 원장 줄 목록.</p><details class="ex" open><summary>입금·출금·내부 이동 확정 — 거르기 없이 <code>after=1053</code>(내부 이동은 같은 <code>eventId</code>·같은 <code>leg</code>의 두 줄, 마지막 줄은 다른 네트워크·자산)</summary><pre class="code"><code>{
-  &quot;data&quot;: [
-    {
-      &quot;ledgerNo&quot;: 1054,
-      &quot;network&quot;: &quot;ETHEREUM_SEPOLIA&quot;,
-      &quot;address&quot;: &quot;0x4f2a9c1e7b3d5a6f8e0c2b4d6a8f0e1c3b5d7a9f&quot;,
-      &quot;symbol&quot;: &quot;USDC&quot;,
-      &quot;accountId&quot;: &quot;acc_01k71t2ysefh6sn2sz5regrjtt&quot;,
-      &quot;pool&quot;: &quot;CUSTOMER&quot;,
-      &quot;eventId&quot;: &quot;evt_01k79a9a1b2c3d4e5f6g7h8j9k&quot;,
-      &quot;leg&quot;: 0,
-      &quot;delta&quot;: &quot;10.5&quot;,
-      &quot;kind&quot;: &quot;DEPOSIT&quot;,
-      &quot;occurredAt&quot;: &quot;2026-10-10T01:04:41.007Z&quot;
-    },
-    {
-      &quot;ledgerNo&quot;: 1055,
-      &quot;network&quot;: &quot;ETHEREUM_SEPOLIA&quot;,
-      &quot;address&quot;: &quot;0x5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a&quot;,
-      &quot;symbol&quot;: &quot;USDC&quot;,
-      &quot;accountId&quot;: &quot;acc_01k71v3zt0fh6sn2sz5regrjtt&quot;,
-      &quot;pool&quot;: &quot;BANK&quot;,
-      &quot;eventId&quot;: &quot;evt_01k7d0c1d2e3f4g5h6j7k8m9n0&quot;,
-      &quot;leg&quot;: 0,
-      &quot;delta&quot;: &quot;-25&quot;,
-      &quot;kind&quot;: &quot;WITHDRAWAL&quot;,
-      &quot;occurredAt&quot;: &quot;2026-10-12T03:15:02.311Z&quot;
-    },
-    {
-      &quot;ledgerNo&quot;: 1056,
-      &quot;network&quot;: &quot;ETHEREUM_SEPOLIA&quot;,
-      &quot;address&quot;: &quot;0x8b1e3d5f7a9c0e2b4d6f8a0c1e3b5d7f9a1c3e5b&quot;,
-      &quot;symbol&quot;: &quot;USDC&quot;,
-      &quot;accountId&quot;: &quot;acc_01k71v4at0fh6sn2sz5regrjtt&quot;,
-      &quot;pool&quot;: &quot;CUSTOMER&quot;,
-      &quot;eventId&quot;: &quot;evt_01k7d4d1e2f3g4h5j6k7m8n9p0&quot;,
-      &quot;leg&quot;: 0,
-      &quot;delta&quot;: &quot;-25&quot;,
-      &quot;kind&quot;: &quot;INTERNAL_TRANSFER&quot;,
-      &quot;occurredAt&quot;: &quot;2026-10-13T02:10:00.000Z&quot;
-    },
-    {
-      &quot;ledgerNo&quot;: 1057,
-      &quot;network&quot;: &quot;ETHEREUM_SEPOLIA&quot;,
-      &quot;address&quot;: &quot;0x3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d&quot;,
-      &quot;symbol&quot;: &quot;USDC&quot;,
-      &quot;accountId&quot;: &quot;acc_01k71v6ct0fh6sn2sz5regrjtt&quot;,
-      &quot;pool&quot;: &quot;BANK&quot;,
-      &quot;eventId&quot;: &quot;evt_01k7d4d1e2f3g4h5j6k7m8n9p0&quot;,
-      &quot;leg&quot;: 0,
-      &quot;delta&quot;: &quot;25&quot;,
-      &quot;kind&quot;: &quot;INTERNAL_TRANSFER&quot;,
-      &quot;occurredAt&quot;: &quot;2026-10-13T02:10:00.000Z&quot;
-    },
-    {
-      &quot;ledgerNo&quot;: 1058,
-      &quot;network&quot;: &quot;BASE_SEPOLIA&quot;,
-      &quot;address&quot;: &quot;0x4f2a9c1e7b3d5a6f8e0c2b4d6a8f0e1c3b5d7a9f&quot;,
-      &quot;symbol&quot;: &quot;KRWK&quot;,
-      &quot;accountId&quot;: &quot;acc_01k71t2ysefh6sn2sz5regrjtt&quot;,
-      &quot;pool&quot;: &quot;CUSTOMER&quot;,
-      &quot;eventId&quot;: &quot;evt_01k7f2b3c4d5e6f7g8h9j0k1m2&quot;,
-      &quot;leg&quot;: 0,
-      &quot;delta&quot;: &quot;1000&quot;,
-      &quot;kind&quot;: &quot;DEPOSIT&quot;,
-      &quot;occurredAt&quot;: &quot;2026-10-14T05:21:37.512Z&quot;
-    }
-  ],
-  &quot;pagination&quot;: {
-    &quot;lastLedgerNo&quot;: 1058,
-    &quot;hasMore&quot;: false
-  },
-  &quot;meta&quot;: {
-    &quot;requestId&quot;: &quot;req-20261014-0002&quot;
-  }
-}</code></pre></details><div class="tbl"><table class="ftbl"><thead><tr><th>응답 필드</th><th>설명</th></tr></thead><tbody><tr><td class="nw"><code>ledgerNo</code></td><td>원장 번호(전역, 기록이 끝난 순서)</td></tr><tr><td class="nw"><code>network</code></td><td>네트워크</td></tr><tr><td class="nw"><code>address</code></td><td>주소(EVM은 소문자)</td></tr><tr><td class="nw"><code>symbol</code></td><td>자산 기호(이벤트·자산 목록과 같은 값)</td></tr><tr><td class="nw"><code>accountId</code></td><td>주소의 계정</td></tr><tr><td class="nw"><code>pool</code></td><td>풀</td></tr><tr><td class="nw"><code>eventId</code></td><td>이벤트의 <code>eventId</code></td></tr><tr><td class="nw"><code>leg</code></td><td>이벤트 <code>legs</code>의 차례(0부터). 내부 이동은 같은 <code>leg</code>에 두 줄(보낸 쪽 −, 받는 쪽 +)이고 <code>delta</code> 부호로 가른다.</td></tr><tr><td class="nw"><code>delta</code></td><td>증감 — 이벤트 레그 금액에 부호(들어옴 +, 나감 −)를 붙인 값, 실제 값의 소수 문자열</td></tr><tr><td class="nw"><code>kind</code></td><td>이벤트 <code>kind</code>와 같은 값. 들어옴·나감은 <code>delta</code> 부호로 압니다. 내부 이동은 같은 <code>eventId</code>·<code>leg</code>에 두 줄(보낸 쪽 −, 받는 쪽 +)입니다.</td></tr><tr><td class="nw"><code>occurredAt</code></td><td>이벤트의 <code>occurredAt</code></td></tr></tbody></table></div></div><div class="part part-err"><h3 class="part-h">오류</h3><div class="tbl"><table><thead><tr><th>HTTP</th><th>code</th><th>details</th><th>언제</th></tr></thead><tbody><tr><td class="nw">400</td><td class="nw"><a href="#err-VALIDATION_FAILED"><code>VALIDATION_FAILED</code></a></td><td><code>[{field, reason}]</code></td><td>쿼리 형식 — <code>after</code>, 거르기 조건, 기간, <code>limit</code></td></tr></tbody></table></div><p>공통 오류(<code>X-Request-Id</code> 형식 400·415·500 등)는 <a href="#api-errors">오류 코드</a> 페이지에 있습니다.</p></div>
+}</code></pre></details><div class="tbl"><table class="ftbl"><thead><tr><th>응답 필드</th><th>설명</th></tr></thead><tbody><tr><td class="nw"><code>pool</code></td><td>풀</td></tr><tr><td class="nw"><code>network</code></td><td>네트워크</td></tr><tr><td class="nw"><code>symbol</code></td><td>자산 기호(이벤트·자산 목록과 같은 값)</td></tr><tr><td class="nw"><code>balance</code></td><td>잔고 — 그 풀 주소들의 확정 증감 합, 실제 값의 소수 문자열</td></tr></tbody></table></div></div><div class="part part-err"><h3 class="part-h">오류</h3><p>공통 오류(<code>X-Request-Id</code> 형식 400·415·500 등)는 <a href="#api-errors">오류 코드</a> 페이지에 있습니다.</p></div>
 </section>
 
 <section id="api-events">
@@ -1272,7 +1190,7 @@ dialog.dlg .dlg-x { font: inherit; font-size: 20px; line-height: 1; color: var(-
   &quot;meta&quot;: {
     &quot;requestId&quot;: &quot;req-20261019-0003&quot;
   }
-}</code></pre><div class="tbl"><table class="ftbl"><thead><tr><th>응답 필드</th><th>설명</th></tr></thead><tbody><tr><td class="nw"><code>code</code></td><td>용도 코드(계정의 <code>purpose</code>)</td></tr><tr><td class="nw"><code>displayName</code></td><td>표시 이름</td></tr><tr><td class="nw"><code>description</code></td><td>설명</td></tr><tr><td class="nw"><code>accountTypes</code></td><td>이 용도를 쓰는 계정 종류 — <code>CUSTOMER</code>는 계정 만들기, <code>BANK</code>는 운영 API로 만든다. 지금은 용도마다 하나</td></tr><tr><td class="nw"><code>pool</code></td><td>이 용도 주소의 풀(이벤트 레그의 <code>fromPool</code>·<code>toPool</code>, 원장의 <code>pool</code>)</td></tr><tr><td class="nw"><code>addressRole</code></td><td>이 용도 주소의 역할</td></tr><tr><td class="nw"><code>singleAccount</code></td><td>계정을 하나만 둘 수 있다(두 번째는 409 <code>OMNIBUS_ALREADY_EXISTS</code>)</td></tr><tr><td class="nw"><code>issuesAddresses</code></td><td>주소 발급을 받는다</td></tr></tbody></table></div></div><div class="part part-err"><h3 class="part-h">오류</h3><p>공통 오류(<code>X-Request-Id</code> 형식 400·415·500 등)는 <a href="#api-errors">오류 코드</a> 페이지에 있습니다.</p></div>
+}</code></pre><div class="tbl"><table class="ftbl"><thead><tr><th>응답 필드</th><th>설명</th></tr></thead><tbody><tr><td class="nw"><code>code</code></td><td>용도 코드(계정의 <code>purpose</code>)</td></tr><tr><td class="nw"><code>displayName</code></td><td>표시 이름</td></tr><tr><td class="nw"><code>description</code></td><td>설명</td></tr><tr><td class="nw"><code>accountTypes</code></td><td>이 용도를 쓰는 계정 종류 — <code>CUSTOMER</code>는 계정 만들기, <code>BANK</code>는 운영 API로 만든다. 지금은 용도마다 하나</td></tr><tr><td class="nw"><code>pool</code></td><td>이 용도 주소의 풀(이벤트 레그의 <code>fromPool</code>·<code>toPool</code>, 풀 잔고의 <code>pool</code>)</td></tr><tr><td class="nw"><code>addressRole</code></td><td>이 용도 주소의 역할</td></tr><tr><td class="nw"><code>singleAccount</code></td><td>계정을 하나만 둘 수 있다(두 번째는 409 <code>OMNIBUS_ALREADY_EXISTS</code>)</td></tr><tr><td class="nw"><code>issuesAddresses</code></td><td>주소 발급을 받는다</td></tr></tbody></table></div></div><div class="part part-err"><h3 class="part-h">오류</h3><p>공통 오류(<code>X-Request-Id</code> 형식 400·415·500 등)는 <a href="#api-errors">오류 코드</a> 페이지에 있습니다.</p></div>
 </section>
 
 <section id="op-issueBankAddresses" data-was="api-9">

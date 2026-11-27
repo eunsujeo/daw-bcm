@@ -24,7 +24,7 @@ info:
     }
     ```
     - 페이지로 나누는 목록은 응답에 늘 `pagination`이 있습니다.
-    - `hasMore`가 true면 `nextCursor`를 다음 요청의 `cursor`로 그대로 보냅니다. `hasMore: false`면 끝이고, 그때 `nextCursor`는 null입니다(운영 API는 그 API 설명을 따릅니다).<!-- feature: ledger --> 원장 내역은 `nextCursor`가 없고 `cursor` 대신 `after`로 이어 받습니다(그 API 설명).<!-- /feature -->
+    - `hasMore`가 true면 `nextCursor`를 다음 요청의 `cursor`로 그대로 보냅니다. `hasMore: false`면 끝이고, 그때 `nextCursor`는 null입니다(운영 API는 그 API 설명을 따릅니다).
     - 커서는 같은 경로·같은 조건·같은 `order`에서만 씁니다. 바꾸면 400(`field = cursor`)입니다.
     ```
     "pagination": {
@@ -86,17 +86,9 @@ tags:
       DAW-CORE가 이벤트를 처리했다고 BCM에 알립니다. 이벤트 계약은 asyncapi.yaml입니다.
   - name: 원장 조회
     description: |
-      DAW-CORE 대사용입니다. BCM 주소 원장(확정된 입금·송금·내부 이동만)의 풀 잔고와 내역을 읽습니다.
-      - 원장 줄은 이벤트의 `FINALIZED`에서만 생깁니다. `delta`의 절댓값은 그 이벤트 레그의 `amount`와 같습니다.
+      DAW-CORE 대사용입니다. BCM 주소 원장(확정된 입금·송금·내부 이동만)의 풀 잔고를 읽습니다.
+      - 원장은 이벤트의 `FINALIZED`에서만 바뀝니다. 바뀌는 양은 그 이벤트 레그의 `amount`(들어옴 +, 나감 −)입니다.
       - 가스비(ETH)·관리하지 않는 자산은 원장 밖입니다.
-      - 원장 번호는 기록이 끝난(커밋) 순서입니다. 앞 번호가 나중에 끼어들지 않으므로, 내역은 마지막으로 읽은 번호 다음부터(`after`) 이어 읽으면 빠지거나 겹치지 않습니다.
-
-      **대사**
-
-      - 순서: DAW-CORE가 자기 풀 잔고와 처리한 이벤트를 한 스냅샷으로 먼저 읽고, 그다음 풀 잔고를 조회합니다. 응답의 `lastLedgerNo`가 N입니다.
-      - 미처리 확정: N 이하 원장 줄 중 그 스냅샷에서 DAW-CORE가 처리하지 않은 `eventId`의 줄입니다. 내역을 `after`로 N까지 이어 읽어 줄마다 `eventId`를 맞춰 찾습니다.
-      - 대사 식(풀·네트워크·자산별): DAW-CORE 풀 잔고 == BCM 풀 잔고 − 미처리 확정의 `delta` 합
-      - 미처리 확정 중 `occurredAt`에서 정한 시간이 지난 줄은 처리 지연이 아니라 불일치입니다(시간은 DAW-CORE와 협의).
 # 읽기 화면(docs/api/index.html) 왼쪽 목차의 묶음과 순서(Redoc 관례). 태그마다 정확히 한 묶음에 넣는다 — OpenApiSpecTest·생성기가 검사한다.
 # 운영 묶음은 DAW-CORE가 운영자 대신 부르는 API다. 공통 절(info.description)은 태그가 아니라 묶음 밖 맨 위에 둔다
 x-tagGroups:
@@ -1497,12 +1489,13 @@ paths:
       summary: 풀 잔고
       description: |
         - 상시 대사용입니다. 확정만 반영합니다(보내는 중인 금액은 빠지지 않습니다).
-        - 조회할 때의 원장으로 계산합니다. `lastLedgerNo`까지 반영한 값입니다.
+        - 조회할 때의 원장으로 계산합니다.
         - 자산 목록에 없는 자산(가스용 ETH 포함)과 목록에 열리기 전에 BCM이 본 입금은 들어 있지 않습니다.
         - 풀(`CUSTOMER`·`BANK`)·네트워크·자산별 잔고입니다.
         - 원장 줄이 없는 풀·네트워크·자산은 나오지 않습니다.
         - 정렬은 (`pool`, `network`, `symbol`) 오름차순입니다.
         - 페이지가 없습니다. 한 번에 모두 줍니다.
+        - DAW-CORE 잔고와 다르면 이벤트가 오는 중일 수 있습니다. 잠시 뒤 다시 비교해 계속 다르면 불일치입니다.
       parameters:
         - $ref: '#/components/parameters/RequestId'
       responses:
@@ -1517,9 +1510,8 @@ paths:
                 $ref: '#/components/schemas/LedgerPoolBalanceList'
               examples:
                 twoNetworks:
-                  summary: 두 네트워크·자산 — N = 1058
+                  summary: 두 네트워크·두 자산
                   value:
-                    lastLedgerNo: 1058
                     data:
                       - pool: BANK
                         network: ETHEREUM_SEPOLIA
@@ -1535,137 +1527,6 @@ paths:
                         balance: '1210.5'
                     meta:
                       requestId: req-20261014-0003
-        '500':
-          $ref: '#/components/responses/InternalError'
-  /ledger/entries:
-    get:
-      tags: [원장 조회]
-      operationId: listLedgerEntries
-      x-pagination:
-        order: [ledgerNo]
-      summary: 원장 내역 (번호 순 이어 읽기)
-      description: |
-        - `after`(마지막으로 읽은 번호, 처음이면 0) 다음 번호부터 번호 순으로 줍니다.
-        - 받은 줄이 있으면 응답의 `pagination.lastLedgerNo`가 다음 `after`입니다. 빈 페이지(`lastLedgerNo` null)면 앞의 `after`를 그대로 씁니다.
-        - `hasMore=false`면 지금 커밋된 줄까지 다 읽은 것입니다. 그 뒤에 생긴 줄은 그 위치에서 다시 조회하면 나옵니다.
-        - 거르기 없이 읽으면 번호에 빈칸이 없습니다. `from`·`to`(발생 시각, 이벤트의 `occurredAt`)·`network`·`address`로 거르면 번호가 띄엄띄엄 나옵니다.
-      parameters:
-        - name: after
-          in: query
-          required: false
-          description: 이 번호 다음부터(기본 0)
-          schema:
-            type: integer
-            format: int64
-            minimum: 0
-        - name: from
-          in: query
-          required: false
-          description: 이 발생 시각부터(포함, ISO-8601 UTC)
-          schema:
-            type: string
-            format: date-time
-        - name: to
-          in: query
-          required: false
-          description: 이 발생 시각 전까지(제외, ISO-8601 UTC). `from`과 함께면 `from`보다 뒤
-          schema:
-            type: string
-            format: date-time
-        - name: network
-          in: query
-          required: false
-          description: 네트워크
-          schema:
-            $ref: '#/components/schemas/NetworkId'
-        - name: address
-          in: query
-          required: false
-          description: 주소(`network`와 함께)
-          schema:
-            type: string
-        - $ref: '#/components/parameters/LedgerPageLimit'
-        - $ref: '#/components/parameters/RequestId'
-      x-errors:
-        - code: VALIDATION_FAILED
-          when: '쿼리 형식 — `after`, 거르기 조건, 기간, `limit`'
-      responses:
-        '200':
-          description: 원장 줄 목록.
-          headers:
-            X-Request-Id:
-              $ref: '#/components/headers/RequestId'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/LedgerEntryPage'
-              examples:
-                finalized:
-                  summary: 입금·출금·내부 이동 확정 — 거르기 없이 `after=1053`(내부 이동은 같은 `eventId`·같은 `leg`의 두 줄, 마지막 줄은 다른 네트워크·자산)
-                  value:
-                    data:
-                      - ledgerNo: 1054
-                        network: ETHEREUM_SEPOLIA
-                        address: '0x4f2a9c1e7b3d5a6f8e0c2b4d6a8f0e1c3b5d7a9f'
-                        symbol: USDC
-                        accountId: acc_01k71t2ysefh6sn2sz5regrjtt
-                        pool: CUSTOMER
-                        eventId: evt_01k79a9a1b2c3d4e5f6g7h8j9k
-                        leg: 0
-                        delta: '10.5'
-                        kind: DEPOSIT
-                        occurredAt: '2026-10-10T01:04:41.007Z'
-                      - ledgerNo: 1055
-                        network: ETHEREUM_SEPOLIA
-                        address: '0x5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a'
-                        symbol: USDC
-                        accountId: acc_01k71v3zt0fh6sn2sz5regrjtt
-                        pool: BANK
-                        eventId: evt_01k7d0c1d2e3f4g5h6j7k8m9n0
-                        leg: 0
-                        delta: '-25'
-                        kind: WITHDRAWAL
-                        occurredAt: '2026-10-12T03:15:02.311Z'
-                      - ledgerNo: 1056
-                        network: ETHEREUM_SEPOLIA
-                        address: '0x8b1e3d5f7a9c0e2b4d6f8a0c1e3b5d7f9a1c3e5b'
-                        symbol: USDC
-                        accountId: acc_01k71v4at0fh6sn2sz5regrjtt
-                        pool: CUSTOMER
-                        eventId: evt_01k7d4d1e2f3g4h5j6k7m8n9p0
-                        leg: 0
-                        delta: '-25'
-                        kind: INTERNAL_TRANSFER
-                        occurredAt: '2026-10-13T02:10:00.000Z'
-                      - ledgerNo: 1057
-                        network: ETHEREUM_SEPOLIA
-                        address: '0x3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d'
-                        symbol: USDC
-                        accountId: acc_01k71v6ct0fh6sn2sz5regrjtt
-                        pool: BANK
-                        eventId: evt_01k7d4d1e2f3g4h5j6k7m8n9p0
-                        leg: 0
-                        delta: '25'
-                        kind: INTERNAL_TRANSFER
-                        occurredAt: '2026-10-13T02:10:00.000Z'
-                      - ledgerNo: 1058
-                        network: BASE_SEPOLIA
-                        address: '0x4f2a9c1e7b3d5a6f8e0c2b4d6a8f0e1c3b5d7a9f'
-                        symbol: KRWK
-                        accountId: acc_01k71t2ysefh6sn2sz5regrjtt
-                        pool: CUSTOMER
-                        eventId: evt_01k7f2b3c4d5e6f7g8h9j0k1m2
-                        leg: 0
-                        delta: '1000'
-                        kind: DEPOSIT
-                        occurredAt: '2026-10-14T05:21:37.512Z'
-                    pagination:
-                      lastLedgerNo: 1058
-                      hasMore: false
-                    meta:
-                      requestId: req-20261014-0002
-        '400':
-          $ref: '#/components/responses/ValidationFailed'
         '500':
           $ref: '#/components/responses/InternalError'
   /accounts:
@@ -2022,16 +1883,6 @@ components:
       description: 계정 id — `acc_` + 26자(예 `acc_01k71t2ysefh6sn2sz5regrjtt`)
       schema:
         $ref: '#/components/schemas/AccountId'
-    LedgerPageLimit:
-      name: limit
-      in: query
-      required: false
-      description: 한 페이지 개수(원장 내역) — 1~1000, 기본 500. 범위 밖이면 400(`field = limit`)
-      schema:
-        type: integer
-        minimum: 1
-        maximum: 1000
-        default: 500
     PageLimit:
       name: limit
       in: query
@@ -2344,7 +2195,7 @@ components:
           items:
             $ref: '#/components/schemas/AccountType'
         pool:
-          description: '이 용도 주소의 풀<!-- feature: deposit transfer ledger -->(<!-- /feature --><!-- feature: deposit transfer -->이벤트 레그의 `fromPool`·`toPool`<!-- /feature --><!-- feature: deposit+ledger transfer+ledger -->, <!-- /feature --><!-- feature: ledger -->원장의 `pool`<!-- /feature --><!-- feature: deposit transfer ledger -->)<!-- /feature -->'
+          description: '이 용도 주소의 풀<!-- feature: deposit transfer ledger -->(<!-- /feature --><!-- feature: deposit transfer -->이벤트 레그의 `fromPool`·`toPool`<!-- /feature --><!-- feature: deposit+ledger transfer+ledger -->, <!-- /feature --><!-- feature: ledger -->풀 잔고의 `pool`<!-- /feature --><!-- feature: deposit transfer ledger -->)<!-- /feature -->'
           $ref: '#/components/schemas/LegPool'
         addressRole:
           description: 이 용도 주소의 역할
@@ -3706,61 +3557,6 @@ components:
       description: 주소 역할 — 주소를 발급한 계정의 용도에서 정해진다. 지금 값은 `DEPOSIT`·`OMNIBUS`·`TREASURY`·`WITHDRAWAL_POOL`이고, 용도가 늘면 목록도 늘 수 있다 — 고정 값으로 두지 말고 모르는 값은 그대로 표시한다. 판단은 늘지 않는 `pool`과 `accountId`로 한다
       type: string
       examples: [DEPOSIT, OMNIBUS]
-    LedgerPagination:
-      type: object
-      required: [lastLedgerNo, hasMore]
-      additionalProperties: false
-      properties:
-        lastLedgerNo:
-          description: 이 페이지의 마지막 번호(다음 페이지의 `after`), 빈 페이지면 null
-          type: [integer, 'null']
-          format: int64
-        hasMore:
-          description: 남은 줄이 있으면 true
-          type: boolean
-    LedgerEntry:
-      type: object
-      required: [ledgerNo, network, address, symbol, accountId, pool, eventId, leg, delta, kind, occurredAt]
-      additionalProperties: false
-      properties:
-        ledgerNo:
-          description: 원장 번호(전역, 기록이 끝난 순서)
-          type: integer
-          format: int64
-        network:
-          description: 네트워크
-          $ref: '#/components/schemas/NetworkId'
-        address:
-          description: 주소(EVM은 소문자)
-          type: string
-        symbol:
-          description: 자산 기호(이벤트·자산 목록과 같은 값)
-          $ref: '#/components/schemas/AssetSymbol'
-        accountId:
-          description: 주소의 계정
-          $ref: '#/components/schemas/AccountId'
-        pool:
-          description: 풀
-          $ref: '#/components/schemas/LegPool'
-        eventId:
-          description: 이벤트의 `eventId`
-          type: string
-        leg:
-          description: 이벤트 `legs`의 차례(0부터). 내부 이동은 같은 `leg`에 두 줄(보낸 쪽 −, 받는 쪽 +)이고 `delta` 부호로 가른다.
-          type: integer
-          minimum: 0
-        delta:
-          description: 증감 — 이벤트 레그 금액에 부호(들어옴 +, 나감 −)를 붙인 값, 실제 값의 소수 문자열
-          type: string
-          pattern: '^(0|-?[1-9][0-9]*(\.[0-9]*[1-9])?|-?0\.[0-9]*[1-9])$'
-        kind:
-          description: 이벤트 `kind`와 같은 값. 들어옴·나감은 `delta` 부호로 압니다. 내부 이동은 같은 `eventId`·`leg`에 두 줄(보낸 쪽 −, 받는 쪽 +)입니다.
-          type: string
-          enum: [DEPOSIT, WITHDRAWAL, INTERNAL_TRANSFER]
-        occurredAt:
-          description: 이벤트의 `occurredAt`
-          type: string
-          format: date-time
     LedgerPoolBalance:
       type: object
       required: [pool, network, symbol, balance]
@@ -3776,36 +3572,18 @@ components:
           description: 자산 기호(이벤트·자산 목록과 같은 값)
           $ref: '#/components/schemas/AssetSymbol'
         balance:
-          description: 잔고 — 그 풀 주소들의 원장 `delta` 합, 실제 값의 소수 문자열
+          description: 잔고 — 그 풀 주소들의 확정 증감 합, 실제 값의 소수 문자열
           type: string
           pattern: '^(0|-?[1-9][0-9]*(\.[0-9]*[1-9])?|-?0\.[0-9]*[1-9])$'
     LedgerPoolBalanceList:
       type: object
-      required: [lastLedgerNo, data, meta]
+      required: [data, meta]
       additionalProperties: false
       properties:
-        lastLedgerNo:
-          description: 이 잔고에 반영한 마지막 원장 번호 N — N 이하 줄은 모두 들어 있고 N보다 큰 줄은 없습니다. 원장 내역을 이 번호까지 읽어, 아직 처리하지 않은 줄을 빼고 비교합니다. 조회할 때마다 커질 수 있습니다.
-          type: integer
-          format: int64
-          minimum: 0
         data:
           type: array
           items:
             $ref: '#/components/schemas/LedgerPoolBalance'
-        meta:
-          $ref: '#/components/schemas/Meta'
-    LedgerEntryPage:
-      type: object
-      required: [data, pagination, meta]
-      additionalProperties: false
-      properties:
-        data:
-          type: array
-          items:
-            $ref: '#/components/schemas/LedgerEntry'
-        pagination:
-          $ref: '#/components/schemas/LedgerPagination'
         meta:
           $ref: '#/components/schemas/Meta'
     ErrorMessage:

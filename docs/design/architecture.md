@@ -20,7 +20,7 @@ provider/  provider-account · provider-transfer · provider-deposit  벤더 어
 |---|---|---|
 | S0 뼈대 | 앱 넷 · `common` | (`bcm-scheduler`는 F1에서 더함) |
 | F1 계정·주소 | `account` · `provider-account` | 계정, 주소 발급(동기 — `bcm-api`가 주소 재고를 연결), 재고 채우기(새 앱 `bcm-scheduler`), 자산 카탈로그·기동 대조·`GET /assets`(`common`). 완료 조건에 동시성 시험(같은 재고를 두 계정이 동시에, 채우기 lease 인계) |
-| F2 원장 | `ledger` | 원장 쓰기(확정한 기능이 같은 트랜잭션에 부름)·풀 잔고·이력 조회 API |
+| F2 원장 | `ledger` | 원장 쓰기(확정한 기능이 같은 트랜잭션에 부름)·풀 잔고 조회 API |
 | F3 송금 | `transfer` · `provider-transfer` | 접수·제출·추적·닫기·정지, 입금이 부를 포트 둘(송금 재확인 요청·내부 이동 도착 확인), 아웃박스(`common`)와 Kafka 릴레이(`bcm-relay`) — BCTX 이벤트 |
 | F4 입금 | `deposit` · `provider-deposit` · `provider-webhook` | 웹훅 수신·해석·입금 판단·주기 조회(이벤트 발행 장치는 F3에서 만든 것을 씀) |
 | F5 운영 | (기능 모듈 안) | 보류 목록 등 첫 배포 운영 API 중 앞 단계에 없는 것 |
@@ -218,13 +218,7 @@ bcm-api ─▶ common.usecase ─ 처리 확인 `POST /events/{eventId}/ack` →
 **풀 잔고** `GET /ledger/pool-balances`
 
 ```
-bcm-api ─▶ ledger.usecase ─ 원장 번호 발급 행 + 주소별 잔고 표(한 스냅샷)
-```
-
-**이력** `GET /ledger/entries`
-
-```
-bcm-api ─▶ ledger.usecase ─ 원장 변동 표 + account 주소
+bcm-api ─▶ ledger.usecase ─ 주소별 잔고 표
 ```
 
 ### 운영 (bcm-api)
