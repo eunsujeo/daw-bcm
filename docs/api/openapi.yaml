@@ -1489,10 +1489,7 @@ paths:
       summary: 풀 잔고
       description: |
         - 풀(`CUSTOMER`·`BANK`)·네트워크·자산별 잔고입니다. 페이지 없이 한 번에 모두 줍니다.
-        - 확정(`FINALIZED`)만 반영합니다.
-        - 자산 목록에 있는 자산만 나옵니다.
-        - 확정된 변동이 한 번도 없는 풀·네트워크·자산은 나오지 않습니다.
-        - 정렬은 (`pool`, `network`, `symbol`) 오름차순입니다.
+        - 응답에 없는 풀·네트워크·자산은 잔고 0입니다.
         - DAW-CORE 잔고와 다르면 이벤트가 오는 중일 수 있습니다. 잠시 뒤 다시 비교해 계속 다르면 불일치입니다.
       parameters:
         - $ref: '#/components/parameters/RequestId'
