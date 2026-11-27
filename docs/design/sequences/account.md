@@ -660,8 +660,8 @@ erDiagram
 | `rslv_dttm` | `TIMESTAMPTZ` | NOT NULL | |
 
 - 대상의 마지막 `CREATE`가 실패 결과(`VENDOR_REJECTED`·`OUTCOME_UNCERTAIN`·`EXPIRED`·`ADDRESS_CONFLICT`)이고 풀기 줄이 없으면 그 대상은 자동으로 다시 만들지 않는다. 풀기 줄이 생기면 다음 주기에 그 `CREATE`를 참조하는 `FIND`를 새로 한다(실패 결과 줄은 그대로 둠):
-  - 조회됨 → 자원 저장.
-  - 없음(풀기 시각 뒤 시작한 조회) → 새 `CREATE`.
+  - 조회됨 → 자원 저장. 주소가 여전히 다른 재고와 겹치면(UNIQUE 위반) 저장하지 않고 실패 결과 줄을 그대로 둔다 — 그 `FIND` 응답 기록과 경보가 남고 운영자가 다시 본다.
+  - 없음 → 풀기 시각과 "원래 `CREATE`의 응답 기록 시각(없으면 '응답 없음' 기록 시각) + 반영 지연"을 모두 지난 뒤 시작한 조회일 때만 새 `CREATE`. 그 전에 시작한 조회는 다시 한다.
   - 애매·모름 → 다음 주기에 다시 조회(실패 결과가 이미 있어 결과 줄은 더 쓰지 않음, 경보).
 - 풀기는 `INSERT … SELECT … FROM bcm_vndr_rslt_l WHERE call_id = ? AND rslt_cd IN (네 실패 코드) ON CONFLICT (call_id) DO NOTHING` — 실패가 아니거나 이미 풀었으면 0행.
 
