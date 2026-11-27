@@ -121,14 +121,14 @@ x-errorCodes:
     ```
     {
       "error": {
-        "code": "ASSET_NOT_SUPPORTED",
-        "message": "some networks do not support USDC",
+        "code": "VALIDATION_FAILED",
+        "message": "the request is invalid",
         "details": [
-          { "index": 1 }
+          { "field": "X-Request-Id", "reason": "must be 1..64 characters of A-Z a-z 0-9 - _" }
         ]
       },
       "meta": {
-        "requestId": "req-20260930-0001"
+        "requestId": "0193f2a4-6c1e-7b3d-9a8f-2e4c6b8d0f12"
       }
     }
     ```
@@ -195,7 +195,9 @@ x-errorCodes:
       feature: transfer
       meaning: '송금 비상 정지 중 — 새 송금 요청을 받지 않고 아무것도 남기지 않습니다. 같은 키로 나중에 다시 보냅니다(`Retry-After` 없음)'
   notes: |
+    <!-- feature: account -->
     - `index` 예(은행 계정 주소 발급): 요청 `{"symbol":"USDC","networks":["ETHEREUM_SEPOLIA","SOLANA_DEVNET","BASE_SEPOLIA","SOLANA_DEVNET"],"operator":"ops-01"}`에서, 이 배포가 Ethereum Sepolia·Base Sepolia의 USDC는 발급할 수 있고 `SOLANA_DEVNET`은 발급할 수 없다면 `"details":[{"index":1},{"index":3}]`입니다.
+    <!-- /feature -->
 
     **400 `VALIDATION_FAILED`가 되는 경우**
     - JSON 모양이 틀린 경우 — 처음 찾은 문제 하나만 알립니다.

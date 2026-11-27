@@ -523,6 +523,7 @@ def response_fields(doc, success):
 
 # 모든 API에 나는 오류 — responses에 있어도 x-errors 행을 두지 않아도 된다(본문·쿼리가 있는 API의 VALIDATION_FAILED는 행을 둔다)
 COMMON_CODES = ("VALIDATION_FAILED", "INTERNAL")
+COMMON_RESPONSES = ("ValidationFailed", "InternalError")  # 위 두 코드의 공통 응답 — 실린 API가 무엇이든 오류 코드 표에 싣는다
 ERROR_PAGE = "api-errors"
 
 
@@ -1526,7 +1527,8 @@ def render(raw, frame_src, status_raw, seq_raw, async_raw):
             op_errors(doc, op, codes)  # 싣지 않는 API의 오류 표도 명세와 맞는지 본다
     # 흐름 그림의 API 링크는 이 화면에 실린 엔드포인트로만 — 실린 태그를 먼저 모은다
     shown = [(name, list(operations(doc, name))) for _, names in groups for name in names if owner[name]["shown"]]
-    returned = returned_bodies(doc, [op for _, ops in shown for _, _, op in ops])
+    returned = returned_bodies(doc, [op for _, ops in shown for _, _, op in ops]) | returned_bodies(
+        doc, [{"responses": {"x": {"$ref": "#/components/responses/" + n}}} for n in COMMON_RESPONSES])
     sections[1] = errors_page(doc, codes, visible, returned)
     SEQ["ops"].update({(method.upper(), path): op["operationId"] for _, ops in shown for path, method, op in ops})
     flows = [(name, flow_id(ops), flow_section(name, ops)) for name, ops in shown if ops and name in SEQ["doc"]["tags"]]

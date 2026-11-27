@@ -53,14 +53,14 @@
 ```
 {
   "error": {
-    "code": "ASSET_NOT_SUPPORTED",
-    "message": "some networks do not support USDC",
+    "code": "VALIDATION_FAILED",
+    "message": "the request is invalid",
     "details": [
-      { "index": 1 }
+      { "field": "X-Request-Id", "reason": "must be 1..64 characters of A-Z a-z 0-9 - _" }
     ]
   },
   "meta": {
-    "requestId": "req-20260930-0001"
+    "requestId": "0193f2a4-6c1e-7b3d-9a8f-2e4c6b8d0f12"
   }
 }
 ```
