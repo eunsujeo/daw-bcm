@@ -2868,6 +2868,7 @@ components:
             - 내부 이동 요청도 같은 규칙입니다.
           type: string
           pattern: '^(0|[1-9][0-9]{0,17})(\.[0-9]{1,18})?$'
+          format: decimal
         to:
           description: 받는 주소. 그 네트워크에서 BCM이 관리하는 주소로는 보낼 수 없습니다(400).
           $ref: '#/components/schemas/TransferTo'
@@ -2938,6 +2939,7 @@ components:
           description: 실제 값의 양수 소수 문자열 — 출금 요청과 같은 규칙
           type: string
           pattern: '^(0|[1-9][0-9]{0,17})(\.[0-9]{1,18})?$'
+          format: decimal
     TransferTo:
       description: 받는 곳 하나 — 주소만
       type: object
@@ -3219,6 +3221,7 @@ components:
           description: 실제 값의 소수 문자열(끝자리 0·지수 없음 — `"1.50"` 요청도 `"1.5"`). 값으로 비교한다
           type: string
           pattern: '^(0|[1-9][0-9]*)(\.[0-9]*[1-9])?$'
+          format: decimal
         from:
           description: 보내는 주소(보내는 계정의 그 네트워크 주소)
           type: string
@@ -3575,6 +3578,7 @@ components:
           description: 잔고 — 그 풀 주소들의 확정 증감 합, 실제 값의 소수 문자열
           type: string
           pattern: '^(0|-?[1-9][0-9]*(\.[0-9]*[1-9])?|-?0\.[0-9]*[1-9])$'
+          format: decimal
     LedgerPoolBalanceList:
       type: object
       required: [data, meta]

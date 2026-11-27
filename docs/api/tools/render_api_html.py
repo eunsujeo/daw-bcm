@@ -397,13 +397,50 @@ def nullable(doc, prop):
     return any(nullable(doc, x) for x in target.get("oneOf") or [])
 
 
+def type_of(doc, prop):
+    """칸 표 타입 열 — `$ref`를 풀고 oneOf·anyOf는 ` | `로, 배열은 `array<항목>`, format은 `string(date-time)`·`integer(int64)`처럼,
+    enum·const는 `string(enum)`, null을 받으면 끝에 `| null`. 타입을 알 수 없으면 멈춘다."""
+    t = resolve(doc, prop)
+    alts = t.get("oneOf") or t.get("anyOf")
+    if alts:
+        parts = [x for a in alts for x in type_of(doc, a).split(" | ")]
+    elif "allOf" in t and "type" not in t:
+        parts = next((type_of(doc, a).split(" | ") for a in t["allOf"] if "type" in resolve(doc, a)), None)
+        if parts is None:
+            raise SystemExit("타입을 알 수 없다(allOf): " + json.dumps(t, ensure_ascii=False)[:80])
+    else:
+        ty = t.get("type")
+        if ty is None:
+            if "properties" in t:
+                ty = "object"
+            elif "const" in t or "enum" in t:
+                ty = "string"
+            else:
+                raise SystemExit("타입을 알 수 없다: " + json.dumps(t, ensure_ascii=False)[:80])
+        parts = []
+        for b in ty if isinstance(ty, list) else [ty]:
+            if b == "string" and ("enum" in t or "const" in t):
+                parts.append("string(enum)")
+            elif b in ("string", "integer", "number") and t.get("format"):
+                parts.append(b + "(" + t["format"] + ")")
+            elif b == "array":
+                parts.append("array<" + type_of(doc, t.get("items") or {}) + ">")
+            else:
+                parts.append(b)
+    seen = []
+    for x in parts:
+        if x not in seen:
+            seen.append(x)
+    return " | ".join([x for x in seen if x != "null"] + (["null"] if "null" in seen else []))
+
+
 def need(required, may_be_null):
     """필수 열의 판정 — 스키마의 required면 '필수', 아니면 '선택'. null을 받으면 뒤에 '(null 가능)'."""
     return ("필수" if required else "선택") + ("(null 가능)" if may_be_null else "")
 
 
 def field_rows(doc, schema, prefix=""):
-    """필드 표의 행 — (이름, 필수, 한 줄 설명). 설명은 명세 필드의 description 그대로이고, 없으면 멈춘다.
+    """필드 표의 행 — (이름, 타입, 필수, 한 줄 설명). 설명은 명세 필드의 description 그대로이고, 없으면 멈춘다.
     그 안의 객체·객체 배열은 `a.b`·`a[].b`로 펼친다."""
     rows = []
     target_schema = resolve(doc, schema)
@@ -414,7 +451,7 @@ def field_rows(doc, schema, prefix=""):
             raise SystemExit("필드 설명이 없다: " + prefix + name + " — 명세에 description 한 줄을 넣는다")
         if name == "status" and text.startswith("송금 단계."):  # 송금 조회 status — 전체 보기 팝업 단추
             text = text.replace("송금 단계.", "\u2063STATUSQ\u2063", 1)  # 화면엔 단추만
-        rows.append((prefix + name, need(name in required, nullable(doc, prop)), text))
+        rows.append((prefix + name, type_of(doc, prop), need(name in required, nullable(doc, prop)), text))
         target = resolve(doc, prop)
         if target.get("type") == "array" and "properties" in resolve(doc, target.get("items", {})):
             rows.extend(field_rows(doc, target["items"], prefix + name + "[]."))
@@ -423,28 +460,19 @@ def field_rows(doc, schema, prefix=""):
     return rows
 
 
-# 칸 표 필수 열 — Required/Optional. null을 받는 칸은 설명이 null을 말하지 않으면 한 문장을 붙인다
-NULL_NOTE = "값이 없으면 null입니다."
-
-
-def with_null_note(need_text, text):
-    if "(null 가능)" not in need_text or "null" in text:
-        return text
-    body = text.rstrip()
-    return body + ("" if body.endswith(".") else ".") + " " + NULL_NOTE
-
-
 def fields_table(head, rows):
-    """요청 칸 표는 필수 열(Required/Optional)을 둔다. 응답·이벤트는 키가 늘 있으므로(값이 없으면 null) 필수 열이 없다."""
+    """열: 요청 = 이름·타입·필수(Required/Optional)·설명, 응답·이벤트 = 이름·타입·설명(키가 늘 있으므로 필수 열 없음).
+    null을 받는 칸은 타입 열에 `| null`로 보인다."""
     if not rows:
         return ""
     request = head == "요청 필드"  # 응답·이벤트 키가 늘 있는지는 check_keys_present가 본다
-    return ('<div class="tbl"><table class="ftbl"><thead><tr><th>' + head + "</th>" + ("<th>필수</th>" if request else "")
-            + "<th>설명</th></tr></thead><tbody>"
+    return ('<div class="tbl"><table class="ftbl"><thead><tr><th>' + head + "</th><th>타입</th>"
+            + ("<th>필수</th>" if request else "") + "<th>설명</th></tr></thead><tbody>"
             + "".join('<tr><td class="nw"><code>' + esc(n).replace(".", ".<wbr>") + "</code></td>"
+                      + '<td class="nw type"><code>' + esc(ty).replace("&lt;", "&lt;<wbr>").replace("(", "<wbr>(") + "</code></td>"
                       + ('<td class="need">' + ("Required" if r.startswith("필수") else "Optional") + "</td>" if request else "")
-                      + "<td>" + field_desc(with_null_note(r, t))
-                      + "</td></tr>" for n, r, t in rows)
+                      + "<td>" + field_desc(t)
+                      + "</td></tr>" for n, ty, r, t in rows)
             + "</tbody></table></div>")
 
 
@@ -456,7 +484,8 @@ def request_fields(doc, op):
         if p["in"] in ("path", "query"):
             if not p.get("description"):
                 raise SystemExit("파라미터 설명이 없다: " + p["name"])
-            rows.append((p["name"], need(bool(p.get("required")), nullable(doc, p.get("schema", {}))), p["description"]))
+            rows.append((p["name"], type_of(doc, p.get("schema", {})), need(bool(p.get("required")), nullable(doc, p.get("schema", {}))),
+                         p["description"]))
     body = op.get("requestBody")
     if body:
         rows.extend(field_rows(doc, resolve(doc, body)["content"]["application/json"]["schema"]))
@@ -1034,6 +1063,8 @@ td.nw { white-space: nowrap; }
 .tbl td:not(.nw) { overflow-wrap: anywhere; }
 table.ftbl td:last-child { width: 100%; }
 table.ftbl td.need { min-width: 7em; }
+/* 타입 열은 넓은 화면에선 한 줄, 좁은 화면에선 `<`·`(` 자리에서도 줄바꿈 */
+@media (min-width: 601px) { td.type wbr { display: none; } }
 @media (max-width: 600px) { td.nw { white-space: normal; } }
 nav.toc .theme-seg { margin: 0 0 14px; }
 /* 왼쪽 목차 — 묶음 제목은 메뉴와 다른 종류로(작고 흐린 글씨·위 구분선), 메뉴는 한 단계 들여 세로 안내선 위에.
@@ -1278,10 +1309,10 @@ def event_section(adoc, feats, group):
     payload = resolve(adoc, msg["payload"])
     rows = []
     table = status_table(adoc["info"].get("x-statusTable"), False) if kinds else ""
-    for name, need_text, text in field_rows(adoc, payload):
+    for name, ty, need_text, text in field_rows(adoc, payload):
         if name == "status" and table:
             text = text.replace("단계.", "\u2063STATUS\u2063", 1)  # 화면엔 단추만
-        rows.append((name, need_text, text))
+        rows.append((name, ty, need_text, text))
     channel = next(iter(adoc["channels"].values()))
     examples = {e["name"]: {"summary": e.get("summary"), "value": e["payload"]} for e in msg.get("examples") or []
                 if (e.get("payload") or {}).get("kind") in kinds}
