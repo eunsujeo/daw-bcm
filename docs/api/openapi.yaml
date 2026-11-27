@@ -87,7 +87,7 @@ tags:
   - name: 원장 조회
     description: |
       DAW-CORE 대사용입니다. BCM 주소 원장(확정된 입금·송금·내부 이동만)의 풀 잔고와 내역을 읽습니다.
-      - 원장 줄은 확정 이벤트(`FINALIZED`)와 함께 기록됩니다. 줄의 증감은 그 이벤트 레그 금액과 같습니다.
+      - 원장 줄은 이벤트의 `FINALIZED`에서만 생깁니다. 줄의 증감은 그 이벤트 레그 금액과 같습니다.
       - 가스비(ETH)·관리하지 않는 자산은 원장 밖입니다.
       - 원장 번호는 기록이 끝난(커밋) 순서입니다. 앞 번호가 나중에 끼어들지 않으므로, 내역은 마지막으로 읽은 번호 다음부터(`after`) 이어 읽으면 빠지거나 겹치지 않습니다.
 
@@ -1499,7 +1499,7 @@ paths:
         - 원장 대사용입니다. 확정만 반영합니다(보내는 중인 금액은 빠지지 않습니다).
         - 풀(`CUSTOMER`·`BANK`)·네트워크·자산별 잔고입니다.
         - 원장 줄이 없는 풀·네트워크·자산은 나오지 않습니다.
-        - 정렬은 (`pool`, `network`, 자산 `contract`) 오름차순입니다.
+        - 정렬은 (`pool`, `network`, `symbol`) 오름차순입니다.
         - 페이지가 없습니다. 한 번에 모두 줍니다.
       parameters:
         - $ref: '#/components/parameters/RequestId'
@@ -1521,21 +1521,15 @@ paths:
                     data:
                       - pool: BANK
                         network: ETHEREUM_SEPOLIA
-                        asset:
-                          kind: TOKEN
-                          contract: '0x1c7d4b196cb0c7b01d743fbc6116a902379c7238'
+                        symbol: USDC
                         balance: '500'
                       - pool: CUSTOMER
                         network: BASE_SEPOLIA
-                        asset:
-                          kind: TOKEN
-                          contract: '0x94107877d2553f519c553ae04fe85b040bdc7869'
+                        symbol: KRWK
                         balance: '1000'
                       - pool: CUSTOMER
                         network: ETHEREUM_SEPOLIA
-                        asset:
-                          kind: TOKEN
-                          contract: '0x1c7d4b196cb0c7b01d743fbc6116a902379c7238'
+                        symbol: USDC
                         balance: '1210.5'
                     meta:
                       requestId: req-20261014-0003
@@ -1611,72 +1605,57 @@ paths:
                       - ledgerNo: 1054
                         network: ETHEREUM_SEPOLIA
                         address: '0x4f2a9c1e7b3d5a6f8e0c2b4d6a8f0e1c3b5d7a9f'
-                        asset:
-                          kind: TOKEN
-                          contract: '0x1c7d4b196cb0c7b01d743fbc6116a902379c7238'
+                        symbol: USDC
                         accountId: acc_01k71t2ysefh6sn2sz5regrjtt
                         pool: CUSTOMER
-                        addressRole: DEPOSIT
                         eventId: evt_01k79a9a1b2c3d4e5f6g7h8j9k
                         leg: 0
                         delta: '10.5'
-                        reason: DEPOSIT_FINALIZED
+                        kind: DEPOSIT
                         occurredAt: '2026-10-10T01:04:41.007Z'
                       - ledgerNo: 1055
                         network: ETHEREUM_SEPOLIA
                         address: '0x5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a'
-                        asset:
-                          kind: TOKEN
-                          contract: '0x1c7d4b196cb0c7b01d743fbc6116a902379c7238'
+                        symbol: USDC
                         accountId: acc_01k71v3zt0fh6sn2sz5regrjtt
                         pool: BANK
-                        addressRole: WITHDRAWAL_POOL
                         eventId: evt_01k7d0c1d2e3f4g5h6j7k8m9n0
                         leg: 0
                         delta: '-25'
-                        reason: TRANSFER_FINALIZED
+                        kind: WITHDRAWAL
                         occurredAt: '2026-10-12T03:15:02.311Z'
                       - ledgerNo: 1056
                         network: ETHEREUM_SEPOLIA
                         address: '0x8b1e3d5f7a9c0e2b4d6f8a0c1e3b5d7f9a1c3e5b'
-                        asset:
-                          kind: TOKEN
-                          contract: '0x1c7d4b196cb0c7b01d743fbc6116a902379c7238'
+                        symbol: USDC
                         accountId: acc_01k71v4at0fh6sn2sz5regrjtt
                         pool: CUSTOMER
-                        addressRole: OMNIBUS
                         eventId: evt_01k7d4d1e2f3g4h5j6k7m8n9p0
                         leg: 0
                         delta: '-25'
-                        reason: INTERNAL_FINALIZED_OUT
+                        kind: INTERNAL_TRANSFER
                         occurredAt: '2026-10-13T02:10:00.000Z'
                       - ledgerNo: 1057
                         network: ETHEREUM_SEPOLIA
                         address: '0x3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d'
-                        asset:
-                          kind: TOKEN
-                          contract: '0x1c7d4b196cb0c7b01d743fbc6116a902379c7238'
+                        symbol: USDC
                         accountId: acc_01k71v6ct0fh6sn2sz5regrjtt
                         pool: BANK
-                        addressRole: TREASURY
                         eventId: evt_01k7d4d1e2f3g4h5j6k7m8n9p0
                         leg: 0
                         delta: '25'
-                        reason: INTERNAL_FINALIZED_IN
+                        kind: INTERNAL_TRANSFER
                         occurredAt: '2026-10-13T02:10:00.000Z'
                       - ledgerNo: 1058
                         network: BASE_SEPOLIA
                         address: '0x4f2a9c1e7b3d5a6f8e0c2b4d6a8f0e1c3b5d7a9f'
-                        asset:
-                          kind: TOKEN
-                          contract: '0x94107877d2553f519c553ae04fe85b040bdc7869'
+                        symbol: KRWK
                         accountId: acc_01k71t2ysefh6sn2sz5regrjtt
                         pool: CUSTOMER
-                        addressRole: DEPOSIT
                         eventId: evt_01k7f2b3c4d5e6f7g8h9j0k1m2
                         leg: 0
                         delta: '1000'
-                        reason: DEPOSIT_FINALIZED
+                        kind: DEPOSIT
                         occurredAt: '2026-10-14T05:21:37.512Z'
                     pagination:
                       lastLedgerNo: 1058
@@ -2366,7 +2345,7 @@ components:
           description: '이 용도 주소의 풀<!-- feature: deposit transfer ledger -->(<!-- /feature --><!-- feature: deposit transfer -->이벤트 레그의 `fromPool`·`toPool`<!-- /feature --><!-- feature: deposit+ledger transfer+ledger -->, <!-- /feature --><!-- feature: ledger -->원장의 `pool`<!-- /feature --><!-- feature: deposit transfer ledger -->)<!-- /feature -->'
           $ref: '#/components/schemas/LegPool'
         addressRole:
-          description: '이 용도 주소의 역할<!-- feature: ledger -->(원장의 `addressRole`)<!-- /feature -->'
+          description: 이 용도 주소의 역할
           $ref: '#/components/schemas/AddressRole'
         singleAccount:
           description: 계정을 하나만 둘 수 있다(두 번째는 409 `OMNIBUS_ALREADY_EXISTS`)
@@ -3725,19 +3704,6 @@ components:
       description: 주소 역할 — 주소를 발급한 계정의 용도에서 정해진다. 지금 값은 `DEPOSIT`·`OMNIBUS`·`TREASURY`·`WITHDRAWAL_POOL`이고, 용도가 늘면 목록도 늘 수 있다 — 고정 값으로 두지 말고 모르는 값은 그대로 표시한다. 판단은 늘지 않는 `pool`과 `accountId`로 한다
       type: string
       examples: [DEPOSIT, OMNIBUS]
-    LedgerAsset:
-      description: 자산
-      type: object
-      required: [kind, contract]
-      additionalProperties: false
-      properties:
-        kind:
-          description: '`NATIVE`(체인 기본 자산) 또는 `TOKEN`'
-          type: string
-          enum: [NATIVE, TOKEN]
-        contract:
-          description: 토큰 컨트랙트 주소(소문자). `NATIVE`면 null
-          type: [string, 'null']
     LedgerPagination:
       type: object
       required: [lastLedgerNo, hasMore]
@@ -3752,7 +3718,7 @@ components:
           type: boolean
     LedgerEntry:
       type: object
-      required: [ledgerNo, network, address, asset, accountId, pool, addressRole, eventId, leg, delta, reason, occurredAt]
+      required: [ledgerNo, network, address, symbol, accountId, pool, eventId, leg, delta, kind, occurredAt]
       additionalProperties: false
       properties:
         ledgerNo:
@@ -3765,46 +3731,37 @@ components:
         address:
           description: 주소(EVM은 소문자)
           type: string
-        asset:
-          description: 자산
-          $ref: '#/components/schemas/LedgerAsset'
+        symbol:
+          description: 자산 기호(이벤트·자산 목록과 같은 값)
+          $ref: '#/components/schemas/AssetSymbol'
         accountId:
           description: 주소의 계정
           $ref: '#/components/schemas/AccountId'
         pool:
           description: 풀
           $ref: '#/components/schemas/LegPool'
-        addressRole:
-          description: 주소 역할
-          $ref: '#/components/schemas/AddressRole'
         eventId:
           description: 이벤트의 `eventId`
           type: string
         leg:
-          description: 이벤트 `legs`의 차례(0부터). 내부 이동은 같은 `leg`에 두 줄(보낸 쪽 −, 받는 쪽 +)이고 `reason`으로 가른다.
+          description: 이벤트 `legs`의 차례(0부터). 내부 이동은 같은 `leg`에 두 줄(보낸 쪽 −, 받는 쪽 +)이고 `delta` 부호로 가른다.
           type: integer
           minimum: 0
         delta:
           description: 증감 — 이벤트 레그 금액에 부호(들어옴 +, 나감 −)를 붙인 값, 실제 값의 소수 문자열
           type: string
           pattern: '^(0|-?[1-9][0-9]*(\.[0-9]*[1-9])?|-?0\.[0-9]*[1-9])$'
-        reason:
-          description: |
-            사유 — 이벤트 종류·단계에서 정해진다
-            - `DEPOSIT_FINALIZED`: +
-            - `DEPOSIT_REVERSED`: −. 지금은 생기지 않습니다(확정 뒤 되돌림은 이벤트·원장 줄이 없습니다).
-            - `TRANSFER_FINALIZED`: 보낸 주소 −
-            - `INTERNAL_FINALIZED_OUT`: 보낸 주소 −
-            - `INTERNAL_FINALIZED_IN`: 받은 주소 +
+        kind:
+          description: 이벤트 `kind`와 같은 값. 들어옴·나감은 `delta` 부호로 압니다. 내부 이동은 같은 `eventId`·`leg`에 두 줄(보낸 쪽 −, 받는 쪽 +)입니다.
           type: string
-          enum: [DEPOSIT_FINALIZED, DEPOSIT_REVERSED, TRANSFER_FINALIZED, INTERNAL_FINALIZED_OUT, INTERNAL_FINALIZED_IN]
+          enum: [DEPOSIT, WITHDRAWAL, INTERNAL_TRANSFER]
         occurredAt:
           description: 이벤트의 `occurredAt`
           type: string
           format: date-time
     LedgerPoolBalance:
       type: object
-      required: [pool, network, asset, balance]
+      required: [pool, network, symbol, balance]
       additionalProperties: false
       properties:
         pool:
@@ -3813,9 +3770,9 @@ components:
         network:
           description: 네트워크
           $ref: '#/components/schemas/NetworkId'
-        asset:
-          description: 자산
-          $ref: '#/components/schemas/LedgerAsset'
+        symbol:
+          description: 자산 기호(이벤트·자산 목록과 같은 값)
+          $ref: '#/components/schemas/AssetSymbol'
         balance:
           description: 잔고 — 그 풀 주소들의 원장 `delta` 합, 실제 값의 소수 문자열
           type: string
