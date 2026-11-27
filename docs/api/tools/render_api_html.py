@@ -1650,8 +1650,11 @@ def rule_text(doc, prop):
             out.append(("항목 " if items else "") + "패턴 `" + node["pattern"] + "`")
         for lo, hi, what in (("minLength", "maxLength", "길이"), ("minItems", "maxItems", "개수"), ("minimum", "maximum", "범위")):
             if lo in node or hi in node:
-                out.append(("항목 " if items else "") + what + " " + str(node.get(lo, "")) + "~" + str(node.get(hi, "")))
-        if node.get("type") == "array" and node.get("items") and not items:
+                span = (str(node[lo]) + "~" + str(node[hi]) if lo in node and hi in node
+                        else "≥ " + str(node[lo]) if lo in node else "≤ " + str(node[hi]))
+                out.append(("항목 " if items else "") + what + " " + span)
+        types = node.get("type") if isinstance(node.get("type"), list) else [node.get("type")]
+        if "array" in types and node.get("items") and not items:
             out += one(node["items"], True)
         return out
     parts = one(prop)
@@ -1786,10 +1789,14 @@ def md_events(adoc, feats):
     key = msg["bindings"]["kafka"]["key"]["$ref"].rsplit("/", 1)[-1]
     key = key[:1].lower() + key[1:]
     lines, note = id_lines(kinds)
+    payload = resolve(adoc, msg["payload"])
+    rows = event_rows(adoc, payload, kinds)
+    null_only = {n for n, ty, _, _ in rows if ty == "null"}  # 실린 종류에선 늘 null — 값 형식은 싣지 않는다
     out = ["### 이벤트\n\n정본은 [asyncapi.yaml](asyncapi.yaml)(AsyncAPI " + str(adoc["asyncapi"]) + ")입니다.\n",
            "토픽 `" + channel["address"] + "` · 메시지 키 `" + key + "`\n",
            "".join("  " * d + "- " + t + "\n" for d, t in lines), md_text(note) + "\n" if note else "",
-           "#### 메시지\n\n" + md_fields("메시지 필드", event_rows(adoc, resolve(adoc, msg["payload"]), kinds), rule_map(adoc, resolve(adoc, msg["payload"])))]
+           "#### 메시지\n\n" + md_fields("메시지 필드", rows, {n: t for n, t in rule_map(adoc, payload).items() if n not in null_only})
+           + cond_lines(payload, kinds)]
     if kinds:
         out.append("`status` 전체\n\n" + md_status_table(adoc["info"].get("x-statusTable"), False))
     examples = {e["name"]: {"summary": e.get("summary"), "value": e["payload"]} for e in msg.get("examples") or []
@@ -1798,6 +1805,52 @@ def md_events(adoc, feats):
         out.append("#### 예시\n\n" + md_examples({"examples": examples}))
     out.append("#### 설명\n\n" + md_text(adoc["info"].get("description") or "") + "\n")
     return "\n".join(out)
+
+
+def cond_words(node):
+    """조건의 한 칸 제약 — 타입·값·패턴·개수(명세 그대로)."""
+    out = []
+    t = node.get("type")
+    if t:
+        out.append("null" if t == "null" else "타입 " + (t if isinstance(t, str) else " | ".join(t)))
+    if "const" in node:
+        out.append("= `" + str(node["const"]) + "`")
+    if node.get("enum"):
+        out.append("∈ " + ", ".join("`" + str(v) + "`" for v in node["enum"]))
+    if "const" in (node.get("not") or {}):
+        out.append("≠ `" + str(node["not"]["const"]) + "`")
+    if "pattern" in node:
+        out.append("패턴 `" + node["pattern"] + "`")
+    if "minItems" in node:
+        out.append("개수 ≥ " + str(node["minItems"]))
+    if "maxItems" in node:
+        out.append("개수 ≤ " + str(node["maxItems"]))
+    return out
+
+
+def cond_lines(payload, kinds):
+    """메시지 스키마 allOf의 종류·단계별 조건 — 실린 kind에 걸리는 것만, 한 조건에 한 줄."""
+    def walk(props, prefix):
+        out = []
+        for name, node in props.items():
+            words = cond_words(node)
+            if words:
+                out.append("`" + prefix + name + "` " + " ".join(words))
+            if (node.get("items") or {}).get("properties"):
+                out += walk(node["items"]["properties"], prefix + name + "[].")
+        return out
+    lines = []
+    for cond in payload.get("allOf") or []:
+        when = (cond.get("if") or {}).get("properties") or {}
+        k = when.get("kind") or {}
+        ks = [v for v in ([k["const"]] if "const" in k else k.get("enum") or []) if v in kinds]
+        if not ks:
+            continue
+        st = when.get("status") or {}
+        head = "`kind` = " + "·".join("`" + v + "`" for v in ks) + ("" if not st else ", `status` = " + "·".join(
+            "`" + v + "`" for v in ([st["const"]] if "const" in st else st.get("enum") or [])))
+        lines.append("- " + head + ": " + "; ".join(walk((cond.get("then") or {}).get("properties") or {}, "")) + "\n")
+    return ("\n**종류·단계별 조건**(메시지 스키마 allOf)\n\n" + "".join(lines)) if lines else ""
 
 
 def api_md(doc, adoc, async_raw, feats, groups, at, tags, owner, codes, visible):

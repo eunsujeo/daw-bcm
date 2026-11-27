@@ -803,8 +803,8 @@ BCM 계정 사이의 이동입니다. 한 보내는 계정에서 이동(`legs`)�
 | `tid` | `string` | Required | CORE의 거래 id입니다. • 형식은 출금 요청과 같습니다. • 같은 정산을 네트워크·보내는 계정으로 나눈 요청과, 송금이 실패로 끝나 다시 요청할 때도 같은 값을 싣습니다. 이때 `externalTxId`는 새로 만들어 보냅니다. • 그 송금의 모든 이벤트에 실립니다. • 멱등 키가 아닙니다. — 형식: 길이 1~64 |
 | `network` | `string` | Required | 네트워크 — 모든 이동이 같다 — 형식: 패턴 `^[A-Z][A-Z0-9_]{1,63}$` |
 | `legs` | `array<object>` | Required | 이동 목록입니다. • 1~10개입니다. 모두 한 거래로 함께 끝납니다. • 지금은 모든 이동의 `from`이 같아야 합니다(다르면 400 `VALIDATION_FAILED`). • 같은 `to`·`symbol`의 이동이 둘이면 400 `VALIDATION_FAILED`입니다. — 형식: 개수 1~10 |
-| `legs[].from` | `string` | Required | 보내는 계정 id입니다. • 비었거나 UTF-16 36단위를 넘으면 400 `VALIDATION_FAILED`입니다. • 그 밖에 형식이 틀린 id는 없는 계정으로 거절합니다. — 형식: 길이 1~ |
-| `legs[].to` | `string` | Required | 받는 계정 id — `from`과 같은 규칙 — 형식: 길이 1~ |
+| `legs[].from` | `string` | Required | 보내는 계정 id입니다. • 비었거나 UTF-16 36단위를 넘으면 400 `VALIDATION_FAILED`입니다. • 그 밖에 형식이 틀린 id는 없는 계정으로 거절합니다. — 형식: 길이 ≥ 1 |
+| `legs[].to` | `string` | Required | 받는 계정 id — `from`과 같은 규칙 — 형식: 길이 ≥ 1 |
 | `legs[].symbol` | `string` | Required | 자산 기호 — 형식: 패턴 `^[A-Z][A-Z0-9]{1,15}$` |
 | `legs[].amount` | `string(decimal)` | Required | 실제 값의 양수 소수 문자열 — 출금 요청과 같은 규칙 — 형식: 패턴 `^(0\|[1-9][0-9]{0,17})(\.[0-9]{1,18})?$` |
 
@@ -1314,18 +1314,30 @@ BCM 원장(확정된 입금·송금·내부 이동만)의 풀 잔고를 읽습�
 | `occurredAt` | `string(date-time)` | 벤더가 알린 그 상태의 시각(UTC). 벤더가 시각을 주지 않으면 BCM이 그 상태를 확인한 시각입니다. |
 | `network` | `string` | 네트워크 id. 예 `ETHEREUM_SEPOLIA`. — 형식: 패턴 `^[A-Z][A-Z0-9_]{1,63}$` |
 | `txHash` | `string \| null` | 거래 해시. 입금은 늘 있습니다. 송금은 체인에 나가기 전에 실패한 `FAILED`에서만 null입니다. — 형식: 패턴 `^\S{1,128}$` |
-| `legs` | `array<object>` | 이동 목록. — 형식: 개수 1~ |
+| `legs` | `array<object>` | 이동 목록. — 형식: 개수 ≥ 1 |
 | `legs[].symbol` | `string` | 자산 기호. 예: `USDC`. — 형식: 패턴 `^[A-Z][A-Z0-9]{1,15}$` |
-| `legs[].from` | `string \| null` | 보낸 주소. 입금은 벤더가 주지 않으면 null이고, 송금은 보낸 BCM 주소입니다. — 형식: 길이 1~ |
-| `legs[].to` | `string` | 받은 주소. 입금은 받은 BCM 주소, 송금은 요청한 받는 주소입니다. — 형식: 길이 1~ |
-| `legs[].amount` | `string(decimal)` | 실제 값의 소수 문자열(예 USDC 10.5 → `"10.5"`). 모양은 금액 절에 있습니다. — 형식: 패턴 `^(0\|[1-9][0-9]*)(\.[0-9]*[1-9])?$` · 길이 ~257 |
+| `legs[].from` | `string \| null` | 보낸 주소. 입금은 벤더가 주지 않으면 null이고, 송금은 보낸 BCM 주소입니다. — 형식: 길이 ≥ 1 |
+| `legs[].to` | `string` | 받은 주소. 입금은 받은 BCM 주소, 송금은 요청한 받는 주소입니다. — 형식: 길이 ≥ 1 |
+| `legs[].amount` | `string(decimal)` | 실제 값의 소수 문자열(예 USDC 10.5 → `"10.5"`). 모양은 금액 절에 있습니다. — 형식: 패턴 `^(0\|[1-9][0-9]*)(\.[0-9]*[1-9])?$` · 길이 ≤ 257 |
 | `legs[].fromAccountId` | `string \| null` | 보낸 BCM 계정 id. 입금은 null이고, 출금·내부 이동은 보낸 계정입니다. — 형식: 패턴 `^acc_[0-7][0-9a-hjkmnp-tv-z]{25}$` |
 | `legs[].toAccountId` | `string \| null` | 받은 BCM 계정 id. 입금은 받은 주소의 계정, 출금은 null, 내부 이동은 받은 계정입니다. — 형식: 패턴 `^acc_[0-7][0-9a-hjkmnp-tv-z]{25}$` |
 | `legs[].fromPool` | `string(enum) \| null` | 보낸 계정의 풀. `CUSTOMER`(고객) 또는 `BANK`(은행) — 늘지 않는 값입니다. 보낸 계정이 없으면 null. |
 | `legs[].toPool` | `string(enum) \| null` | 받은 계정의 풀. `CUSTOMER`(고객) 또는 `BANK`(은행) — 늘지 않는 값입니다. 받은 계정이 없으면 null. 내부 이동은 보낸 계정의 풀과 같을 수도 있습니다. |
 | `externalTxId` | `string \| null` | 송금만. DAW-CORE가 송금을 요청할 때 보낸 멱등 키(요청 본문의 `externalTxId`) 그대로입니다. 송금 이벤트를 요청과 잇는 데 씁니다. 입금은 null입니다. — 형식: 길이 1~128 |
-| `replacedTxHashes` | `array<string> \| null` | 송금만. 가속으로 대체된 거래 해시입니다. 규칙상 하나 이하(가속은 한 번)이고, 가속하지 않았으면 빈 배열입니다. 입금은 null입니다. — 형식: 개수 ~1 |
+| `replacedTxHashes` | `array<string> \| null` | 송금만. 가속으로 대체된 거래 해시입니다. 규칙상 하나 이하(가속은 한 번)이고, 가속하지 않았으면 빈 배열입니다. 입금은 null입니다. — 형식: 개수 ≤ 1 · 항목 패턴 `^\S{1,128}$` |
 | `failureReason` | `string(enum) \| null` | 송금 `FAILED`·`DROPPED`의 실패 사유 분류입니다. 다른 단계는 null입니다. 입금도 null입니다. • 송금의 `DROPPED`는 늘 `DROPPED_BY_CHAIN`입니다. `FAILED`는 그 밖의 값 또는 null(정하지 못함)입니다. • `POLICY_REJECTED`: 승인 정책에서 거절됨 • `POLICY_BLOCKED`: 정책으로 차단됨 • `DROPPED_BY_CHAIN`: 체인에 기록 없이 빠짐(`ONCHAIN_REVERTED`와 다름) ◦ 수수료를 올린 같은 nonce 거래로 교체(가속) ◦ 대기열에서 제거(낮은 가스·혼잡·시간 초과) ◦ 블록 전 노드 거절 ◦ 블록에 들어갔다가 재편성으로 빠지고 다시 들어가지 못함 • `VENDOR_FAILED`: 벤더가 전파 전에 실패로 끝냄 • `INSUFFICIENT_FUNDS`: 잔액(수수료 포함) 부족 • `ONCHAIN_REVERTED`: 체인에서 실행됐다가 되돌려짐 • 표시·운영용입니다. 원장 동작(`FAILED`·`DROPPED`에서 해제)은 바꾸지 않습니다. • 값 목록은 늘 수 있습니다. 모르는 값·null은 사유 미분류 실패로 다루고 멈추지 않습니다. • 상세(벤더 실패 문구·정책 결정)는 송금 조회 API로 봅니다. |
+
+**종류·단계별 조건**(메시지 스키마 allOf)
+
+- `kind` = `DEPOSIT`: `status` ∈ `CONFIRMED`, `FINALIZED`, `DROPPED`; `bcTxId` 패턴 `^dep_`; `tid` null; `txHash` 타입 string; `externalTxId` null; `replacedTxHashes` null; `failureReason` null; `legs[].fromAccountId` null; `legs[].fromPool` null; `legs[].toAccountId` 타입 string; `legs[].toPool` 타입 string
+- `kind` = `WITHDRAWAL`: `externalTxId` 타입 string; `replacedTxHashes` 타입 array; `status` ∈ `BROADCAST`, `REPLACED`, `CONFIRMED`, `FINALIZED`, `FAILED`, `DROPPED`; `bcTxId` 패턴 `^trf_`; `tid` 타입 string; `legs[].from` 타입 string; `legs[].fromAccountId` 타입 string; `legs[].fromPool` 타입 string; `legs[].toAccountId` null; `legs[].toPool` null
+- `kind` = `INTERNAL_TRANSFER`: `externalTxId` 타입 string; `replacedTxHashes` 타입 array; `status` ∈ `BROADCAST`, `REPLACED`, `CONFIRMED`, `FINALIZED`, `FAILED`, `DROPPED`; `bcTxId` 패턴 `^trf_`; `tid` 타입 string; `legs[].from` 타입 string; `legs[].fromAccountId` 타입 string; `legs[].fromPool` 타입 string; `legs[].toAccountId` 타입 string; `legs[].toPool` 타입 string
+- `kind` = `WITHDRAWAL`·`INTERNAL_TRANSFER`, `status` = `BROADCAST`: `txHash` 타입 string; `replacedTxHashes` 개수 ≤ 0; `failureReason` null
+- `kind` = `WITHDRAWAL`·`INTERNAL_TRANSFER`, `status` = `CONFIRMED`: `txHash` 타입 string; `failureReason` null
+- `kind` = `WITHDRAWAL`·`INTERNAL_TRANSFER`, `status` = `REPLACED`: `txHash` 타입 string; `replacedTxHashes` 개수 ≥ 1; `failureReason` null
+- `kind` = `WITHDRAWAL`·`INTERNAL_TRANSFER`, `status` = `FINALIZED`: `txHash` 타입 string; `failureReason` null
+- `kind` = `WITHDRAWAL`·`INTERNAL_TRANSFER`, `status` = `FAILED`: `failureReason` ≠ `DROPPED_BY_CHAIN`
+- `kind` = `WITHDRAWAL`·`INTERNAL_TRANSFER`, `status` = `DROPPED`: `txHash` 타입 string; `failureReason` = `DROPPED_BY_CHAIN`
 
 `status` 전체
 
