@@ -637,16 +637,16 @@ erDiagram
 - 인덱스: `(stck_no, ntwk_cd, tkn_smbl, call_id)`(대상의 마지막 시도), `(bat_id)`, `(ref_call_id)`.
 - bulk 작업 상태 조회(주기마다)는 기록하지 않고, 종결 상태의 결과·지갑 목록과 이름 조회만 `BULK_FIND`로 남긴다(5.13절 9번).
 
-`bcm_vndr_rslt_l` — 2단계 생성 시도(`CREATE`)의 끝난 결과(시도 하나에 한 줄)
+`bcm_vndr_rslt_l` — 2단계 시도의 끝난 결과(호출 하나에 한 줄 — `CREATE`, 그리고 풀린 실패 뒤 다시 막힌 `FIND`)
 
 | 칼럼 | 타입 | NULL | 뜻 |
 |---|---|---|---|
-| `call_id` | `BIGINT` | NOT NULL | PK, FK `bcm_vndr_call_l`(`CREATE`만 — 앱이 확인) |
+| `call_id` | `BIGINT` | NOT NULL | PK, FK `bcm_vndr_call_l`(`CREATE`·`FIND`만 — 앱이 확인) |
 | `rslt_cd` | `VARCHAR(64)` | NOT NULL | `DONE` · `VENDOR_REJECTED` · `OUTCOME_UNCERTAIN` · `EXPIRED` · `ADDRESS_CONFLICT` · `NOT_FOUND` |
 | `rslt_dttm` | `TIMESTAMPTZ` | NOT NULL | |
 
 - 결과 줄이 없는 `CREATE`가 "열린 시도"(결과 모름 포함)다. PK가 결과를 한 번만 쓰게 한다(`ON CONFLICT DO NOTHING`). 채우기 lease 확인과 같은 트랜잭션에 넣는다.
-- `FIND`에는 결과 줄을 쓰지 않는다. 조회 응답은 응답 기록만 남기고, 그 내용으로 원래 `CREATE`를 닫는다(3.3절):
+- 풀기 전의 `FIND`에는 결과 줄을 쓰지 않는다. 조회 응답은 응답 기록만 남기고, 그 내용으로 원래 `CREATE`를 닫는다(3.3절):
   - 조회됨 → `DONE`(자원 저장과 같은 트랜잭션), 애매·모순 → `OUTCOME_UNCERTAIN`.
   - 없음 → `NOT_FOUND`는 "`CREATE`의 응답 기록 시각(없으면 '응답 없음' 기록 시각) + 반영 지연" 뒤에 시작한 `FIND`일 때만. 그 전에 시작한 조회의 없음은 `CREATE`를 열어 둔 채 다시 조회한다.
   - 다음 주기에 새 `CREATE`(새 멱등 키)를 만드는 것은 마지막 `CREATE`가 `NOT_FOUND`로 닫혔거나, 실패 결과가 풀린 뒤(아래) 조회가 없음일 때뿐이다.
@@ -659,10 +659,14 @@ erDiagram
 | `rslv_oprt` | `VARCHAR(64)` | NOT NULL | 푼 사람 |
 | `rslv_dttm` | `TIMESTAMPTZ` | NOT NULL | |
 
-- 대상의 마지막 `CREATE`가 실패 결과(`VENDOR_REJECTED`·`OUTCOME_UNCERTAIN`·`EXPIRED`·`ADDRESS_CONFLICT`)이고 풀기 줄이 없으면 그 대상은 자동으로 다시 만들지 않는다. 풀기 줄이 생기면 다음 주기에 그 `CREATE`를 참조하는 `FIND`를 새로 한다(실패 결과 줄은 그대로 둠):
-  - 조회됨 → 자원 저장. 주소가 여전히 다른 재고와 겹치면(UNIQUE 위반) 저장하지 않고 실패 결과 줄을 그대로 둔다 — 그 `FIND` 응답 기록과 경보가 남고 운영자가 다시 본다.
+- 막힌 대상: 대상의 마지막 실패 결과 줄(`VENDOR_REJECTED`·`OUTCOME_UNCERTAIN`·`EXPIRED`·`ADDRESS_CONFLICT`)에 풀기 줄이 없으면 그 대상은 자동으로 다시 만들지도 조회하지도 않는다.
+- 풀기 줄이 생기면 다음 주기에 원래 `CREATE`를 참조하는 `FIND`를 새로 한다(원래 실패 결과 줄은 그대로 둠):
+  - 조회됨 → 자원 저장.
+  - 조회됐는데 주소가 여전히 다른 재고와 겹침(UNIQUE 위반) → 저장하지 않고 그 `FIND`에 결과 `ADDRESS_CONFLICT` — 다시 막힘, 경보.
+  - 애매·모순(주소 후보 여럿) → 그 `FIND`에 결과 `OUTCOME_UNCERTAIN` — 다시 막힘, 경보(3.3절).
+  - 모름(응답 없음·빈 주소) → 다음 주기에 다시 조회.
   - 없음 → 풀기 시각과 "원래 `CREATE`의 응답 기록 시각(없으면 '응답 없음' 기록 시각) + 반영 지연"을 모두 지난 뒤 시작한 조회일 때만 새 `CREATE`. 그 전에 시작한 조회는 다시 한다.
-  - 애매·모름 → 다음 주기에 다시 조회(실패 결과가 이미 있어 결과 줄은 더 쓰지 않음, 경보).
+- 다시 막힌 대상은 그 `FIND`의 결과 줄을 풀어야 다음 조회를 한다.
 - 풀기는 `INSERT … SELECT … FROM bcm_vndr_rslt_l WHERE call_id = ? AND rslt_cd IN (네 실패 코드) ON CONFLICT (call_id) DO NOTHING` — 실패가 아니거나 이미 풀었으면 0행.
 
 `bcm_vndr_rsp_l`
@@ -674,7 +678,7 @@ erDiagram
 | `http_status` | `INTEGER` | NULL | NULL = 응답 없음(3.3절 "응답 없음" 기록) |
 | `rsp_body` | `BYTEA` | NULL | 받은 원문 |
 | `lease_tkn` | `VARCHAR(64)` | NOT NULL | 받을 때의 채우기 lease 토큰(lease를 잃어도 남김) |
-| `rcv_dttm` | `TIMESTAMPTZ` | NOT NULL | 받은 시각(반영 지연 기준) |
+| `rcv_dttm` | `TIMESTAMPTZ` | NOT NULL | 응답 행을 DB에 넣는 시각(INSERT 때 DB가 찍음, '응답 없음' 행도 같음 — 반영 지연의 기준) |
 
 - 인덱스 `(call_id, rsp_id)`.
 - 네 표 쓰기·읽기 `bcm-scheduler`(풀기 줄은 운영 경로가 씀 — 경로는 정하지 않음).
