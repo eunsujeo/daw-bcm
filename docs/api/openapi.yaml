@@ -148,7 +148,7 @@ x-errorCodes:
     - code: ASSET_NOT_SUPPORTED
       status: 400
       meaning: 이 배포가 지원하지 않는 (네트워크, 자산) — `GET /assets`에 없는 조합
-      details: 은행 계정 주소 발급은 지원하지 않는 항목이 `networks` 배열의 몇 번째인지(0부터, 보낸 순서 그대로 — 중복을 합치기 전), 내부 이동은 `legs`의 몇 번째인지(0부터, 없는 네트워크면 모든 이동), 출금은 null
+      details: '<!-- feature: account -->은행 계정 주소 발급은 지원하지 않는 항목이 `networks` 배열의 몇 번째인지(0부터, 보낸 순서 그대로 — 중복을 합치기 전)<!-- /feature --><!-- feature: account+transfer -->, <!-- /feature --><!-- feature: transfer -->내부 이동은 `legs`의 몇 번째인지(0부터, 없는 네트워크면 모든 이동), 출금은 null<!-- /feature -->'
     - code: ACCOUNT_NOT_FOUND
       status: 404
       meaning: 경로의 계정이 없음(형식이 틀린 id 포함)

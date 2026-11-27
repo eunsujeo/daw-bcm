@@ -623,13 +623,26 @@ def errors_html(doc, op, codes, visible):
     return part("오류", "err", note + table_html + "".join(t for _, t in blocks(doc["x-errorCodes"]["common"])))
 
 
-def error_page_rows(doc, codes, visible):
-    """오류 코드 페이지 표의 행 — (code, HTTP, 뜻, details). 실리는 기능의 코드만."""
+def returned_bodies(doc, ops):
+    """API들의 responses가 돌려주는 오류 본문 스키마 이름(oneOf 안까지)."""
+    out = set()
+    for op in ops:
+        for raw in op["responses"].values():
+            schema = ((resolve(doc, raw).get("content") or {}).get("application/json") or {}).get("schema") or {}
+            out |= {b["$ref"].rsplit("/", 1)[-1] for b in schema.get("oneOf") or [schema] if "$ref" in b}
+    return out
+
+
+def error_page_rows(doc, codes, visible, returned):
+    """오류 코드 페이지 표의 행 — (code, HTTP, 뜻, details). 실리는 기능의 코드 중 실린 API가 돌려주는 것만,
+    details 모양도 실린 API가 돌려주는 본문 스키마로만."""
     shown = [c for c in codes.values() if c.get("feature") in (None, *visible)]
     rows = []
     for c in shown:
-        bodies = [b for b in (doc["components"]["schemas"]).values()
-                  if ((b.get("properties") or {}).get("error") or {}).get("properties", {}).get("code", {}).get("const") == c["code"]]
+        bodies = [b for n, b in (doc["components"]["schemas"]).items() if n in returned
+                  and ((b.get("properties") or {}).get("error") or {}).get("properties", {}).get("code", {}).get("const") == c["code"]]
+        if not bodies:
+            continue
         # 같은 코드라도 API에 따라 details 모양이 다를 수 있다(주소 발급·송금의 ASSET_NOT_SUPPORTED) — 그때는 설명이 둘을 가른다
         shapes = list(dict.fromkeys(details_shape(doc, b)[0] for b in bodies))
         if not shapes or (len(shapes) > 1 and not c.get("details")):
@@ -639,11 +652,11 @@ def error_page_rows(doc, codes, visible):
     return rows
 
 
-def errors_page(doc, codes, visible):
+def errors_page(doc, codes, visible, returned):
     """오류 코드 페이지 — 설명(봉투·예시), 실리는 코드의 표(code | HTTP | 뜻 | details), 그 뒤 글(notes)."""
     spec = doc["x-errorCodes"]
     rows = ['<tr id="err-' + c + '"><td class="nw"><code>' + c + '</code></td><td class="nw">' + str(st) + "</td><td>"
-            + inline(m) + "</td><td>" + inline(sh) + "</td></tr>" for c, st, m, sh in error_page_rows(doc, codes, visible)]
+            + inline(m) + "</td><td>" + inline(sh) + "</td></tr>" for c, st, m, sh in error_page_rows(doc, codes, visible, returned)]
     return ('<section id="' + ERROR_PAGE + '">\n<h2>오류 코드</h2>\n' + "".join(t for _, t in blocks(spec.get("description", "")))
             + '<div class="tbl"><table><thead><tr><th>code</th><th>HTTP</th><th>뜻</th><th>details</th></tr></thead><tbody>'
             + "".join(rows) + "</tbody></table></div>" + "".join(t for _, t in blocks(spec.get("notes", ""))) + "\n</section>")
@@ -1477,8 +1490,9 @@ def render(raw, frame_src, status_raw, seq_raw, async_raw):
     visible = {f["id"] for f in feats if f["shown"]}
     codes = error_codes(doc)
     toc = ['<li><a href="#api-common">공통</a></li>', '<li><a href="#' + ERROR_PAGE + '">오류 코드</a></li>']
+    returned = None  # 실린 API가 돌려주는 오류 본문 — 아래에서 태그를 거른 뒤 채운다
     sections = ['<section id="api-common">\n<h2>공통</h2>\n' + server_html(doc) + feature_note(feats, "tags", "이 화면") + "".join(t for _, t in blocks(info.get("description", "")))
-                + "\n</section>", errors_page(doc, codes, visible)]
+                + "\n</section>", None]
     # 목차는 x-tagGroups의 묶음·순서대로 — 절 id(api-N)는 tags 안의 위치라 묶음을 바꿔도 링크는 그대로다
     tags = doc.get("tags", [])
     at = {tag["name"]: n for n, tag in enumerate(tags)}
@@ -1512,6 +1526,8 @@ def render(raw, frame_src, status_raw, seq_raw, async_raw):
             op_errors(doc, op, codes)  # 싣지 않는 API의 오류 표도 명세와 맞는지 본다
     # 흐름 그림의 API 링크는 이 화면에 실린 엔드포인트로만 — 실린 태그를 먼저 모은다
     shown = [(name, list(operations(doc, name))) for _, names in groups for name in names if owner[name]["shown"]]
+    returned = returned_bodies(doc, [op for _, ops in shown for _, _, op in ops])
+    sections[1] = errors_page(doc, codes, visible, returned)
     SEQ["ops"].update({(method.upper(), path): op["operationId"] for _, ops in shown for path, method, op in ops})
     flows = [(name, flow_id(ops), flow_section(name, ops)) for name, ops in shown if ops and name in SEQ["doc"]["tags"]]
     for name in SEQ["doc"]["tags"]:
@@ -1563,7 +1579,7 @@ def render(raw, frame_src, status_raw, seq_raw, async_raw):
         print("흐름 그림의 API 중 이 화면에 싣지 않은 것(링크 없이 글자만): " + ", ".join(sorted(SEQ["unlinked"]))
               + " — 그 기능을 --show에 더한다", file=sys.stderr)
     return (index, flows_page(flows, doc, head_script, fonts, style, theme_script, tooltip_script),
-            api_md(doc, adoc, async_raw, feats, groups, at, tags, owner, codes, visible), llms_txt(doc, adoc, feats, groups, at, owner))
+            api_md(doc, adoc, async_raw, feats, groups, at, tags, owner, codes, visible, returned), llms_txt(doc, adoc, feats, groups, at, owner))
 
 
 def flows_page(flows, doc, head_script, fonts, style, theme_script, tooltip_script):
@@ -1939,7 +1955,7 @@ def cond_lines(doc, schema, kinds=None, prefix="", title="종류·단계별 조�
 def md_error_details(doc, codes, visible, used=None, bodies=None):
     """오류 본문 스키마마다 `details`의 칸 — 타입·필수·설명·형식(실리는 코드만). details가 null뿐인 본문은 뺀다."""
     out = []
-    shown = {c for c, _, _, _ in error_page_rows(doc, codes, visible)}
+    shown = {c for c, _, _, _ in error_page_rows(doc, codes, visible, bodies if bodies is not None else set(doc["components"]["schemas"]))}
     for name, body in doc["components"]["schemas"].items():
         code = ((((body.get("properties") or {}).get("error") or {}).get("properties") or {}).get("code") or {}).get("const")
         if code not in shown or (bodies is not None and name not in bodies):
@@ -1965,7 +1981,7 @@ def md_error_details(doc, codes, visible, used=None, bodies=None):
     return ("\n**오류 `details` 칸**\n\n" + "\n".join(out)) if out else ""
 
 
-def api_md(doc, adoc, async_raw, feats, groups, at, tags, owner, codes, visible):
+def api_md(doc, adoc, async_raw, feats, groups, at, tags, owner, codes, visible, returned):
     """docs/api/api.md — 전체 계약의 마크다운판. 순서·묶음은 index.html 목차와 같다."""
     info = doc["info"]
     out = ["# " + info["title"] + "\n\n정본은 [openapi.yaml](openapi.yaml)(OpenAPI " + str(doc["openapi"])
@@ -1979,16 +1995,11 @@ def api_md(doc, adoc, async_raw, feats, groups, at, tags, owner, codes, visible)
     qtable = md_status_table(strip_doc(yaml.safe_load(async_raw), no_deposit)["info"].get("x-statusTable"), True)
     shared = {}
     used = {}  # (code, reason|resource) → 실린 API의 x-errors에 나오는 값
-    bodies = set()  # 실린 API가 돌려주는 오류 본문 스키마 이름
+    bodies = returned  # 실린 API가 돌려주는 오류 본문 스키마 이름
     for _, names in groups:
         for name in names:
             if owner[name]["shown"]:
                 for _, _, op in operations(doc, name):
-                    for status, raw in op["responses"].items():
-                        schema = ((resolve(doc, raw).get("content") or {}).get("application/json") or {}).get("schema") or {}
-                        for b in schema.get("oneOf") or [schema]:
-                            if "$ref" in b:
-                                bodies.add(b["$ref"].rsplit("/", 1)[-1])
                     for e in op.get("x-errors") or []:
                         for key in ("reason", "resource"):
                             if key in e:
@@ -2015,7 +2026,7 @@ def api_md(doc, adoc, async_raw, feats, groups, at, tags, owner, codes, visible)
             examples.append(st + " `" + name + "` 응답 헤더\n\n" + md_headers(doc, resp))
     out.insert(errors_at, "## 오류 코드\n\n" + md_text(spec.get("description") or "") + "\n\n"
                + md_table(["code", "HTTP", "뜻", "details"], [["`" + c + "`", str(st), md_cell(m), md_cell(sh)]
-                                                          for c, st, m, sh in error_page_rows(doc, codes, visible)])
+                                                          for c, st, m, sh in error_page_rows(doc, codes, visible, returned)])
                + ("\n" + md_text(spec.get("notes")) + "\n" if (spec.get("notes") or "").strip() else "")
                + md_error_details(doc, codes, visible, used, bodies)
                + ("\n**공통 오류 응답 예시**\n\n" + "\n".join(examples) if examples else ""))
