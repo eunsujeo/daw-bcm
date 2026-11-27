@@ -821,13 +821,16 @@ def check_seqs(d, spec, feature_ids=()):
                 bad(tag + " — " + k + "는 글이어야 한다")
         if "feature" in one and one["feature"] not in feature_ids:
             bad(tag + " — feature " + repr(one["feature"]) + "가 feature-status.yaml에 없다")
-        if "link" in one and not re.search(r"\]\(\.\./design/sequences/[a-z0-9-]+\.md\)", one["link"]):
-            bad(tag + " — link에 설계 시퀀스(../design/sequences/….md) 링크가 있어야 한다")
-        dup = [t for t in one.get("also") or [] for k, v in tags.items() if k != tag and t in (v.get("also") or [])]
-        if dup:
-            bad(tag + " — also의 태그가 다른 흐름의 also와 겹친다: " + repr(sorted(set(dup))))
-        if "also" in one and not (is_list(one["also"]) and all(t in spec_tags and t not in tags for t in one["also"])):
+        if "link" in one:
+            m = re.search(r"\[[^\]]+\]\(\.\./design/sequences/([a-z0-9-]+\.md)\)", one["link"])
+            if not m or not (ROOT / "docs/design/sequences" / m.group(1)).is_file():
+                bad(tag + " — link에 있는 파일(docs/design/sequences/….md)로 가는 마크다운 링크가 있어야 한다: " + repr(one["link"]))
+        if "also" in one and not (is_list(one["also"]) and all(isinstance(t, str) and t in spec_tags and t not in tags for t in one["also"])):
             bad(tag + " — also는 흐름이 따로 없는 openapi.yaml 태그 목록이어야 한다: " + repr(one["also"]))
+        for t in one.get("also") or []:
+            other = next((k for k, v in tags.items() if k != tag and isinstance(v, dict) and t in (v.get("also") or [])), None)
+            if other:
+                bad("also의 태그 " + repr(t) + "가 흐름 " + repr(tag) + "와 " + repr(other) + "에 겹친다")
         for g in one["diagrams"]:
             if not (isinstance(g, dict) and text(g.get("title")) and text(g.get("label")) and is_list(g.get("steps")) and g["steps"]):
                 bad(tag + " — 그림마다 title·label·steps가 있어야 한다: " + repr(g)[:80])
