@@ -278,7 +278,7 @@
 
 | 요청 필드 | 타입 | 필수 | 설명 |
 |---|---|---|---|
-| `externalAccountId` | `string` | Required | DAW-CORE가 이 계정을 가리키는 값(예: CORE의 고객 번호). 같은 값이면 같은 계정입니다. 개인정보(이름·전화번호 등)는 넣지 않습니다. |
+| `externalAccountId` | `string` | Required | DAW-CORE가 이 계정을 가리키는 값(예: CORE의 고객 번호), 1~128자. 같은 값이면 같은 계정입니다. 개인정보(이름·전화번호 등)는 넣지 않습니다. |
 
 #### 응답
 
@@ -1966,7 +1966,7 @@ BCM 운영자용 은행 계정(계정 종류 `BANK`)을 만들고 조회합니�
 
 | 요청 필드 | 타입 | 필수 | 설명 |
 |---|---|---|---|
-| `externalAccountId` | `string` | Required | DAW-CORE가 이 계정을 가리키는 값. `(BANK, externalAccountId)`가 같으면 같은 계정입니다. 개인정보(이름·전화번호 등)는 넣지 않습니다. |
+| `externalAccountId` | `string` | Required | DAW-CORE가 이 계정을 가리키는 값, 1~128자. `(BANK, externalAccountId)`가 같으면 같은 계정입니다. 개인정보(이름·전화번호 등)는 넣지 않습니다. |
 | `purpose` | `string` | Required | 용도 — `GET /admin/account-purposes`의 `accountTypes`에 `BANK`가 있는 코드. 목록 밖·고객 용도(`CUSTOMER_DEPOSIT`)는 400 |
 | `operator` | `string` | Required | 요청한 운영자 — 필수, 공백 없는 1~64자. 기록만 하고 BCM은 확인하지 않는다. 재요청의 값이 달라도 처음 기록을 유지한다 |
 
@@ -2197,7 +2197,7 @@ BCM 운영자용 은행 계정(`BANK`) 주소 발급·조회입니다(경로 `/a
 |---|---|---|---|
 | `accountId` | `string` | Required | 계정 id — `acc_` + 26자(예 `acc_01k71t2ysefh6sn2sz5regrjtt`) |
 | `symbol` | `string` | Required | 발급할 자산 기호 |
-| `networks` | `array<string>` | Required | 발급할 네트워크 목록 |
+| `networks` | `array<string>` | Required | 발급할 네트워크 목록 — 1~20개 |
 | `operator` | `string` | Required | 요청한 운영자 — 필수, 공백 없는 1~64자. 새로 만든 발급에만 기록하고(재요청은 처음 기록 유지) BCM은 확인하지 않는다 |
 
 #### 응답

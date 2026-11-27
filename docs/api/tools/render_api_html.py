@@ -1476,7 +1476,7 @@ def render(raw, frame_src, status_raw, seq_raw, async_raw):
             ops = list(operations(doc, tag["name"]))
             if not ops or not owner[name]["shown"]:
                 continue
-            if name == EVENT_TAG:
+            if name == EVENT_TAG and any(k for f in feats if f["shown"] for k in f["kinds"]):  # 실린 이벤트 종류가 있을 때만
                 items.append('<li><a href="#' + EVENT_PAGE + '"><span>이벤트</span></a></li>')
                 sections.append(event_section(adoc, feats, title))
             # 예전 태그 단위 주소 api-N(tags 안의 위치) — 그 태그의 첫 엔드포인트 페이지가 받는다
@@ -1727,7 +1727,7 @@ def api_md(doc, adoc, async_raw, feats, groups, at, tags, owner, codes, visible)
             ops = list(operations(doc, name))
             if not ops or not owner[name]["shown"]:
                 continue
-            if name == EVENT_TAG:
+            if name == EVENT_TAG and any(k for f in feats if f["shown"] for k in f["kinds"]):
                 items.append(md_events(adoc, feats))
             items += [md_operation(doc, path, method, op, tag, ops, k, codes, qtable, shared) for k, (path, method, op) in enumerate(ops)]
         if items:
@@ -1759,7 +1759,7 @@ def llms_txt(doc, adoc, feats, groups, at, owner):
         if lines:
             out.append("### " + title + "\n\n" + "".join(lines))
     kinds = [k for f in feats if f["shown"] for k in f["kinds"]]
-    if kinds:  # 이벤트 종류가 실릴 때만 — status는 그 종류들이 쓰는 단계(asyncapi x-coreActions의 kind별 키, 내부 이동은 출금과 같은 단계)
+    if kinds and owner[EVENT_TAG]["shown"]:  # api.md에 이벤트 절이 실릴 때만(처리 확인 태그가 실리고 이벤트 종류가 있음) — status는 그 종류들이 쓰는 단계(asyncapi x-coreActions의 kind별 키, 내부 이동은 출금과 같은 단계)
         payload = resolve(adoc, resolve(adoc, adoc["components"]["messages"]["BctxEvent"])["payload"])
         actions = adoc["info"].get("x-coreActions") or {}
         used = set()
