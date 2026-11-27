@@ -584,7 +584,7 @@ erDiagram
 | `reg_dttm` | `TIMESTAMPTZ` | NOT NULL | |
 
 - UNIQUE `(ntwk_cd, addr)` — 한 네트워크 주소는 한 재고(= 한 계정)에만. 위반하면:
-  - 2단계 → 그 `CREATE` 결과 `ADDRESS_CONFLICT`(3.3절).
+  - 2단계 → 처음 충돌은 열린 `CREATE`에, 실패를 푼 뒤 다시 확인한 충돌은 그 `FIND`에 결과 `ADDRESS_CONFLICT`(3.3절, 5.7절).
   - 1단계 bulk 결과 → 결과 쓸 `CREATE`가 없으므로 충돌한 재고만 저장하지 않고 PENDING으로 둔다. 그 `BULK_FIND` 응답 기록과 경보가 남는다(5.12절).
 - 부분 UNIQUE `(vndr_ref) WHERE vndr_ref IS NOT NULL` — Dfns 지갑 하나가 두 재고에 쓰이지 않게.
 - CHECK `addr !~ '\s'`.
@@ -631,6 +631,7 @@ erDiagram
   - `call_knd_cd IN ('BULK_START', 'BULK_FIND', 'CREATE', 'FIND')`
   - `(call_knd_cd IN ('BULK_START', 'BULK_FIND')) = (bat_id IS NOT NULL)`
   - `(call_knd_cd IN ('CREATE', 'FIND')) = (stck_no IS NOT NULL)`
+  - `call_knd_cd NOT IN ('CREATE', 'FIND') OR ntwk_cd IS NOT NULL` — 2단계는 네트워크가 꼭 있음(키 재사용 지갑만 `tkn_smbl` NULL)
   - `(call_knd_cd IN ('FIND', 'BULK_FIND')) = (ref_call_id IS NOT NULL)`
 - 참조는 같은 대상만: `FIND`는 같은 (재고, 네트워크, 자산)의 `CREATE`, `BULK_FIND`는 같은 묶음의 `BULK_START`. 앱이 넣기 전에 대조한다(여러 칼럼이 NULL일 수 있어 FK로 묶지 않음).
 - 부분 UNIQUE `(idmp_key) WHERE idmp_key IS NOT NULL`, 부분 UNIQUE `(bat_id) WHERE call_knd_cd = 'BULK_START'`(묶음 하나에 시작 호출 하나 — 같은 Idempotency-Key 재전송은 새 호출 행 없이 그 호출의 응답만 더함).
