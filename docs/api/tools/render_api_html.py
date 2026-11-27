@@ -782,7 +782,7 @@ def check_apis(texts, paths, where):
                 raise SystemExit("sequences.yaml " + where + " — 글의 API가 openapi.yaml에 없다: " + repr(m.group(0)))
 
 
-def check_seqs(d, spec):
+def check_seqs(d, spec, feature_ids=()):
     """sequences.yaml 모양을 그리기 전에 본다 — 틀리면 어느 그림·단계인지 적고 멈춘다(조용히 빠지는 그림·표가 없게)."""
     def bad(why):
         raise SystemExit("sequences.yaml: " + why)
@@ -816,6 +816,21 @@ def check_seqs(d, spec):
             bad("태그 " + repr(tag) + " — openapi.yaml에 엔드포인트가 있는 태그가 아니다")
         if not isinstance(one, dict) or not is_list(one.get("diagrams")) or not one["diagrams"]:
             bad(tag + " — diagrams가 비었다")
+        for k in ("title", "link", "feature"):
+            if k in one and not text(one[k]):
+                bad(tag + " — " + k + "는 글이어야 한다")
+        if "feature" in one and one["feature"] not in feature_ids:
+            bad(tag + " — feature " + repr(one["feature"]) + "가 feature-status.yaml에 없다")
+        if "link" in one:
+            m = re.search(r"\[[^\]]+\]\(\.\./design/sequences/([a-z0-9-]+\.md)\)", one["link"])
+            if not m or not (ROOT / "docs/design/sequences" / m.group(1)).is_file():
+                bad(tag + " — link에 있는 파일(docs/design/sequences/….md)로 가는 마크다운 링크가 있어야 한다: " + repr(one["link"]))
+        if "also" in one and not (is_list(one["also"]) and all(isinstance(t, str) and t in spec_tags and t not in tags for t in one["also"])):
+            bad(tag + " — also는 흐름이 따로 없는 openapi.yaml 태그 목록이어야 한다: " + repr(one["also"]))
+        for t in one.get("also") or []:
+            other = next((k for k, v in tags.items() if k != tag and isinstance(v, dict) and t in (v.get("also") or [])), None)
+            if other:
+                bad("also의 태그 " + repr(t) + "가 흐름 " + repr(tag) + "와 " + repr(other) + "에 겹친다")
         for g in one["diagrams"]:
             if not (isinstance(g, dict) and text(g.get("title")) and text(g.get("label")) and is_list(g.get("steps")) and g["steps"]):
                 bad(tag + " — 그림마다 title·label·steps가 있어야 한다: " + repr(g)[:80])
@@ -985,11 +1000,20 @@ def flow_id(ops):
     return "flow-" + ops[0][2]["operationId"]
 
 
+def flow_href(tag):
+    """그 태그의 흐름 절 주소 — 흐름이 그 태그에 있거나 다른 흐름의 also에 그 태그가 있을 때. 실린 흐름이 없으면 None."""
+    tags = SEQ["doc"].get("tags") or {}
+    owner = tag if tag in tags else next((k for k, v in tags.items() if tag in (v.get("also") or [])), None)
+    fid = (SEQ.get("fids") or {}).get(owner)
+    return "flows.html#" + fid if fid else None
+
+
 def flow_link(tag, ops):
-    """API 문서 태그 머리의 한 줄 — 흐름 페이지의 그 절 링크. sequences.yaml에 그 태그가 없으면 빈 글."""
-    if tag not in (SEQ["doc"].get("tags") or {}):
+    """API 문서 태그 머리의 한 줄 — 흐름 페이지의 그 절 링크. 그 태그의 흐름이 없으면 빈 글."""
+    href = flow_href(tag)
+    if not href:
         return ""
-    return '<p class="flow-link"><a href="flows.html#' + flow_id(ops) + '">' + esc(SEQ["doc"]["indexLink"]) + "</a></p>\n"
+    return '<p class="flow-link"><a href="' + href + '">' + esc(SEQ["doc"]["indexLink"]) + "</a></p>\n"
 
 
 def flow_section(tag, ops):
@@ -997,8 +1021,9 @@ def flow_section(tag, ops):
     d = SEQ["doc"]
     one = d["tags"][tag]
     legend = d["legend"]
-    out = ['<section id="' + flow_id(ops) + '">\n<h2>' + esc(tag) + "</h2>\n"
-           + '<p class="flow-api">API 문서: <a href="index.html#op-' + ops[0][2]["operationId"] + '">' + esc(tag) + "</a></p>\n"
+    api_tags = [t for t in [tag] + list(one.get("also") or []) if t in SEQ["tagops"]]  # 그 흐름의 API 문서 태그(실린 것만)
+    out = ['<section id="' + flow_id(ops) + '">\n<h2>' + esc(one.get("title") or tag) + "</h2>\n"
+           + '<p class="flow-api">API 문서: ' + " · ".join('<a href="index.html#op-' + SEQ["tagops"][t] + '">' + esc(t) + "</a>" for t in api_tags) + "</p>\n"
            + '<div class="sq-legend">' + "".join(
                f'<span><svg width="28" height="8" aria-hidden="true"><line class="sq-key sq-{k}" x1="0" y1="4" x2="28" y2="4"/></svg>'
                + esc(legend[k]) + "</span>" for k in ("msg", "back", "fail", "event"))
@@ -1006,7 +1031,7 @@ def flow_section(tag, ops):
               + esc(legend["status"]) + "</span>" if legend.get("status") else "") + "</div>\n"]
     xs, W = seq_layout(d["actors"], one["diagrams"])  # 한 태그의 그림들은 같은 참여자 자리
     out += [seq_svg(d, g, xs, W) for g in one["diagrams"]]
-    out.append("".join(t for _, t in blocks(d["link"])))
+    out.append("".join(t for _, t in blocks(one.get("link") or d["link"])))
     return "".join(out) + "</section>"
 
 
@@ -1479,7 +1504,7 @@ def render(raw, frame_src, status_raw, seq_raw, async_raw):
     spec = yaml.safe_load(raw)
     check_keys_present(spec, yaml.safe_load(async_raw))  # 기능 거르기 전 명세 전체로
     SEQ.update(doc=yaml.load(seq_raw, Loader=SeqLoader) or {}, ops={})
-    check_seqs(SEQ["doc"], spec)  # 기능 거르기 전 명세로 — 숨긴 그림의 API도 본다
+    check_seqs(SEQ["doc"], spec, {f["id"] for f in feats})  # 기능 거르기 전 명세로 — 숨긴 그림의 API도 본다
     doc = strip_doc(yaml.safe_load(raw), feats)
     digest = hashlib.sha256(raw).hexdigest()
     head_script, fonts, style, theme_script, tooltip_script = frame(frame_src)
@@ -1531,7 +1556,12 @@ def render(raw, frame_src, status_raw, seq_raw, async_raw):
         doc, [{"responses": {"x": {"$ref": "#/components/responses/" + n}}} for n in COMMON_RESPONSES])
     sections[1] = errors_page(doc, codes, visible, returned)
     SEQ["ops"].update({(method.upper(), path): op["operationId"] for _, ops in shown for path, method, op in ops})
-    flows = [(name, flow_id(ops), flow_section(name, ops)) for name, ops in shown if ops and name in SEQ["doc"]["tags"]]
+    SEQ["tagops"] = {name: ops[0][2]["operationId"] for name, ops in shown if ops}
+    # 흐름은 그 태그가 실리고, feature가 있으면 그 기능도 실릴 때만
+    flowing = [(name, ops) for name, ops in shown if ops and name in SEQ["doc"]["tags"]
+               and SEQ["doc"]["tags"][name].get("feature") in (None, *visible)]
+    SEQ["fids"] = {name: flow_id(ops) for name, ops in flowing}
+    flows = [(SEQ["doc"]["tags"][name].get("title") or name, flow_id(ops), flow_section(name, ops)) for name, ops in flowing]
     for name in SEQ["doc"]["tags"]:
         if name not in owner or not owner[name]["shown"]:
             print("흐름 「" + name + "」은 그 태그의 기능을 싣지 않아 빠진다", file=sys.stderr)
@@ -1797,8 +1827,8 @@ def md_operation(doc, path, method, op, tag, ops, n, codes, qtable, shared):
            + "` — " + op["summary"] + "\n"]
     if tag.get("description"):
         out.append(md_text(tag["description"]) + "\n" if n == 0 else tag["name"] + " 설명은 [" + ops[0][2]["summary"] + "](index.html#op-" + ops[0][2]["operationId"] + ") 머리에 있습니다.\n")
-    if n == 0 and tag["name"] in (SEQ["doc"].get("tags") or {}):
-        out.append("[" + SEQ["doc"]["indexLink"] + "](flows.html#" + flow_id(ops) + ")\n")
+    if n == 0 and flow_href(tag["name"]):
+        out.append("[" + SEQ["doc"]["indexLink"] + "](" + flow_href(tag["name"]) + ")\n")
     if (op.get("description") or "").strip():
         out.append("#### 설명\n\n" + md_text(op["description"]) + "\n")
     req = []
@@ -2043,6 +2073,9 @@ def llms_txt(doc, adoc, feats, groups, at, owner):
             raise SystemExit("openapi.yaml info.x-llms." + k + "가 없다 — llms.txt의 요약·연동 순서·문서 링크 설명을 둔다")
     out = ["# " + doc["info"]["title"] + "\n", "> " + x["summary"].strip() + "\n", "## 연동 순서\n", x["order"].strip() + "\n",
            "## 문서\n", "".join("- [" + f + "](" + f + "): " + t + "\n" for f, t in x["docs"].items())]
+    flows = [(SEQ["doc"]["tags"][k].get("title") or k, fid) for k, fid in (SEQ.get("fids") or {}).items()]  # 흐름 페이지와 같은 순서
+    if flows:
+        out.append("## 흐름\n\n" + "".join("- [" + t + "](flows.html#" + f + ")\n" for t, f in flows))
     out.append("## API\n")
     for title, names in groups:
         lines = ["- `" + method.upper() + " " + path + "` — " + op["summary"] + "\n"

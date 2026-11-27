@@ -344,6 +344,8 @@
 
 `POST /accounts` — 고객 계정 만들기 (멱등)
 
+[흐름 보기](flows.html#flow-createAccount)
+
 #### 설명
 
 - 고객 계정을 만듭니다.
@@ -457,6 +459,8 @@
 `POST /accounts/{accountId}/addresses` — 발급 (동기, 멱등)
 
 고객 계정에 주소를 발급합니다.
+
+[흐름 보기](flows.html#flow-createAccount)
 
 #### 설명
 
@@ -576,6 +580,8 @@
 
 `GET /accounts/{accountId}/addresses?network=&symbol=&limit=&cursor=&order=` — 주소 목록
 
+[흐름 보기](flows.html#flow-createAccount)
+
 #### 설명
 
 - 발급한 주소만 나옵니다.
@@ -669,6 +675,8 @@
 `GET /assets` — 주소 발급·송금에 쓸 수 있는 자산
 
 주소 발급·송금에 쓰는 고객 대상 자산입니다.
+
+[흐름 보기](flows.html#flow-createAccount)
 
 #### 설명
 
@@ -826,6 +834,8 @@
 `POST /transactions/internal-transfers` — 내부 이동 요청 (묶음, 멱등)
 
 BCM 계정 사이의 이동입니다. 한 보내는 계정에서 이동(`legs`)마다 정한 받는 계정으로 옮깁니다.
+
+[흐름 보기](flows.html#flow-createInternalTransfers)
 
 #### 설명
 
@@ -1318,6 +1328,8 @@ BCM 계정 사이의 이동입니다. 한 보내는 계정에서 이동(`legs`)�
 BCM 원장(확정된 입금·송금·내부 이동만)의 풀 잔고를 읽습니다.
 - 원장은 이벤트의 `FINALIZED`에서만 바뀝니다. 바뀌는 양은 그 이벤트 레그의 `amount`(들어옴 +, 나감 −)입니다.
 - 가스비(ETH)·관리하지 않는 자산은 원장 밖입니다.
+
+[흐름 보기](flows.html#flow-listLedgerPoolBalances)
 
 #### 설명
 
@@ -1973,6 +1985,8 @@ BCTX의 단계가 바뀔 때마다 BCM이 이벤트를 보냅니다.
 `POST /events/{eventId}/ack` — 이벤트 처리 확인 (멱등)
 
 DAW-CORE가 이벤트를 처리했다고 BCM에 알립니다. 이벤트 계약은 asyncapi.yaml입니다.
+
+[흐름 보기](flows.html#flow-ackEvent)
 
 #### 설명
 
