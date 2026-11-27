@@ -398,7 +398,7 @@ def nullable(doc, prop):
 
 
 def type_of(doc, prop):
-    """칸 표 타입 열 — `$ref`를 풀고 oneOf·anyOf는 ` | `로, 배열은 `array<항목>`, format은 `string(date-time)`처럼,
+    """칸 표 타입 열 — `$ref`를 풀고 oneOf·anyOf는 ` | `로, 배열은 `array<항목>`, format은 `string(date-time)`·`integer(int64)`처럼,
     enum·const는 `string(enum)`, null을 받으면 끝에 `| null`. 타입을 알 수 없으면 멈춘다."""
     t = resolve(doc, prop)
     alts = t.get("oneOf") or t.get("anyOf")
@@ -421,8 +421,8 @@ def type_of(doc, prop):
         for b in ty if isinstance(ty, list) else [ty]:
             if b == "string" and ("enum" in t or "const" in t):
                 parts.append("string(enum)")
-            elif b == "string" and t.get("format"):
-                parts.append("string(" + t["format"] + ")")
+            elif b in ("string", "integer", "number") and t.get("format"):
+                parts.append(b + "(" + t["format"] + ")")
             elif b == "array":
                 parts.append("array<" + type_of(doc, t.get("items") or {}) + ">")
             else:
