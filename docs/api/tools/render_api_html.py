@@ -1665,13 +1665,16 @@ def rule_text(doc, prop):
     """칸의 형식 제약 한 줄 — 패턴·길이·개수·범위(배열이면 항목 패턴도). 명세 스키마에서 그대로."""
     def one(node, items=False):
         node = resolve(doc, node)
-        branches = [resolve(doc, x) for x in (node.get("oneOf") or node.get("anyOf") or []) if resolve(doc, x).get("type") != "null"]
+        alts = node.get("oneOf") or node.get("anyOf") or []
+        branches = [resolve(doc, x) for x in alts if resolve(doc, x).get("type") != "null"]
+        or_null = len(branches) == 1 and len(alts) > 1  # 값 | null — 값 목록에 null을 더한다
         node = branches[0] if len(branches) == 1 else node
         out = []
         if "pattern" in node:
             out.append(("항목 " if items else "") + "패턴 `" + node["pattern"] + "`")
         if node.get("enum"):
-            out.append(("항목 " if items else "") + "값 " + ", ".join("`" + lit(v) + "`" for v in node["enum"]))
+            vals = list(node["enum"]) + ([None] if or_null and None not in node["enum"] else [])
+            out.append(("항목 " if items else "") + "값 " + ", ".join("`" + lit(v) + "`" for v in vals))
         if "const" in node:
             out.append(("항목 " if items else "") + "값 `" + lit(node["const"]) + "`")
         neg = node.get("not") or {}
@@ -1933,13 +1936,13 @@ def cond_lines(doc, schema, kinds=None, prefix="", title="종류·단계별 조�
     return ("\n**" + title + "**(스키마 allOf)\n\n" + "".join(lines)) if lines else ""
 
 
-def md_error_details(doc, codes, visible, used=None):
+def md_error_details(doc, codes, visible, used=None, bodies=None):
     """오류 본문 스키마마다 `details`의 칸 — 타입·필수·설명·형식(실리는 코드만). details가 null뿐인 본문은 뺀다."""
     out = []
     shown = {c for c, _, _, _ in error_page_rows(doc, codes, visible)}
     for name, body in doc["components"]["schemas"].items():
         code = ((((body.get("properties") or {}).get("error") or {}).get("properties") or {}).get("code") or {}).get("const")
-        if code not in shown:
+        if code not in shown or (bodies is not None and name not in bodies):
             continue
         details = resolve(doc, body["properties"]["error"]["properties"].get("details") or {})
         if details.get("type") == "null" or not details:
@@ -1976,10 +1979,16 @@ def api_md(doc, adoc, async_raw, feats, groups, at, tags, owner, codes, visible)
     qtable = md_status_table(strip_doc(yaml.safe_load(async_raw), no_deposit)["info"].get("x-statusTable"), True)
     shared = {}
     used = {}  # (code, reason|resource) → 실린 API의 x-errors에 나오는 값
+    bodies = set()  # 실린 API가 돌려주는 오류 본문 스키마 이름
     for _, names in groups:
         for name in names:
             if owner[name]["shown"]:
                 for _, _, op in operations(doc, name):
+                    for status, raw in op["responses"].items():
+                        schema = ((resolve(doc, raw).get("content") or {}).get("application/json") or {}).get("schema") or {}
+                        for b in schema.get("oneOf") or [schema]:
+                            if "$ref" in b:
+                                bodies.add(b["$ref"].rsplit("/", 1)[-1])
                     for e in op.get("x-errors") or []:
                         for key in ("reason", "resource"):
                             if key in e:
@@ -2008,7 +2017,7 @@ def api_md(doc, adoc, async_raw, feats, groups, at, tags, owner, codes, visible)
                + md_table(["code", "HTTP", "뜻", "details"], [["`" + c + "`", str(st), md_cell(m), md_cell(sh)]
                                                           for c, st, m, sh in error_page_rows(doc, codes, visible)])
                + ("\n" + md_text(spec.get("notes")) + "\n" if (spec.get("notes") or "").strip() else "")
-               + md_error_details(doc, codes, visible, used)
+               + md_error_details(doc, codes, visible, used, bodies)
                + ("\n**공통 오류 응답 예시**\n\n" + "\n".join(examples) if examples else ""))
     return re.sub(r"\n{3,}", "\n\n", "\n".join(out)).rstrip("\n") + "\n"
 

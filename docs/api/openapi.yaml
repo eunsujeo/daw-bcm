@@ -161,8 +161,8 @@ x-errorCodes:
       meaning: '주소 발급에 줄 주소가 준비되지 않음 — 아무것도 바꾸지 않습니다. `Retry-After`(초) 뒤에 같은 요청을 다시 보냅니다'
     - code: CONFLICT
       status: 409
-      meaning: '같은 키·같은 자리와 부딪히거나 그 사이 바뀜 — 같은 `externalAccountId`에 다른 용도, 두 번째 옴니버스<!-- feature: transfer -->, 송금 비상 정지의 버전 불일치<!-- /feature -->'
-      details: '`PURPOSE_MISMATCH` · `OMNIBUS_ALREADY_EXISTS`<!-- feature: transfer --> · `HALT_VERSION_CHANGED`<!-- /feature -->'
+      meaning: '같은 키·같은 자리와 부딪히거나 그 사이 바뀜 — <!-- feature: account -->같은 `externalAccountId`에 다른 용도, 두 번째 옴니버스<!-- /feature --><!-- feature: account+transfer -->, <!-- /feature --><!-- feature: transfer -->송금 비상 정지의 버전 불일치<!-- /feature -->'
+      details: '<!-- feature: account -->`PURPOSE_MISMATCH` · `OMNIBUS_ALREADY_EXISTS`<!-- /feature --><!-- feature: account+transfer --> · <!-- /feature --><!-- feature: transfer -->`HALT_VERSION_CHANGED`<!-- /feature -->'
     - code: INTERNAL
       status: 500
       meaning: 예상하지 못한 오류
