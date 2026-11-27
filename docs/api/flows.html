@@ -272,11 +272,73 @@ figure.sq figcaption { font-size: 13.5px; font-weight: 600; color: var(--ink); m
 <nav class="toc" aria-label="목차">
 <div class="brand">BCM · API 흐름</div>
 <div class="theme-seg" role="group" aria-label="화면 테마"><button type="button" data-theme-pick="auto" aria-pressed="false">자동</button><button type="button" data-theme-pick="light" aria-pressed="true">라이트</button><button type="button" data-theme-pick="dark" aria-pressed="false">다크</button></div>
-<ol><li><a href="index.html">API 문서</a></li><li><a href="#flow-createWithdrawal">출금</a></li></ol>
+<ol><li><a href="index.html">API 문서</a></li><li><a href="#flow-createAccount">계정·주소 발급</a></li><li><a href="#flow-createWithdrawal">출금</a></li><li><a href="#flow-createInternalTransfers">내부 이동</a></li><li><a href="#flow-listLedgerPoolBalances">풀 잔고 비교</a></li><li><a href="#flow-ackEvent">입금</a></li></ol>
 </nav>
 
 <main>
 <p>DAW-CORE가 BCM API를 부르고 이벤트를 받는 흐름입니다.</p>
+<section id="flow-createAccount">
+<h2>계정·주소 발급</h2>
+<p class="flow-api">API 문서: <a href="index.html#op-createAccount">계정</a> · <a href="index.html#op-issueAddresses">주소 발급</a> · <a href="index.html#op-listAddresses">주소 조회</a> · <a href="index.html#op-listAssets">자산</a></p>
+<div class="sq-legend"><span><svg width="28" height="8" aria-hidden="true"><line class="sq-key sq-msg" x1="0" y1="4" x2="28" y2="4"/></svg>요청</span><span><svg width="28" height="8" aria-hidden="true"><line class="sq-key sq-back" x1="0" y1="4" x2="28" y2="4"/></svg>응답</span><span><svg width="28" height="8" aria-hidden="true"><line class="sq-key sq-fail" x1="0" y1="4" x2="28" y2="4"/></svg>오류 응답·실패</span><span><svg width="28" height="8" aria-hidden="true"><line class="sq-key sq-event" x1="0" y1="4" x2="28" y2="4"/></svg>이벤트</span><span><svg width="28" height="14" aria-hidden="true"><rect class="sq-key-st" x="1" y="1" width="26" height="12" rx="6"/></svg>status(송금 조회 값)</span></div>
+<figure class="sq">
+<figcaption>정상 흐름</figcaption>
+<div class="sq-box"><svg viewBox="0 0 1079 528" style="--w:1079px" role="img" aria-label="계정 만들기부터 주소 발급·주소 조회까지">
+<g class="sq-band"><rect x="4" y="4" width="922" height="520" rx="6"/><text x="12" y="19">오프체인</text></g>
+<g class="sq-band"><rect x="932" y="4" width="143" height="520" rx="6"/><text x="940" y="19">온체인</text></g>
+<g class="sq-actor"><rect x="10" y="28" width="120" height="30" rx="6"/><text x="70" y="48">DAW-CORE</text></g>
+<line class="sq-life" x1="70" y1="58" x2="70" y2="518"/>
+<g class="sq-actor"><rect x="170" y="28" width="120" height="30" rx="6"/><text x="230" y="48">Kafka</text></g>
+<line class="sq-life" x1="230" y1="58" x2="230" y2="518"/>
+<g class="sq-actor"><rect x="629" y="28" width="120" height="30" rx="6"/><text x="689" y="48">BCM</text></g>
+<line class="sq-life" x1="689" y1="58" x2="689" y2="518"/>
+<g class="sq-actor"><rect x="789" y="28" width="120" height="30" rx="6"/><text x="849" y="48">벤더</text></g>
+<line class="sq-life" x1="849" y1="58" x2="849" y2="518"/>
+<g class="sq-actor"><rect x="949" y="28" width="120" height="30" rx="6"/><text x="1009" y="48">체인</text></g>
+<line class="sq-life" x1="1009" y1="58" x2="1009" y2="518"/>
+<g class="sq-msg"><line x1="70" y1="114" x2="682" y2="114"/><polygon points="689,114 680,110 680,118"/><text x="78" y="107"><a href="index.html#op-createAccount"><tspan class="sq-api">POST /accounts</tspan></a> {externalAccountId}</text></g>
+<g class="sq-back"><line x1="689" y1="154" x2="77" y2="154"/><polygon points="70,154 79,150 79,158"/><text x="78" y="147">201 data {accountId, externalAccountId} — 새로 만듦</text></g>
+<g class="sq-msg"><line x1="70" y1="194" x2="682" y2="194"/><polygon points="689,194 680,190 680,198"/><text x="78" y="187"><a href="index.html#op-issueAddresses"><tspan class="sq-api">POST /accounts/{accountId}/addresses</tspan></a> (본문 없음 또는 {})</text></g>
+<g class="sq-back"><line x1="689" y1="234" x2="77" y2="234"/><polygon points="70,234 79,230 79,238"/><text x="78" y="227">200 data.items — 자산 목록의 모든 (네트워크, 자산) 조합마다 {network, symbol, address}</text></g>
+<g class="sq-note"><rect x="8" y="248" width="743" height="48" rx="5"/><text x="18" y="267">발급은 동기입니다. 주소를 응답에 바로 싣고, 결과 이벤트는 없습니다.</text><text x="18" y="286">같은 계정·네트워크의 여러 자산이 같은 주소일 수 있습니다.</text></g>
+<g class="sq-msg"><line x1="70" y1="328" x2="682" y2="328"/><polygon points="689,328 680,324 680,332"/><text x="78" y="321"><a href="index.html#op-listAddresses"><tspan class="sq-api">GET /accounts/{accountId}/addresses</tspan></a></text></g>
+<g class="sq-back"><line x1="689" y1="368" x2="77" y2="368"/><polygon points="70,368 79,364 79,372"/><text x="78" y="361">200 발급한 주소 목록(nextCursor로 이어 받음)</text></g>
+<g class="sq-note"><rect x="8" y="382" width="743" height="48" rx="5"/><text x="18" y="401">자산·체인이 자산 목록에 새로 열리면 그 줄은 주소 조회에 생깁니다.</text><text x="18" y="420">다시 발급을 요청할 필요는 없고, 따로 알리지 않습니다.</text></g>
+<g class="sq-msg"><line x1="70" y1="462" x2="682" y2="462"/><polygon points="689,462 680,458 680,466"/><text x="78" y="455"><a href="index.html#op-listAssets"><tspan class="sq-api">GET /assets</tspan></a></text></g>
+<g class="sq-back"><line x1="689" y1="502" x2="77" y2="502"/><polygon points="70,502 79,498 79,506"/><text x="78" y="495">200 자산 목록 — (네트워크, 자산)마다 decimals·contract, 페이지 없이 한 번에 모두</text></g>
+</svg></div>
+</figure>
+<figure class="sq">
+<figcaption>예외</figcaption>
+<div class="sq-box"><svg viewBox="0 0 1079 545" style="--w:1079px" role="img" aria-label="같은 요청 다시 보냄, 주소가 아직 준비되지 않음, 받지 않는 요청">
+<g class="sq-band"><rect x="4" y="4" width="922" height="537" rx="6"/><text x="12" y="19">오프체인</text></g>
+<g class="sq-band"><rect x="932" y="4" width="143" height="537" rx="6"/><text x="940" y="19">온체인</text></g>
+<g class="sq-actor"><rect x="10" y="28" width="120" height="30" rx="6"/><text x="70" y="48">DAW-CORE</text></g>
+<line class="sq-life" x1="70" y1="58" x2="70" y2="535"/>
+<g class="sq-actor"><rect x="170" y="28" width="120" height="30" rx="6"/><text x="230" y="48">Kafka</text></g>
+<line class="sq-life" x1="230" y1="58" x2="230" y2="535"/>
+<g class="sq-actor"><rect x="629" y="28" width="120" height="30" rx="6"/><text x="689" y="48">BCM</text></g>
+<line class="sq-life" x1="689" y1="58" x2="689" y2="535"/>
+<g class="sq-actor"><rect x="789" y="28" width="120" height="30" rx="6"/><text x="849" y="48">벤더</text></g>
+<line class="sq-life" x1="849" y1="58" x2="849" y2="535"/>
+<g class="sq-actor"><rect x="949" y="28" width="120" height="30" rx="6"/><text x="1009" y="48">체인</text></g>
+<line class="sq-life" x1="1009" y1="58" x2="1009" y2="535"/>
+<g class="sq-part"><line x1="6" y1="104" x2="1073" y2="104"/><text x="10" y="98">같은 요청을 다시 보내면</text></g>
+<g class="sq-msg"><line x1="70" y1="144" x2="682" y2="144"/><polygon points="689,144 680,140 680,148"/><text x="78" y="137"><a href="index.html#op-createAccount"><tspan class="sq-api">POST /accounts</tspan></a> (같은 externalAccountId)</text></g>
+<g class="sq-back"><line x1="689" y1="184" x2="77" y2="184"/><polygon points="70,184 79,180 79,188"/><text x="78" y="177">200 기존 계정</text></g>
+<g class="sq-msg"><line x1="70" y1="224" x2="682" y2="224"/><polygon points="689,224 680,220 680,228"/><text x="78" y="217"><a href="index.html#op-issueAddresses"><tspan class="sq-api">POST /accounts/{accountId}/addresses</tspan></a> (다시)</text></g>
+<g class="sq-back"><line x1="689" y1="264" x2="77" y2="264"/><polygon points="70,264 79,260 79,268"/><text x="78" y="257">200 같은 주소 — 그 사이 자산 목록에 열린 조합이 있으면 그 줄도</text></g>
+<g class="sq-part"><line x1="6" y1="294" x2="1073" y2="294"/><text x="10" y="288">주소가 아직 준비되지 않았을 때</text></g>
+<g class="sq-msg"><line x1="70" y1="334" x2="682" y2="334"/><polygon points="689,334 680,330 680,338"/><text x="78" y="327"><a href="index.html#op-issueAddresses"><tspan class="sq-api">POST /accounts/{accountId}/addresses</tspan></a></text></g>
+<g class="sq-fail"><line x1="689" y1="374" x2="77" y2="374"/><polygon points="70,374 79,370 79,378"/><text x="78" y="367">503 ADDRESS_STOCK_UNAVAILABLE — 아무것도 바꾸지 않음</text></g>
+<g class="sq-note"><rect x="8" y="388" width="743" height="29" rx="5"/><text x="18" y="407">Retry-After(초) 뒤 같은 요청을 다시 보냅니다.</text></g>
+<g class="sq-part"><line x1="6" y1="439" x2="1073" y2="439"/><text x="10" y="433">받지 않는 요청</text></g>
+<g class="sq-fail"><line x1="689" y1="479" x2="77" y2="479"/><polygon points="70,479 79,475 79,483"/><text x="78" y="472">400 VALIDATION_FAILED — externalAccountId 길이·공백, 발급 본문이 빈 JSON 객체가 아님</text></g>
+<g class="sq-fail"><line x1="689" y1="519" x2="77" y2="519"/><polygon points="70,519 79,515 79,523"/><text x="78" y="512">404 ACCOUNT_NOT_FOUND — 고객 계정이 없음(형식이 틀린 id, 은행 계정의 id 포함)</text></g>
+</svg></div>
+</figure>
+<p>BCM 안쪽(앱·DB)까지 그린 설계 시퀀스는 <a href="../design/sequences/account.md">계정·주소 시퀀스</a>에 있습니다.</p></section>
+
 <section id="flow-createWithdrawal">
 <h2>출금</h2>
 <p class="flow-api">API 문서: <a href="index.html#op-createWithdrawal">출금</a></p>
@@ -404,6 +466,176 @@ figure.sq figcaption { font-size: 13.5px; font-weight: 600; color: var(--ink); m
 </svg></div>
 </figure>
 <p>BCM 안쪽(앱·DB)까지 그린 설계 시퀀스는 <a href="../design/sequences/transfer.md">송금 시퀀스</a>에 있습니다.</p></section>
+
+<section id="flow-createInternalTransfers">
+<h2>내부 이동</h2>
+<p class="flow-api">API 문서: <a href="index.html#op-createInternalTransfers">내부 이동</a></p>
+<div class="sq-legend"><span><svg width="28" height="8" aria-hidden="true"><line class="sq-key sq-msg" x1="0" y1="4" x2="28" y2="4"/></svg>요청</span><span><svg width="28" height="8" aria-hidden="true"><line class="sq-key sq-back" x1="0" y1="4" x2="28" y2="4"/></svg>응답</span><span><svg width="28" height="8" aria-hidden="true"><line class="sq-key sq-fail" x1="0" y1="4" x2="28" y2="4"/></svg>오류 응답·실패</span><span><svg width="28" height="8" aria-hidden="true"><line class="sq-key sq-event" x1="0" y1="4" x2="28" y2="4"/></svg>이벤트</span><span><svg width="28" height="14" aria-hidden="true"><rect class="sq-key-st" x="1" y="1" width="26" height="12" rx="6"/></svg>status(송금 조회 값)</span></div>
+<figure class="sq">
+<figcaption>정상 흐름</figcaption>
+<div class="sq-box"><svg viewBox="0 0 1160 923" style="--w:1160px" role="img" aria-label="내부 이동 요청부터 확정 이벤트와 처리 확인까지 — 출금과 다른 점">
+<g class="sq-band"><rect x="4" y="4" width="1003" height="915" rx="6"/><text x="12" y="19">오프체인</text></g>
+<g class="sq-band"><rect x="1013" y="4" width="143" height="915" rx="6"/><text x="1021" y="19">온체인</text></g>
+<g class="sq-actor"><rect x="10" y="28" width="120" height="30" rx="6"/><text x="70" y="48">DAW-CORE</text></g>
+<line class="sq-life" x1="70" y1="58" x2="70" y2="913"/>
+<g class="sq-actor"><rect x="339" y="28" width="120" height="30" rx="6"/><text x="399" y="48">Kafka</text></g>
+<line class="sq-life" x1="399" y1="58" x2="399" y2="913"/>
+<g class="sq-actor"><rect x="710" y="28" width="120" height="30" rx="6"/><text x="770" y="48">BCM</text></g>
+<line class="sq-life" x1="770" y1="58" x2="770" y2="913"/>
+<g class="sq-actor"><rect x="870" y="28" width="120" height="30" rx="6"/><text x="930" y="48">벤더</text></g>
+<line class="sq-life" x1="930" y1="58" x2="930" y2="913"/>
+<g class="sq-actor"><rect x="1030" y="28" width="120" height="30" rx="6"/><text x="1090" y="48">체인</text></g>
+<line class="sq-life" x1="1090" y1="58" x2="1090" y2="913"/>
+<g class="sq-msg"><line x1="70" y1="130" x2="763" y2="130"/><polygon points="770,130 761,126 761,134"/><text x="78" y="107"><a href="index.html#op-createInternalTransfers"><tspan class="sq-api">POST /transactions/internal-transfers</tspan></a> {externalTxId, tid, network, legs[{from, to, symbol,</text><text x="78" y="123">amount}]}</text></g>
+<g class="sq-note"><rect x="478" y="144" width="585" height="48" rx="5"/><text x="488" y="163">from·to는 BCM 계정 id입니다. legs는 1~10개이고, 지금은 모든 이동의 from이 같습니다.</text><text x="488" y="182">요청 하나가 송금 하나(체인 거래 하나)입니다.</text></g>
+<g class="sq-st sq-st-run"><rect x="731" y="194" width="78" height="20" rx="10"/><text x="770" y="208">REQUESTED</text></g>
+<g class="sq-back"><line x1="770" y1="252" x2="77" y2="252"/><polygon points="70,252 79,248 79,256"/><text x="78" y="245">202 data {externalTxId, bcTxId} — 접수함</text></g>
+<g class="sq-msg"><line x1="770" y1="292" x2="923" y2="292"/><polygon points="930,292 921,288 921,296"/><text x="778" y="285">송금 제출</text></g>
+<g class="sq-msg"><line x1="930" y1="332" x2="1083" y2="332"/><polygon points="1090,332 1081,328 1081,336"/><text x="938" y="325">거래를 체인에 내보냄</text></g>
+<g class="sq-back"><line x1="930" y1="372" x2="777" y2="372"/><polygon points="770,372 779,368 779,376"/><text x="778" y="365">벤더가 알린 상태</text></g>
+<g class="sq-st sq-st-run"><rect x="731" y="382" width="78" height="20" rx="10"/><text x="770" y="396">BROADCAST</text></g>
+<g class="sq-event"><line x1="770" y1="456" x2="406" y2="456"/><polygon points="399,456 408,452 408,460"/><text x="407" y="433">INTERNAL_TRANSFER BROADCAST — 전파됨(거래 해시</text><text x="407" y="449">생김)</text></g>
+<g class="sq-event"><line x1="399" y1="496" x2="77" y2="496"/><polygon points="70,496 79,492 79,500"/><text x="78" y="489">INTERNAL_TRANSFER BROADCAST (CORE가 가져감)</text></g>
+<g class="sq-st sq-st-run"><rect x="731" y="506" width="78" height="20" rx="10"/><text x="770" y="520">CONFIRMED</text></g>
+<g class="sq-event"><line x1="770" y1="580" x2="406" y2="580"/><polygon points="399,580 408,576 408,584"/><text x="407" y="557">INTERNAL_TRANSFER CONFIRMED — 블록에 들어감(아직</text><text x="407" y="573">확정 전)</text></g>
+<g class="sq-event"><line x1="399" y1="620" x2="77" y2="620"/><polygon points="70,620 79,616 79,624"/><text x="78" y="613">INTERNAL_TRANSFER CONFIRMED (CORE가 가져감)</text></g>
+<g class="sq-st sq-st-ok"><rect x="731" y="630" width="78" height="20" rx="10"/><text x="770" y="644">FINALIZED</text></g>
+<g class="sq-event"><line x1="770" y1="704" x2="406" y2="704"/><polygon points="399,704 408,700 408,708"/><text x="407" y="681">INTERNAL_TRANSFER FINALIZED — 모든 이동이 함께</text><text x="407" y="697">확정됨</text></g>
+<g class="sq-event"><line x1="399" y1="744" x2="77" y2="744"/><polygon points="70,744 79,740 79,748"/><text x="78" y="737">INTERNAL_TRANSFER FINALIZED (CORE가 가져감)</text></g>
+<g class="sq-note"><rect x="8" y="758" width="1144" height="67" rx="5"/><text x="18" y="777">이벤트의 legs는 요청의 legs 차례 그대로이고, 모든 단계 이벤트에서 같습니다.</text><text x="18" y="796">레그의 toAccountId·toPool에 받은 계정이 실립니다(출금은 null).</text><text x="18" y="815">단계·순서·칸은 출금과 같습니다(가속하면 REPLACED).</text></g>
+<g class="sq-msg"><line x1="70" y1="857" x2="763" y2="857"/><polygon points="770,857 761,853 761,861"/><text x="78" y="850"><a href="index.html#op-ackEvent"><tspan class="sq-api">POST /events/{eventId}/ack</tspan></a> {} — BROADCAST, CONFIRMED, FINALIZED 각각</text></g>
+<g class="sq-back"><line x1="770" y1="897" x2="77" y2="897"/><polygon points="70,897 79,893 79,901"/><text x="78" y="890">200</text></g>
+</svg></div>
+</figure>
+<figure class="sq">
+<figcaption>예외</figcaption>
+<div class="sq-box"><svg viewBox="0 0 1160 743" style="--w:1160px" role="img" aria-label="같은 키·오류 응답, 이동 단위 오류, 실패로 끝난 내부 이동">
+<g class="sq-band"><rect x="4" y="4" width="1003" height="735" rx="6"/><text x="12" y="19">오프체인</text></g>
+<g class="sq-band"><rect x="1013" y="4" width="143" height="735" rx="6"/><text x="1021" y="19">온체인</text></g>
+<g class="sq-actor"><rect x="10" y="28" width="120" height="30" rx="6"/><text x="70" y="48">DAW-CORE</text></g>
+<line class="sq-life" x1="70" y1="58" x2="70" y2="733"/>
+<g class="sq-actor"><rect x="339" y="28" width="120" height="30" rx="6"/><text x="399" y="48">Kafka</text></g>
+<line class="sq-life" x1="399" y1="58" x2="399" y2="733"/>
+<g class="sq-actor"><rect x="710" y="28" width="120" height="30" rx="6"/><text x="770" y="48">BCM</text></g>
+<line class="sq-life" x1="770" y1="58" x2="770" y2="733"/>
+<g class="sq-actor"><rect x="870" y="28" width="120" height="30" rx="6"/><text x="930" y="48">벤더</text></g>
+<line class="sq-life" x1="930" y1="58" x2="930" y2="733"/>
+<g class="sq-actor"><rect x="1030" y="28" width="120" height="30" rx="6"/><text x="1090" y="48">체인</text></g>
+<line class="sq-life" x1="1090" y1="58" x2="1090" y2="733"/>
+<g class="sq-part"><line x1="6" y1="104" x2="1154" y2="104"/><text x="10" y="98">같은 externalTxId로 다시 보내면</text></g>
+<g class="sq-msg"><line x1="70" y1="144" x2="763" y2="144"/><polygon points="770,144 761,140 761,148"/><text x="78" y="137"><a href="index.html#op-createInternalTransfers"><tspan class="sq-api">POST /transactions/internal-transfers</tspan></a> (같은 externalTxId)</text></g>
+<g class="sq-back"><line x1="770" y1="184" x2="77" y2="184"/><polygon points="70,184 79,180 79,188"/><text x="78" y="177">같은 내용이면 202, 같은 bcTxId</text></g>
+<g class="sq-fail"><line x1="770" y1="224" x2="77" y2="224"/><polygon points="70,224 79,220 79,228"/><text x="78" y="217">다른 내용이거나 출금에 이미 쓴 키면 409 IDEMPOTENCY_KEY_REUSED(error.details.bcTxId)</text></g>
+<g class="sq-note"><rect x="8" y="238" width="984" height="29" rx="5"/><text x="18" y="257">&quot;같은 내용&quot;은 네트워크, tid, legs(차례·이동마다 보내는·받는 계정 id, 자산, 금액)가 같은 것입니다.</text></g>
+<g class="sq-part"><line x1="6" y1="289" x2="1154" y2="289"/><text x="10" y="283">이동 단위 오류</text></g>
+<g class="sq-fail"><line x1="770" y1="329" x2="77" y2="329"/><polygon points="70,329 79,325 79,333"/><text x="78" y="322">400 AMOUNT_PRECISION_EXCEEDED · ASSET_NOT_SUPPORTED · DESTINATION_NOT_ALLOWED</text></g>
+<g class="sq-note"><rect x="8" y="343" width="984" height="48" rx="5"/><text x="18" y="362">details의 index(legs의 0부터)에 이동 위치를 싣습니다.</text><text x="18" y="381">접수는 한 덩어리입니다. 전부 받거나 전부 거절합니다.</text></g>
+<g class="sq-part"><line x1="6" y1="413" x2="1154" y2="413"/><text x="10" y="407">받지 않는 요청</text></g>
+<g class="sq-fail"><line x1="770" y1="453" x2="77" y2="453"/><polygon points="70,453 79,449 79,457"/><text x="78" y="446">400 VALIDATION_FAILED · SOURCE_NOT_ALLOWED · UNSUPPORTED_OPERATION</text></g>
+<g class="sq-fail"><line x1="770" y1="493" x2="77" y2="493"/><polygon points="70,493 79,489 79,497"/><text x="78" y="486">503 TRANSFERS_HALTED(Retry-After 없음)</text></g>
+<g class="sq-part"><line x1="6" y1="523" x2="1154" y2="523"/><text x="10" y="517">실패로 끝날 때</text></g>
+<g class="sq-st sq-st-bad"><rect x="707" y="533" width="126" height="20" rx="10"/><text x="770" y="547">FAILED / DROPPED</text></g>
+<g class="sq-evfail"><line x1="770" y1="607" x2="406" y2="607"/><polygon points="399,607 408,603 408,611"/><text x="407" y="584">INTERNAL_TRANSFER FAILED 또는 DROPPED — 모든</text><text x="407" y="600">이동이 함께 실패</text></g>
+<g class="sq-evfail"><line x1="399" y1="663" x2="77" y2="663"/><polygon points="70,663 79,659 79,667"/><text x="78" y="640">INTERNAL_TRANSFER FAILED 또는 DROPPED</text><text x="78" y="656">(CORE가 가져감)</text></g>
+<g class="sq-note"><rect x="8" y="677" width="1144" height="48" rx="5"/><text x="18" y="696">FAILED·DROPPED면 자금은 나가지 않았습니다.</text><text x="18" y="715">다시 하려면 새 externalTxId로 요청 전체를 보냅니다.</text></g>
+</svg></div>
+</figure>
+<p>BCM 안쪽(앱·DB)까지 그린 설계 시퀀스는 <a href="../design/sequences/transfer.md">송금 시퀀스</a>에 있습니다.</p></section>
+
+<section id="flow-listLedgerPoolBalances">
+<h2>풀 잔고 비교</h2>
+<p class="flow-api">API 문서: <a href="index.html#op-listLedgerPoolBalances">원장 조회</a></p>
+<div class="sq-legend"><span><svg width="28" height="8" aria-hidden="true"><line class="sq-key sq-msg" x1="0" y1="4" x2="28" y2="4"/></svg>요청</span><span><svg width="28" height="8" aria-hidden="true"><line class="sq-key sq-back" x1="0" y1="4" x2="28" y2="4"/></svg>응답</span><span><svg width="28" height="8" aria-hidden="true"><line class="sq-key sq-fail" x1="0" y1="4" x2="28" y2="4"/></svg>오류 응답·실패</span><span><svg width="28" height="8" aria-hidden="true"><line class="sq-key sq-event" x1="0" y1="4" x2="28" y2="4"/></svg>이벤트</span><span><svg width="28" height="14" aria-hidden="true"><rect class="sq-key-st" x="1" y="1" width="26" height="12" rx="6"/></svg>status(송금 조회 값)</span></div>
+<figure class="sq">
+<figcaption>정상 흐름</figcaption>
+<div class="sq-box"><svg viewBox="0 0 969 414" style="--w:969px" role="img" aria-label="풀 잔고 조회, 다르면 잠시 뒤 다시 비교">
+<g class="sq-band"><rect x="4" y="4" width="812" height="406" rx="6"/><text x="12" y="19">오프체인</text></g>
+<g class="sq-band"><rect x="822" y="4" width="143" height="406" rx="6"/><text x="830" y="19">온체인</text></g>
+<g class="sq-actor"><rect x="10" y="28" width="120" height="30" rx="6"/><text x="70" y="48">DAW-CORE</text></g>
+<line class="sq-life" x1="70" y1="58" x2="70" y2="404"/>
+<g class="sq-actor"><rect x="170" y="28" width="120" height="30" rx="6"/><text x="230" y="48">Kafka</text></g>
+<line class="sq-life" x1="230" y1="58" x2="230" y2="404"/>
+<g class="sq-actor"><rect x="519" y="28" width="120" height="30" rx="6"/><text x="579" y="48">BCM</text></g>
+<line class="sq-life" x1="579" y1="58" x2="579" y2="404"/>
+<g class="sq-actor"><rect x="679" y="28" width="120" height="30" rx="6"/><text x="739" y="48">벤더</text></g>
+<line class="sq-life" x1="739" y1="58" x2="739" y2="404"/>
+<g class="sq-actor"><rect x="839" y="28" width="120" height="30" rx="6"/><text x="899" y="48">체인</text></g>
+<line class="sq-life" x1="899" y1="58" x2="899" y2="404"/>
+<g class="sq-msg"><line x1="70" y1="114" x2="572" y2="114"/><polygon points="579,114 570,110 570,118"/><text x="78" y="107"><a href="index.html#op-listLedgerPoolBalances"><tspan class="sq-api">GET /ledger/pool-balances</tspan></a></text></g>
+<g class="sq-back"><line x1="579" y1="154" x2="77" y2="154"/><polygon points="70,154 79,150 79,158"/><text x="78" y="147">200 data[{pool, network, symbol, balance}] — 페이지 없이 한 번에 모두</text></g>
+<g class="sq-note"><rect x="8" y="168" width="633" height="48" rx="5"/><text x="18" y="187">풀(CUSTOMER·BANK)·네트워크·자산별 잔고입니다. 응답에 없는 풀·네트워크·자산은 잔고 0입니다.</text><text x="18" y="206">원장은 이벤트의 FINALIZED에서만 바뀝니다.</text></g>
+<g class="sq-note"><rect x="6" y="222" width="378" height="29" rx="5"/><text x="16" y="241">DAW-CORE 잔고와 다르면 이벤트가 오는 중일 수 있습니다.</text></g>
+<g class="sq-part"><line x1="6" y1="273" x2="963" y2="273"/><text x="10" y="267">다르면</text></g>
+<g class="sq-msg"><line x1="70" y1="313" x2="572" y2="313"/><polygon points="579,313 570,309 570,317"/><text x="78" y="306"><a href="index.html#op-listLedgerPoolBalances"><tspan class="sq-api">GET /ledger/pool-balances</tspan></a> (잠시 뒤 다시)</text></g>
+<g class="sq-back"><line x1="579" y1="353" x2="77" y2="353"/><polygon points="70,353 79,349 79,357"/><text x="78" y="346">200</text></g>
+<g class="sq-note"><rect x="6" y="367" width="310" height="29" rx="5"/><text x="16" y="386">잠시 뒤 다시 비교해 계속 다르면 불일치입니다.</text></g>
+</svg></div>
+</figure>
+<p>BCM 안쪽(앱·DB)까지 그린 설계 시퀀스는 <a href="../design/sequences/ledger.md">원장 시퀀스</a>에 있습니다.</p></section>
+
+<section id="flow-ackEvent">
+<h2>입금</h2>
+<p class="flow-api">API 문서: <a href="index.html#op-ackEvent">이벤트 처리 확인</a></p>
+<div class="sq-legend"><span><svg width="28" height="8" aria-hidden="true"><line class="sq-key sq-msg" x1="0" y1="4" x2="28" y2="4"/></svg>요청</span><span><svg width="28" height="8" aria-hidden="true"><line class="sq-key sq-back" x1="0" y1="4" x2="28" y2="4"/></svg>응답</span><span><svg width="28" height="8" aria-hidden="true"><line class="sq-key sq-fail" x1="0" y1="4" x2="28" y2="4"/></svg>오류 응답·실패</span><span><svg width="28" height="8" aria-hidden="true"><line class="sq-key sq-event" x1="0" y1="4" x2="28" y2="4"/></svg>이벤트</span><span><svg width="28" height="14" aria-hidden="true"><rect class="sq-key-st" x="1" y="1" width="26" height="12" rx="6"/></svg>status(송금 조회 값)</span></div>
+<figure class="sq">
+<figcaption>정상 흐름</figcaption>
+<div class="sq-box"><svg viewBox="0 0 1055 641" style="--w:1055px" role="img" aria-label="고객 주소로 들어온 입금의 이벤트와 처리 확인">
+<g class="sq-band"><rect x="4" y="4" width="898" height="633" rx="6"/><text x="12" y="19">오프체인</text></g>
+<g class="sq-band"><rect x="908" y="4" width="143" height="633" rx="6"/><text x="916" y="19">온체인</text></g>
+<g class="sq-actor"><rect x="10" y="28" width="120" height="30" rx="6"/><text x="70" y="48">DAW-CORE</text></g>
+<line class="sq-life" x1="70" y1="58" x2="70" y2="631"/>
+<g class="sq-actor"><rect x="264" y="28" width="120" height="30" rx="6"/><text x="324" y="48">Kafka</text></g>
+<line class="sq-life" x1="324" y1="58" x2="324" y2="631"/>
+<g class="sq-actor"><rect x="605" y="28" width="120" height="30" rx="6"/><text x="665" y="48">BCM</text></g>
+<line class="sq-life" x1="665" y1="58" x2="665" y2="631"/>
+<g class="sq-actor"><rect x="765" y="28" width="120" height="30" rx="6"/><text x="825" y="48">벤더</text></g>
+<line class="sq-life" x1="825" y1="58" x2="825" y2="631"/>
+<g class="sq-actor"><rect x="925" y="28" width="120" height="30" rx="6"/><text x="985" y="48">체인</text></g>
+<line class="sq-life" x1="985" y1="58" x2="985" y2="631"/>
+<g class="sq-note"><rect x="763" y="88" width="284" height="48" rx="5"/><text x="773" y="107">바깥 주소에서 계정에 연결된 BCM 주소로</text><text x="773" y="126">자산 목록(<a href="index.html#op-listAssets"><tspan class="sq-api">GET /assets</tspan></a>)의 자산이 들어옴</text></g>
+<g class="sq-back"><line x1="825" y1="168" x2="672" y2="168"/><polygon points="665,168 674,164 674,172"/><text x="673" y="161">벤더가 알린 상태</text></g>
+<g class="sq-event"><line x1="665" y1="208" x2="331" y2="208"/><polygon points="324,208 333,204 333,212"/><text x="332" y="201">DEPOSIT CONFIRMED — 블록에 들어감(아직 확정 전)</text></g>
+<g class="sq-note"><rect x="230" y="222" width="530" height="48" rx="5"/><text x="240" y="241">이동(레그) 하나가 BCTX(bcTxId) 하나입니다.</text><text x="240" y="260">같은 거래에 BCM 주소로 들어온 이동이 여럿이면 이동마다 따로 BCTX·이벤트입니다.</text></g>
+<g class="sq-event"><line x1="324" y1="302" x2="77" y2="302"/><polygon points="70,302 79,298 79,306"/><text x="78" y="295">DEPOSIT CONFIRMED (CORE가 가져감)</text></g>
+<g class="sq-msg"><line x1="70" y1="342" x2="658" y2="342"/><polygon points="665,342 656,338 656,346"/><text x="78" y="335"><a href="index.html#op-ackEvent"><tspan class="sq-api">POST /events/{eventId}/ack</tspan></a> — CONFIRMED</text></g>
+<g class="sq-back"><line x1="665" y1="382" x2="77" y2="382"/><polygon points="70,382 79,378 79,386"/><text x="78" y="375">200 data.ackedAt — 처음 확인한 시각</text></g>
+<g class="sq-event"><line x1="665" y1="422" x2="331" y2="422"/><polygon points="324,422 333,418 333,426"/><text x="332" y="415">DEPOSIT FINALIZED — 확정됨</text></g>
+<g class="sq-event"><line x1="324" y1="462" x2="77" y2="462"/><polygon points="70,462 79,458 79,466"/><text x="78" y="455">DEPOSIT FINALIZED (CORE가 가져감)</text></g>
+<g class="sq-msg"><line x1="70" y1="502" x2="658" y2="502"/><polygon points="665,502 656,498 656,506"/><text x="78" y="495"><a href="index.html#op-ackEvent"><tspan class="sq-api">POST /events/{eventId}/ack</tspan></a> — FINALIZED</text></g>
+<g class="sq-back"><line x1="665" y1="542" x2="77" y2="542"/><polygon points="70,542 79,538 79,546"/><text x="78" y="535">200</text></g>
+<g class="sq-note"><rect x="8" y="556" width="1039" height="67" rx="5"/><text x="18" y="575">FINALIZED 앞에는 늘 CONFIRMED가 있습니다. 확정 뒤 되돌림을 알리는 이벤트는 없습니다.</text><text x="18" y="594">확정 전에 블록이 바뀌어도 같은 bcTxId로 이어 가고, CONFIRMED는 다시 오지 않습니다.</text><text x="18" y="613">입금 이벤트는 tid·externalTxId가 null입니다.</text></g>
+</svg></div>
+</figure>
+<figure class="sq">
+<figcaption>예외</figcaption>
+<div class="sq-box"><svg viewBox="0 0 1055 615" style="--w:1055px" role="img" aria-label="확정 전에 빠짐, 결과 확인이 오래 걸릴 때, 알리지 않는 입금, 같은 이벤트가 다시 올 때">
+<g class="sq-band"><rect x="4" y="4" width="898" height="607" rx="6"/><text x="12" y="19">오프체인</text></g>
+<g class="sq-band"><rect x="908" y="4" width="143" height="607" rx="6"/><text x="916" y="19">온체인</text></g>
+<g class="sq-actor"><rect x="10" y="28" width="120" height="30" rx="6"/><text x="70" y="48">DAW-CORE</text></g>
+<line class="sq-life" x1="70" y1="58" x2="70" y2="605"/>
+<g class="sq-actor"><rect x="264" y="28" width="120" height="30" rx="6"/><text x="324" y="48">Kafka</text></g>
+<line class="sq-life" x1="324" y1="58" x2="324" y2="605"/>
+<g class="sq-actor"><rect x="605" y="28" width="120" height="30" rx="6"/><text x="665" y="48">BCM</text></g>
+<line class="sq-life" x1="665" y1="58" x2="665" y2="605"/>
+<g class="sq-actor"><rect x="765" y="28" width="120" height="30" rx="6"/><text x="825" y="48">벤더</text></g>
+<line class="sq-life" x1="825" y1="58" x2="825" y2="605"/>
+<g class="sq-actor"><rect x="925" y="28" width="120" height="30" rx="6"/><text x="985" y="48">체인</text></g>
+<line class="sq-life" x1="985" y1="58" x2="985" y2="605"/>
+<g class="sq-part"><line x1="6" y1="104" x2="1049" y2="104"/><text x="10" y="98">확정 전에 빠질 때</text></g>
+<g class="sq-event"><line x1="665" y1="144" x2="331" y2="144"/><polygon points="324,144 333,140 333,148"/><text x="332" y="137">DEPOSIT CONFIRMED</text></g>
+<g class="sq-event"><line x1="324" y1="184" x2="77" y2="184"/><polygon points="70,184 79,180 79,188"/><text x="78" y="177">DEPOSIT CONFIRMED (CORE가 가져감)</text></g>
+<g class="sq-evfail"><line x1="665" y1="224" x2="331" y2="224"/><polygon points="324,224 333,220 333,228"/><text x="332" y="217">DEPOSIT DROPPED — 확정 전에 거래가 빠짐</text></g>
+<g class="sq-evfail"><line x1="324" y1="264" x2="77" y2="264"/><polygon points="70,264 79,260 79,268"/><text x="78" y="257">DEPOSIT DROPPED (CORE가 가져감)</text></g>
+<g class="sq-note"><rect x="8" y="278" width="1039" height="48" rx="5"/><text x="18" y="297">DROPPED는 그 bcTxId 하나에만 해당합니다(같은 거래의 다른 입금은 따로 옵니다).</text><text x="18" y="316">DROPPED의 금액·주소는 그 BCTX의 마지막 값입니다.</text></g>
+<g class="sq-part"><line x1="6" y1="348" x2="1049" y2="348"/><text x="10" y="342">결과 확인이 오래 걸릴 때</text></g>
+<g class="sq-note"><rect x="359" y="362" width="690" height="29" rx="5"/><text x="369" y="381">결과를 확인할 때까지 이벤트가 오지 않아 결과가 늦을 수 있습니다(입금은 CONFIRMED로 오래 남을 수 있음).</text></g>
+<g class="sq-part"><line x1="6" y1="413" x2="1049" y2="413"/><text x="10" y="407">알리지 않는 입금</text></g>
+<g class="sq-note"><rect x="492" y="427" width="558" height="86" rx="5"/><text x="502" y="446">자산 목록에 없는 (네트워크, 자산)(가스용 ETH 포함)</text><text x="502" y="465">그 자산이 목록에 열리기 전에 BCM이 본 입금(같은 거래·받는 주소·자산) — 열린 뒤에도</text><text x="502" y="484">BCM이 보류한 입력(동결 등)</text><text x="502" y="503">요청 없이 다른 BCM 주소에서 왔거나 보낸 주소를 모르는 것</text></g>
+<g class="sq-part"><line x1="6" y1="535" x2="1049" y2="535"/><text x="10" y="529">같은 이벤트가 다시 올 때</text></g>
+<g class="sq-note"><rect x="8" y="549" width="719" height="48" rx="5"/><text x="18" y="568">같은 이벤트가 두 번 이상 올 수 있습니다(eventId와 내용은 같음).</text><text x="18" y="587">eventId로 이미 처리한 것을 건너뛰고, 처리 확인은 다시 보냅니다.</text></g>
+</svg></div>
+</figure>
+<p>BCM 안쪽(앱·DB)까지 그린 설계 시퀀스는 <a href="../design/sequences/deposit.md">입금 시퀀스</a>에 있습니다.</p></section>
 </main>
 </div>
 <script>

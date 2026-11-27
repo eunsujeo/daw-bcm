@@ -104,3 +104,129 @@ tags:
         - [part, '처리 확인한 eventId가 BCM에 없을 때']
         - [msg, DAW-CORE, BCM, 'POST /events/{eventId}/ack {}']
         - [fail, BCM, DAW-CORE, '404 EVENT_NOT_FOUND — BCM에 없는 eventId(형식이 틀린 id 포함), 아무것도 남기지 않음']
+  계정:
+    title: 계정·주소 발급
+    also: [주소 발급, 주소 조회, 자산]
+    link: 'BCM 안쪽(앱·DB)까지 그린 설계 시퀀스는 [계정·주소 시퀀스](../design/sequences/account.md)에 있습니다.'
+    diagrams:
+    - title: 정상 흐름
+      label: 계정 만들기부터 주소 발급·주소 조회까지
+      steps:
+        - [msg, DAW-CORE, BCM, 'POST /accounts {externalAccountId}']
+        - [back, BCM, DAW-CORE, '201 data {accountId, externalAccountId} — 새로 만듦']
+        - [msg, DAW-CORE, BCM, 'POST /accounts/{accountId}/addresses (본문 없음 또는 {})']
+        - [back, BCM, DAW-CORE, '200 data.items — 자산 목록의 모든 (네트워크, 자산) 조합마다 {network, symbol, address}']
+        - [note, DAW-CORE, BCM, ['발급은 동기입니다. 주소를 응답에 바로 싣고, 결과 이벤트는 없습니다.', '같은 계정·네트워크의 여러 자산이 같은 주소일 수 있습니다.']]
+        - [msg, DAW-CORE, BCM, 'GET /accounts/{accountId}/addresses']
+        - [back, BCM, DAW-CORE, '200 발급한 주소 목록(nextCursor로 이어 받음)']
+        - [note, DAW-CORE, BCM, ['자산·체인이 자산 목록에 새로 열리면 그 줄은 주소 조회에 생깁니다.', '다시 발급을 요청할 필요는 없고, 따로 알리지 않습니다.']]
+        - [msg, DAW-CORE, BCM, 'GET /assets']
+        - [back, BCM, DAW-CORE, '200 자산 목록 — (네트워크, 자산)마다 decimals·contract, 페이지 없이 한 번에 모두']
+    - title: 예외
+      label: 같은 요청 다시 보냄, 주소가 아직 준비되지 않음, 받지 않는 요청
+      steps:
+        - [part, '같은 요청을 다시 보내면']
+        - [msg, DAW-CORE, BCM, 'POST /accounts (같은 externalAccountId)']
+        - [back, BCM, DAW-CORE, '200 기존 계정']
+        - [msg, DAW-CORE, BCM, 'POST /accounts/{accountId}/addresses (다시)']
+        - [back, BCM, DAW-CORE, '200 같은 주소 — 그 사이 자산 목록에 열린 조합이 있으면 그 줄도']
+        - [part, '주소가 아직 준비되지 않았을 때']
+        - [msg, DAW-CORE, BCM, 'POST /accounts/{accountId}/addresses']
+        - [fail, BCM, DAW-CORE, '503 ADDRESS_STOCK_UNAVAILABLE — 아무것도 바꾸지 않음']
+        - [note, DAW-CORE, BCM, ['Retry-After(초) 뒤 같은 요청을 다시 보냅니다.']]
+        - [part, '받지 않는 요청']
+        - [fail, BCM, DAW-CORE, '400 VALIDATION_FAILED — externalAccountId 길이·공백, 발급 본문이 빈 JSON 객체가 아님']
+        - [fail, BCM, DAW-CORE, '404 ACCOUNT_NOT_FOUND — 고객 계정이 없음(형식이 틀린 id, 은행 계정의 id 포함)']
+  내부 이동:
+    diagrams:
+    - title: 정상 흐름
+      label: 내부 이동 요청부터 확정 이벤트와 처리 확인까지 — 출금과 다른 점
+      steps:
+        - [msg, DAW-CORE, BCM, 'POST /transactions/internal-transfers {externalTxId, tid, network, legs[{from, to, symbol, amount}]}']
+        - [note, BCM, BCM, ['from·to는 BCM 계정 id입니다. legs는 1~10개이고, 지금은 모든 이동의 from이 같습니다.', '요청 하나가 송금 하나(체인 거래 하나)입니다.']]
+        - [status, REQUESTED]
+        - [back, BCM, DAW-CORE, '202 data {externalTxId, bcTxId} — 접수함']
+        - [msg, BCM, 벤더, '송금 제출']
+        - [msg, 벤더, 체인, '거래를 체인에 내보냄']
+        - [back, 벤더, BCM, '벤더가 알린 상태']
+        - [status, BROADCAST]
+        - [event, BCM, Kafka, 'INTERNAL_TRANSFER BROADCAST — 전파됨(거래 해시 생김)']
+        - [event, Kafka, DAW-CORE, 'INTERNAL_TRANSFER BROADCAST (CORE가 가져감)']
+        - [status, CONFIRMED]
+        - [event, BCM, Kafka, 'INTERNAL_TRANSFER CONFIRMED — 블록에 들어감(아직 확정 전)']
+        - [event, Kafka, DAW-CORE, 'INTERNAL_TRANSFER CONFIRMED (CORE가 가져감)']
+        - [status, FINALIZED]
+        - [event, BCM, Kafka, 'INTERNAL_TRANSFER FINALIZED — 모든 이동이 함께 확정됨']
+        - [event, Kafka, DAW-CORE, 'INTERNAL_TRANSFER FINALIZED (CORE가 가져감)']
+        - [note, DAW-CORE, 체인, ['이벤트의 legs는 요청의 legs 차례 그대로이고, 모든 단계 이벤트에서 같습니다.', '레그의 toAccountId·toPool에 받은 계정이 실립니다(출금은 null).', '단계·순서·칸은 출금과 같습니다(가속하면 REPLACED).']]
+        - [msg, DAW-CORE, BCM, 'POST /events/{eventId}/ack {} — BROADCAST, CONFIRMED, FINALIZED 각각']
+        - [back, BCM, DAW-CORE, '200']
+    - title: 예외
+      label: 같은 키·오류 응답, 이동 단위 오류, 실패로 끝난 내부 이동
+      steps:
+        - [part, '같은 externalTxId로 다시 보내면']
+        - [msg, DAW-CORE, BCM, 'POST /transactions/internal-transfers (같은 externalTxId)']
+        - [back, BCM, DAW-CORE, '같은 내용이면 202, 같은 bcTxId']
+        - [fail, BCM, DAW-CORE, '다른 내용이거나 출금에 이미 쓴 키면 409 IDEMPOTENCY_KEY_REUSED(error.details.bcTxId)']
+        - [note, DAW-CORE, 벤더, ['"같은 내용"은 네트워크, tid, legs(차례·이동마다 보내는·받는 계정 id, 자산, 금액)가 같은 것입니다.']]
+        - [part, '이동 단위 오류']
+        - [fail, BCM, DAW-CORE, '400 AMOUNT_PRECISION_EXCEEDED · ASSET_NOT_SUPPORTED · DESTINATION_NOT_ALLOWED']
+        - [note, DAW-CORE, 벤더, ['details의 index(legs의 0부터)에 이동 위치를 싣습니다.', '접수는 한 덩어리입니다. 전부 받거나 전부 거절합니다.']]
+        - [part, '받지 않는 요청']
+        - [fail, BCM, DAW-CORE, '400 VALIDATION_FAILED · SOURCE_NOT_ALLOWED · UNSUPPORTED_OPERATION']
+        - [fail, BCM, DAW-CORE, '503 TRANSFERS_HALTED(Retry-After 없음)']
+        - [part, '실패로 끝날 때']
+        - [status, FAILED, DROPPED]
+        - [evfail, BCM, Kafka, 'INTERNAL_TRANSFER FAILED 또는 DROPPED — 모든 이동이 함께 실패']
+        - [evfail, Kafka, DAW-CORE, 'INTERNAL_TRANSFER FAILED 또는 DROPPED (CORE가 가져감)']
+        - [note, DAW-CORE, 체인, ['FAILED·DROPPED면 자금은 나가지 않았습니다.', '다시 하려면 새 externalTxId로 요청 전체를 보냅니다.']]
+  원장 조회:
+    title: 풀 잔고 비교
+    link: 'BCM 안쪽(앱·DB)까지 그린 설계 시퀀스는 [원장 시퀀스](../design/sequences/ledger.md)에 있습니다.'
+    diagrams:
+    - title: 정상 흐름
+      label: 풀 잔고 조회, 다르면 잠시 뒤 다시 비교
+      steps:
+        - [msg, DAW-CORE, BCM, 'GET /ledger/pool-balances']
+        - [back, BCM, DAW-CORE, '200 data[{pool, network, symbol, balance}] — 페이지 없이 한 번에 모두']
+        - [note, DAW-CORE, BCM, ['풀(CUSTOMER·BANK)·네트워크·자산별 잔고입니다. 응답에 없는 풀·네트워크·자산은 잔고 0입니다.', '원장은 이벤트의 FINALIZED에서만 바뀝니다.']]
+        - [note, DAW-CORE, DAW-CORE, ['DAW-CORE 잔고와 다르면 이벤트가 오는 중일 수 있습니다.']]
+        - [part, '다르면']
+        - [msg, DAW-CORE, BCM, 'GET /ledger/pool-balances (잠시 뒤 다시)']
+        - [back, BCM, DAW-CORE, '200']
+        - [note, DAW-CORE, DAW-CORE, ['잠시 뒤 다시 비교해 계속 다르면 불일치입니다.']]
+  이벤트 처리 확인:
+    title: 입금
+    feature: deposit
+    link: 'BCM 안쪽(앱·DB)까지 그린 설계 시퀀스는 [입금 시퀀스](../design/sequences/deposit.md)에 있습니다.'
+    diagrams:
+    - title: 정상 흐름
+      label: 고객 주소로 들어온 입금의 이벤트와 처리 확인
+      steps:
+        - [note, 벤더, 체인, ['바깥 주소에서 계정에 연결된 BCM 주소로', '자산 목록(GET /assets)의 자산이 들어옴']]
+        - [back, 벤더, BCM, '벤더가 알린 상태']
+        - [event, BCM, Kafka, 'DEPOSIT CONFIRMED — 블록에 들어감(아직 확정 전)']
+        - [note, Kafka, BCM, ['이동(레그) 하나가 BCTX(bcTxId) 하나입니다.', '같은 거래에 BCM 주소로 들어온 이동이 여럿이면 이동마다 따로 BCTX·이벤트입니다.']]
+        - [event, Kafka, DAW-CORE, 'DEPOSIT CONFIRMED (CORE가 가져감)']
+        - [msg, DAW-CORE, BCM, 'POST /events/{eventId}/ack — CONFIRMED']
+        - [back, BCM, DAW-CORE, '200 data.ackedAt — 처음 확인한 시각']
+        - [event, BCM, Kafka, 'DEPOSIT FINALIZED — 확정됨']
+        - [event, Kafka, DAW-CORE, 'DEPOSIT FINALIZED (CORE가 가져감)']
+        - [msg, DAW-CORE, BCM, 'POST /events/{eventId}/ack — FINALIZED']
+        - [back, BCM, DAW-CORE, '200']
+        - [note, DAW-CORE, 체인, ['FINALIZED 앞에는 늘 CONFIRMED가 있습니다. 확정 뒤 되돌림을 알리는 이벤트는 없습니다.', '확정 전에 블록이 바뀌어도 같은 bcTxId로 이어 가고, CONFIRMED는 다시 오지 않습니다.', '입금 이벤트는 tid·externalTxId가 null입니다.']]
+    - title: 예외
+      label: 확정 전에 빠짐, 결과 확인이 오래 걸릴 때, 알리지 않는 입금, 같은 이벤트가 다시 올 때
+      steps:
+        - [part, '확정 전에 빠질 때']
+        - [event, BCM, Kafka, 'DEPOSIT CONFIRMED']
+        - [event, Kafka, DAW-CORE, 'DEPOSIT CONFIRMED (CORE가 가져감)']
+        - [evfail, BCM, Kafka, 'DEPOSIT DROPPED — 확정 전에 거래가 빠짐']
+        - [evfail, Kafka, DAW-CORE, 'DEPOSIT DROPPED (CORE가 가져감)']
+        - [note, DAW-CORE, 체인, ['DROPPED는 그 bcTxId 하나에만 해당합니다(같은 거래의 다른 입금은 따로 옵니다).', 'DROPPED의 금액·주소는 그 BCTX의 마지막 값입니다.']]
+        - [part, '결과 확인이 오래 걸릴 때']
+        - [note, BCM, 체인, ['결과를 확인할 때까지 이벤트가 오지 않아 결과가 늦을 수 있습니다(입금은 CONFIRMED로 오래 남을 수 있음).']]
+        - [part, '알리지 않는 입금']
+        - [note, BCM, 체인, ['자산 목록에 없는 (네트워크, 자산)(가스용 ETH 포함)', '그 자산이 목록에 열리기 전에 BCM이 본 입금(같은 거래·받는 주소·자산) — 열린 뒤에도', 'BCM이 보류한 입력(동결 등)', '요청 없이 다른 BCM 주소에서 왔거나 보낸 주소를 모르는 것']]
+        - [part, '같은 이벤트가 다시 올 때']
+        - [note, DAW-CORE, BCM, ['같은 이벤트가 두 번 이상 올 수 있습니다(eventId와 내용은 같음).', 'eventId로 이미 처리한 것을 건너뛰고, 처리 확인은 다시 보냅니다.']]
