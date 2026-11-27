@@ -1,0 +1,57 @@
+# BCM API — 계정·주소 발급·송금
+
+> DAW-CORE가 부르는 BCM API와 BCM이 보내는 이벤트의 계약입니다.
+
+## 연동 순서
+
+계정 만들기 → 주소 발급 → 자산 목록 → 출금·내부 이동 → 이벤트 받기 → ack → 풀 잔고 비교
+
+## 문서
+
+- [api.md](api.md): 전체 계약(공통·오류 코드·API마다 요청·응답·오류·예시, 이벤트)
+- [openapi.yaml](openapi.yaml): API 정본(OpenAPI)
+- [asyncapi.yaml](asyncapi.yaml): 이벤트 정본(AsyncAPI)
+- [flows.html](flows.html): API 흐름 그림(DAW-CORE·BCM·벤더·체인 사이 순서)
+
+## API
+
+### 계정·주소
+
+- `POST /accounts` — 고객 계정 만들기 (멱등)
+- `GET /accounts/{accountId}` — 고객 계정 조회
+- `POST /accounts/{accountId}/addresses` — 발급 (동기, 멱등)
+- `GET /accounts/{accountId}/addresses` — 주소 목록
+- `GET /assets` — 주소 발급·송금에 쓸 수 있는 자산
+
+### 송금
+
+- `POST /transactions/withdrawals` — 고객 출금 요청 (멱등)
+- `POST /transactions/internal-transfers` — 내부 이동 요청 (묶음, 멱등)
+- `GET /transactions/external/{externalTxId}` — 송금 조회(externalTxId)
+- `GET /transactions` — CORE 거래 id(tid)로 송금 조회
+
+### 원장
+
+- `GET /ledger/pool-balances` — 풀 잔고
+
+### 이벤트
+
+- `POST /events/{eventId}/ack` — 이벤트 처리 확인 (멱등)
+
+### 운영 API
+
+- `POST /admin/accounts` — 은행 계정 만들기 (멱등)
+- `GET /admin/accounts` — 은행 계정 목록
+- `GET /admin/account-purposes` — 계정 용도 목록
+- `POST /admin/accounts/{accountId}/addresses` — 은행 계정 주소 발급 (동기, 멱등)
+- `GET /admin/accounts/{accountId}/addresses` — 은행 계정 주소 목록 (발급이 끝난 주소만)
+- `GET /admin/transactions` — 송금 목록 — 상태·보류 사유·상태가 된 시각으로 거르기
+- `GET /admin/transactions/{bcTxId}` — 운영 송금 조회 — 시도 포함
+- `GET /admin/transfer-halt` — 송금 비상 정지 상태
+- `POST /admin/transfer-halt` — 송금 비상 정지 켜기·끄기
+
+## 이벤트
+
+- 토픽: `{env}.bcm.bctx-events.v1`
+- `kind`: `DEPOSIT`, `WITHDRAWAL`, `INTERNAL_TRANSFER`
+- `status`: `CONFIRMED`, `FINALIZED`, `DROPPED`, `BROADCAST`, `REPLACED`, `FAILED`

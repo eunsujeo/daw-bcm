@@ -38,6 +38,15 @@ info:
 
     **시각**
     - 시각은 ISO 8601 UTC 밀리초입니다(`2026-09-30T01:02:03.123Z`).
+  # LLM용 안내(docs/api/llms.txt)의 요약·연동 순서·문서 설명 — 생성기가 읽는다. 나머지는 명세에서 만든다
+  x-llms:
+    summary: DAW-CORE가 부르는 BCM API와 BCM이 보내는 이벤트의 계약입니다.
+    order: 계정 만들기 → 주소 발급 → 자산 목록 → 출금·내부 이동 → 이벤트 받기 → ack → 풀 잔고 비교
+    docs:
+      api.md: 전체 계약(공통·오류 코드·API마다 요청·응답·오류·예시, 이벤트)
+      openapi.yaml: API 정본(OpenAPI)
+      asyncapi.yaml: 이벤트 정본(AsyncAPI)
+      flows.html: API 흐름 그림(DAW-CORE·BCM·벤더·체인 사이 순서)
   # 읽기용 화면(docs/api/index.html)이 설명 안의 이 용어에 풀이를 툴팁으로 붙인다
   x-terms:
     Crockford Base32: UUID 128비트를 26자로 줄여 쓰는 방식입니다. 헷갈리는 글자(i·l·o·u)를 빼고 숫자와 소문자만 씁니다.
@@ -100,7 +109,7 @@ x-tagGroups:
     tags: [원장 조회]
   - name: 이벤트
     tags: [이벤트 처리 확인]
-  - name: 운영
+  - name: 운영 API
     tags: [계정 운영, 은행 계정 주소 운영, 송금 운영, 보류 조회]
 # 오류 코드 페이지(읽기 화면의 공통 다음 페이지)와 API마다의 오류 표 — 생성기가 그린다(docs/api/tools/README.md).
 # codes는 ErrorCode enum과 같은 모음이고 status는 그 코드의 HTTP다. details 모양은 오류 본문 스키마에서 뽑고, details는 그 뒤에 붙는 설명이다.

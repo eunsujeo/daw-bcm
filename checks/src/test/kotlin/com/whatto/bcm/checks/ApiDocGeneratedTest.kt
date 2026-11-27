@@ -34,6 +34,6 @@ class ApiDocGeneratedTest {
     private companion object {
         // docs/api/tools/README.md의 '지금 생성본' 명령과 같게
         const val SHOW = "--show=account,deposit,ledger,transfer,event"
-        val GENERATED = listOf("index.html", "flows.html")
+        val GENERATED = listOf("index.html", "flows.html", "api.md", "llms.txt")
     }
 }
