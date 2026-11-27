@@ -23,6 +23,7 @@ info:
       }
     }
     ```
+    - 응답의 모든 칸은 늘 있습니다. 값이 없으면 null입니다.
     - 페이지로 나누는 목록은 응답에 늘 `pagination`이 있습니다.
     - `hasMore`가 true면 `nextCursor`를 다음 요청의 `cursor`로 그대로 보냅니다. `hasMore: false`면 끝이고, 그때 `nextCursor`는 null입니다(운영 API는 그 API 설명을 따릅니다).
     - 커서는 같은 경로·같은 조건·같은 `order`에서만 씁니다. 바꾸면 400(`field = cursor`)입니다.

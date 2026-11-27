@@ -1661,6 +1661,10 @@ def rule_text(doc, prop):
         out = []
         if "pattern" in node:
             out.append(("항목 " if items else "") + "패턴 `" + node["pattern"] + "`")
+        if node.get("enum"):
+            out.append(("항목 " if items else "") + "값 " + ", ".join("`" + str(v) + "`" for v in node["enum"]))
+        if "const" in node:
+            out.append(("항목 " if items else "") + "값 `" + str(node["const"]) + "`")
         neg = node.get("not") or {}
         if neg.get("enum") or "const" in neg:
             out.append(("항목 " if items else "") + "제외 " + ", ".join("`" + str(v) + "`" for v in (neg.get("enum") or [neg.get("const")])))
@@ -1676,7 +1680,15 @@ def rule_text(doc, prop):
             out += one(node["items"], True)
         return out
     parts = one(prop)
-    return "형식: " + " · ".join(parts) if parts else ""
+    text = "형식: " + " · ".join(parts) if parts else ""
+    # 칸 설명이 참조 스키마의 설명을 가린 경우 — 참조 스키마의 설명(값 목록·새 값 처리 등)을 덧붙인다
+    own = (prop.get("description") or "").strip() if isinstance(prop, dict) else ""
+    ref = prop if isinstance(prop, dict) and "$ref" in prop else next(
+        (x for x in (prop.get("oneOf") or prop.get("anyOf") or []) if isinstance(x, dict) and "$ref" in x), None) if isinstance(prop, dict) else None
+    target = (resolve(doc, ref).get("description") or "").strip() if ref else ""
+    if target and target != own:
+        text += (" · " if text else "") + "스키마 설명: " + target
+    return text
 
 
 def rule_map(doc, schema, prefix=""):
@@ -1700,7 +1712,7 @@ def md_fields(head, rows, rules=None):
     request = head == "요청 필드"
     return md_table([head, "타입"] + (["필수"] if request else []) + ["설명"],
                     [["`" + n + "`", "`" + ty.replace("|", "\\|") + "`"] + (["Required" if r.startswith("필수") else "Optional"] if request else [])
-                     + [md_cell(t) + ((" — " + (rules or {})[n].replace("|", "\\|")) if (rules or {}).get(n) else "")] for n, ty, r, t in rows])
+                     + [md_cell(t + (("\n— " + (rules or {})[n]) if (rules or {}).get(n) else ""))] for n, ty, r, t in rows])
 
 
 def md_status_table(text, query):
@@ -1901,6 +1913,30 @@ def cond_lines(doc, schema, kinds=None, prefix="", title="종류·단계별 조�
     return ("\n**" + title + "**(스키마 allOf)\n\n" + "".join(lines)) if lines else ""
 
 
+def md_error_details(doc, codes, visible):
+    """오류 본문 스키마마다 `details`의 칸 — 타입·필수·설명·형식(실리는 코드만). details가 null뿐인 본문은 뺀다."""
+    out = []
+    shown = {c for c, _, _, _ in error_page_rows(doc, codes, visible)}
+    for name, body in doc["components"]["schemas"].items():
+        code = ((((body.get("properties") or {}).get("error") or {}).get("properties") or {}).get("code") or {}).get("const")
+        if code not in shown:
+            continue
+        details = resolve(doc, body["properties"]["error"]["properties"].get("details") or {})
+        if details.get("type") == "null" or not details:
+            continue
+        arr = details.get("type") == "array"
+        item = resolve(doc, details["items"]) if arr else details
+        pre = "details[]." if arr else "details."
+        req = set(item.get("required") or [])
+        rows = [("details", type_of(doc, details), "", md_text(body.get("description") or "") or codes[code]["meaning"])] + [
+            (pre + k, type_of(doc, v), need(k in req, nullable(doc, v)), ("필수" if k in req else "선택") + ((". " + v["description"]) if v.get("description") else ""))
+            for k, v in (item.get("properties") or {}).items()]  # details 칸은 설명이 없을 수 있다 — 필수 여부를 글로
+        rules = {"details": rule_text(doc, details)}
+        rules.update(rule_map(doc, item, pre))
+        out.append("`" + name + "` (`" + code + "`)\n\n" + md_fields("칸", rows, rules))
+    return ("\n**오류 `details` 칸**\n\n" + "\n".join(out)) if out else ""
+
+
 def api_md(doc, adoc, async_raw, feats, groups, at, tags, owner, codes, visible):
     """docs/api/api.md — 전체 계약의 마크다운판. 순서·묶음은 index.html 목차와 같다."""
     info = doc["info"]
@@ -1938,6 +1974,7 @@ def api_md(doc, adoc, async_raw, feats, groups, at, tags, owner, codes, visible)
                + md_table(["code", "HTTP", "뜻", "details"], [["`" + c + "`", str(st), md_cell(m), md_cell(sh)]
                                                           for c, st, m, sh in error_page_rows(doc, codes, visible)])
                + ("\n" + md_text(spec.get("notes")) + "\n" if (spec.get("notes") or "").strip() else "")
+               + md_error_details(doc, codes, visible)
                + ("\n**공통 오류 응답 예시**\n\n" + "\n".join(examples) if examples else ""))
     return re.sub(r"\n{3,}", "\n\n", "\n".join(out)).rstrip("\n") + "\n"
 
