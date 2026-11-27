@@ -38,13 +38,12 @@ sequenceDiagram
   participant A as bcm-api
   participant U as common.usecase
 
-  C->>A: GET /assets?limit=&order=&cursor=
-  A->>U: 공개 목록(페이지)
-  U->>U: 쿼리 값 확인(틀리면 400)
-  U->>U: 공개 목록에서 (network, symbol) 순·방향대로, 커서 다음부터 limit개
-  A-->>C: 200 data[{network, symbol, decimals, kind, contract}] + pagination{nextCursor, hasMore} + meta{requestId}
+  C->>A: GET /assets
+  A->>U: 공개 목록
+  A-->>C: 200 data[{network, symbol, decimals, contract}] + meta{requestId}
 ```
 
 - 목록 = 공개 목록 — 재고 구성(1절, 고객 대상 카탈로그 ∩ 환경별 자산 안) 중 보강이 끝나 올린 조합(account.md 3.5절). 목록에 있으면 모든 고객 계정에 열려 있다. 벤더 안 부름.
-- 쿼리: `limit` 1~500(기본 200), `order` `asc`·`desc`(기본 `asc`), `cursor`는 앞 응답의 `nextCursor`. 마지막 페이지(`hasMore: false`)의 `nextCursor`는 null. 형식 오류·깨진 커서·다른 방향 커서는 400 `VALIDATION_FAILED`.
+- 페이지 없이 한 번에 모두 준다. 쿼리 없음, 순서는 약속하지 않는다(사용자 2026-11-27).
+- 공개 목록은 고객 대상 토큰만이고 `contract`는 늘 있다. 자산 종류 칸(`kind`)은 없다(사용자 2026-11-27).
 - 은행 계정 주소 발급·송금 접수의 400 판단, 입금의 관리 여부(deposit.md 3.2절 1번)와 같은 목록이다.
