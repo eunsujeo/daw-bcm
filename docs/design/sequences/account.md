@@ -427,6 +427,7 @@ sequenceDiagram
   - 폐기가 먼저면 READY 전환(PENDING일 때만)과 연결(READY일 때만)은 0행이라 그 재고는 READY·연결로 가지 않는다.
   - READY 전환이 먼저 커밋돼도 이어지는 폐기는 READY를 대상으로 성공한다(최종 DISCARDED).
   - 연결이 먼저면 폐기는 0행이다(아래 줄).
+- 주소를 저장하기 전에 들어온 입금: 벤더가 재고 주소를 만든 뒤 scheduler가 저장하기 전에 들어온 입금은 입력째 보류된다(deposit.md 3.2절 3번). `PENDING→READY` 트랜잭션은 그 재고 주소(네트워크, 주소)를 받는 주소로 가진 보류 입력이 있는지 대조하고, 있으면 READY 대신 DISCARDED로 두고 경보한다. 주소 저장(1단계)은 READY 전환(2단계 뒤)보다 늘 먼저라, READY 뒤에 들어온 입금은 위 줄대로 연결 전 입금이 된다.
 - 폐기가 0행이고 재고가 이미 ASSIGNED면 상태·계정 연결은 그대로 두고(다른 계정에 다시 연결하지 않음), 그 입금만 수동 처리 대상으로 기록한다.
 
 ### 3.7 표
@@ -511,7 +512,7 @@ erDiagram
 - UNIQUE `(bat_grp_no, bat_idx)` — 묶음 안 번호 하나에 재고 하나(이름으로 결과를 맞출 때).
 - 부분 UNIQUE `(acnt_id) WHERE acnt_id IS NOT NULL` — 계정 하나에 재고 하나.
 - CHECK `(acnt_id IS NULL) = (asgn_dttm IS NULL)`.
-- 상태 바꾸기는 모두 조건부 UPDATE: `PENDING→READY`(scheduler, lease 토큰 확인과 같은 트랜잭션), `READY→ASSIGNED`(api, 3.4절), `PENDING·READY→DISCARDED`(relay 연결 전 입금 3.6절, scheduler 2단계 실패 5.7절, 운영 처리 5.11절). 그 밖의 칼럼은 바꾸지 않는다(칼럼 권한: 상태·연결·시각 칼럼만 UPDATE).
+- 상태 바꾸기는 모두 조건부 UPDATE: `PENDING→READY`(scheduler, lease 토큰 확인과 같은 트랜잭션 — 주소 저장 전 보류 입력이 있으면 대신 DISCARDED, 3.6절), `READY→ASSIGNED`(api, 3.4절), `PENDING·READY→DISCARDED`(relay 연결 전 입금 3.6절, scheduler 2단계 실패 5.7절, 운영 처리 5.11절). 그 밖의 칼럼은 바꾸지 않는다(칼럼 권한: 상태·연결·시각 칼럼만 UPDATE).
 - 부분 인덱스: READY 고르기 `(prvd_cd, stck_no) WHERE stck_stcd = 'READY'`, 채우는 중 `(prvd_cd) WHERE stck_stcd = 'PENDING'`.
 - `bat_grp_no`는 앱이 시퀀스에서 하나 받아 그 채우기의 재고 행·묶음 행에 같이 쓴다(사용자 정의 함수 없음 — 시퀀스뿐). `bcm-scheduler`에 그 시퀀스의 `USAGE` 권한.
 - 쓰기 `bcm-scheduler`·`bcm-api`·`bcm-relay`. 읽기 같음.
@@ -836,3 +837,4 @@ CORE와 이야기할 것(계약 변경 아님 — 목록만):
 3. CORE 지갑 표의 `vault_ref`는 BCM이 주지 않는다. 대신 은행 계정 `accountId`를 둘 곳.
 4. 네트워크·자산 카탈로그는 `GET /assets`를 따를지.
 5. 비취급 토큰 반환 — CORE 저장본은 어드민이 체인 조회로 검증한다고 적고 있다. CORE가 BCM 쪽 기록(목록 밖 입금 관찰)이 따로 필요하다고 할 때에만 BCM 운영 조회로 줄지 운영 설계 때 논의한다.
+6. 별단 키 — 저장본 `daw_susp_l`의 표 설명은 `UNIQUE (coin_ntwk_id, tx_hash)`(같은 온체인 입금의 중복 별단 차단)이다. BCM은 한 거래에서 BCM 주소로 들어온 이동마다 따로 `bcTxId`·이벤트를 낸다. 같은 거래의 두 입금이 모두 별단이 되면 그 키로는 두 번째 건을 따로 기록할 수 없다 — 레그별 반환·귀속을 어떻게 가를지 CORE와 확인.
