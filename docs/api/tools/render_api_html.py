@@ -782,7 +782,7 @@ def check_apis(texts, paths, where):
                 raise SystemExit("sequences.yaml " + where + " — 글의 API가 openapi.yaml에 없다: " + repr(m.group(0)))
 
 
-def check_seqs(d, spec):
+def check_seqs(d, spec, feature_ids=()):
     """sequences.yaml 모양을 그리기 전에 본다 — 틀리면 어느 그림·단계인지 적고 멈춘다(조용히 빠지는 그림·표가 없게)."""
     def bad(why):
         raise SystemExit("sequences.yaml: " + why)
@@ -819,6 +819,13 @@ def check_seqs(d, spec):
         for k in ("title", "link", "feature"):
             if k in one and not text(one[k]):
                 bad(tag + " — " + k + "는 글이어야 한다")
+        if "feature" in one and one["feature"] not in feature_ids:
+            bad(tag + " — feature " + repr(one["feature"]) + "가 feature-status.yaml에 없다")
+        if "link" in one and not re.search(r"\]\(\.\./design/sequences/[a-z0-9-]+\.md\)", one["link"]):
+            bad(tag + " — link에 설계 시퀀스(../design/sequences/….md) 링크가 있어야 한다")
+        dup = [t for t in one.get("also") or [] for k, v in tags.items() if k != tag and t in (v.get("also") or [])]
+        if dup:
+            bad(tag + " — also의 태그가 다른 흐름의 also와 겹친다: " + repr(sorted(set(dup))))
         if "also" in one and not (is_list(one["also"]) and all(t in spec_tags and t not in tags for t in one["also"])):
             bad(tag + " — also는 흐름이 따로 없는 openapi.yaml 태그 목록이어야 한다: " + repr(one["also"]))
         for g in one["diagrams"]:
@@ -1494,7 +1501,7 @@ def render(raw, frame_src, status_raw, seq_raw, async_raw):
     spec = yaml.safe_load(raw)
     check_keys_present(spec, yaml.safe_load(async_raw))  # 기능 거르기 전 명세 전체로
     SEQ.update(doc=yaml.load(seq_raw, Loader=SeqLoader) or {}, ops={})
-    check_seqs(SEQ["doc"], spec)  # 기능 거르기 전 명세로 — 숨긴 그림의 API도 본다
+    check_seqs(SEQ["doc"], spec, {f["id"] for f in feats})  # 기능 거르기 전 명세로 — 숨긴 그림의 API도 본다
     doc = strip_doc(yaml.safe_load(raw), feats)
     digest = hashlib.sha256(raw).hexdigest()
     head_script, fonts, style, theme_script, tooltip_script = frame(frame_src)
