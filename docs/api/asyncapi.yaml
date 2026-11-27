@@ -806,6 +806,7 @@ components:
         amount:
           type: string
           pattern: '^(0|[1-9][0-9]*)(\.[0-9]*[1-9])?$'
+          format: decimal
           maxLength: 257
           description: 실제 값의 소수 문자열(예 USDC 10.5 → `"10.5"`). 모양은 금액 절에 있습니다.
         fromAccountId:
