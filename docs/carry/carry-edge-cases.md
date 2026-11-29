@@ -39,7 +39,7 @@
 | ☐ | 경우 → 처리 | 근거 | 지키는 법 |
 |---|---|---|---|
 | ☐ | Fireblocks 자산 wallet 재생성 → 1026(400), 기존 것을 안 돌려줌 → 조회로 이어받음 | FB-VAULT-03 · `FireblocksAssetWalletRecoveryTest` | 앱+시험 |
-| ☐ | 생성에 멱등이 없음: Fireblocks 키가 다르면 vault 둘, Dfns 같은 name·externalId로 키·지갑 중복 → 다시 만들기 전에 이름으로 조회, 여럿이면 규칙대로 하나 고르고 경보 | FB-VAULT-09, DFNS-ANS-14, DFNS-WALLET-03, DFNS-KEY-01·DFNS-KEY-02·DFNS-KEY-03 (0016·0027) · dfns-direct-test-2026-10-06 T3 · `DfnsKeyReuseTest` | 앱+시험 |
+| ☐ | 생성에 멱등이 없음: Fireblocks 키가 다르면 vault 둘, Dfns 같은 name·externalId로 키·지갑 중복 → 다시 만들기 전에 이름으로 조회, 저장한 대상과 맞는 후보가 하나일 때만 채택 — 2단계는 여럿이면 `OUTCOME_UNCERTAIN`(재고 버림), Fireblocks bulk 이름 복구는 여럿이면 PENDING·경보(account.md 3.1·3.3절) | FB-VAULT-09, DFNS-ANS-14, DFNS-WALLET-03, DFNS-KEY-01·DFNS-KEY-02·DFNS-KEY-03 (0016·0027) · dfns-direct-test-2026-10-06 T3 · `DfnsKeyReuseTest` | 앱+시험 |
 | ☐ | Dfns 같은 키·같은 네트워크 지갑 재생성 → 400인데 오류 코드 없음("이미 있음" 구분 불가) → 판단 불가 | DFNS-WALLET-11 · dfns-direct-test-2026-10-06 T4 | 앱+시험 |
 | ☐ | Dfns 지갑 하나를 지우면 키와 그 키의 모든 지갑이 지워짐 → BCM은 지우지 않음 | DFNS-WALLET-07 | 앱 규칙(삭제 호출 없음) |
 | ☐ | 만든 직후 목록 조회에 늦게 보임(약 3초) → 조회 "없음"을 바로 믿지 않음 | FB-VAULT-10 | 앱+시험 |
