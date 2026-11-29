@@ -285,6 +285,7 @@ sequenceDiagram
 - 작업 id가 저장되지 않았어도 같은 시도의 시작 응답 기록에 작업 id가 있으면(lease를 잃은 실행자의 응답 등) 새 토큰 소유자가 그 값으로 저장하고 조회를 이어 간다.
 - 2단계 자원이 실패(3.2절)하면 그 재고는 다시 만들지 않는다. PENDING·READY 재고는 같은 트랜잭션에서 버리고(DISCARDED), ASSIGNED 재고(보강)는 그대로 두고 경보한다(5.7·5.11절).
 - 맞추지 못한 PENDING 재고(종결된 작업의 미생성분, 응답을 잃은 시작)는 운영자가 처리한다(2단계 자원 실패는 그 재고를 바로 버린다 — 5.7절): 확인한 작업 id를 묶음에 넣어 이어받게 하거나, 그 재고를 DISCARDED로 닫는다. PENDING이 없어지면 다음 주기에 새 묶음을 시작한다. 확인할 것과 푸는 방법은 5.11절.
+- 목표 수는 벤더 bulk 한 번의 상한 이하여야 한다(Fireblocks 10,000 — FB-VAULT-08). 넘으면 기동을 거절한다(PENDING 행을 만들기 전).
 - 설정: 확인 간격, 목표 수(바꿀 수 있음), 채우기 시작 비율(10~30%), 재고 구성(네트워크·자산 목록), 발급 503의 `Retry-After`(초).
 
 ### 3.2 2단계 벤더 호출 하나
@@ -377,6 +378,7 @@ sequenceDiagram
 ```
 
 - 새 시도는 "생성 호출의 응답 기록 시각 + 반영 지연(약 3초)" 뒤에 시작한 조회가 "없음"일 때만 한다. 생성 호출의 응답 기록이 없으면 먼저 "응답 없음" 기록을 남기고 그 시각을 기준으로 쓴다.
+- 결과가 비어 있는 시도를 이어받으면 먼저 저장된 응답 기록을 해석한다. 문서에 있는 거절이면 새 lease 아래에서 3.2절 거절과 같이 반영하고(`VENDOR_REJECTED`·재고 버림), 완료면 자원을 저장한다. 응답 기록이 없거나 결과를 모를 때만 조회한다.
 - 다시 만들기 전에 늘 조회한다. Fireblocks 자산 wallet 재생성의 1026은 조회로 이어받는다.
 - Dfns 지갑 재생성의 오류 코드 없는 400은 결과 모름.
 - 시도 한도에 닿으면 자원 실패(EXPIRED) — 재고 버림(ASSIGNED면 그대로), 경보.
@@ -405,6 +407,7 @@ sequenceDiagram
 ```
 
 - 재고가 없으면 503이다. 벤더를 불러 바로 만들지 않는다.
+- 공개 목록이 비어 있으면 재고를 고르지 않고 503이다(첫 READY 전환 뒤 첫 공개 전).
 - 계정 행 잠금, 재고 연결(은행 계정은 발급 저장까지)은 한 트랜잭션이다. 잠금 순서는 계정 행 → 재고 행이다. 연결 UPDATE가 0행이면 전체를 되돌린다. 연결한 재고는 다른 계정에 다시 연결하지 않는다.
 - 계정 하나에 재고 하나다. 이미 연결된 계정은 고르지 않는다.
 
@@ -412,7 +415,7 @@ sequenceDiagram
 
 - 재고 구성과 공개 목록(`GET /assets`)은 따로 둔다. 공개 목록은 재고 구성 안에 있다.
 - 조합을 더하는 순서: 재고 구성에 더함 → `bcm-scheduler`가 READY·ASSIGNED 재고 모두에 빠진 자원을 2단계로 만듦(보강) → 보강이 다 끝나면 공개 목록에 올림. 올리는 방법은 5.8절. 만드는 것은 `bcm-scheduler`뿐이다.
-- 보강은 채우기 작업 선점마다 READY 수와 상관없이 한다(3.1절). 지금 재고 구성에 있는데 READY·ASSIGNED 재고에 없는 조합을 찾아 채우기 작업 lease 아래에서 3.2·3.3절로 만든다. Dfns는 그 재고에 그 네트워크 지갑이 이미 있으면 벤더를 부르지 않고 아래 보강 반영(재고 상태 확인)으로 자산 행만 넣는다(5.6절). 지갑이 없을 때만 3.2·3.3절로 만든다. 구성을 바꿀 때 PENDING이던 재고는 READY가 된 뒤 같은 규칙으로 보강된다.
+- 보강은 채우기 작업 선점마다 READY 수와 상관없이 한다(3.1절). 지금 재고 구성에 있는데 READY·ASSIGNED 재고에 없는 조합을 찾아 채우기 작업 lease 아래에서 3.2·3.3절로 만든다. Dfns는 그 재고에 그 네트워크 지갑이 이미 있으면 벤더를 부르지 않고 아래 보강 반영(재고 상태 확인)으로 자산 행만 넣는다(5.6절). 지갑이 없을 때만 3.2·3.3절로 만든다. Fireblocks는 그 vault에 그 네트워크 자원(기본 자산 wallet 주소)이 없으면 먼저 기본 자산 wallet을 3.2·3.3절로 만들어 네트워크 자원을 저장하고, 그 뒤 토큰 wallet을 만든다. 구성을 바꿀 때 PENDING이던 재고는 READY가 된 뒤 같은 규칙으로 보강된다.
 - 보강 반영: 그 재고 행을 `FOR UPDATE`로 잠그고 상태가 READY·ASSIGNED일 때만 자원을 더한다(재고에 딸림 — 연결과 상관없음). 기존 자원은 덮어쓰지 않는다. DISCARDED면 응답 기록만 남기고 자원으로 붙이지 않으며 경보한다.
 - 공개 목록에 올리기 전에 처음 관찰한 그 조합의 입금은 연결된 계정 주소면 관리 밖 자산(deposit.md 3.2절 1번), 연결 전 재고 주소면 3.6절이다.
 - 재고 구성에서 조합을 빼는 것은 나중에 정한다.
@@ -621,7 +624,7 @@ erDiagram
 | `call_knd_cd` | `VARCHAR(64)` | NOT NULL | `BULK_START` · `BULK_FIND`(묶음의 종결 결과·지갑 목록, Fireblocks 24시간 뒤 이름 조회) · `CREATE` · `FIND`(2단계 복구 조회) |
 | `stck_no` | `BIGINT` | NULL | 2단계 대상 재고, FK `bcm_stck_m` |
 | `bat_id` | `BIGINT` | NULL | bulk 대상 묶음, FK `bcm_stck_bat_m` |
-| `ntwk_cd` · `tkn_smbl` | `VARCHAR(64)` · `VARCHAR(32)` | NULL | 2단계 대상 조합(키 재사용 지갑은 자산 NULL) |
+| `ntwk_cd` · `tkn_smbl` | `VARCHAR(64)` · `VARCHAR(32)` | NULL | 2단계 대상 조합(네트워크 자원만 만드는 호출 — Dfns 키 재사용 지갑, Fireblocks 보강의 기본 자산 wallet — 은 자산 NULL) |
 | `ref_call_id` | `BIGINT` | NULL | `FIND`가 복구하는 `CREATE`, `BULK_FIND`가 보는 `BULK_START`. FK 자기 표 |
 | `req_body` | `BYTEA` | NOT NULL | 보낸(보낼) 요청 바이트 — 재전송은 이것만 |
 | `idmp_key` | `VARCHAR(128)` | NULL | 멱등 키(Fireblocks). 없는 벤더 호출은 NULL |
@@ -633,7 +636,7 @@ erDiagram
   - `call_knd_cd IN ('BULK_START', 'BULK_FIND', 'CREATE', 'FIND')`
   - `(call_knd_cd IN ('BULK_START', 'BULK_FIND')) = (bat_id IS NOT NULL)`
   - `(call_knd_cd IN ('CREATE', 'FIND')) = (stck_no IS NOT NULL)`
-  - `call_knd_cd NOT IN ('CREATE', 'FIND') OR ntwk_cd IS NOT NULL` — 2단계는 네트워크가 꼭 있음(키 재사용 지갑만 `tkn_smbl` NULL)
+  - `call_knd_cd NOT IN ('CREATE', 'FIND') OR ntwk_cd IS NOT NULL` — 2단계는 네트워크가 꼭 있음(네트워크 자원만 만드는 호출만 `tkn_smbl` NULL)
   - `(call_knd_cd IN ('FIND', 'BULK_FIND')) = (ref_call_id IS NOT NULL)`
   - `call_knd_cd = 'CREATE' OR rslt_cd IS NULL`, `(rslt_cd IS NULL) = (rslt_dttm IS NULL)`
 - 참조는 같은 대상만: `FIND`는 같은 (재고, 네트워크, 자산)의 `CREATE`, `BULK_FIND`는 같은 묶음의 `BULK_START`. 앱이 넣기 전에 대조한다.
@@ -820,6 +823,7 @@ API로 열지 BCM 안 도구로 둘지는 정하지 않는다(사용자 2026-11-
 - 운영 화면용 재고 조회(상태별 수, 멈춘 재고 목록) — 대시보드 조회 API를 정할 때(사용자 2026-11-27).
 - 벤더 응답 원문 보관 기간·지우기(DBA와) — 송금 표 설계 때 함께.
 - 파티셔닝 — 1억 행이 넘는 표가 생기면.
+- Dfns bulk 한 번의 상한 — 문서·시험 근거가 생기면 목표 수 검사에 더한다.
 
 ### 5.15 CORE와 맞춰 본 것 (DAW-CORE 테이블 관계도 `docs/vendor/bcm.html`, 2026-11-06 저장본 — 지금과 다를 수 있음, 칼럼 글과 그림 스크립트 안의 표 설명을 봄)
 
