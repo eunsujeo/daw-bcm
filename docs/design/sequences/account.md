@@ -221,7 +221,8 @@ sequenceDiagram
       U->>D: 작업 id 저장(내 토큰일 때만)
     else 작업 id 없음, 24시간 지남
       rect rgba(210, 153, 34, 0.20)
-      U->>V: 저장한 요청의 이름(접두어-재고 번호)으로 vault 조회 → 그 이름이 하나뿐인 행만 반영, 나머지는 PENDING·경보
+      U->>V: 저장한 요청의 이름(접두어-재고 번호)으로 vault 조회 → 그 이름이 하나뿐인 재고만 vault id 확정, 나머지는 PENDING·경보
+      U->>V: 확정한 vault마다 고정 구성의 기본 자산 id별 주소 목록 조회(FB-VAULT-04) → 주소가 다 있는 재고만 기본 자산 주소 저장
       end
     end
     U->>V: 작업 상태 조회(작업 id가 있으면, 다음 주기마다)
@@ -354,13 +355,13 @@ sequenceDiagram
     rect rgba(210, 153, 34, 0.20)
     U-->>U: 아무것도 바꾸지 않음
     end
-  else 조회됨(여럿이면 규칙대로 하나 채택, 나머지 경보)
+  else 조회됨(저장한 대상과 맞는 후보가 하나)
     rect rgba(46, 160, 67, 0.18)
     U->>D: 채택 → 자원 저장(3.2절 완료와 같음)
     end
   else 없음 — 반영 지연 뒤 시작한 조회
     rect rgba(210, 153, 34, 0.20)
-    U->>D: 그 시도는 끝남 — 다음 주기에 새 시도(새 멱등 키)
+    U->>D: 그 시도는 끝남(NOT_FOUND) — 다음 주기에 새 시도(새 멱등 키). 마지막 허용 시도면 EXPIRED — 재고 버림(ASSIGNED면 그대로), 경보
     end
   else 없음 — 반영 지연 전에 시작한 조회
     rect rgba(210, 153, 34, 0.20)
@@ -380,9 +381,10 @@ sequenceDiagram
 - 새 시도는 "생성 호출의 응답 기록 시각 + 반영 지연(약 3초)" 뒤에 시작한 조회가 "없음"일 때만 한다. 생성 호출의 응답 기록이 없으면 먼저 "응답 없음" 기록을 남기고 그 시각을 기준으로 쓴다.
 - 결과가 비어 있는 시도를 이어받으면 먼저 저장된 응답 기록을 해석한다. 문서에 있는 거절이면 새 lease 아래에서 3.2절 거절과 같이 반영하고(`VENDOR_REJECTED`·재고 버림), 완료면 자원을 저장한다. 응답 기록이 없거나 결과를 모를 때만 조회한다.
 - 다시 만들기 전에 늘 조회한다. Fireblocks 자산 wallet 재생성의 1026은 조회로 이어받는다.
+- 조회 후보는 저장한 `CREATE` 대상과 맞는 것만 채택한다: Dfns는 지갑 네트워크와 `signingKey.id`가 그 재고의 키·대상 네트워크와 같은 것(같은 externalId 지갑이 여럿일 수 있음 — DFNS-ANS-14), Fireblocks는 그 재고의 vault id와 대상 자산 id. 맞는 후보가 하나일 때만 저장하고, 여럿이면 `OUTCOME_UNCERTAIN`.
 - Dfns 지갑 재생성의 오류 코드 없는 400은 결과 모름.
 - 시도 한도에 닿으면 자원 실패(EXPIRED) — 재고 버림(ASSIGNED면 그대로), 경보. 마지막 허용 `CREATE`의 조회가 "없음"이면 `NOT_FOUND` 대신 `EXPIRED`를 쓴다.
-- 응답 기록 INSERT와 결과 쓰기는 둘 다 그 `CREATE` 호출 행을 `FOR UPDATE`로 먼저 잠근다. 결과 쓰기는 잠근 뒤 응답 기록을 다시 읽어, 그 사이 들어온 확정 응답(완료·거절)이 있으면 조회 결과 대신 3.2절대로 반영한다. 결과가 닫힌 뒤 온 응답은 기록·경보만 한다.
+- 응답 기록 INSERT와 결과 쓰기는 둘 다 그 `CREATE` 호출 행을 `FOR UPDATE`로 먼저 잠근다. 결과 쓰기는 잠근 뒤 응답 기록을 다시 읽어, 그 사이 들어온 확정 응답(완료·거절)이 있으면 조회 결과 대신 3.2절대로 반영한다. 결과가 닫힌 뒤 온 응답은 기록·경보하고, 새 `CREATE`를 기록할 때 다시 본다(5.7절).
 - 받은 주소가 이미 다른 재고의 주소면(UNIQUE `(network, address)` 위반) 자원 실패(ADDRESS_CONFLICT) — 저장하지 않고 재고 버림(ASSIGNED면 그대로), 경보.
 - 이 절은 bulk 시작에는 쓰지 않는다(bulk 복구는 3.1절).
 
@@ -508,7 +510,7 @@ erDiagram
 
 | 칼럼 | 타입 | NULL | 뜻 |
 |---|---|---|---|
-| `stck_no` | `BIGINT` identity | NOT NULL | 재고 번호, PK. Fireblocks vault 이름 |
+| `stck_no` | `BIGINT` identity | NOT NULL | 재고 번호, PK. Fireblocks vault 이름의 번호 부분(전체 이름은 5.3절 `nm_prfx`) |
 | `prvd_cd` | `VARCHAR(64)` | NOT NULL | 벤더 |
 | `stck_stcd` | `VARCHAR(64)` | NOT NULL | `PENDING` · `READY` · `ASSIGNED` · `DISCARDED`(앱 검사) |
 | `bat_grp_no` | `BIGINT` | NOT NULL | 같이 채운 재고 묶음 번호(채우기 한 번에 시퀀스 `bcm_stck_grp_sq` 값 하나) |
@@ -646,8 +648,8 @@ erDiagram
 - 요청 칼럼은 바꾸지 않는다. `rslt_cd`·`rslt_dttm` 두 칼럼만 UPDATE 권한을 주고 `WHERE rslt_cd IS NULL`로 한 번만 쓴다(채우기 lease 확인과 같은 트랜잭션).
 - 결과 쓰기(3.3절):
   - `FIND` 조회됨 → 원래 `CREATE`에 `DONE`(자원 저장과 같은 트랜잭션). 조회된 Fireblocks 토큰 wallet 주소가 같은 재고의 기본 주소와 다르면 저장하지 않고 열어 둔 채 경보(5.5절). 조회된 주소가 다른 재고 주소와 겹치면(UNIQUE 위반) `ADDRESS_CONFLICT`로 끝내고 아래 실패 결과 규칙대로 그 재고를 조건부로 버린다. 애매·모순 → `OUTCOME_UNCERTAIN`.
-  - 없음 → `NOT_FOUND`는 "`CREATE`의 응답 기록 시각(없으면 '응답 없음' 기록 시각) + 반영 지연" 뒤에 시작한 `FIND`일 때만. 그 전에 시작한 조회의 없음은 `CREATE`를 열어 둔 채 다시 조회한다.
-  - 새 `CREATE`(새 멱등 키)는 그 대상의 마지막 `CREATE`가 `NOT_FOUND`일 때만 만든다. 실패 결과(`VENDOR_REJECTED`·`OUTCOME_UNCERTAIN`·`EXPIRED`·`ADDRESS_CONFLICT`)면 자동으로 다시 만들지 않는다.
+  - 없음 → `NOT_FOUND`는 "`CREATE`의 응답 기록 시각(없으면 '응답 없음' 기록 시각) + 반영 지연" 뒤에 시작한 `FIND`일 때만. 그 `CREATE`가 시도 한도의 마지막이면 `NOT_FOUND` 대신 `EXPIRED`(실패 결과). 그 전에 시작한 조회의 없음은 `CREATE`를 열어 둔 채 다시 조회한다.
+  - 새 `CREATE`(새 멱등 키)는 그 대상의 마지막 `CREATE`가 `NOT_FOUND`일 때만 만든다. 새 `CREATE`를 기록하는 트랜잭션도 직전 `CREATE` 행을 `FOR UPDATE`로 잠그고 응답을 다시 읽는다. `NOT_FOUND` 뒤 확정 응답(완료·거절)이 들어와 있으면 새 `CREATE`를 만들지 않고 그 재고를 조건부로 버리고 경보한다(ASSIGNED면 그대로·경보). 실패 결과(`VENDOR_REJECTED`·`OUTCOME_UNCERTAIN`·`EXPIRED`·`ADDRESS_CONFLICT`)면 자동으로 다시 만들지 않는다.
   - 실패 결과를 쓰는 트랜잭션은 그 재고 행을 `FOR UPDATE`로 잠그고 `PENDING·READY → DISCARDED`(조건부)까지 함께 한다 — 발급(3.4절, READY일 때만 연결)과 차례가 정해져, 실패가 먼저면 그 재고는 연결되지 않는다. 이미 ASSIGNED면 상태 그대로 두고 경보(5.11절).
 - bulk 작업 상태 조회(주기마다)는 기록하지 않고, 종결 상태의 결과·지갑 목록과 이름 조회만 `BULK_FIND`로 남긴다(사용자 2026-11-27 추천대로).
 
