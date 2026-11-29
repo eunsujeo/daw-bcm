@@ -412,7 +412,7 @@ sequenceDiagram
 
 - 재고 구성과 공개 목록(`GET /assets`)은 따로 둔다. 공개 목록은 재고 구성 안에 있다.
 - 조합을 더하는 순서: 재고 구성에 더함 → `bcm-scheduler`가 READY·ASSIGNED 재고 모두에 빠진 자원을 2단계로 만듦(보강) → 보강이 다 끝나면 공개 목록에 올림. 올리는 방법은 5.8절. 만드는 것은 `bcm-scheduler`뿐이다.
-- 보강은 채우기 작업 선점마다 READY 수와 상관없이 한다(3.1절). 지금 재고 구성에 있는데 READY·ASSIGNED 재고에 없는 조합을 찾아 채우기 작업 lease 아래에서 3.2·3.3절로 만든다. 구성을 바꿀 때 PENDING이던 재고는 READY가 된 뒤 같은 규칙으로 보강된다.
+- 보강은 채우기 작업 선점마다 READY 수와 상관없이 한다(3.1절). 지금 재고 구성에 있는데 READY·ASSIGNED 재고에 없는 조합을 찾아 채우기 작업 lease 아래에서 3.2·3.3절로 만든다. Dfns는 그 재고에 그 네트워크 지갑이 이미 있으면 벤더를 부르지 않고 아래 보강 반영(재고 상태 확인)으로 자산 행만 넣는다(5.6절). 지갑이 없을 때만 3.2·3.3절로 만든다. 구성을 바꿀 때 PENDING이던 재고는 READY가 된 뒤 같은 규칙으로 보강된다.
 - 보강 반영: 그 재고 행을 `FOR UPDATE`로 잠그고 상태가 READY·ASSIGNED일 때만 자원을 더한다(재고에 딸림 — 연결과 상관없음). 기존 자원은 덮어쓰지 않는다. DISCARDED면 응답 기록만 남기고 자원으로 붙이지 않으며 경보한다.
 - 공개 목록에 올리기 전에 처음 관찰한 그 조합의 입금은 연결된 계정 주소면 관리 밖 자산(deposit.md 3.2절 1번), 연결 전 재고 주소면 3.6절이다.
 - 재고 구성에서 조합을 빼는 것은 나중에 정한다.
@@ -641,7 +641,7 @@ erDiagram
 - 인덱스: `(stck_no, ntwk_cd, tkn_smbl, call_id)`(대상의 마지막 시도), `(bat_id)`, `(ref_call_id)`.
 - 요청 칼럼은 바꾸지 않는다. `rslt_cd`·`rslt_dttm` 두 칼럼만 UPDATE 권한을 주고 `WHERE rslt_cd IS NULL`로 한 번만 쓴다(채우기 lease 확인과 같은 트랜잭션).
 - 결과 쓰기(3.3절):
-  - `FIND` 조회됨 → 원래 `CREATE`에 `DONE`(자원 저장과 같은 트랜잭션). 조회된 주소가 5.5절 주소 검사에 걸리면 저장하지 않고 열어 둔 채 경보. 애매·모순 → `OUTCOME_UNCERTAIN`.
+  - `FIND` 조회됨 → 원래 `CREATE`에 `DONE`(자원 저장과 같은 트랜잭션). 조회된 Fireblocks 토큰 wallet 주소가 같은 재고의 기본 주소와 다르면 저장하지 않고 열어 둔 채 경보(5.5절). 조회된 주소가 다른 재고 주소와 겹치면(UNIQUE 위반) `ADDRESS_CONFLICT`로 끝내고 아래 실패 결과 규칙대로 그 재고를 조건부로 버린다. 애매·모순 → `OUTCOME_UNCERTAIN`.
   - 없음 → `NOT_FOUND`는 "`CREATE`의 응답 기록 시각(없으면 '응답 없음' 기록 시각) + 반영 지연" 뒤에 시작한 `FIND`일 때만. 그 전에 시작한 조회의 없음은 `CREATE`를 열어 둔 채 다시 조회한다.
   - 새 `CREATE`(새 멱등 키)는 그 대상의 마지막 `CREATE`가 `NOT_FOUND`일 때만 만든다. 실패 결과(`VENDOR_REJECTED`·`OUTCOME_UNCERTAIN`·`EXPIRED`·`ADDRESS_CONFLICT`)면 자동으로 다시 만들지 않는다.
   - 실패 결과를 쓰는 트랜잭션은 그 재고 행을 `FOR UPDATE`로 잠그고 `PENDING·READY → DISCARDED`(조건부)까지 함께 한다 — 발급(3.4절, READY일 때만 연결)과 차례가 정해져, 실패가 먼저면 그 재고는 연결되지 않는다. 이미 ASSIGNED면 상태 그대로 두고 경보(5.11절).
