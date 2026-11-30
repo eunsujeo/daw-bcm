@@ -72,7 +72,7 @@
 |---|---|---|---|
 | `VALIDATION_FAILED` | 400 | 형식·길이·용도 규칙·JSON 오류 | `[{field, reason}]` — JSON 모양 문제는 첫 하나, 값 규칙 문제는 모아 한 번에 |
 | `AMOUNT_PRECISION_EXCEEDED` | 400 | 송금 금액의 소수가 그 자산의 자릿수보다 김(소수 끝의 0을 뗀 뒤) — 반올림하지 않습니다 | `{field, decimals}` 또는 `[{index, field, decimals}]` — 금액 필드와 그 자산의 자릿수 |
-| `ASSET_NOT_SUPPORTED` | 400 | 이 배포가 지원하지 않는 (네트워크, 자산) — `GET /assets`에 없는 조합 | `[{index}]` 또는 `null` — 은행 계정 주소 발급은 지원하지 않는 항목이 `networks` 배열의 몇 번째인지(0부터, 보낸 순서 그대로 — 중복을 합치기 전), 내부 이동은 `legs`의 몇 번째인지(0부터, 없는 네트워크면 모든 이동), 출금은 null |
+| `ASSET_NOT_SUPPORTED` | 400 | 이 배포가 지원하지 않는 (네트워크, 자산) — `GET /assets`에 없는 조합 | `[{index}]` 또는 `null` — 내부 이동은 `legs`의 몇 번째인지(0부터, 없는 네트워크면 모든 이동), 출금은 null |
 | `ACCOUNT_NOT_FOUND` | 404 | 경로의 계정이 없음(형식이 틀린 id 포함) | `null` |
 | `EVENT_NOT_FOUND` | 404 | 경로의 이벤트가 BCM에 없음(형식이 틀린 id 포함) | `null` |
 | `ADDRESS_STOCK_UNAVAILABLE` | 503 | 주소 발급에 줄 주소가 준비되지 않음 — 아무것도 바꾸지 않습니다. `Retry-After`(초) 뒤에 같은 요청을 다시 보냅니다 | `null` |
@@ -84,8 +84,6 @@
 | `DESTINATION_NOT_ALLOWED` | 400 | 받는 곳을 받지 않음 — 사유는 `details.reason` | `{reason}` 또는 `{reason, index}` — `SAME_ACCOUNT`(내부 이동의 한 이동에서 보내는 계정과 받는 계정이 같음, `index`에 이동 위치) · `DESTINATION_NOT_FOUND`(내부 이동의 받는 계정이 없거나(형식이 틀린 id 포함) 그 네트워크에 주소가 없음, `index`에 이동 위치) · `INTERNAL_DESTINATION`(출금의 받는 주소가 요청한 네트워크에서 BCM이 관리하는 주소) |
 | `NOT_FOUND` | 404 | 경로의 자원이 없음(형식이 틀린 id 포함) — 계정은 `ACCOUNT_NOT_FOUND` | `{resource}` — `TRANSFER` |
 | `TRANSFERS_HALTED` | 503 | 송금 비상 정지 중 — 새 송금 요청을 받지 않고 아무것도 남기지 않습니다. 같은 키로 나중에 다시 보냅니다(`Retry-After` 없음) | `null` |
-
-- `index` 예(은행 계정 주소 발급): 요청 `{"symbol":"USDC","networks":["ETHEREUM_SEPOLIA","SOLANA_DEVNET","BASE_SEPOLIA","SOLANA_DEVNET"]}`에서, 이 배포가 Ethereum Sepolia·Base Sepolia의 USDC는 발급할 수 있고 `SOLANA_DEVNET`은 발급할 수 없다면 `"details":[{"index":1},{"index":3}]`입니다.
 
 **400 `VALIDATION_FAILED`가 되는 경우**
 - JSON 모양이 틀린 경우 — 처음 찾은 문제 하나만 알립니다.
@@ -700,8 +698,8 @@
 #### 설명
 
 - 이 배포에서 쓸 수 있는 (네트워크, 자산) 목록입니다. 고객 대상 자산만 있고, 가스용 ETH는 없습니다.
-- 목록에 있으면 모든 고객 계정에 열려 있습니다.
-- 송금 요청의 `network`·`symbol`과 은행 계정 주소 발급에서 새로 받는 조합은 이 목록에 있어야 합니다.
+- 목록에 있으면 모든 계정(고객·은행)에 열려 있습니다.
+- 송금 요청의 `network`·`symbol`은 이 목록에 있어야 합니다. 주소 발급(고객·은행)은 이 목록의 조합 전부를 돌려줍니다.
 - 페이지 없이 한 번에 모두 줍니다.
 
 #### 요청
@@ -2305,34 +2303,28 @@ BCM 운영자용 은행 계정(`BANK`) 주소 발급·조회입니다(경로 `/a
 
 #### 설명
 
-- 주소는 계정 × 네트워크 × 자산 단위로 발급합니다. 자산 하나를 골라 네트워크들에 요청합니다.
-- 같은 네트워크가 두 번 오면 처음 나온 순서로 합칩니다. 응답 항목도 그 순서입니다.
-- 검증에서 하나라도 틀리면 아무것도 바꾸지 않습니다.
-- `(accountId, network, symbol)`로 멱등입니다. 같은 요청을 다시 보내면 같은 주소를 돌려줍니다.
+- 고객 계정 발급(`POST /accounts/{accountId}/addresses`)과 같은 방식입니다. 자산 목록(`GET /assets`)의 모든 (네트워크, 자산) 조합이 열리고, 조합마다 한 줄씩 돌려줍니다.
+- 순서는 주소 조회와 같습니다(`network`, `symbol` 오름차순).
+- 같은 계정·네트워크의 여러 자산이 같은 주소일 수 있습니다.
+- 계정 단위로 멱등입니다. 다시 보내면 같은 주소를 돌려주고, 그 사이 자산 목록에 열린 조합이 있으면 그 줄도 함께 돌려줍니다. 자산 목록에서 빠진 조합은 응답에서도 빠집니다.
 - 미리 만든 주소를 연결합니다. 준비되지 않았으면 503 `ADDRESS_STOCK_UNAVAILABLE`입니다.
 - 받은 주소는 `GET /admin/accounts/{accountId}/addresses`로 봅니다. 공개 경로는 은행 계정에 404입니다.
 
 #### 요청
 
 ```json
-{
-  "symbol": "USDC",
-  "networks": [
-    "ETHEREUM_SEPOLIA",
-    "BASE_SEPOLIA"
-  ]
-}
+{}
 ```
 
 | 요청 필드 | 타입 | 필수 | 설명 |
 |---|---|---|---|
 | `accountId` | `string` | Required | 계정 id — `acc_` + 26자(예 `acc_01k71t2ysefh6sn2sz5regrjtt`) — 형식: 패턴 `^acc_[0-7][0-9a-hjkmnp-tv-z]{25}$` |
-| `symbol` | `string` | Required | 발급할 자산 기호 — 형식: 패턴 `^[A-Z][A-Z0-9]{1,15}$` |
-| `networks` | `array<string>` | Required | 발급할 네트워크 목록 — 1~20개 — 형식: 개수 1~20 · 항목 패턴 `^[A-Z][A-Z0-9_]{1,63}$` |
+
+본문은 없거나 빈 JSON 객체 `{}`입니다.
 
 #### 응답
 
-200 네트워크별 주소.
+200 열린 조합마다 한 줄의 주소.
 
 ```json
 {
@@ -2340,12 +2332,22 @@ BCM 운영자용 은행 계정(`BANK`) 주소 발급·조회입니다(경로 `/a
     "accountId": "acc_01k71v4at0fh6sn2sz5regrjtt",
     "items": [
       {
-        "network": "ETHEREUM_SEPOLIA",
-        "symbol": "USDC",
+        "network": "BASE_SEPOLIA",
+        "symbol": "KRWK",
         "address": "0x8b1e3d5f7a9c0e2b4d6f8a0c1e3b5d7f9a1c3e5b"
       },
       {
         "network": "BASE_SEPOLIA",
+        "symbol": "USDC",
+        "address": "0x8b1e3d5f7a9c0e2b4d6f8a0c1e3b5d7f9a1c3e5b"
+      },
+      {
+        "network": "ETHEREUM_SEPOLIA",
+        "symbol": "KRWK",
+        "address": "0x8b1e3d5f7a9c0e2b4d6f8a0c1e3b5d7f9a1c3e5b"
+      },
+      {
+        "network": "ETHEREUM_SEPOLIA",
         "symbol": "USDC",
         "address": "0x8b1e3d5f7a9c0e2b4d6f8a0c1e3b5d7f9a1c3e5b"
       }
@@ -2369,47 +2371,23 @@ BCM 운영자용 은행 계정(`BANK`) 주소 발급·조회입니다(경로 `/a
 
 | HTTP | code | details | 언제 |
 |---|---|---|---|
-| 400 | [`VALIDATION_FAILED`](index.html#err-VALIDATION_FAILED) | `[{field, reason}]` | 본문 형식(`symbol`·`networks`) — 계정 확인보다 먼저 |
+| 400 | [`VALIDATION_FAILED`](index.html#err-VALIDATION_FAILED) | `[{field, reason}]` | 본문이 있는데 빈 JSON 객체가 아님(객체 아님·칸 있음) — 계정 확인보다 먼저, 아무것도 바꾸지 않습니다. `Content-Type`은 본문이 있을 때만 `application/json`이어야 하고, 아니면 공통 규칙대로 415 |
 | 404 | [`ACCOUNT_NOT_FOUND`](index.html#err-ACCOUNT_NOT_FOUND) | `null` | 경로의 은행 계정이 없음(형식이 틀린 id, 고객 계정의 id 포함) |
-| 400 | [`ASSET_NOT_SUPPORTED`](index.html#err-ASSET_NOT_SUPPORTED) | `[{index}]` | (네트워크, `symbol`)이 자산 목록(`GET /assets`)에 없음 — 그런 항목 번호를 모두 담고 아무것도 바꾸지 않습니다. 이미 받은 조합은 목록에서 빠졌어도 이 오류 없이 그 주소를 돌려줍니다. 이미 받은 조합과 새 조합이 섞인 요청에서 새 조합이 하나라도 목록에 없으면 전부 400입니다 |
 | 503 | [`ADDRESS_STOCK_UNAVAILABLE`](index.html#err-ADDRESS_STOCK_UNAVAILABLE) | `null` | 주소가 아직 준비되지 않음 — 아무것도 바꾸지 않습니다. `Retry-After`(초) 뒤 같은 요청을 다시 보냅니다 |
-
-예시 — 400 `VALIDATION_FAILED` 또는 `ASSET_NOT_SUPPORTED`
-
-```json
-{
-  "error": {
-    "code": "VALIDATION_FAILED",
-    "message": "the request is invalid",
-    "details": [
-      {
-        "field": "symbol",
-        "reason": "must start with an uppercase letter, then 1..15 uppercase letters or digits"
-      },
-      {
-        "field": "networks",
-        "reason": "must hold 1..20 networks"
-      }
-    ]
-  },
-  "meta": {
-    "requestId": "req-20261026-0001"
-  }
-}
-```
 
 공통 오류(`X-Request-Id` 형식 400·415·500 등)는 [오류 코드](index.html#api-errors) 페이지에 있습니다.
 
-### 은행 계정 주소 목록 (발급이 끝난 주소만)
+### 은행 계정 주소 목록 (발급한 주소만)
 
-`GET /admin/accounts/{accountId}/addresses?network=&symbol=&limit=&cursor=&order=` — 은행 계정 주소 목록 (발급이 끝난 주소만)
+`GET /admin/accounts/{accountId}/addresses?network=&symbol=&limit=&cursor=&order=` — 은행 계정 주소 목록 (발급한 주소만)
 
 은행 계정 주소 운영 설명은 [은행 계정 주소 발급 (동기, 멱등)](index.html#op-issueBankAddresses) 머리에 있습니다.
 
 #### 설명
 
 - 필터·페이지·응답은 공개 주소 조회(`GET /accounts/{accountId}/addresses`)와 같습니다.
-- 발급이 끝난 주소만 나옵니다. 발급을 진행하지 않습니다.
+- 첫 발급 전에는 빈 목록입니다. 발급을 진행하지 않습니다.
+- 첫 발급 뒤에는 다시 발급하지 않아도 지금 자산 목록을 따릅니다 — 새로 열린 조합은 생기고, 목록에서 빠진 조합은 빠집니다.
 
 #### 요청
 
@@ -2433,7 +2411,17 @@ BCM 운영자용 은행 계정(`BANK`) 주소 발급·조회입니다(경로 `/a
   "data": [
     {
       "network": "BASE_SEPOLIA",
+      "symbol": "KRWK",
+      "address": "0x8b1e3d5f7a9c0e2b4d6f8a0c1e3b5d7f9a1c3e5b"
+    },
+    {
+      "network": "BASE_SEPOLIA",
       "symbol": "USDC",
+      "address": "0x8b1e3d5f7a9c0e2b4d6f8a0c1e3b5d7f9a1c3e5b"
+    },
+    {
+      "network": "ETHEREUM_SEPOLIA",
+      "symbol": "KRWK",
       "address": "0x8b1e3d5f7a9c0e2b4d6f8a0c1e3b5d7f9a1c3e5b"
     },
     {

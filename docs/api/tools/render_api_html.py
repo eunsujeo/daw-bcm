@@ -644,7 +644,7 @@ def error_page_rows(doc, codes, visible, returned):
                   and ((b.get("properties") or {}).get("error") or {}).get("properties", {}).get("code", {}).get("const") == c["code"]]
         if not bodies:
             continue
-        # 같은 코드라도 API에 따라 details 모양이 다를 수 있다(주소 발급·송금의 ASSET_NOT_SUPPORTED) — 그때는 설명이 둘을 가른다
+        # 같은 코드라도 API에 따라 details 모양이 다를 수 있다(내부 이동·출금의 ASSET_NOT_SUPPORTED) — 그때는 설명이 둘을 가른다
         shapes = list(dict.fromkeys(details_shape(doc, b)[0] for b in bodies))
         if not shapes or (len(shapes) > 1 and not c.get("details")):
             raise SystemExit("x-errorCodes의 " + c["code"] + " 오류 본문 스키마가 없거나, 모양이 여럿인데 details 설명이 없다: " + str(shapes))

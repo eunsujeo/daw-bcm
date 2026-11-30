@@ -52,7 +52,7 @@
 - `GET /admin/accounts` — 은행 계정 목록
 - `GET /admin/account-purposes` — 계정 용도 목록
 - `POST /admin/accounts/{accountId}/addresses` — 은행 계정 주소 발급 (동기, 멱등)
-- `GET /admin/accounts/{accountId}/addresses` — 은행 계정 주소 목록 (발급이 끝난 주소만)
+- `GET /admin/accounts/{accountId}/addresses` — 은행 계정 주소 목록 (발급한 주소만)
 - `GET /admin/transactions` — 송금 목록 — 상태·보류 사유·상태가 된 시각으로 거르기
 - `GET /admin/transactions/{bcTxId}` — 운영 송금 조회 — 시도 포함
 - `GET /admin/transfer-halt` — 송금 비상 정지 상태
