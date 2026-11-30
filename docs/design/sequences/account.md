@@ -645,7 +645,7 @@ erDiagram
 - 인덱스 `(acnt_rsrc_id, stck_no)`(FK).
 - 자산 주소는 자산 표(5.6절) `wllt_addr`에 따로 둔다. 지금은 앱 규칙으로 이 주소와 같아야 한다(5.6절).
 - 쓰기 `bcm-scheduler`. 읽기 `bcm-scheduler`(이어받기·2단계)·`bcm-relay`(받는 주소로 재고 찾기 — 연결 전·버린 재고 판단, 관리 밖 자산·가스 포함)·`bcm-executor`.
-- 입금 판단(deposit.md 3.2절): 받는 주소가 BCM 재고 주소인지와 그 재고 상태는 이 표의 기본 주소로 찾는다. 자산 행이 아직 없는 재고(1단계만 끝난 PENDING 등)도 여기서 찾혀 연결 전 재고 규칙(3.6절)으로 간다. 관리 자산 입금의 계정 귀속은 자산 표(5.6절)의 자산 주소로 확인한다.
+- 입금 판단(deposit.md 3.2절): 받는 주소가 BCM 재고 주소인지와 그 재고 상태는 이 표의 기본 주소로 찾는다. 자산 행이 아직 없는 재고(1단계만 끝난 PENDING 등)도 여기서 찾힌다. 그 뒤 발신 분기는 deposit.md 3.2절을 따르고, 보낸 주소가 BCM 주소로 확인되지 않을 때만 연결 전 재고 규칙(3.6절)을 적용한다. 관리 자산 입금의 계정 귀속은 자산 표(5.6절)의 자산 주소로 확인한다.
 
 예
 
@@ -677,7 +677,7 @@ erDiagram
 - FK `(stck_no, ntwk_cd)` → `bcm_ntwk_rsrc_m`(PK 왼쪽이라 인덱스 따로 없음).
 - UNIQUE `(ntwk_cd, tkn_smbl, wllt_addr)` — 한 네트워크·자산의 주소 하나는 재고(= 계정) 하나에만. 관리 자산 입금 확인은 (네트워크, 자산, 받는 주소)로 찾으므로 이 UNIQUE 인덱스로 충분하다(따로 인덱스 없음).
 - CHECK `wllt_addr !~ '\s'` — 주소에 공백 없음.
-- 자산 주소 규칙(앱 검사, 사용자 2026-11-30): 지금은 같은 재고·네트워크의 `bcm_ntwk_rsrc_m.wllt_addr`(5.5절)와 같아야 한다. 다르면(정규형으로 비교) 완료 아님이다(3.2절, 테스트넷 관찰 FB-VAULT-20·FB-VAULT-21에서는 같았음). 그래서 다른 토큰 사이 주소 겹침도 같은 재고 안에서만 생긴다(네트워크 주소 UNIQUE). 자산마다 주소가 달라도 되게 하면 이 앱 규칙만 바꾼다.
+- 자산 주소 규칙(앱 검사, 사용자 2026-11-30): 지금은 같은 재고·네트워크의 `bcm_ntwk_rsrc_m.wllt_addr`(5.5절)와 같아야 한다. 다르면(정규형으로 비교) 완료 아님이다(3.2절, 테스트넷 관찰 FB-VAULT-20·FB-VAULT-21에서는 같았음). 그래서 다른 토큰 사이 주소 겹침도 같은 재고 안에서만 생긴다(네트워크 주소 UNIQUE). 자산마다 주소가 달라도 되게 하려면 이 앱 규칙과 함께 입금의 재고 찾기(5.5절 기본 주소)·계정 귀속 규칙도 다시 본다.
 - 인덱스 `(ntwk_cd, tkn_smbl, vndr_ast_id)` — 기동 검사용.
 - 기동 검사(Fireblocks 배포, `bcm-api`·`bcm-scheduler` — common.md 1절): 재고 구성의 조합마다 `EXISTS (… WHERE ntwk_cd = ? AND tkn_smbl = ? AND vndr_ast_id IS DISTINCT FROM 지금 대응의 asset id)`이면 기동 거절.
 - 덮어쓰지 않는다(`ON CONFLICT DO NOTHING`). 보강 반영은 재고 행 `FOR UPDATE` 뒤 READY·ASSIGNED일 때만(3.5절).
