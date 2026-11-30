@@ -362,7 +362,7 @@ sequenceDiagram
 - '이미 있음' 거절일 때만 그 선점에서 조회를 한 차례 한다. Fireblocks는 1026(FB-VAULT-03)이다. Dfns는 ASSIGNED 보강 `CREATE`의 오류 코드 없는 400이면 조회한다(사용자 2026-11-30 규칙 — 같은 키·같은 네트워크 재생성이 SaaS sandbox에서 오류 코드 없는 400이었고 원 본문은 확인하지 않아 다른 400과 가를 수 없다, DFNS-WALLET-11).
 - 조회 대상: Fireblocks는 그 재고의 vault id와 요청 바이트의 asset id로 자산 wallet 주소 목록을 마지막 페이지까지(FB-VAULT-04). Dfns는 지갑 목록을 끝까지 읽어 그 재고의 키(`signingKey.id`)·대상 네트워크의 지갑(DFNS-WALLET-03·DFNS-WALLET-10).
 - 붙이는 조건: 후보가 딱 하나이고, 주소(정규형)가 그 재고의 기존 주소와 같다 — 같은 네트워크 기본 주소(토큰 wallet), 또는 같은 형식의 다른 네트워크 자원 주소(새 EVM 네트워크). Dfns는 지갑 id도 있어야 한다(5.5절). 5.5절 주소 검사와 3.5절 asset id 대조도 통과해야 한다. Fireblocks는 조회 응답의 주소 항목 `assetId`가 요청한 asset id와 같아야 한다(FB-SDK-04 — 같은 네트워크 다른 토큰도 같은 주소를 쓴다, FB-VAULT-20·FB-VAULT-21).
-- 붙일 때는 그 `EXIST_FIND`의 응답 기록과 자원 저장(5.5·5.6절)을 한 트랜잭션으로 커밋한다(채우기 lease가 내 토큰일 때만). 1026을 받은 `CREATE`의 결과는 `FAILED` 그대로다.
+- 붙일 때는 그 `EXIST_FIND`의 응답 기록과 자원 저장(5.5·5.6절 — 자산 행 주소는 조회에서 찾은 단일 항목의 정규형 주소)을 한 트랜잭션으로 커밋한다(채우기 lease가 내 토큰일 때만). 1026을 받은 `CREATE`의 결과는 `FAILED` 그대로다.
 - 없음·여럿·주소 다름(비교할 같은 형식 주소가 없을 때 포함)·조회 실패는 경보만 하고, 다음 선점에서 만들기부터 다시 한다. 기다렸다 다시 묻기·만료 판단은 없고, 사람 처리도 없다.
 - 지갑이 둘 생기면(앞 요청이 늦게 성공 등) 먼저 완료로 확인된 하나만 재고에 붙인다. 나머지는 응답 기록만 남고 자원으로 저장하지 않는다(그 주소는 누구에게도 주지 않음). 관찰 대상인지는 F4 요구 목록(3.6절).
 - 버린 재고 자원과 남는 지갑은 지우지 않는다.
@@ -644,7 +644,8 @@ erDiagram
 - CHECK `wllt_addr !~ '\s'` — 주소에 공백 없음.
 - 인덱스 `(acnt_rsrc_id, stck_no)`(FK).
 - 자산 주소는 자산 표(5.6절) `wllt_addr`에 따로 둔다. 지금은 앱 규칙으로 이 주소와 같아야 한다(5.6절).
-- 쓰기 `bcm-scheduler`. 읽기 `bcm-scheduler`(이어받기·2단계)·`bcm-relay`(관리 밖 자산·가스 입금의 받는 주소)·`bcm-executor`.
+- 쓰기 `bcm-scheduler`. 읽기 `bcm-scheduler`(이어받기·2단계)·`bcm-relay`(받는 주소로 재고 찾기 — 연결 전·버린 재고 판단, 관리 밖 자산·가스 포함)·`bcm-executor`.
+- 입금 판단(deposit.md 3.2절): 받는 주소가 BCM 재고 주소인지와 그 재고 상태는 이 표의 기본 주소로 찾는다. 자산 행이 아직 없는 재고(1단계만 끝난 PENDING 등)도 여기서 찾혀 연결 전 재고 규칙(3.6절)으로 간다. 관리 자산 입금의 계정 귀속은 자산 표(5.6절)의 자산 주소로 확인한다.
 
 예
 
@@ -660,9 +661,9 @@ erDiagram
 ### 5.6 자산 자원 — `bcm_ast_rsrc_m`
 
 목적: 재고에 갖춰진 자산과 그 자산을 받는 주소. 한 행이 재고 하나의 (네트워크, 자산) 하나.
-이 표가 없으면: READY 판정, 보강할 조합 찾기, 공개 목록 올리기 조건, 발급 응답의 주소, 입금 받는 주소로 재고·계정 찾기를 하지 못한다.
+이 표가 없으면: READY 판정, 보강할 조합 찾기, 공개 목록 올리기 조건, 발급 응답의 주소, 관리 자산 입금의 받는 주소 확인을 하지 못한다.
 
-- 넣는 때: Fireblocks는 토큰 wallet을 만든 것(주소는 그 토큰 wallet 주소), Dfns는 네트워크 지갑이 생기면 함께 넣는다(벤더 호출 없음, 주소는 그 지갑 주소). Fireblocks는 지금 대응의 asset id로 보낸 호출의 완료로만 넣는다(3.5절). 벤더 자산 id는 환경별 자산 대응에서 읽는다.
+- 넣는 때: Fireblocks는 토큰 wallet을 만든 것 — 주소는 정상 생성이면 생성 응답의 주소, 기존 wallet을 붙이면(3.3절 `EXIST_FIND`) 조회에서 기본 주소와 대조한 단일 항목의 정규형 주소. Dfns는 네트워크 지갑이 생기면 함께 넣는다(벤더 호출 없음, 주소는 그 지갑 주소). Fireblocks는 지금 대응의 asset id로 보낸 호출의 완료로만 넣는다(3.5절). 벤더 자산 id는 환경별 자산 대응에서 읽는다.
 
 | 칼럼 | 타입 | NULL | 뜻 |
 |---|---|---|---|
@@ -674,15 +675,15 @@ erDiagram
 | `frst_reg_dttm` | `TIMESTAMPTZ` | NOT NULL | |
 
 - FK `(stck_no, ntwk_cd)` → `bcm_ntwk_rsrc_m`(PK 왼쪽이라 인덱스 따로 없음).
-- UNIQUE `(ntwk_cd, tkn_smbl, wllt_addr)` — 한 네트워크·자산의 주소 하나는 재고(= 계정) 하나에만. 입금 판단은 (네트워크, 자산, 받는 주소)로 찾으므로 이 UNIQUE 인덱스로 충분하다(따로 인덱스 없음).
+- UNIQUE `(ntwk_cd, tkn_smbl, wllt_addr)` — 한 네트워크·자산의 주소 하나는 재고(= 계정) 하나에만. 관리 자산 입금 확인은 (네트워크, 자산, 받는 주소)로 찾으므로 이 UNIQUE 인덱스로 충분하다(따로 인덱스 없음).
 - CHECK `wllt_addr !~ '\s'` — 주소에 공백 없음.
 - 자산 주소 규칙(앱 검사, 사용자 2026-11-30): 지금은 같은 재고·네트워크의 `bcm_ntwk_rsrc_m.wllt_addr`(5.5절)와 같아야 한다. 다르면(정규형으로 비교) 완료 아님이다(3.2절, 테스트넷 관찰 FB-VAULT-20·FB-VAULT-21에서는 같았음). 그래서 다른 토큰 사이 주소 겹침도 같은 재고 안에서만 생긴다(네트워크 주소 UNIQUE). 자산마다 주소가 달라도 되게 하면 이 앱 규칙만 바꾼다.
 - 인덱스 `(ntwk_cd, tkn_smbl, vndr_ast_id)` — 기동 검사용.
 - 기동 검사(Fireblocks 배포, `bcm-api`·`bcm-scheduler` — common.md 1절): 재고 구성의 조합마다 `EXISTS (… WHERE ntwk_cd = ? AND tkn_smbl = ? AND vndr_ast_id IS DISTINCT FROM 지금 대응의 asset id)`이면 기동 거절.
 - 덮어쓰지 않는다(`ON CONFLICT DO NOTHING`). 보강 반영은 재고 행 `FOR UPDATE` 뒤 READY·ASSIGNED일 때만(3.5절).
-- 쓰기 `bcm-scheduler`. 읽기 `bcm-scheduler`(READY 판정·보강·공개 목록 올리기)·`bcm-api`(발급·주소 응답)·`bcm-relay`(받는 주소 판단)·`bcm-executor`.
+- 쓰기 `bcm-scheduler`. 읽기 `bcm-scheduler`(READY 판정·보강·공개 목록 올리기)·`bcm-api`(발급·주소 응답)·`bcm-relay`(관리 자산 입금의 받는 주소 확인 — 재고 찾기는 5.5절)·`bcm-executor`.
 
-예(재고 101의 네 줄과 102의 두 줄 — Dfns라 `vndr_ast_id` NULL)
+예(재고 101·102의 네 줄씩 — Dfns라 `vndr_ast_id` NULL)
 
 | stck_no | ntwk_cd | tkn_smbl | wllt_addr | vndr_ast_id | frst_reg_dttm |
 |---|---|---|---|---|---|
@@ -691,7 +692,9 @@ erDiagram
 | 101 | `BASE_SEPOLIA` | `USDC` | `0x3c5e7a9b1d2f4a6c8e0b2d4f6a8c0e1b3d5f7a9c` | NULL | 2026-11-30 09:02+09 |
 | 101 | `BASE_SEPOLIA` | `KRWK` | `0x3c5e7a9b1d2f4a6c8e0b2d4f6a8c0e1b3d5f7a9c` | NULL | 2026-11-30 09:02+09 |
 | 102 | `ETHEREUM_SEPOLIA` | `USDC` | `0x8b1e3d5f7a9c0e2b4d6f8a0c1e3b5d7f9a1c3e5b` | NULL | 2026-11-30 09:01+09 |
+| 102 | `ETHEREUM_SEPOLIA` | `KRWK` | `0x8b1e3d5f7a9c0e2b4d6f8a0c1e3b5d7f9a1c3e5b` | NULL | 2026-11-30 09:01+09 |
 | 102 | `BASE_SEPOLIA` | `USDC` | `0x8b1e3d5f7a9c0e2b4d6f8a0c1e3b5d7f9a1c3e5b` | NULL | 2026-11-30 09:02+09 |
+| 102 | `BASE_SEPOLIA` | `KRWK` | `0x8b1e3d5f7a9c0e2b4d6f8a0c1e3b5d7f9a1c3e5b` | NULL | 2026-11-30 09:02+09 |
 
 ### 5.7 벤더 호출 — `bcm_vndr_call_l`, 응답 — `bcm_vndr_rsp_l`
 
