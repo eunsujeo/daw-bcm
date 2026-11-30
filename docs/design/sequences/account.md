@@ -500,8 +500,10 @@ erDiagram
 | `bat_grp_no` | `BIGINT` | NOT NULL | 같이 채운 재고 묶음 번호(채우기 한 번에 시퀀스 `bcm_stck_grp_sq` 값 하나) |
 | `bat_idx` | `INTEGER` | NOT NULL | 묶음 안 번호(0부터, Dfns 지갑 이름 번호 — Dfns 두 묶음이 같은 번호) |
 | `acnt_id` | `VARCHAR(64)` | NULL | 연결된 계정, FK `bcm_acnt_m` |
-| `reg_dttm` · `chng_dttm` | `TIMESTAMPTZ` | NOT NULL | 만든·상태 바뀐 시각 |
-| `rdy_dttm` · `asgn_dttm` | `TIMESTAMPTZ` | NULL | READY·연결된 시각 |
+| `reg_dttm` | `TIMESTAMPTZ` | NOT NULL | 만든 시각 |
+| `chng_dttm` | `TIMESTAMPTZ` | NOT NULL | 상태 바뀐 시각 |
+| `rdy_dttm` | `TIMESTAMPTZ` | NULL | READY 된 시각 |
+| `asgn_dttm` | `TIMESTAMPTZ` | NULL | 연결된 시각 |
 
 - UNIQUE `(bat_grp_no, bat_idx)` — 묶음 안 번호 하나에 재고 하나(이름으로 결과를 맞출 때).
 - 부분 UNIQUE `(acnt_id) WHERE acnt_id IS NOT NULL` — 계정 하나에 재고 하나.
@@ -614,7 +616,8 @@ erDiagram
 | `call_knd_cd` | `VARCHAR(64)` | NOT NULL | `BULK_START` · `BULK_FIND`(묶음의 종결 결과·지갑 목록, Fireblocks 24시간 뒤 이름 조회) · `CREATE`(2단계) · `EXIST_FIND`(ASSIGNED 보강 `CREATE`의 '이미 있음' 뒤 조회, 3.3절) |
 | `stck_no` | `BIGINT` | NULL | 2단계 대상 재고, FK `bcm_stck_m` |
 | `bat_id` | `BIGINT` | NULL | bulk 대상 묶음, FK `bcm_stck_bat_m` |
-| `ntwk_cd` · `tkn_smbl` | `VARCHAR(64)` · `VARCHAR(32)` | NULL | 2단계 대상 조합(네트워크 자원만 만드는 호출 — Dfns 키 재사용 지갑, Fireblocks 보강의 기본 자산 wallet — 은 자산 NULL) |
+| `ntwk_cd` | `VARCHAR(64)` | NULL | 2단계 대상 네트워크 |
+| `tkn_smbl` | `VARCHAR(32)` | NULL | 2단계 대상 자산(네트워크 자원만 만드는 호출 — Dfns 키 재사용 지갑, Fireblocks 보강의 기본 자산 wallet — 은 NULL) |
 | `ref_call_id` | `BIGINT` | NULL | `BULK_FIND`가 보는 `BULK_START`, `EXIST_FIND`가 보는 `CREATE`. FK 자기 표 |
 | `req_body` | `BYTEA` | NOT NULL | 보낸(보낼) 요청 바이트 — 경로 인자(Fireblocks vault id·asset id 등)까지 포함, 재전송은 이것만 |
 | `idmp_key` | `VARCHAR(128)` | NULL | 멱등 키(Fireblocks). 없는 벤더 호출은 NULL |
