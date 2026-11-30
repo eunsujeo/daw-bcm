@@ -449,6 +449,7 @@ F1 = account 모듈 + `bcm-scheduler`(주소 재고) + 은행 계정 만들기·
 - 함수·트리거 없음. 상태 변경은 조건부 UPDATE(바뀐 행 수로 판단). 쌓기만 하는 표·칼럼은 INSERT·SELECT 권한만, 바꾸는 칼럼만 칼럼 단위 UPDATE 권한.
 - FK는 모두 `ON DELETE RESTRICT`(지우지 않는 데이터), FK 칼럼에는 인덱스(PK·UNIQUE의 왼쪽이면 따로 두지 않음).
 - 표 12개. 줄이기 전(16개)과의 비교는 5.13절.
+- 표마다 칼럼 표 아래 "예" 표를 둔다. 예 값은 Dfns 테스트넷 배포, 재고 구성 `ETHEREUM_SEPOLIA`·`BASE_SEPOLIA` × `USDC`·`KRWK` 하나로 표끼리 이어진다. 주소·벤더 id는 모양만 맞춘 가짜 값이다. 괄호 값은 코드 이름이 정본에 아직 없어 뜻만 적었다.
 
 ```mermaid
 erDiagram
@@ -486,8 +487,8 @@ erDiagram
 
 ### 5.1 계정 — `bcm_acnt_m`
 
-목적: 고객·은행 계정과 호출자 키(`externalAccountId`)·용도.
-없으면: 계정 만들기 멱등과 주소 발급의 계정 확인(404)이 안 된다.
+목적: 고객·은행 계정. 한 행이 계정 하나.
+이 표가 없으면: 같은 `externalAccountId`로 다시 만들 때 같은 계정을 돌려주지 못하고, 주소 발급·송금·입금이 계정을 확인하지 못한다.
 
 | 칼럼 | 타입 | NULL | 뜻 |
 |---|---|---|---|
@@ -495,19 +496,27 @@ erDiagram
 | `acnt_typ_cd` | `VARCHAR(64)` | NOT NULL | `CUSTOMER` · `BANK`(앱 검사) |
 | `ext_acnt_id` | `VARCHAR(128)` | NOT NULL | API `externalAccountId`(1~128자) — 이름 확정(사용자 2026-11-27) |
 | `acnt_pps_cd` | `VARCHAR(64)` | NOT NULL | 용도 코드(고객은 늘 `CUSTOMER_DEPOSIT`). 풀·주소 역할은 코드의 용도 목록에서 정해져 칼럼을 두지 않는다 |
-| `reg_oprt` | `VARCHAR(64)` | NULL | 은행 계정 만든 `operator`(고객 계정은 NULL) |
+| `reg_empno` | `VARCHAR(64)` | NULL | 은행 계정을 만들 때 요청한 `operator`(직원번호). 고객 계정은 NULL |
 | `reg_dttm` | `TIMESTAMPTZ` | NOT NULL | 만든 시각 |
 
-- UNIQUE `(acnt_typ_cd, ext_acnt_id)` — 멱등과 동시 요청(1.1·2.1절).
-- 부분 UNIQUE `(acnt_pps_cd) WHERE acnt_pps_cd = 'CUSTOMER_OMNIBUS'` — 옴니버스 하나(`singleAccount`).
-- CHECK: `char_length(ext_acnt_id) >= 1`.
+- UNIQUE `(acnt_typ_cd, ext_acnt_id)` — 종류(고객·은행) 안에서 `externalAccountId` 하나에 계정 하나. 고객 계정과 은행 계정은 같은 값을 따로 쓸 수 있다. 멱등과 동시 요청(1.1·2.1절).
+- 부분 UNIQUE `(acnt_pps_cd) WHERE acnt_pps_cd = 'CUSTOMER_OMNIBUS'` — 옴니버스 계정은 배포에 하나만(`singleAccount`). 다른 용도는 여러 개.
+- CHECK: `char_length(ext_acnt_id) >= 1` — 빈 문자열 막기.
 - 만든 뒤 바뀌지 않는다. 앱은 UPDATE 문을 쓰지 않는다. PostgreSQL `SELECT … FOR UPDATE`(1.2·2.2절 계정 행 잠금)는 그 표 한 칼럼 이상의 UPDATE 권한이 필요해 `bcm-api`에 `reg_dttm` 한 칼럼만 UPDATE 권한을 준다. DELETE 권한은 없다.
 - 쓰기 `bcm-api`. 읽기 `bcm-api`·`bcm-executor`(송금 계정 확인)·`bcm-relay`(입금 계정).
 
+예
+
+| acnt_id | acnt_typ_cd | ext_acnt_id | acnt_pps_cd | reg_empno | reg_dttm |
+|---|---|---|---|---|---|
+| `acc_01k71t2ysefh6sn2sz5regrjtt` | `CUSTOMER` | `user-1001` | `CUSTOMER_DEPOSIT` | NULL | 2026-11-30 09:30+09 |
+| `acc_01k71v4at0fh6sn2sz5regrjtt` | `BANK` | `customer-omnibus-1` | `CUSTOMER_OMNIBUS` | `ops-01` | 2026-11-30 08:00+09 |
+| `acc_01k71v6ct0fh6sn2sz5regrjtt` | `BANK` | `bank-treasury-1` | `BANK_TREASURY` | `ops-01` | 2026-11-30 08:05+09 |
+
 ### 5.2 주소 재고 — `bcm_stck_m`, 넣을 때 구성 — `bcm_stck_cmps_l`
 
-목적: 계정 하나분 주소 묶음의 상태, 연결된 계정, bulk 묶음 안 자리.
-없으면: 발급이 고를 READY 재고, 재고 하나 = 계정 하나 보장, 연결 전 입금 판단(PENDING·READY·DISCARDED)이 없다.
+목적: 미리 만들어 둔 주소 재고. 한 행이 재고 하나(계정 하나분 주소 묶음).
+이 표가 없으면: 발급이 연결할 READY 재고를 고르지 못하고, 계정 하나에 재고 하나를 지키지 못하고, 입금이 연결 전 재고 주소인지(PENDING·READY·DISCARDED) 가리지 못한다.
 
 | 칼럼 | 타입 | NULL | 뜻 |
 |---|---|---|---|
@@ -522,15 +531,30 @@ erDiagram
 | `rdy_dttm` | `TIMESTAMPTZ` | NULL | READY 된 시각 |
 | `asgn_dttm` | `TIMESTAMPTZ` | NULL | 연결된 시각 |
 
-- UNIQUE `(bat_grp_no, bat_idx)` — 묶음 안 번호 하나에 재고 하나(이름으로 결과를 맞출 때).
-- 부분 UNIQUE `(acnt_id) WHERE acnt_id IS NOT NULL` — 계정 하나에 재고 하나.
-- CHECK `(acnt_id IS NULL) = (asgn_dttm IS NULL)`.
+- UNIQUE `(bat_grp_no, bat_idx)` — 같은 채우기 묶음 안 번호 하나에 재고 하나(이름으로 결과를 맞출 때). 다른 묶음은 같은 번호를 쓴다.
+- 부분 UNIQUE `(acnt_id) WHERE acnt_id IS NOT NULL` — 계정 하나에 재고 하나. 연결 전 재고는 NULL이라 여럿이어도 된다.
+- CHECK `(acnt_id IS NULL) = (asgn_dttm IS NULL)` — 연결된 계정과 연결 시각은 함께 있거나 함께 없다.
 - 상태 바꾸기는 모두 조건부 UPDATE: `PENDING→READY`(scheduler, lease 토큰 확인과 같은 트랜잭션), `READY→ASSIGNED`(api, 3.4절), `PENDING·READY→DISCARDED`(relay 연결 전 입금 3.6절, scheduler 2단계 실패 5.7절, 운영 처리 5.11절). 그 밖의 칼럼은 바꾸지 않는다(칼럼 권한: 상태·연결·시각 칼럼만 UPDATE).
 - 부분 인덱스: READY 고르기 `(prvd_cd, stck_no) WHERE stck_stcd = 'READY'`, 채우는 중 `(prvd_cd) WHERE stck_stcd = 'PENDING'`.
 - `bat_grp_no`는 앱이 시퀀스에서 하나 받아 그 채우기의 재고 행·묶음 행에 같이 쓴다(사용자 정의 함수 없음 — 시퀀스뿐). `bcm-scheduler`에 그 시퀀스의 `USAGE` 권한.
 - 쓰기 `bcm-scheduler`·`bcm-api`·`bcm-relay`. 읽기 같음.
 
+예
+
+| stck_no | prvd_cd | stck_stcd | bat_grp_no | bat_idx | acnt_id | reg_dttm | chng_dttm | rdy_dttm | asgn_dttm |
+|---|---|---|---|---|---|---|---|---|---|
+| 101 | `dfns` | `ASSIGNED` | 1 | 0 | `acc_01k71t2ysefh6sn2sz5regrjtt` | 2026-11-30 09:00+09 | 2026-11-30 10:00+09 | 2026-11-30 09:02+09 | 2026-11-30 10:00+09 |
+| 102 | `dfns` | `ASSIGNED` | 1 | 1 | `acc_01k71v4at0fh6sn2sz5regrjtt` | 2026-11-30 09:00+09 | 2026-11-30 10:30+09 | 2026-11-30 09:02+09 | 2026-11-30 10:30+09 |
+| 103 | `dfns` | `READY` | 1 | 2 | NULL | 2026-11-30 09:00+09 | 2026-11-30 09:02+09 | 2026-11-30 09:02+09 | NULL |
+| 104 | `dfns` | `DISCARDED` | 1 | 3 | NULL | 2026-11-30 09:00+09 | 2026-11-30 09:02+09 | NULL | NULL |
+| 105 | `dfns` | `PENDING` | 2 | 0 | NULL | 2026-11-30 11:00+09 | 2026-11-30 11:00+09 | NULL | NULL |
+
+- 104는 2단계(Base 지갑) 호출이 완료 아님이라 버린 재고다(5.7절 예의 호출 6).
+
 `bcm_stck_cmps_l` — 넣을 때 고정한 재고 구성(3절, 사용자 2026-11-27 추천대로 둠)
+
+목적: 재고 행을 넣을 때 고정한 재고 구성. 한 행이 재고 하나의 (네트워크, 자산) 하나.
+이 표가 없으면: 채우기 중 설정이나 실행자가 바뀌면 진행 중 묶음의 1·2단계 대상과 READY 판정을 행의 구성으로 지키지 못한다(3절).
 
 | 칼럼 | 타입 | NULL | 뜻 |
 |---|---|---|---|
@@ -538,13 +562,21 @@ erDiagram
 | `ntwk_cd` | `VARCHAR(64)` | NOT NULL | PK(2) |
 | `tkn_smbl` | `VARCHAR(32)` | NOT NULL | PK(3) |
 
-- 없으면: 채우기 중 설정이 바뀌거나 실행자가 바뀌어도 진행 중 묶음의 1·2단계 대상과 READY 판정을 행의 구성으로 지킬 수 없다(3절).
 - 재고 행과 같은 트랜잭션에 넣는다. 쌓기만 한다. 쓰기·읽기 `bcm-scheduler`.
+
+예(재고 101의 네 줄 — 102~105도 같은 네 줄)
+
+| stck_no | ntwk_cd | tkn_smbl |
+|---|---|---|
+| 101 | `ETHEREUM_SEPOLIA` | `USDC` |
+| 101 | `ETHEREUM_SEPOLIA` | `KRWK` |
+| 101 | `BASE_SEPOLIA` | `USDC` |
+| 101 | `BASE_SEPOLIA` | `KRWK` |
 
 ### 5.3 bulk 묶음 — `bcm_stck_bat_m`
 
-목적: 1단계 bulk 요청 하나(Fireblocks vault bulk, Dfns Ethereum·Solana bulk 각각)의 작업 id·이름 접두어.
-없으면: 응답을 잃은 bulk를 이어받거나 이름(재고 번호·접두어 + N)으로 결과를 재고에 맞출 수 없다.
+목적: 1단계 bulk 요청(Fireblocks vault bulk, Dfns Ethereum·Solana bulk 각각). 한 행이 bulk 요청 하나.
+이 표가 없으면: 응답을 잃은 bulk를 이어받지 못하고, 이름(재고 번호·접두어 + N)으로 결과를 재고에 맞추지 못한다.
 
 | 칼럼 | 타입 | NULL | 뜻 |
 |---|---|---|---|
@@ -556,16 +588,26 @@ erDiagram
 | `mstr_key_ref` | `VARCHAR(128)` | NULL | Dfns 묶음 마스터 키 id |
 | `reg_dttm` | `TIMESTAMPTZ` | NOT NULL | |
 
-- UNIQUE `(bat_grp_no, bat_knd_cd)` — 재고 묶음 하나에 종류마다 bulk 하나. UNIQUE `(nm_prfx)`.
+- UNIQUE `(bat_grp_no, bat_knd_cd)` — 같은 채우기 묶음에 bulk 종류마다 하나(Fireblocks는 하나, Dfns는 EVM·Solana 둘까지).
+- UNIQUE `(nm_prfx)` — 이름 접두어는 모든 묶음에서 하나씩 다르다.
 - 묶음의 재고는 `bcm_stck_m.bat_grp_no`가 같은 재고들이고, 번호는 그 재고의 `bat_idx`다.
 - 묶음 행은 PENDING 재고 행·재고 구성 행과 같은 트랜잭션에 넣는다(3.1절 "PENDING 재고 행 넣기"). 다시 시작한 실행자는 진행 중 묶음의 재고와 번호를 그대로 이어받는다.
 - 시작 호출(`BULK_START`, 5.7절)은 묶음마다 보내기 직전에 따로 커밋한다. 시작 호출이 없는 묶음은 아직 보내지 않은 것이다.
 - 쓰기·읽기 `bcm-scheduler`.
 
+예(재고 구성에 Solana가 없어 Dfns Ethereum bulk만)
+
+| bat_id | bat_grp_no | bat_knd_cd | nm_prfx | job_id | mstr_key_ref | reg_dttm |
+|---|---|---|---|---|---|---|
+| 1 | 1 | (Dfns EVM bulk) | `bcm-g1-evm-` | `bwj-01kx1-g0001-e0000000000000j1` | `key-01kx1-g0001-e000000000master` | 2026-11-30 09:00+09 |
+| 2 | 2 | (Dfns EVM bulk) | `bcm-g2-evm-` | NULL | NULL | 2026-11-30 11:00+09 |
+
+- 묶음 1의 지갑 이름은 `bcm-g1-evm-0`~`bcm-g1-evm-3`이고 재고 101~104(`bat_idx` 0~3)에 맞춘다. 묶음 2는 시작 응답을 아직 받지 않았다. 작업 id 모양은 정본에 없어 임의로 적었다.
+
 ### 5.4 계정 자원 — `bcm_acnt_rsrc_m`
 
-목적: 재고의 Fireblocks vault, Dfns 키(EVM secp256k1·Solana ed25519).
-없으면: 2단계(토큰 wallet·Base·Tron 지갑)를 어느 vault·키로 만들지 모르고, 다른 재고의 키로 만든 지갑이 이 재고에 붙는 것을 DB가 막지 못한다(5.5절 복합 FK).
+목적: 재고의 벤더 vault·키(Fireblocks vault, Dfns EVM secp256k1·Solana ed25519 키). 한 행이 vault 하나 또는 키 하나.
+이 표가 없으면: 2단계(토큰 wallet·Base·Tron 지갑)를 어느 vault·키로 만들지 모르고, 다른 재고의 키로 만든 지갑이 이 재고에 붙는 것을 DB가 막지 못한다(5.5절 복합 FK).
 
 | 칼럼 | 타입 | NULL | 뜻 |
 |---|---|---|---|
@@ -575,13 +617,22 @@ erDiagram
 | `vndr_ref` | `VARCHAR(128)` | NOT NULL | vault id · 키 id |
 | `reg_dttm` | `TIMESTAMPTZ` | NOT NULL | |
 
-- UNIQUE `(stck_no, rsrc_knd_cd)`, UNIQUE `(vndr_ref)` — 한 벤더 자원이 두 재고에 쓰이지 않게(배포 하나에 벤더 하나). UNIQUE `(rsrc_id, stck_no)` — 5.5절 복합 FK의 대상.
+- UNIQUE `(stck_no, rsrc_knd_cd)` — 재고 하나에 자원 종류마다 하나(Fireblocks vault 하나, Dfns EVM 키 하나·Solana 키 하나).
+- UNIQUE `(vndr_ref)` — 벤더 vault·키 하나는 재고 하나에만(배포 하나에 벤더 하나).
+- UNIQUE `(rsrc_id, stck_no)` — 5.5절 복합 FK의 대상(`rsrc_id`만으로도 유일).
 - 쓰기 `bcm-scheduler`. 읽기 `bcm-scheduler`·`bcm-executor`(서명할 vault·지갑).
+
+예
+
+| rsrc_id | stck_no | rsrc_knd_cd | vndr_ref | reg_dttm |
+|---|---|---|---|---|
+| 1 | 101 | (Dfns EVM 키) | `key-01kx1-s0101-e000000000000evm` | 2026-11-30 09:01+09 |
+| 2 | 102 | (Dfns EVM 키) | `key-01kx1-s0102-e000000000000evm` | 2026-11-30 09:01+09 |
 
 ### 5.5 네트워크 자원 — `bcm_ntwk_rsrc_m`
 
-목적: 재고의 네트워크마다 지갑(Fireblocks vault의 기본 자산, Dfns 지갑)과 그 주소.
-없으면: 계정 주소 응답, 입금 받는 주소 → 재고·계정 찾기, 주소 중복 막기가 없다.
+목적: 재고의 네트워크별 지갑(Fireblocks vault의 기본 자산, Dfns 지갑)과 주소. 한 행이 재고 하나의 네트워크 하나.
+이 표가 없으면: 계정 주소를 돌려주지 못하고, 입금 받는 주소로 재고·계정을 찾지 못하고, 주소 중복을 막지 못한다.
 
 | 칼럼 | 타입 | NULL | 뜻 |
 |---|---|---|---|
@@ -592,19 +643,32 @@ erDiagram
 | `addr` | `VARCHAR(128)` | NOT NULL | 정규형 주소(EVM 소문자) |
 | `reg_dttm` | `TIMESTAMPTZ` | NOT NULL | |
 
-- UNIQUE `(ntwk_cd, addr)` — 한 네트워크 주소는 한 재고(= 한 계정)에만. 위반하면:
+- UNIQUE `(ntwk_cd, addr)` — 한 네트워크의 주소 하나는 재고(= 계정) 하나에만. 같은 재고의 다른 네트워크는 같은 주소를 쓸 수 있다(EVM 키 하나의 Ethereum·Base). 위반하면:
   - 2단계 → 완료 아님(3.2절).
   - 1단계 bulk 결과 → 충돌한 재고만 저장하지 않고 PENDING으로 둔다. 그 `BULK_FIND` 응답 기록과 경보가 남는다(5.11절).
-- 부분 UNIQUE `(vndr_ref) WHERE vndr_ref IS NOT NULL` — Dfns 지갑 하나가 두 재고에 쓰이지 않게.
-- CHECK `addr !~ '\s'`.
+- 부분 UNIQUE `(vndr_ref) WHERE vndr_ref IS NOT NULL` — Dfns 지갑 id 하나는 행 하나에만. Fireblocks 행은 NULL이라 이 제약 밖이다.
+- CHECK `addr !~ '\s'` — 주소에 공백 없음.
 - 인덱스 `(acnt_rsrc_id, stck_no)`(FK).
 - 같은 네트워크의 자산은 이 주소를 함께 쓴다(자산 표에 주소 없음 — 사용자 2026-11-27 확정). Fireblocks 토큰 wallet 주소가 이 주소와 다르면(정규형으로 비교) 완료 아님이다(3.2절, 테스트넷 관찰 FB-VAULT-20·FB-VAULT-21에서는 같았음).
 - 쓰기 `bcm-scheduler`. 읽기 `bcm-scheduler`(이어받기·2단계)·`bcm-api`(주소 응답)·`bcm-relay`(받는 주소 판단)·`bcm-executor`.
 
+예
+
+| stck_no | ntwk_cd | acnt_rsrc_id | vndr_ref | addr | reg_dttm |
+|---|---|---|---|---|---|
+| 101 | `ETHEREUM_SEPOLIA` | 1 | `wa-01kx1-s0101-e00000000000eths` | `0x3c5e7a9b1d2f4a6c8e0b2d4f6a8c0e1b3d5f7a9c` | 2026-11-30 09:01+09 |
+| 101 | `BASE_SEPOLIA` | 1 | `wa-01kx1-s0101-e00000000000base` | `0x3c5e7a9b1d2f4a6c8e0b2d4f6a8c0e1b3d5f7a9c` | 2026-11-30 09:02+09 |
+| 102 | `ETHEREUM_SEPOLIA` | 2 | `wa-01kx1-s0102-e00000000000eths` | `0x8b1e3d5f7a9c0e2b4d6f8a0c1e3b5d7f9a1c3e5b` | 2026-11-30 09:01+09 |
+| 102 | `BASE_SEPOLIA` | 2 | `wa-01kx1-s0102-e00000000000base` | `0x8b1e3d5f7a9c0e2b4d6f8a0c1e3b5d7f9a1c3e5b` | 2026-11-30 09:02+09 |
+
+- Ethereum 지갑은 1단계 bulk, Base 지갑은 같은 EVM 키로 2단계에서 만들어 주소가 같다.
+
 ### 5.6 자산 자원 — `bcm_ast_rsrc_m`
 
-목적: 재고에 갖춰진 (네트워크, 자산) — 있다는 사실만. Fireblocks는 토큰 wallet을 만든 것, Dfns는 네트워크 지갑이 생기면 함께 넣는다(벤더 호출 없음). 벤더 자산 id는 환경별 자산 대응에서 읽는다. Fireblocks는 지금 대응의 asset id로 보낸 호출의 완료로만 넣는다(3.5절).
-없으면: READY 판정, 보강할 조합 찾기, 공개 목록 올리기 조건, 발급 응답의 조합이 없다.
+목적: 재고에 갖춰진 자산. 한 행이 재고 하나의 (네트워크, 자산) 하나.
+이 표가 없으면: READY 판정, 보강할 조합 찾기, 공개 목록 올리기 조건, 발급 응답의 조합을 정하지 못한다.
+
+- 넣는 때: Fireblocks는 토큰 wallet을 만든 것, Dfns는 네트워크 지갑이 생기면 함께 넣는다(벤더 호출 없음). Fireblocks는 지금 대응의 asset id로 보낸 호출의 완료로만 넣는다(3.5절). 벤더 자산 id는 환경별 자산 대응에서 읽는다.
 
 | 칼럼 | 타입 | NULL | 뜻 |
 |---|---|---|---|
@@ -620,12 +684,23 @@ erDiagram
 - 덮어쓰지 않는다(`ON CONFLICT DO NOTHING`). 보강 반영은 재고 행 `FOR UPDATE` 뒤 READY·ASSIGNED일 때만(3.5절).
 - 쓰기 `bcm-scheduler`. 읽기 `bcm-scheduler`(READY 판정·보강·공개 목록 올리기)·`bcm-api`·`bcm-relay`·`bcm-executor`.
 
+예(재고 101의 네 줄과 102의 두 줄 — Dfns라 `vndr_ast_id` NULL)
+
+| stck_no | ntwk_cd | tkn_smbl | vndr_ast_id | reg_dttm |
+|---|---|---|---|---|
+| 101 | `ETHEREUM_SEPOLIA` | `USDC` | NULL | 2026-11-30 09:01+09 |
+| 101 | `ETHEREUM_SEPOLIA` | `KRWK` | NULL | 2026-11-30 09:01+09 |
+| 101 | `BASE_SEPOLIA` | `USDC` | NULL | 2026-11-30 09:02+09 |
+| 101 | `BASE_SEPOLIA` | `KRWK` | NULL | 2026-11-30 09:02+09 |
+| 102 | `ETHEREUM_SEPOLIA` | `USDC` | NULL | 2026-11-30 09:01+09 |
+| 102 | `BASE_SEPOLIA` | `USDC` | NULL | 2026-11-30 09:02+09 |
+
 ### 5.7 벤더 호출 — `bcm_vndr_call_l`, 응답 — `bcm_vndr_rsp_l`
 
-목적: 보내기 전 커밋한 시도(요청 바이트·멱등 키)와 그 끝난 결과, 받은 응답 원문.
-없으면: bulk 같은 요청 재전송·이어받기(3.1절), 2단계 결과가 빈 시도의 판단(3.2절), 연결된 재고의 다시 만들기 대상(3.3절)을 알 수 없다.
-
 `bcm_vndr_call_l`
+
+목적: 벤더 호출 시도(보내기 전 커밋한 요청 바이트·멱등 키)와 `CREATE`의 결과. 한 행이 호출 하나.
+이 표가 없으면: bulk 같은 요청 재전송·이어받기(3.1절), 2단계 결과가 빈 시도의 판단(3.2절), 연결된 재고의 다시 만들기 대상(3.3절)을 알 수 없다.
 
 | 칼럼 | 타입 | NULL | 뜻 |
 |---|---|---|---|
@@ -643,21 +718,35 @@ erDiagram
 | `rslt_dttm` | `TIMESTAMPTZ` | NULL | |
 
 - CHECK — 호출 종류는 늘지 않는 네 값이라 CHECK에 적는다:
-  - `call_knd_cd IN ('BULK_START', 'BULK_FIND', 'CREATE', 'EXIST_FIND')`
-  - `(call_knd_cd IN ('BULK_START', 'BULK_FIND')) = (bat_id IS NOT NULL)`
-  - `(call_knd_cd IN ('CREATE', 'EXIST_FIND')) = (stck_no IS NOT NULL)`
+  - `call_knd_cd IN ('BULK_START', 'BULK_FIND', 'CREATE', 'EXIST_FIND')` — 종류는 이 넷뿐
+  - `(call_knd_cd IN ('BULK_START', 'BULK_FIND')) = (bat_id IS NOT NULL)` — bulk 호출만 묶음이 있다
+  - `(call_knd_cd IN ('CREATE', 'EXIST_FIND')) = (stck_no IS NOT NULL)` — 2단계 호출만 재고가 있다(그래서 대상은 묶음과 재고 중 하나)
   - `call_knd_cd NOT IN ('CREATE', 'EXIST_FIND') OR ntwk_cd IS NOT NULL` — 2단계는 네트워크가 꼭 있음(네트워크 자원만 만드는 호출만 `tkn_smbl` NULL)
-  - `(call_knd_cd IN ('BULK_FIND', 'EXIST_FIND')) = (ref_call_id IS NOT NULL)`
-  - `call_knd_cd = 'CREATE' OR rslt_cd IS NULL`, `(rslt_cd IS NULL) = (rslt_dttm IS NULL)`
+  - `(call_knd_cd IN ('BULK_FIND', 'EXIST_FIND')) = (ref_call_id IS NOT NULL)` — 조회 호출만 앞 호출을 가리킨다
+  - `call_knd_cd = 'CREATE' OR rslt_cd IS NULL` — 결과는 `CREATE`에만 쓴다
+  - `(rslt_cd IS NULL) = (rslt_dttm IS NULL)` — 결과와 결과 시각은 함께 있거나 함께 없다
 - 참조는 같은 대상만: `BULK_FIND`는 같은 묶음의 `BULK_START`, `EXIST_FIND`는 같은 (재고, 네트워크, 자산)의 `CREATE`. 앱이 넣기 전에 대조한다.
-- 부분 UNIQUE `(idmp_key) WHERE idmp_key IS NOT NULL`, 부분 UNIQUE `(bat_id) WHERE call_knd_cd = 'BULK_START'`(묶음 하나에 시작 호출 하나 — 같은 Idempotency-Key 재전송은 새 호출 행 없이 그 호출의 응답만 더함).
+- 부분 UNIQUE `(idmp_key) WHERE idmp_key IS NOT NULL` — 멱등 키 하나는 호출 하나에만. 멱등 키가 없는 호출(Dfns)은 NULL이라 이 제약 밖이다.
+- 부분 UNIQUE `(bat_id) WHERE call_knd_cd = 'BULK_START'` — 묶음 하나에 시작 호출 하나(`BULK_FIND`는 여럿이어도 된다). 같은 Idempotency-Key 재전송은 새 호출 행 없이 그 호출의 응답만 더한다.
 - 인덱스: `(stck_no, ntwk_cd, tkn_smbl, call_id)`(대상의 마지막 시도), `(bat_id)`, `(ref_call_id)`.
 - 요청 칼럼은 바꾸지 않는다. `rslt_cd`·`rslt_dttm` 두 칼럼만 UPDATE 권한을 주고 `WHERE rslt_cd IS NULL`로 한 번만 쓴다(채우기 lease 확인과 같은 트랜잭션).
 - 결과 쓰기(3.2절): `DONE`은 자원 저장과 같은 트랜잭션. `FAILED`는 그 재고 행을 `FOR UPDATE`로 잠그고 `PENDING·READY → DISCARDED`(조건부)까지 함께 한다. ASSIGNED면 상태 그대로(3.3절). 재고 행을 잠갔을 때 이미 DISCARDED면 자원을 붙이지 않고 `FAILED`로 닫는다(응답 기록·경보만, 3.5절 — 복원·재전송 대상 아님).
 - `CREATE`는 대상((재고, 네트워크, 자산) — 네트워크 지갑은 자산 NULL)마다 선점 하나에 하나다. 그 대상 자원이 아직 없고 이번 선점에서 그 대상에 아직 보내지 않았으면 보낸다 — 처음 만들기와 ASSIGNED 재고 보강의 다시 만들기(3.3절) 모두. 앞 선점의 결과가 빈 시도는 이번 선점이 먼저 닫고(3.2절), `FAILED`로 닫았고 재고가 ASSIGNED이며 대상 자원이 여전히 없을 때만 같은 선점에서 새 `CREATE` 하나를 보낸다. PENDING·READY 재고는 실패하면 버리므로 다시 만들지 않는다.
 - bulk 작업 상태 조회(주기마다)는 기록하지 않고, 종결 상태의 결과·지갑 목록과 이름 조회만 `BULK_FIND`로 남긴다(사용자 2026-11-27 추천대로).
 
+예(일부 — 호출 4·5는 102·103의 Base 지갑 `CREATE`로 `DONE`)
+
+| call_id | call_knd_cd | stck_no | bat_id | ntwk_cd | tkn_smbl | ref_call_id | req_body | idmp_key | call_dttm | rslt_cd | rslt_dttm |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | `BULK_START` | NULL | 1 | NULL | NULL | NULL | `{"network":"EthereumSepolia","count":4,"name":"bcm-g1-evm-"}` | NULL | 2026-11-30 09:00+09 | NULL | NULL |
+| 2 | `BULK_FIND` | NULL | 1 | NULL | NULL | 1 | (작업 지갑 목록 조회) | NULL | 2026-11-30 09:01+09 | NULL | NULL |
+| 3 | `CREATE` | 101 | NULL | `BASE_SEPOLIA` | NULL | NULL | `{"network":"BaseSepolia","signingKey":{"id":"key-01kx1-s0101-e000000000000evm"}}` | NULL | 2026-11-30 09:02+09 | `DONE` | 2026-11-30 09:02+09 |
+| 6 | `CREATE` | 104 | NULL | `BASE_SEPOLIA` | NULL | NULL | (재고 104 키로 Base 지갑 만들기) | NULL | 2026-11-30 09:02+09 | `FAILED` | 2026-11-30 09:02+09 |
+
 `bcm_vndr_rsp_l`
+
+목적: 받은 벤더 응답 원문. 한 행이 응답 하나(호출 하나에 여럿일 수 있음).
+이 표가 없으면: 결과가 빈 시도를 저장된 응답으로 판단하지 못하고(3.2절), lease를 잃은 실행자가 받은 작업 id를 이어받지 못한다(3.1절).
 
 | 칼럼 | 타입 | NULL | 뜻 |
 |---|---|---|---|
@@ -671,10 +760,18 @@ erDiagram
 - 인덱스 `(call_id, rsp_id)`. 쌓기만 한다(호출 하나에 응답이 여럿 — bulk 같은 키 재전송).
 - 두 표 쓰기·읽기 `bcm-scheduler`.
 
+예
+
+| rsp_id | call_id | http_status | rsp_body | lease_tkn | rcv_dttm |
+|---|---|---|---|---|---|
+| 1 | 1 | 200 | `{"id":"bwj-01kx1-g0001-e0000000000000j1","status":"Pending"}` | `7f3c2a10-0000-4000-8000-000000000001` | 2026-11-30 09:00+09 |
+| 2 | 3 | 200 | (Base 지갑 — id `wa-01kx1-s0101-e00000000000base`, 주소 `0x3c5e7a9b1d2f4a6c8e0b2d4f6a8c0e1b3d5f7a9c`) | `7f3c2a10-0000-4000-8000-000000000001` | 2026-11-30 09:02+09 |
+| 3 | 6 | 500 | (오류 원문) | `7f3c2a10-0000-4000-8000-000000000001` | 2026-11-30 09:02+09 |
+
 ### 5.8 공개 목록 — `bcm_pblc_ast_m`
 
-목적: `GET /assets`·고객 발급·송금 접수·입금 관리 여부가 보는 (네트워크, 자산).
-없으면: "보강이 다 끝난 뒤 올림"(3.5절)을 지킬 곳이 없다.
+목적: DAW-CORE에 공개한 (네트워크, 자산). 한 행이 조합 하나.
+이 표가 없으면: 보강이 다 끝난 조합만 `GET /assets`·고객 발급·송금 접수·입금 관리 여부에 여는 것(3.5절)을 지키지 못한다.
 
 | 칼럼 | 타입 | NULL | 뜻 |
 |---|---|---|---|
@@ -687,17 +784,26 @@ erDiagram
 - 빼기는 나중(3.5절).
 - 쓰기 `bcm-scheduler`. 읽기 `bcm-scheduler`(올릴 조합 찾기)·`bcm-api`(자산 목록·발급·송금 접수)·`bcm-relay`(입금 관리 여부).
 
+예(첫 READY가 생긴 09:02에 네 조합을 올림)
+
+| ntwk_cd | tkn_smbl | open_dttm |
+|---|---|---|
+| `ETHEREUM_SEPOLIA` | `USDC` | 2026-11-30 09:02+09 |
+| `ETHEREUM_SEPOLIA` | `KRWK` | 2026-11-30 09:02+09 |
+| `BASE_SEPOLIA` | `USDC` | 2026-11-30 09:02+09 |
+| `BASE_SEPOLIA` | `KRWK` | 2026-11-30 09:02+09 |
+
 ### 5.9 은행 계정 주소 발급 — `bcm_addr_isu_m`
 
-목적: 은행 계정이 받은 (네트워크, 자산)과 요청한 `operator`.
-없으면: 은행 계정 발급 멱등(이미 받은 조합)과 운영 주소 목록(공개 목록에서 빠져도 돌려줌, 2.2절)이 없다.
+목적: 은행 계정이 발급받은 (네트워크, 자산). 한 행이 계정 하나의 조합 하나.
+이 표가 없으면: 은행 계정 발급을 다시 보낼 때 이미 받은 조합을 알지 못하고, 공개 목록에서 빠진 조합의 주소를 돌려주지 못한다(2.2절).
 
 | 칼럼 | 타입 | NULL | 뜻 |
 |---|---|---|---|
 | `acnt_id` | `VARCHAR(64)` | NOT NULL | PK(1), FK `bcm_acnt_m` |
 | `ntwk_cd` | `VARCHAR(64)` | NOT NULL | PK(2) |
 | `tkn_smbl` | `VARCHAR(32)` | NOT NULL | PK(3) |
-| `isu_oprt` | `VARCHAR(64)` | NOT NULL | 처음 요청한 `operator` |
+| `isu_empno` | `VARCHAR(64)` | NOT NULL | 처음 요청한 `operator`(직원번호) |
 | `isu_dttm` | `TIMESTAMPTZ` | NOT NULL | 발급 시각 |
 
 - 주소는 두지 않는다 — 계정에 연결된 재고의 `bcm_ntwk_rsrc_m`에서 읽는다.
@@ -705,14 +811,21 @@ erDiagram
 - 고객 계정은 이 표를 쓰지 않는다(1.2절).
 - 쓰기·읽기 `bcm-api`.
 
+예(옴니버스 계정이 USDC를 두 네트워크에 받음 — 주소는 재고 102의 `0x8b1e3d5f7a9c0e2b4d6f8a0c1e3b5d7f9a1c3e5b`)
+
+| acnt_id | ntwk_cd | tkn_smbl | isu_empno | isu_dttm |
+|---|---|---|---|---|
+| `acc_01k71v4at0fh6sn2sz5regrjtt` | `ETHEREUM_SEPOLIA` | `USDC` | `ops-01` | 2026-11-30 10:30+09 |
+| `acc_01k71v4at0fh6sn2sz5regrjtt` | `BASE_SEPOLIA` | `USDC` | `ops-01` | 2026-11-30 10:30+09 |
+
 ### 5.10 연결 환경·채우기 lease — `bcm_prvd_bndg_m` (common)
 
-목적: 이 DB가 붙은 벤더 연결 환경 다섯 값(provider·API 환경·배포 모델·테넌트·네트워크 모드)과 그 벤더의 채우기 실행자 하나(lease).
-없으면: 다른 벤더 환경의 설정으로 떠서 다른 테넌트에 재고를 만들 수 있고(common.md 1절), scheduler 둘이 같은 묶음을 동시에 보내거나 lease를 잃은 실행자가 결과를 덮어쓴다(3.1절).
+목적: 이 DB가 붙은 벤더 연결 환경(provider·API 환경·배포 모델·테넌트·네트워크 모드)과 채우기 lease. 행은 하나뿐(배포 하나에 벤더 하나).
+이 표가 없으면: 다른 벤더 환경의 설정으로 떠서 다른 테넌트에 재고를 만들 수 있고(common.md 1절), scheduler 둘이 같은 묶음을 동시에 보내거나 lease를 잃은 실행자가 결과를 덮어쓴다(3.1절).
 
 | 칼럼 | 타입 | NULL | 뜻 |
 |---|---|---|---|
-| `bndg_no` | `SMALLINT` | NOT NULL | PK, CHECK `bndg_no = 1`(행 하나) |
+| `bndg_no` | `SMALLINT` | NOT NULL | PK, CHECK `bndg_no = 1` — 행은 하나뿐 |
 | `prvd_cd` | `VARCHAR(64)` | NOT NULL | provider |
 | `api_env` | `VARCHAR(256)` | NOT NULL | API 환경(Fireblocks 지역, Dfns API host) |
 | `dply_mdl_cd` | `VARCHAR(64)` | NOT NULL | 배포 모델 |
@@ -724,11 +837,18 @@ erDiagram
 
 - DB 하나에 행 하나(배포 하나에 벤더 하나라 채우기 lease도 하나). 기동 때 `INSERT … (1, …) ON CONFLICT DO NOTHING` 뒤 그 행을 다시 읽어 provider를 포함한 다섯 값을 설정과 대조한다(동시에 처음 뜬 앱도 남은 한 행과 대조).
 - 다섯 값은 바꾸지 않는다. `bcm-scheduler`에만 `lease_tkn`·`lease_expr_dttm` 두 칼럼의 UPDATE 권한을 준다. DELETE 권한은 없다.
-- CHECK `(lease_tkn IS NULL) = (lease_expr_dttm IS NULL)`.
+- CHECK `(lease_tkn IS NULL) = (lease_expr_dttm IS NULL)` — 토큰과 만료 시각은 함께 있거나 함께 없다.
 - 선점: `UPDATE … SET lease_tkn = 새 토큰, lease_expr_dttm = … WHERE bndg_no = 1 AND (lease_tkn IS NULL OR lease_expr_dttm < now())`, 1행이면 선점.
 - 묶음·시도 만들기와 결과 반영 트랜잭션은 첫 문장으로 `SELECT … FROM bcm_prvd_bndg_m WHERE bndg_no = 1 AND lease_tkn = 내 토큰 FOR UPDATE`를 한다. 1행이면 커밋까지 행이 잠겨 새 실행자의 선점 UPDATE가 기다린다. 0행이면 되돌린다(응답 기록만 따로 남김).
 - 해제: `UPDATE … SET lease_tkn = NULL, lease_expr_dttm = NULL WHERE bndg_no = 1 AND lease_tkn = 내 토큰`.
 - 쓰기·읽기 `bcm-api`·`bcm-scheduler`(기동 때), lease는 `bcm-scheduler`.
+
+예(행은 하나 — 선점 중과 해제 뒤)
+
+| bndg_no | prvd_cd | api_env | dply_mdl_cd | tnnt_id | ntwk_mode_cd | reg_dttm | lease_tkn | lease_expr_dttm |
+|---|---|---|---|---|---|---|---|---|
+| 1 | `dfns` | `https://dfns-api.onprem.example` | (온프렘) | `or-01kx0-test0-e00000000000test` | `testnet` | 2026-11-30 08:00+09 | `7f3c2a10-0000-4000-8000-000000000001` | 2026-11-30 09:05+09 |
+| 1 | `dfns` | `https://dfns-api.onprem.example` | (온프렘) | `or-01kx0-test0-e00000000000test` | `testnet` | 2026-11-30 08:00+09 | NULL | NULL |
 
 ### 5.11 보류·수동 처리와 푸는 방법
 
