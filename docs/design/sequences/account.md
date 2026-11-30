@@ -24,22 +24,29 @@ sequenceDiagram
   A->>U: 고객 계정 만들기(externalAccountId)
   U->>U: externalAccountId 확인(틀리면 400)
   U->>U: 계정 id = acc_ + UUIDv7
-  U->>D: 계정 저장(같은 (CUSTOMER, ref)가 있으면 건너뜀)
+  U->>D: 계정 저장(같은 ref가 있으면 건너뜀)
   alt 새로 들어감
     rect rgba(46, 160, 67, 0.18)
     A-->>C: 201 새 계정
     end
-  else 같은 (CUSTOMER, ref)가 이미 있음
-    rect rgba(56, 139, 253, 0.16)
+  else 같은 ref가 이미 있음
     U->>D: 그 계정 읽기
-    A-->>C: 200 기존 계정(멱등)
+    alt 고객 계정
+      rect rgba(56, 139, 253, 0.16)
+      A-->>C: 200 기존 계정(멱등)
+      end
+    else 은행 계정
+      rect rgba(218, 54, 51, 0.18)
+      A-->>C: 409 CONFLICT(PURPOSE_MISMATCH)
+      end
     end
   end
 ```
 
 - `externalAccountId` 확인이 틀리면 400 `VALIDATION_FAILED`. 종류는 늘 CUSTOMER, 용도는 늘 고객 입금용이다.
 - 벤더를 부르지 않는다.
-- 동시 요청도 UNIQUE `(종류, ref)`가 하나만 남긴다.
+- 고객·은행 계정을 통틀어 ref 하나에 계정 하나다. 은행 계정이 쓰는 ref로 만들면 409 `CONFLICT`(`PURPOSE_MISMATCH`)이고 아무것도 바꾸지 않는다.
+- 동시 요청도 UNIQUE `(ext_acnt_id)`가 하나만 남긴다.
 - 계정은 만든 뒤 바뀌지 않는다. 조회 `GET /accounts/{accountId}`는 고객 계정만 — 은행 계정 id는 404.
 
 ### 1.2 고객 계정 주소 발급 — `POST /accounts/{accountId}/addresses`
@@ -103,12 +110,12 @@ sequenceDiagram
     A-->>C: 201 새 계정
     end
   else 들어가지 않음
-    U->>D: 같은 (BANK, ref) 계정 읽기
+    U->>D: 같은 ref 계정 읽기(고객·은행)
     alt 있고 용도가 같음
       rect rgba(56, 139, 253, 0.16)
       A-->>C: 200 기존 계정(멱등)
       end
-    else 있고 용도가 다름
+    else 있고 용도가 다름(고객 계정 포함)
       rect rgba(218, 54, 51, 0.18)
       A-->>C: 409 CONFLICT(PURPOSE_MISMATCH)
       end
@@ -122,7 +129,8 @@ sequenceDiagram
 
 - 요청 값 확인: 요청 본문(JSON)의 `externalAccountId`·`purpose`(틀리면 400 `VALIDATION_FAILED`). 은행 용도는 용도 목록에서 `accountTypes`에 `BANK`가 있는 코드다.
 - 벤더를 부르지 않는다.
-- 동시 요청도 UNIQUE `(종류, ref)`가 하나만 남긴다. 배포에 하나뿐인 용도(옴니버스)는 부분 UNIQUE로 막는다.
+- 고객·은행 계정을 통틀어 ref 하나에 계정 하나다. 고객 계정이 쓰는 ref면 용도가 다르므로 409 `CONFLICT`(`PURPOSE_MISMATCH`)다.
+- 동시 요청도 UNIQUE `(ext_acnt_id)`가 하나만 남긴다. 배포에 하나뿐인 용도(옴니버스)는 부분 UNIQUE로 막는다.
 - 출금 Pool은 네트워크마다 출금 주소들의 묶음이다. 출금용 은행 계정(`BANK_WITHDRAWAL_POOL`) 하나가 그 네트워크의 Pool 주소 하나다. 출금용 계정은 여러 개 만들 수 있다(개수 제약 없음). 출금 주소마다 마지막 배정 시각을 두고, 출금 접수 때 transfer의 요청으로 고른다(막힘·원장 잔고 조건은 transfer.md 1절).
 - 은행 계정 정책(두 사람 승인 등)은 BCM 밖에서 한다.
 - 요청한 사람은 DAW-CORE가 기록한다. BCM은 요청자를 받지 않는다.
@@ -499,7 +507,7 @@ erDiagram
 | `acnt_pps_cd` | `VARCHAR(64)` | NOT NULL | 용도 코드(고객은 늘 `CUSTOMER_DEPOSIT`). 풀·주소 역할은 코드의 용도 목록에서 정해져 칼럼을 두지 않는다 |
 | `frst_reg_dttm` | `TIMESTAMPTZ` | NOT NULL | 만든 시각 |
 
-- UNIQUE `(acnt_typ_cd, ext_acnt_id)` — 종류(고객·은행) 안에서 `externalAccountId` 하나에 계정 하나. 고객 계정과 은행 계정은 같은 값을 따로 쓸 수 있다. 멱등과 동시 요청(1.1·2.1절).
+- UNIQUE `(ext_acnt_id)` — 고객·은행 계정을 통틀어 `externalAccountId`(DAW-CORE 키) 하나에 계정 하나(사용자 2026-11-30). 다른 종류 계정이 쓰는 키로 만들면 409 `PURPOSE_MISMATCH`. 멱등과 동시 요청(1.1·2.1절).
 - 부분 UNIQUE `(acnt_pps_cd) WHERE acnt_pps_cd = 'CUSTOMER_OMNIBUS'` — 옴니버스 계정은 배포에 하나만(`singleAccount`). 다른 용도는 여러 개.
 - CHECK: `char_length(ext_acnt_id) >= 1` — 빈 문자열 막기.
 - 만든 뒤 바뀌지 않는다. 앱은 UPDATE 문을 쓰지 않는다. PostgreSQL `SELECT … FOR UPDATE`(1.2·2.2절 계정 행 잠금)는 그 표 한 칼럼 이상의 UPDATE 권한이 필요해 `bcm-api`에 `frst_reg_dttm` 한 칼럼만 UPDATE 권한을 준다. DELETE 권한은 없다.
