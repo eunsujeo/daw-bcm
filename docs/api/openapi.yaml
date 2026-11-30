@@ -1092,7 +1092,7 @@ paths:
       operationId: listBankAccounts
       summary: 은행 계정 목록
       description: |
-        - 은행 계정을 계정 id 순으로 모두 줍니다. 몇 개뿐이라 페이지가 없습니다.
+        - 조건에 맞는 은행 계정을 계정 id 순으로 한 번에 모두 줍니다(페이지 없음).
         - 고객 계정은 나오지 않습니다.
         - DAW-CORE가 은행 계정 id<!-- feature: transfer -->(송금 출발 계정 등)<!-- /feature -->를 알아내는 곳입니다.
       parameters:
