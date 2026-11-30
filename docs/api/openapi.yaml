@@ -1038,7 +1038,7 @@ paths:
           when: '같은 `externalAccountId`에 다른 용도(고객 계정이 쓰는 값 포함)'
         - code: CONFLICT
           reason: 'OMNIBUS_ALREADY_EXISTS'
-          when: '하나만 두는 용도(`singleAccount`)의 두 번째 계정'
+          when: '하나만 두는 용도(`singleAccount`)의 두 번째 계정 — 요청한 `externalAccountId`를 쓰는 계정이 없고 다른 값으로 이미 있음(그 값을 쓰는 계정이 있으면 `PURPOSE_MISMATCH`)'
       responses:
         '201':
           description: 새로 만들었다.

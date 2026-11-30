@@ -2139,7 +2139,7 @@ BCM 운영자용 은행 계정(계정 종류 `BANK`)을 만들고 조회합니�
 |---|---|---|---|
 | 400 | [`VALIDATION_FAILED`](index.html#err-VALIDATION_FAILED) | `[{field, reason}]` | `externalAccountId` 길이·공백, 목록 밖·고객 용도 |
 | 409 | [`CONFLICT`](index.html#err-CONFLICT) | `reason = PURPOSE_MISMATCH` | 같은 `externalAccountId`에 다른 용도(고객 계정이 쓰는 값 포함) |
-| 409 | [`CONFLICT`](index.html#err-CONFLICT) | `reason = OMNIBUS_ALREADY_EXISTS` | 하나만 두는 용도(`singleAccount`)의 두 번째 계정 |
+| 409 | [`CONFLICT`](index.html#err-CONFLICT) | `reason = OMNIBUS_ALREADY_EXISTS` | 하나만 두는 용도(`singleAccount`)의 두 번째 계정 — 요청한 `externalAccountId`를 쓰는 계정이 없고 다른 값으로 이미 있음(그 값을 쓰는 계정이 있으면 `PURPOSE_MISMATCH`) |
 
 예시 — 409 `CONFLICT`
 
