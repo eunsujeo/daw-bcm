@@ -1,7 +1,7 @@
 # 계정·주소 시퀀스 (F1)
 
 계약은 [docs/api/openapi.yaml](../../api/openapi.yaml), 구조는 [architecture.md](../architecture.md), 예외 목록은 [carry-edge-cases.md](../../carry/carry-edge-cases.md) 3절.
-표 설계는 5절(초안, 사용자 확정 전). 그림의 "계정 표"·"발급 표"·"재고"는 역할 이름이다.
+표 설계는 5절(사용자 결정 반영, 줄인 안 — 확정 전). 그림의 "계정 표"·"발급 표"·"재고"는 역할 이름이다.
 그림과 제약의 `ref`는 계정의 호출자 키 칼럼이다. API 이름은 `externalAccountId`이고, DB 칼럼 이름은 5.1절.
 
 계정(고객·은행)의 주소는 `bcm-scheduler`가 미리 만들어 둔 주소 재고(재고 구성의 네트워크·자산 전부)에서 연결한다(3절). 발급은 동기이고 벤더를 부르지 않는다(1.2절). 벤더를 부르는 것은 재고 채우기뿐이다.
@@ -182,7 +182,7 @@ sequenceDiagram
 | Dfns | EVM 키와 Ethereum·Base·Tron 지갑, Solana 키와 Solana 지갑 | Ethereum bulk·Solana bulk(같은 묶음 안 번호끼리 짝) | EVM 키로 Base·Tron 지갑 만들기 |
 
 - 재고의 자원은 계정 자원과 같은 모양(계정 자원·네트워크 자원·자산 주소)으로 두고 늘 재고에 딸린다. 계정은 재고 하나에 연결되고(3.4절), 계정의 주소는 연결된 재고의 자원이다. 연결 때 자원을 옮기지 않는다.
-- 2단계 호출은 3.2·3.3절(시도 기록, 벤더 호출 하나, 결과 모름은 조회로 복구).
+- 2단계 호출은 3.2·3.3절(시도 기록, 벤더 호출 하나, 복구 조회 없음 — 완료 아니면 연결 전 재고는 버리고, 연결된 재고는 새 요청으로 다시·'이미 있음' 거절 때만 한 번 조회).
 - 재고 행을 넣을 때 그때의 재고 구성(네트워크·자산 목록)을 행에 고정한다. 1·2단계 대상과 READY 판정은 행의 구성만 쓴다(설정이 바뀌어도 진행 중 묶음은 그대로).
 - READY는 행에 고정한 구성이 다 찬 재고다. 재고 구성에 조합을 더할 때는 3.5절.
 - 벤더를 부르는 것은 `bcm-scheduler`뿐이다.
@@ -203,16 +203,16 @@ sequenceDiagram
     U-->>X: 끝
   else 진행 중 채우기가 있음(PENDING 재고 묶음)
     U->>U: 그 묶음을 이어 간다(아래 1·2단계)
-  else READY가 기준보다 많음
+  else 발급 가능한 READY가 기준보다 많음
     U->>U: 새 묶음 없음(아래 보강만)
   else 기준 이하
-    U->>D: PENDING 재고 행 넣기(목표 수 − READY 수, 묶음 안 번호 0부터, 지금 재고 구성을 행에 고정) — 커밋
+    U->>D: PENDING 재고 행 넣기(목표 수 − 발급 가능한 READY 수, 묶음 안 번호 0부터, 지금 재고 구성을 행에 고정) — 커밋
   end
   note over U,V: 1단계 — bulk
   alt Fireblocks
     alt 시도 없음
-      U->>D: bulk 시도 기록(요청 바이트·멱등 키·첫 전송 시각) — 커밋
-      U->>V: bulk vault 작업 시작(names = 재고 번호, baseAssetIds = 재고 구성의 기본 자산)
+      U->>D: bulk 시도 기록(요청 바이트·멱등 키·이름 접두어 = 시도 키·첫 전송 시각) — 커밋
+      U->>V: bulk vault 작업 시작(names = 접두어-재고 번호, baseAssetIds = 재고 구성의 기본 자산)
       V-->>U: 작업 id
       U->>D: 작업 id 저장(내 토큰일 때만)
     else 작업 id 없음, 첫 전송 뒤 24시간 안
@@ -221,7 +221,8 @@ sequenceDiagram
       U->>D: 작업 id 저장(내 토큰일 때만)
     else 작업 id 없음, 24시간 지남
       rect rgba(210, 153, 34, 0.20)
-      U->>V: 이름(재고 번호)으로 vault 조회 → 맞춘 행만 반영, 나머지는 PENDING·경보
+      U->>V: 저장한 요청의 이름(접두어-재고 번호)으로 vault 목록을 마지막 페이지까지 조회(FB-VAULT-04) → 정확히 같은 이름의 vault id가 하나뿐인 재고만 확정, 나머지는 PENDING·경보
+      U->>V: 확정한 vault마다 고정 구성의 기본 자산 id별 주소 목록을 끝까지 조회(FB-VAULT-04) → 기본 자산마다 정규형 주소가 정확히 하나이고 그 항목의 `assetId`가 요청한 기본 자산 id와 같은 재고만 저장(FB-SDK-04), 여럿·없음·`assetId` 다름이면 PENDING·경보
       end
     end
     U->>V: 작업 상태 조회(작업 id가 있으면, 다음 주기마다)
@@ -260,7 +261,7 @@ sequenceDiagram
     end
   end
   note over U,V: 2단계 — 하나씩(1단계 자원이 다 있는 재고마다, 3.2·3.3절)
-  loop 빠진 자원마다(Fireblocks 토큰 wallet, Dfns Base·Tron 지갑)
+  loop 재고 행에 고정한 구성에서 1단계가 만들지 않은 빠진 자원마다(Fireblocks 토큰 wallet, Dfns bulk 밖 네트워크 지갑 — 지금 Base·Tron)
     U->>V: 만들기(시도 기록 커밋 뒤)
     U->>D: 자원 저장(내 토큰일 때만)
   end
@@ -269,25 +270,26 @@ sequenceDiagram
   U->>D: 선점 해제(내 토큰일 때만)
 ```
 
-- `bcm-scheduler`가 간격마다 확인한다. 진행 중 묶음이 있으면 이어 가고, 없으면 READY가 기준(목표 수 × 채우기 시작 비율) 이하일 때만 목표 수까지 채운다. 처음(재고 0)도 같은 규칙이다.
+- `bcm-scheduler`가 간격마다 확인한다. 진행 중 묶음이 있으면 이어 가고, 없으면 발급 가능한 READY가 기준(목표 수 × 채우기 시작 비율) 이하일 때만 목표 수까지 채운다. 발급 가능한 READY는 3.4절이 고를 수 있는 것(공개 조합을 다 갖춘 것)이고, 공개 목록이 비어 있으면 READY 전부다. 처음(재고 0)도 같은 규칙이다.
 - 채우기는 벤더마다 한 번에 하나만 진행한다.
-- 채우기 작업 행은 벤더마다 하나(UNIQUE)이고, 없으면 `ON CONFLICT DO NOTHING`으로 만든다. 선점: lease가 비었거나 만료된 행만 조건부 UPDATE로 새 토큰·만료 시각(지금 + 5분)을 쓴다. 선점하지 못하면 끝낸다.
+- 채우기 작업 행은 연결 환경 행(5.10절 — 배포 하나에 벤더 하나라 하나)의 lease 칼럼이다. 선점: lease가 비었거나 만료된 행만 조건부 UPDATE로 새 토큰·만료 시각(지금 + 5분)을 쓴다. 선점하지 못하면 끝낸다.
 - 만료 뒤에는 다른 scheduler가 새 토큰으로 같은 묶음을 이어받는다. 이전 토큰으로는 묶음·시도 생성, 결과 반영, 선점 해제를 하지 못한다. 2단계를 도는 중 토큰이 바뀌었으면 다음 호출을 하지 않는다.
 - 채우기 반영은 채우기 작업 행의 토큰 확인과 같은 트랜잭션에서, 상태 PENDING인 재고만 바꾼다. READY·ASSIGNED·DISCARDED 재고는 덮어쓰지 않는다(보강 반영은 3.5절). 응답 기록은 토큰과 상관없이 남긴다.
 - 재고 행을 먼저 커밋하고, bulk 시도 기록(요청 바이트·멱등 키·첫 전송 시각)은 보내기 직전에 따로 커밋한다. 시도가 있으면 보냈을 수 있다고 본다. 다시 보낼 때는 저장한 요청만 쓴다.
 - Dfns는 Ethereum bulk와 Solana bulk가 각각의 시도다. 재고 행은 (EVM 시도, 묶음 안 번호)와 (Solana 시도, 묶음 안 번호)로 두 지갑에 짝지어지고, 두 쪽 1단계 자원이 다 있는 재고만 2단계로 간다.
-- Fireblocks: 같은 Idempotency-Key 재전송은 첫 전송 뒤 24시간 안에서만 한다(FB-IDEMP-01). 그 뒤에는 이름(재고 번호)으로 vault를 조회해 맞추고(FB-VAULT-04), 맞출 수 없으면 PENDING 그대로·경보.
+- Fireblocks: 같은 Idempotency-Key 재전송은 첫 전송 뒤 24시간 안에서만 한다(FB-IDEMP-01). 그 뒤에는 저장한 요청의 이름(접두어-재고 번호)으로 vault를 조회해 맞추고(FB-VAULT-04), 그 이름의 vault가 없거나 여럿이면 PENDING 그대로·경보. 이름은 벤더 유일 키가 아니라(FB-VAULT-02·FB-VAULT-09) 시도마다 다른 접두어를 넣는다.
 - Fireblocks 작업이 Error·Canceled·Pending Approval이면 실패로 닫지 않는다. 뒤늦게 만들어진 vault도 이름으로 맞춘다.
-- Fireblocks 토큰 wallet은 bulk에 넣을 수 없어 2단계에서 만든다(FB-VAULT-14). 재생성의 1026은 조회로 이어받는다(3.3절).
+- Fireblocks 토큰 wallet은 bulk에 넣을 수 없어 2단계에서 만든다(FB-VAULT-14).
 - Dfns: bulk 작업은 묶음마다 마스터 키를 새로 만들고 지갑 이름은 접두어 뒤에 0부터 번호가 붙는다(DFNS-WALLET-22). Ethereum 묶음과 Solana 묶음의 같은 번호를 한 재고로 묶는다.
 - Dfns bulk 시작에는 멱등 키가 없다. 시작 요청을 보낸 뒤 응답을 잃으면 다시 보내지 않고 경보한다(같은 접두어 묶음이 생겼는지는 운영자가 본다).
 - Dfns Base·Tron 지갑은 EVM 키로 만든다(Base는 같은 주소 DFNS-WALLET-23, Tron은 DFNS-WALLET-25).
 - 작업 id가 저장되지 않았어도 같은 시도의 시작 응답 기록에 작업 id가 있으면(lease를 잃은 실행자의 응답 등) 새 토큰 소유자가 그 값으로 저장하고 조회를 이어 간다.
-- 2단계 자원이 실패(3.2절)하면 그 재고는 다시 만들지 않고 운영 처리를 기다린다.
-- 맞추지 못한 PENDING 재고(종결된 작업의 미생성분, 응답을 잃은 시작, 2단계 자원 실패)는 운영자가 처리한다: 확인한 작업 id를 묶음에 넣어 이어받게 하거나, 그 재고를 DISCARDED로 닫는다. PENDING이 없어지면 다음 주기에 새 묶음을 시작한다. 확인할 것과 푸는 방법은 5.12절.
+- 2단계가 완료 아니면(3.2절) PENDING·READY 재고는 같은 트랜잭션에서 버리고(DISCARDED), ASSIGNED 재고(보강)는 다음 선점에서 새 요청으로 다시 만든다(3.3절).
+- 맞추지 못한 PENDING 재고(종결된 작업의 미생성분, 응답을 잃은 시작)는 운영자가 처리한다(2단계 완료 아님은 그 재고를 바로 버린다 — 3.2절): 확인한 작업 id를 묶음에 넣어 이어받게 하거나, 그 재고를 DISCARDED로 닫는다. PENDING이 없어지면 다음 주기에 새 묶음을 시작한다. 확인할 것과 푸는 방법은 5.11절.
+- 목표 수는 1 이상, 벤더 bulk 한 번의 상한 이하여야 한다(Fireblocks 10,000 — FB-VAULT-08, Dfns count 1~1,000,000 — DFNS-WALLET-06, 온프렘 마스터 키당 파생 키 1,000,000 — DFNS-ANS-01). 넘으면 기동을 거절한다(PENDING 행을 만들기 전).
 - 설정: 확인 간격, 목표 수(바꿀 수 있음), 채우기 시작 비율(10~30%), 재고 구성(네트워크·자산 목록), 발급 503의 `Retry-After`(초).
 
-### 3.2 2단계 벤더 호출 하나
+### 3.2 2단계 벤더 호출 하나 (복구 조회 없음 — 사용자 2026-11-30)
 
 ```mermaid
 sequenceDiagram
@@ -301,35 +303,36 @@ sequenceDiagram
   U->>P: 실행(저장한 요청)
   P->>V: 생성 호출(트랜잭션 밖, 호출 시간 한도)
   V-->>P: 응답 / 거절 / 응답 없음
-  P-->>U: 완료(자원·주소) / 거절 / 결과 모름
-  U->>D: 응답 기록 저장
+  P-->>U: 완료(자원·주소) / 이미 있음(Fireblocks 1026, Dfns 오류 코드 없는 400) / 그 밖 완료 아님
+  U->>D: 응답 기록 저장(받은 응답이 있으면)
   U->>D: 반영 — 채우기 작업 행이 내 토큰일 때만
-  alt 완료
-    rect rgba(46, 160, 67, 0.18)
-    U->>D: 자원 저장(늘 재고에 딸림, 보강 반영은 3.5절)
-    end
-  else 결과 모름
-    rect rgba(210, 153, 34, 0.20)
-    U->>D: 그대로 — 다음 주기에 복구 조회(3.3절)
-    end
-  else 거절(문서에 있는 거절만)
-    rect rgba(218, 54, 51, 0.18)
-    U->>D: 자원 실패(VENDOR_REJECTED) — 운영 처리, 경보
-    end
-  else lease를 잃음(토큰 다름)
+  alt lease를 잃음(토큰 다름)
     rect rgba(210, 153, 34, 0.20)
     U-->>U: 아무것도 바꾸지 않음
+    end
+  else 완료(주소 검사 통과)
+    rect rgba(46, 160, 67, 0.18)
+    U->>D: 자원 저장 + 결과 DONE(늘 재고에 딸림, 보강 반영은 3.5절)
+    end
+  else 완료 아님(거절·결과 모름·응답 없음·주소 이상)
+    rect rgba(218, 54, 51, 0.18)
+    U->>D: 결과 FAILED — PENDING·READY면 재고 버림, ASSIGNED면 그대로(다음 선점에서 새 요청, 3.3절)
     end
   end
 ```
 
-- 반영은 채우기 작업 행의 `lease_token`이 내 것일 때만 한다(조건부 UPDATE 한 문장으로 확인).
+- 반영은 채우기 작업 행의 lease 토큰이 내 것일 때만 한다(그 행을 `FOR UPDATE`로 잠가 확인, 5.10절).
 - 응답 기록은 lease와 상관없이 남긴다.
-- 시도 커밋 뒤 응답 기록 전에 죽으면 다음 주기가 결과 모름으로 보고 복구한다.
-- 형식에 안 맞는 벤더 주소는 결과 모름.
+- 완료는 벤더가 자원과 주소를 돌려주고 주소 검사(5.5절)를 통과한 것만이다. 네트워크 지갑(Fireblocks 기본 자산 wallet, Dfns 지갑)은 형식과 다른 재고 주소와 안 겹침을 보고, Dfns는 응답에 지갑 id가 있고 응답의 `network`·`signingKey.id`가 저장한 요청과 같음도 본다(DFNS-WALLET-10). Fireblocks 토큰 wallet은 여기에 같은 재고·같은 네트워크 기본 주소와 같음을 더 본다. 그 밖은 모두 완료 아님이다. 복구 조회는 하지 않는다.
+- provider는 완료 아님 가운데 '이미 있음'(3.3절 조회 대상)을 따로 돌려준다. DB의 `CREATE` 결과는 `DONE`·`FAILED` 둘 그대로다.
+- 이미 있는 자원을 다시 만들 때의 거절 — Fireblocks 1026(FB-VAULT-03), Dfns 같은 키·네트워크로 다시 만들 때 SaaS sandbox에서 본 오류 코드 없는 400(DFNS-WALLET-11, direct-test — 원 본문 미확인) — 도 완료 아님이다. PENDING·READY 재고는 조회 없이 버리고, ASSIGNED 재고만 3.3절대로 한 번 조회한다.
+- PENDING·READY 재고의 완료 아님: 같은 트랜잭션에서 그 재고 행을 `FOR UPDATE`로 잠그고 `PENDING·READY → DISCARDED`(조건부). 발급(3.4절, READY일 때만 연결)과 차례가 정해져, 버리기가 먼저면 그 재고는 연결되지 않는다. 연결이 먼저면 ASSIGNED 규칙(3.3절)으로 간다. 모자란 재고는 다음 채우기가 새로 만든다.
+- 결과가 빈 시도(시도 커밋 뒤 반영 전에 실행자가 죽음)는 다음 선점이 저장된 응답 기록으로 판단한다. 저장된 응답에 위 완료 검사를 먼저 적용하고, Fireblocks 자산 wallet은 요청 asset id가 지금 대응과 같은지도 본다. 통과하면 자원과 `DONE`을 함께 저장하고 그 대상은 끝난다. 응답이 없거나 통과하지 못하면 완료 아님으로 닫는다 — PENDING·READY는 버리고, ASSIGNED는 그 선점에서 지금 id로 새 요청을 보낸다(3.3절).
 - 벤더 지갑 상태 칸은 관찰로만 남기고 판단에 쓰지 않는다.
 
-### 3.3 응답 유실 복구
+### 3.3 연결된 재고 보강의 다시 만들기·'이미 있음' 뒤 조회 (사용자 2026-11-30)
+
+대상: ASSIGNED 재고 보강(새 네트워크 지갑, 기존 네트워크 토큰 — Fireblocks 토큰 wallet 포함).
 
 ```mermaid
 sequenceDiagram
@@ -339,49 +342,32 @@ sequenceDiagram
   participant P as provider-account
   participant V as 벤더
 
-  opt 결과를 모르는 시도에 응답 기록이 없음(장애 구간)
-    U->>D: "응답 없음" 응답 기록 저장
-  end
-  U->>D: 조회 시도 기록 저장 — 커밋
-  U->>P: 벤더 지갑 조회(시도 키·이름)
-  P->>V: 목록·조회
-  V-->>P: 결과
-  P-->>U: 조회됨 / 없음 / 애매 / 모름
-  U->>D: 응답 기록 저장
-  U->>D: 반영 — 채우기 작업 행이 내 토큰일 때만
-  alt lease를 잃음(토큰 다름)
-    rect rgba(210, 153, 34, 0.20)
-    U-->>U: 아무것도 바꾸지 않음
+  note over U,D: 채우기 작업 선점마다, 그 재고에 그 조합 자원이 아직 없으면
+  U->>V: 새 CREATE(3.2절 — 시도 기록 커밋 뒤, Fireblocks만 새 Idempotency-Key)
+  alt 완료
+    U->>D: 자원 저장 — 끝
+  else '이미 있음' 거절(Fireblocks 1026, Dfns 오류 코드 없는 400)
+    U->>D: 조회 시도 기록(EXIST_FIND) — 커밋
+    U->>P: 그 vault·키의 그 네트워크(자산) 지갑 조회 한 차례
+    P->>V: Fireblocks 자산 wallet 주소 목록(마지막 페이지까지) / Dfns 지갑 목록(끝까지, 그 키·네트워크)
+    alt 딱 하나이고 주소가 그 재고의 기존 주소와 같음
+      U->>D: 조회 응답 기록 + 자원 저장, 한 트랜잭션(내 토큰일 때만 — 토큰을 잃었으면 응답만) — 끝
+    else 없음 · 여럿 · 주소 다름 · 조회 실패
+      U-->>U: 경보만 — 다음 선점에서 다시(만들기부터)
     end
-  else 조회됨(여럿이면 규칙대로 하나 채택, 나머지 경보)
-    rect rgba(46, 160, 67, 0.18)
-    U->>D: 채택 → 자원 저장(3.2절 완료와 같음)
-    end
-  else 없음 — 반영 지연 뒤 시작한 조회
-    rect rgba(210, 153, 34, 0.20)
-    U->>D: 그 시도는 끝남 — 다음 주기에 새 시도(새 멱등 키)
-    end
-  else 없음 — 반영 지연 전에 시작한 조회
-    rect rgba(210, 153, 34, 0.20)
-    U->>D: 생성 호출의 응답 기록 시각 + 반영 지연 뒤 다시 조회
-    end
-  else 애매(주소 후보 여럿)·모순
-    rect rgba(218, 54, 51, 0.18)
-    U->>D: 자원 실패(OUTCOME_UNCERTAIN) — 운영 처리, 경보
-    end
-  else 모름(응답 없음·빈 주소)
-    rect rgba(210, 153, 34, 0.20)
-    U->>D: 백오프 뒤 다음 주기에 다시
-    end
+  else 그 밖의 완료 아님(거절·결과 모름·응답 없음·주소 이상)
+    U-->>U: 다음 선점에서 다시
   end
 ```
 
-- 새 시도는 "생성 호출의 응답 기록 시각 + 반영 지연(약 3초)" 뒤에 시작한 조회가 "없음"일 때만 한다. 생성 호출의 응답 기록이 없으면 먼저 "응답 없음" 기록을 남기고 그 시각을 기준으로 쓴다.
-- 다시 만들기 전에 늘 조회한다. Fireblocks 자산 wallet 재생성의 1026은 조회로 이어받는다.
-- Dfns 지갑 재생성의 오류 코드 없는 400은 결과 모름.
-- 시도 한도에 닿으면 자원 실패(EXPIRED) — 운영 처리, 경보.
-- 받은 주소가 이미 다른 재고의 주소면(UNIQUE `(network, address)` 위반) 자원 실패(ADDRESS_CONFLICT) — 저장하지 않고 운영 처리, 경보.
-- 이 절은 bulk 시작에는 쓰지 않는다(bulk 복구는 3.1절).
+- 만들기: 그 재고에 그 조합 자원이 없으면 선점마다 대상 하나에 새 `CREATE` 하나(Fireblocks는 새 Idempotency-Key, Dfns는 멱등 키 없음)를 보낸다. 완료면 끝이다.
+- '이미 있음' 거절일 때만 그 선점에서 조회를 한 차례 한다. Fireblocks는 1026(FB-VAULT-03)이다. Dfns는 ASSIGNED 보강 `CREATE`의 오류 코드 없는 400이면 조회한다(사용자 2026-11-30 규칙 — 같은 키·같은 네트워크 재생성이 SaaS sandbox에서 오류 코드 없는 400이었고 원 본문은 확인하지 않아 다른 400과 가를 수 없다, DFNS-WALLET-11).
+- 조회 대상: Fireblocks는 그 재고의 vault id와 요청 바이트의 asset id로 자산 wallet 주소 목록을 마지막 페이지까지(FB-VAULT-04). Dfns는 지갑 목록을 끝까지 읽어 그 재고의 키(`signingKey.id`)·대상 네트워크의 지갑(DFNS-WALLET-03·DFNS-WALLET-10).
+- 붙이는 조건: 후보가 딱 하나이고, 주소(정규형)가 그 재고의 기존 주소와 같다 — 같은 네트워크 기본 주소(토큰 wallet), 또는 같은 형식의 다른 네트워크 자원 주소(새 EVM 네트워크). Dfns는 지갑 id도 있어야 한다(5.5절). 5.5절 주소 검사와 3.5절 asset id 대조도 통과해야 한다. Fireblocks는 조회 응답의 주소 항목 `assetId`가 요청한 asset id와 같아야 한다(FB-SDK-04 — 같은 네트워크 다른 토큰도 같은 주소를 쓴다, FB-VAULT-20·FB-VAULT-21).
+- 붙일 때는 그 `EXIST_FIND`의 응답 기록과 자원 저장(5.5·5.6절)을 한 트랜잭션으로 커밋한다(채우기 lease가 내 토큰일 때만). 1026을 받은 `CREATE`의 결과는 `FAILED` 그대로다.
+- 없음·여럿·주소 다름(비교할 같은 형식 주소가 없을 때 포함)·조회 실패는 경보만 하고, 다음 선점에서 만들기부터 다시 한다. 기다렸다 다시 묻기·만료 판단은 없고, 사람 처리도 없다.
+- 지갑이 둘 생기면(앞 요청이 늦게 성공 등) 먼저 완료로 확인된 하나만 재고에 붙인다. 나머지는 응답 기록만 남고 자원으로 저장하지 않는다(그 주소는 누구에게도 주지 않음). 관찰 대상인지는 F4 요구 목록(3.6절).
+- 버린 재고 자원과 남는 지갑은 지우지 않는다.
 
 ### 3.4 재고 연결 — bcm-api(1.2·2.2절 트랜잭션 안)
 
@@ -405,26 +391,38 @@ sequenceDiagram
 ```
 
 - 재고가 없으면 503이다. 벤더를 불러 바로 만들지 않는다.
+- 공개 목록이 비어 있으면 재고를 고르지 않고 503이다(첫 READY 전환 뒤 첫 공개 전).
 - 계정 행 잠금, 재고 연결(은행 계정은 발급 저장까지)은 한 트랜잭션이다. 잠금 순서는 계정 행 → 재고 행이다. 연결 UPDATE가 0행이면 전체를 되돌린다. 연결한 재고는 다른 계정에 다시 연결하지 않는다.
 - 계정 하나에 재고 하나다. 이미 연결된 계정은 고르지 않는다.
 
 ### 3.5 재고 구성에 조합을 더할 때
 
 - 재고 구성과 공개 목록(`GET /assets`)은 따로 둔다. 공개 목록은 재고 구성 안에 있다.
-- 조합을 더하는 순서: 재고 구성에 더함 → `bcm-scheduler`가 READY·ASSIGNED 재고 모두에 빠진 자원을 2단계로 만듦(보강) → 보강이 다 끝나면 공개 목록에 올림. 올리는 방법은 5.9절. 만드는 것은 `bcm-scheduler`뿐이다.
-- 보강은 채우기 작업 선점마다 READY 수와 상관없이 한다(3.1절). 지금 재고 구성에 있는데 READY·ASSIGNED 재고에 없는 조합을 찾아 채우기 작업 lease 아래에서 3.2·3.3절로 만든다. 구성을 바꿀 때 PENDING이던 재고는 READY가 된 뒤 같은 규칙으로 보강된다.
+- 조합을 더하는 순서: 재고 구성에 더함 → `bcm-scheduler`가 READY·ASSIGNED 재고 모두에 빠진 자원을 2단계로 만듦(보강) → 보강이 다 끝나면 공개 목록에 올림. 올리는 방법은 5.8절. 만드는 것은 `bcm-scheduler`뿐이다.
+- 보강은 채우기 작업 선점마다 READY 수와 상관없이 한다(3.1절). 지금 재고 구성에 있는데 READY·ASSIGNED 재고에 없는 조합을 찾아 채우기 작업 lease 아래에서 3.2·3.3절로 만든다. Dfns는 그 재고에 그 네트워크 지갑이 이미 있으면 벤더를 부르지 않고 아래 보강 반영(재고 상태 확인)으로 자산 행만 넣는다(5.6절). 지갑이 없을 때만 3.2·3.3절로 만든다. Fireblocks는 그 vault에 그 네트워크 자원(기본 자산 wallet 주소)이 없으면 먼저 기본 자산 wallet을 3.2·3.3절로 만들어 네트워크 자원을 저장하고, 그 뒤 토큰 wallet을 만든다.
+- Fireblocks 자산 행(5.6절)은 지금 환경별 자산 대응의 asset id로 보낸 호출의 완료로만 넣는다(요청 바이트의 asset id와 대조). 대응이 바뀌기 전 asset id로 보낸 호출은 완료여도 자산 행을 넣지 않고 응답 기록만 남는다. Dfns 자산 행은 그 재고에 그 네트워크 지갑이 있고 지금 재고 구성에 그 조합이 있으면 넣는다(벤더 호출 없음).
+- 재고 구성에 있는 조합의 환경별 asset id는 바꾸지 않는다. 자산 행에 저장한 asset id(5.6절)와 다르면 기동을 거절한다(사용자 2026-11-30). 환경별 자산을 바꿔 배포할 때는 이전 설정의 `bcm-scheduler`를 모두 멈춘 뒤 새 설정 인스턴스를 띄운다(두 설정을 함께 돌리지 않음). 바꿔야 하면 조합 빼기(아래, 나중)와 함께 정한다. 구성을 바꿀 때 PENDING이던 재고는 READY가 된 뒤 같은 규칙으로 보강된다.
 - 보강 반영: 그 재고 행을 `FOR UPDATE`로 잠그고 상태가 READY·ASSIGNED일 때만 자원을 더한다(재고에 딸림 — 연결과 상관없음). 기존 자원은 덮어쓰지 않는다. DISCARDED면 응답 기록만 남기고 자원으로 붙이지 않으며 경보한다.
-- 공개 목록에 올리기 전에 처음 관찰한 그 조합의 입금은 3.6절.
+- 공개 목록에 올리기 전에 처음 관찰한 그 조합의 입금은 연결된 계정 주소면 관리 밖 자산(deposit.md 3.2절 1번), 연결 전 재고 주소면 3.6절이다.
 - 재고 구성에서 조합을 빼는 것은 나중에 정한다.
 
-### 3.6 연결 전 재고 주소·목록에 열리기 전 조합으로 들어온 입금
+### 3.6 연결 전 재고 주소로 들어온 입금 (사용자 2026-11-30)
 
-- 공개 목록에 열리기 전에 처음 관찰한 조합의 입금은 재고 상태와 상관없이 관리 밖 자산으로 기록만 하고 운영자가 처리한다(deposit.md 3.2절 1번, 운영 설계). 재고는 폐기하지 않는다(상태 그대로).
-- 아래는 공개 목록 조합이 연결 전 재고 주소로 들어온 입금이다(같은 (네트워크, txHash, 받는 주소, 자산)의 열리기 전 관찰이 없는 것 — 있으면 위 줄).
-- 이벤트를 내지 않고 BCM에 기록한다. 운영자가 어드민에서 조회해 수동으로 처리하고, 그 재고는 폐기한다(DISCARDED, 다시 연결하지 않음).
-- 연결 전 입금: 입금을 판단할 때 재고가 READY·DISCARDED인 것. ASSIGNED면 고객 입금이다(시각을 비교하지 않음, deposit.md 3.5절).
-- READY 재고를 폐기하는 갱신과 연결하는 갱신은 둘 다 조건부 UPDATE(상태 READY일 때만)라 하나만 성공한다.
-- 폐기가 0행이고 재고가 이미 ASSIGNED면 상태·계정 연결은 그대로 두고(다른 계정에 다시 연결하지 않음), 그 입금만 수동 처리 대상으로 기록한다.
+- 연결 전 재고(PENDING·READY) 주소로 들어온 입금을 relay가 관찰하면 그 재고를 버린다(DISCARDED). 공개 목록에 오르기 전후, 자산 종류와 상관없이 같다.
+- 그 입금은 이벤트 없이 관찰 기록만 남긴다. 처리 방법은 나중에 정한다(운영 설계).
+- 판단할 때의 재고 상태로 가린다. PENDING·READY·DISCARDED면 연결 전 입금, ASSIGNED면 고객 입금이다(시각을 비교하지 않음, deposit.md 3.5절).
+- 폐기는 `PENDING·READY → DISCARDED` 조건부 UPDATE 하나다. 연결(`READY → ASSIGNED`, 3.4절)과 겹치면 하나만 성공한다.
+  - 폐기가 먼저면 READY 전환(PENDING일 때만)과 연결(READY일 때만)은 0행이라 그 재고는 READY·연결로 가지 않는다.
+  - 연결이 먼저면 폐기는 0행이고, 그 입금은 고객 입금으로 판단한다.
+- 버린 재고의 주소·벤더 자원은 지우지 않는다. 그 주소의 입금 관찰·기록은 계속하고, 다른 계정에 다시 연결하지 않는다.
+- F4 입금 설계 요구 목록으로 넘긴 것(F1에서는 장치를 더하지 않는다):
+  - 주소를 저장하기 전에 도착한 입력을 주소 저장 뒤 어떤 조건에서 다시 판단할지
+  - 보강으로 READY 재고에 더한 주소로 들어온 입금
+  - 다른 보류(동결·자릿수·발신자 미상·모르는 벤더 상태)가 먼저 걸린 입력
+  - 다른 workspace·조직의 입력
+  - relay 입금 판단과 scheduler 주소 저장·READY 전환의 차례
+  - 같은 (네트워크, txHash, 받는 주소, 자산)을 연결 전 재고 주소일 때와 그 뒤에 관찰한 경우
+  - 2단계 남는 지갑(3.3절 — 자원으로 저장하지 않은 지갑) 주소로 들어온 입금을 관찰할지
 
 ### 3.7 표
 
@@ -441,35 +439,33 @@ sequenceDiagram
 | `GET /admin/accounts/{id}/addresses` | 은행 계정 발급 기록의 주소(발급하지 않음) |
 | `GET /admin/account-purposes` | 은행 계정 용도 |
 
-## 5. F1 표 설계 (초안 — 사용자 확정 전)
+## 5. F1 표 설계 (사용자 결정 반영 2026-11-27 — 줄인 안, 확정 전)
 
 F1 = account 모듈 + `bcm-scheduler`(주소 재고) + 은행 계정 만들기·은행 계정 주소 발급 + common의 연결 환경·공개 목록. 코드·DDL은 확정 뒤에 쓴다.
 
 - 이름은 전신식 약어(`bcm_<이름>_m` 지금 값, `_l` 쌓이는 기록), 감사 칼럼 없음.
 - 길이: 밖 id·코드·네트워크·운영자 `VARCHAR(64)`, 벤더 id·주소·작업 id `VARCHAR(128)`, 자산 기호 `VARCHAR(32)`.
-- 값이 늘 수 있는 코드(계정 종류·용도·상태·자원 종류·결과)는 CHECK에 묶지 않고 앱이 검사한다. 늘지 않는 호출 종류 네 값만 CHECK(5.7절).
-- 함수·트리거 없음. 상태 변경은 조건부 UPDATE(바뀐 행 수로 판단), 쌓기만 하는 표는 INSERT·SELECT 권한만.
+- 값이 늘 수 있는 코드(계정 종류·용도·상태·자원 종류·결과)는 CHECK에 묶지 않고 앱이 검사한다(사용자 2026-11-27). 늘지 않는 호출 종류 네 값만 CHECK(5.7절).
+- 함수·트리거 없음. 상태 변경은 조건부 UPDATE(바뀐 행 수로 판단). 쌓기만 하는 표·칼럼은 INSERT·SELECT 권한만, 바꾸는 칼럼만 칼럼 단위 UPDATE 권한.
 - FK는 모두 `ON DELETE RESTRICT`(지우지 않는 데이터), FK 칼럼에는 인덱스(PK·UNIQUE의 왼쪽이면 따로 두지 않음).
-- 정한 것은 그대로 옮겼고, 정하지 않은 것은 추천안으로 적었다(5.13절 사용자 확인 필요).
+- 표 12개. 줄이기 전(16개)과의 비교는 5.13절.
 
 ```mermaid
 erDiagram
   bcm_acnt_m |o--o| bcm_stck_m : "연결(acnt_id, 연결 전 NULL)"
   bcm_acnt_m ||--o{ bcm_addr_isu_m : "은행 계정 발급"
   bcm_stck_m ||--o{ bcm_stck_cmps_l : "넣을 때 구성"
-  bcm_stck_m ||--o{ bcm_stck_bat_l : "묶음 안 번호"
-  bcm_stck_bat_m ||--o{ bcm_stck_bat_l : ""
+  bcm_stck_m }o--o{ bcm_stck_bat_m : "같은 bat_grp_no(FK 없음)"
   bcm_stck_m ||--o{ bcm_acnt_rsrc_m : "vault·키"
   bcm_acnt_rsrc_m ||--o{ bcm_ntwk_rsrc_m : "네트워크 지갑(같은 재고)"
   bcm_ntwk_rsrc_m ||--o{ bcm_ast_rsrc_m : "자산"
   bcm_stck_m |o--o{ bcm_vndr_call_l : "2단계 호출"
   bcm_stck_bat_m |o--o{ bcm_vndr_call_l : "bulk 호출"
   bcm_vndr_call_l ||--o{ bcm_vndr_rsp_l : "응답"
-  bcm_vndr_call_l ||--o| bcm_vndr_rslt_l : "결과"
-  bcm_vndr_rslt_l ||--o| bcm_vndr_rslv_l : "실패 풀기"
 ```
 
 - 호출 하나의 대상은 재고(2단계)와 bulk 묶음 중 하나다(5.7절 CHECK).
+- 연결 환경(`bcm_prvd_bndg_m`)·공개 목록(`bcm_pblc_ast_m`)은 다른 표와 FK가 없다.
 
 ### 5.1 계정 — `bcm_acnt_m`
 
@@ -479,8 +475,8 @@ erDiagram
 | 칼럼 | 타입 | NULL | 뜻 |
 |---|---|---|---|
 | `acnt_id` | `VARCHAR(64)` | NOT NULL | 계정 id(`acc_` + 26자), PK |
-| `acnt_typ_cd` | `VARCHAR(64)` | NOT NULL | `CUSTOMER` · `BANK` |
-| `ext_acnt_id` | `VARCHAR(128)` | NOT NULL | API `externalAccountId`(1~128자) |
+| `acnt_typ_cd` | `VARCHAR(64)` | NOT NULL | `CUSTOMER` · `BANK`(앱 검사) |
+| `ext_acnt_id` | `VARCHAR(128)` | NOT NULL | API `externalAccountId`(1~128자) — 이름 확정(사용자 2026-11-27) |
 | `acnt_pps_cd` | `VARCHAR(64)` | NOT NULL | 용도 코드(고객은 늘 `CUSTOMER_DEPOSIT`). 풀·주소 역할은 코드의 용도 목록에서 정해져 칼럼을 두지 않는다 |
 | `reg_oprt` | `VARCHAR(64)` | NULL | 은행 계정 만든 `operator`(고객 계정은 NULL) |
 | `reg_dttm` | `TIMESTAMPTZ` | NOT NULL | 만든 시각 |
@@ -488,30 +484,34 @@ erDiagram
 - UNIQUE `(acnt_typ_cd, ext_acnt_id)` — 멱등과 동시 요청(1.1·2.1절).
 - 부분 UNIQUE `(acnt_pps_cd) WHERE acnt_pps_cd = 'CUSTOMER_OMNIBUS'` — 옴니버스 하나(`singleAccount`).
 - CHECK: `char_length(ext_acnt_id) >= 1`.
-- 만든 뒤 바뀌지 않는다. 앱은 UPDATE 문을 쓰지 않는다. 다만 PostgreSQL `SELECT … FOR UPDATE`(1.2·2.2절 계정 행 잠금)는 그 표 한 칼럼 이상의 UPDATE 권한이 필요하므로 `bcm-api`에 `reg_dttm` 한 칼럼만 UPDATE 권한을 준다. DELETE 권한은 없다.
+- 만든 뒤 바뀌지 않는다. 앱은 UPDATE 문을 쓰지 않는다. PostgreSQL `SELECT … FOR UPDATE`(1.2·2.2절 계정 행 잠금)는 그 표 한 칼럼 이상의 UPDATE 권한이 필요해 `bcm-api`에 `reg_dttm` 한 칼럼만 UPDATE 권한을 준다. DELETE 권한은 없다.
 - 쓰기 `bcm-api`. 읽기 `bcm-api`·`bcm-executor`(송금 계정 확인)·`bcm-relay`(입금 계정).
 
-### 5.2 주소 재고 — `bcm_stck_m`
+### 5.2 주소 재고 — `bcm_stck_m`, 넣을 때 구성 — `bcm_stck_cmps_l`
 
-목적: 계정 하나분 주소 묶음의 상태와 연결된 계정.
-없으면: 발급이 고를 READY 재고, 재고 하나 = 계정 하나 보장, 연결 전 입금 판단(READY·DISCARDED)이 없다.
+목적: 계정 하나분 주소 묶음의 상태, 연결된 계정, bulk 묶음 안 자리.
+없으면: 발급이 고를 READY 재고, 재고 하나 = 계정 하나 보장, 연결 전 입금 판단(PENDING·READY·DISCARDED)이 없다.
 
 | 칼럼 | 타입 | NULL | 뜻 |
 |---|---|---|---|
-| `stck_no` | `BIGINT` identity | NOT NULL | 재고 번호, PK. Fireblocks vault 이름 |
+| `stck_no` | `BIGINT` identity | NOT NULL | 재고 번호, PK. Fireblocks vault 이름의 번호 부분(전체 이름은 5.3절 `nm_prfx`) |
 | `prvd_cd` | `VARCHAR(64)` | NOT NULL | 벤더 |
-| `stck_stcd` | `VARCHAR(64)` | NOT NULL | `PENDING` · `READY` · `ASSIGNED` · `DISCARDED` |
-| `acnt_id` | `VARCHAR(64)` | NULL | 연결된 계정, FK `bcm_acnt_m`(`ON DELETE RESTRICT`) |
+| `stck_stcd` | `VARCHAR(64)` | NOT NULL | `PENDING` · `READY` · `ASSIGNED` · `DISCARDED`(앱 검사) |
+| `bat_grp_no` | `BIGINT` | NOT NULL | 같이 채운 재고 묶음 번호(채우기 한 번에 시퀀스 `bcm_stck_grp_sq` 값 하나) |
+| `bat_idx` | `INTEGER` | NOT NULL | 묶음 안 번호(0부터, Dfns 지갑 이름 번호 — Dfns 두 묶음이 같은 번호) |
+| `acnt_id` | `VARCHAR(64)` | NULL | 연결된 계정, FK `bcm_acnt_m` |
 | `reg_dttm` · `chng_dttm` | `TIMESTAMPTZ` | NOT NULL | 만든·상태 바뀐 시각 |
 | `rdy_dttm` · `asgn_dttm` | `TIMESTAMPTZ` | NULL | READY·연결된 시각 |
 
+- UNIQUE `(bat_grp_no, bat_idx)` — 묶음 안 번호 하나에 재고 하나(이름으로 결과를 맞출 때).
 - 부분 UNIQUE `(acnt_id) WHERE acnt_id IS NOT NULL` — 계정 하나에 재고 하나.
 - CHECK `(acnt_id IS NULL) = (asgn_dttm IS NULL)`.
-- 상태 바꾸기는 모두 조건부 UPDATE: `PENDING→READY`(scheduler, lease 토큰 확인과 같은 트랜잭션), `READY→ASSIGNED`(api, 3.4절), `READY→DISCARDED`(relay 연결 전 입금 3.6절, 운영 처리 5.12절), `PENDING→DISCARDED`(운영 처리).
+- 상태 바꾸기는 모두 조건부 UPDATE: `PENDING→READY`(scheduler, lease 토큰 확인과 같은 트랜잭션), `READY→ASSIGNED`(api, 3.4절), `PENDING·READY→DISCARDED`(relay 연결 전 입금 3.6절, scheduler 2단계 실패 5.7절, 운영 처리 5.11절). 그 밖의 칼럼은 바꾸지 않는다(칼럼 권한: 상태·연결·시각 칼럼만 UPDATE).
 - 부분 인덱스: READY 고르기 `(prvd_cd, stck_no) WHERE stck_stcd = 'READY'`, 채우는 중 `(prvd_cd) WHERE stck_stcd = 'PENDING'`.
+- `bat_grp_no`는 앱이 시퀀스에서 하나 받아 그 채우기의 재고 행·묶음 행에 같이 쓴다(사용자 정의 함수 없음 — 시퀀스뿐). `bcm-scheduler`에 그 시퀀스의 `USAGE` 권한.
 - 쓰기 `bcm-scheduler`·`bcm-api`·`bcm-relay`. 읽기 같음.
 
-`bcm_stck_cmps_l` — 넣을 때 고정한 재고 구성(3절)
+`bcm_stck_cmps_l` — 넣을 때 고정한 재고 구성(3절, 사용자 2026-11-27 추천대로 둠)
 
 | 칼럼 | 타입 | NULL | 뜻 |
 |---|---|---|---|
@@ -522,41 +522,31 @@ erDiagram
 - 없으면: 채우기 중 설정이 바뀌거나 실행자가 바뀌어도 진행 중 묶음의 1·2단계 대상과 READY 판정을 행의 구성으로 지킬 수 없다(3절).
 - 재고 행과 같은 트랜잭션에 넣는다. 쌓기만 한다. 쓰기·읽기 `bcm-scheduler`.
 
-### 5.3 bulk 묶음 — `bcm_stck_bat_m`, 묶음 안 번호 — `bcm_stck_bat_l`
+### 5.3 bulk 묶음 — `bcm_stck_bat_m`
 
-목적: 1단계 bulk 요청 하나(Fireblocks vault bulk, Dfns Ethereum·Solana bulk 각각)와 그 결과를 맞출 재고 번호.
+목적: 1단계 bulk 요청 하나(Fireblocks vault bulk, Dfns Ethereum·Solana bulk 각각)의 작업 id·이름 접두어.
 없으면: 응답을 잃은 bulk를 이어받거나 이름(재고 번호·접두어 + N)으로 결과를 재고에 맞출 수 없다.
-
-`bcm_stck_bat_m`
 
 | 칼럼 | 타입 | NULL | 뜻 |
 |---|---|---|---|
 | `bat_id` | `BIGINT` identity | NOT NULL | PK |
-| `prvd_cd` | `VARCHAR(64)` | NOT NULL | 벤더 |
+| `bat_grp_no` | `BIGINT` | NOT NULL | 이 묶음으로 채우는 재고들의 `bat_grp_no`(재고 행과 같은 트랜잭션에 넣어 늘 짝이 있음 — FK 없음) |
 | `bat_knd_cd` | `VARCHAR(64)` | NOT NULL | 묶음 종류(provider가 정함 — Fireblocks vault, Dfns EVM·Solana) |
-| `nm_prfx` | `VARCHAR(128)` | NULL | Dfns 지갑 이름 접두어(시도 키). Fireblocks는 NULL(이름 = 재고 번호) |
+| `nm_prfx` | `VARCHAR(128)` | NOT NULL | 이름 접두어(시도 키). Dfns 지갑 이름은 접두어 + N, Fireblocks vault 이름은 `접두어-재고 번호` |
 | `job_id` | `VARCHAR(128)` | NULL | 벤더 작업 id(받으면 한 번만 씀 — `WHERE job_id IS NULL`) |
 | `mstr_key_ref` | `VARCHAR(128)` | NULL | Dfns 묶음 마스터 키 id |
 | `reg_dttm` | `TIMESTAMPTZ` | NOT NULL | |
 
-`bcm_stck_bat_l`
-
-| 칼럼 | 타입 | NULL | 뜻 |
-|---|---|---|---|
-| `stck_no` | `BIGINT` | NOT NULL | FK `bcm_stck_m` |
-| `bat_id` | `BIGINT` | NOT NULL | FK `bcm_stck_bat_m` |
-| `bat_idx` | `INTEGER` | NOT NULL | 묶음 안 번호(0부터, Dfns 지갑 이름 번호) |
-
-- `bcm_stck_bat_m`: 부분 UNIQUE `(nm_prfx) WHERE nm_prfx IS NOT NULL`. 시작 요청은 `bcm_vndr_call_l`의 그 묶음 `BULK_START` 행이다.
-- `bcm_stck_bat_l`: PK `(stck_no, bat_id)`, UNIQUE `(bat_id, bat_idx)`. Dfns는 재고 하나가 EVM·Solana 두 묶음에 한 줄씩. 쌓기만 한다.
-- 묶음(벤더가 정한 bulk 종류마다 한 줄 — Fireblocks 하나, Dfns EVM·Solana 둘)과 묶음 안 번호는 PENDING 재고 행·재고 구성 행과 같은 트랜잭션에 넣는다(3.1절 "PENDING 재고 행 넣기"). Dfns 두 묶음은 같은 재고에 같은 `bat_idx`를 쓴다. 다시 시작한 실행자는 이 표로 진행 중 묶음의 재고와 번호를 그대로 이어받는다.
+- UNIQUE `(bat_grp_no, bat_knd_cd)` — 재고 묶음 하나에 종류마다 bulk 하나. UNIQUE `(nm_prfx)`.
+- 묶음의 재고는 `bcm_stck_m.bat_grp_no`가 같은 재고들이고, 번호는 그 재고의 `bat_idx`다.
+- 묶음 행은 PENDING 재고 행·재고 구성 행과 같은 트랜잭션에 넣는다(3.1절 "PENDING 재고 행 넣기"). 다시 시작한 실행자는 진행 중 묶음의 재고와 번호를 그대로 이어받는다.
 - 시작 호출(`BULK_START`, 5.7절)은 묶음마다 보내기 직전에 따로 커밋한다. 시작 호출이 없는 묶음은 아직 보내지 않은 것이다.
 - 쓰기·읽기 `bcm-scheduler`.
 
 ### 5.4 계정 자원 — `bcm_acnt_rsrc_m`
 
 목적: 재고의 Fireblocks vault, Dfns 키(EVM secp256k1·Solana ed25519).
-없으면: 2단계(토큰 wallet·Base·Tron 지갑)를 어느 vault·키로 만들지 모른다.
+없으면: 2단계(토큰 wallet·Base·Tron 지갑)를 어느 vault·키로 만들지 모르고, 다른 재고의 키로 만든 지갑이 이 재고에 붙는 것을 DB가 막지 못한다(5.5절 복합 FK).
 
 | 칼럼 | 타입 | NULL | 뜻 |
 |---|---|---|---|
@@ -584,17 +574,17 @@ erDiagram
 | `reg_dttm` | `TIMESTAMPTZ` | NOT NULL | |
 
 - UNIQUE `(ntwk_cd, addr)` — 한 네트워크 주소는 한 재고(= 한 계정)에만. 위반하면:
-  - 2단계 → 처음 충돌은 열린 `CREATE`에, 실패를 푼 뒤 다시 확인한 충돌은 그 `FIND`에 결과 `ADDRESS_CONFLICT`(3.3절, 5.7절).
-  - 1단계 bulk 결과 → 결과 쓸 `CREATE`가 없으므로 충돌한 재고만 저장하지 않고 PENDING으로 둔다. 그 `BULK_FIND` 응답 기록과 경보가 남는다(5.12절).
+  - 2단계 → 완료 아님(3.2절).
+  - 1단계 bulk 결과 → 충돌한 재고만 저장하지 않고 PENDING으로 둔다. 그 `BULK_FIND` 응답 기록과 경보가 남는다(5.11절).
 - 부분 UNIQUE `(vndr_ref) WHERE vndr_ref IS NOT NULL` — Dfns 지갑 하나가 두 재고에 쓰이지 않게.
 - CHECK `addr !~ '\s'`.
 - 인덱스 `(acnt_rsrc_id, stck_no)`(FK).
-- 같은 네트워크의 자산은 이 주소를 함께 쓴다(자산 표에 주소 없음, 5.13절 4번).
+- 같은 네트워크의 자산은 이 주소를 함께 쓴다(자산 표에 주소 없음 — 사용자 2026-11-27 확정). Fireblocks 토큰 wallet 주소가 이 주소와 다르면(정규형으로 비교) 완료 아님이다(3.2절, 테스트넷 관찰 FB-VAULT-20·FB-VAULT-21에서는 같았음).
 - 쓰기 `bcm-scheduler`. 읽기 `bcm-scheduler`(이어받기·2단계)·`bcm-api`(주소 응답)·`bcm-relay`(받는 주소 판단)·`bcm-executor`.
 
 ### 5.6 자산 자원 — `bcm_ast_rsrc_m`
 
-목적: 재고에 갖춰진 (네트워크, 자산) — 있다는 사실만. Fireblocks는 토큰 wallet을 만든 것, Dfns는 네트워크 지갑이 생기면 함께 넣는다(벤더 호출 없음). 벤더 자산 id는 환경별 자산 대응에서 읽고 여기 두지 않는다.
+목적: 재고에 갖춰진 (네트워크, 자산) — 있다는 사실만. Fireblocks는 토큰 wallet을 만든 것, Dfns는 네트워크 지갑이 생기면 함께 넣는다(벤더 호출 없음). 벤더 자산 id는 환경별 자산 대응에서 읽는다. Fireblocks는 지금 대응의 asset id로 보낸 호출의 완료로만 넣는다(3.5절).
 없으면: READY 판정, 보강할 조합 찾기, 공개 목록 올리기 조건, 발급 응답의 조합이 없다.
 
 | 칼럼 | 타입 | NULL | 뜻 |
@@ -602,73 +592,50 @@ erDiagram
 | `stck_no` | `BIGINT` | NOT NULL | PK(1) |
 | `ntwk_cd` | `VARCHAR(64)` | NOT NULL | PK(2) |
 | `tkn_smbl` | `VARCHAR(32)` | NOT NULL | PK(3) |
+| `vndr_ast_id` | `VARCHAR(128)` | NULL | Fireblocks asset id(사용자 2026-11-30) — 완료한 `CREATE`, 또는 기존 wallet을 붙인 `EXIST_FIND`(3.3절)의 요청 바이트 asset id. 둘 다 지금 환경별 대응과 같아야 넣는다. Dfns는 NULL |
 | `reg_dttm` | `TIMESTAMPTZ` | NOT NULL | |
 
 - FK `(stck_no, ntwk_cd)` → `bcm_ntwk_rsrc_m`(PK 왼쪽이라 인덱스 따로 없음).
+- 인덱스 `(ntwk_cd, tkn_smbl, vndr_ast_id)` — 기동 검사용.
+- 기동 검사(Fireblocks 배포, `bcm-api`·`bcm-scheduler` — common.md 1절): 재고 구성의 조합마다 `EXISTS (… WHERE ntwk_cd = ? AND tkn_smbl = ? AND vndr_ast_id IS DISTINCT FROM 지금 대응의 asset id)`이면 기동 거절.
 - 덮어쓰지 않는다(`ON CONFLICT DO NOTHING`). 보강 반영은 재고 행 `FOR UPDATE` 뒤 READY·ASSIGNED일 때만(3.5절).
 - 쓰기 `bcm-scheduler`. 읽기 `bcm-scheduler`(READY 판정·보강·공개 목록 올리기)·`bcm-api`·`bcm-relay`·`bcm-executor`.
 
-### 5.7 벤더 호출 — `bcm_vndr_call_l`, 응답 — `bcm_vndr_rsp_l`, 결과 — `bcm_vndr_rslt_l`, 실패 풀기 — `bcm_vndr_rslv_l`
+### 5.7 벤더 호출 — `bcm_vndr_call_l`, 응답 — `bcm_vndr_rsp_l`
 
-목적: 보내기 전 커밋한 시도(요청 바이트·멱등 키), 받은 응답 원문, 시도의 끝난 결과, 사람이 푼 실패. 넷 다 쌓기만 한다(INSERT·SELECT 권한만 — 결정 목록 8절).
-없으면: 보냈는지 모를 때 같은 요청 재전송·조회 복구(3.2·3.3절)와 "결과 모름" 판단을 할 수 없다.
+목적: 보내기 전 커밋한 시도(요청 바이트·멱등 키)와 그 끝난 결과, 받은 응답 원문.
+없으면: bulk 같은 요청 재전송·이어받기(3.1절), 2단계 결과가 빈 시도의 판단(3.2절), 연결된 재고의 다시 만들기 대상(3.3절)을 알 수 없다.
 
 `bcm_vndr_call_l`
 
 | 칼럼 | 타입 | NULL | 뜻 |
 |---|---|---|---|
 | `call_id` | `BIGINT` identity | NOT NULL | PK |
-| `call_knd_cd` | `VARCHAR(64)` | NOT NULL | `BULK_START` · `BULK_FIND`(묶음의 종결 결과·지갑 목록, Fireblocks 24시간 뒤 이름 조회) · `CREATE` · `FIND`(2단계 복구 조회) |
+| `call_knd_cd` | `VARCHAR(64)` | NOT NULL | `BULK_START` · `BULK_FIND`(묶음의 종결 결과·지갑 목록, Fireblocks 24시간 뒤 이름 조회) · `CREATE`(2단계) · `EXIST_FIND`(ASSIGNED 보강 `CREATE`의 '이미 있음' 뒤 조회, 3.3절) |
 | `stck_no` | `BIGINT` | NULL | 2단계 대상 재고, FK `bcm_stck_m` |
 | `bat_id` | `BIGINT` | NULL | bulk 대상 묶음, FK `bcm_stck_bat_m` |
-| `ntwk_cd` · `tkn_smbl` | `VARCHAR(64)` · `VARCHAR(32)` | NULL | 2단계 대상 조합(키 재사용 지갑은 자산 NULL) |
-| `ref_call_id` | `BIGINT` | NULL | `FIND`가 복구하는 `CREATE`, `BULK_FIND`가 보는 `BULK_START`. FK 자기 표 |
-| `req_body` | `BYTEA` | NOT NULL | 보낸(보낼) 요청 바이트 — 재전송은 이것만 |
+| `ntwk_cd` · `tkn_smbl` | `VARCHAR(64)` · `VARCHAR(32)` | NULL | 2단계 대상 조합(네트워크 자원만 만드는 호출 — Dfns 키 재사용 지갑, Fireblocks 보강의 기본 자산 wallet — 은 자산 NULL) |
+| `ref_call_id` | `BIGINT` | NULL | `BULK_FIND`가 보는 `BULK_START`, `EXIST_FIND`가 보는 `CREATE`. FK 자기 표 |
+| `req_body` | `BYTEA` | NOT NULL | 보낸(보낼) 요청 바이트 — 경로 인자(Fireblocks vault id·asset id 등)까지 포함, 재전송은 이것만 |
 | `idmp_key` | `VARCHAR(128)` | NULL | 멱등 키(Fireblocks). 없는 벤더 호출은 NULL |
 | `call_dttm` | `TIMESTAMPTZ` | NOT NULL | 커밋 시각(첫 전송 기준 — Fireblocks 24시간) |
+| `rslt_cd` | `VARCHAR(64)` | NULL | `CREATE`의 결과: `DONE` · `FAILED`(완료 아님, 3.2절). NULL이면 아직 반영 전 |
+| `rslt_dttm` | `TIMESTAMPTZ` | NULL | |
 
 - CHECK — 호출 종류는 늘지 않는 네 값이라 CHECK에 적는다:
-  - `call_knd_cd IN ('BULK_START', 'BULK_FIND', 'CREATE', 'FIND')`
+  - `call_knd_cd IN ('BULK_START', 'BULK_FIND', 'CREATE', 'EXIST_FIND')`
   - `(call_knd_cd IN ('BULK_START', 'BULK_FIND')) = (bat_id IS NOT NULL)`
-  - `(call_knd_cd IN ('CREATE', 'FIND')) = (stck_no IS NOT NULL)`
-  - `call_knd_cd NOT IN ('CREATE', 'FIND') OR ntwk_cd IS NOT NULL` — 2단계는 네트워크가 꼭 있음(키 재사용 지갑만 `tkn_smbl` NULL)
-  - `(call_knd_cd IN ('FIND', 'BULK_FIND')) = (ref_call_id IS NOT NULL)`
-- 참조는 같은 대상만: `FIND`는 같은 (재고, 네트워크, 자산)의 `CREATE`, `BULK_FIND`는 같은 묶음의 `BULK_START`. 앱이 넣기 전에 대조한다(여러 칼럼이 NULL일 수 있어 FK로 묶지 않음).
+  - `(call_knd_cd IN ('CREATE', 'EXIST_FIND')) = (stck_no IS NOT NULL)`
+  - `call_knd_cd NOT IN ('CREATE', 'EXIST_FIND') OR ntwk_cd IS NOT NULL` — 2단계는 네트워크가 꼭 있음(네트워크 자원만 만드는 호출만 `tkn_smbl` NULL)
+  - `(call_knd_cd IN ('BULK_FIND', 'EXIST_FIND')) = (ref_call_id IS NOT NULL)`
+  - `call_knd_cd = 'CREATE' OR rslt_cd IS NULL`, `(rslt_cd IS NULL) = (rslt_dttm IS NULL)`
+- 참조는 같은 대상만: `BULK_FIND`는 같은 묶음의 `BULK_START`, `EXIST_FIND`는 같은 (재고, 네트워크, 자산)의 `CREATE`. 앱이 넣기 전에 대조한다.
 - 부분 UNIQUE `(idmp_key) WHERE idmp_key IS NOT NULL`, 부분 UNIQUE `(bat_id) WHERE call_knd_cd = 'BULK_START'`(묶음 하나에 시작 호출 하나 — 같은 Idempotency-Key 재전송은 새 호출 행 없이 그 호출의 응답만 더함).
 - 인덱스: `(stck_no, ntwk_cd, tkn_smbl, call_id)`(대상의 마지막 시도), `(bat_id)`, `(ref_call_id)`.
-- bulk 작업 상태 조회(주기마다)는 기록하지 않고, 종결 상태의 결과·지갑 목록과 이름 조회만 `BULK_FIND`로 남긴다(5.13절 9번).
-
-`bcm_vndr_rslt_l` — 2단계 시도의 끝난 결과(호출 하나에 한 줄 — `CREATE`, 그리고 풀린 실패 뒤 다시 막힌 `FIND`)
-
-| 칼럼 | 타입 | NULL | 뜻 |
-|---|---|---|---|
-| `call_id` | `BIGINT` | NOT NULL | PK, FK `bcm_vndr_call_l`(`CREATE`·`FIND`만 — 앱이 확인) |
-| `rslt_cd` | `VARCHAR(64)` | NOT NULL | `DONE` · `VENDOR_REJECTED` · `OUTCOME_UNCERTAIN` · `EXPIRED` · `ADDRESS_CONFLICT` · `NOT_FOUND` |
-| `rslt_dttm` | `TIMESTAMPTZ` | NOT NULL | |
-
-- 결과 줄이 없는 `CREATE`가 "열린 시도"(결과 모름 포함)다. PK가 결과를 한 번만 쓰게 한다(`ON CONFLICT DO NOTHING`). 채우기 lease 확인과 같은 트랜잭션에 넣는다.
-- 풀기 전의 `FIND`에는 결과 줄을 쓰지 않는다. 조회 응답은 응답 기록만 남기고, 그 내용으로 원래 `CREATE`를 닫는다(3.3절):
-  - 조회됨 → `DONE`(자원 저장과 같은 트랜잭션), 애매·모순 → `OUTCOME_UNCERTAIN`.
-  - 없음 → `NOT_FOUND`는 "`CREATE`의 응답 기록 시각(없으면 '응답 없음' 기록 시각) + 반영 지연" 뒤에 시작한 `FIND`일 때만. 그 전에 시작한 조회의 없음은 `CREATE`를 열어 둔 채 다시 조회한다.
-  - 다음 주기에 새 `CREATE`(새 멱등 키)를 만드는 것은 마지막 `CREATE`가 `NOT_FOUND`로 닫혔거나, 실패 결과가 풀린 뒤(아래) 조회가 없음일 때뿐이다.
-
-`bcm_vndr_rslv_l` — 사람이 푼 실패(5.12절)
-
-| 칼럼 | 타입 | NULL | 뜻 |
-|---|---|---|---|
-| `call_id` | `BIGINT` | NOT NULL | PK, FK `bcm_vndr_rslt_l`(실패 결과가 있는 시도만) |
-| `rslv_oprt` | `VARCHAR(64)` | NOT NULL | 푼 사람 |
-| `rslv_dttm` | `TIMESTAMPTZ` | NOT NULL | |
-
-- 막힌 대상: 대상의 마지막 실패 결과 줄(`VENDOR_REJECTED`·`OUTCOME_UNCERTAIN`·`EXPIRED`·`ADDRESS_CONFLICT`)에 풀기 줄이 없으면 그 대상은 자동으로 다시 만들지도 조회하지도 않는다.
-- 풀기 줄이 생기면 다음 주기에 원래 `CREATE`를 참조하는 `FIND`를 새로 한다(원래 실패 결과 줄은 그대로 둠):
-  - 조회됨 → 자원 저장.
-  - 조회됐는데 주소가 여전히 다른 재고와 겹침(UNIQUE 위반) → 저장하지 않고 그 `FIND`에 결과 `ADDRESS_CONFLICT` — 다시 막힘, 경보.
-  - 애매·모순(주소 후보 여럿) → 그 `FIND`에 결과 `OUTCOME_UNCERTAIN` — 다시 막힘, 경보(3.3절).
-  - 모름(응답 없음·빈 주소) → 다음 주기에 다시 조회.
-  - 없음 → 풀기 시각과 "원래 `CREATE`의 응답 기록 시각(없으면 '응답 없음' 기록 시각) + 반영 지연"을 모두 지난 뒤 시작한 조회일 때만 새 `CREATE`. 그 전에 시작한 조회는 다시 한다.
-- 다시 막힌 대상은 그 `FIND`의 결과 줄을 풀어야 다음 조회를 한다.
-- 풀기는 `INSERT … SELECT … FROM bcm_vndr_rslt_l WHERE call_id = ? AND rslt_cd IN (네 실패 코드) ON CONFLICT (call_id) DO NOTHING` — 실패가 아니거나 이미 풀었으면 0행.
+- 요청 칼럼은 바꾸지 않는다. `rslt_cd`·`rslt_dttm` 두 칼럼만 UPDATE 권한을 주고 `WHERE rslt_cd IS NULL`로 한 번만 쓴다(채우기 lease 확인과 같은 트랜잭션).
+- 결과 쓰기(3.2절): `DONE`은 자원 저장과 같은 트랜잭션. `FAILED`는 그 재고 행을 `FOR UPDATE`로 잠그고 `PENDING·READY → DISCARDED`(조건부)까지 함께 한다. ASSIGNED면 상태 그대로(3.3절). 재고 행을 잠갔을 때 이미 DISCARDED면 자원을 붙이지 않고 `FAILED`로 닫는다(응답 기록·경보만, 3.5절 — 복원·재전송 대상 아님).
+- `CREATE`는 대상((재고, 네트워크, 자산) — 네트워크 지갑은 자산 NULL)마다 선점 하나에 하나다. 그 대상 자원이 아직 없고 이번 선점에서 그 대상에 아직 보내지 않았으면 보낸다 — 처음 만들기와 ASSIGNED 재고 보강의 다시 만들기(3.3절) 모두. 앞 선점의 결과가 빈 시도는 이번 선점이 먼저 닫고(3.2절), `FAILED`로 닫았고 재고가 ASSIGNED이며 대상 자원이 여전히 없을 때만 같은 선점에서 새 `CREATE` 하나를 보낸다. PENDING·READY 재고는 실패하면 버리므로 다시 만들지 않는다.
+- bulk 작업 상태 조회(주기마다)는 기록하지 않고, 종결 상태의 결과·지갑 목록과 이름 조회만 `BULK_FIND`로 남긴다(사용자 2026-11-27 추천대로).
 
 `bcm_vndr_rsp_l`
 
@@ -676,32 +643,15 @@ erDiagram
 |---|---|---|---|
 | `rsp_id` | `BIGINT` identity | NOT NULL | PK |
 | `call_id` | `BIGINT` | NOT NULL | FK `bcm_vndr_call_l` |
-| `http_status` | `INTEGER` | NULL | NULL = 응답 없음(3.3절 "응답 없음" 기록) |
+| `http_status` | `INTEGER` | NOT NULL | 받은 응답의 상태(응답이 없으면 행을 넣지 않음) |
 | `rsp_body` | `BYTEA` | NULL | 받은 원문 |
 | `lease_tkn` | `VARCHAR(64)` | NOT NULL | 받을 때의 채우기 lease 토큰(lease를 잃어도 남김) |
-| `rcv_dttm` | `TIMESTAMPTZ` | NOT NULL | 응답 행을 DB에 넣는 시각(INSERT 때 DB가 찍음, '응답 없음' 행도 같음 — 반영 지연의 기준) |
+| `rcv_dttm` | `TIMESTAMPTZ` | NOT NULL | 응답 행을 DB에 넣는 시각(INSERT 때 DB가 찍음) |
 
-- 인덱스 `(call_id, rsp_id)`.
-- 네 표 쓰기·읽기 `bcm-scheduler`(풀기 줄은 운영 경로가 씀 — 경로는 정하지 않음).
+- 인덱스 `(call_id, rsp_id)`. 쌓기만 한다(호출 하나에 응답이 여럿 — bulk 같은 키 재전송).
+- 두 표 쓰기·읽기 `bcm-scheduler`.
 
-### 5.8 채우기 lease — `bcm_lease_m`
-
-목적: 벤더마다 채우기 실행자 하나.
-없으면: scheduler 둘이 같은 묶음을 동시에 보내거나, lease를 잃은 실행자가 결과를 덮어쓴다.
-
-| 칼럼 | 타입 | NULL | 뜻 |
-|---|---|---|---|
-| `lease_nm` | `VARCHAR(64)` | NOT NULL | PK — `STOCK_FILL:<벤더>` |
-| `lease_tkn` | `VARCHAR(64)` | NULL | 지금 소유 토큰(선점마다 새로) |
-| `lease_expr_dttm` | `TIMESTAMPTZ` | NULL | 만료 시각(선점 + 5분) |
-
-- CHECK `(lease_tkn IS NULL) = (lease_expr_dttm IS NULL)`.
-- 선점: `ON CONFLICT DO NOTHING`으로 행을 만든 뒤 `UPDATE … SET lease_tkn = 새 토큰, lease_expr_dttm = … WHERE lease_nm = ? AND (lease_tkn IS NULL OR lease_expr_dttm < now())`, 1행이면 선점.
-- 묶음·시도 만들기와 결과 반영 트랜잭션은 첫 문장으로 `SELECT … FROM bcm_lease_m WHERE lease_nm = ? AND lease_tkn = 내 토큰 FOR UPDATE`를 한다. 1행이면 커밋까지 lease 행이 잠겨 새 실행자의 선점 UPDATE가 기다린다. 0행이면 되돌린다(응답 기록만 따로 남김).
-- 해제: `UPDATE … SET lease_tkn = NULL, lease_expr_dttm = NULL WHERE lease_nm = ? AND lease_tkn = 내 토큰`.
-- 쓰기·읽기 `bcm-scheduler`.
-
-### 5.9 공개 목록 — `bcm_pblc_ast_m`
+### 5.8 공개 목록 — `bcm_pblc_ast_m`
 
 목적: `GET /assets`·고객 발급·송금 접수·입금 관리 여부가 보는 (네트워크, 자산).
 없으면: "보강이 다 끝난 뒤 올림"(3.5절)을 지킬 곳이 없다.
@@ -712,12 +662,12 @@ erDiagram
 | `tkn_smbl` | `VARCHAR(32)` | NOT NULL | PK(2) |
 | `open_dttm` | `TIMESTAMPTZ` | NOT NULL | 올린 시각 |
 
-- 올리기(추천, 5.13절 3번): `bcm-scheduler`가 보강을 마친 선점 안에서, 재고 구성에 있고 이 표에 없는 조합마다 두 조건을 확인하고 `INSERT … ON CONFLICT DO NOTHING`: ① READY·ASSIGNED 재고 중 그 조합 자산 자원이 없는 것이 없음, ② 그 조합 자산 자원이 있는 READY·ASSIGNED 재고가 하나 이상 있음. 처음 배포는 첫 재고가 READY가 된 뒤에야 올라간다(②).
+- 올리기(사용자 2026-11-27 확정 — 표 + scheduler 자동): `bcm-scheduler`가 보강을 마친 선점 안에서, 재고 구성에 있고 이 표에 없는 조합마다 두 조건을 확인하고 `INSERT … ON CONFLICT DO NOTHING`: ① READY·ASSIGNED 재고 중 그 조합 자산 자원이 없는 것이 없음, ② 그 조합 자산 자원이 있는 READY·ASSIGNED 재고가 하나 이상 있음. 처음 배포는 첫 재고가 READY가 된 뒤에야 올라간다(②).
 - 자릿수·컨트랙트는 저장소 카탈로그 파일에서 읽는다(표에 두지 않음).
 - 빼기는 나중(3.5절).
 - 쓰기 `bcm-scheduler`. 읽기 `bcm-scheduler`(올릴 조합 찾기)·`bcm-api`(자산 목록·발급·송금 접수)·`bcm-relay`(입금 관리 여부).
 
-### 5.10 은행 계정 주소 발급 — `bcm_addr_isu_m`
+### 5.9 은행 계정 주소 발급 — `bcm_addr_isu_m`
 
 목적: 은행 계정이 받은 (네트워크, 자산)과 요청한 `operator`.
 없으면: 은행 계정 발급 멱등(이미 받은 조합)과 운영 주소 목록(공개 목록에서 빠져도 돌려줌, 2.2절)이 없다.
@@ -735,10 +685,10 @@ erDiagram
 - 고객 계정은 이 표를 쓰지 않는다(1.2절).
 - 쓰기·읽기 `bcm-api`.
 
-### 5.11 연결 환경 — `bcm_prvd_bndg_m` (common)
+### 5.10 연결 환경·채우기 lease — `bcm_prvd_bndg_m` (common)
 
-목적: 이 DB가 붙은 벤더 연결 환경 다섯 값(provider·API 환경·배포 모델·테넌트·네트워크 모드).
-없으면: 다른 벤더 환경의 설정으로 떠서 다른 테넌트에 재고를 만들 수 있다(common.md 1절).
+목적: 이 DB가 붙은 벤더 연결 환경 다섯 값(provider·API 환경·배포 모델·테넌트·네트워크 모드)과 그 벤더의 채우기 실행자 하나(lease).
+없으면: 다른 벤더 환경의 설정으로 떠서 다른 테넌트에 재고를 만들 수 있고(common.md 1절), scheduler 둘이 같은 묶음을 동시에 보내거나 lease를 잃은 실행자가 결과를 덮어쓴다(3.1절).
 
 | 칼럼 | 타입 | NULL | 뜻 |
 |---|---|---|---|
@@ -749,46 +699,124 @@ erDiagram
 | `tnnt_id` | `VARCHAR(128)` | NOT NULL | Fireblocks workspace id · Dfns org id |
 | `ntwk_mode_cd` | `VARCHAR(64)` | NOT NULL | `testnet` · `mainnet` |
 | `reg_dttm` | `TIMESTAMPTZ` | NOT NULL | 처음 기록 시각 |
+| `lease_tkn` | `VARCHAR(64)` | NULL | 채우기 lease 지금 소유 토큰(선점마다 새로) |
+| `lease_expr_dttm` | `TIMESTAMPTZ` | NULL | lease 만료 시각(선점 + 5분) |
 
-- DB 하나에 행 하나. 기동 때 `INSERT … (1, …) ON CONFLICT DO NOTHING` 뒤 그 행을 다시 읽어 provider를 포함한 다섯 값을 설정과 대조한다(동시에 처음 뜬 앱도 남은 한 행과 대조). 앱 계정에 UPDATE·DELETE 권한 없음.
-- 쓰기·읽기 `bcm-api`·`bcm-scheduler`(기동 때).
+- DB 하나에 행 하나(배포 하나에 벤더 하나라 채우기 lease도 하나). 기동 때 `INSERT … (1, …) ON CONFLICT DO NOTHING` 뒤 그 행을 다시 읽어 provider를 포함한 다섯 값을 설정과 대조한다(동시에 처음 뜬 앱도 남은 한 행과 대조).
+- 다섯 값은 바꾸지 않는다. `bcm-scheduler`에만 `lease_tkn`·`lease_expr_dttm` 두 칼럼의 UPDATE 권한을 준다. DELETE 권한은 없다.
+- CHECK `(lease_tkn IS NULL) = (lease_expr_dttm IS NULL)`.
+- 선점: `UPDATE … SET lease_tkn = 새 토큰, lease_expr_dttm = … WHERE bndg_no = 1 AND (lease_tkn IS NULL OR lease_expr_dttm < now())`, 1행이면 선점.
+- 묶음·시도 만들기와 결과 반영 트랜잭션은 첫 문장으로 `SELECT … FROM bcm_prvd_bndg_m WHERE bndg_no = 1 AND lease_tkn = 내 토큰 FOR UPDATE`를 한다. 1행이면 커밋까지 행이 잠겨 새 실행자의 선점 UPDATE가 기다린다. 0행이면 되돌린다(응답 기록만 따로 남김).
+- 해제: `UPDATE … SET lease_tkn = NULL, lease_expr_dttm = NULL WHERE bndg_no = 1 AND lease_tkn = 내 토큰`.
+- 쓰기·읽기 `bcm-api`·`bcm-scheduler`(기동 때), lease는 `bcm-scheduler`.
 
-### 5.12 보류·수동 처리와 푸는 방법
+### 5.11 보류·수동 처리와 푸는 방법
 
-API로 열지 BCM 안 도구로 둘지는 정하지 않는다(사용자 2026-11-27). 아래는 무엇을 확인하고 어떤 행이 어떻게 바뀌는지만.
+API로 열지 BCM 안 도구로 둘지는 정하지 않는다(사용자 2026-11-27). 아래는 무엇을 확인하고 어떤 행이 어떻게 바뀌는지만. 푸는 방법은 재고 버리기와 작업 id 넣기 둘뿐이다.
 
 | 멈춤 | 확인할 것 | 푸는 방법(바뀌는 행) |
 |---|---|---|
 | Dfns bulk 시작 응답 유실(묶음의 `BULK_START` 행이 있는데 `job_id` 없음, 그 응답 기록에도 작업 id 없음 — 응답 기록에 있으면 scheduler가 자동으로 복원, `BULK_START` 행이 없으면 아직 안 보낸 것이라 5.3절대로 첫 전송, 3.1절) | 벤더에 그 접두어 지갑 묶음이 생겼는지 | 생겼으면 확인한 작업 id 넣기: `bcm_stck_bat_m.job_id`(`WHERE job_id IS NULL`) → 다음 주기에 이어받음. 안 생겼으면 그 묶음 재고를 `PENDING→DISCARDED` |
-| Fireblocks bulk 24시간 지남·이름으로 못 맞춤 | 그 이름(재고 번호) vault가 벤더에 있는지 | 맞출 수 없으면 그 재고 `PENDING→DISCARDED`. 버리기 전에 뒤늦게 생긴 vault는 이름 조회로 자동으로 맞춤(PENDING일 때만). 버린 뒤 발견한 vault는 응답 기록·경보만 |
+| Fireblocks bulk 24시간 지남·이름으로 못 맞춤 | 그 이름(접두어-재고 번호) vault가 벤더에 하나 있는지 | 맞출 수 없으면 그 재고 `PENDING→DISCARDED`. 버리기 전에 뒤늦게 생긴 vault는 이름 조회로 자동으로 맞춤(PENDING일 때만). 버린 뒤 발견한 vault는 응답 기록·경보만 |
 | Fireblocks 작업 Error·Canceled·Pending Approval | 벤더 콘솔의 작업 상태·승인 | 승인되면 자동으로 이어짐. 끝내 실패면 그 재고 `PENDING→DISCARDED` |
 | bulk 결과 주소가 다른 재고 주소와 겹침(그 재고만 PENDING, 5.5절) | 두 재고의 벤더 자원과 주소 | 그 재고 `PENDING→DISCARDED` |
 | Dfns 작업 PartiallyCompleted·Failed(만든 지갑만 맞춤) | 남은 재고 번호의 지갑이 없는지 | 남은 재고 `PENDING→DISCARDED` |
 | 작업은 Success·Completed인데 이름(재고 번호·접두어 + N)으로 못 맞춘 재고 | 결과 목록을 끝까지(페이지 전부) 읽었는지, 그 이름의 자원이 벤더에 있는지 | 맞춘 재고만 반영. 끝내 못 맞춘 재고 `PENDING→DISCARDED` |
-| 2단계 자원 실패(`VENDOR_REJECTED`·`OUTCOME_UNCERTAIN`·`EXPIRED`·`ADDRESS_CONFLICT`) — PENDING·READY 재고 | 벤더에 그 자원이 있는지, 주소가 다른 재고와 겹치는지 | 그 재고 `PENDING/READY→DISCARDED`. 또는 원인을 고친 뒤 실패를 풂: 그 실패 시도의 풀기 줄 `bcm_vndr_rslv_l` 넣기(PK라 한 번만) → 다음 주기에 조회부터 새 시도 |
-| 같은 실패 — ASSIGNED 재고 보강 중(공개 목록 올리기가 그 조합에서 멈춤) | 같음 | 재고를 버릴 수 없으므로 실패를 풂(위와 같음)만. 풀기 전까지 그 조합은 공개 목록에 오르지 않음 |
+| 2단계 완료 아님(거절·결과 모름·응답 없음·주소 이상) — PENDING·READY 재고 | 경보만(원인 확인) | scheduler가 같은 트랜잭션에서 그 재고를 `PENDING·READY→DISCARDED`(3.2절). 다음 채우기가 새 재고를 만든다. 사람이 바꿀 행 없음 |
+| 같은 경우 — ASSIGNED 재고 보강 중 | 없음(계속 실패하면 경보만) | scheduler가 다음 선점에서 그 조합만 새 요청으로 다시 만들고, '이미 있음' 거절이면 한 번 조회해 딱 하나·주소 같음일 때 붙인다(3.3절). 그동안 그 조합은 공개 목록에 오르지 않는다(5.8절 ①). 사람 처리 없음 |
 | 보강 응답이 DISCARDED 재고로 옴 | 없음(응답 기록·경보만) | 할 일 없음 |
-| 공개 목록에 열리기 전에 처음 관찰한 조합의 입금(3.6절 첫 줄 — 공개 뒤 다시 관찰돼도 같음) | 입금 관찰 기록은 F4(deposit.md 3.2절 1번), 처리는 운영 | 재고는 상태 그대로(READY도 버리지 않음). F1에서 바뀌는 행 없음 |
-| 공개 목록 조합이 연결 전 재고 주소로 들어온 입금(3.6절) | 입금은 입금 설계(F4)·운영에서 처리 | 재고는 relay가 자동으로 `READY→DISCARDED`(이미 ASSIGNED면 그대로). F1에서 풀 것 없음 — 다시 연결하지 않음 |
+| 연결 전 재고 주소(PENDING·READY·DISCARDED)로 들어온 입금 — 자산·공개 목록과 상관없이(3.6절) | 입금 관찰 기록은 F4, 처리 방법은 나중(운영 설계) | 재고는 relay가 자동으로 `PENDING·READY→DISCARDED`(이미 ASSIGNED면 고객 입금). F1에서 풀 것 없음 — 다시 연결하지 않음 |
 | 연결할 READY 재고 없음(503) | 채우기 진행·위 멈춤들 | 채우기가 끝나면 저절로 풀림 |
 
-- 버린 재고(DISCARDED)의 벤더 자원은 지우지 않는다(BCM은 지갑을 지우지 않음).
-- 버리기·작업 id 넣기는 조건부 UPDATE, 실패 풀기는 PK 있는 INSERT라 바뀐 행이 0이면 아무것도 하지 않는다. 누가 했는지는 실패 풀기에만 칼럼이 있다(재고 버리기의 운영자 기록은 5.13절 10번).
+- 버린 재고(DISCARDED)의 벤더 자원은 지우지 않는다(BCM은 지갑을 지우지 않음). 버린 재고는 다시 연결하지 않으므로 그 주소가 계정에 붙지 않는다.
+- 버리기·작업 id 넣기는 조건부 UPDATE라 바뀐 행이 0이면 아무것도 하지 않는다. 재고 버리기의 운영자 기록은 지금 두지 않는다(사용자 2026-11-27 추천대로 — 경보·로그).
 
-### 5.13 사용자 확인 필요
+### 5.12 사용자 결정(2026-11-27)과 남은 확인
 
-1. **`externalAccountId`의 DB 칼럼 이름** — 추천 `ext_acnt_id`(API 이름과 맞춤). 대안: 전신의 `ref`.
-2. **재고 구성 고정 표(`bcm_stck_cmps_l`)** — 지금 3절 규칙(넣을 때 구성을 행에 고정, 1·2단계 대상과 READY 판정은 행의 구성만)대로 두었다. 대안(3절을 바꾸는 것이라 승인 필요): 고정하지 않고 READY = 지금 재고 구성이 다 찬 재고, 빠진 조합 만들기는 PENDING·READY·ASSIGNED 모두 같은 규칙(표 하나 줄지만 채우기 중 설정을 바꾸면 진행 중 묶음의 완료 조건도 바뀜).
-3. **공개 목록 올리는 방법** — 추천: 표(5.9절) + scheduler 자동 올림(보강 확인과 같은 선점 안). 대안: 설정 값으로 두고 사람이 "보강 끝남" 경보를 보고 바꿔 배포(배포 전까지 열리지 않음, 잘못 열 수 있음).
-4. **자산별 주소를 두지 않음** — 같은 네트워크의 자산은 네트워크 지갑 주소를 함께 쓴다고 보고 주소는 `bcm_ntwk_rsrc_m`에만 둔다. Dfns는 지갑 하나가 그 네트워크 자산을 다 받는다. Fireblocks 토큰 wallet 주소는 테스트넷 직접 시험(2026-10-28)에서 그 vault 기본 자산 주소와 같았다 — USDC Ethereum·Base·Solana 각 100/100(FB-VAULT-20), USDT Tron·Ethereum 각 100/100(FB-VAULT-21). 1회 관찰이라 운영에서 늘 같다는 보장은 아니다. 추천: 같다고 두고, 다르게 오면 그 호출을 결과 모름으로 두고 경보.
-5. **재고 행의 bulk 칼럼** — 옮기기 전 표 초안(이전 3.7절)은 재고 행에 작업 id·시도 id(EVM·Solana 따로)를 두었다. 추천: 묶음 표·묶음 안 번호 표(5.3절)로 뺌(한 작업 id를 재고마다 되풀이하지 않음, 벤더별 칼럼 없음).
-6. **상태 값 CHECK** — 결정 목록 8절 "상태 CHECK 제약 가져감"과 원칙 3절(2026-10-28 "상태는 앱이 검사")이 어긋난다. 추천: 원칙대로 CHECK 없음, 결정 목록 줄을 고침. 대안(CHECK를 둠): `stck_stcd IN (…)`과 함께 `(stck_stcd = 'ASSIGNED') = (acnt_id IS NOT NULL)`도 둠(지금은 앱이 지킴).
-7. **옴니버스 하나** — 부분 UNIQUE에 용도 코드 `CUSTOMER_OMNIBUS`를 DB에 적는다. 추천: 그대로(동시 요청을 DB가 막음). 대안: 앱이 옴니버스 만들기 전에 잠금 행으로 차례를 정함(표가 하나 늘어남).
-8. **계정 종류 CHECK** — 추천: 앱 검사(`COMPANY`처럼 바뀐 적이 있음). 대안: `CHECK IN ('CUSTOMER','BANK')`.
-9. **bulk 작업 상태 조회 기록** — 추천: 주기마다의 상태 조회는 남기지 않고 종결 결과·지갑 목록·이름 조회만 `BULK_FIND`로 남김. 대안: 상태가 바뀔 때마다 남김.
-10. **재고 버리기의 운영자 기록** — 추천: 지금은 칼럼 없이 경보·로그로(운영 경로를 정할 때 함께). 대안: `bcm_stck_m`에 `dscd_oprt`·`dscd_rsn`.
-11. **출금 주소의 마지막 배정 시각(2.1절)** — 추천: 송금 표 설계(F3)에서 정함(F1 표에 두지 않음).
-12. **Dfns HD 경로·키 재사용 기록** — 마스터 키 id는 묶음 표에 둔다. 파생 경로를 따로 둘지는 Dfns HD 결정(나중) 때.
+결정:
+1. `externalAccountId`의 DB 칼럼은 `ext_acnt_id`.
+2. 재고 구성 고정 표는 3절대로 둔다(`bcm_stck_cmps_l`).
+3. 공개 목록은 표 + scheduler 자동 올림.
+4. 자산별 주소 없음 — 같은 네트워크는 같은 주소, Fireblocks가 다르게 주면 완료 아님(3.2절).
+5. bulk 칼럼은 재고 행에서 뺀다(줄이기에서 묶음 표 하나 + 재고 행 두 칼럼으로 바꿈, 5.13절).
+6. 상태 값 CHECK 없음(앱 검사) — 결정 목록 8절 줄을 정리했다.
+7. 옴니버스 하나는 부분 UNIQUE(용도 코드 리터럴).
+8. 계정 종류는 앱 검사.
+9. bulk 작업 상태 조회는 종결 결과·지갑 목록·이름 조회만 기록.
+10. 재고 버리기의 운영자 기록은 지금 두지 않음.
+11. 출금 주소의 마지막 배정 시각은 송금 표 설계(F3)에서.
+12. Dfns HD 파생 경로는 Dfns HD 결정 때(마스터 키 id만 묶음 표에).
+13. 연결 전 재고(PENDING·READY) 주소로 들어온 입금은 자산·공개 목록과 상관없이 그 재고를 버리고 입금은 기록만(사용자 2026-11-30, 3.6절). 결정 목록 2절 줄을 고쳤다.
+14. 2단계 복구 조회 없음(사용자 2026-11-30, 3.2·3.3절): 완료로 확인되지 않으면 연결 전 재고는 버리고, 연결된 재고 보강은 다음 선점에서 새 요청으로 성공할 때까지 다시(계속 실패하면 경보만), 지갑이 둘 생기면 먼저 확인된 하나만 붙이고 나머지는 기록만. 결정 목록 2절 줄을 고쳤다.
+15. 연결된 재고 보강의 '이미 있음' 뒤 조회(사용자 2026-11-30, 3.3절): Fireblocks 1026·Dfns 오류 코드 없는 400이면 그 선점에서 그 vault·키의 그 네트워크(자산) 지갑을 한 번 조회, 딱 하나이고 주소가 기존 주소와 같으면 붙임, 아니면 경보만·다음 선점에서 다시. 기다렸다 다시 묻기·만료 판단·사람 처리 없음. 호출 종류 `EXIST_FIND` 하나를 더함.
+16. 자산 행에 Fireblocks asset id 칼럼 `vndr_ast_id`(Dfns NULL), 기동 때 환경별 자산 대응과 다른 행이 있으면 기동 거절(사용자 2026-11-30, 5.6절·common.md 1절).
+
+새 네트워크·토큰을 더하는 순서 사실 확인(사용자 2026-11-30 — 정하지 않음): [account-stock-compare.md](account-stock-compare.md).
+
+줄이기에서 새로 확인할 것:
+- **벤더 호출 결과를 호출 행 두 칼럼에 둠** — 결정 목록 8절 "쌓기만 하는 표(호출·응답 …) — UPDATE·DELETE 권한을 주지 않음"과 다르다. 요청 칼럼은 그대로 바꾸지 않고, 결과 두 칼럼만 칼럼 권한으로 한 번 쓴다(`WHERE rslt_cd IS NULL`). 추천: 이대로(표 하나 줄임). 대안: 결과를 쌓기만 하는 표로 따로 둠(줄이기 전 `bcm_vndr_rslt_l`).
+- **lease를 연결 환경 행에 둠** — 연결 환경 다섯 값은 바꾸지 않고 lease 두 칼럼만 scheduler에 UPDATE 권한. 추천: 이대로. 대안: lease 표 따로(줄이기 전 `bcm_lease_m`).
+
+### 5.13 줄이기 앞뒤 비교 (사용자 2026-11-27 "표마다 이게 없으면 지금 무엇이 잘못되나")
+
+| | 줄이기 전 | 줄인 뒤 |
+|---|---|---|
+| 표 수 | 16 | 12 |
+| 뺀 것 | | `bcm_vndr_rslv_l`(실패 풀기) — 풀기·다시 막기 장치 전체 |
+| 합친 것 | | `bcm_vndr_rslt_l` → `bcm_vndr_call_l` 결과 두 칼럼 · `bcm_lease_m` → `bcm_prvd_bndg_m` lease 두 칼럼 · `bcm_stck_bat_l` → `bcm_stck_m.bat_grp_no`·`bat_idx` |
+
+표마다:
+
+| 표 | 남김·합침·뺌 | 한 줄 이유 |
+|---|---|---|
+| `bcm_acnt_m` | 남김 | 계정 멱등·404 |
+| `bcm_stck_m` | 남김(+묶음 두 칼럼) | 재고 하나 = 계정 하나(주소가 두 계정에 붙지 않게) |
+| `bcm_stck_cmps_l` | 남김 | 사용자 결정 2(3절대로) |
+| `bcm_stck_bat_m` | 남김 | 작업 id·이름 접두어로 bulk를 이어받음 — Dfns는 재고 하나에 묶음이 둘이라 재고 칼럼으로 못 둠 |
+| `bcm_stck_bat_l` | 합침 | 묶음의 재고 목록은 재고 행의 `bat_grp_no`로 충분, 번호는 재고 하나에 하나 |
+| `bcm_acnt_rsrc_m` | 남김 | 다른 재고의 키·vault로 만든 지갑이 붙지 않게 하는 복합 FK의 대상(주소 안전) |
+| `bcm_ntwk_rsrc_m` | 남김 | 주소와 UNIQUE(네트워크, 주소) — 주소가 두 계정에 붙지 않게 |
+| `bcm_ast_rsrc_m` | 남김(+Fireblocks asset id 칼럼, 2026-11-30) | READY 판정·보강·공개 목록 조건, asset id가 바뀐 채 옛 wallet을 완료로 세지 않게(기동 검사) |
+| `bcm_vndr_call_l` | 남김(+결과 칼럼) | 보내기 전 요청 기록 — bulk 같은 요청 재전송, 2단계 결과가 빈 시도·다시 만들 대상 판단 |
+| `bcm_vndr_rsp_l` | 남김 | 호출 하나에 응답이 여럿(bulk 재전송), lease를 잃은 실행자의 작업 id·완료 응답 복원, 남는 지갑 기록 |
+| `bcm_vndr_rslt_l` | 합침 | 시도 하나에 결과 하나라 호출 행 칼럼으로 충분 |
+| `bcm_vndr_rslv_l` | 뺌 | PENDING·READY 재고의 실패는 버리면 되고, ASSIGNED 보강 실패는 scheduler가 새 요청으로 다시 만든다(3.3절) — 사람이 풀 것이 없다 |
+| `bcm_lease_m` | 합침 | 배포 하나에 벤더 하나라 lease도 하나 — 연결 환경 행에 두 칼럼 |
+| `bcm_pblc_ast_m` | 남김 | 사용자 결정 3 |
+| `bcm_addr_isu_m` | 남김 | 은행 계정 발급 멱등·조합별 발급 |
+| `bcm_prvd_bndg_m` | 남김(+lease 칼럼) | 다른 테넌트에 재고를 만들거나 다른 환경 주소가 섞이지 않게 |
+
+205 리뷰(r1~r6)에서 더한 장치:
+
+| 장치 | 남김·뺌 | 이유 |
+|---|---|---|
+| 계정 행 잠금용 `reg_dttm` UPDATE 권한(r1) | 남김 | PostgreSQL `FOR UPDATE` 요건 |
+| 연결 환경 한 행 PK(r1) | 남김 | 동시 첫 기동에도 환경 하나 |
+| 재고 구성 고정 표(r1) | 남김 | 사용자 결정 2 |
+| 네트워크 자원 복합 FK(r1) | 남김 | 주소 안전 |
+| scheduler 읽기 권한(r1) | 남김 | 이어받기·보강에 필요 |
+| 호출 결과·풀기를 쌓기만 하는 표로 분리(r1) | 결과는 호출 행 칼럼으로 합침, 풀기는 뺌 | 위 표 |
+| 공개 목록 조건 ②(r1) | 남김 | 재고 0일 때 빈 목록이 열리지 않게 |
+| Fireblocks 자산 id를 재고마다 두지 않음(r1) | 바뀜(2026-11-30 결정 16) | 자산 행에 asset id를 둠 — 기동 검사로 id 변경을 막음 |
+| `BULK_FIND`·이름 조회 기록(r1) | 남김 | bulk 복구 근거 |
+| lease 행 `FOR UPDATE`(r1) | 남김(연결 환경 행으로) | lease를 잃은 실행자가 덮어쓰지 않게 |
+| `NOT_FOUND`는 반영 지연 뒤 조회만(r2) | 뺌(2026-11-30) | 2단계 복구 조회를 뺌 |
+| 호출 종류별 대상 CHECK(r2·r3·r6) | 남김 | 대상 없는 호출 기록을 막음 |
+| 묶음·번호를 재고와 같은 트랜잭션(r2) | 남김(재고 행 칼럼으로) | 재시작 때 이어받기 |
+| 묶음당 `BULK_START` 하나(r2) | 남김 | 같은 묶음을 두 번 시작하지 않게 |
+| 실패 풀기 뒤 조회·다시 막기(r3~r5) | 뺌 | 풀기 장치를 뺌 |
+| bulk 결과 주소 충돌은 그 재고만 PENDING(r3) | 남김 | 주소 안전 |
+| `rcv_dttm`은 DB INSERT 시각(r5) | 남김(기록 시각만) | 반영 지연이 없어져 판단에 쓰지 않음 |
+
+2단계 복구 장치 없애기(사용자 2026-11-30)에서 뺀 것:
+
+| 장치 | 이유 |
+|---|---|
+| 복구 조회 호출 `FIND`와 그 참조 | 완료로 확인되지 않으면 버리거나(연결 전) 새 요청(연결됨). 연결된 재고의 '이미 있음' 뒤 한 번 조회만 `EXIST_FIND`로 남김(보충 2026-11-30, 3.3절) |
+| 결과 `NOT_FOUND`·`VENDOR_REJECTED`·`OUTCOME_UNCERTAIN`·`EXPIRED`·`ADDRESS_CONFLICT` | 결과는 `DONE`·`FAILED` 둘로 충분 — 원인은 응답 기록·경보 |
+| 반영 지연·시도 한도·응답 시간 한도(응답 유실 뒤 복구 여부를 정하던 대기·만료 기준)·'응답 없음' 응답 행 | 조회로 '없음'을 판단하지 않음. 벤더 호출 하나의 호출 시간 한도는 그대로 둔다(3.2절) |
+| 복구 후보 대조(Dfns 네트워크·signingKey, Fireblocks vault·자산 id) | 연결 전 재고는 조회하지 않음. `EXIST_FIND`의 대조(딱 하나·주소 같음)만 남김(3.3절) |
+| 결과 쓰기 때 응답 다시 읽기·새 `CREATE` 때 직전 응답 확인 | 늦은 완료는 남는 지갑으로 기록만(3.3절) |
 
 ### 5.14 나중 목록
 
@@ -796,3 +824,24 @@ API로 열지 BCM 안 도구로 둘지는 정하지 않는다(사용자 2026-11-
 - 운영 화면용 재고 조회(상태별 수, 멈춘 재고 목록) — 대시보드 조회 API를 정할 때(사용자 2026-11-27).
 - 벤더 응답 원문 보관 기간·지우기(DBA와) — 송금 표 설계 때 함께.
 - 파티셔닝 — 1억 행이 넘는 표가 생기면.
+
+### 5.15 CORE와 맞춰 본 것 (DAW-CORE 테이블 관계도 `docs/vendor/bcm.html`, 2026-11-06 저장본 — 지금과 다를 수 있음, 칼럼 글과 그림 스크립트 안의 표 설명을 봄)
+
+CORE 계약을 바꾸지 않았다. 아래는 맞춰 본 결과와 CORE와 이야기할 것의 목록이다.
+
+| CORE 표 | BCM 쪽 | 맞춰 본 것 |
+|---|---|---|
+| `daw_cst_m`(`cst_id` 시퀀스, `cstno` 계정계 고객번호) | `bcm_acnt_m.ext_acnt_id` | `externalAccountId` 설명의 예가 "CORE의 고객 번호"라 `cstno`가 들어올 자리로 맞는다. CORE가 `cst_id`·`cstno` 중 무엇을 보낼지는 CORE가 정한다. BCM `accountId`를 담을 칼럼이 CORE 고객 표에 보이지 않는다 — 주소 발급·조회 경로에 `accountId`가 필요하다(목록 1) |
+| `daw_cust_dpst_addr_m`(`cstno`·`blkc_ntwk_dvcd`·`dpst_addr`·`addr_stcd` 발급됨·폐기됨) | 주소 발급 응답(조합마다 한 줄), `bcm_ntwk_rsrc_m` | 주소 단위는 네트워크당 하나로 맞는다(같은 네트워크 같은 주소 — 결정 4). BCM 응답은 (네트워크, 자산)마다 한 줄이라 CORE는 네트워크로 합쳐 담는다. BCM에는 주소를 바꾸거나 폐기하는 API가 없어 CORE의 `폐기됨`은 BCM이 알려 주지 않는다(목록 2) |
+| `daw_wllt_m`(회사지갑·고객옴니버스, 네트워크, `wllt_addr`, `vault_ref`) | 은행 계정(`BANK_TREASURY`·`CUSTOMER_OMNIBUS` 등) + 운영 주소 발급 | 주소는 운영 주소 발급·목록으로 받는다. `vault_ref`(벤더 볼트 id)는 BCM이 밖에 주지 않는다(벤더 자원은 BCM 안, 5.4절). 내부 이동 요청의 `from`·`to`는 BCM `accountId`라 CORE 지갑 표에 `accountId`가 필요해 보인다(목록 3) |
+| `daw_coin_ntwk_m`(`cntr_addr`·`dcml_cnt`·`tkn_smbl`)·`daw_blkc_ntwk_m`(`ntwk_cd` 등) | `GET /assets`(`network`·`symbol`·`decimals`·`contract`), 공개 목록 | 같은 사실(컨트랙트·자릿수)을 양쪽이 갖는다. BCM 쪽 정본은 저장소 카탈로그이고 CORE는 `GET /assets`로 맞출 수 있다. 네트워크 id(`ETHEREUM_SEPOLIA` 꼴)와 CORE `blkc_ntwk_dvcd`의 대응은 CORE가 둔다(목록 4) |
+| `daw_untrk_tkn_rfnd_l`(`dpst_tx_hash`·`dpst_log_idx`·`src_addr`·`rcv_addr`·`tkn_cntr_addr`·`qty`·`onch_dcml_cnt`) | 목록 밖 자산 입금은 이벤트 없음(asyncapi), BCM 안 관찰 기록(F4) | 저장본의 표 설명(그림 스크립트 안의 설명 글)은 "감지·적재하지 않고, 요청이 오면 어드민이 체인 조회로 검증한 뒤 돌려보낸다"이다. 그래서 이 값을 BCM이 줄 필요는 저장본에서 나오지 않는다. 반환 송금을 BCM으로 할지는 BCM 운영 설계의 "대상 밖 토큰 오입금 돌려주기"와 함께(목록 5) |
+| 수량 칼럼(`qty` 최소단위 정수 — 예: `daw_susp_l.qty`)과 자릿수 `daw_coin_ntwk_m.dcml_cnt`(온체인 decimals) | 금액은 실제 값의 소수 문자열, 공개된 (네트워크, 자산)의 자릿수는 `GET /assets`의 `decimals` | 공개된 (네트워크, 자산)의 온체인 수량은 CORE가 `dcml_cnt`(= `decimals`)로 바꿔 담을 수 있다. 비취급 토큰(`daw_untrk_tkn_rfnd_l.onch_dcml_cnt`)과 CORE 코인 원장 단위가 BCM 자릿수와 같다고는 보지 않았다 |
+
+CORE와 이야기할 것(계약 변경 아님 — 목록만):
+1. CORE 고객 표에 BCM `accountId`를 둘 곳.
+2. CORE 입금 주소의 `폐기됨` 상태는 BCM이 만들지 않는다(BCM 주소는 바뀌지 않음).
+3. CORE 지갑 표의 `vault_ref`는 BCM이 주지 않는다. 대신 은행 계정 `accountId`를 둘 곳.
+4. 네트워크·자산 카탈로그는 `GET /assets`를 따를지.
+5. 비취급 토큰 반환 — CORE 저장본은 어드민이 체인 조회로 검증한다고 적고 있다. CORE가 BCM 쪽 기록(목록 밖 입금 관찰)이 따로 필요하다고 할 때에만 BCM 운영 조회로 줄지 운영 설계 때 논의한다.
+6. 별단 키 — 저장본 `daw_susp_l`의 표 설명은 `UNIQUE (coin_ntwk_id, tx_hash)`(같은 온체인 입금의 중복 별단 차단)이다. BCM은 한 거래에서 BCM 주소로 들어온 이동마다 따로 `bcTxId`·이벤트를 낸다. 같은 거래에서 같은 (네트워크, 자산)(같은 `coin_ntwk_id`)의 두 입금이 모두 별단이 되면 그 키로는 두 번째 건을 따로 기록할 수 없다 — 레그별 반환·귀속을 어떻게 가를지 CORE와 확인.

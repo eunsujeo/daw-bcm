@@ -19,6 +19,7 @@ sequenceDiagram
   App->>App: 설정의 연결 환경 다섯 값과 대조 — 다르면 기동 거절
   App->>F: 환경별 자산 읽기(벤더 서면 회신 근거)
   App->>App: 재고 구성(설정)이 고객 대상 카탈로그 ∩ 환경별 자산 안에 있는지 — 밖이거나 실제 벤더인데 0개면 기동 거절(fake는 카탈로그 그대로). 공개 목록(`GET /assets`)은 재고 구성 안(account.md 3.5절)
+  App->>D: Fireblocks면 재고 구성 조합마다 자산 행의 asset id가 환경별 자산과 같은지(account.md 5.6절) — 다른 행이 있으면 기동 거절
   opt bcm-scheduler만(계정 쪽 벤더 자격 증명이 있는 앱)
     App->>P: 카탈로그 자산이 벤더에 있는지
     P->>V: 자산 조회(벤더에 따라 호출 없음)
@@ -27,7 +28,8 @@ sequenceDiagram
 ```
 
 - 어긋나면 뜨지 않는다.
-- 연결 환경 행은 고치지 않는다(UPDATE 권한 없음).
+- 재고 목표 수가 1보다 작거나 벤더 bulk 한 번의 상한(Fireblocks 10,000, Dfns 1,000,000)을 넘어도 뜨지 않는다(account.md 3.1절).
+- 연결 환경 다섯 값은 고치지 않는다(그 칼럼 UPDATE 권한 없음). 같은 행의 채우기 lease 두 칼럼만 `bcm-scheduler`가 바꾼다(account.md 5.10절).
 
 ## 2. 자산 목록 — `GET /assets`
 
