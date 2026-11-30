@@ -283,58 +283,59 @@ figure.sq figcaption { font-size: 13.5px; font-weight: 600; color: var(--ink); m
 <div class="sq-legend"><span><svg width="28" height="8" aria-hidden="true"><line class="sq-key sq-msg" x1="0" y1="4" x2="28" y2="4"/></svg>요청</span><span><svg width="28" height="8" aria-hidden="true"><line class="sq-key sq-back" x1="0" y1="4" x2="28" y2="4"/></svg>응답</span><span><svg width="28" height="8" aria-hidden="true"><line class="sq-key sq-fail" x1="0" y1="4" x2="28" y2="4"/></svg>오류 응답·실패</span><span><svg width="28" height="8" aria-hidden="true"><line class="sq-key sq-event" x1="0" y1="4" x2="28" y2="4"/></svg>이벤트</span><span><svg width="28" height="14" aria-hidden="true"><rect class="sq-key-st" x="1" y="1" width="26" height="12" rx="6"/></svg>status(송금 조회 값)</span></div>
 <figure class="sq">
 <figcaption>정상 흐름</figcaption>
-<div class="sq-box"><svg viewBox="0 0 1079 528" style="--w:1079px" role="img" aria-label="계정 만들기부터 주소 발급·주소 조회까지">
-<g class="sq-band"><rect x="4" y="4" width="922" height="520" rx="6"/><text x="12" y="19">오프체인</text></g>
-<g class="sq-band"><rect x="932" y="4" width="143" height="520" rx="6"/><text x="940" y="19">온체인</text></g>
+<div class="sq-box"><svg viewBox="0 0 1160 528" style="--w:1160px" role="img" aria-label="계정 만들기부터 주소 발급·주소 조회까지">
+<g class="sq-band"><rect x="4" y="4" width="1003" height="520" rx="6"/><text x="12" y="19">오프체인</text></g>
+<g class="sq-band"><rect x="1013" y="4" width="143" height="520" rx="6"/><text x="1021" y="19">온체인</text></g>
 <g class="sq-actor"><rect x="10" y="28" width="120" height="30" rx="6"/><text x="70" y="48">DAW-CORE</text></g>
 <line class="sq-life" x1="70" y1="58" x2="70" y2="518"/>
 <g class="sq-actor"><rect x="170" y="28" width="120" height="30" rx="6"/><text x="230" y="48">Kafka</text></g>
 <line class="sq-life" x1="230" y1="58" x2="230" y2="518"/>
-<g class="sq-actor"><rect x="629" y="28" width="120" height="30" rx="6"/><text x="689" y="48">BCM</text></g>
-<line class="sq-life" x1="689" y1="58" x2="689" y2="518"/>
-<g class="sq-actor"><rect x="789" y="28" width="120" height="30" rx="6"/><text x="849" y="48">벤더</text></g>
-<line class="sq-life" x1="849" y1="58" x2="849" y2="518"/>
-<g class="sq-actor"><rect x="949" y="28" width="120" height="30" rx="6"/><text x="1009" y="48">체인</text></g>
-<line class="sq-life" x1="1009" y1="58" x2="1009" y2="518"/>
-<g class="sq-msg"><line x1="70" y1="114" x2="682" y2="114"/><polygon points="689,114 680,110 680,118"/><text x="78" y="107"><a href="index.html#op-createAccount"><tspan class="sq-api">POST /accounts</tspan></a> {externalAccountId}</text></g>
-<g class="sq-back"><line x1="689" y1="154" x2="77" y2="154"/><polygon points="70,154 79,150 79,158"/><text x="78" y="147">201 data {accountId, externalAccountId} — 새로 만듦</text></g>
-<g class="sq-msg"><line x1="70" y1="194" x2="682" y2="194"/><polygon points="689,194 680,190 680,198"/><text x="78" y="187"><a href="index.html#op-issueAddresses"><tspan class="sq-api">POST /accounts/{accountId}/addresses</tspan></a> (본문 없음 또는 {})</text></g>
-<g class="sq-back"><line x1="689" y1="234" x2="77" y2="234"/><polygon points="70,234 79,230 79,238"/><text x="78" y="227">200 data.items — 자산 목록의 모든 (네트워크, 자산) 조합마다 {network, symbol, address}</text></g>
-<g class="sq-note"><rect x="8" y="248" width="743" height="48" rx="5"/><text x="18" y="267">발급은 동기입니다. 주소를 응답에 바로 싣고, 결과 이벤트는 없습니다.</text><text x="18" y="286">같은 계정·네트워크의 여러 자산이 같은 주소일 수 있습니다.</text></g>
-<g class="sq-msg"><line x1="70" y1="328" x2="682" y2="328"/><polygon points="689,328 680,324 680,332"/><text x="78" y="321"><a href="index.html#op-listAddresses"><tspan class="sq-api">GET /accounts/{accountId}/addresses</tspan></a></text></g>
-<g class="sq-back"><line x1="689" y1="368" x2="77" y2="368"/><polygon points="70,368 79,364 79,372"/><text x="78" y="361">200 발급한 주소 목록(nextCursor로 이어 받음)</text></g>
-<g class="sq-note"><rect x="8" y="382" width="743" height="48" rx="5"/><text x="18" y="401">자산·체인이 자산 목록에 새로 열리면 그 줄은 주소 조회에 생깁니다.</text><text x="18" y="420">다시 발급을 요청할 필요는 없고, 따로 알리지 않습니다.</text></g>
-<g class="sq-msg"><line x1="70" y1="462" x2="682" y2="462"/><polygon points="689,462 680,458 680,466"/><text x="78" y="455"><a href="index.html#op-listAssets"><tspan class="sq-api">GET /assets</tspan></a></text></g>
-<g class="sq-back"><line x1="689" y1="502" x2="77" y2="502"/><polygon points="70,502 79,498 79,506"/><text x="78" y="495">200 자산 목록 — (네트워크, 자산)마다 decimals·contract, 페이지 없이 한 번에 모두</text></g>
+<g class="sq-actor"><rect x="710" y="28" width="120" height="30" rx="6"/><text x="770" y="48">BCM</text></g>
+<line class="sq-life" x1="770" y1="58" x2="770" y2="518"/>
+<g class="sq-actor"><rect x="870" y="28" width="120" height="30" rx="6"/><text x="930" y="48">벤더</text></g>
+<line class="sq-life" x1="930" y1="58" x2="930" y2="518"/>
+<g class="sq-actor"><rect x="1030" y="28" width="120" height="30" rx="6"/><text x="1090" y="48">체인</text></g>
+<line class="sq-life" x1="1090" y1="58" x2="1090" y2="518"/>
+<g class="sq-msg"><line x1="70" y1="114" x2="763" y2="114"/><polygon points="770,114 761,110 761,118"/><text x="78" y="107"><a href="index.html#op-createAccount"><tspan class="sq-api">POST /accounts</tspan></a> {externalAccountId}</text></g>
+<g class="sq-back"><line x1="770" y1="154" x2="77" y2="154"/><polygon points="70,154 79,150 79,158"/><text x="78" y="147">201 data {accountId, externalAccountId} — 새로 만듦</text></g>
+<g class="sq-msg"><line x1="70" y1="194" x2="763" y2="194"/><polygon points="770,194 761,190 761,198"/><text x="78" y="187"><a href="index.html#op-issueAddresses"><tspan class="sq-api">POST /accounts/{accountId}/addresses</tspan></a> (본문 없음 또는 {})</text></g>
+<g class="sq-back"><line x1="770" y1="234" x2="77" y2="234"/><polygon points="70,234 79,230 79,238"/><text x="78" y="227">200 data.items — 자산 목록의 모든 (네트워크, 자산) 조합마다 {network, symbol, address}</text></g>
+<g class="sq-note"><rect x="8" y="248" width="824" height="48" rx="5"/><text x="18" y="267">발급은 동기입니다. 주소를 응답에 바로 싣고, 결과 이벤트는 없습니다.</text><text x="18" y="286">같은 계정·네트워크의 여러 자산이 같은 주소일 수 있습니다.</text></g>
+<g class="sq-msg"><line x1="70" y1="328" x2="763" y2="328"/><polygon points="770,328 761,324 761,332"/><text x="78" y="321"><a href="index.html#op-listAddresses"><tspan class="sq-api">GET /accounts/{accountId}/addresses</tspan></a></text></g>
+<g class="sq-back"><line x1="770" y1="368" x2="77" y2="368"/><polygon points="70,368 79,364 79,372"/><text x="78" y="361">200 발급한 주소 목록(nextCursor로 이어 받음)</text></g>
+<g class="sq-note"><rect x="8" y="382" width="824" height="48" rx="5"/><text x="18" y="401">자산·체인이 자산 목록에 새로 열리면 그 줄은 주소 조회에 생깁니다.</text><text x="18" y="420">다시 발급을 요청할 필요는 없고, 따로 알리지 않습니다.</text></g>
+<g class="sq-msg"><line x1="70" y1="462" x2="763" y2="462"/><polygon points="770,462 761,458 761,466"/><text x="78" y="455"><a href="index.html#op-listAssets"><tspan class="sq-api">GET /assets</tspan></a></text></g>
+<g class="sq-back"><line x1="770" y1="502" x2="77" y2="502"/><polygon points="70,502 79,498 79,506"/><text x="78" y="495">200 자산 목록 — (네트워크, 자산)마다 decimals·contract, 페이지 없이 한 번에 모두</text></g>
 </svg></div>
 </figure>
 <figure class="sq">
 <figcaption>예외</figcaption>
-<div class="sq-box"><svg viewBox="0 0 1079 545" style="--w:1079px" role="img" aria-label="같은 요청 다시 보냄, 주소가 아직 준비되지 않음, 받지 않는 요청">
-<g class="sq-band"><rect x="4" y="4" width="922" height="537" rx="6"/><text x="12" y="19">오프체인</text></g>
-<g class="sq-band"><rect x="932" y="4" width="143" height="537" rx="6"/><text x="940" y="19">온체인</text></g>
+<div class="sq-box"><svg viewBox="0 0 1160 601" style="--w:1160px" role="img" aria-label="같은 요청 다시 보냄, 주소가 아직 준비되지 않음, 받지 않는 요청">
+<g class="sq-band"><rect x="4" y="4" width="1003" height="593" rx="6"/><text x="12" y="19">오프체인</text></g>
+<g class="sq-band"><rect x="1013" y="4" width="143" height="593" rx="6"/><text x="1021" y="19">온체인</text></g>
 <g class="sq-actor"><rect x="10" y="28" width="120" height="30" rx="6"/><text x="70" y="48">DAW-CORE</text></g>
-<line class="sq-life" x1="70" y1="58" x2="70" y2="535"/>
+<line class="sq-life" x1="70" y1="58" x2="70" y2="591"/>
 <g class="sq-actor"><rect x="170" y="28" width="120" height="30" rx="6"/><text x="230" y="48">Kafka</text></g>
-<line class="sq-life" x1="230" y1="58" x2="230" y2="535"/>
-<g class="sq-actor"><rect x="629" y="28" width="120" height="30" rx="6"/><text x="689" y="48">BCM</text></g>
-<line class="sq-life" x1="689" y1="58" x2="689" y2="535"/>
-<g class="sq-actor"><rect x="789" y="28" width="120" height="30" rx="6"/><text x="849" y="48">벤더</text></g>
-<line class="sq-life" x1="849" y1="58" x2="849" y2="535"/>
-<g class="sq-actor"><rect x="949" y="28" width="120" height="30" rx="6"/><text x="1009" y="48">체인</text></g>
-<line class="sq-life" x1="1009" y1="58" x2="1009" y2="535"/>
-<g class="sq-part"><line x1="6" y1="104" x2="1073" y2="104"/><text x="10" y="98">같은 요청을 다시 보내면</text></g>
-<g class="sq-msg"><line x1="70" y1="144" x2="682" y2="144"/><polygon points="689,144 680,140 680,148"/><text x="78" y="137"><a href="index.html#op-createAccount"><tspan class="sq-api">POST /accounts</tspan></a> (같은 externalAccountId)</text></g>
-<g class="sq-back"><line x1="689" y1="184" x2="77" y2="184"/><polygon points="70,184 79,180 79,188"/><text x="78" y="177">200 기존 계정</text></g>
-<g class="sq-msg"><line x1="70" y1="224" x2="682" y2="224"/><polygon points="689,224 680,220 680,228"/><text x="78" y="217"><a href="index.html#op-issueAddresses"><tspan class="sq-api">POST /accounts/{accountId}/addresses</tspan></a> (다시)</text></g>
-<g class="sq-back"><line x1="689" y1="264" x2="77" y2="264"/><polygon points="70,264 79,260 79,268"/><text x="78" y="257">200 같은 주소 — 그 사이 자산 목록에 열린 조합이 있으면 그 줄도</text></g>
-<g class="sq-part"><line x1="6" y1="294" x2="1073" y2="294"/><text x="10" y="288">주소가 아직 준비되지 않았을 때</text></g>
-<g class="sq-msg"><line x1="70" y1="334" x2="682" y2="334"/><polygon points="689,334 680,330 680,338"/><text x="78" y="327"><a href="index.html#op-issueAddresses"><tspan class="sq-api">POST /accounts/{accountId}/addresses</tspan></a></text></g>
-<g class="sq-fail"><line x1="689" y1="374" x2="77" y2="374"/><polygon points="70,374 79,370 79,378"/><text x="78" y="367">503 ADDRESS_STOCK_UNAVAILABLE — 아무것도 바꾸지 않음</text></g>
-<g class="sq-note"><rect x="8" y="388" width="743" height="29" rx="5"/><text x="18" y="407">Retry-After(초) 뒤 같은 요청을 다시 보냅니다.</text></g>
-<g class="sq-part"><line x1="6" y1="439" x2="1073" y2="439"/><text x="10" y="433">받지 않는 요청</text></g>
-<g class="sq-fail"><line x1="689" y1="479" x2="77" y2="479"/><polygon points="70,479 79,475 79,483"/><text x="78" y="472">400 VALIDATION_FAILED — externalAccountId 길이·공백, 발급 본문이 빈 JSON 객체가 아님</text></g>
-<g class="sq-fail"><line x1="689" y1="519" x2="77" y2="519"/><polygon points="70,519 79,515 79,523"/><text x="78" y="512">404 ACCOUNT_NOT_FOUND — 고객 계정이 없음(형식이 틀린 id, 은행 계정의 id 포함)</text></g>
+<line class="sq-life" x1="230" y1="58" x2="230" y2="591"/>
+<g class="sq-actor"><rect x="710" y="28" width="120" height="30" rx="6"/><text x="770" y="48">BCM</text></g>
+<line class="sq-life" x1="770" y1="58" x2="770" y2="591"/>
+<g class="sq-actor"><rect x="870" y="28" width="120" height="30" rx="6"/><text x="930" y="48">벤더</text></g>
+<line class="sq-life" x1="930" y1="58" x2="930" y2="591"/>
+<g class="sq-actor"><rect x="1030" y="28" width="120" height="30" rx="6"/><text x="1090" y="48">체인</text></g>
+<line class="sq-life" x1="1090" y1="58" x2="1090" y2="591"/>
+<g class="sq-part"><line x1="6" y1="104" x2="1154" y2="104"/><text x="10" y="98">같은 요청을 다시 보내면</text></g>
+<g class="sq-msg"><line x1="70" y1="144" x2="763" y2="144"/><polygon points="770,144 761,140 761,148"/><text x="78" y="137"><a href="index.html#op-createAccount"><tspan class="sq-api">POST /accounts</tspan></a> (같은 externalAccountId)</text></g>
+<g class="sq-back"><line x1="770" y1="184" x2="77" y2="184"/><polygon points="70,184 79,180 79,188"/><text x="78" y="177">200 기존 계정</text></g>
+<g class="sq-msg"><line x1="70" y1="224" x2="763" y2="224"/><polygon points="770,224 761,220 761,228"/><text x="78" y="217"><a href="index.html#op-issueAddresses"><tspan class="sq-api">POST /accounts/{accountId}/addresses</tspan></a> (다시)</text></g>
+<g class="sq-back"><line x1="770" y1="264" x2="77" y2="264"/><polygon points="70,264 79,260 79,268"/><text x="78" y="257">200 같은 주소 — 그 사이 자산 목록에 열린 조합이 있으면 그 줄도</text></g>
+<g class="sq-part"><line x1="6" y1="294" x2="1154" y2="294"/><text x="10" y="288">주소가 아직 준비되지 않았을 때</text></g>
+<g class="sq-msg"><line x1="70" y1="334" x2="763" y2="334"/><polygon points="770,334 761,330 761,338"/><text x="78" y="327"><a href="index.html#op-issueAddresses"><tspan class="sq-api">POST /accounts/{accountId}/addresses</tspan></a></text></g>
+<g class="sq-fail"><line x1="770" y1="374" x2="77" y2="374"/><polygon points="70,374 79,370 79,378"/><text x="78" y="367">503 ADDRESS_STOCK_UNAVAILABLE — 아무것도 바꾸지 않음</text></g>
+<g class="sq-note"><rect x="8" y="388" width="824" height="29" rx="5"/><text x="18" y="407">Retry-After(초) 뒤 같은 요청을 다시 보냅니다.</text></g>
+<g class="sq-part"><line x1="6" y1="439" x2="1154" y2="439"/><text x="10" y="433">받지 않는 요청</text></g>
+<g class="sq-fail"><line x1="770" y1="479" x2="77" y2="479"/><polygon points="70,479 79,475 79,483"/><text x="78" y="472">400 VALIDATION_FAILED — externalAccountId 길이·공백, 발급 본문이 빈 JSON 객체가 아님</text></g>
+<g class="sq-fail"><line x1="770" y1="519" x2="77" y2="519"/><polygon points="70,519 79,515 79,523"/><text x="78" y="512">404 ACCOUNT_NOT_FOUND — 고객 계정이 없음(형식이 틀린 id, 은행 계정의 id 포함)</text></g>
+<g class="sq-fail"><line x1="770" y1="575" x2="77" y2="575"/><polygon points="70,575 79,571 79,579"/><text x="78" y="552">409 CONFLICT(PURPOSE_MISMATCH) — 은행 계정이 이미 쓰는 externalAccountId로 보낸 <a href="index.html#op-createAccount"><tspan class="sq-api">POST /accounts</tspan></a></text><text x="78" y="568">요청, 아무것도 바꾸지 않음</text></g>
 </svg></div>
 </figure>
 <p>BCM 안쪽(앱·DB)까지 그린 설계 시퀀스는 <a href="../design/sequences/account.md">계정·주소 시퀀스</a>에 있습니다.</p></section>

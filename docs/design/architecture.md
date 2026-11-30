@@ -85,7 +85,7 @@ transfer/
 **고객 계정 만들기·조회** `POST /accounts` · `GET /accounts/{id}`
 
 ```
-bcm-api ─▶ account.usecase ─ 계정 표(멱등 (CUSTOMER, ref))
+bcm-api ─▶ account.usecase ─ 계정 표(멱등 ref)
 ```
 
 **주소 발급(동기)** `POST /accounts/{id}/addresses` — 은행 계정 `POST /admin/accounts/{id}/addresses`도 같은 흐름
@@ -119,7 +119,7 @@ bcm-api ─▶ common.usecase ─ 공개 목록(재고 구성 안에서 보강�
 **은행 계정 만들기·목록** `POST·GET /admin/accounts`
 
 ```
-bcm-api ─▶ account.usecase ─ 계정 표(멱등 (BANK, ref))
+bcm-api ─▶ account.usecase ─ 계정 표(멱등 ref)
 ```
 
 ### 송금 접수 (bcm-api) — 벤더를 부르지 않는다

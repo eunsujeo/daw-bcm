@@ -76,7 +76,7 @@
 | `ACCOUNT_NOT_FOUND` | 404 | 경로의 계정이 없음(형식이 틀린 id 포함) | `null` |
 | `EVENT_NOT_FOUND` | 404 | 경로의 이벤트가 BCM에 없음(형식이 틀린 id 포함) | `null` |
 | `ADDRESS_STOCK_UNAVAILABLE` | 503 | 주소 발급에 줄 주소가 준비되지 않음 — 아무것도 바꾸지 않습니다. `Retry-After`(초) 뒤에 같은 요청을 다시 보냅니다 | `null` |
-| `CONFLICT` | 409 | 같은 키·같은 자리와 부딪히거나 그 사이 바뀜 — 같은 `externalAccountId`에 다른 용도, 두 번째 옴니버스, 송금 비상 정지의 버전 불일치 | `{reason}` — `PURPOSE_MISMATCH` · `OMNIBUS_ALREADY_EXISTS` · `HALT_VERSION_CHANGED` |
+| `CONFLICT` | 409 | 같은 키·같은 자리와 부딪히거나 그 사이 바뀜 — 같은 `externalAccountId`에 다른 용도(고객·은행 계정 통틀어), 두 번째 옴니버스, 송금 비상 정지의 버전 불일치 | `{reason}` — `PURPOSE_MISMATCH` · `OMNIBUS_ALREADY_EXISTS` · `HALT_VERSION_CHANGED` |
 | `INTERNAL` | 500 | 예상하지 못한 오류 | `null` |
 | `UNSUPPORTED_OPERATION` | 400 | 네트워크·자산은 지원하지만 그 송금은 지원하지 않음 | `null` |
 | `IDEMPOTENCY_KEY_REUSED` | 409 | 같은 멱등 키(송금 요청 본문의 `externalTxId`)에 다른 내용 | `{bcTxId}` — 그 키로 이미 있는 송금 `{bcTxId}` |
@@ -138,7 +138,7 @@
 
 | 칸 | 타입 | 설명 |
 |---|---|---|
-| `details` | `object` | 같은 키·같은 자리와 부딪히거나 그 사이 바뀜 — 같은 `externalAccountId`에 다른 용도, 두 번째 옴니버스, 송금 비상 정지의 버전 불일치 |
+| `details` | `object` | 같은 키·같은 자리와 부딪히거나 그 사이 바뀜 — 같은 `externalAccountId`에 다른 용도(고객·은행 계정 통틀어), 두 번째 옴니버스, 송금 비상 정지의 버전 불일치 |
 | `details.reason` | `string(enum)` | 필수 — 형식: 값 `PURPOSE_MISMATCH`, `OMNIBUS_ALREADY_EXISTS`, `HALT_VERSION_CHANGED` |
 
 `SourceNotAllowedBody` (`SOURCE_NOT_ALLOWED`)
@@ -350,6 +350,7 @@
 
 - 고객 계정을 만듭니다.
 - 처음이면 201입니다. 같은 `externalAccountId`로 다시 보내면 200과 기존 계정을 줍니다.
+- `externalAccountId` 하나에 계정 하나입니다(고객·은행 계정 통틀어). 은행 계정이 이미 쓰는 값이면 409 `CONFLICT`(`PURPOSE_MISMATCH`)이고 아무것도 바꾸지 않습니다.
 - 계정은 만든 뒤 바뀌지 않습니다.
 
 #### 요청
@@ -362,7 +363,7 @@
 
 | 요청 필드 | 타입 | 필수 | 설명 |
 |---|---|---|---|
-| `externalAccountId` | `string` | Required | DAW-CORE가 이 계정을 가리키는 값(예: CORE의 고객 번호), 1~128자. 같은 값이면 같은 계정입니다. 개인정보(이름·전화번호 등)는 넣지 않습니다. — 형식: 길이 1~128 |
+| `externalAccountId` | `string` | Required | DAW-CORE가 이 계정을 가리키는 값(예: CORE의 고객 번호), 1~128자. 고객·은행 계정을 통틀어 값 하나에 계정 하나 — 같은 값이면 같은 계정이고, 은행 계정이 쓰는 값이면 409입니다. 개인정보(이름·전화번호 등)는 넣지 않습니다. — 형식: 길이 1~128 |
 
 #### 응답
 
@@ -408,6 +409,24 @@
 | HTTP | code | details | 언제 |
 |---|---|---|---|
 | 400 | [`VALIDATION_FAILED`](index.html#err-VALIDATION_FAILED) | `[{field, reason}]` | `externalAccountId` 길이·공백, JSON 형식 |
+| 409 | [`CONFLICT`](index.html#err-CONFLICT) | `reason = PURPOSE_MISMATCH` | 은행 계정이 이미 쓰는 `externalAccountId` |
+
+예시 — 409 `CONFLICT` — 은행 계정이 이미 쓰는 `externalAccountId`
+
+```json
+{
+  "error": {
+    "code": "CONFLICT",
+    "message": "an account with this externalAccountId has another purpose",
+    "details": {
+      "reason": "PURPOSE_MISMATCH"
+    }
+  },
+  "meta": {
+    "requestId": "req-20260930-0010"
+  }
+}
+```
 
 공통 오류(`X-Request-Id` 형식 400·415·500 등)는 [오류 코드](index.html#api-errors) 페이지에 있습니다.
 
@@ -2070,6 +2089,7 @@ BCM 운영자용 은행 계정(계정 종류 `BANK`)을 만들고 조회합니�
 
 - 은행 계정을 요청 한 번에 만듭니다. 두 사람 승인은 BCM 밖입니다.
 - 처음이면 201입니다. 같은 `externalAccountId`·같은 `purpose`로 다시 보내면 200과 기존 계정을 줍니다.
+- `externalAccountId` 하나에 계정 하나입니다(고객·은행 계정 통틀어). 용도가 다른 계정(고객 계정 포함)이 이미 쓰는 값이면 409 `CONFLICT`(`PURPOSE_MISMATCH`)입니다.
 - 계정은 만든 뒤 바뀌지 않습니다(용도 변경 없음).
 
 #### 요청
@@ -2083,7 +2103,7 @@ BCM 운영자용 은행 계정(계정 종류 `BANK`)을 만들고 조회합니�
 
 | 요청 필드 | 타입 | 필수 | 설명 |
 |---|---|---|---|
-| `externalAccountId` | `string` | Required | DAW-CORE가 이 계정을 가리키는 값, 1~128자. `(BANK, externalAccountId)`가 같으면 같은 계정입니다. 개인정보(이름·전화번호 등)는 넣지 않습니다. — 형식: 길이 1~128 |
+| `externalAccountId` | `string` | Required | DAW-CORE가 이 계정을 가리키는 값, 1~128자. 고객·은행 계정을 통틀어 값 하나에 계정 하나 — 같은 값·같은 용도면 같은 계정이고, 용도가 다른 계정(고객 계정 포함)이 쓰는 값이면 409입니다. 개인정보(이름·전화번호 등)는 넣지 않습니다. — 형식: 길이 1~128 |
 | `purpose` | `string` | Required | 용도 — `GET /admin/account-purposes`의 `accountTypes`에 `BANK`가 있는 코드. 목록 밖·고객 용도(`CUSTOMER_DEPOSIT`)는 400 |
 
 #### 응답
@@ -2118,8 +2138,8 @@ BCM 운영자용 은행 계정(계정 종류 `BANK`)을 만들고 조회합니�
 | HTTP | code | details | 언제 |
 |---|---|---|---|
 | 400 | [`VALIDATION_FAILED`](index.html#err-VALIDATION_FAILED) | `[{field, reason}]` | `externalAccountId` 길이·공백, 목록 밖·고객 용도 |
-| 409 | [`CONFLICT`](index.html#err-CONFLICT) | `reason = PURPOSE_MISMATCH` | 같은 `externalAccountId`에 다른 용도 |
-| 409 | [`CONFLICT`](index.html#err-CONFLICT) | `reason = OMNIBUS_ALREADY_EXISTS` | 하나만 두는 용도(`singleAccount`)의 두 번째 계정 |
+| 409 | [`CONFLICT`](index.html#err-CONFLICT) | `reason = PURPOSE_MISMATCH` | 같은 `externalAccountId`에 다른 용도(고객 계정이 쓰는 값 포함) |
+| 409 | [`CONFLICT`](index.html#err-CONFLICT) | `reason = OMNIBUS_ALREADY_EXISTS` | 하나만 두는 용도(`singleAccount`)의 두 번째 계정 — 요청한 `externalAccountId`를 쓰는 계정이 없고 다른 값으로 이미 있음(그 값을 쓰는 계정이 있으면 `PURPOSE_MISMATCH`) |
 
 예시 — 409 `CONFLICT`
 
@@ -2127,7 +2147,7 @@ BCM 운영자용 은행 계정(계정 종류 `BANK`)을 만들고 조회합니�
 {
   "error": {
     "code": "CONFLICT",
-    "message": "an account with this accountType and externalAccountId has another purpose",
+    "message": "an account with this externalAccountId has another purpose",
     "details": {
       "reason": "PURPOSE_MISMATCH"
     }

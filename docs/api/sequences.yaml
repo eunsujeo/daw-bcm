@@ -137,6 +137,7 @@ tags:
         - [part, '받지 않는 요청']
         - [fail, BCM, DAW-CORE, '400 VALIDATION_FAILED — externalAccountId 길이·공백, 발급 본문이 빈 JSON 객체가 아님']
         - [fail, BCM, DAW-CORE, '404 ACCOUNT_NOT_FOUND — 고객 계정이 없음(형식이 틀린 id, 은행 계정의 id 포함)']
+        - [fail, BCM, DAW-CORE, '409 CONFLICT(PURPOSE_MISMATCH) — 은행 계정이 이미 쓰는 externalAccountId로 보낸 POST /accounts 요청, 아무것도 바꾸지 않음']
   내부 이동:
     diagrams:
     - title: 정상 흐름
