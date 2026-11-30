@@ -224,7 +224,7 @@ sequenceDiagram
 - 우리 workspace·조직의 입력을 입력째 보류할 때(3.1절 — 동결·모르는 벤더 상태 등)도 네 값을 읽은 레그가 목록에 열리기 전 조합이면, 그 네 값을 열리기 전에 관찰했다는 기록을 같은 트랜잭션에 남긴다. 보류는 그대로다. 다른 workspace·조직의 입력으로는 이 기록을 남기지 않는다.
 - Fireblocks는 wallet을 만들지 않은 자산도 vault로 들어온 거래를 만든다(테스트넷 관찰, FB-VAULT-15). 토큰 wallet을 만들었는지와 상관없이 이 절 첫 문장과 표 순서대로 간다.
 - BCM 지갑에서 나간 거래의 알림은 송금 재확인 요청만 한다(transfer.md 7절). 본문 상태로 판정하지 않는다. Fireblocks는 거래 id, Dfns는 `wallet.transfer.*`의 송금 id를 넘긴다. Dfns `wallet.blockchainevent.detected`의 `Out` 사건은 관찰 기록만 한다.
-- Fireblocks에서 BCM 지갑끼리 이동하면 받는 vault 쪽에 따로 들어온 거래가 생긴다(FB-TX-28). 이 절 첫 문장과 표 순서대로 간다(관리 자산이면 5번).
+- Fireblocks에서 BCM 지갑끼리 이동하면 받는 vault 쪽에 따로 들어온 거래가 생긴다(FB-TX-28). 이 절 첫 문장과 표 순서대로 간다(1~4번에 걸리지 않고 보낸 주소도 BCM으로 확인되면 5번).
 
 ### 3.3 입금 찾기 — 입금 하나는 한 거래 안의 이동 하나
 
