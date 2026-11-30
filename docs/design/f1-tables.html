@@ -13,7 +13,7 @@ header{flex:none;background:var(--bg);border-bottom:1px solid var(--line);paddin
 .tabs{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px;border-top:1px solid var(--line);padding-top:8px}
 button.tab{border-radius:6px}button.tab.on{background:var(--fg);border-color:var(--fg);color:var(--bg)}button.tab.todo{border-color:var(--hl);color:var(--hl);font-weight:700}button.tab.todo.on{background:var(--hl);color:#fff}
 .pane{position:absolute;inset:0;overflow:auto}.pane[hidden],.main[hidden]{display:none}.pane .fold{max-width:1100px;margin:0 auto;padding:12px 20px 40px}.pane h2{font-size:18px}
-.top{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}.top a.home{color:var(--accent);font-weight:600;text-decoration:none;white-space:nowrap}.top a.home:hover{text-decoration:underline}
 h1{font:700 16px ui-monospace,SFMono-Regular,Menlo,monospace;margin:0;color:var(--accent)}
 .canon,.legend{color:var(--muted);font-size:12px}
 .legend i{display:inline-block;width:26px;border-top:2px solid var(--edge);vertical-align:middle;margin:0 4px}
@@ -85,7 +85,7 @@ code{background:var(--code);padding:1px 4px;border-radius:4px;font-size:.92em;ov
 @media (max-width:900px){body{overflow:auto;height:auto;display:block}.main{position:static;display:block}.grip{display:none}.stage{height:62vh}aside{border-top:1px solid var(--line)}.pane{position:static}.btns{margin-left:0}}
 </style></head>
 <body>
-<header><div class="top"><h1>BCM F1 — 계정·주소 재고 표 관계도 (11)</h1>
+<header><div class="top"><a class="home" href="../share/index.html">← 문서 목록</a><h1>BCM F1 — 계정·주소 재고 표 관계도 (11)</h1>
 <span class="canon">정본: account.md 5절 · 확정 전</span>
 <span class="btns"><button id="md">MD 내보내기</button><button id="all">전체 보기</button></span></div>
 <div class="legend row2">상자를 끌어 옮기고, 누르면 연결된 표를 강조하고 옆에 설명을 띄웁니다. 빈 곳을 끌면 화면 이동, 휠로 확대·축소. 선에 마우스를 올리면 FK 이름이 보입니다.</div>

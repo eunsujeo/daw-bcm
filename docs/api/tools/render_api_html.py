@@ -1038,6 +1038,7 @@ def flow_section(tag, ops):
 # 엔드포인트마다 한 페이지(공통은 맨 앞 한 페이지) — 왼쪽 목차에서 고른 페이지만 보인다. 주소는 #페이지id(#op-{operationId})이고,
 # 페이지 안의 id로 열어도 그 페이지를 연다. 예전 태그 단위 주소(#api-N)는 그 태그의 첫 엔드포인트 페이지(data-was)로 연다. 아래에 이전·다음
 # 목차의 화면 테마 버튼 — 이벤트 연동 문서(render_events_board.py)도 같은 것을 쓴다
+TOC_HOME = '<a class="home" href="../share/index.html">← 문서 목록</a>'
 TOC_THEME = ('<div class="theme-seg" role="group" aria-label="화면 테마">'
              '<button type="button" data-theme-pick="auto" aria-pressed="false">자동</button>'
              '<button type="button" data-theme-pick="light" aria-pressed="true">라이트</button>'
@@ -1045,7 +1046,7 @@ TOC_THEME = ('<div class="theme-seg" role="group" aria-label="화면 테마">'
 
 PAGES_SCRIPT = """(function () {
   var pages = Array.prototype.slice.call(document.querySelectorAll('main > section'));
-  var links = Array.prototype.slice.call(document.querySelectorAll('nav.toc a'));
+  var links = Array.prototype.slice.call(document.querySelectorAll('nav.toc ol a'));
   var pager = document.querySelector('nav.pager');
   // 예전 태그 단위 주소(#api-N)를 지금 페이지 id로 — 그 태그의 첫 엔드포인트 페이지가 data-was에 옛 id를 들고 있다
   function current(id) {
@@ -1128,6 +1129,8 @@ table.ftbl td.need { min-width: 7em; }
 @media (min-width: 601px) { td.type wbr { display: none; } }
 @media (max-width: 600px) { td.nw { white-space: normal; } }
 nav.toc .theme-seg { margin: 0 0 14px; }
+nav.toc a.home { position: sticky; top: 0; z-index: 1; display: block; background: var(--bg); color: var(--accent); font-weight: 600; padding: 4px 8px 8px; margin-bottom: 6px; border-radius: 0; }
+nav.toc a.home:hover { text-decoration: underline; background: var(--bg); }
 /* 왼쪽 목차 — 묶음 제목은 메뉴와 다른 종류로(작고 흐린 글씨·위 구분선), 메뉴는 한 단계 들여 세로 안내선 위에.
    마우스 올림은 옅은 배경, 선택은 강조 배경 + 왼쪽 강조색 막대, 키보드 포커스는 테두리로. 색은 모두 테마 토큰 */
 nav.toc a { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
@@ -1596,7 +1599,7 @@ def render(raw, frame_src, status_raw, seq_raw, async_raw):
         "<!-- 생성본 — 손으로 고치지 않는다. docs/api/openapi.yaml을 고친 뒤 docs/api/tools/render_api_html.py로 다시 만든다. -->\n"
         '<meta name="openapi-sha256" content="' + digest + '">\n' + feature_meta(feats, status_raw)
         + "<title>BCM API</title>\n" + head_script + "\n" + fonts + "\n" + style + "\n" + EXTRA_CSS + "\n" + EVENT_CSS + "\n</head>\n<body>\n"
-        '<div class="wrap">\n<nav class="toc" aria-label="목차">\n'
+        '<div class="wrap">\n<nav class="toc" aria-label="목차">\n' + TOC_HOME + "\n"
         '<div class="brand">BCM · API 문서</div>\n'
         + TOC_THEME + "\n"
         "<ol>" + "".join(toc) + "</ol>\n</nav>\n\n<main>\n"
@@ -1623,7 +1626,7 @@ def flows_page(flows, doc, head_script, fonts, style, theme_script, tooltip_scri
         '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n'
         "<!-- 생성본 — 손으로 고치지 않는다. docs/api/sequences.yaml을 고친 뒤 docs/api/tools/render_api_html.py로 다시 만든다. -->\n"
         "<title>" + esc(d["title"]) + "</title>\n" + head_script + "\n" + fonts + "\n" + style + "\n" + EXTRA_CSS + "\n" + FLOW_CSS + "\n</head>\n<body class=\"flows\">\n"
-        '<div class="wrap">\n<nav class="toc" aria-label="목차">\n'
+        '<div class="wrap">\n<nav class="toc" aria-label="목차">\n' + TOC_HOME + "\n"
         '<div class="brand">' + esc(d["title"]) + "</div>\n" + TOC_THEME + "\n<ol>" + "".join(toc) + "</ol>\n</nav>\n\n<main>\n"
         + "".join(t for _, t in blocks(d["intro"]))
         + ('<p class="flow-api">' + esc(d["unlinkedNote"]).replace("{apis}", esc(", ".join(sorted(SEQ["unlinked"])))) + "</p>" if SEQ.get("unlinked") else "")
