@@ -53,6 +53,7 @@ DAW-CORE가 보는 계약 가운데 CORE와 맞춘 것만 모은다. 규칙 설�
 | 받는 곳으로 종류 결정 | BCM 주소면 내부 이동, 그 밖 외부(콜드는 이번 작업 범위 밖) | 결정 | 사용자 2026-10-20, 바로잡음 2026-10-27(CORE와 약속한 것 아님) | [ADR-0061](../adr/0061-bcm-destination-as-internal.md) |
 | 업무 정책은 BCM 밖 | 누가 어디로 보낼 수 있나 같은 업무 판단은 BCM이 하지 않는다(CORE가 할지 다른 곳이 할지는 BCM이 신경 쓰지 않음) | 결정 | 사용자 2026-10-20 | [ADR-0061](../adr/0061-bcm-destination-as-internal.md) |
 | 접근 | 인증 없음, IP 허용 목록으로 CORE만, 사람 신원은 본문 `operator` | 약속 | 사용자 2026-10-14 | [ADR-0052](../adr/0052-ip-access-no-auth.md) |
+| 은행 계정 요청자 칸 없앰 | 은행 계정 만들기(`POST /admin/accounts`)·은행 계정 주소 발급(`POST /admin/accounts/{accountId}/addresses`) 요청에서 `operator`를 뺌 — 보내면 400 `VALIDATION_FAILED`(모르는 칸). 요청한 사람은 CORE가 기록한다. 송금 비상 정지(`POST /admin/transfer-halt`)의 `operator`는 그대로 필수 | 알릴 것 | 사용자 2026-11-30 | [openapi](../api/openapi.yaml) · [account.md 2절](sequences/account.md) |
 | 풀 잔고 | 풀 잔고 조회(`GET /ledger/pool-balances`, 풀·네트워크·자산별, 응답은 `data`·`meta`)로 CORE가 비교 — 다르면 이벤트가 오는 중일 수 있어 잠시 뒤 다시 비교, 계속 다르면 불일치. 놓친 이벤트는 ack 확인 기한 경보가 잡음. 원장 내역 API(`GET /ledger/entries`)·기준 번호 `lastLedgerNo`는 없앰(11-27). 주소별 잔고 API는 온체인 대사 설계 때 정함, 일일 마감은 나중으로 미룸. 풀 잔고 조회의 용도 제한(11-24 '대사 전용, 출금 판단에 쓰지 않음')은 없앰(11-27). 응답 모양(11-27): 자산은 `symbol`(이벤트·자산 목록과 같은 값, `asset{kind, contract}` 없음), 순서는 약속하지 않음(11-27 정렬 약속 없앰) | 결정·알릴 것 | 사용자 2026-10-21·10-27·10-28 확인·11-24·11-27 | [ADR-0053](../adr/0053-bcm-address-ledger.md), [ADR-0057](../adr/0057-decimal-amount-at-boundary.md) |
 
 확인: 사용자 2026-10-21 — 위 구분은 사용자 확인을 거쳤다. 새 약속이 생기면 이 표에 먼저 더한다.

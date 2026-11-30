@@ -2368,7 +2368,7 @@ BCM 운영자용 은행 계정(`BANK`) 주소 발급·조회입니다(경로 `/a
     "details": [
       {
         "field": "symbol",
-        "reason": "must be 2..16 uppercase letters or digits"
+        "reason": "must start with an uppercase letter, then 1..15 uppercase letters or digits"
       },
       {
         "field": "networks",

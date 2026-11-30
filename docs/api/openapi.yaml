@@ -1205,7 +1205,7 @@ paths:
                   message: the request is invalid
                   details:
                     - field: symbol
-                      reason: must be 2..16 uppercase letters or digits
+                      reason: must start with an uppercase letter, then 1..15 uppercase letters or digits
                     - field: networks
                       reason: must hold 1..20 networks
                 meta:

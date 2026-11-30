@@ -124,7 +124,8 @@ sequenceDiagram
 - 벤더를 부르지 않는다.
 - 동시 요청도 UNIQUE `(종류, ref)`가 하나만 남긴다. 배포에 하나뿐인 용도(옴니버스)는 부분 UNIQUE로 막는다.
 - 출금 Pool은 네트워크마다 출금 주소들의 묶음이다. 출금용 은행 계정(`BANK_WITHDRAWAL_POOL`) 하나가 그 네트워크의 Pool 주소 하나다. 출금용 계정은 여러 개 만들 수 있다(개수 제약 없음). 출금 주소마다 마지막 배정 시각을 두고, 출금 접수 때 transfer의 요청으로 고른다(막힘·원장 잔고 조건은 transfer.md 1절).
-- 은행 계정 정책(두 사람 승인 등)과 요청한 사람 기록은 BCM 밖(DAW-CORE)에서 한다. BCM은 요청자를 받지 않는다.
+- 은행 계정 정책(두 사람 승인 등)은 BCM 밖에서 한다.
+- 요청한 사람은 DAW-CORE가 기록한다. BCM은 요청자를 받지 않는다.
 - 목록 `GET /admin/accounts`, 쓸 수 있는 용도 `GET /admin/account-purposes`.
 
 ### 2.2 은행 계정 주소 발급 — `POST /admin/accounts/{accountId}/addresses`
