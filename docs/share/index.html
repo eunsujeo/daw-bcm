@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DAW-BCM 문서</title>
+<script>
+/* 기본은 라이트 — '자동'을 고른 경우에만 OS 설정을 따른다. 다른 BCM 문서와 같은 저장 키를 쓴다. */
+(function () {
+  var t = null;
+  try { t = localStorage.getItem('bcm-theme'); } catch (e) {}
+  if (t !== 'auto') document.documentElement.setAttribute('data-theme', t === 'dark' ? 'dark' : 'light');
+})();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+:root {
+  --bg: #f6f7f9; --surface: #ffffff; --ink: #1b2330; --muted: #5b6676; --line: #dde2ea;
+  --accent: #23508f; --accent-soft: #e6eef9;
+  --font-body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #11151c; --surface: #171c25; --ink: #e3e8f0; --muted: #9aa5b5; --line: #2a3240;
+    --accent: #8db4ec; --accent-soft: #1d2a3d; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #11151c; --surface: #171c25; --ink: #e3e8f0; --muted: #9aa5b5; --line: #2a3240;
+  --accent: #8db4ec; --accent-soft: #1d2a3d; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.65; }
+.wrap { max-width: 880px; margin: 0 auto; padding: 40px 24px 56px; }
+header { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 8px; }
+h1 { font-size: 26px; margin: 0; letter-spacing: .01em; }
+.lead { color: var(--muted); margin: 0 0 28px; }
+.theme-seg { display: inline-flex; gap: 2px; margin-left: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 9px; padding: 3px; }
+.theme-seg button { font: inherit; font-size: 12.5px; border: 0; border-radius: 6px; padding: 4px 10px; background: none; color: var(--muted); cursor: pointer; }
+.theme-seg button[aria-pressed="true"] { background: var(--accent); color: var(--surface); font-weight: 600; }
+.theme-seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+a.card { display: block; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 20px; color: inherit; text-decoration: none; }
+a.card:hover { border-color: var(--accent); background: var(--accent-soft); }
+a.card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.card h2 { font-size: 17px; margin: 0 0 6px; color: var(--accent); }
+.card p { margin: 0; color: var(--muted); font-size: 14px; }
+footer { margin-top: 32px; color: var(--muted); font-size: 13px; }
+@media (max-width: 520px) { .wrap { padding: 24px 16px 40px; } h1 { font-size: 22px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>DAW-BCM 문서</h1>
+    <div class="theme-seg" role="group" aria-label="화면 테마"><button type="button" data-theme-pick="auto" aria-pressed="false">자동</button><button type="button" data-theme-pick="light" aria-pressed="true">라이트</button><button type="button" data-theme-pick="dark" aria-pressed="false">다크</button></div>
+  </header>
+  <p class="lead">수탁 지갑의 온체인 자산 이동을 맡는 BCM의 팀 내부 공유 문서입니다.</p>
+  <div class="cards">
+    <a class="card" href="../api/index.html">
+      <h2>API 문서</h2>
+      <p>DAW-CORE가 부르는 API와 받는 이벤트. 요청·응답 예시와 오류를 기능별로 봅니다.</p>
+    </a>
+    <a class="card" href="../api/flows.html">
+      <h2>API 흐름</h2>
+      <p>계정·입금·송금·원장 기능에서 API와 이벤트가 오가는 순서를 그림으로 봅니다.</p>
+    </a>
+    <a class="card" href="../design/f1-tables.html">
+      <h2>F1 표 관계도</h2>
+      <p>계정·주소 기능의 표와 관계. 표를 누르면 칼럼·목적·예시 값을 봅니다.</p>
+    </a>
+  </div>
+  <footer>문서 안의 링크는 이 묶음 안의 파일로 열립니다.</footer>
+</div>
+<script>
+(function () {
+  var KEY = 'bcm-theme';
+  var root = document.documentElement;
+  var buttons = Array.prototype.slice.call(document.querySelectorAll('.theme-seg button'));
+  function apply(pick) {
+    if (pick === 'light' || pick === 'dark') root.setAttribute('data-theme', pick);
+    else root.removeAttribute('data-theme');
+    buttons.forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-theme-pick') === pick)); });
+  }
+  buttons.forEach(function (b) {
+    b.addEventListener('click', function () {
+      var pick = b.getAttribute('data-theme-pick');
+      apply(pick);
+      try { localStorage.setItem(KEY, pick); } catch (e) {}
+    });
+  });
+  var saved = null;
+  try { saved = localStorage.getItem(KEY); } catch (e) {}
+  apply(saved === 'auto' || saved === 'dark' ? saved : 'light');
+})();
+</script>
+</body>
+</html>
