@@ -1,0 +1,406 @@
+#!/usr/bin/env python3
+"""계정·주소 표 관계도(끌어 옮기기·강조·거르기·MD 내보내기) — docs/design/f1-tables.html을 만든다.
+실행: python3 docs/design/tools/render_f1_tables.py  ·  대조: python3 docs/design/tools/check_f1_tables.py"""
+import html
+import json
+import os
+import re
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from f1_tables_data import INFO, ORDER, ROOT, TABLES, clean, md_inline, section, svg_state  # noqa: E402
+
+KO = {
+    "bcm_acnt_m": "계정기본", "bcm_stck_m": "주소재고기본",
+    "bcm_stck_cmps_l": "재고구성내역", "bcm_stck_bat_m": "bulk묶음기본", "bcm_acnt_rsrc_m": "계정자원기본",
+    "bcm_ntwk_rsrc_m": "네트워크자원기본", "bcm_ast_rsrc_m": "자산자원기본", "bcm_vndr_call_l": "벤더호출내역",
+    "bcm_vndr_rsp_l": "벤더응답내역", "bcm_pblc_ast_m": "공개자산기본", "bcm_prvd_bndg_m": "연결환경기본",
+}
+GROUP_KEY = {"계정": "acct", "주소 재고": "stock", "벤더 자원": "rsrc", "주소": "addr", "벤더 호출": "call", "기타": "etc"}
+PK = {
+    "bcm_acnt_m": ["acnt_id"], "bcm_stck_m": ["stck_no"], "bcm_stck_cmps_l": ["stck_no", "ntwk_cd", "tkn_smbl"],
+    "bcm_stck_bat_m": ["bat_id"], "bcm_acnt_rsrc_m": ["rsrc_id"], "bcm_ntwk_rsrc_m": ["stck_no", "ntwk_cd"],
+    "bcm_ast_rsrc_m": ["stck_no", "ntwk_cd", "tkn_smbl"], "bcm_vndr_call_l": ["call_id"], "bcm_vndr_rsp_l": ["rsp_id"],
+    "bcm_pblc_ast_m": ["ntwk_cd", "tkn_smbl"],
+    "bcm_prvd_bndg_m": ["bndg_no"],
+}
+# (자식, 부모, 자식 FK 칼럼, 소유=실선, 라벨)
+EDGES = [
+    ("bcm_stck_m", "bcm_acnt_m", ["acnt_id"], False, "acnt_id(연결 전 NULL)"),
+    ("bcm_stck_cmps_l", "bcm_stck_m", ["stck_no"], True, "stck_no"),
+    ("bcm_acnt_rsrc_m", "bcm_stck_m", ["stck_no"], True, "stck_no"),
+    ("bcm_ntwk_rsrc_m", "bcm_acnt_rsrc_m", ["acnt_rsrc_id", "stck_no"], True, "(acnt_rsrc_id, stck_no)"),
+    ("bcm_ast_rsrc_m", "bcm_ntwk_rsrc_m", ["stck_no", "ntwk_cd"], True, "(stck_no, ntwk_cd)"),
+    ("bcm_vndr_rsp_l", "bcm_vndr_call_l", ["call_id"], True, "call_id"),
+    ("bcm_vndr_call_l", "bcm_stck_m", ["stck_no"], False, "stck_no"),
+    ("bcm_vndr_call_l", "bcm_stck_bat_m", ["bat_id"], False, "bat_id"),
+    ("bcm_vndr_call_l", "bcm_vndr_call_l", ["ref_call_id"], False, "ref_call_id"),
+    ("bcm_stck_bat_m", "bcm_stck_m", [], False, "같은 bat_grp_no(FK 없음)"),
+]
+POS = {
+    "bcm_acnt_m": (40, 70), "bcm_pblc_ast_m": (40, 290), "bcm_prvd_bndg_m": (40, 440),
+    "bcm_stck_m": (350, 70), "bcm_stck_cmps_l": (350, 340), "bcm_stck_bat_m": (350, 490),
+    "bcm_acnt_rsrc_m": (660, 70), "bcm_ntwk_rsrc_m": (660, 260), "bcm_ast_rsrc_m": (660, 460),
+    "bcm_vndr_call_l": (970, 70), "bcm_vndr_rsp_l": (970, 400),
+}
+DECISIONS = [
+    "`externalAccountId`의 DB 칼럼은 `ext_acnt_id`.",
+    "재고를 넣을 때의 구성을 표로 고정한다(`bcm_stck_cmps_l`).",
+    "공개 목록은 표 + scheduler 자동 올림.",
+    "자산별 주소 없음 — 같은 네트워크는 같은 주소.",
+    "bulk 정보는 묶음 표 하나 + 재고 행 두 칼럼.",
+    "상태 값은 CHECK에 묶지 않고 앱이 검사.",
+    "옴니버스 하나는 부분 UNIQUE.",
+    "계정 종류는 앱이 검사.",
+    "bulk 작업 상태 조회는 끝난 결과·지갑 목록·이름 조회만 기록.",
+    "재고 버리기의 운영자 기록은 지금 두지 않음(경보·로그).",
+    "출금 주소의 마지막 배정 시각은 송금 표 설계에서.",
+    "Dfns HD 파생 경로는 Dfns HD를 정할 때(마스터 키 id만 묶음 표에).",
+    "연결 전 재고 주소로 들어온 입금이면 그 재고를 버리고 입금은 기록만.",
+    "2단계 복구 조회 없음 — 연결 전 재고는 버리고, 연결된 재고는 새 요청으로 다시.",
+    "연결된 재고는 '이미 있음' 거절 때만 한 번 조회해 딱 하나·주소 같음이면 붙임(호출 종류 `EXIST_FIND`).",
+    "자산 행에 Fireblocks asset id, 기동 때 환경별 자산과 다르면 기동 거절.",
+]
+TODO = [
+    ("벤더 호출 결과를 호출 행 두 칼럼에 둠(요청 칼럼은 바꾸지 않고 결과 두 칼럼만 한 번 씀)",
+     "이대로 — 표 하나 줄임", "결과를 쌓기만 하는 표로 따로 둠", "bcm_vndr_call_l"),
+    ("lease를 연결 환경 행에 둠(다섯 값은 바꾸지 않고 lease 두 칼럼만 scheduler가 씀)",
+     "이대로", "lease 표 따로", "bcm_prvd_bndg_m"),
+]
+REL_DEC = {
+    "bcm_acnt_m": [1, 7, 8], "bcm_stck_m": [5, 6, 10, 13, 14], "bcm_stck_cmps_l": [2], "bcm_stck_bat_m": [5, 9, 12],
+    "bcm_acnt_rsrc_m": [12], "bcm_ntwk_rsrc_m": [4], "bcm_ast_rsrc_m": [4, 16], "bcm_vndr_call_l": [9, 14, 15],
+    "bcm_vndr_rsp_l": [14], "bcm_pblc_ast_m": [3], "bcm_prvd_bndg_m": [],
+}
+APPS = ["bcm-api", "bcm-scheduler", "bcm-relay", "bcm-executor"]
+
+
+def apps_of(n):
+    i = INFO[n]
+    txt = i["write"] + " " + (i["write"] if i["read"] == "같음" else i["read"])
+    return [a for a in APPS if a in txt]
+
+
+def short(m):
+    s = clean(m)
+    s = re.sub(r"^PK(\(\d\))?(,\s*)?", "", s)
+    s = re.sub(r",?\s*FK `?bcm_[a-z_]+`?", "", s)
+    s = re.sub(r",\s*PK$", "", s)
+    s = re.split(r" — |\. |\(", s)[0].strip(" ,")
+    s = re.sub(r",\s*PK$", "", s)
+    s = s.replace("`", "")
+    return s[:26] + ("…" if len(s) > 26 else "")
+
+
+def fk_cols(n):
+    cs = set()
+    for c, p, cols, _o, _l in EDGES:
+        if c == n:
+            cs.update(cols)
+    return cs
+
+
+data = []
+for n in ORDER:
+    rows = []
+    for r in TABLES[n]:
+        names = re.findall(r"`([a-z_]+)`", r[0])
+        for nm in names:
+            rows.append({"n": nm, "t": re.sub(r"`", "", r[1]), "null": r[2],
+                         "s": short(r[3]), "m": clean(r[3]).replace("`", ""),
+                         "pk": nm in PK[n], "fk": nm in fk_cols(n)})
+    i = INFO[n]
+    data.append({
+        "id": n, "ko": KO[n], "title": i["title"], "g": GROUP_KEY[i["group"]], "gname": i["group"],
+        "x": POS[n][0], "y": POS[n][1], "cols": rows,
+        "purpose": clean(i["purpose"]).replace("`", ""), "without": clean(i["without"]).replace("`", ""), "keys": [k.replace("`", "") for k in i["keys"]],
+        "write": i["write"], "read": i["read"], "apps": apps_of(n),
+        "ex": {"cap": clean(i["ex"]["cap"]).replace("`", ""), "hd": i["ex"]["hd"], "rows": [[x.replace("`", "") for x in r] for r in i["ex"]["rows"]]},
+    })
+edges = [{"c": c, "p": p, "own": o, "label": l} for c, p, _cols, o, l in EDGES]
+
+# 기능별 표 — account.md 5절 "기능별 표" 표가 정본
+FEAT_DESC = {
+    "계정 만들기": "DAW-CORE 요청으로 고객·은행 계정을 하나 만든다. 같은 요청은 같은 계정을 돌려준다.",
+    "주소 발급(고객·은행)": "계정에 미리 만들어 둔 재고 하나를 연결하고 그 주소를 돌려준다. 벤더는 부르지 않는다.",
+    "재고 채우기": "scheduler가 벤더에 지갑을 미리 만들어 재고를 목표 수까지 채운다.",
+    "새 체인·자산 더하기": "구성에 새 네트워크·자산을 넣으면 모든 재고에 빠진 지갑을 만들고, 다 끝나면 공개 목록에 올린다.",
+    "자산 목록 조회": "DAW-CORE가 쓸 수 있는 (네트워크, 자산) 목록을 본다.",
+}
+_acc = open(os.path.join(ROOT, "docs/design/sequences/account.md"), encoding="utf-8").read()
+_ft = _acc[_acc.index("기능별 표 — "):]
+_ft = _ft[: _ft.index("\n\n- 흐름")]
+FEATS = []
+for ln in _ft.splitlines():
+    m = re.match(r"\| ([^|`]+?) \| (`.+`) \|$", ln)
+    if m:
+        ts = re.findall(r"`(bcm_[a-z_]+)`", m.group(2))
+        assert all(t in KO for t in ts), ts
+        FEATS.append({"name": m.group(1), "desc": FEAT_DESC[m.group(1)], "tables": ts})
+assert [f["name"] for f in FEATS] == list(FEAT_DESC), FEATS
+
+# 아래 접는 절
+svg_state = svg_state()
+holds = section("### 5.11 ", "### 5.12 ")
+hrows = [l for l in holds.split("\n") if l.startswith("| ") and not l.startswith("| 멈춤") and not l.startswith("|---")]
+hold_tbl = ['<div class="tw"><table><thead><tr><th>멈춤</th><th>확인할 것</th><th>푸는 방법</th></tr></thead><tbody>']
+for r in hrows:
+    c = [x.strip() for x in r.strip().strip("|").split(" | ")]
+    hold_tbl.append("<tr>" + "".join(f"<td>{md_inline(clean(x))}</td>" for x in c) + "</tr>")
+hold_tbl.append("</tbody></table></div>")
+
+
+def ul(items):
+    return "<ul>" + "".join(f"<li>{md_inline(i)}</li>" for i in items) + "</ul>"
+
+
+FOLDS = [
+    ("재고 상태", '<div class="tw">' + svg_state + "</div>" + ul([
+        "PENDING: 1단계(bulk)·2단계로 만드는 중. 1단계 뒤에는 주소가 있다.",
+        "READY: 넣을 때 고정한 구성을 다 채움. 첫 주소 발급 때 하나를 골라 연결한다.",
+        "ASSIGNED: 계정에 연결됨. 버리지 않고, 다른 계정에 다시 연결하지 않는다.",
+        "DISCARDED로 가는 것은 PENDING·READY뿐 — 연결 전 재고 주소로 입금이 들어옴(자산·공개 여부 상관없이), 2단계가 완료로 확인되지 않음, 1단계 멈춤을 운영자가 닫음.",
+        "버리기와 연결이 겹치면 하나만 성공한다. 연결이 먼저면 그 입금은 고객 입금이다.",
+        "버린 재고의 지갑은 지우지 않고, 그 주소의 입금 관찰도 계속한다.",
+    ])),
+    ("새 체인·토큰을 더하는 순서", "<ol>"
+     "<li>재고 구성에 조합을 더한다.</li>"
+     "<li>그때 있는 READY·ASSIGNED 재고 모두의 기존 vault·키에 그 지갑을 만든다(Fireblocks는 기본 자산 wallet이 없으면 먼저, 그 뒤 토큰 wallet. Dfns는 그 네트워크 지갑이 있으면 호출 없이 자산 행만).</li>"
+     "<li>빠진 재고가 없고 그 조합을 가진 재고가 하나 이상이면 공개 목록에 올린다.</li>"
+     "<li>공개 뒤 고객은 같은 재고에서 새 주소를 바로 읽고, 은행 계정은 그 조합을 따로 발급한다.</li></ol>"
+     "<p><b>실패하면</b></p>" + ul([
+         "연결 전 재고(PENDING·READY): 완료로 확인되지 않으면 조회 없이 버린다. 다음 채우기가 새로 만든다.",
+         "연결된 재고(ASSIGNED): 버릴 수 없다. 다음 채우기 작업에서 새 요청으로 다시 만든다.",
+         "'이미 있음'(Fireblocks 1026, Dfns 오류 코드 없는 400)이면 그때만 그 vault·키의 그 지갑을 한 번 조회한다. 딱 하나이고 주소가 기존 주소와 같으면 붙인다.",
+         "없음·여럿·주소 다름은 경보만 남기고 다음 작업에서 다시 한다. 기다렸다 다시 묻기·만료·사람 처리는 없다. 그동안 그 조합은 공개되지 않는다.",
+     ])),
+    ("보류·수동 처리와 푸는 방법", "<p>사람이 푸는 방법은 재고 버리기와 작업 id 넣기 둘뿐이다. API로 열지 BCM 안 도구로 둘지는 정하지 않았다.</p>"
+     + "\n".join(hold_tbl)),
+    ("이미 정한 것(16)", "<ol>" + "".join(f"<li>{md_inline(x)}</li>" for x in DECISIONS) + "</ol>"),
+    ("새로 정할 것(2)", '<div class="tw"><table><thead><tr><th>무엇</th><th>추천</th><th>대안</th></tr></thead><tbody>'
+     + "".join(f"<tr><td>{html.escape(a)}</td><td>{html.escape(b)}</td><td>{html.escape(c)}</td></tr>" for a, b, c, _ in TODO)
+     + "</tbody></table></div>"),
+    ("나중 목록", ul([
+        "재고 구성에서 조합 빼기·공개 목록에서 내리기.",
+        "운영 화면용 재고 조회(상태별 수, 멈춘 재고 목록) — 대시보드 조회 API를 정할 때.",
+        "벤더 응답 원문 보관 기간·지우기(DBA와) — 송금 표 설계 때.",
+        "파티셔닝 — 1억 행이 넘는 표가 생기면.",
+    ])),
+    ("CORE와 이야기할 것", "<p>CORE 계약은 바꾸지 않았다. CORE 표 관계도 저장본과 맞춰 보고 이야기할 것만 모았다.</p><ol>" + "".join(
+        f"<li>{md_inline(x)}</li>" for x in [
+            "CORE 고객 표에 BCM `accountId`를 둘 곳.",
+            "CORE 입금 주소의 '폐기됨' 상태는 BCM이 만들지 않는다(BCM 주소는 바뀌지 않음).",
+            "CORE 지갑 표의 `vault_ref`는 BCM이 주지 않는다. 대신 은행 계정 `accountId`를 둘 곳.",
+            "네트워크·자산 카탈로그는 `GET /assets`를 따를지.",
+            "비취급 토큰 반환 — CORE가 BCM 쪽 기록이 따로 필요하다고 할 때에만 운영 설계 때 논의.",
+            "별단 키 — 같은 거래에서 같은 (네트워크, 자산)의 두 입금이 모두 별단이 되면 CORE 키로는 두 번째 건을 따로 기록할 수 없다. 레그별로 어떻게 가를지 확인.",
+        ]) + "</ol>"),
+]
+TABS = [("t%d" % i, t, b) for i, (t, b) in enumerate(FOLDS, 1)]
+tabs_btn = '<button class="tab on" data-tab="diagram">관계도</button>' + "".join(
+    f'<button class="tab{" todo" if "새로 정할 것" in t else ""}" data-tab="{k}">{html.escape(t)}</button>' for k, t, _ in TABS)
+panes_html = "".join(f'<section class="pane" id="pane-{k}" hidden><div class="fold"><h2>{html.escape(t)}</h2>{b}</div></section>' for k, t, b in TABS)
+tab_list_js = json.dumps([[k, t] for k, t, _ in TABS], ensure_ascii=False)
+
+GROUPS = [("acct", "계정"), ("stock", "주소 재고"), ("rsrc", "벤더 자원"), ("addr", "주소"), ("call", "벤더 호출"), ("etc", "기타")]
+
+CSS = r"""
+:root{--bg:#ffffff;--fg:#1f2328;--muted:#59636e;--line:#d1d9e0;--panel:#f6f8fa;--node:#ffffff;--code:#eff1f3;--accent:#0969da;--edge:#8c959f;--hl:#bf3989;
+--acct:#0969da;--acct-bg:#ddf4ff;--stock:#1a7f37;--stock-bg:#dafbe1;--rsrc:#8250df;--rsrc-bg:#fbefff;--addr:#1b7c83;--addr-bg:#d8f3f6;--call:#bc4c00;--call-bg:#fff1e5;--etc:#59636e;--etc-bg:#f6f8fa}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#0d1117;--fg:#e6edf3;--muted:#9198a1;--line:#3d444d;--panel:#151b23;--node:#0d1117;--code:#262c36;--accent:#4493f8;--edge:#6e7681;--hl:#db61a2;
+--acct:#4493f8;--acct-bg:#0c2d6b55;--stock:#3fb950;--stock-bg:#0f3a1a55;--rsrc:#ab7df8;--rsrc-bg:#3c1e7055;--addr:#39c5cf;--addr-bg:#0b3a3f55;--call:#f0883e;--call-bg:#5a1e0255;--etc:#9198a1;--etc-bg:#21262d88}}
+:root[data-theme="dark"]{--bg:#0d1117;--fg:#e6edf3;--muted:#9198a1;--line:#3d444d;--panel:#151b23;--node:#0d1117;--code:#262c36;--accent:#4493f8;--edge:#6e7681;--hl:#db61a2;
+--acct:#4493f8;--acct-bg:#0c2d6b55;--stock:#3fb950;--stock-bg:#0f3a1a55;--rsrc:#ab7df8;--rsrc-bg:#3c1e7055;--addr:#39c5cf;--addr-bg:#0b3a3f55;--call:#f0883e;--call-bg:#5a1e0255;--etc:#9198a1;--etc-bg:#21262d88}
+*{box-sizing:border-box}
+html,body{height:100%}body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;display:flex;flex-direction:column;overflow:hidden}
+header{flex:none;background:var(--bg);border-bottom:1px solid var(--line);padding:8px 16px}.view{flex:1;min-height:0;position:relative}
+.tabs{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px;border-top:1px solid var(--line);padding-top:8px}
+button.tab{border-radius:6px}button.tab.on{background:var(--fg);border-color:var(--fg);color:var(--bg)}button.tab.todo{border-color:var(--hl);color:var(--hl);font-weight:700}button.tab.todo.on{background:var(--hl);color:#fff}
+.pane{position:absolute;inset:0;overflow:auto}.pane[hidden],.main[hidden]{display:none}.pane .fold{max-width:1100px;margin:0 auto;padding:12px 20px 40px}.pane h2{font-size:18px}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}.top a.home{color:var(--accent);font-weight:600;text-decoration:none;white-space:nowrap}.top a.home:hover{text-decoration:underline}
+h1{font:700 16px ui-monospace,SFMono-Regular,Menlo,monospace;margin:0;color:var(--accent)}
+.canon,.legend{color:var(--muted);font-size:12px}
+.legend i{display:inline-block;width:26px;border-top:2px solid var(--edge);vertical-align:middle;margin:0 4px}
+.legend i.d{border-top-style:dashed}.row2{margin-top:4px}
+.btns{margin-left:auto;display:flex;gap:6px}
+button{font:inherit;font-size:12px;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:3px 12px;cursor:pointer}
+button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}
+.row>span{color:var(--muted);font-size:12px;width:40px}
+.main{position:absolute;inset:0;display:grid;grid-template-columns:minmax(0,1fr) 6px var(--pw,clamp(480px,38vw,60vw))}
+.grip{cursor:col-resize;background:var(--line)}.grip:hover{background:var(--accent)}
+.zoom{position:absolute;right:12px;bottom:12px;z-index:3;display:flex;gap:4px}.zoom button{border-radius:6px;padding:3px 10px;background:var(--bg)}
+.stage{position:relative;overflow:hidden;cursor:move;touch-action:none}
+.canvas{position:absolute;left:0;top:0;transform-origin:0 0}
+svg.edges{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.gbox{position:absolute;border:1px dashed var(--line);border-radius:12px}
+.gbox b{position:absolute;top:-11px;left:12px;font-size:11px;padding:1px 8px;border-radius:999px;color:#fff}
+.node{position:absolute;width:270px;background:var(--node);border:1.5px solid var(--line);border-radius:8px;cursor:grab;user-select:none;box-shadow:0 1px 3px #0001;touch-action:none}
+.node .hd{padding:6px 10px;border-radius:7px 7px 0 0;display:flex;justify-content:space-between;align-items:center}
+.node .nm{font:700 12.5px ui-monospace,SFMono-Regular,Menlo,monospace}
+.node .sfx{font:11px ui-monospace,monospace;color:var(--muted)}
+.node .ko{padding:4px 10px 2px;font-weight:700;font-size:12.5px}
+.node .ko small{color:var(--muted);font-weight:400}
+.node ul{list-style:none;margin:0;padding:2px 10px 8px}
+.node li{display:grid;grid-template-columns:44px 1fr auto;gap:4px;font-size:11.5px;line-height:18px;white-space:nowrap}
+.node li .c{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;overflow:hidden;text-overflow:ellipsis}
+.node li .k{display:flex;gap:2px}
+.node li .s{color:var(--muted);font-size:10.5px;overflow:hidden;text-overflow:ellipsis;max-width:120px}
+.tag{font:700 9px/14px sans-serif;padding:0 3px;border-radius:3px;color:#fff}
+.tag.pk{background:#bf8700}.tag.fk{background:var(--accent)}
+.node.acct{border-color:var(--acct)}.node.acct .hd{background:var(--acct-bg)}
+.node.stock{border-color:var(--stock)}.node.stock .hd{background:var(--stock-bg)}
+.node.rsrc{border-color:var(--rsrc)}.node.rsrc .hd{background:var(--rsrc-bg)}
+.node.addr{border-color:var(--addr)}.node.addr .hd{background:var(--addr-bg)}
+.node.call{border-color:var(--call)}.node.call .hd{background:var(--call-bg)}
+.node.etc{border-color:var(--etc)}.node.etc .hd{background:var(--etc-bg)}
+.node.sel{outline:3px solid var(--hl);outline-offset:1px}
+.node.dim,.edge.dim{opacity:.18}
+.node.hide,.gbox.hide{display:none}
+.edge{stroke:var(--edge);stroke-width:1.5;fill:none}.edge.ref{stroke-dasharray:6 4}
+.edge.hl{stroke:var(--hl);stroke-width:2.4}
+.hit{stroke:transparent;stroke-width:12;fill:none;pointer-events:stroke;cursor:help}.elab{display:none;font-size:11.5px;fill:var(--fg);paint-order:stroke;stroke:var(--bg);stroke-width:4px;font-weight:600}.eg:hover .elab{display:block}.eg:hover .edge{stroke:var(--hl);stroke-width:2.4}
+.elab.hl{fill:var(--hl)}
+.arrow{fill:var(--edge)}
+aside{padding:14px 18px;background:var(--panel);overflow:auto;min-width:0}
+.todobox{border:2px solid var(--hl);border-radius:8px;padding:8px 12px;margin:8px 0 14px;background:var(--bg)}.todobox h3{color:var(--hl)!important;margin-top:0!important}
+.tlist{list-style:none;padding:0!important}.tlist li{padding:3px 0;border-bottom:1px solid var(--line)}.tlist a{color:var(--accent);text-decoration:none}
+aside .empty{color:var(--muted);text-align:center;margin-top:120px}
+aside h2{font:700 15px ui-monospace,monospace;margin:0}
+aside h3{font-size:12px;color:var(--muted);margin:14px 0 4px;text-transform:none}
+aside p,aside li{font-size:13px;margin:2px 0}
+aside ul{padding-left:18px;margin:4px 0}
+aside table{width:100%;border-collapse:collapse;font-size:12px}
+aside td{border-bottom:1px solid var(--line);padding:3px 4px;vertical-align:top}
+aside td:first-child{font-family:ui-monospace,monospace;white-space:nowrap}aside td:nth-child(2){white-space:nowrap;font-family:ui-monospace,monospace;font-size:11.5px}aside td:nth-child(3){overflow-wrap:anywhere}
+aside .exw{overflow-x:auto;max-width:100%;border:1px solid var(--line);border-radius:6px;background:var(--bg)}
+aside table.ex{width:auto;border-collapse:collapse;font:11.5px ui-monospace,SFMono-Regular,Menlo,monospace}
+aside table.ex th,aside table.ex td{white-space:nowrap;padding:3px 8px;border-bottom:1px solid var(--line);text-align:left;font-family:inherit;font-size:inherit;overflow-wrap:normal}
+aside table.ex th{background:var(--panel);color:var(--muted)}
+code{background:var(--code);padding:1px 4px;border-radius:4px;font-size:.92em;overflow-wrap:anywhere}
+.tw{overflow-x:auto}
+.fold table{border-collapse:collapse;width:100%;font-size:13px;min-width:560px}
+.fold th,.fold td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+.fold th{background:var(--panel)}
+.diagram{width:100%;min-width:640px;height:auto}
+.st{fill:var(--bg);stroke:var(--accent);stroke-width:1.6}.st.ok{stroke:var(--stock)}.st.bad{stroke:#cf222e}
+.stname{fill:var(--fg);font-size:15px;font-weight:700;text-anchor:middle}
+.fold .edge{stroke:var(--edge)}.fold .elabel{fill:var(--muted);font-size:11px}.arrowhead{fill:var(--edge)}
+@media (max-width:900px){body{overflow:auto;height:auto;display:block}.main{position:static;display:block}.grip{display:none}.stage{height:62vh}aside{border-top:1px solid var(--line)}.pane{position:static}.btns{margin-left:0}}
+"""
+
+JS = r"""
+const T=__DATA__, E=__EDGES__, GN=__GROUPS__, F=__FEATS__; let ff=null;
+const cv=document.getElementById('canvas'), sv=document.getElementById('edges'), side=document.getElementById('side');
+const st=document.getElementById('stage'), main=document.getElementById('main');
+const el={}; let sel=null; const gf=new Set(), af=new Set(); let z=1,tx=0,ty=0,cw=1200,ch=800;
+function apply(){cv.style.transform='translate('+tx+'px,'+ty+'px) scale('+z+')';}
+function fit(){const W=st.clientWidth,H=st.clientHeight;if(!W||!H)return;z=Math.min(W/cw,H/ch,1.25);tx=(W-cw*z)/2;ty=8;apply();}
+function zoomAt(f,px,py){const nz=Math.min(2.5,Math.max(.25,z*f));tx=px-(px-tx)*nz/z;ty=py-(py-ty)*nz/z;z=nz;apply();}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function build(){
+  GN.forEach(([k,n])=>{const g=document.createElement('div');g.className='gbox';g.id='g-'+k;g.innerHTML='<b style="background:var(--'+k+')">'+n+'</b>';cv.appendChild(g);});
+  T.forEach(t=>{const d=document.createElement('div');d.className='node '+t.g;d.id='n-'+t.id;d.style.left=t.x+'px';d.style.top=t.y+'px';
+    d.innerHTML='<div class="hd"><span class="nm">'+t.id+'</span><span class="sfx">'+t.id.slice(-2)+'</span></div><div class="ko">'+esc(t.ko)+' <small>· '+t.cols.length+'칼럼</small></div><ul>'+
+    t.cols.map(c=>'<li title="'+esc(c.n+' '+c.t+' '+c.null+' — '+c.m)+'"><span class="k">'+(c.pk?'<i class="tag pk">PK</i>':'')+(c.fk?'<i class="tag fk">FK</i>':'')+'</span><span class="c">'+c.n+'</span><span class="s">'+esc(c.s)+'</span></li>').join('')+'</ul>';
+    cv.appendChild(d);el[t.id]=d;drag(d,t);});
+  layout();fit();
+}
+function rect(id){const d=el[id];return{x:d.offsetLeft,y:d.offsetTop,w:d.offsetWidth,h:d.offsetHeight};}
+function side_pt(a,b){const ca={x:a.x+a.w/2,y:a.y+a.h/2},cb={x:b.x+b.w/2,y:b.y+b.h/2};
+  if(Math.abs(cb.x-ca.x)>Math.abs(cb.y-ca.y)*1.2)return cb.x>ca.x?{x:a.x+a.w,y:Math.min(Math.max(cb.y,a.y+24),a.y+a.h-12)}:{x:a.x,y:Math.min(Math.max(cb.y,a.y+24),a.y+a.h-12)};
+  return cb.y>ca.y?{x:Math.min(Math.max(cb.x,a.x+20),a.x+a.w-20),y:a.y+a.h}:{x:Math.min(Math.max(cb.x,a.x+20),a.x+a.w-20),y:a.y};}
+function layout(){
+  GN.forEach(([k])=>{const ns=T.filter(t=>t.g===k&&!el[t.id].classList.contains('hide'));const g=document.getElementById('g-'+k);
+    if(!ns.length){g.classList.add('hide');return;}g.classList.remove('hide');
+    const rs=ns.map(t=>rect(t.id));const x=Math.min(...rs.map(r=>r.x))-14,y=Math.min(...rs.map(r=>r.y))-20,X=Math.max(...rs.map(r=>r.x+r.w))+14,Y=Math.max(...rs.map(r=>r.y+r.h))+14;
+    Object.assign(g.style,{left:x+'px',top:y+'px',width:(X-x)+'px',height:(Y-y)+'px'});});
+  const rs=T.filter(t=>!el[t.id].classList.contains('hide')).map(t=>rect(t.id));if(rs.length){cw=Math.max(...rs.map(r=>r.x+r.w))+60;ch=Math.max(...rs.map(r=>r.y+r.h))+40;}cv.style.width=cw+'px';cv.style.height=ch+'px';
+  let s='<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" class="arrow"/></marker><marker id="arh" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="var(--hl)"/></marker></defs>';
+  E.forEach((e,i)=>{const hidden=el[e.c].classList.contains('hide')||el[e.p].classList.contains('hide');if(hidden)return;
+    const FS=ff!==null?new Set(F[ff].tables):null;
+    const on=sel&&(e.c===sel||e.p===sel), dim=sel?!on:(FS?!(FS.has(e.c)&&FS.has(e.p)):false);const cls='edge'+(e.own?'':' ref')+(on?' hl':'')+(dim?' dim':'');
+    let d,lx,ly;
+    if(e.c===e.p){const r=rect(e.c);const x=r.x+r.w,y=r.y+r.h-40;d='M'+x+','+y+' c40,0 40,30 0,30';lx=x+8;ly=y+48;}
+    else{const a=rect(e.c),b=rect(e.p),p1=side_pt(a,b),p2=side_pt(b,a);
+      const h=Math.abs(p2.x-p1.x)>Math.abs(p2.y-p1.y);
+      d=h?'M'+p1.x+','+p1.y+' C'+(p1.x+p2.x)/2+','+p1.y+' '+(p1.x+p2.x)/2+','+p2.y+' '+p2.x+','+p2.y:'M'+p1.x+','+p1.y+' C'+p1.x+','+(p1.y+p2.y)/2+' '+p2.x+','+(p1.y+p2.y)/2+' '+p2.x+','+p2.y;
+      lx=(p1.x+p2.x)/2+4;ly=(p1.y+p2.y)/2-4;}
+    s+='<g class="eg"><path class="hit" d="'+d+'"/><path class="'+cls+'" d="'+d+'" marker-end="url(#'+(on?'arh':'ar')+')"/><text class="elab'+(on?' hl':'')+'" x="'+lx+'" y="'+ly+'">'+esc(e.c+' → '+e.p+' : '+e.label)+'</text></g>';});
+  sv.innerHTML=s;
+}
+function drag(d,t){let sx,sy,ox,oy,moved;
+  d.addEventListener('pointerdown',ev=>{ev.stopPropagation();sx=ev.clientX;sy=ev.clientY;ox=d.offsetLeft;oy=d.offsetTop;moved=false;d.setPointerCapture(ev.pointerId);d.style.cursor='grabbing';});
+  d.addEventListener('pointermove',ev=>{if(!d.hasPointerCapture(ev.pointerId))return;const dx=(ev.clientX-sx)/z,dy=(ev.clientY-sy)/z;if(Math.abs(dx)+Math.abs(dy)>3)moved=true;
+    if(moved){d.style.left=Math.max(0,ox+dx)+'px';d.style.top=Math.max(0,oy+dy)+'px';layout();}});
+  d.addEventListener('pointerup',ev=>{d.releasePointerCapture(ev.pointerId);d.style.cursor='';if(!moved)pick(t.id);});}
+function linked(id){const s=new Set([id]);E.forEach(e=>{if(e.c===id)s.add(e.p);if(e.p===id)s.add(e.c);});return s;}
+function feat(i){ff=(ff===i)?null:i;sel=null;const FS=ff!==null?new Set(F[ff].tables):null;
+  document.querySelectorAll('[data-f]').forEach(b=>b.classList.toggle('on',+b.dataset.f===ff));
+  T.forEach(t=>{el[t.id].classList.remove('sel');el[t.id].classList.toggle('dim',!!FS&&!FS.has(t.id));});layout();panel();}
+function pick(id){sel=(sel===id)?null:id;if(sel&&ff!==null){ff=null;document.querySelectorAll('[data-f]').forEach(b=>b.classList.remove('on'));}const L=sel?linked(sel):null;
+  T.forEach(t=>{el[t.id].classList.toggle('sel',t.id===sel);el[t.id].classList.toggle('dim',!!L&&!L.has(t.id));});layout();panel();}
+function panel(){if(!sel&&ff!==null){const f=F[ff];side.innerHTML='<h2>'+esc(f.name)+'</h2><p>'+esc(f.desc)+'</p><h3>읽거나 쓰는 표 '+f.tables.length+'개</h3><ul class="tlist">'+
+  f.tables.map(id=>{const t=T.find(x=>x.id===id);return '<li><a href="#" data-pick="'+id+'"><code>'+id+'</code></a> '+esc(t.ko)+'</li>';}).join('')+'</ul>';
+  side.querySelectorAll('[data-pick]').forEach(a=>a.onclick=ev=>{ev.preventDefault();pick(a.dataset.pick);});return;}
+  if(!sel){side.innerHTML='<p style="color:var(--muted)">표를 누르면 설명이 나옵니다.</p><h3>표 '+T.length+'개</h3><ul class="tlist">'+
+  T.map(t=>'<li><a href="#" data-pick="'+t.id+'"><code>'+t.id+'</code></a> '+esc(t.ko)+' <span style="color:var(--muted)">· '+esc(t.gname)+'</span></li>').join('')+'</ul>';
+  side.querySelectorAll('[data-pick]').forEach(a=>a.onclick=ev=>{ev.preventDefault();pick(a.dataset.pick);});return;}
+  const t=T.find(x=>x.id===sel);const rel=E.filter(e=>e.c===sel||e.p===sel).map(e=>e.c===sel?(e.own?'소유 → ':'참조 → ')+e.p+' ('+e.label+')':(e.own?'소유 ← ':'참조 ← ')+e.c+' ('+e.label+')');
+  side.innerHTML='<h2>'+t.id+'</h2><div style="color:var(--muted)">'+esc(t.ko)+' · '+esc(t.gname)+'</div>'+
+  '<h3>목적</h3><p>'+esc(t.purpose)+'</p><h3>이 표가 없으면</h3><p>'+esc(t.without)+'</p>'+
+  '<h3>키·제약·인덱스</h3><ul>'+t.keys.map(k=>'<li>'+esc(k)+'</li>').join('')+'</ul>'+
+  '<h3>연결</h3><ul>'+(rel.length?rel.map(r=>'<li>'+esc(r)+'</li>').join(''):'<li>다른 표와 FK 없음</li>')+'</ul>'+
+  '<h3>앱</h3><p><b>쓰기</b> '+esc(t.write)+'<br><b>읽기</b> '+esc(t.read)+'</p>'+
+  '<h3>칼럼</h3><table>'+t.cols.map(c=>'<tr><td>'+c.n+'</td><td>'+esc(c.t)+'<br><span style="color:var(--muted)">'+c.null+'</span></td><td>'+esc(c.m)+'</td></tr>').join('')+'</table>'+
+  '<h3>예'+(t.ex.cap?' — '+esc(t.ex.cap):'')+'</h3><div class="exw"><table class="ex"><tr>'+t.ex.hd.map(h=>'<th>'+h+'</th>').join('')+'</tr>'+
+  t.ex.rows.map(r=>'<tr>'+r.map(x=>'<td>'+esc(x)+'</td>').join('')+'</tr>').join('')+'</table></div>';}
+function filt(){T.forEach(t=>{const ok=(!gf.size||gf.has(t.g))&&(!af.size||t.apps.some(a=>af.has(a)));el[t.id].classList.toggle('hide',!ok);});
+  if(sel&&el[sel].classList.contains('hide'))pick(sel);layout();}
+document.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{const k=b.dataset.g;gf.has(k)?gf.delete(k):gf.add(k);b.classList.toggle('on');filt();});
+document.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const k=b.dataset.a;af.has(k)?af.delete(k):af.add(k);b.classList.toggle('on');filt();});
+document.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>feat(+b.dataset.f));
+document.getElementById('all').onclick=()=>{if(ff!==null)feat(ff);gf.clear();af.clear();document.querySelectorAll('[data-g],[data-a]').forEach(b=>b.classList.remove('on'));
+  T.forEach(t=>{el[t.id].style.left=t.x+'px';el[t.id].style.top=t.y+'px';});if(sel)pick(sel);filt();fit();};
+document.getElementById('zin').onclick=()=>zoomAt(1.2,st.clientWidth/2,st.clientHeight/2);document.getElementById('zout').onclick=()=>zoomAt(1/1.2,st.clientWidth/2,st.clientHeight/2);document.getElementById('zfit').onclick=fit;
+st.addEventListener('wheel',ev=>{ev.preventDefault();const r=st.getBoundingClientRect();zoomAt(ev.deltaY<0?1.1:1/1.1,ev.clientX-r.left,ev.clientY-r.top);},{passive:false});
+let pan=null;st.addEventListener('pointerdown',ev=>{if(ev.target.closest('.node,.zoom'))return;pan={x:ev.clientX,y:ev.clientY,tx,ty};st.setPointerCapture(ev.pointerId);});
+st.addEventListener('pointermove',ev=>{if(!pan)return;tx=pan.tx+ev.clientX-pan.x;ty=pan.ty+ev.clientY-pan.y;apply();});st.addEventListener('pointerup',()=>pan=null);
+const grip=document.getElementById('grip');grip.addEventListener('pointerdown',ev=>{grip.setPointerCapture(ev.pointerId);});
+grip.addEventListener('pointermove',ev=>{if(!grip.hasPointerCapture(ev.pointerId))return;const w=Math.min(Math.max(360,main.getBoundingClientRect().right-ev.clientX),main.clientWidth-300);main.style.setProperty('--pw',w+'px');});
+grip.addEventListener('pointerup',()=>fit());
+window.addEventListener('resize',fit);
+document.getElementById('md').onclick=()=>{let m='# F1 표 설계 — 표·칼럼\n\n정본: account.md 5절\n';
+  m+='\n## 기능별 표\n\n| 기능 | 하는 일 | 표 |\n|---|---|---|\n'+F.map(f=>'| '+f.name+' | '+f.desc+' | '+f.tables.map(x=>'`'+x+'`').join('<br>')+' |').join('\n')+'\n';
+  T.forEach(t=>{m+='\n## '+t.id+' — '+t.ko+'\n\n목적: '+t.purpose+'\n\n이 표가 없으면: '+t.without+'\n\n| 칼럼 | 타입 | NULL | 키 | 뜻 |\n|---|---|---|---|---|\n'+
+    t.cols.map(c=>'| `'+c.n+'` | '+c.t+' | '+c.null+' | '+[c.pk?'PK':'',c.fk?'FK':''].filter(Boolean).join('·')+' | '+c.m.replace(/\|/g,'\\|')+' |').join('\n')+'\n'+
+    '\n예'+(t.ex.cap?' — '+t.ex.cap:'')+'\n\n| '+t.ex.hd.join(' | ')+' |\n|'+t.ex.hd.map(()=>'---|').join('')+'\n'+t.ex.rows.map(r=>'| '+r.map(x=>x.replace(/\|/g,'\\|')).join(' | ')+' |').join('\n')+'\n';});
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([m],{type:'text/markdown'}));a.download='f1-tables.md';a.click();};
+build();panel();
+const qs=new URLSearchParams(location.search),q=qs.get('sel');if(q&&el[q])pick(q);
+"""
+
+gbtn = "".join(f'<button data-g="{k}">{n}</button>' for k, n in GROUPS)
+fbtn = "".join(f'<button data-f="{i}" title="{html.escape(f["desc"])}">{html.escape(f["name"])}</button>' for i, f in enumerate(FEATS))
+abtn = "".join(f'<button data-a="{a}">{a}</button>' for a in APPS)
+doc = f"""<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>계정·주소 표 관계도</title><style>{CSS}</style></head>
+<body>
+<header><div class="top"><a class="home" href="../share/index.html">← 문서 목록</a><h1>BCM 계정·주소 표 관계도 ({len(data)})</h1>
+<span class="canon">정본: account.md 5절 · 확정 전</span>
+<span class="btns"><button id="md">MD 내보내기</button><button id="all">전체 보기</button></span></div>
+<div class="legend row2">상자를 끌어 옮기고, 누르면 연결된 표를 강조하고 옆에 설명을 띄웁니다. 빈 곳을 끌면 화면 이동, 휠로 확대·축소. 선에 마우스를 올리면 FK 이름이 보입니다.</div>
+<div class="legend row2"><i></i>실선: 소유(부모 없으면 자식 무의미) &nbsp; <i class="d"></i>점선: 참조 &nbsp; <b class="tag pk">PK</b> <b class="tag fk">FK</b></div>
+<div class="row"><span>묶음</span>{gbtn}</div>
+<div class="row"><span>앱</span>{abtn}</div>
+<div class="row"><span>기능</span>{fbtn}</div></header>
+<div class="view"><div class="main" id="main"><div class="stage" id="stage"><div class="canvas" id="canvas"><svg class="edges" id="edges"></svg></div>
+<div class="zoom"><button id="zout" title="축소">−</button><button id="zin" title="확대">+</button><button id="zfit">화면에 맞춤</button></div></div>
+<div class="grip" id="grip" title="끌어서 설명 폭 조절"></div><aside id="side"></aside></div></div>
+<script>{JS.replace("__DATA__", json.dumps(data, ensure_ascii=False)).replace("__EDGES__", json.dumps(edges, ensure_ascii=False)).replace("__GROUPS__", json.dumps(GROUPS, ensure_ascii=False)).replace("__FEATS__", json.dumps(FEATS, ensure_ascii=False))}</script>
+</body></html>
+"""
+open(f"{ROOT}/docs/design/f1-tables.html", "w", encoding="utf-8").write(doc)
+print("feats", [(f["name"], len(f["tables"])) for f in FEATS])
+print("tables", len(data), "columns", sum(len(t["cols"]) for t in data))
