@@ -40,7 +40,7 @@
 |---|---|---|---|
 | ☐ | Fireblocks 자산 wallet 재생성 → 1026(400), 기존 것을 안 돌려줌 → 조회로 이어받음 → 바뀜: 2단계 복구 조회 없음(사용자 2026-11-30, account.md 3.2·3.3절) — 1026도 완료 아님(연결 전 재고는 버림). 연결된 재고는 1026 뒤 그 vault 자산 wallet 주소를 한 번 조회해 딱 하나·주소 같음이면 붙임(account.md 3.3절) | FB-VAULT-03 · `FireblocksAssetWalletRecoveryTest` | 앱+시험 |
 | ☐ | 생성에 멱등이 없음: Fireblocks 키가 다르면 vault 둘, Dfns 같은 name·externalId로 키·지갑 중복 → 1단계 Fireblocks bulk 이름 복구는 시도 접두어 이름이 하나뿐일 때만 맞추고 여럿이면 PENDING·경보(account.md 3.1절). 2단계는 연결 전 재고면 조회하지 않고, 연결된 재고는 '이미 있음' 거절 때만 한 번 조회(딱 하나·주소 같음일 때만 붙임) — 지갑이 둘 생기면 먼저 완료로 확인된 하나만 붙이고 나머지는 기록만(3.3절) | FB-VAULT-09, DFNS-ANS-14, DFNS-WALLET-03, DFNS-KEY-01·DFNS-KEY-02·DFNS-KEY-03 (0016·0027) · dfns-direct-test-2026-10-06 T3 · `DfnsKeyReuseTest` | 앱+시험 |
-| ☐ | Dfns 같은 키·같은 네트워크 지갑 재생성 → 400인데 오류 코드 없음("이미 있음" 구분 불가) → 판단 불가 → 연결된 재고 보강의 오류 코드 없는 400이면 그 키의 지갑 목록을 한 번 조회(account.md 3.3절) | DFNS-WALLET-11 · dfns-direct-test-2026-10-06 T4 | 앱+시험 |
+| ☐ | Dfns 같은 키·같은 네트워크 지갑 재생성 → SaaS sandbox EthereumSepolia에서 400, SDK 오류 코드 없음(원 본문 미확인 — "이미 있음" 구분 불가) → 판단 불가 → 연결된 재고 보강의 오류 코드 없는 400이면 그 키의 지갑 목록을 한 번 조회(사용자 결정 2026-11-30, account.md 3.3절) | DFNS-WALLET-11 · dfns-direct-test-2026-10-06 T4 | 앱+시험 |
 | ☐ | Dfns 지갑 하나를 지우면 키와 그 키의 모든 지갑이 지워짐 → BCM은 지우지 않음 | DFNS-WALLET-07 | 앱 규칙(삭제 호출 없음) |
 | ☐ | 만든 직후 목록 조회에 늦게 보임(약 3초) → 조회 "없음"을 바로 믿지 않음(1단계 bulk 이름 복구. 2단계는 '없음'으로 새로 만들지 않음 — 연결된 재고 '이미 있음' 뒤 조회의 없음은 경보·다음 선점에서 다시, 2단계 복구 조회 없음(사용자 2026-11-30, account.md 3.2·3.3절)) | FB-VAULT-10 | 앱+시험 |
 | ☐ | 주소 조회가 애매(중복 주소) → 고르지 말고 그 자원 실패(재고 운영 처리) → 바뀜: 1단계 bulk 이름 복구는 PENDING·경보, 2단계 '이미 있음' 뒤 조회는 여럿이면 경보·다음 선점에서 다시(account.md 3.3절) | `ProvisioningWorkerIntegrationTest` | 앱+시험 |

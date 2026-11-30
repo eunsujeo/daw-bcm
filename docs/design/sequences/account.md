@@ -221,7 +221,7 @@ sequenceDiagram
       U->>D: 작업 id 저장(내 토큰일 때만)
     else 작업 id 없음, 24시간 지남
       rect rgba(210, 153, 34, 0.20)
-      U->>V: 저장한 요청의 이름(접두어-재고 번호)으로 vault 조회 → 그 이름이 하나뿐인 재고만 vault id 확정, 나머지는 PENDING·경보
+      U->>V: 저장한 요청의 이름(접두어-재고 번호)으로 vault 목록을 마지막 페이지까지 조회(FB-VAULT-04) → 정확히 같은 이름의 vault id가 하나뿐인 재고만 확정, 나머지는 PENDING·경보
       U->>V: 확정한 vault마다 고정 구성의 기본 자산 id별 주소 목록을 끝까지 조회(FB-VAULT-04) → 기본 자산마다 정규형 주소가 정확히 하나인 재고만 저장, 여럿이거나 없으면 PENDING·경보
       end
     end
@@ -323,7 +323,7 @@ sequenceDiagram
 
 - 반영은 채우기 작업 행의 lease 토큰이 내 것일 때만 한다(그 행을 `FOR UPDATE`로 잠가 확인, 5.10절).
 - 응답 기록은 lease와 상관없이 남긴다.
-- 완료는 벤더가 자원과 주소를 돌려주고 주소 검사(5.5절)를 통과한 것만이다. 네트워크 지갑(Fireblocks 기본 자산 wallet, Dfns 지갑)은 형식과 다른 재고 주소와 안 겹침을 보고, Fireblocks 토큰 wallet은 여기에 같은 재고·같은 네트워크 기본 주소와 같음을 더 본다. 그 밖은 모두 완료 아님이다. 복구 조회는 하지 않는다.
+- 완료는 벤더가 자원과 주소를 돌려주고 주소 검사(5.5절)를 통과한 것만이다. 네트워크 지갑(Fireblocks 기본 자산 wallet, Dfns 지갑)은 형식과 다른 재고 주소와 안 겹침을 보고, Dfns는 응답에 지갑 id가 있고 응답의 `network`·`signingKey.id`가 저장한 요청과 같음도 본다(DFNS-WALLET-10). Fireblocks 토큰 wallet은 여기에 같은 재고·같은 네트워크 기본 주소와 같음을 더 본다. 그 밖은 모두 완료 아님이다. 복구 조회는 하지 않는다.
 - provider는 완료 아님 가운데 '이미 있음'(3.3절 조회 대상)을 따로 돌려준다. DB의 `CREATE` 결과는 `DONE`·`FAILED` 둘 그대로다.
 - 이미 있는 자원을 다시 만들 때의 거절 — Fireblocks 1026(FB-VAULT-03), Dfns 같은 키·네트워크로 다시 만들 때 SaaS sandbox에서 본 오류 코드 없는 400(DFNS-WALLET-11, direct-test — 원 본문 미확인) — 도 완료 아님이다. PENDING·READY 재고는 조회 없이 버리고, ASSIGNED 재고만 3.3절대로 한 번 조회한다.
 - PENDING·READY 재고의 완료 아님: 같은 트랜잭션에서 그 재고 행을 `FOR UPDATE`로 잠그고 `PENDING·READY → DISCARDED`(조건부). 발급(3.4절, READY일 때만 연결)과 차례가 정해져, 버리기가 먼저면 그 재고는 연결되지 않는다. 연결이 먼저면 ASSIGNED 규칙(3.3절)으로 간다. 모자란 재고는 다음 채우기가 새로 만든다.
@@ -343,7 +343,7 @@ sequenceDiagram
   participant V as 벤더
 
   note over U,D: 채우기 작업 선점마다, 그 재고에 그 조합 자원이 아직 없으면
-  U->>V: 만들기(3.2절 — 시도 기록 커밋 뒤, 새 멱등 키)
+  U->>V: 새 CREATE(3.2절 — 시도 기록 커밋 뒤, Fireblocks만 새 Idempotency-Key)
   alt 완료
     U->>D: 자원 저장 — 끝
   else '이미 있음' 거절(Fireblocks 1026, Dfns 오류 코드 없는 400)
@@ -630,7 +630,7 @@ erDiagram
 - 인덱스: `(stck_no, ntwk_cd, tkn_smbl, call_id)`(대상의 마지막 시도), `(bat_id)`, `(ref_call_id)`.
 - 요청 칼럼은 바꾸지 않는다. `rslt_cd`·`rslt_dttm` 두 칼럼만 UPDATE 권한을 주고 `WHERE rslt_cd IS NULL`로 한 번만 쓴다(채우기 lease 확인과 같은 트랜잭션).
 - 결과 쓰기(3.2절): `DONE`은 자원 저장과 같은 트랜잭션. `FAILED`는 그 재고 행을 `FOR UPDATE`로 잠그고 `PENDING·READY → DISCARDED`(조건부)까지 함께 한다. ASSIGNED면 상태 그대로(3.3절).
-- `CREATE`는 대상((재고, 네트워크, 자산) — 네트워크 지갑은 자산 NULL)마다 선점 하나에 하나다. 처음 만들기는 그 대상의 `CREATE`가 없을 때, 다시 만들기는 ASSIGNED 재고 보강에서 그 대상 자원이 아직 없고 마지막 `CREATE`가 앞 선점에서 `FAILED`일 때만(3.3절). `EXIST_FIND`는 결과 칼럼을 쓰지 않는다 — 찾으면 자원 저장(그 응답과 같은 트랜잭션), 못 찾으면 응답 기록·경보만.
+- `CREATE`는 대상((재고, 네트워크, 자산) — 네트워크 지갑은 자산 NULL)마다 선점 하나에 하나다. 그 대상 자원이 아직 없고 이번 선점에서 그 대상에 아직 보내지 않았으면 보낸다 — 처음 만들기와 ASSIGNED 재고 보강의 다시 만들기(3.3절) 모두. 앞 선점의 결과가 빈 시도는 이번 선점이 먼저 닫고(3.2절) 같은 선점에서 새 `CREATE` 하나를 보낸다. PENDING·READY 재고는 실패하면 버리므로 다시 만들지 않는다.
 - bulk 작업 상태 조회(주기마다)는 기록하지 않고, 종결 상태의 결과·지갑 목록과 이름 조회만 `BULK_FIND`로 남긴다(사용자 2026-11-27 추천대로).
 
 `bcm_vndr_rsp_l`
