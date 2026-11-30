@@ -76,7 +76,7 @@
 | `ACCOUNT_NOT_FOUND` | 404 | 경로의 계정이 없음(형식이 틀린 id 포함) | `null` |
 | `EVENT_NOT_FOUND` | 404 | 경로의 이벤트가 BCM에 없음(형식이 틀린 id 포함) | `null` |
 | `ADDRESS_STOCK_UNAVAILABLE` | 503 | 주소 발급에 줄 주소가 준비되지 않음 — 아무것도 바꾸지 않습니다. `Retry-After`(초) 뒤에 같은 요청을 다시 보냅니다 | `null` |
-| `CONFLICT` | 409 | 같은 키·같은 자리와 부딪히거나 그 사이 바뀜 — 같은 `externalAccountId`에 다른 용도(고객·은행 계정 통틀어), 두 번째 옴니버스, 송금 비상 정지의 버전 불일치 | `{reason}` — `PURPOSE_MISMATCH` · `OMNIBUS_ALREADY_EXISTS` · `HALT_VERSION_CHANGED` |
+| `CONFLICT` | 409 | 같은 키·같은 자리와 부딪히거나 그 사이 바뀜 — 같은 `externalAccountId`에 다른 용도(고객·은행 계정 통틀어), 송금 비상 정지의 버전 불일치 | `{reason}` — `PURPOSE_MISMATCH` · `HALT_VERSION_CHANGED` |
 | `INTERNAL` | 500 | 예상하지 못한 오류 | `null` |
 | `UNSUPPORTED_OPERATION` | 400 | 네트워크·자산은 지원하지만 그 송금은 지원하지 않음 | `null` |
 | `IDEMPOTENCY_KEY_REUSED` | 409 | 같은 멱등 키(송금 요청 본문의 `externalTxId`)에 다른 내용 | `{bcTxId}` — 그 키로 이미 있는 송금 `{bcTxId}` |
@@ -138,8 +138,8 @@
 
 | 칸 | 타입 | 설명 |
 |---|---|---|
-| `details` | `object` | 같은 키·같은 자리와 부딪히거나 그 사이 바뀜 — 같은 `externalAccountId`에 다른 용도(고객·은행 계정 통틀어), 두 번째 옴니버스, 송금 비상 정지의 버전 불일치 |
-| `details.reason` | `string(enum)` | 필수 — 형식: 값 `PURPOSE_MISMATCH`, `OMNIBUS_ALREADY_EXISTS`, `HALT_VERSION_CHANGED` |
+| `details` | `object` | 같은 키·같은 자리와 부딪히거나 그 사이 바뀜 — 같은 `externalAccountId`에 다른 용도(고객·은행 계정 통틀어), 송금 비상 정지의 버전 불일치 |
+| `details.reason` | `string(enum)` | 필수 — 형식: 값 `PURPOSE_MISMATCH`, `HALT_VERSION_CHANGED` |
 
 `SourceNotAllowedBody` (`SOURCE_NOT_ALLOWED`)
 
@@ -2091,6 +2091,7 @@ BCM 운영자용 은행 계정(계정 종류 `BANK`)을 만들고 조회합니�
 - 처음이면 201입니다. 같은 `externalAccountId`·같은 `purpose`로 다시 보내면 200과 기존 계정을 줍니다.
 - `externalAccountId` 하나에 계정 하나입니다(고객·은행 계정 통틀어). 용도가 다른 계정(고객 계정 포함)이 이미 쓰는 값이면 409 `CONFLICT`(`PURPOSE_MISMATCH`)입니다.
 - 계정은 만든 뒤 바뀌지 않습니다(용도 변경 없음).
+- 같은 용도의 계정 개수는 제한하지 않습니다(옴니버스도 여러 개).
 
 #### 요청
 
@@ -2139,7 +2140,6 @@ BCM 운영자용 은행 계정(계정 종류 `BANK`)을 만들고 조회합니�
 |---|---|---|---|
 | 400 | [`VALIDATION_FAILED`](index.html#err-VALIDATION_FAILED) | `[{field, reason}]` | `externalAccountId` 길이·공백, 목록 밖·고객 용도 |
 | 409 | [`CONFLICT`](index.html#err-CONFLICT) | `reason = PURPOSE_MISMATCH` | 같은 `externalAccountId`에 다른 용도(고객 계정이 쓰는 값 포함) |
-| 409 | [`CONFLICT`](index.html#err-CONFLICT) | `reason = OMNIBUS_ALREADY_EXISTS` | 하나만 두는 용도(`singleAccount`)의 두 번째 계정 — 요청한 `externalAccountId`를 쓰는 계정이 없고 다른 값으로 이미 있음(그 값을 쓰는 계정이 있으면 `PURPOSE_MISMATCH`) |
 
 예시 — 409 `CONFLICT`
 
@@ -2245,13 +2245,12 @@ BCM 운영자용 은행 계정(계정 종류 `BANK`)을 만들고 조회합니�
     {
       "code": "CUSTOMER_OMNIBUS",
       "displayName": "고객용 옴니버스",
-      "description": "고객 받는 주소의 집금처. 계정은 하나만 둔다.",
+      "description": "고객 받는 주소의 집금처.",
       "accountTypes": [
         "BANK"
       ],
       "pool": "CUSTOMER",
       "addressRole": "OMNIBUS",
-      "singleAccount": true,
       "issuesAddresses": true
     },
     {
@@ -2263,7 +2262,6 @@ BCM 운영자용 은행 계정(계정 종류 `BANK`)을 만들고 조회합니�
       ],
       "pool": "BANK",
       "addressRole": "TREASURY",
-      "singleAccount": false,
       "issuesAddresses": true
     },
     {
@@ -2275,7 +2273,6 @@ BCM 운영자용 은행 계정(계정 종류 `BANK`)을 만들고 조회합니�
       ],
       "pool": "BANK",
       "addressRole": "WITHDRAWAL_POOL",
-      "singleAccount": false,
       "issuesAddresses": true
     }
   ],
@@ -2293,7 +2290,6 @@ BCM 운영자용 은행 계정(계정 종류 `BANK`)을 만들고 조회합니�
 | `accountTypes` | `array<string(enum)>` | 이 용도를 쓰는 계정 종류 — `CUSTOMER`는 계정 만들기, `BANK`는 운영 API로 만든다. 지금은 용도마다 하나 — 형식: 개수 ≥ 1 · 항목 값 `CUSTOMER`, `BANK` |
 | `pool` | `string(enum)` | 이 용도 주소의 풀(이벤트 레그의 `fromPool`·`toPool`, 풀 잔고의 `pool`) — 형식: 값 `CUSTOMER`, `BANK` · 스키마 설명: 풀 — 주소를 발급한 계정의 용도에서 정해진다(이벤트 레그의 `fromPool`·`toPool`과 같은 값). 늘지 않는 값이다. `pool`은 고객 돈(`CUSTOMER`)과 은행 돈(`BANK`)을 나누는 계정 분류입니다. 출금 주소 묶음인 '출금 Pool'과는 다릅니다(출금 Pool의 계정은 `pool`이 `BANK`). |
 | `addressRole` | `string` | 이 용도 주소의 역할 — 스키마 설명: 주소 역할 — 주소를 발급한 계정의 용도에서 정해진다. 지금 값은 `DEPOSIT`·`OMNIBUS`·`TREASURY`·`WITHDRAWAL_POOL`이고, 용도가 늘면 목록도 늘 수 있다 — 고정 값으로 두지 말고 모르는 값은 그대로 표시한다. 판단은 늘지 않는 `pool`과 `accountId`로 한다 |
-| `singleAccount` | `boolean` | 계정을 하나만 둘 수 있다(두 번째는 409 `OMNIBUS_ALREADY_EXISTS`) |
 | `issuesAddresses` | `boolean` | 주소 발급을 받는다 |
 
 #### 오류

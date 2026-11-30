@@ -119,10 +119,6 @@ sequenceDiagram
       rect rgba(218, 54, 51, 0.18)
       A-->>C: 409 CONFLICT(PURPOSE_MISMATCH)
       end
-    else 옴니버스가 이미 다른 ref로 있음
-      rect rgba(218, 54, 51, 0.18)
-      A-->>C: 409 CONFLICT(OMNIBUS_ALREADY_EXISTS)
-      end
     end
   end
 ```
@@ -130,7 +126,8 @@ sequenceDiagram
 - 요청 값 확인: 요청 본문(JSON)의 `externalAccountId`·`purpose`(틀리면 400 `VALIDATION_FAILED`). 은행 용도는 용도 목록에서 `accountTypes`에 `BANK`가 있는 코드다.
 - 벤더를 부르지 않는다.
 - 고객·은행 계정을 통틀어 ref 하나에 계정 하나다. 고객 계정이 쓰는 ref면 용도가 다르므로 409 `CONFLICT`(`PURPOSE_MISMATCH`)다.
-- 동시 요청도 UNIQUE `(ext_acnt_id)`가 하나만 남긴다. 배포에 하나뿐인 용도(옴니버스)는 부분 UNIQUE로 막는다.
+- 동시 요청도 UNIQUE `(ext_acnt_id)`가 하나만 남긴다.
+- 같은 용도 계정 개수는 제한하지 않는다(옴니버스도 여러 개). 개수 정책은 DAW-CORE가 한다.
 - 출금 Pool은 네트워크마다 출금 주소들의 묶음이다. 출금용 은행 계정(`BANK_WITHDRAWAL_POOL`) 하나가 그 네트워크의 Pool 주소 하나다. 출금용 계정은 여러 개 만들 수 있다(개수 제약 없음). 출금 주소마다 마지막 배정 시각을 두고, 출금 접수 때 transfer의 요청으로 고른다(막힘·원장 잔고 조건은 transfer.md 1절).
 - 은행 계정 정책(두 사람 승인 등)은 BCM 밖에서 한다.
 - 요청한 사람은 DAW-CORE가 기록한다. BCM은 요청자를 받지 않는다.
@@ -508,7 +505,6 @@ erDiagram
 | `frst_reg_dttm` | `TIMESTAMPTZ` | NOT NULL | 만든 시각 |
 
 - UNIQUE `(ext_acnt_id)` — 고객·은행 계정을 통틀어 `externalAccountId`(DAW-CORE 키) 하나에 계정 하나(사용자 2026-11-30). 다른 종류 계정이 쓰는 키로 만들면 409 `PURPOSE_MISMATCH`. 멱등과 동시 요청(1.1·2.1절).
-- 부분 UNIQUE `(acnt_pps_cd) WHERE acnt_pps_cd = 'CUSTOMER_OMNIBUS'` — 옴니버스 계정은 배포에 하나만(`singleAccount`). 다른 용도는 여러 개.
 - CHECK: `char_length(ext_acnt_id) >= 1` — 빈 문자열 막기.
 - 만든 뒤 바뀌지 않는다. 앱은 UPDATE 문을 쓰지 않는다. PostgreSQL `SELECT … FOR UPDATE`(1.2·2.2절 계정 행 잠금)는 그 표 한 칼럼 이상의 UPDATE 권한이 필요해 `bcm-api`에 `frst_reg_dttm` 한 칼럼만 UPDATE 권한을 준다. DELETE 권한은 없다.
 - 쓰기 `bcm-api`. 읽기 `bcm-api`·`bcm-executor`(송금 계정 확인)·`bcm-relay`(입금 계정).
@@ -887,7 +883,7 @@ API로 열지 BCM 안 도구로 둘지는 정하지 않는다(사용자 2026-11-
 4. 자산별 주소 없음 — 같은 네트워크는 같은 주소, Fireblocks가 다르게 주면 완료 아님(3.2절).
 5. bulk 칼럼은 재고 행에서 뺀다(줄이기에서 묶음 표 하나 + 재고 행 두 칼럼으로 바꿈, 5.13절).
 6. 상태 값 CHECK 없음(앱 검사) — 결정 목록 8절 줄을 정리했다.
-7. 옴니버스 하나는 부분 UNIQUE(용도 코드 리터럴).
+7. 옴니버스 하나 규칙은 없앤다 — 같은 용도 계정 개수를 제한하지 않는다(사용자 2026-11-30, 처음 결정은 부분 UNIQUE).
 8. 계정 종류는 앱 검사.
 9. bulk 작업 상태 조회는 종결 결과·지갑 목록·이름 조회만 기록.
 10. 재고 버리기의 운영자 기록은 지금 두지 않음.
@@ -969,6 +965,7 @@ API로 열지 BCM 안 도구로 둘지는 정하지 않는다(사용자 2026-11-
 - 운영 화면용 재고 조회(상태별 수, 멈춘 재고 목록) — 대시보드 조회 API를 정할 때(사용자 2026-11-27).
 - 벤더 응답 원문 보관 기간·지우기(DBA와) — 송금 표 설계 때 함께.
 - 파티셔닝 — 1억 행이 넘는 표가 생기면.
+- 집금(sweep) 설계 때 모을 곳(옴니버스 계정)을 어떻게 정할지 — 옴니버스가 여럿일 수 있다(사용자 2026-11-30).
 
 ### 5.15 CORE와 맞춰 본 것 (DAW-CORE 테이블 관계도 `docs/vendor/bcm.html`, 2026-11-06 저장본 — 지금과 다를 수 있음, 칼럼 글과 그림 스크립트 안의 표 설명을 봄)
 
