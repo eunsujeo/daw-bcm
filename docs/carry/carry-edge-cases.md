@@ -57,7 +57,7 @@
 | ☐ | 재고 하나를 두 계정에 연결 → 막음 | 사용자 결정 2026-10-28 | **제약** 부분 UNIQUE(계정) + 조건부 UPDATE(READY만) + 시험 |
 | ☐ | 재고 채우기 응답 유실 → Fireblocks는 24시간 안 같은 Idempotency-Key 재전송, 그 뒤엔 이름으로 vault 맞추기, Dfns bulk는 멱등 키가 없어 다시 보내지 않고 PENDING·경보, 작업 id가 있으면 조회·이름 번호로 맞추기 — 못 맞추면 PENDING·경보 | FB-IDEMP-01 · FB-VAULT-04 · DFNS-WALLET-22 | 앱+시험 |
 | ☐ | 재고 채우기가 겹침 → 벤더마다 하나만, 진행 중 묶음은 READY 수와 상관없이 이어 감 | 사용자 결정 2026-10-28 | 조건부 UPDATE(채우기 작업 lease) + 시험 |
-| ☐ | 연결 전 재고 주소로 입금(자산·공개 목록과 상관없이, 판단할 때 재고가 PENDING·READY·DISCARDED, 시각 비교 없음) → 이벤트 없이 관찰 기록만(처리 방법은 나중), PENDING·READY면 그 재고 폐기(이후 READY·발급으로 가지 않음), 폐기가 0행(그 사이 연결)이면 고객 입금 — 폐기는 `상태 IN (PENDING, READY)`, 연결은 `상태 = READY` 조건부 UPDATE. 버린 재고 주소의 관찰·기록은 계속. 주소 저장 전 입금 등 세부는 F4(account.md 3.6절 요구 목록) | 사용자 결정 2026-10-28·10-30·11-30 | 조건부 UPDATE + 앱+시험 |
+| ☐ | 연결 전 재고 주소로 입금(자산·공개 목록과 상관없이, 판단할 때 재고가 PENDING·READY·DISCARDED, 시각 비교 없음) → 이벤트 없이 관찰 기록만(처리 방법은 나중), PENDING·READY면 그 재고 폐기(이후 READY·발급으로 가지 않음), 폐기가 0행이면 상태를 다시 읽어 ASSIGNED(그 사이 연결)는 고객 입금(deposit.md 3.2절 표), DISCARDED(scheduler 2단계 실패 등으로 먼저 폐기)는 관찰 기록만 — 폐기는 `상태 IN (PENDING, READY)`, 연결은 `상태 = READY` 조건부 UPDATE. 버린 재고 주소의 관찰·기록은 계속. 주소 저장 전 입금 등 세부는 F4(account.md 3.6절 요구 목록) | 사용자 결정 2026-10-28·10-30·11-30 | 조건부 UPDATE + 앱+시험 |
 
 ## 4. 입금
 
