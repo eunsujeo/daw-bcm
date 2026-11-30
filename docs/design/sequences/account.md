@@ -93,11 +93,11 @@ sequenceDiagram
   participant U as account.usecase
   participant D as DB
 
-  C->>A: POST /admin/accounts {externalAccountId, purpose, operator}
-  A->>U: 은행 계정 만들기(externalAccountId, purpose, operator)
+  C->>A: POST /admin/accounts {externalAccountId, purpose}
+  A->>U: 은행 계정 만들기(externalAccountId, purpose)
   U->>U: 요청 값 확인 · 은행 용도인지(틀리면 400)
   U->>U: 계정 id = acc_ + UUIDv7
-  U->>D: 계정 저장(operator 기록, 이미 있으면 건너뜀)
+  U->>D: 계정 저장(이미 있으면 건너뜀)
   alt 새로 들어감
     rect rgba(46, 160, 67, 0.18)
     A-->>C: 201 새 계정
@@ -106,7 +106,7 @@ sequenceDiagram
     U->>D: 같은 (BANK, ref) 계정 읽기
     alt 있고 용도가 같음
       rect rgba(56, 139, 253, 0.16)
-      A-->>C: 200 기존 계정(멱등 — 처음 operator 그대로)
+      A-->>C: 200 기존 계정(멱등)
       end
     else 있고 용도가 다름
       rect rgba(218, 54, 51, 0.18)
@@ -120,11 +120,12 @@ sequenceDiagram
   end
 ```
 
-- 요청 값 확인: 요청 본문(JSON)의 `externalAccountId`·`purpose`·`operator`(틀리면 400 `VALIDATION_FAILED`). 은행 용도는 용도 목록에서 `accountTypes`에 `BANK`가 있는 코드다.
+- 요청 값 확인: 요청 본문(JSON)의 `externalAccountId`·`purpose`(틀리면 400 `VALIDATION_FAILED`). 은행 용도는 용도 목록에서 `accountTypes`에 `BANK`가 있는 코드다.
 - 벤더를 부르지 않는다.
 - 동시 요청도 UNIQUE `(종류, ref)`가 하나만 남긴다. 배포에 하나뿐인 용도(옴니버스)는 부분 UNIQUE로 막는다.
 - 출금 Pool은 네트워크마다 출금 주소들의 묶음이다. 출금용 은행 계정(`BANK_WITHDRAWAL_POOL`) 하나가 그 네트워크의 Pool 주소 하나다. 출금용 계정은 여러 개 만들 수 있다(개수 제약 없음). 출금 주소마다 마지막 배정 시각을 두고, 출금 접수 때 transfer의 요청으로 고른다(막힘·원장 잔고 조건은 transfer.md 1절).
-- 은행 계정 정책(두 사람 승인 등)은 BCM 밖에서 한다. BCM은 `operator`를 기록만 한다.
+- 은행 계정 정책(두 사람 승인 등)은 BCM 밖에서 한다.
+- 요청한 사람은 DAW-CORE가 기록한다. BCM은 요청자를 받지 않는다.
 - 목록 `GET /admin/accounts`, 쓸 수 있는 용도 `GET /admin/account-purposes`.
 
 ### 2.2 은행 계정 주소 발급 — `POST /admin/accounts/{accountId}/addresses`
@@ -137,8 +138,8 @@ sequenceDiagram
   participant U as account.usecase
   participant D as DB
 
-  C->>A: POST {symbol, networks[], operator}
-  A->>U: 은행 계정 발급(accountId, symbol, networks, operator)
+  C->>A: POST {symbol, networks[]}
+  A->>U: 은행 계정 발급(accountId, symbol, networks)
   U->>U: 요청 값 확인(틀리면 400)
   U->>U: 중복 네트워크 합침
   rect rgba(127, 127, 127, 0.15)
@@ -157,7 +158,7 @@ sequenceDiagram
     else
       rect rgba(46, 160, 67, 0.18)
       U->>D: 계정에 재고가 없으면 공개 목록 조합이 다 있는 READY 재고 하나 연결(3.4절)
-      U->>D: 새 조합 발급 저장(주소, operator)
+      U->>D: 새 조합 발급 저장
       A-->>C: 200 items[{network, symbol, address}]
       end
     end
@@ -165,9 +166,9 @@ sequenceDiagram
 ```
 
 - 은행 계정은 지금 모양(자산 하나 + 네트워크들)을 유지한다. 운영 API 검토 때 다시 본다.
-- 요청 값 확인: 요청 본문(JSON)의 `symbol`, `networks` 1~20개, `operator`. 틀리면 400 `VALIDATION_FAILED`(계정 확인보다 먼저).
+- 요청 값 확인: 요청 본문(JSON)의 `symbol`, `networks` 1~20개. 틀리면 400 `VALIDATION_FAILED`(계정 확인보다 먼저).
 - 중복 네트워크는 하나로 합친다 — 처음 나온 순서, 응답 항목도 이 순서.
-- 새 조합 발급은 네트워크 이름 순으로 INSERT한다(`ON CONFLICT DO NOTHING`). 이미 받은 조합은 공개 목록에서 빠졌어도 그 주소를 돌려준다. 재요청의 `operator`가 달라도 처음 기록을 유지한다.
+- 새 조합 발급은 네트워크 이름 순으로 INSERT한다(`ON CONFLICT DO NOTHING`). 이미 받은 조합은 공개 목록에서 빠졌어도 그 주소를 돌려준다.
 - 503이면 트랜잭션을 되돌려 아무것도 바꾸지 않는다. `Retry-After`는 설정값(초)이다.
 - 같은 은행 계정의 요청이 동시에 오면 계정 행 잠금으로 차례가 정해진다.
 - 벤더를 부르지 않는다. 주소 발급 이벤트는 없다.
@@ -444,7 +445,7 @@ sequenceDiagram
 F1 = account 모듈 + `bcm-scheduler`(주소 재고) + 은행 계정 만들기·은행 계정 주소 발급 + common의 연결 환경·공개 목록. 코드·DDL은 확정 뒤에 쓴다.
 
 - 이름은 전신식 약어(`bcm_<이름>_m` 지금 값, `_l` 쌓이는 기록), 감사 칼럼 없음.
-- 길이: 밖 id·코드·네트워크·운영자 `VARCHAR(64)`, 벤더 id·주소·작업 id `VARCHAR(128)`, 자산 기호 `VARCHAR(32)`.
+- 길이: 밖 id·코드·네트워크 `VARCHAR(64)`, 벤더 id·주소·작업 id `VARCHAR(128)`, 자산 기호 `VARCHAR(32)`.
 - 값이 늘 수 있는 코드(계정 종류·용도·상태·자원 종류·결과)는 CHECK에 묶지 않고 앱이 검사한다(사용자 2026-11-27). 늘지 않는 호출 종류 네 값만 CHECK(5.7절).
 - 함수·트리거 없음. 상태 변경은 조건부 UPDATE(바뀐 행 수로 판단). 쌓기만 하는 표·칼럼은 INSERT·SELECT 권한만, 바꾸는 칼럼만 칼럼 단위 UPDATE 권한.
 - FK는 모두 `ON DELETE RESTRICT`(지우지 않는 데이터), FK 칼럼에는 인덱스(PK·UNIQUE의 왼쪽이면 따로 두지 않음).
@@ -496,7 +497,6 @@ erDiagram
 | `acnt_typ_cd` | `VARCHAR(64)` | NOT NULL | `CUSTOMER` · `BANK`(앱 검사) |
 | `ext_acnt_id` | `VARCHAR(128)` | NOT NULL | API `externalAccountId`(1~128자) — 이름 확정(사용자 2026-11-27) |
 | `acnt_pps_cd` | `VARCHAR(64)` | NOT NULL | 용도 코드(고객은 늘 `CUSTOMER_DEPOSIT`). 풀·주소 역할은 코드의 용도 목록에서 정해져 칼럼을 두지 않는다 |
-| `reg_empno` | `VARCHAR(64)` | NULL | 은행 계정을 만들 때 요청한 `operator`(직원번호). 고객 계정은 NULL |
 | `reg_dttm` | `TIMESTAMPTZ` | NOT NULL | 만든 시각 |
 
 - UNIQUE `(acnt_typ_cd, ext_acnt_id)` — 종류(고객·은행) 안에서 `externalAccountId` 하나에 계정 하나. 고객 계정과 은행 계정은 같은 값을 따로 쓸 수 있다. 멱등과 동시 요청(1.1·2.1절).
@@ -507,11 +507,11 @@ erDiagram
 
 예
 
-| acnt_id | acnt_typ_cd | ext_acnt_id | acnt_pps_cd | reg_empno | reg_dttm |
-|---|---|---|---|---|---|
-| `acc_01k71t2ysefh6sn2sz5regrjtt` | `CUSTOMER` | `user-1001` | `CUSTOMER_DEPOSIT` | NULL | 2026-11-30 09:30+09 |
-| `acc_01k71v4at0fh6sn2sz5regrjtt` | `BANK` | `customer-omnibus-1` | `CUSTOMER_OMNIBUS` | `ops-01` | 2026-11-30 08:00+09 |
-| `acc_01k71v6ct0fh6sn2sz5regrjtt` | `BANK` | `bank-treasury-1` | `BANK_TREASURY` | `ops-01` | 2026-11-30 08:05+09 |
+| acnt_id | acnt_typ_cd | ext_acnt_id | acnt_pps_cd | reg_dttm |
+|---|---|---|---|---|
+| `acc_01k71t2ysefh6sn2sz5regrjtt` | `CUSTOMER` | `user-1001` | `CUSTOMER_DEPOSIT` | 2026-11-30 09:30+09 |
+| `acc_01k71v4at0fh6sn2sz5regrjtt` | `BANK` | `customer-omnibus-1` | `CUSTOMER_OMNIBUS` | 2026-11-30 08:00+09 |
+| `acc_01k71v6ct0fh6sn2sz5regrjtt` | `BANK` | `bank-treasury-1` | `BANK_TREASURY` | 2026-11-30 08:05+09 |
 
 ### 5.2 주소 재고 — `bcm_stck_m`, 넣을 때 구성 — `bcm_stck_cmps_l`
 
@@ -803,7 +803,6 @@ erDiagram
 | `acnt_id` | `VARCHAR(64)` | NOT NULL | PK(1), FK `bcm_acnt_m` |
 | `ntwk_cd` | `VARCHAR(64)` | NOT NULL | PK(2) |
 | `tkn_smbl` | `VARCHAR(32)` | NOT NULL | PK(3) |
-| `isu_empno` | `VARCHAR(64)` | NOT NULL | 처음 요청한 `operator`(직원번호) |
 | `isu_dttm` | `TIMESTAMPTZ` | NOT NULL | 발급 시각 |
 
 - 주소는 두지 않는다 — 계정에 연결된 재고의 `bcm_ntwk_rsrc_m`에서 읽는다.
@@ -813,10 +812,10 @@ erDiagram
 
 예(옴니버스 계정이 USDC를 두 네트워크에 받음 — 주소는 재고 102의 `0x8b1e3d5f7a9c0e2b4d6f8a0c1e3b5d7f9a1c3e5b`)
 
-| acnt_id | ntwk_cd | tkn_smbl | isu_empno | isu_dttm |
-|---|---|---|---|---|
-| `acc_01k71v4at0fh6sn2sz5regrjtt` | `ETHEREUM_SEPOLIA` | `USDC` | `ops-01` | 2026-11-30 10:30+09 |
-| `acc_01k71v4at0fh6sn2sz5regrjtt` | `BASE_SEPOLIA` | `USDC` | `ops-01` | 2026-11-30 10:30+09 |
+| acnt_id | ntwk_cd | tkn_smbl | isu_dttm |
+|---|---|---|---|
+| `acc_01k71v4at0fh6sn2sz5regrjtt` | `ETHEREUM_SEPOLIA` | `USDC` | 2026-11-30 10:30+09 |
+| `acc_01k71v4at0fh6sn2sz5regrjtt` | `BASE_SEPOLIA` | `USDC` | 2026-11-30 10:30+09 |
 
 ### 5.10 연결 환경·채우기 lease — `bcm_prvd_bndg_m` (common)
 

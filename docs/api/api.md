@@ -85,7 +85,7 @@
 | `NOT_FOUND` | 404 | 경로의 자원이 없음(형식이 틀린 id 포함) — 계정은 `ACCOUNT_NOT_FOUND` | `{resource}` — `TRANSFER` |
 | `TRANSFERS_HALTED` | 503 | 송금 비상 정지 중 — 새 송금 요청을 받지 않고 아무것도 남기지 않습니다. 같은 키로 나중에 다시 보냅니다(`Retry-After` 없음) | `null` |
 
-- `index` 예(은행 계정 주소 발급): 요청 `{"symbol":"USDC","networks":["ETHEREUM_SEPOLIA","SOLANA_DEVNET","BASE_SEPOLIA","SOLANA_DEVNET"],"operator":"ops-01"}`에서, 이 배포가 Ethereum Sepolia·Base Sepolia의 USDC는 발급할 수 있고 `SOLANA_DEVNET`은 발급할 수 없다면 `"details":[{"index":1},{"index":3}]`입니다.
+- `index` 예(은행 계정 주소 발급): 요청 `{"symbol":"USDC","networks":["ETHEREUM_SEPOLIA","SOLANA_DEVNET","BASE_SEPOLIA","SOLANA_DEVNET"]}`에서, 이 배포가 Ethereum Sepolia·Base Sepolia의 USDC는 발급할 수 있고 `SOLANA_DEVNET`은 발급할 수 없다면 `"details":[{"index":1},{"index":3}]`입니다.
 
 **400 `VALIDATION_FAILED`가 되는 경우**
 - JSON 모양이 틀린 경우 — 처음 찾은 문제 하나만 알립니다.
@@ -2068,7 +2068,7 @@ BCM 운영자용 은행 계정(계정 종류 `BANK`)을 만들고 조회합니�
 
 #### 설명
 
-- 은행 계정을 요청 한 번에 만들고 `operator`를 기록합니다. 두 사람 승인은 BCM 밖입니다.
+- 은행 계정을 요청 한 번에 만듭니다. 두 사람 승인은 BCM 밖입니다.
 - 처음이면 201입니다. 같은 `externalAccountId`·같은 `purpose`로 다시 보내면 200과 기존 계정을 줍니다.
 - 계정은 만든 뒤 바뀌지 않습니다(용도 변경 없음).
 
@@ -2077,8 +2077,7 @@ BCM 운영자용 은행 계정(계정 종류 `BANK`)을 만들고 조회합니�
 ```json
 {
   "externalAccountId": "bank-treasury-1",
-  "purpose": "BANK_TREASURY",
-  "operator": "ops-01"
+  "purpose": "BANK_TREASURY"
 }
 ```
 
@@ -2086,7 +2085,6 @@ BCM 운영자용 은행 계정(계정 종류 `BANK`)을 만들고 조회합니�
 |---|---|---|---|
 | `externalAccountId` | `string` | Required | DAW-CORE가 이 계정을 가리키는 값, 1~128자. `(BANK, externalAccountId)`가 같으면 같은 계정입니다. 개인정보(이름·전화번호 등)는 넣지 않습니다. — 형식: 길이 1~128 |
 | `purpose` | `string` | Required | 용도 — `GET /admin/account-purposes`의 `accountTypes`에 `BANK`가 있는 코드. 목록 밖·고객 용도(`CUSTOMER_DEPOSIT`)는 400 |
-| `operator` | `string` | Required | 요청한 운영자 — 필수, 공백 없는 1~64자. 기록만 하고 BCM은 확인하지 않는다. 재요청의 값이 달라도 처음 기록을 유지한다 — 형식: 패턴 `^\S{1,64}$` |
 
 #### 응답
 
@@ -2119,7 +2117,7 @@ BCM 운영자용 은행 계정(계정 종류 `BANK`)을 만들고 조회합니�
 
 | HTTP | code | details | 언제 |
 |---|---|---|---|
-| 400 | [`VALIDATION_FAILED`](index.html#err-VALIDATION_FAILED) | `[{field, reason}]` | `operator` 형식(공백 없는 1~64자), `externalAccountId` 길이·공백, 목록 밖·고객 용도 |
+| 400 | [`VALIDATION_FAILED`](index.html#err-VALIDATION_FAILED) | `[{field, reason}]` | `externalAccountId` 길이·공백, 목록 밖·고객 용도 |
 | 409 | [`CONFLICT`](index.html#err-CONFLICT) | `reason = PURPOSE_MISMATCH` | 같은 `externalAccountId`에 다른 용도 |
 | 409 | [`CONFLICT`](index.html#err-CONFLICT) | `reason = OMNIBUS_ALREADY_EXISTS` | 하나만 두는 용도(`singleAccount`)의 두 번째 계정 |
 
@@ -2306,8 +2304,7 @@ BCM 운영자용 은행 계정(`BANK`) 주소 발급·조회입니다(경로 `/a
   "networks": [
     "ETHEREUM_SEPOLIA",
     "BASE_SEPOLIA"
-  ],
-  "operator": "ops-01"
+  ]
 }
 ```
 
@@ -2316,7 +2313,6 @@ BCM 운영자용 은행 계정(`BANK`) 주소 발급·조회입니다(경로 `/a
 | `accountId` | `string` | Required | 계정 id — `acc_` + 26자(예 `acc_01k71t2ysefh6sn2sz5regrjtt`) — 형식: 패턴 `^acc_[0-7][0-9a-hjkmnp-tv-z]{25}$` |
 | `symbol` | `string` | Required | 발급할 자산 기호 — 형식: 패턴 `^[A-Z][A-Z0-9]{1,15}$` |
 | `networks` | `array<string>` | Required | 발급할 네트워크 목록 — 1~20개 — 형식: 개수 1~20 · 항목 패턴 `^[A-Z][A-Z0-9_]{1,63}$` |
-| `operator` | `string` | Required | 요청한 운영자 — 필수, 공백 없는 1~64자. 새로 만든 발급에만 기록하고(재요청은 처음 기록 유지) BCM은 확인하지 않는다 — 형식: 패턴 `^\S{1,64}$` |
 
 #### 응답
 
@@ -2357,7 +2353,7 @@ BCM 운영자용 은행 계정(`BANK`) 주소 발급·조회입니다(경로 `/a
 
 | HTTP | code | details | 언제 |
 |---|---|---|---|
-| 400 | [`VALIDATION_FAILED`](index.html#err-VALIDATION_FAILED) | `[{field, reason}]` | 본문 형식(`symbol`·`networks`·`operator`) — 계정 확인보다 먼저 |
+| 400 | [`VALIDATION_FAILED`](index.html#err-VALIDATION_FAILED) | `[{field, reason}]` | 본문 형식(`symbol`·`networks`) — 계정 확인보다 먼저 |
 | 404 | [`ACCOUNT_NOT_FOUND`](index.html#err-ACCOUNT_NOT_FOUND) | `null` | 경로의 은행 계정이 없음(형식이 틀린 id, 고객 계정의 id 포함) |
 | 400 | [`ASSET_NOT_SUPPORTED`](index.html#err-ASSET_NOT_SUPPORTED) | `[{index}]` | (네트워크, `symbol`)이 자산 목록(`GET /assets`)에 없음 — 그런 항목 번호를 모두 담고 아무것도 바꾸지 않습니다. 이미 받은 조합은 목록에서 빠졌어도 이 오류 없이 그 주소를 돌려줍니다. 이미 받은 조합과 새 조합이 섞인 요청에서 새 조합이 하나라도 목록에 없으면 전부 400입니다 |
 | 503 | [`ADDRESS_STOCK_UNAVAILABLE`](index.html#err-ADDRESS_STOCK_UNAVAILABLE) | `null` | 주소가 아직 준비되지 않음 — 아무것도 바꾸지 않습니다. `Retry-After`(초) 뒤 같은 요청을 다시 보냅니다 |
@@ -2371,8 +2367,8 @@ BCM 운영자용 은행 계정(`BANK`) 주소 발급·조회입니다(경로 `/a
     "message": "the request is invalid",
     "details": [
       {
-        "field": "operator",
-        "reason": "must be 1..64 characters without whitespace"
+        "field": "symbol",
+        "reason": "must start with an uppercase letter, then 1..15 uppercase letters or digits"
       },
       {
         "field": "networks",
