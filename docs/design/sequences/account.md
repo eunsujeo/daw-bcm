@@ -182,7 +182,7 @@ sequenceDiagram
 | Dfns | EVM 키와 Ethereum·Base·Tron 지갑, Solana 키와 Solana 지갑 | Ethereum bulk·Solana bulk(같은 묶음 안 번호끼리 짝) | EVM 키로 Base·Tron 지갑 만들기 |
 
 - 재고의 자원은 계정 자원과 같은 모양(계정 자원·네트워크 자원·자산 주소)으로 두고 늘 재고에 딸린다. 계정은 재고 하나에 연결되고(3.4절), 계정의 주소는 연결된 재고의 자원이다. 연결 때 자원을 옮기지 않는다.
-- 2단계 호출은 3.2·3.3절(시도 기록, 벤더 호출 하나, 복구 조회 없음 — 완료 아니면 연결 전 재고는 버리고 연결된 재고는 새 요청으로 다시).
+- 2단계 호출은 3.2·3.3절(시도 기록, 벤더 호출 하나, 복구 조회 없음 — 완료 아니면 연결 전 재고는 버리고, 연결된 재고는 새 요청으로 다시·'이미 있음' 거절 때만 한 번 조회).
 - 재고 행을 넣을 때 그때의 재고 구성(네트워크·자산 목록)을 행에 고정한다. 1·2단계 대상과 READY 판정은 행의 구성만 쓴다(설정이 바뀌어도 진행 중 묶음은 그대로).
 - READY는 행에 고정한 구성이 다 찬 재고다. 재고 구성에 조합을 더할 때는 3.5절.
 - 벤더를 부르는 것은 `bcm-scheduler`뿐이다.
@@ -324,14 +324,46 @@ sequenceDiagram
 - 반영은 채우기 작업 행의 lease 토큰이 내 것일 때만 한다(그 행을 `FOR UPDATE`로 잠가 확인, 5.10절).
 - 응답 기록은 lease와 상관없이 남긴다.
 - 완료는 벤더가 자원과 주소를 돌려주고 주소 검사(5.5절 — 형식, 같은 재고의 기본 주소와 같음, 다른 재고 주소와 안 겹침)를 통과한 것만이다. 그 밖은 모두 완료 아님이다. 복구 조회는 하지 않는다.
-- 이미 있는 자원을 다시 만들 때의 거절 — Fireblocks 1026(FB-VAULT-03), Dfns 같은 키·네트워크의 오류 코드 없는 400(DFNS-WALLET-11) — 도 완료 아님이다.
+- 이미 있는 자원을 다시 만들 때의 거절 — Fireblocks 1026(FB-VAULT-03), Dfns 같은 키·네트워크의 오류 코드 없는 400(DFNS-WALLET-11) — 도 완료 아님이다. PENDING·READY 재고는 조회 없이 버리고, ASSIGNED 재고만 3.3절대로 한 번 조회한다.
 - PENDING·READY 재고의 완료 아님: 같은 트랜잭션에서 그 재고 행을 `FOR UPDATE`로 잠그고 `PENDING·READY → DISCARDED`(조건부). 발급(3.4절, READY일 때만 연결)과 차례가 정해져, 버리기가 먼저면 그 재고는 연결되지 않는다. 연결이 먼저면 ASSIGNED 규칙(3.3절)으로 간다. 모자란 재고는 다음 채우기가 새로 만든다.
 - 결과가 빈 시도(시도 커밋 뒤 반영 전에 실행자가 죽음)는 다음 선점이 저장된 응답 기록으로 판단한다. 완료 응답이 있으면 저장하고, 없으면 완료 아님으로 닫는다.
 - 벤더 지갑 상태 칸은 관찰로만 남기고 판단에 쓰지 않는다.
 
-### 3.3 연결된 재고 보강의 다시 만들기·남는 지갑
+### 3.3 연결된 재고 보강의 다시 만들기·'이미 있음' 뒤 조회 (사용자 2026-11-30)
 
-- ASSIGNED 재고 보강의 마지막 시도가 완료 아님이면, 다음 채우기 작업 선점에서 그 재고의 그 조합만 새 요청(새 멱등 키)으로 다시 만든다. 성공할 때까지 되풀이하고 사람 처리는 없다. 계속 실패하면 경보만 한다.
+대상: ASSIGNED 재고 보강(새 네트워크 지갑, 기존 네트워크 토큰 — Fireblocks 토큰 wallet 포함).
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant U as account.usecase
+  participant D as DB
+  participant P as provider-account
+  participant V as 벤더
+
+  note over U,D: 채우기 작업 선점마다, 그 재고에 그 조합 자원이 아직 없으면
+  U->>V: 만들기(3.2절 — 시도 기록 커밋 뒤, 새 멱등 키)
+  alt 완료
+    U->>D: 자원 저장 — 끝
+  else '이미 있음' 거절(Fireblocks 1026, Dfns 오류 코드 없는 400)
+    U->>D: 조회 시도 기록(EXIST_FIND) — 커밋
+    U->>P: 그 vault·키의 그 네트워크(자산) 지갑 조회 한 차례
+    P->>V: Fireblocks 자산 wallet 주소 목록(마지막 페이지까지) / Dfns 지갑 목록(끝까지, 그 키·네트워크)
+    alt 딱 하나이고 주소가 그 재고의 기존 주소와 같음
+      U->>D: 자원 저장(내 토큰일 때만) — 끝
+    else 없음 · 여럿 · 주소 다름 · 조회 실패
+      U-->>U: 경보만 — 다음 선점에서 다시(만들기부터)
+    end
+  else 그 밖의 완료 아님(거절·결과 모름·응답 없음·주소 이상)
+    U-->>U: 다음 선점에서 다시
+  end
+```
+
+- 만들기: 그 재고에 그 조합 자원이 없으면 선점마다 새 `CREATE`(Fireblocks는 새 Idempotency-Key, Dfns는 멱등 키 없음)를 보낸다. 완료면 끝이다.
+- '이미 있음' 거절일 때만 그 선점에서 조회를 한 차례 한다. Fireblocks는 1026(FB-VAULT-03)이다. Dfns 같은 키·같은 네트워크의 거절은 오류 코드 없는 400이라(DFNS-WALLET-11) 다른 400과 가를 수 없으므로, Dfns는 ASSIGNED 보강 `CREATE`의 오류 코드 없는 400이면 조회한다.
+- 조회 대상: Fireblocks는 그 재고의 vault id와 요청 바이트의 asset id로 자산 wallet 주소 목록을 마지막 페이지까지(FB-VAULT-04). Dfns는 지갑 목록을 끝까지 읽어 그 재고의 키(`signingKey.id`)·대상 네트워크의 지갑(DFNS-WALLET-03·DFNS-WALLET-10).
+- 붙이는 조건: 후보가 딱 하나이고, 주소(정규형)가 그 재고의 기존 주소와 같다 — 같은 네트워크 기본 주소(토큰 wallet), 또는 같은 형식의 다른 네트워크 자원 주소(새 EVM 네트워크). Dfns는 지갑 id도 있어야 한다(5.5절). 5.5절 주소 검사와 3.5절 asset id 대조도 통과해야 한다.
+- 없음·여럿·주소 다름(비교할 같은 형식 주소가 없을 때 포함)·조회 실패는 경보만 하고, 다음 선점에서 만들기부터 다시 한다. 기다렸다 다시 묻기·만료 판단은 없고, 사람 처리도 없다.
 - 지갑이 둘 생기면(앞 요청이 늦게 성공 등) 먼저 완료로 확인된 하나만 재고에 붙인다. 나머지는 응답 기록만 남고 자원으로 저장하지 않는다(그 주소는 누구에게도 주지 않음). 관찰 대상인지는 F4 요구 목록(3.6절).
 - 버린 재고 자원과 남는 지갑은 지우지 않는다.
 
@@ -573,30 +605,30 @@ erDiagram
 | 칼럼 | 타입 | NULL | 뜻 |
 |---|---|---|---|
 | `call_id` | `BIGINT` identity | NOT NULL | PK |
-| `call_knd_cd` | `VARCHAR(64)` | NOT NULL | `BULK_START` · `BULK_FIND`(묶음의 종결 결과·지갑 목록, Fireblocks 24시간 뒤 이름 조회) · `CREATE`(2단계) |
+| `call_knd_cd` | `VARCHAR(64)` | NOT NULL | `BULK_START` · `BULK_FIND`(묶음의 종결 결과·지갑 목록, Fireblocks 24시간 뒤 이름 조회) · `CREATE`(2단계) · `EXIST_FIND`(ASSIGNED 보강 `CREATE`의 '이미 있음' 뒤 조회, 3.3절) |
 | `stck_no` | `BIGINT` | NULL | 2단계 대상 재고, FK `bcm_stck_m` |
 | `bat_id` | `BIGINT` | NULL | bulk 대상 묶음, FK `bcm_stck_bat_m` |
 | `ntwk_cd` · `tkn_smbl` | `VARCHAR(64)` · `VARCHAR(32)` | NULL | 2단계 대상 조합(네트워크 자원만 만드는 호출 — Dfns 키 재사용 지갑, Fireblocks 보강의 기본 자산 wallet — 은 자산 NULL) |
-| `ref_call_id` | `BIGINT` | NULL | `BULK_FIND`가 보는 `BULK_START`. FK 자기 표 |
+| `ref_call_id` | `BIGINT` | NULL | `BULK_FIND`가 보는 `BULK_START`, `EXIST_FIND`가 보는 `CREATE`. FK 자기 표 |
 | `req_body` | `BYTEA` | NOT NULL | 보낸(보낼) 요청 바이트 — 경로 인자(Fireblocks vault id·asset id 등)까지 포함, 재전송은 이것만 |
 | `idmp_key` | `VARCHAR(128)` | NULL | 멱등 키(Fireblocks). 없는 벤더 호출은 NULL |
 | `call_dttm` | `TIMESTAMPTZ` | NOT NULL | 커밋 시각(첫 전송 기준 — Fireblocks 24시간) |
 | `rslt_cd` | `VARCHAR(64)` | NULL | `CREATE`의 결과: `DONE` · `FAILED`(완료 아님, 3.2절). NULL이면 아직 반영 전 |
 | `rslt_dttm` | `TIMESTAMPTZ` | NULL | |
 
-- CHECK — 호출 종류는 늘지 않는 세 값이라 CHECK에 적는다:
-  - `call_knd_cd IN ('BULK_START', 'BULK_FIND', 'CREATE')`
+- CHECK — 호출 종류는 늘지 않는 네 값이라 CHECK에 적는다:
+  - `call_knd_cd IN ('BULK_START', 'BULK_FIND', 'CREATE', 'EXIST_FIND')`
   - `(call_knd_cd IN ('BULK_START', 'BULK_FIND')) = (bat_id IS NOT NULL)`
-  - `(call_knd_cd = 'CREATE') = (stck_no IS NOT NULL)`
-  - `call_knd_cd <> 'CREATE' OR ntwk_cd IS NOT NULL` — 2단계는 네트워크가 꼭 있음(네트워크 자원만 만드는 호출만 `tkn_smbl` NULL)
-  - `(call_knd_cd = 'BULK_FIND') = (ref_call_id IS NOT NULL)`
+  - `(call_knd_cd IN ('CREATE', 'EXIST_FIND')) = (stck_no IS NOT NULL)`
+  - `call_knd_cd NOT IN ('CREATE', 'EXIST_FIND') OR ntwk_cd IS NOT NULL` — 2단계는 네트워크가 꼭 있음(네트워크 자원만 만드는 호출만 `tkn_smbl` NULL)
+  - `(call_knd_cd IN ('BULK_FIND', 'EXIST_FIND')) = (ref_call_id IS NOT NULL)`
   - `call_knd_cd = 'CREATE' OR rslt_cd IS NULL`, `(rslt_cd IS NULL) = (rslt_dttm IS NULL)`
-- 참조는 같은 대상만: `BULK_FIND`는 같은 묶음의 `BULK_START`. 앱이 넣기 전에 대조한다.
+- 참조는 같은 대상만: `BULK_FIND`는 같은 묶음의 `BULK_START`, `EXIST_FIND`는 같은 (재고, 네트워크, 자산)의 `CREATE`. 앱이 넣기 전에 대조한다.
 - 부분 UNIQUE `(idmp_key) WHERE idmp_key IS NOT NULL`, 부분 UNIQUE `(bat_id) WHERE call_knd_cd = 'BULK_START'`(묶음 하나에 시작 호출 하나 — 같은 Idempotency-Key 재전송은 새 호출 행 없이 그 호출의 응답만 더함).
 - 인덱스: `(stck_no, ntwk_cd, tkn_smbl, call_id)`(대상의 마지막 시도), `(bat_id)`, `(ref_call_id)`.
 - 요청 칼럼은 바꾸지 않는다. `rslt_cd`·`rslt_dttm` 두 칼럼만 UPDATE 권한을 주고 `WHERE rslt_cd IS NULL`로 한 번만 쓴다(채우기 lease 확인과 같은 트랜잭션).
 - 결과 쓰기(3.2절): `DONE`은 자원 저장과 같은 트랜잭션. `FAILED`는 그 재고 행을 `FOR UPDATE`로 잠그고 `PENDING·READY → DISCARDED`(조건부)까지 함께 한다. ASSIGNED면 상태 그대로(3.3절).
-- 새 `CREATE`(새 멱등 키)는 ASSIGNED 재고 보강에서 그 대상의 마지막 `CREATE`가 `FAILED`일 때만 만든다(3.3절).
+- 새 `CREATE`(새 멱등 키)는 ASSIGNED 재고 보강에서 그 대상 자원이 아직 없고 마지막 `CREATE`가 `FAILED`일 때만 만든다(3.3절). `EXIST_FIND`는 결과 칼럼을 쓰지 않는다 — 찾으면 자원 저장(그 응답과 같은 트랜잭션), 못 찾으면 응답 기록·경보만.
 - bulk 작업 상태 조회(주기마다)는 기록하지 않고, 종결 상태의 결과·지갑 목록과 이름 조회만 `BULK_FIND`로 남긴다(사용자 2026-11-27 추천대로).
 
 `bcm_vndr_rsp_l`
@@ -685,7 +717,7 @@ API로 열지 BCM 안 도구로 둘지는 정하지 않는다(사용자 2026-11-
 | Dfns 작업 PartiallyCompleted·Failed(만든 지갑만 맞춤) | 남은 재고 번호의 지갑이 없는지 | 남은 재고 `PENDING→DISCARDED` |
 | 작업은 Success·Completed인데 이름(재고 번호·접두어 + N)으로 못 맞춘 재고 | 결과 목록을 끝까지(페이지 전부) 읽었는지, 그 이름의 자원이 벤더에 있는지 | 맞춘 재고만 반영. 끝내 못 맞춘 재고 `PENDING→DISCARDED` |
 | 2단계 완료 아님(거절·결과 모름·응답 없음·주소 이상) — PENDING·READY 재고 | 경보만(원인 확인) | scheduler가 같은 트랜잭션에서 그 재고를 `PENDING·READY→DISCARDED`(3.2절). 다음 채우기가 새 재고를 만든다. 사람이 바꿀 행 없음 |
-| 같은 경우 — ASSIGNED 재고 보강 중 | 없음(계속 실패하면 경보만) | scheduler가 다음 선점에서 그 조합만 새 요청으로 다시 만든다(3.3절). 그동안 그 조합은 공개 목록에 오르지 않는다(5.8절 ①). 사람 처리 없음 |
+| 같은 경우 — ASSIGNED 재고 보강 중 | 없음(계속 실패하면 경보만) | scheduler가 다음 선점에서 그 조합만 새 요청으로 다시 만들고, '이미 있음' 거절이면 한 번 조회해 딱 하나·주소 같음일 때 붙인다(3.3절). 그동안 그 조합은 공개 목록에 오르지 않는다(5.8절 ①). 사람 처리 없음 |
 | 보강 응답이 DISCARDED 재고로 옴 | 없음(응답 기록·경보만) | 할 일 없음 |
 | 연결 전 재고 주소(PENDING·READY·DISCARDED)로 들어온 입금 — 자산·공개 목록과 상관없이(3.6절) | 입금 관찰 기록은 F4, 처리 방법은 나중(운영 설계) | 재고는 relay가 자동으로 `PENDING·READY→DISCARDED`(이미 ASSIGNED면 고객 입금). F1에서 풀 것 없음 — 다시 연결하지 않음 |
 | 연결할 READY 재고 없음(503) | 채우기 진행·위 멈춤들 | 채우기가 끝나면 저절로 풀림 |
@@ -710,6 +742,7 @@ API로 열지 BCM 안 도구로 둘지는 정하지 않는다(사용자 2026-11-
 12. Dfns HD 파생 경로는 Dfns HD 결정 때(마스터 키 id만 묶음 표에).
 13. 연결 전 재고(PENDING·READY) 주소로 들어온 입금은 자산·공개 목록과 상관없이 그 재고를 버리고 입금은 기록만(사용자 2026-11-30, 3.6절). 결정 목록 2절 줄을 고쳤다.
 14. 2단계 복구 조회 없음(사용자 2026-11-30, 3.2·3.3절): 완료로 확인되지 않으면 연결 전 재고는 버리고, 연결된 재고 보강은 다음 선점에서 새 요청으로 성공할 때까지 다시(계속 실패하면 경보만), 지갑이 둘 생기면 먼저 확인된 하나만 붙이고 나머지는 기록만. 결정 목록 2절 줄을 고쳤다.
+15. 연결된 재고 보강의 '이미 있음' 뒤 조회(사용자 2026-11-30, 3.3절): Fireblocks 1026·Dfns 오류 코드 없는 400이면 그 선점에서 그 vault·키의 그 네트워크(자산) 지갑을 한 번 조회, 딱 하나이고 주소가 기존 주소와 같으면 붙임, 아니면 경보만·다음 선점에서 다시. 기다렸다 다시 묻기·만료 판단·사람 처리 없음. 호출 종류 `EXIST_FIND` 하나를 더함.
 
 새 네트워크·토큰을 더하는 순서 사실 확인(사용자 2026-11-30 — 정하지 않음): [account-stock-compare.md](account-stock-compare.md).
 
@@ -772,10 +805,10 @@ API로 열지 BCM 안 도구로 둘지는 정하지 않는다(사용자 2026-11-
 
 | 장치 | 이유 |
 |---|---|
-| 복구 조회 호출 `FIND`와 그 참조(`ref_call_id`의 `CREATE` 참조) | 완료로 확인되지 않으면 버리거나(연결 전) 새 요청(연결됨) |
+| 복구 조회 호출 `FIND`와 그 참조 | 완료로 확인되지 않으면 버리거나(연결 전) 새 요청(연결됨). 연결된 재고의 '이미 있음' 뒤 한 번 조회만 `EXIST_FIND`로 남김(보충 2026-11-30, 3.3절) |
 | 결과 `NOT_FOUND`·`VENDOR_REJECTED`·`OUTCOME_UNCERTAIN`·`EXPIRED`·`ADDRESS_CONFLICT` | 결과는 `DONE`·`FAILED` 둘로 충분 — 원인은 응답 기록·경보 |
 | 반영 지연·시도 한도·응답 시간 한도·'응답 없음' 응답 행 | 조회로 '없음'을 판단하지 않음 |
-| 복구 후보 대조(Dfns 네트워크·signingKey, Fireblocks vault·자산 id) | 조회하지 않음 |
+| 복구 후보 대조(Dfns 네트워크·signingKey, Fireblocks vault·자산 id) | 연결 전 재고는 조회하지 않음. `EXIST_FIND`의 대조(딱 하나·주소 같음)만 남김(3.3절) |
 | 결과 쓰기 때 응답 다시 읽기·새 `CREATE` 때 직전 응답 확인 | 늦은 완료는 남는 지갑으로 기록만(3.3절) |
 
 ### 5.14 나중 목록
