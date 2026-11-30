@@ -467,6 +467,23 @@ erDiagram
 - 호출 하나의 대상은 재고(2단계)와 bulk 묶음 중 하나다(5.7절 CHECK).
 - 연결 환경(`bcm_prvd_bndg_m`)·공개 목록(`bcm_pblc_ast_m`)은 다른 표와 FK가 없다.
 
+기능별 표 — 그 기능이 읽거나 쓰는 표(사용자 2026-11-30)
+
+| 기능 | 표 |
+|---|---|
+| 계정 만들기 | `bcm_acnt_m` |
+| 주소 발급(고객·은행) | `bcm_acnt_m`<br>`bcm_stck_m`<br>`bcm_ntwk_rsrc_m`<br>`bcm_ast_rsrc_m`<br>`bcm_pblc_ast_m`<br>`bcm_addr_isu_m` |
+| 재고 채우기 | `bcm_prvd_bndg_m`<br>`bcm_stck_m`<br>`bcm_stck_cmps_l`<br>`bcm_stck_bat_m`<br>`bcm_acnt_rsrc_m`<br>`bcm_ntwk_rsrc_m`<br>`bcm_ast_rsrc_m`<br>`bcm_vndr_call_l`<br>`bcm_vndr_rsp_l`<br>`bcm_pblc_ast_m` |
+| 새 체인·자산 더하기 | `bcm_prvd_bndg_m`<br>`bcm_stck_m`<br>`bcm_acnt_rsrc_m`<br>`bcm_ntwk_rsrc_m`<br>`bcm_ast_rsrc_m`<br>`bcm_vndr_call_l`<br>`bcm_vndr_rsp_l`<br>`bcm_pblc_ast_m` |
+| 자산 목록 조회 | `bcm_pblc_ast_m` |
+
+- 흐름:
+  - 계정 만들기 1.1·2.1절
+  - 주소 발급 1.2·2.2·3.4절
+  - 재고 채우기 3.1~3.3절(공개 목록은 발급 가능한 READY 세기)
+  - 새 체인·자산 더하기 3.5·5.8절(넣을 때 구성 `bcm_stck_cmps_l`이 아니라 지금 재고 구성으로 보강)
+  - 자산 목록 조회 common.md 2절
+
 ### 5.1 계정 — `bcm_acnt_m`
 
 목적: 고객·은행 계정과 호출자 키(`externalAccountId`)·용도.
