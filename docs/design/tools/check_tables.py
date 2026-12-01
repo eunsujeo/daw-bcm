@@ -1,11 +1,11 @@
-"""account.md 5절 칼럼 표와 docs/design/f1-tables.html의 칼럼이 같은지 대조한다.
-실행: python3 docs/design/tools/check_f1_tables.py (다르면 종료 코드 1)"""
+"""설계 정본(tables_data.SOURCES)의 칼럼 표와 docs/design/tables.html의 칼럼이 같은지 대조한다.
+실행: python3 docs/design/tools/check_tables.py (다르면 종료 코드 1)"""
 import os
 import re
 import sys
 
-root = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", ".."))
-md=open(f"{root}/docs/design/sequences/account.md",encoding="utf-8").read()
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from tables_data import MD as md, ROOT as root  # noqa: E402
 md=md[md.index("### 5.1 "):md.index("### 5.11 ")]
 def mdcols():
     out={};cur=None;lines=md.split("\n");i=0
@@ -20,7 +20,7 @@ def mdcols():
             out[cur]=cols; continue
         i+=1
     return out
-h=open(f"{root}/docs/design/f1-tables.html",encoding="utf-8").read()
+h=open(f"{root}/docs/design/tables.html",encoding="utf-8").read()
 import json
 js=h[h.index("const T=")+8:]
 T,_=json.JSONDecoder().raw_decode(js)

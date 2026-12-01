@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""계정·주소 테이블 관계도(끌어 옮기기·강조·거르기·MD 내보내기) — docs/design/f1-tables.html을 만든다.
-실행: python3 docs/design/tools/render_f1_tables.py  ·  대조: python3 docs/design/tools/check_f1_tables.py"""
+"""BCM 테이블 관계도(끌어 옮기기·강조·거르기·MD 내보내기) — docs/design/tables.html을 만든다. BCM 전체에 하나, 기능이 더해지면 여기에 더한다.
+실행: python3 docs/design/tools/render_tables.py  ·  대조: python3 docs/design/tools/check_tables.py"""
 import html
 import json
 import os
@@ -8,7 +8,7 @@ import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from f1_tables_data import INFO, ORDER, ROOT, TABLES, clean, md_inline, section, svg_state  # noqa: E402
+from tables_data import INFO, MD, ORDER, ROOT, TABLES, clean, md_inline, section, svg_state  # noqa: E402
 
 KO = {
     "bcm_acnt_m": "계정기본", "bcm_stck_m": "주소재고기본",
@@ -127,7 +127,7 @@ FEAT_DESC = {
     "새 체인·자산 더하기": "구성에 새 네트워크·자산을 넣으면 모든 재고에 빠진 지갑을 만들고, 다 끝나면 공개 목록에 올린다.",
     "자산 목록 조회": "DAW-CORE가 쓸 수 있는 (네트워크, 자산) 목록을 본다.",
 }
-_acc = open(os.path.join(ROOT, "docs/design/sequences/account.md"), encoding="utf-8").read()
+_acc = MD
 _ft = _acc[_acc.index("기능별 표 — "):]
 _ft = _ft[: _ft.index("\n\n- 흐름")]
 FEATS = []
@@ -370,12 +370,12 @@ const grip=document.getElementById('grip');grip.addEventListener('pointerdown',e
 grip.addEventListener('pointermove',ev=>{if(!grip.hasPointerCapture(ev.pointerId))return;const w=Math.min(Math.max(360,main.getBoundingClientRect().right-ev.clientX),main.clientWidth-300);main.style.setProperty('--pw',w+'px');});
 grip.addEventListener('pointerup',()=>fit());
 window.addEventListener('resize',fit);
-document.getElementById('md').onclick=()=>{let m='# F1 표 설계 — 표·칼럼\n\n정본: account.md 5절\n';
+document.getElementById('md').onclick=()=>{let m='# BCM 테이블 — 테이블·칼럼\n\n정본: account.md 5절\n';
   m+='\n## 기능별 표\n\n| 기능 | 하는 일 | 표 |\n|---|---|---|\n'+F.map(f=>'| '+f.name+' | '+f.desc+' | '+f.tables.map(x=>'`'+x+'`').join('<br>')+' |').join('\n')+'\n';
   T.forEach(t=>{m+='\n## '+t.id+' — '+t.ko+'\n\n목적: '+t.purpose+'\n\n이 표가 없으면: '+t.without+'\n\n| 칼럼 | 타입 | NULL | 키 | 뜻 |\n|---|---|---|---|---|\n'+
     t.cols.map(c=>'| `'+c.n+'` | '+c.t+' | '+c.null+' | '+[c.pk?'PK':'',c.fk?'FK':''].filter(Boolean).join('·')+' | '+c.m.replace(/\|/g,'\\|')+' |').join('\n')+'\n'+
     '\n예'+(t.ex.cap?' — '+t.ex.cap:'')+'\n\n| '+t.ex.hd.join(' | ')+' |\n|'+t.ex.hd.map(()=>'---|').join('')+'\n'+t.ex.rows.map(r=>'| '+r.map(x=>x.replace(/\|/g,'\\|')).join(' | ')+' |').join('\n')+'\n';});
-  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([m],{type:'text/markdown'}));a.download='f1-tables.md';a.click();};
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([m],{type:'text/markdown'}));a.download='tables.md';a.click();};
 build();panel();
 const qs=new URLSearchParams(location.search),q=qs.get('sel');if(q&&el[q])pick(q);
 """
@@ -385,9 +385,9 @@ fbtn = "".join(f'<button data-f="{i}" title="{html.escape(f["desc"])}">{html.esc
 abtn = "".join(f'<button data-a="{a}">{a}</button>' for a in APPS)
 doc = f"""<!doctype html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>계정·주소 테이블 관계도</title><style>{CSS}</style></head>
+<title>테이블 관계도</title><style>{CSS}</style></head>
 <body>
-<header><div class="top"><a class="home" href="../share/index.html">← DAW-BCM 문서</a><h1>BCM 계정·주소 테이블 관계도</h1>
+<header><div class="top"><a class="home" href="../share/index.html">← DAW-BCM 문서</a><h1>BCM 테이블 관계도</h1>
 <span class="canon">정본: account.md 5절 · 확정 전</span>
 <span class="btns"><button id="md">MD 내보내기</button><button id="all">전체 보기</button></span></div>
 <div class="legend row2">상자를 끌어 옮기고, 누르면 연결된 테이블을 강조하고 옆에 설명을 띄웁니다. 빈 곳을 끌면 화면 이동, 휠로 확대·축소. 선에 마우스를 올리면 FK 이름이 보입니다.</div>
@@ -401,6 +401,6 @@ doc = f"""<!doctype html>
 <script>{JS.replace("__DATA__", json.dumps(data, ensure_ascii=False)).replace("__EDGES__", json.dumps(edges, ensure_ascii=False)).replace("__GROUPS__", json.dumps(GROUPS, ensure_ascii=False)).replace("__FEATS__", json.dumps(FEATS, ensure_ascii=False))}</script>
 </body></html>
 """
-open(f"{ROOT}/docs/design/f1-tables.html", "w", encoding="utf-8").write(doc)
+open(f"{ROOT}/docs/design/tables.html", "w", encoding="utf-8").write(doc)
 print("feats", [(f["name"], len(f["tables"])) for f in FEATS])
 print("tables", len(data), "columns", sum(len(t["cols"]) for t in data))
