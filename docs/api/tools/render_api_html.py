@@ -1038,7 +1038,7 @@ def flow_section(tag, ops):
 # 엔드포인트마다 한 페이지(공통은 맨 앞 한 페이지) — 왼쪽 목차에서 고른 페이지만 보인다. 주소는 #페이지id(#op-{operationId})이고,
 # 페이지 안의 id로 열어도 그 페이지를 연다. 예전 태그 단위 주소(#api-N)는 그 태그의 첫 엔드포인트 페이지(data-was)로 연다. 아래에 이전·다음
 # 목차의 화면 테마 버튼 — 이벤트 연동 문서(render_events_board.py)도 같은 것을 쓴다
-TOC_HOME = '<a class="home" href="../share/index.html">← 문서 목록</a>'
+TOC_HOME = '<a class="home" href="../share/index.html">← DAW-BCM 문서</a>'
 TOC_THEME = ('<div class="theme-seg" role="group" aria-label="화면 테마">'
              '<button type="button" data-theme-pick="auto" aria-pressed="false">자동</button>'
              '<button type="button" data-theme-pick="light" aria-pressed="true">라이트</button>'

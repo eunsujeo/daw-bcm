@@ -1,4 +1,4 @@
-"""계정·주소 표 관계도의 데이터 — docs/design/sequences/account.md 5절 칼럼 표를 읽는다(render_f1_tables.py가 씀)."""
+"""계정·주소 테이블 관계도의 데이터 — docs/design/sequences/account.md 5절 칼럼 표를 읽는다(render_f1_tables.py가 씀)."""
 import html
 import os
 import re
