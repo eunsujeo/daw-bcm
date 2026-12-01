@@ -27,10 +27,12 @@ tags:
     - title: 정상 흐름
       label: 출금 요청부터 확정 이벤트와 처리 확인까지
       steps:
+        - [part, '요청·접수']
         - [msg, DAW-CORE, BCM, 'POST /transactions/withdrawals {externalTxId, network, symbol, amount, to, tid}']
         - [note, BCM, BCM, ['보내는 주소는 BCM이 정합니다', '(송금 조회의 legs[].from)']]
         - [status, REQUESTED]
         - [back, BCM, DAW-CORE, '202 data.bcTxId — 접수함']
+        - [part, '체인에 내보냄 — BROADCAST']
         - [msg, BCM, 벤더, '송금 제출']
         - [msg, 벤더, 체인, '거래를 체인에 내보냄']
         - [back, 벤더, BCM, '벤더가 알린 상태']
@@ -41,6 +43,7 @@ tags:
         - [msg, DAW-CORE, BCM, 'POST /events/{eventId}/ack — 예: BROADCAST(이벤트 진행과 따로)']
         - [back, BCM, DAW-CORE, '200 data.ackedAt — 처음 확인한 시각']
         - [note, DAW-CORE, BCM, ['처리 확인은 한 요청에 이벤트 하나입니다. 이미 확인된 이벤트도 200입니다.']]
+        - [part, '블록 포함·확정 — CONFIRMED·FINALIZED']
         - [note, BCM, 체인, ['대체 거래의 새 해시를 보면 WITHDRAWAL REPLACED(송금마다 많아야 한 번)', 'txHash는 새 해시, replacedTxHashes는 대체된 해시 — 원래 거래가 먼저 확정될 수도 있습니다']]
         - [status, CONFIRMED]
         - [event, BCM, Kafka, 'WITHDRAWAL CONFIRMED — 블록에 들어감(아직 확정 전)']
@@ -112,14 +115,18 @@ tags:
     - title: 정상 흐름
       label: 계정 만들기부터 주소 발급·주소 조회까지
       steps:
+        - [part, '계정 만들기']
         - [msg, DAW-CORE, BCM, 'POST /accounts {externalAccountId}']
         - [back, BCM, DAW-CORE, '201 data {accountId, externalAccountId} — 새로 만듦']
+        - [part, '주소 발급']
         - [msg, DAW-CORE, BCM, 'POST /accounts/{accountId}/addresses (본문 없음 또는 {})']
         - [back, BCM, DAW-CORE, '200 data.items — 자산 목록의 모든 (네트워크, 자산) 조합마다 {network, symbol, address}']
         - [note, DAW-CORE, BCM, ['발급은 동기입니다. 주소를 응답에 바로 싣고, 결과 이벤트는 없습니다.', '같은 계정·네트워크의 여러 자산이 같은 주소일 수 있습니다.']]
+        - [part, '주소 조회']
         - [msg, DAW-CORE, BCM, 'GET /accounts/{accountId}/addresses']
         - [back, BCM, DAW-CORE, '200 발급한 주소 목록(nextCursor로 이어 받음)']
         - [note, DAW-CORE, BCM, ['자산·체인이 자산 목록에 새로 열리면 그 줄은 주소 조회에 생깁니다.', '다시 발급을 요청할 필요는 없고, 따로 알리지 않습니다.']]
+        - [part, '자산 목록']
         - [msg, DAW-CORE, BCM, 'GET /assets']
         - [back, BCM, DAW-CORE, '200 자산 목록 — (네트워크, 자산)마다 decimals·contract, 페이지 없이 한 번에 모두']
     - title: 예외
@@ -143,16 +150,19 @@ tags:
     - title: 정상 흐름
       label: 내부 이동 요청부터 확정 이벤트와 처리 확인까지 — 출금과 다른 점
       steps:
+        - [part, '요청·접수']
         - [msg, DAW-CORE, BCM, 'POST /transactions/internal-transfers {externalTxId, tid, network, legs[{from, to, symbol, amount}]}']
         - [note, BCM, BCM, ['from·to는 BCM 계정 id입니다. legs는 1~10개이고, 지금은 모든 이동의 from이 같습니다.', '요청 하나가 송금 하나(체인 거래 하나)입니다.']]
         - [status, REQUESTED]
         - [back, BCM, DAW-CORE, '202 data {externalTxId, bcTxId} — 접수함']
+        - [part, '체인에 내보냄 — BROADCAST']
         - [msg, BCM, 벤더, '송금 제출']
         - [msg, 벤더, 체인, '거래를 체인에 내보냄']
         - [back, 벤더, BCM, '벤더가 알린 상태']
         - [status, BROADCAST]
         - [event, BCM, Kafka, 'INTERNAL_TRANSFER BROADCAST — 전파됨(거래 해시 생김)']
         - [event, Kafka, DAW-CORE, 'INTERNAL_TRANSFER BROADCAST (CORE가 가져감)']
+        - [part, '블록 포함·확정 — CONFIRMED·FINALIZED']
         - [status, CONFIRMED]
         - [event, BCM, Kafka, 'INTERNAL_TRANSFER CONFIRMED — 블록에 들어감(아직 확정 전)']
         - [event, Kafka, DAW-CORE, 'INTERNAL_TRANSFER CONFIRMED (CORE가 가져감)']
@@ -195,6 +205,7 @@ tags:
     - title: 정상 흐름
       label: 풀 잔고 조회, 다르면 잠시 뒤 다시 비교
       steps:
+        - [part, '풀 잔고 조회']
         - [msg, DAW-CORE, BCM, 'GET /ledger/pool-balances']
         - [back, BCM, DAW-CORE, '200 data[{pool, network, symbol, balance}] — 페이지 없이 한 번에 모두']
         - [note, DAW-CORE, BCM, ['풀(CUSTOMER·BANK)·네트워크·자산별 잔고입니다. 응답에 없는 풀·네트워크·자산은 잔고 0입니다.', '원장은 이벤트의 FINALIZED에서만 바뀝니다.']]
@@ -211,14 +222,17 @@ tags:
     - title: 정상 흐름
       label: 고객 주소로 들어온 입금의 이벤트와 처리 확인
       steps:
+        - [part, '블록에 들어감 — CONFIRMED']
         - [note, 벤더, 체인, ['바깥 주소에서 계정에 연결된 BCM 주소로', '자산 목록(GET /assets)의 자산이 들어옴']]
         - [back, 벤더, BCM, '벤더가 알린 상태']
         - [event, BCM, Kafka, 'DEPOSIT CONFIRMED — 블록에 들어감(아직 확정 전)']
         - [note, Kafka, BCM, ['이동(레그) 하나가 BCTX(bcTxId) 하나입니다.', '같은 거래에 BCM 주소로 들어온 이동이 여럿이면 이동마다 따로 BCTX·이벤트입니다.']]
         - [event, Kafka, DAW-CORE, 'DEPOSIT CONFIRMED (CORE가 가져감)']
+        - [part, '확정 — FINALIZED']
         - [event, BCM, Kafka, 'DEPOSIT FINALIZED — 확정됨']
         - [note, Kafka, BCM, ['같은 BCTX의 이벤트는 단계 순서대로 보냅니다. ack(POST /events/{eventId}/ack)를 기다리지 않고 다음 이벤트를 보냅니다.']]
         - [event, Kafka, DAW-CORE, 'DEPOSIT FINALIZED (CORE가 가져감)']
+        - [part, '처리 확인']
         - [msg, DAW-CORE, BCM, 'POST /events/{eventId}/ack — CONFIRMED, FINALIZED 각각(이벤트 진행과 따로)']
         - [back, BCM, DAW-CORE, '200 data.ackedAt — 처음 확인한 시각']
         - [note, DAW-CORE, 체인, ['FINALIZED 앞에는 늘 CONFIRMED가 있습니다. 확정 뒤 되돌림을 알리는 이벤트는 없습니다.', '확정 전에 블록이 바뀌어도 같은 bcTxId로 이어 가고, CONFIRMED는 다시 오지 않습니다.', '입금 이벤트는 tid·externalTxId가 null입니다.']]
