@@ -86,14 +86,24 @@ INFO = {
         write="bcm-api", read="bcm-api · bcm-executor · bcm-relay"),
     "bcm_stck_m": dict(
         title="주소 재고", group="주소 재고",
-        purpose="계정 하나분 주소 묶음의 상태, 연결된 계정, bulk 묶음 안 자리.",
-        without="발급이 고를 READY 재고, 재고 하나 = 계정 하나, 연결 전 입금 판단이 없다.",
+        purpose="계정 하나분 주소 묶음의 상태, bulk 묶음 안 자리(연결된 계정은 계정 주소 표).",
+        without="발급이 고를 READY 재고, 재고 하나는 한 번만 연결, 연결 전 입금 판단이 없다.",
         keys=["PK `stck_no`", "UNIQUE `(bat_grp_no, bat_idx)` — 같은 채우기 묶음 안 번호 하나에 재고 하나",
-              "부분 UNIQUE `(acnt_id) WHERE acnt_id IS NOT NULL` — 계정 하나에 재고 하나(연결 전 재고는 NULL이라 여럿)",
-              "CHECK `(acnt_id IS NULL) = (asgn_dttm IS NULL)` — 연결된 계정과 연결 시각은 함께 있거나 함께 없음",
+              "`READY → ASSIGNED` 조건부 UPDATE는 재고마다 한 번 — 재고 하나는 계정 하나에만",
               "부분 인덱스 `(prvd_cd, stck_no) WHERE stck_stcd = 'READY'`, `(prvd_cd) WHERE stck_stcd = 'PENDING'`",
               "상태 바꾸기는 모두 조건부 UPDATE, 시퀀스 `bcm_stck_grp_sq`(`USAGE`는 bcm-scheduler)"],
         write="bcm-scheduler · bcm-api · bcm-relay", read="같음"),
+    "bcm_acnt_addr_m": dict(
+        title="계정 주소", group="주소",
+        purpose="계정이 가진 주소(네트워크마다 하나)와 출처 재고.",
+        without="발급 응답·입금 계정 귀속·송금 출발 주소를 찾을 곳이 없다.",
+        keys=["PK `(acnt_id, ntwk_cd)` — 계정 하나에 네트워크마다 주소 하나", "FK `acnt_id` → `bcm_acnt_m`",
+              "UNIQUE `(ntwk_cd, wllt_addr)` — 한 네트워크의 주소 하나는 계정 하나에만, 입금 판단 조회도 이 인덱스",
+              "FK `(stck_no, ntwk_cd, wllt_addr)` → `bcm_ntwk_rsrc_m` — 출처 재고의 그 네트워크 주소와 같아야 함",
+              "CHECK `wllt_addr !~ '\\s'` — 주소에 공백 없음", "인덱스 `(stck_no)`",
+              "쌓기만(INSERT·SELECT) — 연결 때 bcm-api, 새 네트워크 보강 때 bcm-scheduler",
+              "계정 하나에 재고 하나는 계정 행 잠금 아래 앱 규칙(따로 제약 없음)"],
+        write="bcm-api · bcm-scheduler", read="bcm-api · bcm-scheduler · bcm-relay · bcm-executor"),
     "bcm_stck_cmps_l": dict(
         title="재고 구성(넣을 때 고정)", group="주소 재고",
         purpose="재고 행을 넣을 때의 재고 구성(네트워크·자산).",
@@ -117,25 +127,27 @@ INFO = {
     "bcm_ntwk_rsrc_m": dict(
         title="네트워크 자원(지갑·기본 주소)", group="주소",
         purpose="재고의 네트워크마다 지갑과 그 주소.",
-        without="계정 주소 응답, 받는 주소로 계정 찾기, 주소 중복 막기가 없다.",
+        without="2단계 지갑을 만들 곳, 연결 때 계정 주소로 옮길 주소, 재고 주소로 연결 전 입금 찾기, 주소 중복 막기가 없다.",
         keys=["PK `(stck_no, ntwk_cd)`",
               "FK `(acnt_rsrc_id, stck_no)` → `bcm_acnt_rsrc_m (rsrc_id, stck_no)` — 같은 재고의 vault·키만",
-              "UNIQUE `(ntwk_cd, wllt_addr)` — 한 네트워크의 주소 하나는 재고(= 계정) 하나에만(같은 재고의 다른 네트워크는 같은 주소 가능)",
+              "UNIQUE `(ntwk_cd, wllt_addr)` — 한 네트워크의 주소 하나는 재고 하나에만(같은 재고의 다른 네트워크는 같은 주소 가능)",
               "부분 UNIQUE `(vndr_ref) WHERE vndr_ref IS NOT NULL` — Dfns 지갑 id 하나는 행 하나에만(Fireblocks는 NULL이라 제약 밖)", "CHECK `wllt_addr !~ '\\s'` — 주소에 공백 없음",
+              "UNIQUE `(stck_no, ntwk_cd, wllt_addr)` — 계정 주소 복합 FK의 대상",
               "인덱스 `(acnt_rsrc_id, stck_no)`", "자산 주소는 자산 표 wllt_addr — 지금은 이 주소와 같아야 함(앱 검사)"],
-        write="bcm-scheduler", read="bcm-scheduler · bcm-relay · bcm-executor"),
+        write="bcm-scheduler", read="bcm-scheduler · bcm-api · bcm-relay · bcm-executor"),
     "bcm_ast_rsrc_m": dict(
         title="자산 자원(자산 주소)", group="주소",
         purpose="재고에 갖춰진 (네트워크, 자산) — Fireblocks는 asset id도.",
-        without="READY 판정, 보강할 조합 찾기, 공개 목록 올리기 조건, 발급 응답의 조합이 없다.",
+        without="READY 판정, 보강할 조합 찾기, 공개 목록 올리기 조건, 발급할 READY 재고 고르기가 없다.",
         keys=["PK `(stck_no, ntwk_cd, tkn_smbl)`", "FK `(stck_no, ntwk_cd)` → `bcm_ntwk_rsrc_m`",
-              "UNIQUE `(ntwk_cd, tkn_smbl, wllt_addr)` — 한 네트워크·자산의 주소 하나는 재고(= 계정) 하나에만, 입금 판단 조회도 이 인덱스",
+              "UNIQUE `(ntwk_cd, tkn_smbl, wllt_addr)` — 한 네트워크·자산의 주소 하나는 재고 하나에만",
+              "계정 쪽은 계정 주소(네트워크 주소)를 씀 — 지금은 자산 주소 = 네트워크 주소 = 계정 주소",
               "CHECK `wllt_addr !~ '\\s'` — 주소에 공백 없음",
               "자산 주소 = 같은 재고·네트워크의 네트워크 자원 주소(앱 검사, 다르면 완료 아님)",
               "인덱스 `(ntwk_cd, tkn_smbl, vndr_ast_id)` — 기동 검사용",
               "기동 때 Fireblocks asset id가 환경별 자산과 다른 행이 있으면 기동 거절(bcm-api · bcm-scheduler)",
               "덮어쓰지 않음(`ON CONFLICT DO NOTHING`)"],
-        write="bcm-scheduler", read="bcm-scheduler · bcm-api · bcm-relay · bcm-executor"),
+        write="bcm-scheduler", read="bcm-scheduler · bcm-api"),
     "bcm_vndr_call_l": dict(
         title="벤더 호출", group="벤더 호출",
         purpose="보내기 전 커밋한 시도(요청 바이트·멱등 키)와 그 결과.",
@@ -216,24 +228,3 @@ for _n, _t in table_texts().items():
 assert all("ex" in INFO[n] for n in INFO)
 
 GROUPS = ["계정", "주소 재고", "벤더 자원", "주소", "벤더 호출", "기타"]
-
-
-def svg_state():
-    return """<svg class="diagram" viewBox="0 0 900 330" role="img" aria-label="재고 상태 그림">
-<defs><marker id="arr2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="arrowhead"/></marker></defs>
-<rect x="30" y="40" width="170" height="60" rx="30" class="st"/><text x="115" y="76" class="stname">PENDING</text>
-<rect x="365" y="40" width="170" height="60" rx="30" class="st"/><text x="450" y="76" class="stname">READY</text>
-<rect x="700" y="40" width="170" height="60" rx="30" class="st ok"/><text x="785" y="76" class="stname">ASSIGNED</text>
-<rect x="250" y="240" width="400" height="60" rx="30" class="st bad"/><text x="450" y="276" class="stname">DISCARDED</text>
-<line x1="200" y1="70" x2="363" y2="70" class="edge" marker-end="url(#arr2)"/>
-<text x="210" y="58" class="elabel">구성을 다 채움</text>
-<line x1="535" y1="70" x2="698" y2="70" class="edge" marker-end="url(#arr2)"/>
-<text x="545" y="58" class="elabel">첫 주소 발급 때 연결</text>
-<line x1="115" y1="100" x2="330" y2="238" class="edge" marker-end="url(#arr2)"/>
-<line x1="450" y1="100" x2="450" y2="238" class="edge" marker-end="url(#arr2)"/>
-<text x="40" y="150" class="elabel">연결 전 입금 · 2단계 완료 아님</text>
-<text x="40" y="170" class="elabel">· 1단계 멈춤을 운영자가 닫음</text>
-<text x="462" y="150" class="elabel">연결 전 입금 · 2단계 완료 아님</text>
-<text x="700" y="130" class="elabel">버리지 않음</text>
-<text x="700" y="150" class="elabel">보강 실패는 다시 요청</text>
-</svg>"""
