@@ -1607,7 +1607,7 @@ def render(raw, frame_src, status_raw, seq_raw, async_raw):
         + TOC_THEME + "\n"
         "<ol>" + "".join(toc) + "</ol>\n</nav>\n\n<main>\n"
         '<p class="src">정본은 <a href="openapi.yaml">openapi.yaml</a>(OpenAPI ' + esc(doc["openapi"]) + ")이고, 이 화면은 그것으로 만든 생성본입니다.</p>\n"
-        '<p class="src">LLM용: <a href="llms.txt">llms.txt</a> · <a href="llms-full.txt">llms-full.txt</a> · <a href="api.md">api.md</a></p>\n'
+        '<p class="src">LLM용: <a href="llms-full.txt">llms-full.txt</a></p>\n'
         + body
         + '\n\n<nav class="pager" aria-label="이전·다음 절"></nav>\n'
         + "</main>\n</div>\n"
