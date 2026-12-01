@@ -11,14 +11,14 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from tables_data import INFO, MD, ORDER, ROOT, TABLES, clean, md_inline, section, svg_state  # noqa: E402
 
 KO = {
-    "bcm_acnt_m": "계정기본", "bcm_stck_m": "주소재고기본",
+    "bcm_acnt_m": "계정기본", "bcm_acnt_addr_m": "계정주소기본", "bcm_stck_m": "주소재고기본",
     "bcm_stck_cmps_l": "재고구성내역", "bcm_stck_bat_m": "bulk묶음기본", "bcm_acnt_rsrc_m": "계정자원기본",
     "bcm_ntwk_rsrc_m": "네트워크자원기본", "bcm_ast_rsrc_m": "자산자원기본", "bcm_vndr_call_l": "벤더호출내역",
     "bcm_vndr_rsp_l": "벤더응답내역", "bcm_pblc_ast_m": "공개자산기본", "bcm_prvd_bndg_m": "연결환경기본",
 }
 GROUP_KEY = {"계정": "acct", "주소 재고": "stock", "벤더 자원": "rsrc", "주소": "addr", "벤더 호출": "call", "기타": "etc"}
 PK = {
-    "bcm_acnt_m": ["acnt_id"], "bcm_stck_m": ["stck_no"], "bcm_stck_cmps_l": ["stck_no", "ntwk_cd", "tkn_smbl"],
+    "bcm_acnt_m": ["acnt_id"], "bcm_acnt_addr_m": ["acnt_id", "ntwk_cd"], "bcm_stck_m": ["stck_no"], "bcm_stck_cmps_l": ["stck_no", "ntwk_cd", "tkn_smbl"],
     "bcm_stck_bat_m": ["bat_id"], "bcm_acnt_rsrc_m": ["rsrc_id"], "bcm_ntwk_rsrc_m": ["stck_no", "ntwk_cd"],
     "bcm_ast_rsrc_m": ["stck_no", "ntwk_cd", "tkn_smbl"], "bcm_vndr_call_l": ["call_id"], "bcm_vndr_rsp_l": ["rsp_id"],
     "bcm_pblc_ast_m": ["ntwk_cd", "tkn_smbl"],
@@ -26,7 +26,8 @@ PK = {
 }
 # (자식, 부모, 자식 FK 칼럼, 소유=실선, 라벨)
 EDGES = [
-    ("bcm_stck_m", "bcm_acnt_m", ["acnt_id"], False, "acnt_id(연결 전 NULL)"),
+    ("bcm_acnt_addr_m", "bcm_acnt_m", ["acnt_id"], True, "acnt_id"),
+    ("bcm_acnt_addr_m", "bcm_ntwk_rsrc_m", ["stck_no", "ntwk_cd", "wllt_addr"], False, "출처(stck_no, ntwk_cd, wllt_addr)"),
     ("bcm_stck_cmps_l", "bcm_stck_m", ["stck_no"], True, "stck_no"),
     ("bcm_acnt_rsrc_m", "bcm_stck_m", ["stck_no"], True, "stck_no"),
     ("bcm_ntwk_rsrc_m", "bcm_acnt_rsrc_m", ["acnt_rsrc_id", "stck_no"], True, "(acnt_rsrc_id, stck_no)"),
@@ -40,17 +41,17 @@ EDGES = [
 POS = {
     "bcm_acnt_m": (40, 70), "bcm_pblc_ast_m": (40, 290), "bcm_prvd_bndg_m": (40, 440),
     "bcm_stck_m": (350, 70), "bcm_stck_cmps_l": (350, 340), "bcm_stck_bat_m": (350, 490),
-    "bcm_acnt_rsrc_m": (660, 70), "bcm_ntwk_rsrc_m": (660, 260), "bcm_ast_rsrc_m": (660, 460),
+    "bcm_acnt_rsrc_m": (660, 70), "bcm_ntwk_rsrc_m": (660, 260), "bcm_ast_rsrc_m": (660, 460), "bcm_acnt_addr_m": (660, 660),
     "bcm_vndr_call_l": (970, 70), "bcm_vndr_rsp_l": (970, 400),
 }
 DECISIONS = [
     "`externalAccountId`의 DB 칼럼은 `ext_acnt_id`.",
     "재고를 넣을 때의 구성을 표로 고정한다(`bcm_stck_cmps_l`).",
     "공개 목록은 표 + scheduler 자동 올림.",
-    "자산별 주소 없음 — 같은 네트워크는 같은 주소.",
+    "자산별 주소 칸을 둠 — 지금 값은 같은 네트워크 주소와 같아야 함.",
     "bulk 정보는 묶음 표 하나 + 재고 행 두 칼럼.",
     "상태 값은 CHECK에 묶지 않고 앱이 검사.",
-    "옴니버스 하나는 부분 UNIQUE.",
+    "옴니버스 하나 규칙 없앰 — 같은 용도 계정 개수를 제한하지 않음.",
     "계정 종류는 앱이 검사.",
     "bulk 작업 상태 조회는 끝난 결과·지갑 목록·이름 조회만 기록.",
     "재고 버리기의 운영자 기록은 지금 두지 않음(경보·로그).",
@@ -60,17 +61,14 @@ DECISIONS = [
     "2단계 복구 조회 없음 — 연결 전 재고는 버리고, 연결된 재고는 새 요청으로 다시.",
     "연결된 재고는 '이미 있음' 거절 때만 한 번 조회해 딱 하나·주소 같음이면 붙임(호출 종류 `EXIST_FIND`).",
     "자산 행에 Fireblocks asset id, 기동 때 환경별 자산과 다르면 기동 거절.",
-]
-TODO = [
-    ("벤더 호출 결과를 호출 행 두 칼럼에 둠(요청 칼럼은 바꾸지 않고 결과 두 칼럼만 한 번 씀)",
-     "이대로 — 표 하나 줄임", "결과를 쌓기만 하는 표로 따로 둠", "bcm_vndr_call_l"),
-    ("lease를 연결 환경 행에 둠(다섯 값은 바꾸지 않고 lease 두 칼럼만 scheduler가 씀)",
-     "이대로", "lease 표 따로", "bcm_prvd_bndg_m"),
+    "벤더 호출 결과는 호출 행 두 칼럼(요청 칼럼은 바꾸지 않고 결과 두 칼럼만 한 번 씀).",
+    "채우기 lease는 연결 환경 행 두 칼럼(다섯 값은 바꾸지 않고 lease 두 칼럼만 scheduler가 씀).",
+    "계정 주소를 재고와 분리 — 네트워크 단위 계정 주소 표(`bcm_acnt_addr_m`), 재고는 벤더 자원·상태만.",
 ]
 REL_DEC = {
-    "bcm_acnt_m": [1, 7, 8], "bcm_stck_m": [5, 6, 10, 13, 14], "bcm_stck_cmps_l": [2], "bcm_stck_bat_m": [5, 9, 12],
-    "bcm_acnt_rsrc_m": [12], "bcm_ntwk_rsrc_m": [4], "bcm_ast_rsrc_m": [4, 16], "bcm_vndr_call_l": [9, 14, 15],
-    "bcm_vndr_rsp_l": [14], "bcm_pblc_ast_m": [3], "bcm_prvd_bndg_m": [],
+    "bcm_acnt_m": [1, 7, 8], "bcm_acnt_addr_m": [19], "bcm_stck_m": [5, 6, 10, 13, 14, 19], "bcm_stck_cmps_l": [2], "bcm_stck_bat_m": [5, 9, 12],
+    "bcm_acnt_rsrc_m": [12], "bcm_ntwk_rsrc_m": [4], "bcm_ast_rsrc_m": [4, 16], "bcm_vndr_call_l": [9, 14, 15, 17],
+    "bcm_vndr_rsp_l": [14], "bcm_pblc_ast_m": [3], "bcm_prvd_bndg_m": [18],
 }
 APPS = ["bcm-api", "bcm-scheduler", "bcm-relay", "bcm-executor"]
 
@@ -158,7 +156,7 @@ FOLDS = [
     ("재고 상태", '<div class="tw">' + svg_state + "</div>" + ul([
         "PENDING: 1단계(bulk)·2단계로 만드는 중. 1단계 뒤에는 주소가 있다.",
         "READY: 넣을 때 고정한 구성을 다 채움. 첫 주소 발급 때 하나를 골라 연결한다.",
-        "ASSIGNED: 계정에 연결됨. 버리지 않고, 다른 계정에 다시 연결하지 않는다.",
+        "ASSIGNED: 계정에 연결됨(그 네트워크 주소는 계정 주소 표에). 버리지 않고, 다른 계정에 다시 연결하지 않는다.",
         "DISCARDED로 가는 것은 PENDING·READY뿐 — 연결 전 재고 주소로 입금이 들어옴(자산·공개 여부 상관없이), 2단계가 완료로 확인되지 않음, 1단계 멈춤을 운영자가 닫음.",
         "버리기와 연결이 겹치면 하나만 성공한다. 연결이 먼저면 그 입금은 고객 입금이다.",
         "버린 재고의 지갑은 지우지 않고, 그 주소의 입금 관찰도 계속한다.",
@@ -167,7 +165,7 @@ FOLDS = [
      "<li>재고 구성에 조합을 더한다.</li>"
      "<li>그때 있는 READY·ASSIGNED 재고 모두의 기존 vault·키에 그 지갑을 만든다(Fireblocks는 기본 자산 wallet이 없으면 먼저, 그 뒤 토큰 wallet. Dfns는 그 네트워크 지갑이 있으면 호출 없이 자산 행만).</li>"
      "<li>빠진 재고가 없고 그 조합을 가진 재고가 하나 이상이면 공개 목록에 올린다.</li>"
-     "<li>공개 뒤 고객은 같은 재고에서 새 주소를 바로 읽고, 은행 계정은 그 조합을 따로 발급한다.</li></ol>"
+     "<li>새 네트워크면 연결된 재고(ASSIGNED)의 계정에 그 네트워크 계정 주소를 같은 트랜잭션에 더한다. 공개 뒤 고객·은행 계정 모두 주소 조회에 새 조합이 저절로 나온다.</li></ol>"
      "<p><b>실패하면</b></p>" + ul([
          "연결 전 재고(PENDING·READY): 완료로 확인되지 않으면 조회 없이 버린다. 다음 채우기가 새로 만든다.",
          "연결된 재고(ASSIGNED): 버릴 수 없다. 다음 채우기 작업에서 새 요청으로 다시 만든다.",
@@ -176,15 +174,14 @@ FOLDS = [
      ])),
     ("보류·수동 처리와 푸는 방법", "<p>사람이 푸는 방법은 재고 버리기와 작업 id 넣기 둘뿐이다. API로 열지 BCM 안 도구로 둘지는 정하지 않았다.</p>"
      + "\n".join(hold_tbl)),
-    ("이미 정한 것(16)", "<ol>" + "".join(f"<li>{md_inline(x)}</li>" for x in DECISIONS) + "</ol>"),
-    ("새로 정할 것(2)", '<div class="tw"><table><thead><tr><th>무엇</th><th>추천</th><th>대안</th></tr></thead><tbody>'
-     + "".join(f"<tr><td>{html.escape(a)}</td><td>{html.escape(b)}</td><td>{html.escape(c)}</td></tr>" for a, b, c, _ in TODO)
-     + "</tbody></table></div>"),
+    (f"이미 정한 것({len(DECISIONS)})", "<ol>" + "".join(f"<li>{md_inline(x)}</li>" for x in DECISIONS) + "</ol>"),
     ("나중 목록", ul([
         "재고 구성에서 조합 빼기·공개 목록에서 내리기.",
         "운영 화면용 재고 조회(상태별 수, 멈춘 재고 목록) — 대시보드 조회 API를 정할 때.",
         "벤더 응답 원문 보관 기간·지우기(DBA와) — 송금 표 설계 때.",
         "파티셔닝 — 1억 행이 넘는 표가 생기면.",
+        "집금(sweep) 때 모을 곳(옴니버스 계정)을 어떻게 정할지 — 옴니버스가 여럿일 수 있다.",
+        "재고가 아닌 출처의 계정 주소(Dfns HD 파생·AA 등) — 계정 주소 표의 출처 칸을 그때 정한다.",
     ])),
     ("CORE와 이야기할 것", "<p>CORE 계약은 바꾸지 않았다. CORE 표 관계도 저장본과 맞춰 보고 이야기할 것만 모았다.</p><ol>" + "".join(
         f"<li>{md_inline(x)}</li>" for x in [
