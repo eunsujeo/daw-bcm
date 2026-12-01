@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""계정·주소 표 관계도(끌어 옮기기·강조·거르기·MD 내보내기) — docs/design/f1-tables.html을 만든다.
+"""계정·주소 테이블 관계도(끌어 옮기기·강조·거르기·MD 내보내기) — docs/design/f1-tables.html을 만든다.
 실행: python3 docs/design/tools/render_f1_tables.py  ·  대조: python3 docs/design/tools/check_f1_tables.py"""
 import html
 import json
@@ -340,17 +340,17 @@ function feat(i){ff=(ff===i)?null:i;sel=null;const FS=ff!==null?new Set(F[ff].ta
   T.forEach(t=>{el[t.id].classList.remove('sel');el[t.id].classList.toggle('dim',!!FS&&!FS.has(t.id));});layout();panel();}
 function pick(id){sel=(sel===id)?null:id;if(sel&&ff!==null){ff=null;document.querySelectorAll('[data-f]').forEach(b=>b.classList.remove('on'));}const L=sel?linked(sel):null;
   T.forEach(t=>{el[t.id].classList.toggle('sel',t.id===sel);el[t.id].classList.toggle('dim',!!L&&!L.has(t.id));});layout();panel();}
-function panel(){if(!sel&&ff!==null){const f=F[ff];side.innerHTML='<h2>'+esc(f.name)+'</h2><p>'+esc(f.desc)+'</p><h3>읽거나 쓰는 표 '+f.tables.length+'개</h3><ul class="tlist">'+
+function panel(){if(!sel&&ff!==null){const f=F[ff];side.innerHTML='<h2>'+esc(f.name)+'</h2><p>'+esc(f.desc)+'</p><h3>읽거나 쓰는 테이블 '+f.tables.length+'개</h3><ul class="tlist">'+
   f.tables.map(id=>{const t=T.find(x=>x.id===id);return '<li><a href="#" data-pick="'+id+'"><code>'+id+'</code></a> '+esc(t.ko)+'</li>';}).join('')+'</ul>';
   side.querySelectorAll('[data-pick]').forEach(a=>a.onclick=ev=>{ev.preventDefault();pick(a.dataset.pick);});return;}
-  if(!sel){side.innerHTML='<p style="color:var(--muted)">표를 누르면 설명이 나옵니다.</p><h3>표 '+T.length+'개</h3><ul class="tlist">'+
+  if(!sel){side.innerHTML='<p style="color:var(--muted)">테이블을 누르면 설명이 나옵니다.</p><h3>테이블 '+T.length+'개</h3><ul class="tlist">'+
   T.map(t=>'<li><a href="#" data-pick="'+t.id+'"><code>'+t.id+'</code></a> '+esc(t.ko)+' <span style="color:var(--muted)">· '+esc(t.gname)+'</span></li>').join('')+'</ul>';
   side.querySelectorAll('[data-pick]').forEach(a=>a.onclick=ev=>{ev.preventDefault();pick(a.dataset.pick);});return;}
   const t=T.find(x=>x.id===sel);const rel=E.filter(e=>e.c===sel||e.p===sel).map(e=>e.c===sel?(e.own?'소유 → ':'참조 → ')+e.p+' ('+e.label+')':(e.own?'소유 ← ':'참조 ← ')+e.c+' ('+e.label+')');
   side.innerHTML='<h2>'+t.id+'</h2><div style="color:var(--muted)">'+esc(t.ko)+' · '+esc(t.gname)+'</div>'+
-  '<h3>목적</h3><p>'+esc(t.purpose)+'</p><h3>이 표가 없으면</h3><p>'+esc(t.without)+'</p>'+
+  '<h3>목적</h3><p>'+esc(t.purpose)+'</p><h3>이 테이블이 없으면</h3><p>'+esc(t.without)+'</p>'+
   '<h3>키·제약·인덱스</h3><ul>'+t.keys.map(k=>'<li>'+esc(k)+'</li>').join('')+'</ul>'+
-  '<h3>연결</h3><ul>'+(rel.length?rel.map(r=>'<li>'+esc(r)+'</li>').join(''):'<li>다른 표와 FK 없음</li>')+'</ul>'+
+  '<h3>연결</h3><ul>'+(rel.length?rel.map(r=>'<li>'+esc(r)+'</li>').join(''):'<li>다른 테이블과 FK 없음</li>')+'</ul>'+
   '<h3>앱</h3><p><b>쓰기</b> '+esc(t.write)+'<br><b>읽기</b> '+esc(t.read)+'</p>'+
   '<h3>칼럼</h3><table>'+t.cols.map(c=>'<tr><td>'+c.n+'</td><td>'+esc(c.t)+'<br><span style="color:var(--muted)">'+c.null+'</span></td><td>'+esc(c.m)+'</td></tr>').join('')+'</table>'+
   '<h3>예'+(t.ex.cap?' — '+esc(t.ex.cap):'')+'</h3><div class="exw"><table class="ex"><tr>'+t.ex.hd.map(h=>'<th>'+h+'</th>').join('')+'</tr>'+
@@ -385,12 +385,12 @@ fbtn = "".join(f'<button data-f="{i}" title="{html.escape(f["desc"])}">{html.esc
 abtn = "".join(f'<button data-a="{a}">{a}</button>' for a in APPS)
 doc = f"""<!doctype html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>계정·주소 표 관계도</title><style>{CSS}</style></head>
+<title>계정·주소 테이블 관계도</title><style>{CSS}</style></head>
 <body>
-<header><div class="top"><a class="home" href="../share/index.html">← 문서 목록</a><h1>BCM 계정·주소 표 관계도 ({len(data)})</h1>
+<header><div class="top"><a class="home" href="../share/index.html">← DAW-BCM 문서</a><h1>BCM 계정·주소 테이블 관계도</h1>
 <span class="canon">정본: account.md 5절 · 확정 전</span>
 <span class="btns"><button id="md">MD 내보내기</button><button id="all">전체 보기</button></span></div>
-<div class="legend row2">상자를 끌어 옮기고, 누르면 연결된 표를 강조하고 옆에 설명을 띄웁니다. 빈 곳을 끌면 화면 이동, 휠로 확대·축소. 선에 마우스를 올리면 FK 이름이 보입니다.</div>
+<div class="legend row2">상자를 끌어 옮기고, 누르면 연결된 테이블을 강조하고 옆에 설명을 띄웁니다. 빈 곳을 끌면 화면 이동, 휠로 확대·축소. 선에 마우스를 올리면 FK 이름이 보입니다.</div>
 <div class="legend row2"><i></i>실선: 소유(부모 없으면 자식 무의미) &nbsp; <i class="d"></i>점선: 참조 &nbsp; <b class="tag pk">PK</b> <b class="tag fk">FK</b></div>
 <div class="row"><span>묶음</span>{gbtn}</div>
 <div class="row"><span>앱</span>{abtn}</div>
