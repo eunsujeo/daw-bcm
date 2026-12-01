@@ -81,9 +81,10 @@ footer { margin-top: 32px; color: var(--muted); font-size: 13px; }
     </a>
     <div class="card" id="llms-card">
       <h2>llms.txt</h2>
-      <p>LLM에 넣어 연동할 때 쓰는 API 요약.</p>
+      <p>복사해 LLM에 붙여 넣으면 전체 계약을 읽습니다.</p>
       <div class="acts">
         <a href="../api/llms.txt">열기</a>
+        <a href="../api/llms-full.txt">전문 열기</a>
         <button type="button" id="llms-copy">복사</button>
         <button type="button" id="llms-down">내려받기</button>
         <span class="msg" id="llms-msg" role="status" aria-live="polite"></span>
@@ -94,7 +95,7 @@ footer { margin-top: 32px; color: var(--muted); font-size: 13px; }
 <textarea class="src" id="llms-src" readonly aria-hidden="true">
 {{LLMS_TEXT}}</textarea>
 <script>
-/* llms.txt 복사·내려받기 — file://로 열어도 되게 fetch 없이 이 페이지에 넣은 전문을 쓴다 */
+/* llms-full.txt 복사·내려받기 — file://로 열어도 되게 fetch 없이 이 페이지에 넣은 전문을 쓴다 */
 (function () {
   var text = document.getElementById('llms-src').value;
   var msg = document.getElementById('llms-msg');
@@ -117,7 +118,7 @@ footer { margin-top: 32px; color: var(--muted); font-size: 13px; }
   document.getElementById('llms-down').addEventListener('click', function () {
     var url = URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' }));
     var a = document.createElement('a');
-    a.href = url; a.download = 'llms.txt';
+    a.href = url; a.download = 'llms-full.txt';
     document.body.appendChild(a); a.click(); document.body.removeChild(a);
     setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
     say('내려받았습니다', false);

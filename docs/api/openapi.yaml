@@ -44,6 +44,7 @@ info:
     summary: DAW-CORE가 부르는 BCM API와 BCM이 보내는 이벤트의 계약입니다.
     order: 전체 기능 기준 — 계정 만들기 → 주소 발급 → 자산 목록 → 출금·내부 이동 → 이벤트 받기 → ack → 풀 잔고 비교
     docs:
+      llms-full.txt: 전문 — 이 안내와 api.md를 한 파일로(붙여 넣기용)
       api.md: 전체 계약(공통·오류 코드·API마다 요청·응답·오류·예시, 이벤트)
       openapi.yaml: API 정본(OpenAPI)
       asyncapi.yaml: 이벤트 정본(AsyncAPI)
@@ -1202,7 +1203,7 @@ paths:
       operationId: listBankAddresses
       x-pagination:
         order: [network, symbol]
-      summary: 은행 계정 주소 목록 (발급한 주소만)
+      summary: 은행 계정 주소 목록
       description: |
         - 필터·페이지·응답은 공개 주소 조회(`GET /accounts/{accountId}/addresses`)와 같습니다.
         - 첫 발급 전에는 빈 목록입니다. 발급을 진행하지 않습니다.

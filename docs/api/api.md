@@ -2377,9 +2377,9 @@ BCM 운영자용 은행 계정(`BANK`) 주소 발급·조회입니다(경로 `/a
 
 공통 오류(`X-Request-Id` 형식 400·415·500 등)는 [오류 코드](index.html#api-errors) 페이지에 있습니다.
 
-### 은행 계정 주소 목록 (발급한 주소만)
+### 은행 계정 주소 목록
 
-`GET /admin/accounts/{accountId}/addresses?network=&symbol=&limit=&cursor=&order=` — 은행 계정 주소 목록 (발급한 주소만)
+`GET /admin/accounts/{accountId}/addresses?network=&symbol=&limit=&cursor=&order=` — 은행 계정 주소 목록
 
 은행 계정 주소 운영 설명은 [은행 계정 주소 발급 (동기, 멱등)](index.html#op-issueBankAddresses) 머리에 있습니다.
 
