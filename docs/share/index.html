@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- 생성본 — 손으로 고치지 않는다. 틀은 docs/api/tools/share.html, llms.txt 전문은 docs/api/tools/render_api_html.py가 넣는다. -->
 <title>DAW-BCM 문서</title>
 <script>
 /* 기본은 라이트 — '자동'을 고른 경우에만 OS 설정을 따른다. 다른 BCM 문서와 같은 저장 키를 쓴다. */
@@ -42,9 +43,17 @@ h1 { font-size: 26px; margin: 0; letter-spacing: .01em; }
 .theme-seg button[aria-pressed="true"] { background: var(--accent); color: var(--surface); font-weight: 600; }
 .theme-seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
-a.card { display: block; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 20px; color: inherit; text-decoration: none; }
+.card { display: block; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 20px; color: inherit; text-decoration: none; }
 a.card:hover { border-color: var(--accent); background: var(--accent-soft); }
 a.card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+div.card { display: flex; flex-direction: column; }
+.card .acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; align-items: center; }
+.card .acts a, .card .acts button { font: inherit; font-size: 13px; font-weight: 600; color: var(--accent); background: var(--bg); border: 1px solid var(--line); border-radius: 7px; padding: 4px 12px; cursor: pointer; text-decoration: none; }
+.card .acts a:hover, .card .acts button:hover { border-color: var(--accent); background: var(--accent-soft); }
+.card .acts a:focus-visible, .card .acts button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.card .msg { font-size: 12.5px; color: var(--muted); }
+.card .msg.bad { color: #b3261e; }
+textarea.src { display: none; }
 .card h2 { font-size: 17px; margin: 0 0 6px; color: var(--accent); }
 .card p { margin: 0; color: var(--muted); font-size: 14px; }
 footer { margin-top: 32px; color: var(--muted); font-size: 13px; }
@@ -70,8 +79,116 @@ footer { margin-top: 32px; color: var(--muted); font-size: 13px; }
       <h2>테이블 관계도</h2>
       <p>BCM 테이블과 관계, 기능별로 골라 보기. 테이블을 누르면 칼럼·목적·예시 값을 봅니다.</p>
     </a>
+    <div class="card" id="llms-card">
+      <h2>llms.txt</h2>
+      <p>LLM에 넣어 연동할 때 쓰는 API 요약.</p>
+      <div class="acts">
+        <a href="../api/llms.txt">열기</a>
+        <button type="button" id="llms-copy">복사</button>
+        <button type="button" id="llms-down">내려받기</button>
+        <span class="msg" id="llms-msg" role="status" aria-live="polite"></span>
+      </div>
+    </div>
   </div>
 </div>
+<textarea class="src" id="llms-src" readonly aria-hidden="true">
+# BCM API — 계정·주소 발급·송금
+
+&gt; DAW-CORE가 부르는 BCM API와 BCM이 보내는 이벤트의 계약입니다.
+
+## 연동 순서
+
+전체 기능 기준 — 계정 만들기 → 주소 발급 → 자산 목록 → 출금·내부 이동 → 이벤트 받기 → ack → 풀 잔고 비교
+
+## 문서
+
+- [api.md](api.md): 전체 계약(공통·오류 코드·API마다 요청·응답·오류·예시, 이벤트)
+- [openapi.yaml](openapi.yaml): API 정본(OpenAPI)
+- [asyncapi.yaml](asyncapi.yaml): 이벤트 정본(AsyncAPI)
+- [flows.html](flows.html): API 흐름 그림(DAW-CORE·BCM·벤더·체인 사이 순서)
+
+## 흐름
+
+- [계정·주소 발급](flows.html#flow-createAccount)
+- [출금](flows.html#flow-createWithdrawal)
+- [내부 이동](flows.html#flow-createInternalTransfers)
+- [풀 잔고 비교](flows.html#flow-listLedgerPoolBalances)
+- [입금](flows.html#flow-ackEvent)
+
+## API
+
+### 계정·주소
+
+- `POST /accounts` — 고객 계정 만들기 (멱등)
+- `GET /accounts/{accountId}` — 고객 계정 조회
+- `POST /accounts/{accountId}/addresses` — 발급 (동기, 멱등)
+- `GET /accounts/{accountId}/addresses` — 주소 목록
+- `GET /assets` — 주소 발급·송금에 쓸 수 있는 자산
+
+### 송금
+
+- `POST /transactions/withdrawals` — 고객 출금 요청 (멱등)
+- `POST /transactions/internal-transfers` — 내부 이동 요청 (묶음, 멱등)
+- `GET /transactions/external/{externalTxId}` — 송금 조회(externalTxId)
+- `GET /transactions` — CORE 거래 id(tid)로 송금 조회
+
+### 원장
+
+- `GET /ledger/pool-balances` — 풀 잔고
+
+### 이벤트
+
+- `POST /events/{eventId}/ack` — 이벤트 처리 확인 (멱등)
+
+### 운영 API
+
+- `POST /admin/accounts` — 은행 계정 만들기 (멱등)
+- `GET /admin/accounts` — 은행 계정 목록
+- `GET /admin/account-purposes` — 계정 용도 목록
+- `POST /admin/accounts/{accountId}/addresses` — 은행 계정 주소 발급 (동기, 멱등)
+- `GET /admin/accounts/{accountId}/addresses` — 은행 계정 주소 목록 (발급한 주소만)
+- `GET /admin/transactions` — 송금 목록 — 상태·보류 사유·상태가 된 시각으로 거르기
+- `GET /admin/transactions/{bcTxId}` — 운영 송금 조회 — 시도 포함
+- `GET /admin/transfer-halt` — 송금 비상 정지 상태
+- `POST /admin/transfer-halt` — 송금 비상 정지 켜기·끄기
+
+## 이벤트
+
+- 토픽: `{env}.bcm.bctx-events.v1`
+- `kind`: `DEPOSIT`, `WITHDRAWAL`, `INTERNAL_TRANSFER`
+- `status`: `CONFIRMED`, `FINALIZED`, `DROPPED`, `BROADCAST`, `REPLACED`, `FAILED`
+</textarea>
+<script>
+/* llms.txt 복사·내려받기 — file://로 열어도 되게 fetch 없이 이 페이지에 넣은 전문을 쓴다 */
+(function () {
+  var text = document.getElementById('llms-src').value;
+  var msg = document.getElementById('llms-msg');
+  function say(t, bad) { msg.textContent = t; msg.className = 'msg' + (bad ? ' bad' : ''); }
+  function fallback() {
+    var ta = document.createElement('textarea');
+    ta.value = text; ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed'; ta.style.top = '-1000px'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) {}
+    document.body.removeChild(ta);
+    say(ok ? '복사했습니다' : '복사하지 못했습니다 — 열기에서 직접 복사하세요', !ok);
+  }
+  document.getElementById('llms-copy').addEventListener('click', function () {
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(text).then(function () { say('복사했습니다', false); }, fallback);
+    } else fallback();
+  });
+  document.getElementById('llms-down').addEventListener('click', function () {
+    var url = URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' }));
+    var a = document.createElement('a');
+    a.href = url; a.download = 'llms.txt';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    say('내려받았습니다', false);
+  });
+})();
+</script>
 <script>
 (function () {
   var KEY = 'bcm-theme';

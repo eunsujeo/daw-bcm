@@ -222,7 +222,7 @@ h1{font:700 16px ui-monospace,SFMono-Regular,Menlo,monospace;margin:0;color:var(
 .canon,.legend{color:var(--muted);font-size:12px}
 .legend i{display:inline-block;width:26px;border-top:2px solid var(--edge);vertical-align:middle;margin:0 4px}
 .legend i.d{border-top-style:dashed}.row2{margin-top:4px}
-.btns{margin-left:auto;display:flex;gap:6px}
+.btns{margin-left:auto;display:flex;gap:6px;align-items:center;flex-wrap:wrap}.theme-seg{display:inline-flex;gap:2px;background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:3px}.theme-seg button{font:inherit;font-size:12.5px;border:0;border-radius:6px;padding:3px 10px;background:none;color:var(--muted);cursor:pointer}.theme-seg button[aria-pressed="true"]{background:var(--accent);color:var(--bg);font-weight:600}.theme-seg button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 button{font:inherit;font-size:12px;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:3px 12px;cursor:pointer}
 button.on{background:var(--accent);border-color:var(--accent);color:#fff}
 .row{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}
@@ -385,11 +385,17 @@ fbtn = "".join(f'<button data-f="{i}" title="{html.escape(f["desc"])}">{html.esc
 abtn = "".join(f'<button data-a="{a}">{a}</button>' for a in APPS)
 doc = f"""<!doctype html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>테이블 관계도</title><style>{CSS}</style></head>
+<title>테이블 관계도</title>
+<script>
+/* 기본은 라이트 — '자동'을 고른 경우에만 OS 설정을 따른다. 다른 BCM 문서와 같은 저장 키를 쓴다. */
+(function(){{var t=null;try{{t=localStorage.getItem('bcm-theme');}}catch(e){{}}
+if(t!=='auto')document.documentElement.setAttribute('data-theme',t==='dark'?'dark':'light');}})();
+</script>
+<style>{CSS}</style></head>
 <body>
 <header><div class="top"><a class="home" href="../share/index.html">← DAW-BCM 문서</a><h1>BCM 테이블 관계도</h1>
 <span class="canon">정본: account.md 5절 · 확정 전</span>
-<span class="btns"><button id="md">MD 내보내기</button><button id="all">전체 보기</button></span></div>
+<span class="btns"><span class="theme-seg" role="group" aria-label="화면 테마"><button type="button" data-theme-pick="auto" aria-pressed="false">자동</button><button type="button" data-theme-pick="light" aria-pressed="true">라이트</button><button type="button" data-theme-pick="dark" aria-pressed="false">다크</button></span><button id="md">MD 내보내기</button><button id="all">전체 보기</button></span></div>
 <div class="legend row2">상자를 끌어 옮기고, 누르면 연결된 테이블을 강조하고 옆에 설명을 띄웁니다. 빈 곳을 끌면 화면 이동, 휠로 확대·축소. 선에 마우스를 올리면 FK 이름이 보입니다.</div>
 <div class="legend row2"><i></i>실선: 소유(부모 없으면 자식 무의미) &nbsp; <i class="d"></i>점선: 참조 &nbsp; <b class="tag pk">PK</b> <b class="tag fk">FK</b></div>
 <div class="row"><span>묶음</span>{gbtn}</div>
@@ -399,6 +405,14 @@ doc = f"""<!doctype html>
 <div class="zoom"><button id="zout" title="축소">−</button><button id="zin" title="확대">+</button><button id="zfit">화면에 맞춤</button></div></div>
 <div class="grip" id="grip" title="끌어서 설명 폭 조절"></div><aside id="side"></aside></div></div>
 <script>{JS.replace("__DATA__", json.dumps(data, ensure_ascii=False)).replace("__EDGES__", json.dumps(edges, ensure_ascii=False)).replace("__GROUPS__", json.dumps(GROUPS, ensure_ascii=False)).replace("__FEATS__", json.dumps(FEATS, ensure_ascii=False))}</script>
+<script>
+/* 화면 테마 — 자동(OS 설정)·라이트·다크, 다른 BCM 문서와 같은 저장 키 */
+(function(){{var KEY='bcm-theme',root=document.documentElement,bs=[].slice.call(document.querySelectorAll('.theme-seg button'));
+function apply(p){{if(p==='light'||p==='dark')root.setAttribute('data-theme',p);else root.removeAttribute('data-theme');
+bs.forEach(function(b){{b.setAttribute('aria-pressed',String(b.getAttribute('data-theme-pick')===p));}});}}
+bs.forEach(function(b){{b.addEventListener('click',function(){{var p=b.getAttribute('data-theme-pick');apply(p);try{{localStorage.setItem(KEY,p);}}catch(e){{}}}});}});
+var saved=null;try{{saved=localStorage.getItem(KEY);}}catch(e){{}}apply(saved==='auto'||saved==='dark'?saved:'light');}})();
+</script>
 </body></html>
 """
 open(f"{ROOT}/docs/design/tables.html", "w", encoding="utf-8").write(doc)
