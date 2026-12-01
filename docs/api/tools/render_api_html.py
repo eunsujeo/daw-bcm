@@ -25,6 +25,8 @@ OUT = ROOT / "docs/api/index.html"
 FLOWS = ROOT / "docs/api/flows.html"  # API 흐름 페이지(생성본) — 정본 docs/api/sequences.yaml
 STATUS = ROOT / "docs/api/feature-status.yaml"
 SEQS = ROOT / "docs/api/sequences.yaml"
+SHARE_TPL = ROOT / "docs/api/tools/share.html"  # 공유 첫 화면 틀 — llms.txt 전문을 넣어 docs/share/index.html을 만든다
+SHARE = ROOT / "docs/share/index.html"
 APIMD = ROOT / "docs/api/api.md"  # API 문서의 마크다운판(생성본) — LLM·사람이 읽는 전체 계약
 LLMS = ROOT / "docs/api/llms.txt"  # LLM용 안내(llms.txt 관례, 생성본) — 요약·연동 순서·API 목록·이벤트·링크
 ASYNC = ROOT / "docs/api/asyncapi.yaml"  # 이벤트 명세 — API 문서의 이벤트 페이지(이벤트 처리 확인 태그 바로 앞)
@@ -2098,9 +2100,12 @@ def main():
     # --out=DIR이면 생성본을 그 폴더에 쓴다(빌드 검사가 저장소의 생성본과 비교 — 작업 트리는 바꾸지 않는다)
     out_dir = next((Path(a[len("--out="):]) for a in sys.argv[1:] if a.startswith("--out=")), None)
     targets = [out_dir / t.name if out_dir else t for t in (OUT, FLOWS, APIMD, LLMS)]
+    targets.append(out_dir / "share-index.html" if out_dir else SHARE)
     out, flows_out = targets[:2]
     raw = SPEC.read_bytes()
     made = render(raw, FRAME.read_text(encoding="utf-8"), STATUS.read_bytes(), SEQS.read_bytes(), ASYNC.read_bytes())
+    # 첫 화면의 복사·내려받기는 file://에서도 되게 llms.txt 전문을 페이지에 넣는다(숨은 textarea, 첫 줄바꿈은 HTML이 버린다)
+    made = (*made, SHARE_TPL.read_text(encoding="utf-8").replace("{{LLMS_TEXT}}", html.escape(made[3], quote=False)))
     for path, text in zip(targets, made):
         path.write_text(text, encoding="utf-8")
     page, flows = made[:2]

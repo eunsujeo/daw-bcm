@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- 생성본 — 손으로 고치지 않는다. 틀은 docs/api/tools/share.html, llms.txt 전문은 docs/api/tools/render_api_html.py가 넣는다. -->
+<title>DAW-BCM 문서</title>
+<script>
+/* 기본은 라이트 — '자동'을 고른 경우에만 OS 설정을 따른다. 다른 BCM 문서와 같은 저장 키를 쓴다. */
+(function () {
+  var t = null;
+  try { t = localStorage.getItem('bcm-theme'); } catch (e) {}
+  if (t !== 'auto') document.documentElement.setAttribute('data-theme', t === 'dark' ? 'dark' : 'light');
+})();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+:root {
+  --bg: #f6f7f9; --surface: #ffffff; --ink: #1b2330; --muted: #5b6676; --line: #dde2ea;
+  --accent: #23508f; --accent-soft: #e6eef9;
+  --font-body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #11151c; --surface: #171c25; --ink: #e3e8f0; --muted: #9aa5b5; --line: #2a3240;
+    --accent: #8db4ec; --accent-soft: #1d2a3d; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #11151c; --surface: #171c25; --ink: #e3e8f0; --muted: #9aa5b5; --line: #2a3240;
+  --accent: #8db4ec; --accent-soft: #1d2a3d; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.65; }
+.wrap { max-width: 880px; margin: 0 auto; padding: 40px 24px 56px; }
+header { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 8px; }
+h1 { font-size: 26px; margin: 0; letter-spacing: .01em; }
+.lead { color: var(--muted); margin: 0 0 28px; }
+.theme-seg { display: inline-flex; gap: 2px; margin-left: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 9px; padding: 3px; }
+.theme-seg button { font: inherit; font-size: 12.5px; border: 0; border-radius: 6px; padding: 4px 10px; background: none; color: var(--muted); cursor: pointer; }
+.theme-seg button[aria-pressed="true"] { background: var(--accent); color: var(--surface); font-weight: 600; }
+.theme-seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+.card { display: block; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 20px; color: inherit; text-decoration: none; }
+a.card:hover { border-color: var(--accent); background: var(--accent-soft); }
+a.card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+div.card { display: flex; flex-direction: column; }
+.card .acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; align-items: center; }
+.card .acts a, .card .acts button { font: inherit; font-size: 13px; font-weight: 600; color: var(--accent); background: var(--bg); border: 1px solid var(--line); border-radius: 7px; padding: 4px 12px; cursor: pointer; text-decoration: none; }
+.card .acts a:hover, .card .acts button:hover { border-color: var(--accent); background: var(--accent-soft); }
+.card .acts a:focus-visible, .card .acts button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.card .msg { font-size: 12.5px; color: var(--muted); }
+.card .msg.bad { color: #b3261e; }
+textarea.src { display: none; }
+.card h2 { font-size: 17px; margin: 0 0 6px; color: var(--accent); }
+.card p { margin: 0; color: var(--muted); font-size: 14px; }
+footer { margin-top: 32px; color: var(--muted); font-size: 13px; }
+@media (max-width: 520px) { .wrap { padding: 24px 16px 40px; } h1 { font-size: 22px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>DAW-BCM 문서</h1>
+    <div class="theme-seg" role="group" aria-label="화면 테마"><button type="button" data-theme-pick="auto" aria-pressed="false">자동</button><button type="button" data-theme-pick="light" aria-pressed="true">라이트</button><button type="button" data-theme-pick="dark" aria-pressed="false">다크</button></div>
+  </header>
+  <div class="cards">
+    <a class="card" href="../api/index.html">
+      <h2>API 문서</h2>
+      <p>DAW-CORE가 부르는 API와 받는 이벤트. 요청·응답 예시와 오류를 기능별로 봅니다.</p>
+    </a>
+    <a class="card" href="../api/flows.html">
+      <h2>API 흐름</h2>
+      <p>계정·입금·송금·원장 기능에서 API와 이벤트가 오가는 순서를 그림으로 봅니다.</p>
+    </a>
+    <a class="card" href="../design/tables.html">
+      <h2>테이블 관계도</h2>
+      <p>BCM 테이블과 관계, 기능별로 골라 보기. 테이블을 누르면 칼럼·목적·예시 값을 봅니다.</p>
+    </a>
+    <div class="card" id="llms-card">
+      <h2>llms.txt</h2>
+      <p>LLM에 넣어 연동할 때 쓰는 API 요약.</p>
+      <div class="acts">
+        <a href="../api/llms.txt">열기</a>
+        <button type="button" id="llms-copy">복사</button>
+        <button type="button" id="llms-down">내려받기</button>
+        <span class="msg" id="llms-msg" role="status" aria-live="polite"></span>
+      </div>
+    </div>
+  </div>
+</div>
+<textarea class="src" id="llms-src" readonly aria-hidden="true">
+{{LLMS_TEXT}}</textarea>
+<script>
+/* llms.txt 복사·내려받기 — file://로 열어도 되게 fetch 없이 이 페이지에 넣은 전문을 쓴다 */
+(function () {
+  var text = document.getElementById('llms-src').value;
+  var msg = document.getElementById('llms-msg');
+  function say(t, bad) { msg.textContent = t; msg.className = 'msg' + (bad ? ' bad' : ''); }
+  function fallback() {
+    var ta = document.createElement('textarea');
+    ta.value = text; ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed'; ta.style.top = '-1000px'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) {}
+    document.body.removeChild(ta);
+    say(ok ? '복사했습니다' : '복사하지 못했습니다 — 열기에서 직접 복사하세요', !ok);
+  }
+  document.getElementById('llms-copy').addEventListener('click', function () {
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(text).then(function () { say('복사했습니다', false); }, fallback);
+    } else fallback();
+  });
+  document.getElementById('llms-down').addEventListener('click', function () {
+    var url = URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' }));
+    var a = document.createElement('a');
+    a.href = url; a.download = 'llms.txt';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    say('내려받았습니다', false);
+  });
+})();
+</script>
+<script>
+(function () {
+  var KEY = 'bcm-theme';
+  var root = document.documentElement;
+  var buttons = Array.prototype.slice.call(document.querySelectorAll('.theme-seg button'));
+  function apply(pick) {
+    if (pick === 'light' || pick === 'dark') root.setAttribute('data-theme', pick);
+    else root.removeAttribute('data-theme');
+    buttons.forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-theme-pick') === pick)); });
+  }
+  buttons.forEach(function (b) {
+    b.addEventListener('click', function () {
+      var pick = b.getAttribute('data-theme-pick');
+      apply(pick);
+      try { localStorage.setItem(KEY, pick); } catch (e) {}
+    });
+  });
+  var saved = null;
+  try { saved = localStorage.getItem(KEY); } catch (e) {}
+  apply(saved === 'auto' || saved === 'dark' ? saved : 'light');
+})();
+</script>
+</body>
+</html>

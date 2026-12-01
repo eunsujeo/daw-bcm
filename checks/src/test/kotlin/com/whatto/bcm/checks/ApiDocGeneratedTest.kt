@@ -22,8 +22,8 @@ class ApiDocGeneratedTest {
             assertThat(
                 proc.waitFor(),
             ).describedAs("API 문서 생성기가 멈췄다 — 명세 오류이거나 Python 3·PyYAML이 없다(docs/api/tools/README.md)\n$log").isZero()
-            val stale = GENERATED.filter {
-                !File(out, it).readBytes().contentEquals(File(root, "docs/api/$it").readBytes())
+            val stale = GENERATED.filter { (made, repo) ->
+                !File(out, made).readBytes().contentEquals(File(root, repo).readBytes())
             }
             assertThat(stale).describedAs("생성본이 명세와 다르다 — 생성기로 다시 만들어 함께 커밋한다").isEmpty()
         } finally {
@@ -34,6 +34,10 @@ class ApiDocGeneratedTest {
     private companion object {
         // docs/api/tools/README.md의 '지금 생성본' 명령과 같게
         const val SHOW = "--show=account,deposit,ledger,transfer,event"
-        val GENERATED = listOf("index.html", "flows.html", "api.md", "llms.txt")
+
+        // 생성기 --out 폴더의 이름 → 저장소 경로(첫 화면은 llms.txt 전문을 담는다)
+        val GENERATED =
+            listOf("index.html", "flows.html", "api.md", "llms.txt").map { it to "docs/api/$it" } +
+                ("share-index.html" to "docs/share/index.html")
     }
 }
