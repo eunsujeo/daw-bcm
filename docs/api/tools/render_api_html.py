@@ -746,6 +746,7 @@ def api_names(text):
 # 참여자 사이 폭은 그 사이 화살표 글 길이에 맞추되(최소 SEQ_GAP) 그림 폭이 SEQ_WMAX(흐름 페이지 본문 폭)를 넘지 않게 줄이고, 화살표보다 긴 글은 줄을 나눈다
 SEQ_GAP, SEQ_WMAX, SEQ_EDGE, SEQ_BOX, SEQ_LINE, SEQ_WRAP, SEQ_TOP = 160, 1160, 70, 120, 40, 16, 28
 SEQ_KINDS = {"msg", "back", "fail", "event", "evfail"}
+SEQ_SPLIT = 420  # 화살표 글이 이 폭보다 길고 ' — '가 있으면 앞은 화살표에, 뒤 설명은 화살표 바로 아래 메모 상자로(글은 그대로)
 
 
 def text_w(s, size=12.5):
@@ -880,6 +881,36 @@ def svg_text(line):
     return "".join(out) + esc(line[at:])
 
 
+def seq_steps(actors, diagram):
+    """그림 하나에 그릴 참여자와 단계 — 화살표(와 status 꼬리표의 BCM)에 나오는 참여자만 그린다.
+    설명의 끝 참여자가 그리지 않는 참여자면 가장 가까운 그리는 참여자로 옮긴다. 긴 화살표 글은 SEQ_SPLIT대로 화살표 + 메모로 나눈다."""
+    used = set()
+    for st in diagram["steps"]:
+        if st[0] in SEQ_KINDS:
+            used |= {st[1], st[2]}
+        elif st[0] == "status":
+            used.add("BCM")
+    if not used:
+        used = {a for st in diagram["steps"] if st[0] == "note" for a in st[1:3]}
+    shown = [a for a in actors if a in used]
+
+    def near(a):
+        if a in used:
+            return a
+        i = actors.index(a)
+        return min(shown, key=lambda b: (abs(actors.index(b) - i), actors.index(b)))
+    steps = []
+    for st in diagram["steps"]:
+        if st[0] in SEQ_KINDS and " — " in st[3] and text_w(st[3]) > SEQ_SPLIT:
+            head, tail = st[3].split(" — ", 1)
+            steps += [[st[0], st[1], st[2], head], ["note", st[1], st[2], [tail]]]
+        elif st[0] == "note":
+            steps.append(["note", near(st[1]), near(st[2]), st[3]])
+        else:
+            steps.append(st)
+    return shown, steps
+
+
 def seq_layout(actors, diagrams):
     """참여자 x 좌표와 그림 폭 — 화살표 글이 한 줄에 들어가는 가장 좁은 배치(참여자 사이 최소 SEQ_GAP).
     화살표 글은 두 참여자 사이 폭 - 16에서 줄을 나누므로(seq_svg) 그 폭이 제약이다. 가장 좁은 배치는 왼쪽부터 각 참여자를
@@ -906,7 +937,15 @@ def seq_layout(actors, diagrams):
     for i, a in enumerate(actors):
         xs[a] = x
         x += gaps[i] if i < len(gaps) else 0
-    return xs, x + SEQ_EDGE
+    W = x + SEQ_EDGE
+    # 설명·구간 제목이 가장 넓은 것보다 그림이 좁으면 넓히고 참여자를 가운데로 옮긴다
+    need = max([text_w(ln) + 32 for g in diagrams for st in g["steps"] if st[0] == "note" for ln in st[3]]
+               + [text_w(st[1]) + 60 for g in diagrams for st in g["steps"] if st[0] == "part"] + [W])
+    if need > W:
+        shift = math.ceil((need - W) / 2)
+        xs = {a: v + shift for a, v in xs.items()}
+        W = W + 2 * shift
+    return xs, W
 
 
 def wrap(label, room):
@@ -920,11 +959,11 @@ def wrap(label, room):
     return lines
 
 
-def seq_svg(d, diagram, xs, W):
-    actors, off = d["actors"], d["offchain"]
+def seq_svg(d, diagram, actors, steps, xs, W):
+    off = [a for a in d["offchain"] if a in actors]
     where = diagram["title"]
-    body, y = [], SEQ_TOP + 46
-    for st in diagram["steps"]:
+    body, y, part_no = [], SEQ_TOP + 46, 0
+    for st in steps:
         kind = st[0]
         if kind in SEQ_KINDS:
             _, a, b, label = st
@@ -971,19 +1010,25 @@ def seq_svg(d, diagram, xs, W):
             body.append(f'<g class="sq-st sq-st-{tone}"><rect x="{x:.0f}" y="{y - 14}" width="{w:.0f}" height="20" rx="10"/>'
                         f'<text x="{xs["BCM"]}" y="{y}">{esc(label)}</text></g>')
             y += 4
-        else:  # part — 모양은 check_seqs가 봤다
+        else:  # part — 단계 번호를 단 얇은 구분 띠(모양은 check_seqs가 봤다)
             _, label = st
-            if text_w(label) > W - 20:
+            part_no += 1
+            num = chr(0x2460 + part_no - 1) if part_no <= 20 else str(part_no) + "."
+            if text_w(num + " " + label) > W - 20:
                 raise SystemExit("sequences.yaml 「" + where + "」 구간 제목이 그림보다 길다: " + label)
-            y += 30
-            body.append(f'<g class="sq-part"><line x1="6" y1="{y}" x2="{W - 6}" y2="{y}"/>'
-                        f'<text x="10" y="{y - 6}">{svg_text(label)}</text></g>')
+            y += 34
+            body.append(f'<g class="sq-part"><rect x="6" y="{y - 17}" width="{W - 12}" height="22" rx="4"/>'
+                        f'<text x="14" y="{y - 1}">{esc(num)} {svg_text(label)}</text></g>')
+            y += 4
     H = y + 26
     out = []
     k = len(off)
     names = d["bands"]
-    cut = (xs[actors[k - 1]] + xs[actors[k]]) / 2
-    spans = [(names[0], 4, cut - 3), (names[1], cut + 3, W - 4)]
+    if 0 < k < len(actors):  # 오프체인·온체인 묶음은 나오는 참여자가 있을 때만
+        cut = (xs[actors[k - 1]] + xs[actors[k]]) / 2
+        spans = [(names[0], 4, cut - 3), (names[1], cut + 3, W - 4)]
+    else:
+        spans = [(names[0] if k else names[1], 4, W - 4)]
     for name, a, b in spans:
         out.append(f'<g class="sq-band"><rect x="{a:.0f}" y="4" width="{b - a:.0f}" height="{H - 8}" rx="6"/>'
                    f'<text x="{a + 8:.0f}" y="19">{esc(name)}</text></g>')
@@ -1025,15 +1070,20 @@ def flow_section(tag, ops):
     one = d["tags"][tag]
     legend = d["legend"]
     api_tags = [t for t in [tag] + list(one.get("also") or []) if t in SEQ["tagops"]]  # 그 흐름의 API 문서 태그(실린 것만)
+    kinds = {st[0] for g in one["diagrams"] for st in g["steps"]}  # 범례는 이 흐름에 나오는 모양만
+    kinds |= {"fail"} if "evfail" in kinds else set()
+    kinds |= {"event"} if "evfail" in kinds else set()
     out = ['<section id="' + flow_id(ops) + '">\n<h2>' + esc(one.get("title") or tag) + "</h2>\n"
            + '<p class="flow-api">API 문서: ' + " · ".join('<a href="index.html#op-' + SEQ["tagops"][t] + '">' + esc(t) + "</a>" for t in api_tags) + "</p>\n"
            + '<div class="sq-legend">' + "".join(
                f'<span><svg width="28" height="8" aria-hidden="true"><line class="sq-key sq-{k}" x1="0" y1="4" x2="28" y2="4"/></svg>'
-               + esc(legend[k]) + "</span>" for k in ("msg", "back", "fail", "event"))
+               + esc(legend[k]) + "</span>" for k in ("msg", "back", "fail", "event") if k in kinds)
            + ('<span><svg width="28" height="14" aria-hidden="true"><rect class="sq-key-st" x="1" y="1" width="26" height="12" rx="6"/></svg>'
-              + esc(legend["status"]) + "</span>" if legend.get("status") else "") + "</div>\n"]
-    xs, W = seq_layout(d["actors"], one["diagrams"])  # 한 태그의 그림들은 같은 참여자 자리
-    out += [seq_svg(d, g, xs, W) for g in one["diagrams"]]
+              + esc(legend["status"]) + "</span>" if legend.get("status") and "status" in kinds else "") + "</div>\n"]
+    for g in one["diagrams"]:  # 그림마다 그 그림에 나오는 참여자만, 가장 좁은 배치로
+        shown, steps = seq_steps(d["actors"], g)
+        xs, W = seq_layout(shown, [{"steps": steps}])
+        out.append(seq_svg(d, g, shown, steps, xs, W))
     out.append("".join(t for _, t in blocks(one.get("link") or d["link"])))
     return "".join(out) + "</section>"
 
@@ -1212,10 +1262,10 @@ figure.sq figcaption { font-size: 13.5px; font-weight: 600; color: var(--ink); m
 .sq-evfail text { font-weight: 600; }
 .sq-note rect { fill: var(--accent-soft); stroke: var(--line); }
 .sq-note text { font-size: 12px; }
-.sq-part line { stroke: var(--muted); stroke-width: 0.8; }
+.sq-part rect { fill: var(--accent-soft); stroke: none; opacity: .7; }
 /* 참여자를 건너는 화살표 글이 생명선에 가리지 않게 글자 둘레를 바탕색으로 */
-.sq-msg text, .sq-back text, .sq-fail text, .sq-event text, .sq-evfail text, .sq-part text { paint-order: stroke; stroke: var(--code-bg); stroke-width: 6px; stroke-linejoin: round; }
-.sq-part text { font-size: 12px; font-weight: 600; fill: var(--muted); }
+.sq-msg text, .sq-back text, .sq-fail text, .sq-event text, .sq-evfail text { paint-order: stroke; stroke: var(--code-bg); stroke-width: 6px; stroke-linejoin: round; }
+.sq-part text { font-size: 12.5px; font-weight: 600; fill: var(--accent); }
 /* 송금 조회 status 꼬리표(BCM 생명선 위) — 진행 중은 강조색 테두리, 끝 단계는 확정 초록·실패 위험색·여럿이면 굵은 테두리 */
 .sq-st rect, .sq-key-st { fill: var(--surface); stroke: var(--accent); stroke-width: 1.3; }
 .sq-st text { font-family: var(--font-mono); font-size: 11.5px; font-weight: 600; text-anchor: middle; fill: var(--accent); }
@@ -1606,8 +1656,7 @@ def render(raw, frame_src, status_raw, seq_raw, async_raw):
         '<div class="brand">BCM · API 문서</div>\n'
         + TOC_THEME + "\n"
         "<ol>" + "".join(toc) + "</ol>\n</nav>\n\n<main>\n"
-        '<p class="src">정본은 <a href="openapi.yaml">openapi.yaml</a>(OpenAPI ' + esc(doc["openapi"]) + ")이고, 이 화면은 그것으로 만든 생성본입니다.</p>\n"
-        '<p class="src">LLM용: <a href="llms-full.txt">llms-full.txt</a></p>\n'
+        '<p class="src">정본은 <a href="openapi.yaml">openapi.yaml</a>(OpenAPI ' + esc(doc["openapi"]) + ")이고, 이 화면은 그것으로 만든 생성본입니다. · LLM용: <a href=\"llms-full.txt\">llms-full.txt</a></p>\n"
         + body
         + '\n\n<nav class="pager" aria-label="이전·다음 절"></nav>\n'
         + "</main>\n</div>\n"
