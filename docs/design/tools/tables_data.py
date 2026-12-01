@@ -1,11 +1,13 @@
-"""계정·주소 테이블 관계도의 데이터 — docs/design/sequences/account.md 5절 칼럼 표를 읽는다(render_f1_tables.py가 씀)."""
+"""BCM 테이블 관계도의 데이터 — SOURCES의 설계 정본에서 칼럼 표를 읽는다(render_tables.py가 씀)."""
 import html
 import os
 import re
 import sys
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", ".."))
-MD = open(f"{ROOT}/docs/design/sequences/account.md", encoding="utf-8").read()
+# 읽을 설계 정본 — 기능이 더해지면 그 기능 문서를 여기에 더한다
+SOURCES = ["docs/design/sequences/account.md"]
+MD = "\n".join(open(f"{ROOT}/{p}", encoding="utf-8").read() for p in SOURCES)
 
 
 def section(start, end):
