@@ -228,24 +228,3 @@ for _n, _t in table_texts().items():
 assert all("ex" in INFO[n] for n in INFO)
 
 GROUPS = ["계정", "주소 재고", "벤더 자원", "주소", "벤더 호출", "기타"]
-
-
-def svg_state():
-    return """<svg class="diagram" viewBox="0 0 900 330" role="img" aria-label="재고 상태 그림">
-<defs><marker id="arr2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="arrowhead"/></marker></defs>
-<rect x="30" y="40" width="170" height="60" rx="30" class="st"/><text x="115" y="76" class="stname">PENDING</text>
-<rect x="365" y="40" width="170" height="60" rx="30" class="st"/><text x="450" y="76" class="stname">READY</text>
-<rect x="700" y="40" width="170" height="60" rx="30" class="st ok"/><text x="785" y="76" class="stname">ASSIGNED</text>
-<rect x="250" y="240" width="400" height="60" rx="30" class="st bad"/><text x="450" y="276" class="stname">DISCARDED</text>
-<line x1="200" y1="70" x2="363" y2="70" class="edge" marker-end="url(#arr2)"/>
-<text x="210" y="58" class="elabel">구성을 다 채움</text>
-<line x1="535" y1="70" x2="698" y2="70" class="edge" marker-end="url(#arr2)"/>
-<text x="545" y="58" class="elabel">첫 주소 발급 때 연결</text>
-<line x1="115" y1="100" x2="330" y2="238" class="edge" marker-end="url(#arr2)"/>
-<line x1="450" y1="100" x2="450" y2="238" class="edge" marker-end="url(#arr2)"/>
-<text x="40" y="150" class="elabel">연결 전 입금 · 2단계 완료 아님</text>
-<text x="40" y="170" class="elabel">· 1단계 멈춤을 운영자가 닫음</text>
-<text x="462" y="150" class="elabel">연결 전 입금 · 2단계 완료 아님</text>
-<text x="700" y="130" class="elabel">버리지 않음</text>
-<text x="700" y="150" class="elabel">보강 실패는 다시 요청</text>
-</svg>"""

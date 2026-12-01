@@ -32,7 +32,7 @@ sequenceDiagram
     U->>U: 자산·금액 자릿수 확인(틀리면 400)
     U->>D: 그 주소들의 막힘 확인(송금 표)·그 자산 원장 잔고(ledger)
     U->>D: 출금 Pool에서 출발 주소 고르기(account, 아래)
-    U->>D: 받는 주소가 BCM 주소인지(account — 계정 주소)
+    U->>D: 받는 주소가 BCM 주소인지(account — 계정 주소, 없으면 같은 네트워크의 재고 기본 주소)
     alt 출금 Pool 주소·벤더 지갑 없음 · 받는 주소가 BCM 주소 · 벤더가 하지 않는 송금
       rect rgba(218, 54, 51, 0.18)
       A-->>C: 400 SOURCE_NOT_ALLOWED · DESTINATION_NOT_ALLOWED · UNSUPPORTED_OPERATION
@@ -74,7 +74,7 @@ sequenceDiagram
   - 대상 주소가 없으면(모두 막힘·잔고 모자람) Pool 주소 중 마지막 배정 시각이 가장 오래된 것을 고르고 경보한다. 거절하지 않는다(사용자 2026-10-30·11-02).
   - 배정 시각 갱신은 새 송금 INSERT가 1행일 때만 커밋한다. 받는 곳 오류·정지·같은 키(0행)면 그 트랜잭션을 되돌린다(배정 갱신도 취소). 같은 키 다시 읽기는 그 뒤 새 트랜잭션에서 한다.
   - Pool 주소나 그 벤더 지갑이 없으면 400 `SOURCE_NOT_ALLOWED`(reason `SOURCE_NOT_FOUND`).
-- 받는 주소가 그 네트워크의 BCM 주소(고객 받는 주소·옴니버스·운영 자금·출금 Pool)면 400 `DESTINATION_NOT_ALLOWED`(reason `INTERNAL_DESTINATION`).
+- 받는 주소가 그 네트워크의 BCM 주소(고객 받는 주소·옴니버스·운영 자금·출금 Pool)면 400 `DESTINATION_NOT_ALLOWED`(reason `INTERNAL_DESTINATION`). BCM 주소는 계정 주소(account.md 5.9절)와, 거기에 없으면 같은 네트워크의 재고 기본 주소(account.md 5.5절 — 연결 전·버린 재고 포함)다. 출발 계정과 서명 자원은 계정 주소에서만 찾는다.
 - 그 벤더가 그 송금을 하지 않으면 400 `UNSUPPORTED_OPERATION`.
 - 고른 주소(`from`·출발 계정)는 바뀌지 않는다. 잔고가 모자란 주소는 제출 전에 기다린다(4절).
 - 송금 저장과 정지 확인은 한 문장이다(정지 행을 못 읽으면 저장하지 않음). `ON CONFLICT (externalTxId) DO NOTHING`이 0행이면 같은 키로 다시 읽어 202·409를 정하고, 없으면 정지로 본다(503). 같은 키를 동시에 넣으면 뒤 요청은 앞 트랜잭션이 끝날 때까지 기다린다.

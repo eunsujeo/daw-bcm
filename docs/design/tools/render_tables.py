@@ -8,7 +8,7 @@ import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from tables_data import INFO, MD, ORDER, ROOT, TABLES, clean, md_inline, section, svg_state  # noqa: E402
+from tables_data import INFO, MD, ORDER, ROOT, TABLES, clean  # noqa: E402
 
 KO = {
     "bcm_acnt_m": "계정기본", "bcm_acnt_addr_m": "계정주소기본", "bcm_stck_m": "주소재고기본",
@@ -43,32 +43,6 @@ POS = {
     "bcm_stck_m": (350, 70), "bcm_stck_cmps_l": (350, 340), "bcm_stck_bat_m": (350, 490),
     "bcm_acnt_rsrc_m": (660, 70), "bcm_ntwk_rsrc_m": (660, 260), "bcm_ast_rsrc_m": (660, 460), "bcm_acnt_addr_m": (660, 660),
     "bcm_vndr_call_l": (970, 70), "bcm_vndr_rsp_l": (970, 400),
-}
-DECISIONS = [
-    "`externalAccountId`의 DB 칼럼은 `ext_acnt_id`.",
-    "재고를 넣을 때의 구성을 표로 고정한다(`bcm_stck_cmps_l`).",
-    "공개 목록은 표 + scheduler 자동 올림.",
-    "자산별 주소 칸을 둠 — 지금 값은 같은 네트워크 주소와 같아야 함.",
-    "bulk 정보는 묶음 표 하나 + 재고 행 두 칼럼.",
-    "상태 값은 CHECK에 묶지 않고 앱이 검사.",
-    "옴니버스 하나 규칙 없앰 — 같은 용도 계정 개수를 제한하지 않음.",
-    "계정 종류는 앱이 검사.",
-    "bulk 작업 상태 조회는 끝난 결과·지갑 목록·이름 조회만 기록.",
-    "재고 버리기의 운영자 기록은 지금 두지 않음(경보·로그).",
-    "출금 주소의 마지막 배정 시각은 송금 표 설계에서.",
-    "Dfns HD 파생 경로는 Dfns HD를 정할 때(마스터 키 id만 묶음 표에).",
-    "연결 전 재고 주소로 들어온 입금이면 그 재고를 버리고 입금은 기록만.",
-    "2단계 복구 조회 없음 — 연결 전 재고는 버리고, 연결된 재고는 새 요청으로 다시.",
-    "연결된 재고는 '이미 있음' 거절 때만 한 번 조회해 딱 하나·주소 같음이면 붙임(호출 종류 `EXIST_FIND`).",
-    "자산 행에 Fireblocks asset id, 기동 때 환경별 자산과 다르면 기동 거절.",
-    "벤더 호출 결과는 호출 행 두 칼럼(요청 칼럼은 바꾸지 않고 결과 두 칼럼만 한 번 씀).",
-    "채우기 lease는 연결 환경 행 두 칼럼(다섯 값은 바꾸지 않고 lease 두 칼럼만 scheduler가 씀).",
-    "계정 주소를 재고와 분리 — 네트워크 단위 계정 주소 표(`bcm_acnt_addr_m`), 재고는 벤더 자원·상태만.",
-]
-REL_DEC = {
-    "bcm_acnt_m": [1, 7, 8], "bcm_acnt_addr_m": [19], "bcm_stck_m": [5, 6, 10, 13, 14, 19], "bcm_stck_cmps_l": [2], "bcm_stck_bat_m": [5, 9, 12],
-    "bcm_acnt_rsrc_m": [12], "bcm_ntwk_rsrc_m": [4], "bcm_ast_rsrc_m": [4, 16], "bcm_vndr_call_l": [9, 14, 15, 17],
-    "bcm_vndr_rsp_l": [14], "bcm_pblc_ast_m": [3], "bcm_prvd_bndg_m": [18],
 }
 APPS = ["bcm-api", "bcm-scheduler", "bcm-relay", "bcm-executor"]
 
@@ -136,68 +110,6 @@ for ln in _ft.splitlines():
         assert all(t in KO for t in ts), ts
         FEATS.append({"name": m.group(1), "desc": FEAT_DESC[m.group(1)], "tables": ts})
 assert [f["name"] for f in FEATS] == list(FEAT_DESC), FEATS
-
-# 아래 접는 절
-svg_state = svg_state()
-holds = section("### 5.11 ", "### 5.12 ")
-hrows = [l for l in holds.split("\n") if l.startswith("| ") and not l.startswith("| 멈춤") and not l.startswith("|---")]
-hold_tbl = ['<div class="tw"><table><thead><tr><th>멈춤</th><th>확인할 것</th><th>푸는 방법</th></tr></thead><tbody>']
-for r in hrows:
-    c = [x.strip() for x in r.strip().strip("|").split(" | ")]
-    hold_tbl.append("<tr>" + "".join(f"<td>{md_inline(clean(x))}</td>" for x in c) + "</tr>")
-hold_tbl.append("</tbody></table></div>")
-
-
-def ul(items):
-    return "<ul>" + "".join(f"<li>{md_inline(i)}</li>" for i in items) + "</ul>"
-
-
-FOLDS = [
-    ("재고 상태", '<div class="tw">' + svg_state + "</div>" + ul([
-        "PENDING: 1단계(bulk)·2단계로 만드는 중. 1단계 뒤에는 주소가 있다.",
-        "READY: 넣을 때 고정한 구성을 다 채움. 첫 주소 발급 때 하나를 골라 연결한다.",
-        "ASSIGNED: 계정에 연결됨(그 네트워크 주소는 계정 주소 표에). 버리지 않고, 다른 계정에 다시 연결하지 않는다.",
-        "DISCARDED로 가는 것은 PENDING·READY뿐 — 연결 전 재고 주소로 입금이 들어옴(자산·공개 여부 상관없이), 2단계가 완료로 확인되지 않음, 1단계 멈춤을 운영자가 닫음.",
-        "버리기와 연결이 겹치면 하나만 성공한다. 연결이 먼저면 그 입금은 고객 입금이다.",
-        "버린 재고의 지갑은 지우지 않고, 그 주소의 입금 관찰도 계속한다.",
-    ])),
-    ("새 체인·토큰을 더하는 순서", "<ol>"
-     "<li>재고 구성에 조합을 더한다.</li>"
-     "<li>그때 있는 READY·ASSIGNED 재고 모두의 기존 vault·키에 그 지갑을 만든다(Fireblocks는 기본 자산 wallet이 없으면 먼저, 그 뒤 토큰 wallet. Dfns는 그 네트워크 지갑이 있으면 호출 없이 자산 행만).</li>"
-     "<li>빠진 재고가 없고 그 조합을 가진 재고가 하나 이상이면 공개 목록에 올린다.</li>"
-     "<li>새 네트워크면 연결된 재고(ASSIGNED)의 계정에 그 네트워크 계정 주소를 같은 트랜잭션에 더한다. 공개 뒤 고객·은행 계정 모두 주소 조회에 새 조합이 저절로 나온다.</li></ol>"
-     "<p><b>실패하면</b></p>" + ul([
-         "연결 전 재고(PENDING·READY): 완료로 확인되지 않으면 조회 없이 버린다. 다음 채우기가 새로 만든다.",
-         "연결된 재고(ASSIGNED): 버릴 수 없다. 다음 채우기 작업에서 새 요청으로 다시 만든다.",
-         "'이미 있음'(Fireblocks 1026, Dfns 오류 코드 없는 400)이면 그때만 그 vault·키의 그 지갑을 한 번 조회한다. 딱 하나이고 주소가 기존 주소와 같으면 붙인다.",
-         "없음·여럿·주소 다름은 경보만 남기고 다음 작업에서 다시 한다. 기다렸다 다시 묻기·만료·사람 처리는 없다. 그동안 그 조합은 공개되지 않는다.",
-     ])),
-    ("보류·수동 처리와 푸는 방법", "<p>사람이 푸는 방법은 재고 버리기와 작업 id 넣기 둘뿐이다. API로 열지 BCM 안 도구로 둘지는 정하지 않았다.</p>"
-     + "\n".join(hold_tbl)),
-    (f"이미 정한 것({len(DECISIONS)})", "<ol>" + "".join(f"<li>{md_inline(x)}</li>" for x in DECISIONS) + "</ol>"),
-    ("나중 목록", ul([
-        "재고 구성에서 조합 빼기·공개 목록에서 내리기.",
-        "운영 화면용 재고 조회(상태별 수, 멈춘 재고 목록) — 대시보드 조회 API를 정할 때.",
-        "벤더 응답 원문 보관 기간·지우기(DBA와) — 송금 표 설계 때.",
-        "파티셔닝 — 1억 행이 넘는 표가 생기면.",
-        "집금(sweep) 때 모을 곳(옴니버스 계정)을 어떻게 정할지 — 옴니버스가 여럿일 수 있다.",
-        "재고가 아닌 출처의 계정 주소(Dfns HD 파생·AA 등) — 계정 주소 표의 출처 칸을 그때 정한다.",
-    ])),
-    ("CORE와 이야기할 것", "<p>CORE 계약은 바꾸지 않았다. CORE 표 관계도 저장본과 맞춰 보고 이야기할 것만 모았다.</p><ol>" + "".join(
-        f"<li>{md_inline(x)}</li>" for x in [
-            "CORE 고객 표에 BCM `accountId`를 둘 곳.",
-            "CORE 입금 주소의 '폐기됨' 상태는 BCM이 만들지 않는다(BCM 주소는 바뀌지 않음).",
-            "CORE 지갑 표의 `vault_ref`는 BCM이 주지 않는다. 대신 은행 계정 `accountId`를 둘 곳.",
-            "네트워크·자산 카탈로그는 `GET /assets`를 따를지.",
-            "비취급 토큰 반환 — CORE가 BCM 쪽 기록이 따로 필요하다고 할 때에만 운영 설계 때 논의.",
-            "별단 키 — 같은 거래에서 같은 (네트워크, 자산)의 두 입금이 모두 별단이 되면 CORE 키로는 두 번째 건을 따로 기록할 수 없다. 레그별로 어떻게 가를지 확인.",
-        ]) + "</ol>"),
-]
-TABS = [("t%d" % i, t, b) for i, (t, b) in enumerate(FOLDS, 1)]
-tabs_btn = '<button class="tab on" data-tab="diagram">관계도</button>' + "".join(
-    f'<button class="tab{" todo" if "새로 정할 것" in t else ""}" data-tab="{k}">{html.escape(t)}</button>' for k, t, _ in TABS)
-panes_html = "".join(f'<section class="pane" id="pane-{k}" hidden><div class="fold"><h2>{html.escape(t)}</h2>{b}</div></section>' for k, t, b in TABS)
-tab_list_js = json.dumps([[k, t] for k, t, _ in TABS], ensure_ascii=False)
 
 GROUPS = [("acct", "계정"), ("stock", "주소 재고"), ("rsrc", "벤더 자원"), ("addr", "주소"), ("call", "벤더 호출"), ("etc", "기타")]
 
