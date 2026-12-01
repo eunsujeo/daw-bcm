@@ -35,9 +35,9 @@ class ApiDocGeneratedTest {
         // docs/api/tools/README.md의 '지금 생성본' 명령과 같게
         const val SHOW = "--show=account,deposit,ledger,transfer,event"
 
-        // 생성기 --out 폴더의 이름 → 저장소 경로(첫 화면은 llms.txt 전문을 담는다)
+        // 생성기 --out 폴더의 이름 → 저장소 경로(첫 화면은 llms-full.txt 전문을 담는다)
         val GENERATED =
-            listOf("index.html", "flows.html", "api.md", "llms.txt").map { it to "docs/api/$it" } +
+            listOf("index.html", "flows.html", "api.md", "llms.txt", "llms-full.txt").map { it to "docs/api/$it" } +
                 ("share-index.html" to "docs/share/index.html")
     }
 }

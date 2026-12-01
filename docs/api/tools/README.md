@@ -13,7 +13,8 @@
 | `docs/api/flows.html` | API 흐름 페이지 — 생성본. 그림 속 API 이름은 `index.html`의 그 엔드포인트로 잇고, `index.html` 태그 머리에는 흐름 링크 한 줄만 둔다 |
 | `docs/api/api.md` | API 문서의 마크다운판 — 생성본. `index.html`과 같은 명세·순서, 화면용 꾸밈 없이 전체 계약 |
 | `docs/api/llms.txt` | LLM용 안내(llms.txt 관례) — 생성본. 요약·연동 순서·문서 설명은 openapi `info.x-llms`, API·이벤트 목록은 명세에서 |
-| `share.html` → `docs/share/index.html` | 공유 첫 화면 틀 → 생성본. 복사·내려받기가 file://에서도 되게 llms.txt 전문을 숨은 칸에 넣는다 |
+| `docs/api/llms-full.txt` | llms.txt + api.md 전문 — 생성본. 다른 파일 없이 LLM에 붙여 넣기용 |
+| `share.html` → `docs/share/index.html` | 공유 첫 화면 틀 → 생성본. 복사·내려받기가 file://에서도 되게 llms-full.txt 전문을 숨은 칸에 넣는다 |
 
 필요: Python 3과 PyYAML(`python3 -m pip install pyyaml`).
 

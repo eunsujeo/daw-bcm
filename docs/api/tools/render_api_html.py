@@ -25,10 +25,11 @@ OUT = ROOT / "docs/api/index.html"
 FLOWS = ROOT / "docs/api/flows.html"  # API 흐름 페이지(생성본) — 정본 docs/api/sequences.yaml
 STATUS = ROOT / "docs/api/feature-status.yaml"
 SEQS = ROOT / "docs/api/sequences.yaml"
-SHARE_TPL = ROOT / "docs/api/tools/share.html"  # 공유 첫 화면 틀 — llms.txt 전문을 넣어 docs/share/index.html을 만든다
+SHARE_TPL = ROOT / "docs/api/tools/share.html"  # 공유 첫 화면 틀 — llms-full.txt 전문을 넣어 docs/share/index.html을 만든다
 SHARE = ROOT / "docs/share/index.html"
 APIMD = ROOT / "docs/api/api.md"  # API 문서의 마크다운판(생성본) — LLM·사람이 읽는 전체 계약
 LLMS = ROOT / "docs/api/llms.txt"  # LLM용 안내(llms.txt 관례, 생성본) — 요약·연동 순서·API 목록·이벤트·링크
+LLMS_FULL = ROOT / "docs/api/llms-full.txt"  # llms.txt + api.md 전문(생성본) — 다른 파일 없이 붙여 넣기용
 ASYNC = ROOT / "docs/api/asyncapi.yaml"  # 이벤트 명세 — API 문서의 이벤트 페이지(이벤트 처리 확인 태그 바로 앞)
 
 # 기능 상태 — 문서에 싣는 것은 완료 준비됨·완료(우리 쪽 정리·검수가 끝난 기능, 사용자 리뷰는 문서를 보고 한다)
@@ -1606,7 +1607,7 @@ def render(raw, frame_src, status_raw, seq_raw, async_raw):
         + TOC_THEME + "\n"
         "<ol>" + "".join(toc) + "</ol>\n</nav>\n\n<main>\n"
         '<p class="src">정본은 <a href="openapi.yaml">openapi.yaml</a>(OpenAPI ' + esc(doc["openapi"]) + ")이고, 이 화면은 그것으로 만든 생성본입니다.</p>\n"
-        '<p class="src">LLM용: <a href="llms.txt">llms.txt</a> · <a href="api.md">api.md</a></p>\n'
+        '<p class="src">LLM용: <a href="llms.txt">llms.txt</a> · <a href="llms-full.txt">llms-full.txt</a> · <a href="api.md">api.md</a></p>\n'
         + body
         + '\n\n<nav class="pager" aria-label="이전·다음 절"></nav>\n'
         + "</main>\n</div>\n"
@@ -2100,12 +2101,13 @@ def main():
     # --out=DIR이면 생성본을 그 폴더에 쓴다(빌드 검사가 저장소의 생성본과 비교 — 작업 트리는 바꾸지 않는다)
     out_dir = next((Path(a[len("--out="):]) for a in sys.argv[1:] if a.startswith("--out=")), None)
     targets = [out_dir / t.name if out_dir else t for t in (OUT, FLOWS, APIMD, LLMS)]
-    targets.append(out_dir / "share-index.html" if out_dir else SHARE)
+    targets += [out_dir / LLMS_FULL.name if out_dir else LLMS_FULL, out_dir / "share-index.html" if out_dir else SHARE]
     out, flows_out = targets[:2]
     raw = SPEC.read_bytes()
     made = render(raw, FRAME.read_text(encoding="utf-8"), STATUS.read_bytes(), SEQS.read_bytes(), ASYNC.read_bytes())
-    # 첫 화면의 복사·내려받기는 file://에서도 되게 llms.txt 전문을 페이지에 넣는다(숨은 textarea, 첫 줄바꿈은 HTML이 버린다)
-    made = (*made, SHARE_TPL.read_text(encoding="utf-8").replace("{{LLMS_TEXT}}", html.escape(made[3], quote=False)))
+    full = made[3].rstrip("\n") + "\n\n---\n\n아래는 api.md 전문(전체 계약)입니다.\n\n" + made[2]
+    # 첫 화면의 복사·내려받기는 file://에서도 되게 llms-full.txt 전문을 페이지에 넣는다(숨은 textarea, 첫 줄바꿈은 HTML이 버린다)
+    made = (*made, full, SHARE_TPL.read_text(encoding="utf-8").replace("{{LLMS_TEXT}}", html.escape(full, quote=False)))
     for path, text in zip(targets, made):
         path.write_text(text, encoding="utf-8")
     page, flows = made[:2]
