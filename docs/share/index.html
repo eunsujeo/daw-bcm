@@ -80,11 +80,9 @@ footer { margin-top: 32px; color: var(--muted); font-size: 13px; }
       <p>BCM 테이블과 관계, 기능별로 골라 보기. 테이블을 누르면 칼럼·목적·예시 값을 봅니다.</p>
     </a>
     <div class="card" id="llms-card">
-      <h2>llms.txt</h2>
-      <p>복사해 LLM에 붙여 넣으면 전체 계약을 읽습니다.</p>
+      <h2>LLM용 API 계약</h2>
+      <p>복사해 LLM에 붙여 넣으세요.</p>
       <div class="acts">
-        <a href="../api/llms.txt">열기</a>
-        <a href="../api/llms-full.txt">전문 열기</a>
         <button type="button" id="llms-copy">복사</button>
         <button type="button" id="llms-down">내려받기</button>
         <span class="msg" id="llms-msg" role="status" aria-live="polite"></span>
@@ -3098,7 +3096,7 @@ BCM 운영자용 은행 계정(`BANK`) 주소 발급·조회입니다(경로 `/a
     var ok = false;
     try { ok = document.execCommand('copy'); } catch (e) {}
     document.body.removeChild(ta);
-    say(ok ? '복사했습니다' : '복사하지 못했습니다 — 열기에서 직접 복사하세요', !ok);
+    say(ok ? '복사했습니다' : '복사하지 못했습니다 — 내려받기를 쓰세요', !ok);
   }
   document.getElementById('llms-copy').addEventListener('click', function () {
     if (navigator.clipboard && window.isSecureContext) {
