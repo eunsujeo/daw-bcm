@@ -377,7 +377,7 @@ sequenceDiagram
   participant D as DB
 
   note over U,D: 1.2·2.2절 트랜잭션 — 계정 행은 이미 잠금
-  U->>D: 이 벤더의 READY 재고 중 공개 목록 조합의 자산 주소가 다 있는 것 하나 고르기(FOR UPDATE SKIP LOCKED)
+  U->>D: 이 벤더의 READY 재고 중 공개 목록 조합의 자산 주소가 다 있는 것 하나 고르기(재고 번호 `stck_no` 작은 것부터 — ORDER BY stck_no … FOR UPDATE SKIP LOCKED LIMIT 1)
   alt 있음
     rect rgba(46, 160, 67, 0.18)
     U->>D: 재고 ASSIGNED(조건부 UPDATE — 상태 READY일 때만)
@@ -392,6 +392,7 @@ sequenceDiagram
 
 - 재고가 없으면 503이다. 벤더를 불러 바로 만들지 않는다.
 - 공개 목록이 비어 있으면 재고를 고르지 않고 503이다(첫 READY 전환 뒤 첫 공개 전).
+- 고르는 순서: 재고 번호(`stck_no`) 작은 것부터 — `ORDER BY stck_no … FOR UPDATE SKIP LOCKED LIMIT 1`(사용자 2026-12-02). 다른 발급이 잠근 재고는 건너뛴다.
 - 계정 행 잠금, 재고 연결, 계정 주소 INSERT는 한 트랜잭션이다. 잠금 순서는 계정 행 → 재고 행이다. 연결 UPDATE가 0행이면 전체를 되돌린다.
 - 계정 주소는 재고 행을 잠근(UPDATE) 뒤 따로 낸 SQL로 그 재고의 네트워크 자원에서 읽는다. 발급·보강·입금 재판정 트랜잭션은 `READ COMMITTED`다(잠근 뒤 문장이 직전 커밋을 봄). 보강(3.5절)도 재고 행을 잠그고 네트워크 자원을 넣으므로, 연결 전에 커밋된 네트워크는 여기서, 연결 뒤에 더한 네트워크는 보강이 계정 주소로 넣는다. F1 경합 시험에서 보강이 먼저 커밋한 경우와 연결이 먼저 커밋한 경우를 모두 확인한다.
 - 재고 하나는 계정 하나에만 간다 — `READY → ASSIGNED` 조건부 UPDATE는 재고마다 한 번만 성공하고, 연결한 재고는 다른 계정에 다시 연결하지 않는다. 계정 주소 UNIQUE `(ntwk_cd, wllt_addr)`(5.9절)가 한 주소가 두 계정에 붙는 것을 막는다.
@@ -916,6 +917,7 @@ API로 열지 BCM 안 도구로 둘지는 정하지 않는다(사용자 2026-11-
 19. 계정 주소를 재고와 분리 — 네트워크 단위(사용자 2026-12-01 '추천대로 네트워크 단위로'). 계정 주소 표 `bcm_acnt_addr_m`(5.9절)을 더하고 재고 행의 `acnt_id`·`asgn_dttm`과 그 CHECK·부분 UNIQUE를 뺐다(바뀜 — 처음은 재고 행에 연결 칼럼). 재고는 벤더 자원과 상태만, 발급·입금·송금은 계정 주소를 본다. 상태 `ASSIGNED`는 남긴다. 계정 하나에 재고 하나는 계정 행 잠금 아래 앱 규칙으로 지킨다(3.4절).
 20. 첫 배포(F1) 재고 구성 체인은 EVM(Ethereum·Base)과 Solana(사용자 2026-12-02): Ethereum·Base × USDC·KRWK, Solana × USDC(KRWK는 우리가 만든 ERC-20 테스트 토큰이라 Solana에 없음), USDT는 범위 밖. Tron·XRP Ledger는 나중(5.14절). 근거 정리 [chain-support-survey.md](../chain-support-survey.md).
 21. Fireblocks 1단계 bulk 시작 응답을 잃고 첫 전송 뒤 24시간이 지나면 이름 조회로 맞추지 않는다 — Dfns와 같이 다시 보내지 않고 PENDING 그대로·경보, 운영자 처리(사용자 2026-12-02 '추천대로', 3.1절·5.11절). 24시간 안 같은 Idempotency-Key 재전송과 작업 Success 때 이름으로 재고 행을 맞추는 것은 그대로.
+22. 발급이 연결할 READY 재고는 재고 번호(`stck_no`) 작은 것부터 고른다 — `ORDER BY stck_no … FOR UPDATE SKIP LOCKED LIMIT 1`(사용자 2026-12-02, 3.4절).
 
 새 네트워크·토큰을 더하는 순서 사실 확인(사용자 2026-11-30 — 정하지 않음): [account-stock-compare.md](account-stock-compare.md).
 
