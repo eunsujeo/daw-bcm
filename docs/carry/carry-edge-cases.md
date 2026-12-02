@@ -17,7 +17,7 @@
 | ☐ | Dfns `externalId`: 같은 본문 200(기존 것), 다른 본문 409, 범위는 조직 전체·기한 없음 → 실패한 출금을 다시 하려면 새 id | DFNS-IDEMP-01, DFNS-ANS-31 · dfns-direct-test-2026-10-12-p R4 | 앱+시험 |
 | ☐ | **Dfns SDK가 2xx 상태 코드를 버리고 본문만 줌**, 원인 예외는 httpStatus 0 → 200/201로 "새로 만듦"을 구분하지 말고 응답 칸으로 대조 | DFNS-SDK-05·DFNS-SDK-06 (0065) | 앱+시험(어댑터) |
 | ☐ | 다른 지갑·다른 거래의 응답이 옴 → 결과 불명 | `DfnsTransferTest`, `FireblocksTransferTest` | 앱+시험 |
-| ☐ | 429 → Retry-After + 지수 백오프, 한도는 workspace 전체가 같이 씀(연결 환경 × endpoint 공통 하한) | FB-ANS-05 (0048) · `RecoverRetryTest` | 앱+시험 |
+| ☐ | 429 → Retry-After + 지수 백오프, 한도는 workspace 전체가 같이 씀(연결 환경 × endpoint 공통 하한). 재고 채우기는 예외 — 벤더 연결 환경 하나의 채우기 lease로 기다림(lease 만료 = 지금 + `Retry-After`, 모르면 60초, 아래 '재고 채우기 벤더 한도 초과' 줄·account.md 3.2절) | FB-ANS-05 (0048) · `RecoverRetryTest` | 앱+시험 |
 | ☐ | 벤더 사유 문자열·비밀이 로그·DB·조회 API로 새지 않음 | `TransferApiTest`("a reflected long secret…") | 앱+시험(`Secret` 타입) |
 
 ## 2. 웹훅·입력 수신
@@ -54,10 +54,10 @@
 | ☐ | 처음 연결할 READY 재고(공개 목록 조합이 다 있는 것)가 없음 → 발급 503 `ADDRESS_STOCK_UNAVAILABLE`(아무것도 바꾸지 않음)·경보, 벤더로 바로 만들지 않음. 보강 중에도 이미 연결된 계정의 발급은 공개 조합으로 200 | 사용자 결정 2026-10-28·11-27 | 앱+시험 |
 | ☐ | 같은 계정 발급이 동시에 → 계정 행 잠금으로 차례, 재고는 하나만 연결 | 사용자 결정 2026-10-28 | 행 잠금 + **조건부 UPDATE**(READY만) + 시험 |
 | ☐ | 재고 구성에 조합을 더함 → scheduler가 READY 재고와 연결된 계정 모두 보강, 다 끝나면 공개 목록(`GET /assets`)에 올림. 그 전 그 조합은 목록·주소 조회에 없고, 연결된 계정 주소로 그 전에 처음 관찰한 입금은 기록만(운영자 처리), 같은 (네트워크, txHash, 받는 주소, 자산)의 레그는 열린 뒤 처음 관찰한 것도 모두 기록만(같은 거래에 같은 주소·자산 레그가 여럿이어도) | 사용자 결정 2026-10-28 | 앱+시험 |
-| ☐ | PENDING 재고가 넣을 때 고정한 재고 구성을 다 채우지 못함 → READY로 바꾸지 않음(READY 재고의 보강은 account.md 3.5절), 2단계가 완료 아니면 같은 트랜잭션에서 그 재고를 버림(PENDING·READY). ASSIGNED 보강은 버리지 않고, 일반 실패는 다음 선점에서 새 요청, '이미 있음' 거절(Fireblocks 1026, Dfns 오류 코드 없는 400)은 같은 선점에서 한 번 조회해 딱 하나·주소 같음일 때만 붙임(account.md 3.2·3.3절). 1단계 멈춤은 운영자 처리 | 사용자 결정 2026-10-28·11-30 | 앱+시험 |
+| ☐ | PENDING 재고가 넣을 때 고정한 재고 구성을 다 채우지 못함 → READY로 바꾸지 않음(READY 재고의 보강은 account.md 3.5절), 2단계가 완료 아니면 같은 트랜잭션에서 그 재고를 버림(PENDING·READY, 한도 초과 429는 제외 — 아래 429 줄). ASSIGNED 보강은 버리지 않고, 일반 실패는 다음 선점에서 새 요청, '이미 있음' 거절(Fireblocks 1026, Dfns 오류 코드 없는 400)은 같은 선점에서 한 번 조회해 딱 하나·주소 같음일 때만 붙임(account.md 3.2·3.3절). 1단계 멈춤은 운영자 처리 | 사용자 결정 2026-10-28·11-30 | 앱+시험 |
 | ☐ | 재고 하나를 두 계정에 연결 → 막음 | 사용자 결정 2026-10-28 → 바뀜(사용자 2026-12-01): 연결은 계정 주소 표(account.md 5.9절) | 조건부 UPDATE(READY만) + **제약** 계정 주소 UNIQUE(네트워크, 주소)·출처 재고 복합 FK + 시험 |
 | ☐ | 재고 채우기 응답 유실 → Fireblocks는 24시간 안 같은 Idempotency-Key 재전송, 그 뒤엔 다시 보내지 않고 PENDING·경보(운영자 처리, 사용자 2026-12-02 — 이름 조회 복구 뺌), Dfns bulk는 멱등 키가 없어 다시 보내지 않고 PENDING·경보, 작업 id가 있으면 조회·이름 번호로 맞추기 — 못 맞추면 PENDING·경보 | FB-IDEMP-01 · FB-VAULT-08 · DFNS-WALLET-22 | 앱+시험 |
-| ☐ | 재고 채우기 벤더 한도 초과(429) → 재고를 버리지 않음: `CREATE` 결과 `FAILED`·재고 상태 그대로, 그 선점의 남은 벤더 호출 멈춤, lease 만료를 지금 + `Retry-After`로, 다음 주기에 새 요청(Fireblocks 새 Idempotency-Key). 다시 보내 '이미 있음'이면 PENDING·READY 버림. bulk 시작은 새 요청을 만들지 않음(사용자 2026-12-02, account.md 3.1·3.2절) | FB-VAULT-03 · DFNS-WALLET-07 · FB-IDEMP-01 | 앱+시험 |
+| ☐ | 재고 채우기 벤더 한도 초과(429) → 재고를 버리지 않음: `CREATE` 결과 `FAILED`·재고 상태 그대로, 그 선점의 남은 벤더 호출 멈춤, lease 만료를 지금 + `Retry-After`(모르면 60초)로, 대기 뒤 선점에서 재고 상태와 상관없이 새 요청(Fireblocks 새 Idempotency-Key). 다시 보내 '이미 있음'이면 PENDING·READY 버림. bulk 시작은 새 요청을 만들지 않음(사용자 2026-12-02, account.md 3.1·3.2절) | FB-VAULT-03 · DFNS-WALLET-07 · FB-IDEMP-01 | 앱+시험 |
 | ☐ | 재고 채우기가 겹침 → 벤더마다 하나만, 진행 중 묶음은 READY 수와 상관없이 이어 감 | 사용자 결정 2026-10-28 | 조건부 UPDATE(채우기 작업 lease) + 시험 |
 | ☐ | 연결 전 재고 주소로 입금(자산·공개 목록과 상관없이, 판단할 때 재고가 PENDING·READY·DISCARDED, 시각 비교 없음) → 이벤트 없이 관찰 기록만(처리 방법은 나중), PENDING·READY면 그 재고 폐기(이후 READY·발급으로 가지 않음), 폐기가 0행이면 상태를 다시 읽어 ASSIGNED(그 사이 연결)는 계정 주소를 다시 읽고 deposit.md 3.2절 표를 처음부터 적용(6번 입금일 때만 그 계정·풀에 귀속, 사용자 2026-12-01), DISCARDED(scheduler 2단계 실패 등으로 먼저 폐기)는 관찰 기록만 — 폐기는 `상태 IN (PENDING, READY)`, 연결은 `상태 = READY` 조건부 UPDATE. 버린 재고 주소의 관찰·기록은 계속. 주소 저장 전 입금 등 세부는 F4(account.md 3.6절 요구 목록) | 사용자 결정 2026-10-28·10-30·11-30 | 조건부 UPDATE + 앱+시험 |
 
