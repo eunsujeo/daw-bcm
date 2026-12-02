@@ -637,7 +637,7 @@ erDiagram
 | `ntwk_cd` | `VARCHAR(64)` | NOT NULL | PK(2) |
 | `acnt_rsrc_id` | `BIGINT` | NOT NULL | 만든 vault·키 — FK `(acnt_rsrc_id, stck_no)` → `bcm_acnt_rsrc_m (rsrc_id, stck_no)`(같은 재고의 vault·키만) |
 | `vndr_ref` | `VARCHAR(128)` | NULL | Dfns 지갑 id. Fireblocks는 NULL(기본 자산 id는 환경별 자산 대응에서 읽음) |
-| `wllt_addr` | `VARCHAR(128)` | NOT NULL | 기본 주소(가스용), 정규형(EVM 소문자) |
+| `wllt_addr` | `VARCHAR(128)` | NOT NULL | 기본 주소(가스용), 정규형(EVM 소문자, Solana base58 그대로) |
 | `frst_reg_dttm` | `TIMESTAMPTZ` | NOT NULL | |
 
 - UNIQUE `(ntwk_cd, wllt_addr)` — 한 네트워크의 주소 하나는 재고 하나에만. 같은 재고의 다른 네트워크는 같은 주소를 쓸 수 있다(EVM 키 하나의 Ethereum·Base). 위반하면:
@@ -674,7 +674,7 @@ erDiagram
 | `stck_no` | `BIGINT` | NOT NULL | PK(1) |
 | `ntwk_cd` | `VARCHAR(64)` | NOT NULL | PK(2) |
 | `tkn_smbl` | `VARCHAR(32)` | NOT NULL | PK(3) |
-| `wllt_addr` | `VARCHAR(128)` | NOT NULL | 그 자산을 받는 주소(재고 쪽), 정규형(EVM 소문자)(사용자 2026-11-30) |
+| `wllt_addr` | `VARCHAR(128)` | NOT NULL | 그 자산을 받는 주소(재고 쪽), 정규형(EVM 소문자, Solana base58 그대로)(사용자 2026-11-30) |
 | `vndr_ast_id` | `VARCHAR(128)` | NULL | Fireblocks asset id(사용자 2026-11-30) — 완료한 `CREATE`, 또는 기존 wallet을 붙인 `EXIST_FIND`(3.3절)의 요청 바이트 asset id. 둘 다 지금 환경별 대응과 같아야 넣는다. Dfns는 NULL |
 | `frst_reg_dttm` | `TIMESTAMPTZ` | NOT NULL | |
 
@@ -808,7 +808,7 @@ erDiagram
 |---|---|---|---|
 | `acnt_id` | `VARCHAR(64)` | NOT NULL | PK(1), FK `bcm_acnt_m` |
 | `ntwk_cd` | `VARCHAR(64)` | NOT NULL | PK(2) |
-| `wllt_addr` | `VARCHAR(128)` | NOT NULL | 그 네트워크의 계정 주소, 정규형(EVM 소문자) |
+| `wllt_addr` | `VARCHAR(128)` | NOT NULL | 그 네트워크의 계정 주소, 정규형(EVM 소문자, Solana base58 그대로) |
 | `stck_no` | `BIGINT` | NOT NULL | 출처 재고 — 서명할 vault·키를 찾는 길 |
 | `frst_reg_dttm` | `TIMESTAMPTZ` | NOT NULL | 넣은 시각(연결 또는 보강) |
 
