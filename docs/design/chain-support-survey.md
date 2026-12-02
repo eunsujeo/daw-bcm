@@ -151,7 +151,7 @@ Tron 활성화 금액은 서로 다른 것이다: 1 TRX는 표준 활성화(기�
 
 ## 6. F1 재고 채우기에 걸리는 점 (사실만)
 
-지금 재고 구성은 USDC Ethereum·Base·Solana, USDT Ethereum·Tron이다(account.md 3절). 재고 하나는 Fireblocks vault 하나(기본 자산 bulk + 2단계 토큰 wallet), Dfns는 Ethereum bulk와 Solana bulk를 따로 시도해 같은 번호끼리 한 재고로 짝짓고 2단계에서 EVM 키로 Base·Tron 지갑을 만든다. 두 쪽 1단계 자원이 다 있는 재고만 2단계로 간다(account.md 3.1절). Dfns 자산 자원은 네트워크 지갑이 있으면 벤더 호출 없이 생긴다(account.md 3절 표). XRP Ledger는 지금 구성에 없다.
+지금 재고 구성은 Ethereum·Base × USDC·KRWK, Solana × USDC다(결정 2026-12-02, account.md 3절 — 이 조사 때는 USDC Ethereum·Base·Solana, USDT Ethereum·Tron이었다). 재고 하나는 Fireblocks vault 하나(기본 자산 bulk + 2단계 토큰 wallet), Dfns는 Ethereum bulk와 Solana bulk를 따로 시도해 같은 번호끼리 한 재고로 짝짓고 2단계에서 EVM 키로 Base 지갑을 만든다. 두 쪽 1단계 자원이 다 있는 재고만 2단계로 간다(account.md 3.1절). Dfns 자산 자원은 네트워크 지갑이 있으면 벤더 호출 없이 생긴다(account.md 3절 표). Tron·XRP Ledger는 지금 구성에 없다 — 아래 표의 Tron·XRP Ledger 줄은 나중 검토용 조사 결과다.
 
 | 체인 | Fireblocks 재고 | Dfns 재고 |
 |---|---|---|
