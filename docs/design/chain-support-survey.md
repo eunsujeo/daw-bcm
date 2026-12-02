@@ -1,6 +1,7 @@
 # Solana·Tron·XRP Ledger — 체인 규칙과 벤더 지원 범위 (2026-12-02)
 
 - 목적: 세 체인을 첫 배포(F1 재고 채우기)부터 넣을지 정하기 전에 사실만 모은다. 설계·추천은 쓰지 않는다.
+- 결정(2026-12-02): F1은 EVM + Solana, Tron·XRPL은 나중([account.md](sequences/account.md) 5.12절 20번·5.14절).
 - 확인 날짜: 표의 모든 공식 문서 링크는 2026-12-02에 열어 확인했다. 칸마다 날짜를 적는다.
 - Solana 공식 문서(solana.com/docs)는 2026-12-02에 HTTP 429로 열리지 않았다. 그 페이지를 만드는 공식 저장소 `solana-foundation/solana-com`의 원문(main)을 대신 읽었다. 표의 Solana 링크는 그 원문이다.
 - 벤더 근거 ID 가운데 kind가 direct-test인 것은 우리가 한 번 해 본 관찰이다. 벤더 보장이 아니고 운영 코드 근거가 될 수 없다.
@@ -150,7 +151,7 @@ Tron 활성화 금액은 서로 다른 것이다: 1 TRX는 표준 활성화(기�
 
 ## 6. F1 재고 채우기에 걸리는 점 (사실만)
 
-지금 재고 구성은 USDC Ethereum·Base·Solana, USDT Ethereum·Tron이다(account.md 3절). 재고 하나는 Fireblocks vault 하나(기본 자산 bulk + 2단계 토큰 wallet), Dfns는 Ethereum bulk와 Solana bulk를 따로 시도해 같은 번호끼리 한 재고로 짝짓고 2단계에서 EVM 키로 Base·Tron 지갑을 만든다. 두 쪽 1단계 자원이 다 있는 재고만 2단계로 간다(account.md 3.1절). Dfns 자산 자원은 네트워크 지갑이 있으면 벤더 호출 없이 생긴다(account.md 3절 표). XRP Ledger는 지금 구성에 없다.
+지금 재고 구성은 Ethereum·Base × USDC·KRWK, Solana × USDC다(결정 2026-12-02, account.md 3절 — 이 조사 때는 USDC Ethereum·Base·Solana, USDT Ethereum·Tron이었다). 재고 하나는 Fireblocks vault 하나(기본 자산 bulk + 2단계 토큰 wallet), Dfns는 Ethereum bulk와 Solana bulk를 따로 시도해 같은 번호끼리 한 재고로 짝짓고 2단계에서 EVM 키로 Base 지갑을 만든다. 두 쪽 1단계 자원이 다 있는 재고만 2단계로 간다(account.md 3.1절). Dfns 자산 자원은 네트워크 지갑이 있으면 벤더 호출 없이 생긴다(account.md 3절 표). Tron·XRP Ledger는 지금 구성에 없다 — 아래 표의 Tron·XRP Ledger 줄은 나중 검토용 조사 결과다.
 
 | 체인 | Fireblocks 재고 | Dfns 재고 |
 |---|---|---|

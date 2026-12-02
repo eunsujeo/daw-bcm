@@ -192,6 +192,7 @@ leader·impl이 새로 시작할 때 먼저 읽는다. 결정 내용은 여기 �
 - 2026-11-26 묶음 송금(사용자 결정 A안): 내부 이동 요청 하나 = 체인 거래 하나 = `bcTxId` 하나, 이동은 `legs`(요청 `{externalTxId, tid, network, legs[]}`, 지금은 보내는 계정 같음, 모두 함께 끝남). 송금 조회·운영 응답도 `legs[]`, 원장 `leg` = 이벤트 `legs` 차례, 받는 계정 오류에 `details.index`.
 - 2026-11-26 이벤트 칸 `stage` → `status`(사용자 결정): 값 그대로, 송금 이벤트의 `status`는 송금 조회 `status`와 같은 값(`REQUESTED`는 조회에만).
 - 2026-12-02 나중 목록에 코드 기준 문서 정본 더함(사용자 결정): 지금은 만들지 않음 — 다음 할 일 8번.
+- 2026-12-02 F1 재고 구성 체인을 EVM + Solana로(사용자 결정): Ethereum·Base × USDC·KRWK, Solana × USDC, USDT 범위 밖. Tron(USDT)·XRP Ledger는 나중(account.md 5.12절 20번·5.14절, 조사 `design/chain-support-survey.md`).
 
 ## 다음 할 일
 1. API 문서 송금 부분 사용자 리뷰 계속(openapi 출금·내부 이동·송금 조회·송금 운영, asyncapi WITHDRAWAL·INTERNAL_TRANSFER) → 수정은 모아서 한 브랜치.
