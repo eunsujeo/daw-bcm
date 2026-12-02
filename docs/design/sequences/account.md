@@ -786,7 +786,7 @@ erDiagram
 | `open_dttm` | `TIMESTAMPTZ` | NOT NULL | 올린 시각 |
 
 - 올리기(사용자 2026-11-27 확정 — 표 + scheduler 자동): `bcm-scheduler`가 보강을 마친 선점 안에서, 재고 구성에 있고 이 표에 없는 조합마다 두 조건을 확인하고 `INSERT … ON CONFLICT DO NOTHING`: ① READY·ASSIGNED 재고 중 그 조합 자산 자원이 없는 것이 없음, ② 그 조합 자산 자원이 있는 READY·ASSIGNED 재고가 하나 이상 있음. 처음 배포는 첫 재고가 READY가 된 뒤에야 올라간다(②).
-- 자릿수·컨트랙트는 저장소 카탈로그 파일에서 읽는다(표에 두지 않음).
+- 자릿수·토큰 주소(`contract` — EVM 컨트랙트, Solana mint)는 저장소 카탈로그 파일에서 읽는다(표에 두지 않음).
 - 빼기는 나중(3.5절).
 - 쓰기 `bcm-scheduler`. 읽기 `bcm-scheduler`(올릴 조합 찾기)·`bcm-api`(자산 목록·발급·송금 접수)·`bcm-relay`(입금 관리 여부).
 
@@ -1001,7 +1001,7 @@ CORE 계약을 바꾸지 않았다. 아래는 맞춰 본 결과와 CORE와 이�
 | `daw_cst_m`(`cst_id` 시퀀스, `cstno` 계정계 고객번호) | `bcm_acnt_m.ext_acnt_id` | `externalAccountId` 설명의 예가 "CORE의 고객 번호"라 `cstno`가 들어올 자리로 맞는다. CORE가 `cst_id`·`cstno` 중 무엇을 보낼지는 CORE가 정한다. BCM `accountId`를 담을 칼럼이 CORE 고객 표에 보이지 않는다 — 주소 발급·조회 경로에 `accountId`가 필요하다(목록 1) |
 | `daw_cust_dpst_addr_m`(`cstno`·`blkc_ntwk_dvcd`·`dpst_addr`·`addr_stcd` 발급됨·폐기됨) | `bcm_acnt_addr_m`(계정·네트워크·주소, 5.9절), 주소 발급 응답(조합마다 한 줄) | 같은 모양이다 — (계정, 네트워크)마다 주소 하나(결정 19). BCM 응답은 (네트워크, 자산)마다 한 줄이라 CORE는 네트워크로 합쳐 담는다. BCM에는 주소를 바꾸거나 폐기하는 API가 없어 CORE의 `폐기됨`은 BCM이 알려 주지 않는다(목록 2) |
 | `daw_wllt_m`(회사지갑·고객옴니버스, 네트워크, `wllt_addr`, `vault_ref`) | 은행 계정(`BANK_TREASURY`·`CUSTOMER_OMNIBUS` 등) + 운영 주소 발급 | 주소는 운영 주소 발급·목록으로 받는다. `vault_ref`(벤더 볼트 id)는 BCM이 밖에 주지 않는다(벤더 자원은 BCM 안, 5.4절). 내부 이동 요청의 `from`·`to`는 BCM `accountId`라 CORE 지갑 표에 `accountId`가 필요해 보인다(목록 3) |
-| `daw_coin_ntwk_m`(`cntr_addr`·`dcml_cnt`·`tkn_smbl`)·`daw_blkc_ntwk_m`(`ntwk_cd` 등) | `GET /assets`(`network`·`symbol`·`decimals`·`contract`), 공개 목록 | 같은 사실(컨트랙트·자릿수)을 양쪽이 갖는다. BCM 쪽 정본은 저장소 카탈로그이고 CORE는 `GET /assets`로 맞출 수 있다. 네트워크 id(`ETHEREUM_SEPOLIA` 꼴)와 CORE `blkc_ntwk_dvcd`의 대응은 CORE가 둔다(목록 4) |
+| `daw_coin_ntwk_m`(`cntr_addr`·`dcml_cnt`·`tkn_smbl`)·`daw_blkc_ntwk_m`(`ntwk_cd` 등) | `GET /assets`(`network`·`symbol`·`decimals`·`contract`), 공개 목록 | 같은 사실(토큰 주소 — EVM 컨트랙트·Solana mint, 자릿수)을 양쪽이 갖는다. BCM 쪽 정본은 저장소 카탈로그이고 CORE는 `GET /assets`로 맞출 수 있다. 네트워크 id(`ETHEREUM_SEPOLIA` 꼴)와 CORE `blkc_ntwk_dvcd`의 대응은 CORE가 둔다(목록 4) |
 | `daw_untrk_tkn_rfnd_l`(`dpst_tx_hash`·`dpst_log_idx`·`src_addr`·`rcv_addr`·`tkn_cntr_addr`·`qty`·`onch_dcml_cnt`) | 목록 밖 자산 입금은 이벤트 없음(asyncapi), BCM 안 관찰 기록(F4) | 저장본의 표 설명(그림 스크립트 안의 설명 글)은 "감지·적재하지 않고, 요청이 오면 어드민이 체인 조회로 검증한 뒤 돌려보낸다"이다. 그래서 이 값을 BCM이 줄 필요는 저장본에서 나오지 않는다. 반환 송금을 BCM으로 할지는 BCM 운영 설계의 "대상 밖 토큰 오입금 돌려주기"와 함께(목록 5) |
 | 수량 칼럼(`qty` 최소단위 정수 — 예: `daw_susp_l.qty`)과 자릿수 `daw_coin_ntwk_m.dcml_cnt`(온체인 decimals) | 금액은 실제 값의 소수 문자열, 공개된 (네트워크, 자산)의 자릿수는 `GET /assets`의 `decimals` | 공개된 (네트워크, 자산)의 온체인 수량은 CORE가 `dcml_cnt`(= `decimals`)로 바꿔 담을 수 있다. 비취급 토큰(`daw_untrk_tkn_rfnd_l.onch_dcml_cnt`)과 CORE 코인 원장 단위가 BCM 자릿수와 같다고는 보지 않았다 |
 

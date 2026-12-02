@@ -422,7 +422,7 @@ figure.sq figcaption { font-size: 13.5px; font-weight: 600; color: var(--ink); m
 <g class="sq-msg"><line x1="70" y1="152" x2="874" y2="152"/><polygon points="881,152 872,148 872,156"/><text x="78" y="145"><a href="index.html#op-createWithdrawal"><tspan class="sq-api">POST /transactions/withdrawals</tspan></a> (같은 externalTxId)</text></g>
 <g class="sq-back"><line x1="881" y1="192" x2="77" y2="192"/><polygon points="70,192 79,188 79,196"/><text x="78" y="185">같은 내용이면 202, 같은 bcTxId</text></g>
 <g class="sq-fail"><line x1="881" y1="232" x2="77" y2="232"/><polygon points="70,232 79,228 79,236"/><text x="78" y="225">다른 내용이거나 내부 이동에 이미 쓴 키면 409 IDEMPOTENCY_KEY_REUSED(error.details.bcTxId)</text></g>
-<g class="sq-note"><rect x="8" y="246" width="1144" height="48" rx="5"/><text x="18" y="265">&quot;같은 내용&quot;은 네트워크, 자산, 받는 주소(대소문자 차이는 같다고 봄),</text><text x="18" y="284">금액(값으로 비교), tid가 모두 같은 것입니다.</text></g>
+<g class="sq-note"><rect x="8" y="246" width="1144" height="48" rx="5"/><text x="18" y="265">&quot;같은 내용&quot;은 네트워크, 자산, 받는 주소(정규형 — EVM은 소문자로 바꿔, Solana는 받은 그대로),</text><text x="18" y="284">금액(값으로 비교), tid가 모두 같은 것입니다.</text></g>
 <g class="sq-part"><rect x="6" y="303" width="1148" height="22" rx="4"/><text x="14" y="319">② 받지 않는 요청</text></g>
 <g class="sq-fail"><line x1="881" y1="364" x2="77" y2="364"/><polygon points="70,364 79,360 79,368"/><text x="78" y="357">400 VALIDATION_FAILED · AMOUNT_PRECISION_EXCEEDED · UNSUPPORTED_OPERATION</text></g>
 <g class="sq-fail"><line x1="881" y1="404" x2="77" y2="404"/><polygon points="70,404 79,400 79,408"/><text x="78" y="397">400 ASSET_NOT_SUPPORTED · SOURCE_NOT_ALLOWED · DESTINATION_NOT_ALLOWED</text></g>
@@ -626,7 +626,7 @@ figure.sq figcaption { font-size: 13.5px; font-weight: 600; color: var(--ink); m
 <g class="sq-part"><rect x="6" y="343" width="690" height="22" rx="4"/><text x="14" y="359">② 결과 확인이 오래 걸릴 때</text></g>
 <g class="sq-note"><rect x="6" y="378" width="690" height="29" rx="5"/><text x="16" y="397">결과를 확인할 때까지 이벤트가 오지 않아 결과가 늦을 수 있습니다(입금은 CONFIRMED로 오래 남을 수 있음).</text></g>
 <g class="sq-part"><rect x="6" y="416" width="690" height="22" rx="4"/><text x="14" y="432">③ 알리지 않는 입금</text></g>
-<g class="sq-note"><rect x="138" y="451" width="558" height="86" rx="5"/><text x="148" y="470">자산 목록에 없는 (네트워크, 자산)(가스용 ETH 포함)</text><text x="148" y="489">그 자산이 목록에 열리기 전에 BCM이 본 입금(같은 거래·받는 주소·자산) — 열린 뒤에도</text><text x="148" y="508">BCM이 보류한 입력(동결 등)</text><text x="148" y="527">요청 없이 다른 BCM 주소에서 왔거나 보낸 주소를 모르는 것</text></g>
+<g class="sq-note"><rect x="114" y="451" width="582" height="86" rx="5"/><text x="124" y="470">자산 목록에 없는 (네트워크, 자산)(네트워크의 가스 자산 — EVM ETH·Solana SOL — 포함)</text><text x="124" y="489">그 자산이 목록에 열리기 전에 BCM이 본 입금(같은 거래·받는 주소·자산) — 열린 뒤에도</text><text x="124" y="508">BCM이 보류한 입력(동결 등)</text><text x="124" y="527">요청 없이 다른 BCM 주소에서 왔거나 보낸 주소를 모르는 것</text></g>
 <g class="sq-part"><rect x="6" y="546" width="690" height="22" rx="4"/><text x="14" y="562">④ 같은 이벤트가 다시 올 때</text></g>
 <g class="sq-note"><rect x="19" y="581" width="664" height="48" rx="5"/><text x="29" y="600">같은 이벤트가 두 번 이상 올 수 있습니다(eventId와 내용은 같음).</text><text x="29" y="619">eventId로 이미 처리한 것을 건너뛰고, 처리 확인은 다시 보냅니다.</text></g>
 </svg></div>
