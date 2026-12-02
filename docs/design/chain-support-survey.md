@@ -1,6 +1,7 @@
 # Solana·Tron·XRP Ledger — 체인 규칙과 벤더 지원 범위 (2026-12-02)
 
 - 목적: 세 체인을 첫 배포(F1 재고 채우기)부터 넣을지 정하기 전에 사실만 모은다. 설계·추천은 쓰지 않는다.
+- 결정(2026-12-02): F1은 EVM + Solana, Tron·XRPL은 나중([account.md](sequences/account.md) 5.12절 20번·5.14절).
 - 확인 날짜: 표의 모든 공식 문서 링크는 2026-12-02에 열어 확인했다. 칸마다 날짜를 적는다.
 - Solana 공식 문서(solana.com/docs)는 2026-12-02에 HTTP 429로 열리지 않았다. 그 페이지를 만드는 공식 저장소 `solana-foundation/solana-com`의 원문(main)을 대신 읽었다. 표의 Solana 링크는 그 원문이다.
 - 벤더 근거 ID 가운데 kind가 direct-test인 것은 우리가 한 번 해 본 관찰이다. 벤더 보장이 아니고 운영 코드 근거가 될 수 없다.

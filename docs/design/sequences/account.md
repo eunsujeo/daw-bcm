@@ -174,12 +174,12 @@ sequenceDiagram
 
 ## 3. 주소 재고 — bcm-scheduler
 
-계정 하나(고객·은행)가 쓸 주소를 재고 구성(네트워크·자산 목록, 지금 USDC Ethereum·Base·Solana, USDT Ethereum·Tron)대로 모두 미리 만들어 둔다. 재고 하나 = 계정 하나분. 재고에는 풀·주소 역할이 없고 연결할 때 계정에서 정해진다.
+계정 하나(고객·은행)가 쓸 주소를 재고 구성(네트워크·자산 목록, 지금 Ethereum·Base × USDC·KRWK, Solana × USDC — 사용자 2026-12-02, Tron·XRP Ledger는 나중 5.14절)대로 모두 미리 만들어 둔다. 재고 하나 = 계정 하나분. 재고에는 풀·주소 역할이 없고 연결할 때 계정에서 정해진다.
 
 | 벤더 | 재고 하나에 들어가는 것 | 1단계 — bulk | 2단계 — 하나씩 |
 |---|---|---|---|
-| Fireblocks | vault 하나(기본 자산 Ethereum·Base·Solana·Tron) + 토큰 wallet(USDC 3·USDT 2) | bulk vault(기본 자산 전부) | vault마다 토큰 wallet 만들기 |
-| Dfns | EVM 키와 Ethereum·Base·Tron 지갑, Solana 키와 Solana 지갑 | Ethereum bulk·Solana bulk(같은 묶음 안 번호끼리 짝) | EVM 키로 Base·Tron 지갑 만들기 |
+| Fireblocks | vault 하나(기본 자산 Ethereum·Base·Solana) + 토큰 wallet(USDC 3·KRWK 2) | bulk vault(기본 자산 전부) | vault마다 토큰 wallet 만들기 |
+| Dfns | EVM 키와 Ethereum·Base 지갑, Solana 키와 Solana 지갑 | Ethereum bulk·Solana bulk(같은 묶음 안 번호끼리 짝) | EVM 키로 Base 지갑 만들기 |
 
 - 재고의 자원(계정 자원·네트워크 자원·자산 주소)은 늘 재고에 딸린다. 연결(3.4절) 때 그 재고의 네트워크 주소를 계정 주소 표(5.9절)에 넣는다. 자원은 옮기지 않고, 계정 주소의 출처 재고(`stck_no`)로 찾는다(서명할 vault·키).
 - 2단계 호출은 3.2·3.3절(시도 기록, 벤더 호출 하나, 복구 조회 없음 — 완료 아니면 연결 전 재고는 버리고, 연결된 재고는 새 요청으로 다시·'이미 있음' 거절 때만 한 번 조회).
@@ -261,7 +261,7 @@ sequenceDiagram
     end
   end
   note over U,V: 2단계 — 하나씩(1단계 자원이 다 있는 재고마다, 3.2·3.3절)
-  loop 재고 행에 고정한 구성에서 1단계가 만들지 않은 빠진 자원마다(Fireblocks 토큰 wallet, Dfns bulk 밖 네트워크 지갑 — 지금 Base·Tron)
+  loop 재고 행에 고정한 구성에서 1단계가 만들지 않은 빠진 자원마다(Fireblocks 토큰 wallet, Dfns bulk 밖 네트워크 지갑 — 지금 Base)
     U->>V: 만들기(시도 기록 커밋 뒤)
     U->>D: 자원 저장(내 토큰일 때만)
   end
@@ -282,7 +282,7 @@ sequenceDiagram
 - Fireblocks 토큰 wallet은 bulk에 넣을 수 없어 2단계에서 만든다(FB-VAULT-14).
 - Dfns: bulk 작업은 묶음마다 마스터 키를 새로 만들고 지갑 이름은 접두어 뒤에 0부터 번호가 붙는다(DFNS-WALLET-22). Ethereum 묶음과 Solana 묶음의 같은 번호를 한 재고로 묶는다.
 - Dfns bulk 시작에는 멱등 키가 없다. 시작 요청을 보낸 뒤 응답을 잃으면 다시 보내지 않고 경보한다(같은 접두어 묶음이 생겼는지는 운영자가 본다).
-- Dfns Base·Tron 지갑은 EVM 키로 만든다(Base는 같은 주소 DFNS-WALLET-23, Tron은 DFNS-WALLET-25).
+- Dfns Base 지갑은 EVM 키로 만든다(같은 주소 DFNS-WALLET-23).
 - 작업 id가 저장되지 않았어도 같은 시도의 시작 응답 기록에 작업 id가 있으면(lease를 잃은 실행자의 응답 등) 새 토큰 소유자가 그 값으로 저장하고 조회를 이어 간다.
 - 2단계가 완료 아니면(3.2절) PENDING·READY 재고는 같은 트랜잭션에서 버리고(DISCARDED), ASSIGNED 재고(보강)는 다음 선점에서 새 요청으로 다시 만든다(3.3절).
 - 맞추지 못한 PENDING 재고(종결된 작업의 미생성분, 응답을 잃은 시작)는 운영자가 처리한다(2단계 완료 아님은 그 재고를 바로 버린다 — 3.2절): 확인한 작업 id를 묶음에 넣어 이어받게 하거나, 그 재고를 DISCARDED로 닫는다. PENDING이 없어지면 다음 주기에 새 묶음을 시작한다. 확인할 것과 푸는 방법은 5.11절.
@@ -604,7 +604,7 @@ erDiagram
 ### 5.4 계정 자원 — `bcm_acnt_rsrc_m`
 
 목적: 재고의 벤더 vault·키(Fireblocks vault, Dfns EVM secp256k1·Solana ed25519 키). 한 행이 vault 하나 또는 키 하나.
-이 표가 없으면: 2단계(토큰 wallet·Base·Tron 지갑)를 어느 vault·키로 만들지 모르고, 다른 재고의 키로 만든 지갑이 이 재고에 붙는 것을 DB가 막지 못한다(5.5절 복합 FK).
+이 표가 없으면: 2단계(토큰 wallet·Base 지갑)를 어느 vault·키로 만들지 모르고, 다른 재고의 키로 만든 지갑이 이 재고에 붙는 것을 DB가 막지 못한다(5.5절 복합 FK).
 
 | 칼럼 | 타입 | NULL | 뜻 |
 |---|---|---|---|
@@ -892,7 +892,7 @@ API로 열지 BCM 안 도구로 둘지는 정하지 않는다(사용자 2026-11-
 - 버린 재고(DISCARDED)의 벤더 자원은 지우지 않는다(BCM은 지갑을 지우지 않음). 버린 재고는 다시 연결하지 않으므로 그 주소가 계정에 붙지 않는다.
 - 버리기·작업 id 넣기는 조건부 UPDATE라 바뀐 행이 0이면 아무것도 하지 않는다. 재고 버리기의 운영자 기록은 지금 두지 않는다(사용자 2026-11-27 추천대로 — 경보·로그).
 
-### 5.12 사용자 결정(2026-11-27·11-30·12-01)
+### 5.12 사용자 결정(2026-11-27·11-30·12-01·12-02)
 
 결정:
 1. `externalAccountId`의 DB 칼럼은 `ext_acnt_id`.
@@ -914,6 +914,7 @@ API로 열지 BCM 안 도구로 둘지는 정하지 않는다(사용자 2026-11-
 17. 벤더 호출 결과는 호출 행 두 칼럼(`rslt_dvcd`·`rslt_dttm`)에 둔다 — 요청 칼럼은 바꾸지 않고 두 칼럼만 칼럼 권한으로 한 번 쓴다(`WHERE rslt_dvcd IS NULL`). 결과 표를 따로 두지 않는다(사용자 2026-11-30 '추천대로'). 결정 목록 8절 줄에 이 예외를 덧붙였다.
 18. 채우기 lease는 연결 환경 행 두 칼럼(`lease_tkn`·`lease_expr_dttm`)에 둔다 — 연결 환경 다섯 값은 바꾸지 않고 두 칼럼만 `bcm-scheduler`에 UPDATE 권한. lease 표를 따로 두지 않는다(사용자 2026-11-30 '추천대로').
 19. 계정 주소를 재고와 분리 — 네트워크 단위(사용자 2026-12-01 '추천대로 네트워크 단위로'). 계정 주소 표 `bcm_acnt_addr_m`(5.9절)을 더하고 재고 행의 `acnt_id`·`asgn_dttm`과 그 CHECK·부분 UNIQUE를 뺐다(바뀜 — 처음은 재고 행에 연결 칼럼). 재고는 벤더 자원과 상태만, 발급·입금·송금은 계정 주소를 본다. 상태 `ASSIGNED`는 남긴다. 계정 하나에 재고 하나는 계정 행 잠금 아래 앱 규칙으로 지킨다(3.4절).
+20. 첫 배포(F1) 재고 구성 체인은 EVM(Ethereum·Base)과 Solana(사용자 2026-12-02): Ethereum·Base × USDC·KRWK, Solana × USDC(KRWK는 우리가 만든 ERC-20 테스트 토큰이라 Solana에 없음), USDT는 범위 밖. Tron·XRP Ledger는 나중(5.14절). 근거 정리 [chain-support-survey.md](../chain-support-survey.md).
 
 새 네트워크·토큰을 더하는 순서 사실 확인(사용자 2026-11-30 — 정하지 않음): [account-stock-compare.md](account-stock-compare.md).
 
@@ -986,6 +987,7 @@ API로 열지 BCM 안 도구로 둘지는 정하지 않는다(사용자 2026-11-
 - 벤더 응답 원문 보관 기간·지우기(DBA와) — 송금 표 설계 때 함께.
 - 파티셔닝 — 1억 행이 넘는 표가 생기면.
 - 집금(sweep) 설계 때 모을 곳(옴니버스 계정)을 어떻게 정할지 — 옴니버스가 여럿일 수 있다(사용자 2026-11-30).
+- Tron(USDT)·XRP Ledger를 재고 구성에 더하기 — 조사 [chain-support-survey.md](../chain-support-survey.md)(사용자 2026-12-02).
 - 재고가 아닌 출처의 계정 주소(Dfns HD 파생·AA 등) — 계정 주소 표의 출처 칸(지금 `stck_no` NOT NULL)을 그때 정한다(사용자 2026-12-01).
 
 ### 5.15 CORE와 맞춰 본 것 (DAW-CORE 테이블 관계도 `docs/vendor/bcm.html`, 2026-11-06 저장본 — 지금과 다를 수 있음, 칼럼 글과 그림 스크립트 안의 표 설명을 봄)
