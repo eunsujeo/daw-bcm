@@ -481,7 +481,7 @@ F1 = account 모듈 + `bcm-scheduler`(주소 재고) + 은행 계정 만들기·
 - 함수·트리거 없음. 상태 변경은 조건부 UPDATE(바뀐 행 수로 판단). 쌓기만 하는 표·칼럼은 INSERT·SELECT 권한만, 바꾸는 칼럼만 칼럼 단위 UPDATE 권한.
 - FK는 모두 `ON DELETE RESTRICT`(지우지 않는 데이터), FK 칼럼에는 인덱스(PK·UNIQUE의 왼쪽이면 따로 두지 않음).
 - 표 12개(은행 계정 주소 발급 표는 2026-11-30에 뺌, 계정 주소 표는 2026-12-01에 더함). 줄이기 전(16개)과의 비교는 5.13절.
-- 표마다 칼럼 표 아래 "예" 표를 둔다. 예 값은 Dfns 테스트넷 배포, 재고 구성 `ETHEREUM_SEPOLIA`·`BASE_SEPOLIA` × `USDC`·`KRWK` 하나로 표끼리 이어진다. 주소·벤더 id는 모양만 맞춘 가짜 값이다. 괄호 값은 코드 이름이 정본에 아직 없어 뜻만 적었다.
+- 표마다 칼럼 표 아래 "예" 표를 둔다. 예 값은 Dfns 테스트넷 배포, 재고 구성 `ETHEREUM_SEPOLIA`·`BASE_SEPOLIA` × `USDC`·`KRWK`와 (Solana Devnet) × `USDC` 하나로 표끼리 이어진다. 주소·벤더 id는 모양만 맞춘 가짜 값이다. 괄호 값은 코드 이름이 정본에 아직 없어 뜻만 적었다.
 
 ```mermaid
 erDiagram
@@ -575,7 +575,7 @@ erDiagram
 | 104 | `dfns` | `DISCARDED` | 1 | 3 | 2026-11-30 09:00+09 | 2026-11-30 09:02+09 | NULL |
 | 105 | `dfns` | `PENDING` | 2 | 0 | 2026-11-30 11:00+09 | 2026-11-30 11:00+09 | NULL |
 
-- 101은 고객 계정 `user-1001`, 102는 옴니버스 계정에 연결됐다(5.9절 예). 104는 2단계(Base 지갑) 호출이 완료 아님이라 버린 재고다(5.7절 예의 호출 6).
+- 101은 고객 계정 `user-1001`, 102는 옴니버스 계정에 연결됐다(5.9절 예). 104는 2단계(Base 지갑) 호출이 완료 아님이라 버린 재고다(5.7절 예의 호출 8).
 
 `bcm_stck_cmps_l` — 넣을 때 고정한 재고 구성(3절, 사용자 2026-11-27 추천대로 둠)
 
@@ -590,7 +590,7 @@ erDiagram
 
 - 재고 행과 같은 트랜잭션에 넣는다. 쌓기만 한다. 쓰기·읽기 `bcm-scheduler`.
 
-예(재고 101의 네 줄 — 102~105도 같은 네 줄)
+예(재고 101의 다섯 줄 — 102~105도 같은 다섯 줄)
 
 | stck_no | ntwk_cd | tkn_smbl |
 |---|---|---|
@@ -598,6 +598,7 @@ erDiagram
 | 101 | `ETHEREUM_SEPOLIA` | `KRWK` |
 | 101 | `BASE_SEPOLIA` | `USDC` |
 | 101 | `BASE_SEPOLIA` | `KRWK` |
+| 101 | (Solana Devnet) | `USDC` |
 
 ### 5.3 bulk 묶음 — `bcm_stck_bat_m`
 
@@ -621,14 +622,16 @@ erDiagram
 - 시작 호출(`BULK_START`, 5.7절)은 묶음마다 보내기 직전에 따로 커밋한다. 시작 호출이 없는 묶음은 아직 보내지 않은 것이다.
 - 쓰기·읽기 `bcm-scheduler`.
 
-예(재고 구성에 Solana가 없어 Dfns Ethereum bulk만)
+예(재고 묶음마다 Dfns EVM bulk·Solana bulk 두 줄 — 같은 `bat_grp_no`)
 
 | bat_id | bat_grp_no | bat_knd_cd | nm_prfx | job_id | mstr_key_ref | frst_reg_dttm |
 |---|---|---|---|---|---|---|
 | 1 | 1 | (Dfns EVM bulk) | `bcm-g1-evm-` | `bwj-01kx1-g0001-e0000000000000j1` | `key-01kx1-g0001-e000000000master` | 2026-11-30 09:00+09 |
-| 2 | 2 | (Dfns EVM bulk) | `bcm-g2-evm-` | NULL | NULL | 2026-11-30 11:00+09 |
+| 2 | 1 | (Dfns Solana bulk) | `bcm-g1-sol-` | `bwj-01kx1-g0001-s0000000000000j2` | `key-01kx1-g0001-s000000000master` | 2026-11-30 09:00+09 |
+| 3 | 2 | (Dfns EVM bulk) | `bcm-g2-evm-` | NULL | NULL | 2026-11-30 11:00+09 |
+| 4 | 2 | (Dfns Solana bulk) | `bcm-g2-sol-` | NULL | NULL | 2026-11-30 11:00+09 |
 
-- 묶음 1의 지갑 이름은 `bcm-g1-evm-0`~`bcm-g1-evm-3`이고 재고 101~104(`bat_idx` 0~3)에 맞춘다. 묶음 2는 시작 응답을 아직 받지 않았다. 작업 id 모양은 정본에 없어 임의로 적었다.
+- 묶음 1·2의 지갑 이름은 `bcm-g1-evm-0`~`bcm-g1-evm-3`·`bcm-g1-sol-0`~`bcm-g1-sol-3`이고, 같은 번호끼리 재고 101~104(`bat_idx` 0~3)에 맞춘다(3.1절). 묶음마다 마스터 키가 따로다. 재고 묶음 2(묶음 3·4)는 시작 응답을 아직 받지 않았다. 작업 id 모양은 정본에 없어 임의로 적었다.
 
 ### 5.4 계정 자원 — `bcm_acnt_rsrc_m`
 
@@ -653,7 +656,9 @@ erDiagram
 | rsrc_id | stck_no | rsrc_knd_cd | vndr_ref | frst_reg_dttm |
 |---|---|---|---|---|
 | 1 | 101 | (Dfns EVM 키) | `key-01kx1-s0101-e000000000000evm` | 2026-11-30 09:01+09 |
-| 2 | 102 | (Dfns EVM 키) | `key-01kx1-s0102-e000000000000evm` | 2026-11-30 09:01+09 |
+| 2 | 101 | (Dfns Solana 키) | `key-01kx1-s0101-s00000000000sola` | 2026-11-30 09:01+09 |
+| 3 | 102 | (Dfns EVM 키) | `key-01kx1-s0102-e000000000000evm` | 2026-11-30 09:01+09 |
+| 4 | 102 | (Dfns Solana 키) | `key-01kx1-s0102-s00000000000sola` | 2026-11-30 09:01+09 |
 
 ### 5.5 네트워크 자원 — `bcm_ntwk_rsrc_m`
 
@@ -686,10 +691,12 @@ erDiagram
 |---|---|---|---|---|---|
 | 101 | `ETHEREUM_SEPOLIA` | 1 | `wa-01kx1-s0101-e00000000000eths` | `0x3c5e7a9b1d2f4a6c8e0b2d4f6a8c0e1b3d5f7a9c` | 2026-11-30 09:01+09 |
 | 101 | `BASE_SEPOLIA` | 1 | `wa-01kx1-s0101-e00000000000base` | `0x3c5e7a9b1d2f4a6c8e0b2d4f6a8c0e1b3d5f7a9c` | 2026-11-30 09:02+09 |
-| 102 | `ETHEREUM_SEPOLIA` | 2 | `wa-01kx1-s0102-e00000000000eths` | `0x8b1e3d5f7a9c0e2b4d6f8a0c1e3b5d7f9a1c3e5b` | 2026-11-30 09:01+09 |
-| 102 | `BASE_SEPOLIA` | 2 | `wa-01kx1-s0102-e00000000000base` | `0x8b1e3d5f7a9c0e2b4d6f8a0c1e3b5d7f9a1c3e5b` | 2026-11-30 09:02+09 |
+| 101 | (Solana Devnet) | 2 | `wa-01kx1-s0101-s00000000000sola` | `7xKpQ3mRt9vW2bYc5dEf8gHj4kLn6pSu1aZwXyBqTr` | 2026-11-30 09:01+09 |
+| 102 | `ETHEREUM_SEPOLIA` | 3 | `wa-01kx1-s0102-e00000000000eths` | `0x8b1e3d5f7a9c0e2b4d6f8a0c1e3b5d7f9a1c3e5b` | 2026-11-30 09:01+09 |
+| 102 | `BASE_SEPOLIA` | 3 | `wa-01kx1-s0102-e00000000000base` | `0x8b1e3d5f7a9c0e2b4d6f8a0c1e3b5d7f9a1c3e5b` | 2026-11-30 09:02+09 |
+| 102 | (Solana Devnet) | 4 | `wa-01kx1-s0102-s00000000000sola` | `9hNb4cVx2zMq7wTe5rYu3iPa8sDf6gJk1LmXnBvCQe` | 2026-11-30 09:01+09 |
 
-- Ethereum 지갑은 1단계 bulk, Base 지갑은 같은 EVM 키로 2단계에서 만들어 주소가 같다.
+- Ethereum 지갑은 1단계 EVM bulk, Base 지갑은 같은 EVM 키로 2단계에서 만들어 주소가 같다. Solana 지갑은 1단계 Solana bulk에서 Solana 키로 만들어 주소가 다르다(base58).
 
 ### 5.6 자산 자원 — `bcm_ast_rsrc_m`
 
@@ -717,7 +724,7 @@ erDiagram
 - 덮어쓰지 않는다(`ON CONFLICT DO NOTHING`). 보강 반영은 재고 행 `FOR UPDATE` 뒤 READY·ASSIGNED일 때만(3.5절).
 - 쓰기 `bcm-scheduler`. 읽기 `bcm-scheduler`(READY 판정·보강·공개 목록 올리기)·`bcm-api`(발급할 READY 재고 고르기, 3.4절).
 
-예(재고 101·102의 네 줄씩 — Dfns라 `vndr_ast_id` NULL)
+예(재고 101·102의 다섯 줄씩 — Dfns라 `vndr_ast_id` NULL, Solana `USDC` 주소는 Solana 지갑 주소(토큰 계정 아님))
 
 | stck_no | ntwk_cd | tkn_smbl | wllt_addr | vndr_ast_id | frst_reg_dttm |
 |---|---|---|---|---|---|
@@ -725,10 +732,12 @@ erDiagram
 | 101 | `ETHEREUM_SEPOLIA` | `KRWK` | `0x3c5e7a9b1d2f4a6c8e0b2d4f6a8c0e1b3d5f7a9c` | NULL | 2026-11-30 09:01+09 |
 | 101 | `BASE_SEPOLIA` | `USDC` | `0x3c5e7a9b1d2f4a6c8e0b2d4f6a8c0e1b3d5f7a9c` | NULL | 2026-11-30 09:02+09 |
 | 101 | `BASE_SEPOLIA` | `KRWK` | `0x3c5e7a9b1d2f4a6c8e0b2d4f6a8c0e1b3d5f7a9c` | NULL | 2026-11-30 09:02+09 |
+| 101 | (Solana Devnet) | `USDC` | `7xKpQ3mRt9vW2bYc5dEf8gHj4kLn6pSu1aZwXyBqTr` | NULL | 2026-11-30 09:01+09 |
 | 102 | `ETHEREUM_SEPOLIA` | `USDC` | `0x8b1e3d5f7a9c0e2b4d6f8a0c1e3b5d7f9a1c3e5b` | NULL | 2026-11-30 09:01+09 |
 | 102 | `ETHEREUM_SEPOLIA` | `KRWK` | `0x8b1e3d5f7a9c0e2b4d6f8a0c1e3b5d7f9a1c3e5b` | NULL | 2026-11-30 09:01+09 |
 | 102 | `BASE_SEPOLIA` | `USDC` | `0x8b1e3d5f7a9c0e2b4d6f8a0c1e3b5d7f9a1c3e5b` | NULL | 2026-11-30 09:02+09 |
 | 102 | `BASE_SEPOLIA` | `KRWK` | `0x8b1e3d5f7a9c0e2b4d6f8a0c1e3b5d7f9a1c3e5b` | NULL | 2026-11-30 09:02+09 |
+| 102 | (Solana Devnet) | `USDC` | `9hNb4cVx2zMq7wTe5rYu3iPa8sDf6gJk1LmXnBvCQe` | NULL | 2026-11-30 09:01+09 |
 
 ### 5.7 벤더 호출 — `bcm_vndr_call_l`, 응답 — `bcm_vndr_rsp_l`
 
@@ -779,14 +788,16 @@ erDiagram
   - 붙일 수 없는 완성 목록·조회 실패면 부분 목록으로 자원을 붙이거나 재고를 버리지 않는다. `EXIST_FIND`의 새 `CREATE` 시점은 3.3절(선점 시작 판정이면 그 선점, 방금 끝낸 조회면 경보 뒤 다음 선점), `BULK_FIND`는 다음 주기에 첫 쪽부터 새 순회.
 - bulk 작업 상태 조회(주기마다)는 기록하지 않고, 종결 상태의 결과·지갑 목록만 `BULK_FIND`로 남긴다(사용자 2026-11-27 추천대로).
 
-예(일부 — 호출 4·5는 102·103의 Base 지갑 `CREATE`로 `DONE`)
+예(일부 — 호출 6·7은 102·103의 Base 지갑 `CREATE`로 `DONE`)
 
 | call_id | call_knd_cd | stck_no | bat_id | ntwk_cd | tkn_smbl | ref_call_id | req_body | idmp_key | req_dttm | rslt_dvcd | rslt_dttm |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | 1 | `BULK_START` | NULL | 1 | NULL | NULL | NULL | `{"network":"EthereumSepolia","count":4,"name":"bcm-g1-evm-"}` | NULL | 2026-11-30 09:00+09 | NULL | NULL |
-| 2 | `BULK_FIND` | NULL | 1 | NULL | NULL | 1 | (작업 지갑 목록 조회) | NULL | 2026-11-30 09:01+09 | NULL | NULL |
-| 3 | `CREATE` | 101 | NULL | `BASE_SEPOLIA` | NULL | NULL | `{"network":"BaseSepolia","signingKey":{"id":"key-01kx1-s0101-e000000000000evm"}}` | NULL | 2026-11-30 09:02+09 | `DONE` | 2026-11-30 09:02+09 |
-| 6 | `CREATE` | 104 | NULL | `BASE_SEPOLIA` | NULL | NULL | (재고 104 키로 Base 지갑 만들기) | NULL | 2026-11-30 09:02+09 | `FAILED` | 2026-11-30 09:02+09 |
+| 2 | `BULK_START` | NULL | 2 | NULL | NULL | NULL | `{"network":"SolanaDevnet","count":4,"name":"bcm-g1-sol-"}` | NULL | 2026-11-30 09:00+09 | NULL | NULL |
+| 3 | `BULK_FIND` | NULL | 1 | NULL | NULL | 1 | (작업 지갑 목록 조회) | NULL | 2026-11-30 09:01+09 | NULL | NULL |
+| 4 | `BULK_FIND` | NULL | 2 | NULL | NULL | 2 | (작업 지갑 목록 조회) | NULL | 2026-11-30 09:01+09 | NULL | NULL |
+| 5 | `CREATE` | 101 | NULL | `BASE_SEPOLIA` | NULL | NULL | `{"network":"BaseSepolia","signingKey":{"id":"key-01kx1-s0101-e000000000000evm"}}` | NULL | 2026-11-30 09:02+09 | `DONE` | 2026-11-30 09:02+09 |
+| 8 | `CREATE` | 104 | NULL | `BASE_SEPOLIA` | NULL | NULL | (재고 104 키로 Base 지갑 만들기) | NULL | 2026-11-30 09:02+09 | `FAILED` | 2026-11-30 09:02+09 |
 
 `bcm_vndr_rsp_l`
 
@@ -810,8 +821,9 @@ erDiagram
 | rsp_id | call_id | http_status | rsp_body | lease_tkn | rcv_dttm |
 |---|---|---|---|---|---|
 | 1 | 1 | 200 | `{"id":"bwj-01kx1-g0001-e0000000000000j1","status":"Pending"}` | `7f3c2a10-0000-4000-8000-000000000001` | 2026-11-30 09:00+09 |
-| 2 | 3 | 200 | (Base 지갑 — id `wa-01kx1-s0101-e00000000000base`, 주소 `0x3c5e7a9b1d2f4a6c8e0b2d4f6a8c0e1b3d5f7a9c`) | `7f3c2a10-0000-4000-8000-000000000001` | 2026-11-30 09:02+09 |
-| 3 | 6 | 500 | (오류 원문) | `7f3c2a10-0000-4000-8000-000000000001` | 2026-11-30 09:02+09 |
+| 2 | 2 | 200 | `{"id":"bwj-01kx1-g0001-s0000000000000j2","status":"Pending"}` | `7f3c2a10-0000-4000-8000-000000000001` | 2026-11-30 09:00+09 |
+| 3 | 5 | 200 | (Base 지갑 — id `wa-01kx1-s0101-e00000000000base`, 주소 `0x3c5e7a9b1d2f4a6c8e0b2d4f6a8c0e1b3d5f7a9c`) | `7f3c2a10-0000-4000-8000-000000000001` | 2026-11-30 09:02+09 |
+| 4 | 8 | 500 | (오류 원문) | `7f3c2a10-0000-4000-8000-000000000001` | 2026-11-30 09:02+09 |
 
 ### 5.8 공개 목록 — `bcm_pblc_ast_m`
 
@@ -829,7 +841,7 @@ erDiagram
 - 빼기는 나중(3.5절).
 - 쓰기 `bcm-scheduler`. 읽기 `bcm-scheduler`(올릴 조합 찾기)·`bcm-api`(자산 목록·발급·송금 접수)·`bcm-relay`(입금 관리 여부).
 
-예(첫 READY가 생긴 09:02에 네 조합을 올림)
+예(첫 READY가 생긴 09:02에 다섯 조합을 올림)
 
 | ntwk_cd | tkn_smbl | open_dttm |
 |---|---|---|
@@ -837,6 +849,7 @@ erDiagram
 | `ETHEREUM_SEPOLIA` | `KRWK` | 2026-11-30 09:02+09 |
 | `BASE_SEPOLIA` | `USDC` | 2026-11-30 09:02+09 |
 | `BASE_SEPOLIA` | `KRWK` | 2026-11-30 09:02+09 |
+| (Solana Devnet) | `USDC` | 2026-11-30 09:02+09 |
 
 ### 5.9 계정 주소 — `bcm_acnt_addr_m` (사용자 2026-12-01)
 
@@ -872,10 +885,12 @@ erDiagram
 |---|---|---|---|---|
 | `acc_01k71t2ysefh6sn2sz5regrjtt` | `ETHEREUM_SEPOLIA` | `0x3c5e7a9b1d2f4a6c8e0b2d4f6a8c0e1b3d5f7a9c` | 101 | 2026-11-30 10:00+09 |
 | `acc_01k71t2ysefh6sn2sz5regrjtt` | `BASE_SEPOLIA` | `0x3c5e7a9b1d2f4a6c8e0b2d4f6a8c0e1b3d5f7a9c` | 101 | 2026-11-30 10:00+09 |
+| `acc_01k71t2ysefh6sn2sz5regrjtt` | (Solana Devnet) | `7xKpQ3mRt9vW2bYc5dEf8gHj4kLn6pSu1aZwXyBqTr` | 101 | 2026-11-30 10:00+09 |
 | `acc_01k71v4at0fh6sn2sz5regrjtt` | `ETHEREUM_SEPOLIA` | `0x8b1e3d5f7a9c0e2b4d6f8a0c1e3b5d7f9a1c3e5b` | 102 | 2026-11-30 10:30+09 |
 | `acc_01k71v4at0fh6sn2sz5regrjtt` | `BASE_SEPOLIA` | `0x8b1e3d5f7a9c0e2b4d6f8a0c1e3b5d7f9a1c3e5b` | 102 | 2026-11-30 10:30+09 |
+| `acc_01k71v4at0fh6sn2sz5regrjtt` | (Solana Devnet) | `9hNb4cVx2zMq7wTe5rYu3iPa8sDf6gJk1LmXnBvCQe` | 102 | 2026-11-30 10:30+09 |
 
-- 운영 자금 계정(`acc_01k71v6ct0fh6sn2sz5regrjtt`)은 아직 발급하지 않아 행이 없다. 발급 응답은 행마다 그 네트워크의 공개 목록 자산(5.8절 — USDC·KRWK)을 붙여 네 줄이다.
+- 운영 자금 계정(`acc_01k71v6ct0fh6sn2sz5regrjtt`)은 아직 발급하지 않아 행이 없다. 발급 응답은 행마다 그 네트워크의 공개 목록 자산(5.8절 — Ethereum·Base는 USDC·KRWK, Solana는 USDC)을 붙여 다섯 줄이다.
 - 은행 계정 주소 발급 표(`bcm_addr_isu_m`)는 2026-11-30에 뺐다(5.13절).
 
 ### 5.10 연결 환경·채우기 lease — `bcm_prvd_bndg_m` (common)
