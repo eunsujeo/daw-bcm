@@ -171,7 +171,7 @@ INFO = {
         without="'보강이 다 끝난 뒤 공개'를 지킬 곳이 없다.",
         keys=["PK `(ntwk_cd, tkn_smbl)`",
               "올리기: 빠진 READY·ASSIGNED 보강이 없고, 그 조합을 가진 READY·ASSIGNED 재고가 하나 이상일 때",
-              "자릿수·컨트랙트는 저장소 카탈로그 파일에서 읽음"],
+              "자릿수·토큰 주소(contract — EVM 컨트랙트, Solana mint)는 저장소 카탈로그 파일에서 읽음"],
         write="bcm-scheduler", read="bcm-scheduler · bcm-api · bcm-relay"),
     "bcm_prvd_bndg_m": dict(
         title="연결 환경·채우기 lease", group="기타",

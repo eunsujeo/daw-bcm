@@ -73,7 +73,7 @@
 | ☐ | 들어온 거래 `REJECTED`는 최종 아님(동결·해제 가능) | FB-TX-01 (0006·0033) | 앱+시험 |
 | ☐ | **AML 동결 하위 상태 셋** → 입력째 `SCREENING_HELD` 보류, 입금을 만들거나 바꾸지 않음(입금중이면 그대로), 원장·이벤트 없음, 뒤 알림은 막지 않음 | FB-TX-40 · `FireblocksWebhookDecoderTest`("a frozen incoming transfer…") | 앱+시험 + **제약** 보류 사유 CHECK |
 | ☐ | 금액은 문자열로 받고 카탈로그 자릿수에 정확히 맞을 때만, 안 맞으면 보류. deprecated 숫자 칸 안 씀 | FB-TX-18·FB-TX-19 · fb-direct-test-2026-10-11-amount | 앱+시험 |
-| ☐ | **관리 밖 자산**(ETH·모르는 토큰) → 이벤트·보류 없이 관찰 기록만, 같은 거래의 USDC 처리를 막지 않음(관리 여부를 먼저 가림) | (0049) · `UnmanagedAssetDepositIntegrationTest` | 앱+시험 |
+| ☐ | **관리 밖 자산**(그 네트워크의 자산 목록에 없음 — 가스 자산(EVM은 ETH, Solana는 SOL)·모르는 토큰) → 이벤트·보류 없이 관찰 기록만, 같은 거래의 USDC 처리를 막지 않음(관리 여부를 먼저 가림) | (0049) · `UnmanagedAssetDepositIntegrationTest` | 앱+시험 |
 | ☐ | wallet을 안 만든 자산도 Fireblocks vault에 입금 반영됨 | FB-VAULT-12, FB-TX-08 · fb-direct-test-2026-10-07-fq17 | 앱+시험(관리 밖 관찰로) |
 | ☐ | 같은 거래·블록·레그 키인데 이동 내용이 다름 → 보류(`CONFLICTING_FACTS`). 관찰의 앞뒤를 시각으로 가리지 않음 — Fireblocks 관찰이 다른 블록·빠짐이면 단건 조회 응답으로 판단 | FB-ANS-04 · `DepositRulesTest` | 앱+시험 |
 | ☐ | BCM끼리 이동 → 입금 아님(내부 이동에 붙임), 보낸 주소 모름 → `RECEIPT_NO_SENDER` 보류 | (0061 3절) | 앱+시험 |
