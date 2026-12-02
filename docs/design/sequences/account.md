@@ -691,10 +691,10 @@ erDiagram
 |---|---|---|---|---|---|
 | 101 | `ETHEREUM_SEPOLIA` | 1 | `wa-01kx1-s0101-e00000000000eths` | `0x3c5e7a9b1d2f4a6c8e0b2d4f6a8c0e1b3d5f7a9c` | 2026-11-30 09:01+09 |
 | 101 | `BASE_SEPOLIA` | 1 | `wa-01kx1-s0101-e00000000000base` | `0x3c5e7a9b1d2f4a6c8e0b2d4f6a8c0e1b3d5f7a9c` | 2026-11-30 09:02+09 |
-| 101 | (Solana Devnet) | 2 | `wa-01kx1-s0101-s00000000000sola` | `7xKpQ3mRt9vW2bYc5dEf8gHj4kLn6pSu1aZwXyBqTr` | 2026-11-30 09:01+09 |
+| 101 | (Solana Devnet) | 2 | `wa-01kx1-s0101-s00000000000sola` | `AyYJ5HWS49ThwSXetCvqm4o6zGG2b8exhhYNi93BFzUe` | 2026-11-30 09:01+09 |
 | 102 | `ETHEREUM_SEPOLIA` | 3 | `wa-01kx1-s0102-e00000000000eths` | `0x8b1e3d5f7a9c0e2b4d6f8a0c1e3b5d7f9a1c3e5b` | 2026-11-30 09:01+09 |
 | 102 | `BASE_SEPOLIA` | 3 | `wa-01kx1-s0102-e00000000000base` | `0x8b1e3d5f7a9c0e2b4d6f8a0c1e3b5d7f9a1c3e5b` | 2026-11-30 09:02+09 |
-| 102 | (Solana Devnet) | 4 | `wa-01kx1-s0102-s00000000000sola` | `9hNb4cVx2zMq7wTe5rYu3iPa8sDf6gJk1LmXnBvCQe` | 2026-11-30 09:01+09 |
+| 102 | (Solana Devnet) | 4 | `wa-01kx1-s0102-s00000000000sola` | `zMQgwRjhKFKgNVsa6WczZGprt1ih8bHLMwohxAR2KiZ` | 2026-11-30 09:01+09 |
 
 - Ethereum 지갑은 1단계 EVM bulk, Base 지갑은 같은 EVM 키로 2단계에서 만들어 주소가 같다. Solana 지갑은 1단계 Solana bulk에서 Solana 키로 만들어 주소가 다르다(base58).
 
@@ -732,12 +732,12 @@ erDiagram
 | 101 | `ETHEREUM_SEPOLIA` | `KRWK` | `0x3c5e7a9b1d2f4a6c8e0b2d4f6a8c0e1b3d5f7a9c` | NULL | 2026-11-30 09:01+09 |
 | 101 | `BASE_SEPOLIA` | `USDC` | `0x3c5e7a9b1d2f4a6c8e0b2d4f6a8c0e1b3d5f7a9c` | NULL | 2026-11-30 09:02+09 |
 | 101 | `BASE_SEPOLIA` | `KRWK` | `0x3c5e7a9b1d2f4a6c8e0b2d4f6a8c0e1b3d5f7a9c` | NULL | 2026-11-30 09:02+09 |
-| 101 | (Solana Devnet) | `USDC` | `7xKpQ3mRt9vW2bYc5dEf8gHj4kLn6pSu1aZwXyBqTr` | NULL | 2026-11-30 09:01+09 |
+| 101 | (Solana Devnet) | `USDC` | `AyYJ5HWS49ThwSXetCvqm4o6zGG2b8exhhYNi93BFzUe` | NULL | 2026-11-30 09:01+09 |
 | 102 | `ETHEREUM_SEPOLIA` | `USDC` | `0x8b1e3d5f7a9c0e2b4d6f8a0c1e3b5d7f9a1c3e5b` | NULL | 2026-11-30 09:01+09 |
 | 102 | `ETHEREUM_SEPOLIA` | `KRWK` | `0x8b1e3d5f7a9c0e2b4d6f8a0c1e3b5d7f9a1c3e5b` | NULL | 2026-11-30 09:01+09 |
 | 102 | `BASE_SEPOLIA` | `USDC` | `0x8b1e3d5f7a9c0e2b4d6f8a0c1e3b5d7f9a1c3e5b` | NULL | 2026-11-30 09:02+09 |
 | 102 | `BASE_SEPOLIA` | `KRWK` | `0x8b1e3d5f7a9c0e2b4d6f8a0c1e3b5d7f9a1c3e5b` | NULL | 2026-11-30 09:02+09 |
-| 102 | (Solana Devnet) | `USDC` | `9hNb4cVx2zMq7wTe5rYu3iPa8sDf6gJk1LmXnBvCQe` | NULL | 2026-11-30 09:01+09 |
+| 102 | (Solana Devnet) | `USDC` | `zMQgwRjhKFKgNVsa6WczZGprt1ih8bHLMwohxAR2KiZ` | NULL | 2026-11-30 09:01+09 |
 
 ### 5.7 벤더 호출 — `bcm_vndr_call_l`, 응답 — `bcm_vndr_rsp_l`
 
@@ -822,8 +822,10 @@ erDiagram
 |---|---|---|---|---|---|
 | 1 | 1 | 200 | `{"id":"bwj-01kx1-g0001-e0000000000000j1","status":"Pending"}` | `7f3c2a10-0000-4000-8000-000000000001` | 2026-11-30 09:00+09 |
 | 2 | 2 | 200 | `{"id":"bwj-01kx1-g0001-s0000000000000j2","status":"Pending"}` | `7f3c2a10-0000-4000-8000-000000000001` | 2026-11-30 09:00+09 |
-| 3 | 5 | 200 | (Base 지갑 — id `wa-01kx1-s0101-e00000000000base`, 주소 `0x3c5e7a9b1d2f4a6c8e0b2d4f6a8c0e1b3d5f7a9c`) | `7f3c2a10-0000-4000-8000-000000000001` | 2026-11-30 09:02+09 |
-| 4 | 8 | 500 | (오류 원문) | `7f3c2a10-0000-4000-8000-000000000001` | 2026-11-30 09:02+09 |
+| 3 | 3 | 200 | (EVM 작업 지갑 목록 — `bcm-g1-evm-0`~`bcm-g1-evm-3`의 키·지갑·주소) | `7f3c2a10-0000-4000-8000-000000000001` | 2026-11-30 09:01+09 |
+| 4 | 4 | 200 | (Solana 작업 지갑 목록 — `bcm-g1-sol-0`~`bcm-g1-sol-3`의 키·지갑·주소) | `7f3c2a10-0000-4000-8000-000000000001` | 2026-11-30 09:01+09 |
+| 5 | 5 | 200 | (Base 지갑 — id `wa-01kx1-s0101-e00000000000base`, 주소 `0x3c5e7a9b1d2f4a6c8e0b2d4f6a8c0e1b3d5f7a9c`) | `7f3c2a10-0000-4000-8000-000000000001` | 2026-11-30 09:02+09 |
+| 8 | 8 | 500 | (오류 원문) | `7f3c2a10-0000-4000-8000-000000000001` | 2026-11-30 09:02+09 |
 
 ### 5.8 공개 목록 — `bcm_pblc_ast_m`
 
@@ -885,10 +887,10 @@ erDiagram
 |---|---|---|---|---|
 | `acc_01k71t2ysefh6sn2sz5regrjtt` | `ETHEREUM_SEPOLIA` | `0x3c5e7a9b1d2f4a6c8e0b2d4f6a8c0e1b3d5f7a9c` | 101 | 2026-11-30 10:00+09 |
 | `acc_01k71t2ysefh6sn2sz5regrjtt` | `BASE_SEPOLIA` | `0x3c5e7a9b1d2f4a6c8e0b2d4f6a8c0e1b3d5f7a9c` | 101 | 2026-11-30 10:00+09 |
-| `acc_01k71t2ysefh6sn2sz5regrjtt` | (Solana Devnet) | `7xKpQ3mRt9vW2bYc5dEf8gHj4kLn6pSu1aZwXyBqTr` | 101 | 2026-11-30 10:00+09 |
+| `acc_01k71t2ysefh6sn2sz5regrjtt` | (Solana Devnet) | `AyYJ5HWS49ThwSXetCvqm4o6zGG2b8exhhYNi93BFzUe` | 101 | 2026-11-30 10:00+09 |
 | `acc_01k71v4at0fh6sn2sz5regrjtt` | `ETHEREUM_SEPOLIA` | `0x8b1e3d5f7a9c0e2b4d6f8a0c1e3b5d7f9a1c3e5b` | 102 | 2026-11-30 10:30+09 |
 | `acc_01k71v4at0fh6sn2sz5regrjtt` | `BASE_SEPOLIA` | `0x8b1e3d5f7a9c0e2b4d6f8a0c1e3b5d7f9a1c3e5b` | 102 | 2026-11-30 10:30+09 |
-| `acc_01k71v4at0fh6sn2sz5regrjtt` | (Solana Devnet) | `9hNb4cVx2zMq7wTe5rYu3iPa8sDf6gJk1LmXnBvCQe` | 102 | 2026-11-30 10:30+09 |
+| `acc_01k71v4at0fh6sn2sz5regrjtt` | (Solana Devnet) | `zMQgwRjhKFKgNVsa6WczZGprt1ih8bHLMwohxAR2KiZ` | 102 | 2026-11-30 10:30+09 |
 
 - 운영 자금 계정(`acc_01k71v6ct0fh6sn2sz5regrjtt`)은 아직 발급하지 않아 행이 없다. 발급 응답은 행마다 그 네트워크의 공개 목록 자산(5.8절 — Ethereum·Base는 USDC·KRWK, Solana는 USDC)을 붙여 다섯 줄이다.
 - 은행 계정 주소 발급 표(`bcm_addr_isu_m`)는 2026-11-30에 뺐다(5.13절).
