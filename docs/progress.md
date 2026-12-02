@@ -193,6 +193,7 @@ leader·impl이 새로 시작할 때 먼저 읽는다. 결정 내용은 여기 �
 - 2026-11-26 이벤트 칸 `stage` → `status`(사용자 결정): 값 그대로, 송금 이벤트의 `status`는 송금 조회 `status`와 같은 값(`REQUESTED`는 조회에만).
 - 2026-12-02 나중 목록에 코드 기준 문서 정본 더함(사용자 결정): 지금은 만들지 않음 — 다음 할 일 8번.
 - 2026-12-02 F1 재고 구성 체인을 EVM + Solana로(사용자 결정): Ethereum·Base × USDC·KRWK, Solana × USDC, USDT 범위 밖. Tron(USDT)·XRP Ledger는 나중(account.md 5.12절 20번·5.14절, 조사 `design/chain-support-survey.md`).
+- 2026-12-02 재고 채우기 줄임(사용자 결정 '추천대로'): Fireblocks bulk 시작 응답 유실 24시간 뒤 이름 조회 복구 뺌 — Dfns와 같이 PENDING·경보·운영자 처리(account.md 5.12절 21번). 나중 목록에 Dfns 온프렘 HSM Solana bulk 확인, 이미 쓰는 재고에 키가 다른 체인 더하기(account.md 5.14절).
 
 ## 다음 할 일
 1. API 문서 송금 부분 사용자 리뷰 계속(openapi 출금·내부 이동·송금 조회·송금 운영, asyncapi WITHDRAWAL·INTERNAL_TRANSFER) → 수정은 모아서 한 브랜치.
