@@ -198,6 +198,7 @@ leader·impl이 새로 시작할 때 먼저 읽는다. 결정 내용은 여기 �
 - 2026-12-02 재고 채우기 벤더 한도 초과(429)는 재고를 버리지 않음(사용자 결정): 2단계 `CREATE`의 429는 `FAILED`·재고 그대로, 남은 호출 멈춤·lease 만료를 `Retry-After`만큼 미룸·대기 뒤 새 요청. 목록 조회의 429는 같은 조회를 끊긴 쪽부터 이어 읽고, bulk 시작은 새 요청을 만들지 않음(3.1절·5.7절). 근거는 중복 방지 장치(account.md 3.2절·5.12절 24번, 조사 245).
 - 2026-12-02 연결 전 재고 주소 입금으로 재고를 버릴 때·이미 버린 재고 주소 입금 때 운영 경보(CORE 이벤트 없음, 사용자 결정), F4 요구 목록에 Solana 토큰 계정 소유자로 주소 비교(account.md 3.6절·5.12절 25번).
 - 2026-12-03 Solana 네트워크 코드: 테스트넷 `SOLANA_DEVNET`, 메인넷 `SOLANA`(사용자 결정, CORE 계약 — openapi `NetworkId`·daw-core-agreements). CORE용 API 예시(자산 목록·주소 발급·주소 조회)에 `SOLANA_DEVNET`·`USDC`(Circle devnet USDC mint).
+- 2026-12-03 메인넷 네트워크 코드 `ETHEREUM`·`BASE`(사용자 결정, `SOLANA`와 같은 규칙 — openapi `NetworkId`·daw-core-agreements "네트워크 코드" 행). 예시는 테스트넷 그대로.
 
 ## 다음 할 일
 1. API 문서 송금 부분 사용자 리뷰 계속(openapi 출금·내부 이동·송금 조회·송금 운영, asyncapi WITHDRAWAL·INTERNAL_TRANSFER) → 수정은 모아서 한 브랜치.
