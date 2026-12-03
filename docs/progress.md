@@ -195,11 +195,11 @@ leader·impl이 새로 시작할 때 먼저 읽는다. 결정 내용은 여기 �
 - 2026-12-02 F1 재고 구성 체인을 EVM + Solana로(사용자 결정): Ethereum·Base × USDC·KRWK, Solana × USDC, USDT 범위 밖. Tron(USDT)·XRP Ledger는 나중(account.md 5.12절 20번·5.14절, 조사 `design/chain-support-survey.md`).
 - 2026-12-02 재고 채우기 줄임(사용자 결정 '추천대로'): Fireblocks bulk 시작 응답 유실 24시간 뒤 이름 조회 복구 뺌 — Dfns와 같이 PENDING·경보·운영자 처리(account.md 5.12절 21번). 나중 목록에 Dfns 온프렘 HSM Solana bulk 확인, 이미 쓰는 재고에 키가 다른 체인 더하기(account.md 5.14절).
 - 2026-12-02 보강을 F1 다음 단계 F1b로 나눔(사용자 결정): F1은 채우기·연결·발급, F1b는 보강(첫 배포 전, 테스트넷 시험) — 운영 KRWK가 없어 메인넷은 USDC로 시작하고 KRWK를 나중에 더할 가능성이 높음(account.md 5.12절 23번).
-- 2026-12-02 재고 채우기 벤더 한도 초과(429)는 재고를 버리지 않음(사용자 결정): 2단계 `CREATE`의 429는 `FAILED`·재고 그대로, 남은 호출 멈춤·lease 만료를 `Retry-After`만큼 미룸·대기 뒤 새 요청. 목록 조회의 429는 대기 뒤 첫 쪽부터 다시 읽고(12-03 바뀜), bulk 시작은 새 요청을 만들지 않음(3.1절·5.7절). 근거는 중복 방지 장치(account.md 3.2절·5.12절 24번, 조사 245).
+- 2026-12-02 재고 채우기 벤더 한도 초과(429)는 재고를 버리지 않음(사용자 결정): 2단계 `CREATE`의 429는 `FAILED`·재고 그대로, 남은 호출 멈춤·lease 만료를 `Retry-After`만큼 미룸·대기 뒤 새 요청. 목록 조회의 429는 대기 뒤 다시 시작하고(12-03 바뀜), bulk 시작은 새 요청을 만들지 않음(3.1절·5.7절). 근거는 중복 방지 장치(account.md 3.2절·5.12절 24번, 조사 245).
 - 2026-12-02 연결 전 재고 주소 입금으로 재고를 버릴 때·이미 버린 재고 주소 입금 때 운영 경보(CORE 이벤트 없음, 사용자 결정), F4 요구 목록에 Solana 토큰 계정 소유자로 주소 비교(account.md 3.6절·5.12절 25번).
 - 2026-12-03 Solana 네트워크 코드: 테스트넷 `SOLANA_DEVNET`, 메인넷 `SOLANA`(사용자 결정, CORE 계약 — openapi `NetworkId`·daw-core-agreements). CORE용 API 예시(자산 목록·주소 발급·주소 조회)에 `SOLANA_DEVNET`·`USDC`(Circle devnet USDC mint).
 - 2026-12-03 메인넷 네트워크 코드 `ETHEREUM`·`BASE`(사용자 결정, `SOLANA`와 같은 규칙 — openapi `NetworkId`·daw-core-agreements "네트워크 코드" 행). 예시는 테스트넷 그대로.
-- 2026-12-03 목록 조회 페이지 규칙 줄임(사용자 결정): Dfns 작업 지갑 목록·`EXIST_FIND`는 이어 읽지 않고 한 선점 안에서 첫 쪽부터 끝까지, 중간 실패면 버리고 처음부터, 끝까지 읽은 뒤에만 호출 행 하나·쪽마다 응답 행(account.md 5.7절·5.12절 26번).
+- 2026-12-03 목록 조회 페이지 규칙 줄임(사용자 결정): Dfns 작업 지갑 목록·`EXIST_FIND`는 이어 읽지 않고 한 선점 안에서 첫 쪽부터 끝까지, 중간 실패면 버리고 다시 시작(작업 지갑 목록은 첫 쪽부터, `EXIST_FIND`는 만들기부터), 끝까지 읽은 뒤에만 호출 행 하나·쪽마다 응답 행(account.md 5.7절·5.12절 26번).
 
 ## 다음 할 일
 1. API 문서 송금 부분 사용자 리뷰 계속(openapi 출금·내부 이동·송금 조회·송금 운영, asyncapi WITHDRAWAL·INTERNAL_TRANSFER) → 수정은 모아서 한 브랜치.
