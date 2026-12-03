@@ -582,7 +582,7 @@ erDiagram
 | 덩어리 | 하는 일 | 표 | 세부 |
 |---|---|---|---|
 | ① 찾기 | 채우기 lease 아래에서 빠진 조합이 있는 재고 찾기 | `bcm_prvd_bndg_m`<br>`bcm_stck_m`<br>`bcm_ast_rsrc_m` | 1~3 |
-| ② 만들어 붙이기 | 빠진 자원을 채움(Dfns 기존 지갑이면 자산 행만, 아니면 벤더에 만들고 이미 있으면 조회해 붙임). 연결된 재고에 새 네트워크를 더하면 계정 주소도 넣음 | `bcm_acnt_rsrc_m`<br>`bcm_vndr_call_l`<br>`bcm_vndr_rsp_l`<br>`bcm_ntwk_rsrc_m`<br>`bcm_ast_rsrc_m`<br>`bcm_acnt_addr_m` | 4~6 |
+| ② 만들어 붙이기 | 빠진 자원을 채움(Dfns 기존 지갑이면 자산 행만, 아니면 벤더에 만듦). 연결된 재고에 새 네트워크를 더하면 계정 주소도 넣음 | `bcm_acnt_rsrc_m`<br>`bcm_vndr_call_l`<br>`bcm_vndr_rsp_l`<br>`bcm_ntwk_rsrc_m`<br>`bcm_ast_rsrc_m`<br>`bcm_acnt_addr_m` | 4~6 |
 | ③ 공개 | 모든 READY·ASSIGNED 재고가 갖추면 공개 목록에 올림 | `bcm_pblc_ast_m` | 7 |
 
 - 예(Dfns): 이미 Base 지갑이 있는 재고들에 Base 자산 하나를 더하면 ① 그 조합 자산 행이 없는 READY·ASSIGNED 재고를 찾고 → ② 재고마다 벤더 호출 없이 자산 행만 넣고(계정 주소는 그대로) → ③ 모두 갖추면 공개 목록에 올린다.

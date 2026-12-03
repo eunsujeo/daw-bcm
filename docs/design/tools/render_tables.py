@@ -171,11 +171,11 @@ for f in FEATS:
         a, _, b = rng.partition("~")
         nums = range(int(a), int(b or a) + 1)
         covered += nums
-        used = {t for i in nums for t in f["step_tables"][i - 1] if t in f["tables"]}
+        used = {t for i in nums for t in f["step_tables"][i - 1]}
         assert used == set(tbs), (f["name"], mark, "세부에만", used - set(tbs), "덩어리에만", set(tbs) - used)
         for i in nums:
             for t in f["step_tables"][i - 1]:
-                if t in f["tables"] and (t not in f["first"] or f["first"][t][1] > i):
+                if t not in f["first"] or f["first"][t][1] > i:
                     f["first"][t] = (mark, i)
     assert covered == list(range(1, len(f["steps"]) + 1)), (f["name"], covered)
     assert set(f["first"]) == set(f["tables"]), (f["name"], set(f["tables"]) - set(f["first"]))
