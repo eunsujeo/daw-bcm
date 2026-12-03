@@ -94,7 +94,7 @@ INFO = {
               "상태 바꾸기는 모두 조건부 UPDATE, 시퀀스 `bcm_stck_grp_sq`(`USAGE`는 bcm-scheduler)"],
         write="bcm-scheduler · bcm-api · bcm-relay", read="같음"),
     "bcm_acnt_addr_m": dict(
-        title="계정 주소", group="주소",
+        title="계정 주소", group="계정",
         purpose="계정이 가진 주소(네트워크마다 하나)와 출처 재고.",
         without="발급 응답·입금 계정 귀속·송금 출발 주소를 찾을 곳이 없다.",
         keys=["PK `(acnt_id, ntwk_cd)` — 계정 하나에 네트워크마다 주소 하나", "FK `acnt_id` → `bcm_acnt_m`",
@@ -125,7 +125,7 @@ INFO = {
               "UNIQUE `(rsrc_id, stck_no)` — 네트워크 자원 복합 FK의 대상"],
         write="bcm-scheduler", read="bcm-scheduler · bcm-executor"),
     "bcm_ntwk_rsrc_m": dict(
-        title="네트워크 자원(지갑·기본 주소)", group="주소",
+        title="네트워크 자원(지갑·기본 주소)", group="벤더 자원",
         purpose="재고의 네트워크마다 지갑과 그 주소.",
         without="2단계 지갑을 만들 곳, 연결 때 계정 주소로 옮길 주소, 재고 주소로 연결 전 입금 찾기, 주소 중복 막기가 없다.",
         keys=["PK `(stck_no, ntwk_cd)`",
@@ -136,7 +136,7 @@ INFO = {
               "인덱스 `(acnt_rsrc_id, stck_no)`", "재고 주소는 이 표 한 곳(자산 자원은 주소 없음) — Fireblocks 토큰 wallet 주소는 이와 같아야 완료(앱 검사)"],
         write="bcm-scheduler", read="bcm-scheduler · bcm-api · bcm-relay · bcm-executor"),
     "bcm_ast_rsrc_m": dict(
-        title="자산 자원(준비된 자산)", group="주소",
+        title="자산 자원(준비된 자산)", group="벤더 자원",
         purpose="재고에 갖춰진 (네트워크, 자산) — Fireblocks는 asset id도.",
         without="READY 판정, 보강할 조합 찾기, 공개 목록 올리기 조건, 발급할 READY 재고 고르기가 없다.",
         keys=["PK `(stck_no, ntwk_cd, tkn_smbl)`", "FK `(stck_no, ntwk_cd)` → `bcm_ntwk_rsrc_m`",
