@@ -138,15 +138,26 @@ for ln in _fl.splitlines()[1:]:
     m = re.match(r"^(\S.*?) — (.+)$", ln)
     if m and m.group(1) in _byname:
         _cur = _byname[m.group(1)]
-        _cur.update(src=flow_html(m.group(2)), steps=[], forks=[], first={})
+        _cur.update(src=flow_html(m.group(2)), steps=[], forks=[], first={}, chunks=[], what="", why="", ex="")
+        continue
+    m = re.match(r"^- (무엇|왜|예)(\(.*?\))?: (.+)$", ln)
+    if m:
+        _cur[{"무엇": "what", "왜": "why", "예": "ex"}[m.group(1)]] = flow_html((m.group(2) or "") + " " + m.group(3)).strip()
+        continue
+    if ln.startswith("| 덩어리 |") or ln.startswith("|---") or ln == "세부 단계":
+        continue
+    m = re.match(r"^\| (([①-⑨]) .+?) \| (.+?) \| (.+?) \| (.+?) \|$", ln)
+    if m:
+        _cur["chunks"].append({"name": html.escape(m.group(1)), "do": flow_html(m.group(3)),
+                               "tables": [flow_html(x) for x in m.group(4).split("<br>")], "steps": m.group(5)})
+        for tb in re.findall(r"`(bcm_[a-z_]+)`", m.group(4)):
+            if tb in _cur["tables"]:
+                _cur["first"].setdefault(tb, m.group(2))
         continue
     m = re.match(r"^(\d+)\. (.+)$", ln)
     if m:
         assert _cur and int(m.group(1)) == len(_cur["steps"]) + 1, ln
         _cur["steps"].append(step_html(m.group(2)))
-        for tb in re.findall(r"`(bcm_[a-z_]+)`", m.group(2)):
-            if tb in _cur["tables"]:
-                _cur["first"].setdefault(tb, int(m.group(1)))
         continue
     m = re.match(r"^- 갈림: (.+)$", ln)
     if m:
@@ -154,7 +165,8 @@ for ln in _fl.splitlines()[1:]:
         continue
     assert not ln.strip(), ln
 for f in FEATS:
-    assert f.get("steps"), f["name"]
+    assert f.get("steps") and f["chunks"] and f["what"] and f["why"], f["name"]
+    assert set(f["first"]) == set(f["tables"]), (f["name"], set(f["tables"]) - set(f["first"]))
 
 GROUPS = [("acct", "계정"), ("stock", "주소 재고"), ("rsrc", "벤더 자원"), ("addr", "주소"), ("call", "벤더 호출"), ("etc", "기타")]
 
@@ -219,6 +231,7 @@ svg.edges{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:n
 .node .step{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 5px;margin-right:6px;border-radius:999px;background:var(--hl);color:var(--node);font-size:11.5px;font-weight:700}.node .step[hidden]{display:none}
 aside a{color:var(--accent);text-decoration:none}aside a:hover{text-decoration:underline}
 aside a[data-pick] code{color:var(--fg);border-bottom:1px dashed var(--muted)}aside a[data-pick]:hover{text-decoration:none}aside a[data-pick]:hover code{color:var(--accent);border-bottom-color:var(--accent)}
+aside table.chunks{width:100%;border-collapse:collapse;margin:10px 0;font-size:12.5px}aside table.chunks th,aside table.chunks td{border:1px solid var(--line);padding:5px 7px;vertical-align:top;text-align:left;font-family:inherit;white-space:normal}aside table.chunks th{background:var(--bg);color:var(--muted)}aside table.chunks td:first-child,aside table.chunks td:nth-child(3){white-space:nowrap;overflow-wrap:normal}aside table.chunks code{overflow-wrap:normal}aside table.chunks .sn{color:var(--muted);font-size:11.5px;font-weight:400}aside p.fw{margin:6px 0;line-height:1.65}aside details.flowd{margin:10px 0;border:1px solid var(--line);border-radius:6px;padding:6px 10px;background:var(--bg)}aside details.flowd summary{cursor:pointer;font-weight:600}
 aside ol.flow{list-style:none;counter-reset:st;padding:0;margin:8px 0}
 aside ol.flow li{counter-increment:st;position:relative;margin:0;padding:10px 0 10px 34px;border-top:1px solid var(--line);line-height:1.7}aside ol.flow li:first-child{border-top:0}
 aside ol.flow li::before{content:counter(st);position:absolute;left:0;top:11px;min-width:22px;height:22px;border-radius:999px;background:var(--code);color:var(--muted);font:700 11.5px/22px ui-monospace,monospace;text-align:center}
@@ -300,12 +313,15 @@ function linked(id){const s=new Set([id]);E.forEach(e=>{if(e.c===id)s.add(e.p);i
 function feat(i){ff=(ff===i)?null:i;sel=null;const FS=ff!==null?new Set(F[ff].tables):null;
   document.querySelectorAll('[data-f]').forEach(b=>b.classList.toggle('on',+b.dataset.f===ff));
   T.forEach(t=>{el[t.id].classList.remove('sel');el[t.id].classList.toggle('dim',!!FS&&!FS.has(t.id));
-    const b=el[t.id].querySelector('.step'),n=ff!==null?F[ff].first[t.id]:null;b.textContent=n||'';b.title=n?'흐름 '+n+'단계에서 처음':'';b.hidden=!n;});layout();panel();side.scrollTop=0;}
+    const b=el[t.id].querySelector('.step'),n=ff!==null?F[ff].first[t.id]:null;b.textContent=n||'';b.title=n?'덩어리 '+n+'에서 처음':'';b.hidden=!n;});layout();panel();side.scrollTop=0;}
 function go(id){pick(id);if(sel&&matchMedia('(max-width:900px)').matches)side.scrollIntoView({block:'start'});}
 function pick(id){sel=(sel===id)?null:id;const L=sel?linked(sel):(ff!==null?new Set(F[ff].tables):null);
   T.forEach(t=>{el[t.id].classList.toggle('sel',t.id===sel);el[t.id].classList.toggle('dim',!!L&&!L.has(t.id));});layout();panel();}
-function panel(){if(!sel&&ff!==null){const f=F[ff];side.innerHTML='<h2>'+esc(f.name)+'</h2><p>'+esc(f.desc)+'</p><div class="fsrc">'+f.src+'</div><h3>흐름</h3><ol class="flow">'+
-  f.steps.map(s=>'<li>'+s+'</li>').join('')+'</ol>'+(f.forks.length?'<h3>갈림</h3><ul class="forks">'+f.forks.map(s=>'<li>'+s+'</li>').join('')+'</ul>':'')+
+function panel(){if(!sel&&ff!==null){const f=F[ff];side.innerHTML='<h2>'+esc(f.name)+'</h2><div class="fsrc">'+f.src+'</div><p class="fw"><b>무엇</b> '+f.what+'</p><p class="fw"><b>왜</b> '+f.why+'</p>'+
+  '<table class="chunks"><tr><th>덩어리</th><th>하는 일</th><th>표</th></tr>'+f.chunks.map(c=>'<tr><td><b>'+c.name+'</b><br><span class="sn">세부 '+esc(c.steps)+'</span></td><td>'+c.do+'</td><td>'+c.tables.join('<br>')+'</td></tr>').join('')+'</table>'+
+  (f.ex?'<p class="fw"><b>예</b> '+f.ex+'</p>':'')+
+  '<details class="flowd"><summary>세부 단계 '+f.steps.length+'개'+(f.forks.length?' · 갈림 '+f.forks.length+'개':'')+'</summary><ol class="flow">'+
+  f.steps.map(s=>'<li>'+s+'</li>').join('')+'</ol>'+(f.forks.length?'<h3>갈림</h3><ul class="forks">'+f.forks.map(s=>'<li>'+s+'</li>').join('')+'</ul>':'')+'</details>'+
   '<h3>읽거나 쓰는 테이블 '+f.tables.length+'개</h3><ul class="tlist">'+
   f.tables.map(id=>{const t=T.find(x=>x.id===id);return '<li><a href="#" data-pick="'+id+'"><code>'+id+'</code></a> '+esc(t.ko)+'</li>';}).join('')+'</ul>';
   side.querySelectorAll('[data-pick]').forEach(a=>a.onclick=ev=>{ev.preventDefault();go(a.dataset.pick);});return;}
