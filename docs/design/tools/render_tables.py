@@ -303,7 +303,7 @@ function panel(){if(!sel&&ff!==null){const f=F[ff];side.innerHTML='<h2>'+esc(f.n
   '<h3>칼럼</h3><table>'+t.cols.map(c=>'<tr><td>'+c.n+'</td><td>'+esc(c.t)+'<br><span style="color:var(--muted)">'+c.null+'</span></td><td>'+esc(c.m)+'</td></tr>').join('')+'</table>'+
   '<h3>예'+(t.ex.cap?' — '+esc(t.ex.cap):'')+'</h3><div class="exw"><table class="ex"><tr>'+t.ex.hd.map(h=>'<th>'+h+'</th>').join('')+'</tr>'+
   t.ex.rows.map(r=>'<tr>'+r.map(x=>'<td>'+esc(x)+'</td>').join('')+'</tr>').join('')+'</table></div>';
-  const bk=document.getElementById('back');if(bk)bk.onclick=ev=>{ev.preventDefault();pick(sel);};}
+  side.scrollTop=0;const bk=document.getElementById('back');if(bk)bk.onclick=ev=>{ev.preventDefault();pick(sel);};}
 function filt(){T.forEach(t=>{const ok=(!gf.size||gf.has(t.g))&&(!af.size||t.apps.some(a=>af.has(a)));el[t.id].classList.toggle('hide',!ok);});
   if(sel&&el[sel].classList.contains('hide'))pick(sel);layout();}
 document.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{const k=b.dataset.g;gf.has(k)?gf.delete(k):gf.add(k);b.classList.toggle('on');filt();});
