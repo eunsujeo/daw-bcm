@@ -135,7 +135,7 @@ daw-bcm ADR 0001~0072를 지금 상태(바뀐 것은 최종 모양)로 줄였다
 
 | 결정 | 표시 |
 |---|---|
-| 배포당 벤더 하나, `BCM_PROVIDER=fireblocks\|dfns\|fake`로 기동 때. 벤더 이름으로 분기하지 않음 (0002) | 가져감 |
+| 배포당 벤더 하나, `BCM_PROVIDER=fireblocks\|dfns\|local`로 기동 때(2026-12-03 `fake` 대신 개발용 로컬 벤더 `local` — account.md 5.12절 28번). 벤더 이름으로 분기하지 않음 (0002) | 가져감 |
 | 공식 Java SDK를 어댑터 안에서만. Dfns SDK는 커밋 고정 소스 빌드 → mavenLocal (0003) | 가져감 |
 | 1차 대상 Dfns 온프렘(AWS-Native·은행 IDC Baseline 둘 다, `DFNS_DEPLOYMENT_MODEL` 기본값 없음), SaaS는 시험 전용, Fireblocks 호환 유지 (0007·0038) | 가져감 |
 | 벤더 자원을 단계·`resourceShape`로 나타내고 DB가 대조, `ServiceLoader` 조립 (0066) | 버림 — DB 대조 함수·능력 장치. Spring 설정으로 고른 어댑터 하나 |

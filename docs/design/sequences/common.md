@@ -14,12 +14,12 @@ sequenceDiagram
   participant V as 벤더
 
   App->>App: 설정으로 provider 하나 고름(BCM_PROVIDER)
+  App->>App: provider가 `local`(로컬 벤더)이고 네트워크 모드가 `mainnet`이면 기동 거절(연결 환경을 처음 기록하기 전)
   App->>F: 카탈로그 읽기·검사
   App->>D: 연결 환경 읽기(없으면 처음 기록)
   App->>App: 설정의 연결 환경 다섯 값과 대조 — 다르면 기동 거절
-  App->>App: provider가 `local`(로컬 벤더)이고 네트워크 모드가 `mainnet`이면 기동 거절
   App->>F: 환경별 자산 읽기(벤더 서면 회신 근거)
-  App->>App: 재고 구성(설정)이 고객 대상 카탈로그 ∩ 환경별 자산 안에 있는지 — 밖이거나 실제 벤더인데 0개면 기동 거절(fake는 카탈로그 그대로). 공개 목록(`GET /assets`)은 재고 구성 안(account.md 3.5절)
+  App->>App: 재고 구성(설정)이 고객 대상 카탈로그 ∩ 환경별 자산 안에 있는지 — 밖이거나 실제 벤더인데 0개면 기동 거절(`local`은 환경별 자산 없이 카탈로그 그대로). 공개 목록(`GET /assets`)은 재고 구성 안(account.md 3.5절)
   App->>D: Fireblocks면 재고 구성 조합마다 자산 행의 asset id가 환경별 자산과 같은지(account.md 5.6절) — 다른 행이 있으면 기동 거절
   opt bcm-scheduler만(계정 쪽 벤더 자격 증명이 있는 앱)
     App->>P: 카탈로그 자산이 벤더에 있는지

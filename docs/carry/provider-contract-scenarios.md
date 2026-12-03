@@ -1,7 +1,7 @@
 # 벤더 공통 계약 시험 시나리오 (옛 프로젝트에서, 2026-10-27)
 
 옛 프로젝트 `adapters/bcm-provider/src/test/.../contract/*PortContract.kt`의 시험 이름을 입력·기대 결과로 옮겼다. 코드는 가져오지 않는다.
-새 프로젝트에서는 세 provider(dfns·fireblocks·fake)가 같은 시나리오를 통과해야 그 기능 단계를 끝낸다.
+새 프로젝트에서는 세 provider(dfns·fireblocks·local — 로컬 벤더, 2026-12-03 `fake` 대신)가 같은 시나리오를 통과해야 그 기능 단계를 끝낸다.
 표시: **가져감** · **나중**(나중 목록 기능) · **버림**(새 원칙과 맞지 않음, 이유) · **F3에서 정함**.
 
 ## 계정 — 지갑·주소 만들기 (옛 `WalletProvisioningPortContract`) → F1
