@@ -67,7 +67,7 @@
   - bcm-transfer: 송금을 제출·추적한다(벤더 서명 권한이 있는 유일한 앱).
   - bcm-deposit: 입금을 판단하고 주기 조회하고 이벤트를 발행한다(Kafka).
   - 지금의 대사 앱(온체인 대사)은 나중 목록 — 필요해지면 같은 기준으로 앱을 하나 더한다.
-- **모듈은 최소로(약 6개).** 앱 넷(조립·설정만) + bcm-core(기능 패키지 account·deposit·transfer·ledger마다 규칙·처리·DB 저장) + bcm-provider(벤더 어댑터 dfns·fireblocks·fake, SDK는 이 안에만). 지금의 domain·application·infra 층 모듈 분리는 하지 않음. 빌드 검사는 꼭 필요한 것만(아래 6절).
+- **모듈은 최소로(약 6개).** 앱 넷(조립·설정만) + bcm-core(기능 패키지 account·deposit·transfer·ledger마다 규칙·처리·DB 저장) + bcm-provider(벤더 어댑터 dfns·fireblocks·local(로컬 벤더, 2026-12-03 fake 대신), SDK는 이 안에만). 지금의 domain·application·infra 층 모듈 분리는 하지 않음. 빌드 검사는 꼭 필요한 것만(아래 6절).
 - 벤더 SDK 타입은 어댑터 밖으로 내보내지 않는다. 벤더마다 다른 것은 어댑터 안에서 끝낸다(벤더 이름으로 분기하지 않음).
 
 ## 5. 가져가는 것 / 버리는 것

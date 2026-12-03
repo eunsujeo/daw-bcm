@@ -27,6 +27,12 @@ provider/  provider-account · provider-transfer · provider-deposit  벤더 어
 
 벤더 공통 코드(SDK 클라이언트·설정)는 처음엔 `provider-account`에 두고, 다른 provider 모듈과 실제로 겹칠 때 뗄지 정한다.
 
+로컬 벤더(개발 전용, 세 번째 provider `local`, 사용자 2026-12-03):
+- 벤더를 흉내 내는 서버는 별도 저장소다. BCM과 서로 의존하지 않고, API 모양의 정본은 그 저장소다.
+- BCM 쪽은 각 `provider-<기능>` 안에 Dfns·Fireblocks와 나란히 로컬 어댑터(SDK 없음, HTTP만)를 둔다.
+- 지울 때는 그 어댑터와 설정 값만 지운다. 앱·기능 코드는 그대로다.
+- 네트워크 코드는 테스트넷 코드 그대로다. 메인넷 모드면 기동 거절(common.md 1절).
+
 ### 의존 방향
 
 ```

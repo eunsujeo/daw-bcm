@@ -14,11 +14,12 @@ sequenceDiagram
   participant V as 벤더
 
   App->>App: 설정으로 provider 하나 고름(BCM_PROVIDER)
+  App->>App: provider가 `local`(로컬 벤더)이고 네트워크 모드가 `mainnet`이면 기동 거절(연결 환경을 처음 기록하기 전)
   App->>F: 카탈로그 읽기·검사
   App->>D: 연결 환경 읽기(없으면 처음 기록)
   App->>App: 설정의 연결 환경 다섯 값과 대조 — 다르면 기동 거절
-  App->>F: 환경별 자산 읽기(벤더 서면 회신 근거)
-  App->>App: 재고 구성(설정)이 고객 대상 카탈로그 ∩ 환경별 자산 안에 있는지 — 밖이거나 실제 벤더인데 0개면 기동 거절(fake는 카탈로그 그대로). 공개 목록(`GET /assets`)은 재고 구성 안(account.md 3.5절)
+  App->>F: Dfns·Fireblocks면 환경별 자산 읽기(벤더 서면 회신 근거, `local`은 읽지 않음)
+  App->>App: 재고 구성(설정)이 고객 대상 카탈로그 ∩ 환경별 자산 안에 있는지 — 밖이거나 실제 벤더인데 0개면 기동 거절(`local`은 환경별 자산 없이 카탈로그 그대로). 공개 목록(`GET /assets`)은 재고 구성 안(account.md 3.5절)
   App->>D: Fireblocks면 재고 구성 조합마다 자산 행의 asset id가 환경별 자산과 같은지(account.md 5.6절) — 다른 행이 있으면 기동 거절
   opt bcm-scheduler만(계정 쪽 벤더 자격 증명이 있는 앱)
     App->>P: 카탈로그 자산이 벤더에 있는지
@@ -28,6 +29,7 @@ sequenceDiagram
 ```
 
 - 어긋나면 뜨지 않는다.
+- 로컬 벤더(`local`)는 개발 전용이라 메인넷 모드로 뜨지 않는다(account.md 5.10절).
 - 재고 목표 수가 1보다 작거나 벤더 bulk 한 번의 상한(Fireblocks 10,000, Dfns 1,000,000)을 넘어도 뜨지 않는다(account.md 3.1절).
 - 연결 환경 다섯 값은 고치지 않는다(그 칼럼 UPDATE 권한 없음). 같은 행의 채우기 lease 두 칼럼만 `bcm-scheduler`가 바꾼다(account.md 5.10절).
 
@@ -45,7 +47,7 @@ sequenceDiagram
   A-->>C: 200 data[{network, symbol, decimals, contract}] + meta{requestId}
 ```
 
-- 목록 = 공개 목록 — 재고 구성(1절, 고객 대상 카탈로그 ∩ 환경별 자산 안) 중 보강이 끝나 올린 조합(account.md 3.5절). 목록에 있으면 모든 고객 계정에 열려 있다. 벤더 안 부름.
+- 목록 = 공개 목록 — 1절에서 검사한 재고 구성(고객 대상 카탈로그 ∩ 환경별 자산 안, `local`은 카탈로그 안) 중 보강이 끝나 올린 조합(account.md 3.5절). 목록에 있으면 모든 고객 계정에 열려 있다. 벤더 안 부름.
 - 페이지 없이 한 번에 모두 준다. 쿼리 없음, 순서는 약속하지 않는다(사용자 2026-11-27).
 - 공개 목록은 고객 대상 토큰만이고 `contract`는 늘 있다. 자산 종류 칸(`kind`)은 없다(사용자 2026-11-27).
 - 주소 발급(고객·은행)이 돌려주는 조합, 송금 접수의 400 판단, 입금의 관리 여부(deposit.md 3.2절 1번)와 같은 목록이다.

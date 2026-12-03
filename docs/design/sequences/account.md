@@ -895,16 +895,18 @@ erDiagram
 | 칼럼 | 타입 | NULL | 뜻 |
 |---|---|---|---|
 | `bndg_no` | `SMALLINT` | NOT NULL | PK, CHECK `bndg_no = 1` — 행은 하나뿐 |
-| `prvd_cd` | `VARCHAR(64)` | NOT NULL | provider |
+| `prvd_cd` | `VARCHAR(64)` | NOT NULL | provider — `dfns` · `fireblocks` · `local`(개발 전용 로컬 벤더) |
 | `api_env` | `VARCHAR(256)` | NOT NULL | API 환경(Fireblocks 지역, Dfns API host) |
 | `dply_mdl_cd` | `VARCHAR(64)` | NOT NULL | 배포 모델 |
-| `tnnt_id` | `VARCHAR(128)` | NOT NULL | Fireblocks workspace id · Dfns org id |
+| `tnnt_id` | `VARCHAR(128)` | NOT NULL | Fireblocks workspace id · Dfns org id · 로컬 벤더 인스턴스 id |
 | `ntwk_mode_cd` | `VARCHAR(64)` | NOT NULL | `testnet` · `mainnet` |
 | `frst_reg_dttm` | `TIMESTAMPTZ` | NOT NULL | 처음 기록 시각 |
 | `lease_tkn` | `VARCHAR(64)` | NULL | 채우기 lease 지금 소유 토큰(선점마다 새로) |
 | `lease_expr_dttm` | `TIMESTAMPTZ` | NULL | lease 만료 시각(선점 + 5분) |
 
 - DB 하나에 행 하나(배포 하나에 벤더 하나라 채우기 lease도 하나). 기동 때 `INSERT … (1, …) ON CONFLICT DO NOTHING` 뒤 그 행을 다시 읽어 provider를 포함한 다섯 값을 설정과 대조한다(동시에 처음 뜬 앱도 남은 한 행과 대조).
+- `prvd_cd = local`이고 `ntwk_mode_cd = mainnet`이면 이 행을 처음 기록하기 전에 기동 거절(common.md 1절).
+- 로컬 벤더는 다시 올릴 때마다 새 인스턴스 id를 준다. 순서: BCM 앱을 모두 멈춤 → 새 id를 설정의 `tnnt_id` 값으로 → 띄우면 위 대조에서 기동 거절 → 개발 DB를 비우고 띄운다(사용자 2026-12-03).
 - 다섯 값은 바꾸지 않는다. `bcm-scheduler`에만 `lease_tkn`·`lease_expr_dttm` 두 칼럼의 UPDATE 권한을 준다. DELETE 권한은 없다.
 - CHECK `(lease_tkn IS NULL) = (lease_expr_dttm IS NULL)` — 토큰과 만료 시각은 함께 있거나 함께 없다.
 - 선점: `UPDATE … SET lease_tkn = 새 토큰, lease_expr_dttm = … WHERE bndg_no = 1 AND (lease_tkn IS NULL OR lease_expr_dttm < now())`, 1행이면 선점.
@@ -945,7 +947,7 @@ API로 열지 BCM 안 도구로 둘지는 정하지 않는다(사용자 2026-11-
 - 버리기·작업 id 넣기는 조건부 UPDATE라 바뀐 행이 0이면 아무것도 하지 않는다.
 - bulk 시작 응답 유실(Dfns·Fireblocks 두 줄)의 작업 id 넣기와 그 묶음 재고 버리기는 같은 트랜잭션에서 묶음 행(`bcm_stck_bat_m`)을 먼저 잠근 뒤(`SELECT … FOR UPDATE`) 결정한다. 버리기 전에 `job_id`와 그 시작 호출의 응답 기록에 작업 id가 없음을 다시 확인하고, 넣기 전에 그 묶음에 PENDING 재고가 남았음을 확인한다. 재고 버리기의 운영자 기록은 지금 두지 않는다(사용자 2026-11-27 추천대로 — 경보·로그).
 
-### 5.12 사용자 결정(2026-11-27·11-30·12-01·12-02)
+### 5.12 사용자 결정(2026-11-27·11-30·12-01·12-02·12-03)
 
 결정:
 1. `externalAccountId`의 DB 칼럼은 `ext_acnt_id`.
@@ -975,6 +977,7 @@ API로 열지 BCM 안 도구로 둘지는 정하지 않는다(사용자 2026-11-
 25. 연결 전 재고(PENDING·READY) 주소 입금으로 재고를 버릴 때 운영 경보를 남긴다. 이미 DISCARDED인 재고 주소에 또 들어온 입금도 경보한다(사용자 2026-12-02, 3.6절). CORE 이벤트는 없고, 폐기만 하고 처리는 운영 설계로 미룬 11-30 결정은 그대로다(알림만 더함). 칼럼 추가 없음.
 26. 목록 조회(Dfns 작업 지갑 목록 `BULK_FIND`, F1b `EXIST_FIND`)는 부작용 없는 읽기라 이어 읽지 않고, 한 선점 안에서 첫 쪽부터 끝까지 한 번에 읽는다(사용자 2026-12-03, 24번의 목록 부분을 대신함, 5.7절). 중간에 실패하면 읽은 것을 버리고 다음 선점(429면 대기 뒤)에서 다시 시작한다 — `BULK_FIND`는 첫 쪽부터, `EXIST_FIND`는 만들기부터(3.3절). 끝까지 읽은 뒤에만 호출 행 하나와 쪽마다 응답 행을 넣고 판단한다.
 27. 채우기 lease(선점 + 5분, 연장 없음)는 만료 1분 전부터 새 벤더 호출(bulk 시작·작업 조회·목록 조회·`CREATE`)을 시작하지 않고, 진행 중 호출 반영 뒤 일반 해제한다(사용자 2026-12-03, 3.1·5.10절). 남은 일은 다음 주기 선점이 이어받는다. 넘겨받을 때 앞선 `CREATE`의 결과가 기록되기 전에 다음 실행자가 그 시도를 빈 시도로 처리하거나 같은 대상에 다시 보낼 가능성을 줄인다. 벤더 호출 시간 한도는 1분 미만(기동 검사). 429 대기는 따로(해제 안 함). 1분은 진행 중 호출을 끝낼 여유이고, 커밋·응답 기록 지연이나 멈춤으로 그보다 먼저 넘겨받으면 2단계 `CREATE`는 결과가 빈 시도 규칙(3.2절), bulk 시작은 3.1절 벤더별 규칙 그대로다.
+28. 로컬 벤더는 세 번째 provider `local`(개발 전용, 별도 저장소, architecture.md 1절)이다(사용자 2026-12-03, 5.10절). 네트워크 코드는 테스트넷 코드·`ntwk_mode_cd` `testnet` 그대로, `local`이면서 `mainnet`이면 연결 환경을 처음 기록하기 전에 기동 거절. 다시 올리면 BCM 앱을 멈추고 새 인스턴스 id를 설정의 `tnnt_id`로 넣어 띄운다 — 기동 대조에서 거절되면 개발 DB를 비운다. 개발용 provider였던 `fake`를 대신한다. 칼럼·CHECK는 그대로.
 
 새 네트워크·토큰을 더하는 순서 사실 확인(사용자 2026-11-30 — 정하지 않음): [account-stock-compare.md](account-stock-compare.md).
 
