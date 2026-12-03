@@ -2122,7 +2122,7 @@ components:
       pattern: '^acc_[0-7][0-9a-hjkmnp-tv-z]{25}$'
       examples: [acc_01k71t2ysefh6sn2sz5regrjtt]
     NetworkId:
-      description: 네트워크 코드 — 테스트넷 `ETHEREUM_SEPOLIA`·`BASE_SEPOLIA`·`SOLANA_DEVNET`, 메인넷 Solana는 `SOLANA`
+      description: 네트워크 코드 — 테스트넷 `ETHEREUM_SEPOLIA`·`BASE_SEPOLIA`·`SOLANA_DEVNET`, 메인넷 `ETHEREUM`·`BASE`·`SOLANA`
       type: string
       pattern: '^[A-Z][A-Z0-9_]{1,63}$'
       examples: [ETHEREUM_SEPOLIA, SOLANA_DEVNET]
