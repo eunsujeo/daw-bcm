@@ -12,7 +12,7 @@ from tables_data import INFO, MD, ORDER, ROOT, TABLES, clean  # noqa: E402
 
 KO = {
     "bcm_acnt_m": "계정기본", "bcm_acnt_addr_m": "계정주소기본", "bcm_stck_m": "주소재고기본",
-    "bcm_stck_cmps_l": "재고구성내역", "bcm_stck_bat_m": "bulk묶음기본", "bcm_acnt_rsrc_m": "계정자원기본",
+    "bcm_stck_cmps_l": "재고구성내역", "bcm_stck_bat_m": "bulk묶음기본", "bcm_acnt_rsrc_m": "vault·키자원기본",
     "bcm_ntwk_rsrc_m": "네트워크자원기본", "bcm_ast_rsrc_m": "자산자원기본", "bcm_vndr_call_l": "벤더호출내역",
     "bcm_vndr_rsp_l": "벤더응답내역", "bcm_pblc_ast_m": "공개자산기본", "bcm_prvd_bndg_m": "연결환경기본",
 }
