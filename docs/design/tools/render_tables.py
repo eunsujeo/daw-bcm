@@ -120,67 +120,35 @@ def flow_html(t):
                                            if m.group(1) in KO else f"<code>{m.group(1)}</code>"), t)
 
 
-def step_html(t):
-    """단계 한 줄(하는 일 → 쓰거나 읽는 표)을 제목 줄과 내용 줄로. 글자는 그대로 두고 첫 화살표에서만 나눈다."""
-    head, sep, body = t.partition(" → ")
-    if not sep:
-        return f'<span class="det">{flow_html(t)}</span>'
-    m = re.match(r"^([^(]+)(\(.+\))$", head)
-    title, note = (m.group(1), m.group(2)) if m else (head, "")
-    return (f'<b class="act">{flow_html(title)}</b>' + (f'<span class="cond">{flow_html(note)}</span>' if note else "")
-            + f'<span class="det">{flow_html(body)}</span>')
-
-
-# 흐름 — account.md "흐름 —" 아래 기능마다 번호 단계와 갈림(정본은 account.md 하나)
+# 흐름 — account.md "흐름 —" 아래 기능마다 무엇·왜와 덩어리 줄(정본은 account.md 하나)
 _byname = {f["name"]: f for f in FEATS}
 _cur = None
 for ln in _fl.splitlines()[1:]:
     m = re.match(r"^(\S.*?) — (.+)$", ln)
     if m and m.group(1) in _byname:
         _cur = _byname[m.group(1)]
-        _cur.update(src=flow_html(m.group(2)), steps=[], forks=[], first={}, chunks=[], what="", why="", ex="")
+        _cur.update(src=flow_html(m.group(2)), chunks=[], first={}, what="", why="")
         continue
-    m = re.match(r"^- (무엇|왜|예)(\(.*?\))?: (.+)$", ln)
+    m = re.match(r"^- (무엇|왜): (.+)$", ln)
     if m:
-        _cur[{"무엇": "what", "왜": "why", "예": "ex"}[m.group(1)]] = flow_html((m.group(2) or "") + " " + m.group(3)).strip()
+        _cur["what" if m.group(1) == "무엇" else "why"] = flow_html(m.group(2))
         continue
-    if ln.startswith("| 덩어리 |") or ln.startswith("|---") or ln == "세부 단계":
-        continue
-    m = re.match(r"^\| (([①-⑨]) .+?) \| (.+?) \| (.+?) \| (.+?) \|$", ln)
+    m = re.match(r"^([①-⑨]) (.+?) — (.+)$", ln)
     if m:
-        _cur["chunks"].append({"name": html.escape(m.group(1)), "do": flow_html(m.group(3)),
-                               "tables": [flow_html(x) for x in m.group(4).split("<br>")], "steps": m.group(5)})
-        _cur["chunk_tables"] = _cur.get("chunk_tables", []) + [(m.group(2), m.group(5), re.findall(r"`(bcm_[a-z_]+)`", m.group(4)))]
+        _cur["chunks"].append({"mark": m.group(1), "name": html.escape(m.group(2)), "src": flow_html(m.group(3)), "lines": []})
         continue
-    m = re.match(r"^(\d+)\. (.+)$", ln)
+    m = re.match(r"^- \*\*(.+?):\*\* (.+)$", ln)
     if m:
-        assert _cur and int(m.group(1)) == len(_cur["steps"]) + 1, ln
-        _cur["steps"].append(step_html(m.group(2)))
-        _cur["step_tables"] = _cur.get("step_tables", []) + [re.findall(r"`(bcm_[a-z_]+)`", m.group(2))]
-        continue
-    m = re.match(r"^- 갈림: (.+)$", ln)
-    if m:
-        _cur["forks"].append(flow_html(m.group(1)))
+        c = _cur["chunks"][-1]
+        c["lines"].append({"name": flow_html(m.group(1)), "body": flow_html(m.group(2))})
+        for t in re.findall(r"`(bcm_[a-z_]+)`", m.group(2)):
+            _cur["first"].setdefault(t, c["mark"])
         continue
     assert not ln.strip(), ln
 for f in FEATS:
-    assert f.get("steps") and f["chunks"] and f["what"] and f["why"], f["name"]
-    # 배지 = 그 표가 처음 나오는 세부 단계의 덩어리. 덩어리 표 칸은 그 덩어리 세부 단계의 표와 같아야 한다
-    covered = []
-    for mark, rng, tbs in f.pop("chunk_tables"):
-        a, _, b = rng.partition("~")
-        nums = range(int(a), int(b or a) + 1)
-        covered += nums
-        used = {t for i in nums for t in f["step_tables"][i - 1]}
-        assert used == set(tbs), (f["name"], mark, "세부에만", used - set(tbs), "덩어리에만", set(tbs) - used)
-        for i in nums:
-            for t in f["step_tables"][i - 1]:
-                if t not in f["first"] or f["first"][t][1] > i:
-                    f["first"][t] = (mark, i)
-    assert covered == list(range(1, len(f["steps"]) + 1)), (f["name"], covered)
-    assert set(f["first"]) == set(f["tables"]), (f["name"], set(f["tables"]) - set(f["first"]))
-    f["first"] = {t: v[0] for t, v in f["first"].items()}
-    del f["step_tables"]
+    assert f.get("chunks") and f["what"] and f["why"] and all(c["lines"] for c in f["chunks"]), f["name"]
+    # 배지 = 그 표가 처음 나오는 덩어리. 덩어리 줄에 나온 표 = 기능별 표 목록
+    assert set(f["first"]) == set(f["tables"]), (f["name"], "목록에만", set(f["tables"]) - set(f["first"]), "덩어리에만", set(f["first"]) - set(f["tables"]))
 
 GROUPS = [("acct", "계정"), ("stock", "주소 재고"), ("rsrc", "벤더 자원"), ("addr", "주소"), ("call", "벤더 호출"), ("etc", "기타")]
 
@@ -245,12 +213,7 @@ svg.edges{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:n
 .node .step{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 5px;margin-right:6px;border-radius:999px;background:var(--hl);color:var(--node);font-size:11.5px;font-weight:700}.node .step[hidden]{display:none}
 aside a{color:var(--accent);text-decoration:none}aside a:hover{text-decoration:underline}
 aside a[data-pick] code{color:var(--fg);border-bottom:1px dashed var(--muted)}aside a[data-pick]:hover{text-decoration:none}aside a[data-pick]:hover code{color:var(--accent);border-bottom-color:var(--accent)}
-aside table.chunks{width:100%;border-collapse:collapse;margin:10px 0;font-size:12.5px}aside table.chunks th,aside table.chunks td{border:1px solid var(--line);padding:5px 7px;vertical-align:top;text-align:left;font-family:inherit;white-space:normal}aside table.chunks th{background:var(--bg);color:var(--muted)}aside table.chunks td:first-child,aside table.chunks td:nth-child(3){white-space:nowrap;overflow-wrap:normal}aside table.chunks code{overflow-wrap:normal}aside table.chunks .sn{color:var(--muted);font-size:11.5px;font-weight:400}aside p.fw{margin:6px 0;line-height:1.65}aside details.flowd{margin:10px 0;border:1px solid var(--line);border-radius:6px;padding:6px 10px;background:var(--bg)}aside details.flowd summary{cursor:pointer;font-weight:600}
-aside ol.flow{list-style:none;counter-reset:st;padding:0;margin:8px 0}
-aside ol.flow li{counter-increment:st;position:relative;margin:0;padding:10px 0 10px 34px;border-top:1px solid var(--line);line-height:1.7}aside ol.flow li:first-child{border-top:0}
-aside ol.flow li::before{content:counter(st);position:absolute;left:0;top:11px;min-width:22px;height:22px;border-radius:999px;background:var(--code);color:var(--muted);font:700 11.5px/22px ui-monospace,monospace;text-align:center}
-aside ol.flow .act{font-size:13.5px}aside ol.flow .cond{color:var(--muted);margin-left:4px}aside ol.flow .det{display:block;margin-top:2px}
-aside ul.forks li{margin-bottom:8px;line-height:1.7;color:var(--muted)}aside .fsrc{color:var(--muted);font-size:12.5px;margin:-4px 0 4px}
+aside .chunk h3{margin:14px 0 4px}aside .chunk .csrc{color:var(--muted);font-weight:400;font-size:12px}aside ul.cl{padding-left:18px;margin:4px 0}aside ul.cl li{margin-bottom:6px;line-height:1.65}aside p.fw{margin:6px 0;line-height:1.65}aside .fsrc{color:var(--muted);font-size:12.5px;margin:-4px 0 4px}
 aside{padding:14px 18px;background:var(--panel);overflow:auto;min-width:0}
 .todobox{border:2px solid var(--hl);border-radius:8px;padding:8px 12px;margin:8px 0 14px;background:var(--bg)}.todobox h3{color:var(--hl)!important;margin-top:0!important}
 .tlist{list-style:none;padding:0!important}.tlist li{padding:3px 0;border-bottom:1px solid var(--line)}.tlist a{color:var(--accent);text-decoration:none}
@@ -332,10 +295,7 @@ function go(id){pick(id);if(sel&&matchMedia('(max-width:900px)').matches)side.sc
 function pick(id){sel=(sel===id)?null:id;const L=sel?linked(sel):(ff!==null?new Set(F[ff].tables):null);
   T.forEach(t=>{el[t.id].classList.toggle('sel',t.id===sel);el[t.id].classList.toggle('dim',!!L&&!L.has(t.id));});layout();panel();}
 function panel(){if(!sel&&ff!==null){const f=F[ff];side.innerHTML='<h2>'+esc(f.name)+'</h2><div class="fsrc">'+f.src+'</div><p class="fw"><b>무엇</b> '+f.what+'</p><p class="fw"><b>왜</b> '+f.why+'</p>'+
-  '<table class="chunks"><tr><th>덩어리</th><th>하는 일</th><th>표</th></tr>'+f.chunks.map(c=>'<tr><td><b>'+c.name+'</b><br><span class="sn">세부 '+esc(c.steps)+'</span></td><td>'+c.do+'</td><td>'+c.tables.join('<br>')+'</td></tr>').join('')+'</table>'+
-  (f.ex?'<p class="fw"><b>예</b> '+f.ex+'</p>':'')+
-  '<details class="flowd"><summary>세부 단계 '+f.steps.length+'개'+(f.forks.length?' · 갈림 '+f.forks.length+'개':'')+'</summary><ol class="flow">'+
-  f.steps.map(s=>'<li>'+s+'</li>').join('')+'</ol>'+(f.forks.length?'<h3>갈림</h3><ul class="forks">'+f.forks.map(s=>'<li>'+s+'</li>').join('')+'</ul>':'')+'</details>'+
+  f.chunks.map(c=>'<div class="chunk"><h3>'+c.mark+' '+c.name+' <span class="csrc">'+c.src+'</span></h3><ul class="cl">'+c.lines.map(l=>'<li><b>'+l.name+':</b> '+l.body+'</li>').join('')+'</ul></div>').join('')+
   '<h3>읽거나 쓰는 테이블 '+f.tables.length+'개</h3><ul class="tlist">'+
   f.tables.map(id=>{const t=T.find(x=>x.id===id);return '<li><a href="#" data-pick="'+id+'"><code>'+id+'</code></a> '+esc(t.ko)+'</li>';}).join('')+'</ul>';
   side.querySelectorAll('[data-pick]').forEach(a=>a.onclick=ev=>{ev.preventDefault();go(a.dataset.pick);});return;}
