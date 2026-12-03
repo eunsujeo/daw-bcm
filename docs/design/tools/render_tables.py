@@ -120,6 +120,17 @@ def flow_html(t):
                                            if m.group(1) in KO else f"<code>{m.group(1)}</code>"), t)
 
 
+def step_html(t):
+    """단계 한 줄(하는 일 → 쓰거나 읽는 표)을 제목 줄과 내용 줄로. 글자는 그대로 두고 첫 화살표에서만 나눈다."""
+    head, sep, body = t.partition(" → ")
+    if not sep:
+        return f'<span class="det">{flow_html(t)}</span>'
+    m = re.match(r"^([^(]+)(\(.+\))$", head)
+    title, note = (m.group(1), m.group(2)) if m else (head, "")
+    return (f'<b class="act">{flow_html(title)}</b>' + (f'<span class="cond">{flow_html(note)}</span>' if note else "")
+            + f'<span class="det">{flow_html(body)}</span>')
+
+
 # 흐름 — account.md "흐름 —" 아래 기능마다 번호 단계와 갈림(정본은 account.md 하나)
 _byname = {f["name"]: f for f in FEATS}
 _cur = None
@@ -132,7 +143,7 @@ for ln in _fl.splitlines()[1:]:
     m = re.match(r"^(\d+)\. (.+)$", ln)
     if m:
         assert _cur and int(m.group(1)) == len(_cur["steps"]) + 1, ln
-        _cur["steps"].append(flow_html(m.group(2)))
+        _cur["steps"].append(step_html(m.group(2)))
         for tb in re.findall(r"`(bcm_[a-z_]+)`", m.group(2)):
             if tb in _cur["tables"]:
                 _cur["first"].setdefault(tb, int(m.group(1)))
@@ -205,8 +216,14 @@ svg.edges{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:n
 .hit{stroke:transparent;stroke-width:12;fill:none;pointer-events:stroke;cursor:help}.elab{display:none;font-size:11.5px;fill:var(--fg);paint-order:stroke;stroke:var(--bg);stroke-width:4px;font-weight:600}.eg:hover .elab{display:block}.eg:hover .edge{stroke:var(--hl);stroke-width:2.4}
 .elab.hl{fill:var(--hl)}
 .arrow{fill:var(--edge)}
-.node .step{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 5px;margin-right:6px;border-radius:999px;background:var(--hl);color:#fff;font-size:11.5px;font-weight:700}.node .step[hidden]{display:none}
-aside ol.flow{padding-left:22px;margin:6px 0}aside ol.flow li{margin:0 0 7px;line-height:1.55}aside ul.forks li{margin-bottom:5px;color:var(--muted)}aside .fsrc{color:var(--muted);font-size:12.5px;margin:-4px 0 4px}
+.node .step{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 5px;margin-right:6px;border-radius:999px;background:var(--hl);color:var(--node);font-size:11.5px;font-weight:700}.node .step[hidden]{display:none}
+aside a{color:var(--accent);text-decoration:none}aside a:hover{text-decoration:underline}
+aside a[data-pick] code{color:var(--fg);border-bottom:1px dashed var(--muted)}aside a[data-pick]:hover{text-decoration:none}aside a[data-pick]:hover code{color:var(--accent);border-bottom-color:var(--accent)}
+aside ol.flow{list-style:none;counter-reset:st;padding:0;margin:8px 0}
+aside ol.flow li{counter-increment:st;position:relative;margin:0;padding:10px 0 10px 34px;border-top:1px solid var(--line);line-height:1.7}aside ol.flow li:first-child{border-top:0}
+aside ol.flow li::before{content:counter(st);position:absolute;left:0;top:11px;min-width:22px;height:22px;border-radius:999px;background:var(--code);color:var(--muted);font:700 11.5px/22px ui-monospace,monospace;text-align:center}
+aside ol.flow .act{font-size:13.5px}aside ol.flow .cond{color:var(--muted);margin-left:4px}aside ol.flow .det{display:block;margin-top:2px}
+aside ul.forks li{margin-bottom:8px;line-height:1.7;color:var(--muted)}aside .fsrc{color:var(--muted);font-size:12.5px;margin:-4px 0 4px}
 aside{padding:14px 18px;background:var(--panel);overflow:auto;min-width:0}
 .todobox{border:2px solid var(--hl);border-radius:8px;padding:8px 12px;margin:8px 0 14px;background:var(--bg)}.todobox h3{color:var(--hl)!important;margin-top:0!important}
 .tlist{list-style:none;padding:0!important}.tlist li{padding:3px 0;border-bottom:1px solid var(--line)}.tlist a{color:var(--accent);text-decoration:none}
@@ -283,17 +300,18 @@ function linked(id){const s=new Set([id]);E.forEach(e=>{if(e.c===id)s.add(e.p);i
 function feat(i){ff=(ff===i)?null:i;sel=null;const FS=ff!==null?new Set(F[ff].tables):null;
   document.querySelectorAll('[data-f]').forEach(b=>b.classList.toggle('on',+b.dataset.f===ff));
   T.forEach(t=>{el[t.id].classList.remove('sel');el[t.id].classList.toggle('dim',!!FS&&!FS.has(t.id));
-    const b=el[t.id].querySelector('.step'),n=ff!==null?F[ff].first[t.id]:null;b.textContent=n||'';b.title=n?'흐름 '+n+'단계에서 처음':'';b.hidden=!n;});layout();panel();}
+    const b=el[t.id].querySelector('.step'),n=ff!==null?F[ff].first[t.id]:null;b.textContent=n||'';b.title=n?'흐름 '+n+'단계에서 처음':'';b.hidden=!n;});layout();panel();side.scrollTop=0;}
+function go(id){pick(id);if(sel&&matchMedia('(max-width:900px)').matches)side.scrollIntoView({block:'start'});}
 function pick(id){sel=(sel===id)?null:id;const L=sel?linked(sel):(ff!==null?new Set(F[ff].tables):null);
   T.forEach(t=>{el[t.id].classList.toggle('sel',t.id===sel);el[t.id].classList.toggle('dim',!!L&&!L.has(t.id));});layout();panel();}
 function panel(){if(!sel&&ff!==null){const f=F[ff];side.innerHTML='<h2>'+esc(f.name)+'</h2><p>'+esc(f.desc)+'</p><div class="fsrc">'+f.src+'</div><h3>흐름</h3><ol class="flow">'+
   f.steps.map(s=>'<li>'+s+'</li>').join('')+'</ol>'+(f.forks.length?'<h3>갈림</h3><ul class="forks">'+f.forks.map(s=>'<li>'+s+'</li>').join('')+'</ul>':'')+
   '<h3>읽거나 쓰는 테이블 '+f.tables.length+'개</h3><ul class="tlist">'+
   f.tables.map(id=>{const t=T.find(x=>x.id===id);return '<li><a href="#" data-pick="'+id+'"><code>'+id+'</code></a> '+esc(t.ko)+'</li>';}).join('')+'</ul>';
-  side.querySelectorAll('[data-pick]').forEach(a=>a.onclick=ev=>{ev.preventDefault();pick(a.dataset.pick);});return;}
+  side.querySelectorAll('[data-pick]').forEach(a=>a.onclick=ev=>{ev.preventDefault();go(a.dataset.pick);});return;}
   if(!sel){side.innerHTML='<p style="color:var(--muted)">테이블을 누르면 설명이 나옵니다.</p><h3>테이블 '+T.length+'개</h3><ul class="tlist">'+
   T.map(t=>'<li><a href="#" data-pick="'+t.id+'"><code>'+t.id+'</code></a> '+esc(t.ko)+' <span style="color:var(--muted)">· '+esc(t.gname)+'</span></li>').join('')+'</ul>';
-  side.querySelectorAll('[data-pick]').forEach(a=>a.onclick=ev=>{ev.preventDefault();pick(a.dataset.pick);});return;}
+  side.querySelectorAll('[data-pick]').forEach(a=>a.onclick=ev=>{ev.preventDefault();go(a.dataset.pick);});return;}
   const t=T.find(x=>x.id===sel);const rel=E.filter(e=>e.c===sel||e.p===sel).map(e=>e.c===sel?(e.own?'소유 → ':'참조 → ')+e.p+' ('+e.label+')':(e.own?'소유 ← ':'참조 ← ')+e.c+' ('+e.label+')');
   side.innerHTML=(ff!==null?'<p><a href="#" id="back">← '+esc(F[ff].name)+' 목록으로</a></p>':'')+'<h2>'+t.id+'</h2><div style="color:var(--muted)">'+esc(t.ko)+' · '+esc(t.gname)+'</div>'+
   '<h3>목적</h3><p>'+esc(t.purpose)+'</p><h3>이 테이블이 없으면</h3><p>'+esc(t.without)+'</p>'+
