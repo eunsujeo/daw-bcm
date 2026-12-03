@@ -1189,6 +1189,9 @@ paths:
                     - network: ETHEREUM_SEPOLIA
                       symbol: USDC
                       address: '0x8b1e3d5f7a9c0e2b4d6f8a0c1e3b5d7f9a1c3e5b'
+                    - network: SOLANA_DEVNET
+                      symbol: USDC
+                      address: 'zMQgwRjhKFKgNVsa6WczZGprt1ih8bHLMwohxAR2KiZ'
                 meta:
                   requestId: req-20261026-0001
         '400':
@@ -1258,6 +1261,9 @@ paths:
                   - network: ETHEREUM_SEPOLIA
                     symbol: USDC
                     address: '0x8b1e3d5f7a9c0e2b4d6f8a0c1e3b5d7f9a1c3e5b'
+                  - network: SOLANA_DEVNET
+                    symbol: USDC
+                    address: 'zMQgwRjhKFKgNVsa6WczZGprt1ih8bHLMwohxAR2KiZ'
                 pagination:
                   nextCursor: null
                   hasMore: false
@@ -1681,7 +1687,7 @@ paths:
                 $ref: '#/components/schemas/IssueBody'
               examples:
                 first:
-                  summary: 처음 발급 — 자산 목록의 네 조합(EVM이라 네트워크가 달라도 같은 주소)
+                  summary: 처음 발급 — 자산 목록의 다섯 조합(Ethereum·Base는 같은 주소, Solana는 다른 주소)
                   value:
                     data:
                       accountId: acc_01k71t2ysefh6sn2sz5regrjtt
@@ -1698,6 +1704,9 @@ paths:
                         - network: ETHEREUM_SEPOLIA
                           symbol: USDC
                           address: '0x4f2a9c1e7b3d5a6f8e0c2b4d6a8f0e1c3b5d7a9f'
+                        - network: SOLANA_DEVNET
+                          symbol: USDC
+                          address: 'AyYJ5HWS49ThwSXetCvqm4o6zGG2b8exhhYNi93BFzUe'
                     meta:
                       requestId: req-20260930-0003
                 again:
@@ -1718,6 +1727,9 @@ paths:
                         - network: ETHEREUM_SEPOLIA
                           symbol: USDC
                           address: '0x4f2a9c1e7b3d5a6f8e0c2b4d6a8f0e1c3b5d7a9f'
+                        - network: SOLANA_DEVNET
+                          symbol: USDC
+                          address: 'AyYJ5HWS49ThwSXetCvqm4o6zGG2b8exhhYNi93BFzUe'
                     meta:
                       requestId: req-20260930-0004
         '400':
@@ -1774,22 +1786,22 @@ paths:
                 $ref: '#/components/schemas/AddressPage'
               examples:
                 lastPage:
-                  summary: 마지막 페이지(limit=2 — 앞 페이지의 커서로 이어 받음)
+                  summary: 마지막 페이지(limit=3 — 앞 페이지의 커서로 이어 받음)
                   value:
                     data:
                       - network: ETHEREUM_SEPOLIA
-                        symbol: KRWK
-                        address: '0x4f2a9c1e7b3d5a6f8e0c2b4d6a8f0e1c3b5d7a9f'
-                      - network: ETHEREUM_SEPOLIA
                         symbol: USDC
                         address: '0x4f2a9c1e7b3d5a6f8e0c2b4d6a8f0e1c3b5d7a9f'
+                      - network: SOLANA_DEVNET
+                        symbol: USDC
+                        address: 'AyYJ5HWS49ThwSXetCvqm4o6zGG2b8exhhYNi93BFzUe'
                     pagination:
                       nextCursor: null
                       hasMore: false
                     meta:
                       requestId: req-20260930-0006
                 firstPage:
-                  summary: 다음 페이지가 있는 첫 페이지(limit=2)
+                  summary: 다음 페이지가 있는 첫 페이지(limit=3)
                   value:
                     data:
                       - network: BASE_SEPOLIA
@@ -1798,8 +1810,11 @@ paths:
                       - network: BASE_SEPOLIA
                         symbol: USDC
                         address: '0x4f2a9c1e7b3d5a6f8e0c2b4d6a8f0e1c3b5d7a9f'
+                      - network: ETHEREUM_SEPOLIA
+                        symbol: KRWK
+                        address: '0x4f2a9c1e7b3d5a6f8e0c2b4d6a8f0e1c3b5d7a9f'
                     pagination:
-                      nextCursor: 'MQphZGRyZXNzZXN8YWNjXzAxazcxdDJ5c2VmaDZzbjJzejVyZWdyanR0fHx8YXNjCkJBU0VfU0VQT0xJQQpVU0RD'
+                      nextCursor: 'MQphZGRyZXNzZXN8YWNjXzAxazcxdDJ5c2VmaDZzbjJzejVyZWdyanR0fHx8YXNjCkVUSEVSRVVNX1NFUE9MSUEKS1JXSw'
                       hasMore: true
                     meta:
                       requestId: req-20260930-0005
@@ -1849,6 +1864,10 @@ paths:
                     symbol: USDC
                     decimals: 6
                     contract: '0x1c7d4b196cb0c7b01d743fbc6116a902379c7238'
+                  - network: SOLANA_DEVNET
+                    symbol: USDC
+                    decimals: 6
+                    contract: '4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU'
                 meta:
                   requestId: req-20260930-0007
         '500':
@@ -2103,9 +2122,10 @@ components:
       pattern: '^acc_[0-7][0-9a-hjkmnp-tv-z]{25}$'
       examples: [acc_01k71t2ysefh6sn2sz5regrjtt]
     NetworkId:
+      description: 네트워크 코드 — 테스트넷 `ETHEREUM_SEPOLIA`·`BASE_SEPOLIA`·`SOLANA_DEVNET`, 메인넷 Solana는 `SOLANA`
       type: string
       pattern: '^[A-Z][A-Z0-9_]{1,63}$'
-      examples: [ETHEREUM_SEPOLIA]
+      examples: [ETHEREUM_SEPOLIA, SOLANA_DEVNET]
     AssetSymbol:
       type: string
       pattern: '^[A-Z][A-Z0-9]{1,15}$'
