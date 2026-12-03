@@ -194,7 +194,7 @@ components:
             legs:
               - symbol: USDC
                 from: '0x1111111111111111111111111111111111111111'
-                to: '0x4f2a9c1e7b3d5a6f8e0c2b4d6a8f0e1c3b5d7a9f'
+                to: '0x3c5e7a9b1d2f4a6c8e0b2d4f6a8c0e1b3d5f7a9c'
                 amount: '10.5'
                 fromAccountId: null
                 toAccountId: acc_01k71t2ysefh6sn2sz5regrjtt
@@ -242,7 +242,7 @@ components:
             legs:
               - symbol: USDC
                 from: '0x1111111111111111111111111111111111111111'
-                to: '0x4f2a9c1e7b3d5a6f8e0c2b4d6a8f0e1c3b5d7a9f'
+                to: '0x3c5e7a9b1d2f4a6c8e0b2d4f6a8c0e1b3d5f7a9c'
                 amount: '10.5'
                 fromAccountId: null
                 toAccountId: acc_01k71t2ysefh6sn2sz5regrjtt
@@ -266,7 +266,7 @@ components:
             legs:
               - symbol: USDC
                 from: '0x1111111111111111111111111111111111111111'
-                to: '0x4f2a9c1e7b3d5a6f8e0c2b4d6a8f0e1c3b5d7a9f'
+                to: '0x3c5e7a9b1d2f4a6c8e0b2d4f6a8c0e1b3d5f7a9c'
                 amount: '10.5'
                 fromAccountId: null
                 toAccountId: acc_01k71t2ysefh6sn2sz5regrjtt

@@ -1402,7 +1402,7 @@ paths:
                         heldAt: '2026-10-20T03:12:44.208Z'
                         network: ETHEREUM_SEPOLIA
                         txHash: '0x5d7f9b1c3e5a7d9f1b3c5e7a9d1f3b5c7e9a1d3f5b7c9e1a3d5f7b9c1e3a5d7f'
-                        address: '0x4f2a9c1e7b3d5a6f8e0c2b4d6a8f0e1c3b5d7a9f'
+                        address: '0x3c5e7a9b1d2f4a6c8e0b2d4f6a8c0e1b3d5f7a9c'
                         depositId: null
                         observationId: 4807
                         candidateId: null
@@ -1694,16 +1694,16 @@ paths:
                       items:
                         - network: BASE_SEPOLIA
                           symbol: KRWK
-                          address: '0x4f2a9c1e7b3d5a6f8e0c2b4d6a8f0e1c3b5d7a9f'
+                          address: '0x3c5e7a9b1d2f4a6c8e0b2d4f6a8c0e1b3d5f7a9c'
                         - network: BASE_SEPOLIA
                           symbol: USDC
-                          address: '0x4f2a9c1e7b3d5a6f8e0c2b4d6a8f0e1c3b5d7a9f'
+                          address: '0x3c5e7a9b1d2f4a6c8e0b2d4f6a8c0e1b3d5f7a9c'
                         - network: ETHEREUM_SEPOLIA
                           symbol: KRWK
-                          address: '0x4f2a9c1e7b3d5a6f8e0c2b4d6a8f0e1c3b5d7a9f'
+                          address: '0x3c5e7a9b1d2f4a6c8e0b2d4f6a8c0e1b3d5f7a9c'
                         - network: ETHEREUM_SEPOLIA
                           symbol: USDC
-                          address: '0x4f2a9c1e7b3d5a6f8e0c2b4d6a8f0e1c3b5d7a9f'
+                          address: '0x3c5e7a9b1d2f4a6c8e0b2d4f6a8c0e1b3d5f7a9c'
                         - network: SOLANA_DEVNET
                           symbol: USDC
                           address: 'AyYJ5HWS49ThwSXetCvqm4o6zGG2b8exhhYNi93BFzUe'
@@ -1717,16 +1717,16 @@ paths:
                       items:
                         - network: BASE_SEPOLIA
                           symbol: KRWK
-                          address: '0x4f2a9c1e7b3d5a6f8e0c2b4d6a8f0e1c3b5d7a9f'
+                          address: '0x3c5e7a9b1d2f4a6c8e0b2d4f6a8c0e1b3d5f7a9c'
                         - network: BASE_SEPOLIA
                           symbol: USDC
-                          address: '0x4f2a9c1e7b3d5a6f8e0c2b4d6a8f0e1c3b5d7a9f'
+                          address: '0x3c5e7a9b1d2f4a6c8e0b2d4f6a8c0e1b3d5f7a9c'
                         - network: ETHEREUM_SEPOLIA
                           symbol: KRWK
-                          address: '0x4f2a9c1e7b3d5a6f8e0c2b4d6a8f0e1c3b5d7a9f'
+                          address: '0x3c5e7a9b1d2f4a6c8e0b2d4f6a8c0e1b3d5f7a9c'
                         - network: ETHEREUM_SEPOLIA
                           symbol: USDC
-                          address: '0x4f2a9c1e7b3d5a6f8e0c2b4d6a8f0e1c3b5d7a9f'
+                          address: '0x3c5e7a9b1d2f4a6c8e0b2d4f6a8c0e1b3d5f7a9c'
                         - network: SOLANA_DEVNET
                           symbol: USDC
                           address: 'AyYJ5HWS49ThwSXetCvqm4o6zGG2b8exhhYNi93BFzUe'
@@ -1791,7 +1791,7 @@ paths:
                     data:
                       - network: ETHEREUM_SEPOLIA
                         symbol: USDC
-                        address: '0x4f2a9c1e7b3d5a6f8e0c2b4d6a8f0e1c3b5d7a9f'
+                        address: '0x3c5e7a9b1d2f4a6c8e0b2d4f6a8c0e1b3d5f7a9c'
                       - network: SOLANA_DEVNET
                         symbol: USDC
                         address: 'AyYJ5HWS49ThwSXetCvqm4o6zGG2b8exhhYNi93BFzUe'
@@ -1806,13 +1806,13 @@ paths:
                     data:
                       - network: BASE_SEPOLIA
                         symbol: KRWK
-                        address: '0x4f2a9c1e7b3d5a6f8e0c2b4d6a8f0e1c3b5d7a9f'
+                        address: '0x3c5e7a9b1d2f4a6c8e0b2d4f6a8c0e1b3d5f7a9c'
                       - network: BASE_SEPOLIA
                         symbol: USDC
-                        address: '0x4f2a9c1e7b3d5a6f8e0c2b4d6a8f0e1c3b5d7a9f'
+                        address: '0x3c5e7a9b1d2f4a6c8e0b2d4f6a8c0e1b3d5f7a9c'
                       - network: ETHEREUM_SEPOLIA
                         symbol: KRWK
-                        address: '0x4f2a9c1e7b3d5a6f8e0c2b4d6a8f0e1c3b5d7a9f'
+                        address: '0x3c5e7a9b1d2f4a6c8e0b2d4f6a8c0e1b3d5f7a9c'
                     pagination:
                       nextCursor: 'MQphZGRyZXNzZXN8YWNjXzAxazcxdDJ5c2VmaDZzbjJzejVyZWdyanR0fHx8YXNjCkVUSEVSRVVNX1NFUE9MSUEKS1JXSw'
                       hasMore: true

@@ -1,7 +1,7 @@
 # daw-bcm — AI 작업 진입점
 
 수탁 지갑의 온체인 자산 이동 단일 창구. DAW-CORE가 부르고, 결과는 이벤트로 알린다.
-벤더는 Dfns(1차, 온프렘)와 Fireblocks를 같은 API·이벤트로 지원한다. 고객 대상 자산은 스테이블 코인(USDC·KRWK), ETH는 가스용.
+벤더는 Dfns(1차, 온프렘)와 Fireblocks를 같은 API·이벤트로 지원한다. 고객 대상 자산은 스테이블 코인(USDC·KRWK), 가스 자산(ETH·SOL)은 수수료용.
 옛 프로젝트 `~/Workspace/daw-bcm-v1`은 참고만 하고 코드를 복사하지 않는다.
 
 ## 언어

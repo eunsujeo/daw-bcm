@@ -1,7 +1,7 @@
 # 계정·주소 시퀀스 (F1)
 
 계약은 [docs/api/openapi.yaml](../../api/openapi.yaml), 구조는 [architecture.md](../architecture.md), 예외 목록은 [carry-edge-cases.md](../../carry/carry-edge-cases.md) 3절.
-표 설계는 5절(사용자 결정 반영, 줄인 안 — 확정 전). 그림의 "계정 표"·"발급 표"·"재고"는 역할 이름이다.
+표 설계는 5절(사용자 결정 반영, 줄인 안 — 확정, 사용자 2026-12-03). 그림의 "계정 표"·"발급 표"·"재고"는 역할 이름이다.
 그림과 제약의 `ref`는 계정의 호출자 키 칼럼이다. API 이름은 `externalAccountId`이고, DB 칼럼 이름은 5.1절.
 
 계정(고객·은행)의 주소는 `bcm-scheduler`가 미리 만들어 둔 주소 재고(재고 구성의 네트워크·자산 전부)에서 연결한다(3절). 발급은 동기이고 벤더를 부르지 않는다(1.2절). 벤더를 부르는 것은 재고 채우기뿐이다.
@@ -468,7 +468,7 @@ sequenceDiagram
 | `GET /accounts/{id}/addresses`<br>`GET /admin/accounts/{id}/addresses` | 계정 주소 × 그 네트워크의 공개 목록 자산(발급하지 않음 — 발급 전이면 빈 목록, 공개 경로는 고객 계정만) |
 | `GET /admin/account-purposes` | 은행 계정 용도 |
 
-## 5. F1 표 설계 (사용자 결정 반영 2026-11-27 — 줄인 안, 확정 전)
+## 5. F1 표 설계 (사용자 결정 반영 2026-11-27 — 줄인 안, 확정(사용자 2026-12-03))
 
 F1 = account 모듈 + `bcm-scheduler`(주소 재고) + 은행 계정 만들기·은행 계정 주소 발급 + common의 연결 환경·공개 목록. 코드·DDL은 확정 뒤에 쓴다.
 
