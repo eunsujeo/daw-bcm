@@ -1706,7 +1706,7 @@ paths:
                           address: '0x4f2a9c1e7b3d5a6f8e0c2b4d6a8f0e1c3b5d7a9f'
                         - network: SOLANA_DEVNET
                           symbol: USDC
-                          address: 'GSbynoYjStrKPjqaDwQAJHaushkRKtz12NzMJ9VUAPpw'
+                          address: 'AyYJ5HWS49ThwSXetCvqm4o6zGG2b8exhhYNi93BFzUe'
                     meta:
                       requestId: req-20260930-0003
                 again:
@@ -1729,7 +1729,7 @@ paths:
                           address: '0x4f2a9c1e7b3d5a6f8e0c2b4d6a8f0e1c3b5d7a9f'
                         - network: SOLANA_DEVNET
                           symbol: USDC
-                          address: 'GSbynoYjStrKPjqaDwQAJHaushkRKtz12NzMJ9VUAPpw'
+                          address: 'AyYJ5HWS49ThwSXetCvqm4o6zGG2b8exhhYNi93BFzUe'
                     meta:
                       requestId: req-20260930-0004
         '400':
@@ -1794,7 +1794,7 @@ paths:
                         address: '0x4f2a9c1e7b3d5a6f8e0c2b4d6a8f0e1c3b5d7a9f'
                       - network: SOLANA_DEVNET
                         symbol: USDC
-                        address: 'GSbynoYjStrKPjqaDwQAJHaushkRKtz12NzMJ9VUAPpw'
+                        address: 'AyYJ5HWS49ThwSXetCvqm4o6zGG2b8exhhYNi93BFzUe'
                     pagination:
                       nextCursor: null
                       hasMore: false

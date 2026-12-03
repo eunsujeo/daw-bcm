@@ -538,7 +538,7 @@
       {
         "network": "SOLANA_DEVNET",
         "symbol": "USDC",
-        "address": "GSbynoYjStrKPjqaDwQAJHaushkRKtz12NzMJ9VUAPpw"
+        "address": "AyYJ5HWS49ThwSXetCvqm4o6zGG2b8exhhYNi93BFzUe"
       }
     ]
   },
@@ -578,7 +578,7 @@
       {
         "network": "SOLANA_DEVNET",
         "symbol": "USDC",
-        "address": "GSbynoYjStrKPjqaDwQAJHaushkRKtz12NzMJ9VUAPpw"
+        "address": "AyYJ5HWS49ThwSXetCvqm4o6zGG2b8exhhYNi93BFzUe"
       }
     ]
   },
@@ -646,7 +646,7 @@
     {
       "network": "SOLANA_DEVNET",
       "symbol": "USDC",
-      "address": "GSbynoYjStrKPjqaDwQAJHaushkRKtz12NzMJ9VUAPpw"
+      "address": "AyYJ5HWS49ThwSXetCvqm4o6zGG2b8exhhYNi93BFzUe"
     }
   ],
   "pagination": {
