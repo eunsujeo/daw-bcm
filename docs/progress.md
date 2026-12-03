@@ -200,6 +200,7 @@ leader·impl이 새로 시작할 때 먼저 읽는다. 결정 내용은 여기 �
 - 2026-12-03 Solana 네트워크 코드: 테스트넷 `SOLANA_DEVNET`, 메인넷 `SOLANA`(사용자 결정, CORE 계약 — openapi `NetworkId`·daw-core-agreements). CORE용 API 예시(자산 목록·주소 발급·주소 조회)에 `SOLANA_DEVNET`·`USDC`(Circle devnet USDC mint).
 - 2026-12-03 메인넷 네트워크 코드 `ETHEREUM`·`BASE`(사용자 결정, `SOLANA`와 같은 규칙 — openapi `NetworkId`·daw-core-agreements "네트워크 코드" 행). 예시는 테스트넷 그대로.
 - 2026-12-03 목록 조회 페이지 규칙 줄임(사용자 결정): Dfns 작업 지갑 목록·`EXIST_FIND`는 이어 읽지 않고 한 선점 안에서 첫 쪽부터 끝까지, 중간 실패면 버리고 다시 시작(작업 지갑 목록은 첫 쪽부터, `EXIST_FIND`는 만들기부터), 끝까지 읽은 뒤에만 호출 행 하나·쪽마다 응답 행(account.md 5.7절·5.12절 26번).
+- 2026-12-03 채우기 lease: 만료 1분 전부터 새 벤더 호출을 시작하지 않고 반영 뒤 해제, 남은 일은 다음 주기(사용자 결정, 연장·heartbeat 없음). 벤더 호출 시간 한도 1분 미만은 기동 검사(account.md 3.1·5.10절·5.12절 27번).
 
 ## 다음 할 일
 1. API 문서 송금 부분 사용자 리뷰 계속(openapi 출금·내부 이동·송금 조회·송금 운영, asyncapi WITHDRAWAL·INTERNAL_TRANSFER) → 수정은 모아서 한 브랜치.
