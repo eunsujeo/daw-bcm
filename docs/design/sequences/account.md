@@ -507,12 +507,51 @@ erDiagram
 | 새 체인·자산 더하기 | `bcm_prvd_bndg_m`<br>`bcm_stck_m`<br>`bcm_acnt_rsrc_m`<br>`bcm_ntwk_rsrc_m`<br>`bcm_ast_rsrc_m`<br>`bcm_acnt_addr_m`<br>`bcm_vndr_call_l`<br>`bcm_vndr_rsp_l`<br>`bcm_pblc_ast_m` |
 | 자산 목록 조회 | `bcm_pblc_ast_m` |
 
-- 흐름:
-  - 계정 만들기 1.1·2.1절
-  - 주소 발급 1.2·2.2·3.4절
-  - 재고 채우기 3.1~3.3절(공개 목록은 발급 가능한 READY 세기)
-  - 새 체인·자산 더하기 3.5·5.8절(넣을 때 구성 `bcm_stck_cmps_l`이 아니라 지금 재고 구성으로 보강)
-  - 자산 목록 조회 common.md 2절
+흐름 — 기능마다 단계 순서(단계마다 하는 일 → 쓰거나 읽는 표). 규칙은 괄호의 절이 정본이다.
+
+계정 만들기 — 1.1·2.1절, `bcm-api`
+1. 요청 값 확인, 계정 id = `acc_` + UUIDv7 → 표 안 씀(틀리면 400)
+2. 계정 저장 → `bcm_acnt_m` 새 행(같은 ref가 이미 있으면 건너뜀, UNIQUE `(ext_acnt_id)`) → 201
+3. 건너뛰었으면 같은 ref 계정 읽기 → `bcm_acnt_m` — 고객 요청은 고객 계정이면 200, 은행 요청은 용도가 같으면 200
+- 갈림: 종류·용도가 다르면 409 `CONFLICT`(`PURPOSE_MISMATCH`), 아무것도 바꾸지 않음. 벤더 안 부름.
+
+주소 발급(고객·은행) — 1.2·2.2·3.4절, `bcm-api`, 한 트랜잭션
+1. 본문 확인(없거나 빈 객체) → 표 안 씀(틀리면 400)
+2. 계정 행 잠금 → `bcm_acnt_m` `FOR UPDATE`(경로의 계정 종류가 아니면 404)
+3. 계정 주소 확인 → `bcm_acnt_addr_m` 그 계정 행이 있으면 6으로
+4. 재고 고르기 → `bcm_pblc_ast_m` 공개 조합의 `bcm_ast_rsrc_m` 자산 주소가 다 있는 `bcm_stck_m` READY 하나(`stck_no` 작은 것부터, `FOR UPDATE SKIP LOCKED`)
+5. 연결 → `bcm_stck_m` `READY → ASSIGNED`(조건부) + 그 재고의 `bcm_ntwk_rsrc_m` 네트워크 주소 전부를 `bcm_acnt_addr_m`에 INSERT
+6. 응답 → `bcm_acnt_addr_m` × 그 네트워크의 `bcm_pblc_ast_m` 자산, (network, symbol) 순 200
+- 갈림: 공개 목록이 비었거나 고를 재고가 없으면 되돌림·경보·503 `ADDRESS_STOCK_UNAVAILABLE`. 연결 UPDATE가 0행이면 전체를 되돌림. 벤더 안 부름.
+
+재고 채우기 — 3.1·3.2절, `bcm-scheduler`, 간격마다
+1. lease 잡기 → `bcm_prvd_bndg_m` 조건부 UPDATE(비었거나 만료된 행에 새 토큰·만료 = 지금 + 5분). 못 잡으면 끝
+2. 할 일 고르기 → `bcm_stck_m` PENDING이 있으면 그 묶음을 이어 감(4부터). 없으면 발급 가능한 READY(공개 조합을 다 갖춘 것 — `bcm_ast_rsrc_m`·`bcm_pblc_ast_m`) 수가 기준(목표 수 × 시작 비율) 이하일 때만 3, 넘으면 9로
+3. 모자란 수만큼 넣기, 한 트랜잭션 → `bcm_stck_m` PENDING 행(목표 수 − 발급 가능한 READY 수, `bat_grp_no` 하나·묶음 안 번호 0부터) + `bcm_stck_cmps_l` 지금 재고 구성 + `bcm_stck_bat_m` bulk 종류마다 묶음 행(Fireblocks vault bulk 하나, Dfns Ethereum·Solana 둘) — 커밋
+4. 1단계 bulk 시작 → 보내기 직전 `bcm_vndr_call_l` `BULK_START`(요청 바이트·Fireblocks 멱등 키) 커밋 → 벤더 → `bcm_vndr_rsp_l` 응답, 작업 id는 `bcm_stck_bat_m` `job_id`(내 토큰일 때만)
+5. 작업 상태 조회(주기마다, 기록 안 함) → 종결이면 결과(Dfns는 작업 지갑 목록을 첫 쪽부터 끝까지 읽은 뒤)를 `bcm_vndr_call_l` `BULK_FIND` 한 행 + `bcm_vndr_rsp_l` 응답 행으로
+6. 이름으로 재고에 맞춰 자원 저장(내 토큰·PENDING 재고만) → `bcm_acnt_rsrc_m` vault(Fireblocks)·키(Dfns EVM·Solana) + `bcm_ntwk_rsrc_m` 네트워크 지갑·기본 주소(Fireblocks 기본 자산, Dfns Ethereum·Solana 지갑), Dfns는 `bcm_ast_rsrc_m` 자산 행도 함께(벤더 호출 없음)
+7. 2단계 하나씩(1단계 자원이 다 있는 재고, `bcm_stck_cmps_l`에서 빠진 자원마다, 선점 하나에 대상 하나) → `bcm_acnt_rsrc_m` vault·키로 `bcm_vndr_call_l` `CREATE`(요청 바이트·멱등 키) 커밋 → 벤더 → `bcm_vndr_rsp_l` 응답 → 완료면 자원 저장(Dfns Base 지갑 `bcm_ntwk_rsrc_m`+`bcm_ast_rsrc_m`, Fireblocks 토큰 wallet `bcm_ast_rsrc_m`) + `rslt_dvcd` `DONE`
+8. 다 갖추면 READY → `bcm_stck_m` `PENDING → READY`(내 토큰, 행에 고정한 구성 `bcm_stck_cmps_l`의 `bcm_ast_rsrc_m`이 다 있는 재고만)
+9. 보강(F1b — 새 체인·자산 더하기 흐름) → READY 수와 상관없이 같은 선점에서
+10. 공개 목록 올리기 → `bcm_pblc_ast_m` 재고 구성에 있고 이 표에 없는 조합을 조건 확인 뒤 INSERT(5.8절, F1은 첫 READY 뒤)
+11. lease 해제 → `bcm_prvd_bndg_m` `lease_tkn`·`lease_expr_dttm` NULL(내 토큰일 때만)
+- 갈림: 2단계 완료 아님 → `CREATE` `FAILED` + PENDING·READY 재고 `DISCARDED`(3.2절). 429 → 재고 그대로(`CREATE`면 `FAILED`), 해제 대신 만료 = 지금 + `Retry-After`(모르면 60초)로 남은 호출 멈춤(3.2·5.10절).
+- 갈림: lease를 잃으면 반영 안 함(응답 기록만, 목록 조회는 버림), 만료 1분 전부터 새 호출 시작 안 함(3.1절). bulk 응답 유실·작업 실패·덜 만든 묶음은 PENDING 그대로·경보, 운영자 처리(5.11절).
+
+새 체인·자산 더하기 — F1b, 3.5·3.3절, `bcm-scheduler`, 채우기 선점마다
+1. 재고 구성(설정)에 조합 더하기 → 표 안 씀
+2. 재고 채우기 lease 아래에서 → `bcm_prvd_bndg_m`(재고 채우기 1·11)
+3. 빠진 조합 찾기 → `bcm_stck_m` READY·ASSIGNED 재고 중 지금 재고 구성 조합의 `bcm_ast_rsrc_m`이 없는 것(넣을 때 구성 `bcm_stck_cmps_l`이 아니라 지금 구성)
+4. 만들기 → Dfns는 그 네트워크 지갑(`bcm_ntwk_rsrc_m`)이 있으면 벤더 호출 없이 6으로. 아니면 `bcm_acnt_rsrc_m` vault·키로 `bcm_vndr_call_l` `CREATE` 커밋 → 벤더 → `bcm_vndr_rsp_l`(Fireblocks는 기본 자산 wallet이 없으면 그것 먼저, 그 뒤 토큰 wallet)
+5. '이미 있음' 거절(ASSIGNED만) → 그 선점에서 목록 조회 한 차례, 끝까지 읽으면 `bcm_vndr_call_l` `EXIST_FIND` 한 행 + `bcm_vndr_rsp_l` 쪽마다(3.3절)
+6. 보강 반영(재고 행 `FOR UPDATE`, READY·ASSIGNED일 때만) → `bcm_ntwk_rsrc_m`·`bcm_ast_rsrc_m` 더함. ASSIGNED 재고에 새 네트워크면 같은 트랜잭션에 그 계정(`stck_no`로 찾음)의 `bcm_acnt_addr_m` 한 줄
+7. 모든 READY·ASSIGNED 재고에 그 조합이 있으면 → `bcm_pblc_ast_m` INSERT(5.8절)
+- 갈림: 완료 아님이면 READY 재고는 버리고(3.2절), ASSIGNED는 다음 선점에서 새 요청(3.3절). DISCARDED 재고면 응답 기록만·경보, 계정 주소 충돌이면 자원과 계정 주소를 함께 되돌리고 경보(3.5절).
+
+자산 목록 조회 — common.md 2절, `bcm-api`
+1. 공개 목록 읽기 → `bcm_pblc_ast_m` 전부(자릿수·`contract`는 저장소 카탈로그 파일)
+2. 응답 → 표 안 씀, 200 `data[{network, symbol, decimals, contract}]`, 페이지 없음·순서 약속 없음. 벤더 안 부름.
 
 ### 5.1 계정 — `bcm_acnt_m`
 
