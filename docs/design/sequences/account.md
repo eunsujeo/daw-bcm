@@ -518,6 +518,8 @@ erDiagram
 | ① 확인 | 요청 값 확인, 계정 id 만들기 | 표 안 씀 | 1 |
 | ② 저장 | 새 계정이면 넣고, 같은 ref가 있으면 그 계정을 돌려주거나 409 | `bcm_acnt_m` | 2~3 |
 
+- 예: `user-1001`로 처음 요청하면 `acc_01k71t2ysefh6sn2sz5regrjtt`(201), 같은 요청을 다시 보내면 같은 계정(200).
+
 세부 단계
 1. 요청 값 확인, 계정 id = `acc_` + UUIDv7 → 표 안 씀(틀리면 400)
 2. 계정 저장 → `bcm_acnt_m` 새 행(같은 ref가 이미 있으면 건너뜀, UNIQUE `(ext_acnt_id)`) → 201
@@ -551,11 +553,11 @@ erDiagram
 
 | 덩어리 | 하는 일 | 표 | 세부 |
 |---|---|---|---|
-| ① 준비 | lease로 scheduler 하나만 일하게 하고, 모자란 수만큼 빈 재고를 PENDING으로 넣음 | `bcm_prvd_bndg_m`<br>`bcm_stck_m`<br>`bcm_stck_cmps_l` | 1~3 |
-| ② 벤더에 만들기 | 1단계 bulk로 기본 지갑, 2단계 재고마다 하나씩 나머지. 호출·응답은 끊겨도 이어 가게 기록 | `bcm_stck_bat_m`<br>`bcm_acnt_rsrc_m`<br>`bcm_ntwk_rsrc_m`<br>`bcm_ast_rsrc_m`<br>`bcm_vndr_call_l`<br>`bcm_vndr_rsp_l` | 4~7 |
-| ③ 마무리 | 다 갖춘 재고를 READY로, 보강(F1b), 공개 목록 올리기, lease 놓기 | `bcm_stck_m`<br>`bcm_pblc_ast_m`<br>`bcm_prvd_bndg_m` | 8~11 |
+| ① 준비 | lease로 scheduler 하나만 일하게 하고, 발급 가능한 READY를 세어 모자란 수만큼 빈 재고를 PENDING으로 넣음(구성·bulk 묶음 행과 함께) | `bcm_prvd_bndg_m`<br>`bcm_stck_m`<br>`bcm_ast_rsrc_m`<br>`bcm_pblc_ast_m`<br>`bcm_stck_cmps_l`<br>`bcm_stck_bat_m` | 1~3 |
+| ② 벤더에 만들기 | 1단계 bulk로 기본 지갑, 2단계 재고마다 넣을 때 고정한 구성에서 빠진 나머지를 하나씩. 호출·응답은 끊겨도 이어 가게 기록 | `bcm_stck_bat_m`<br>`bcm_acnt_rsrc_m`<br>`bcm_ntwk_rsrc_m`<br>`bcm_ast_rsrc_m`<br>`bcm_stck_cmps_l`<br>`bcm_vndr_call_l`<br>`bcm_vndr_rsp_l` | 4~7 |
+| ③ 마무리 | 고정한 구성을 다 갖춘 재고를 READY로, 보강(F1b), 공개 목록 올리기, lease 놓기 | `bcm_stck_m`<br>`bcm_stck_cmps_l`<br>`bcm_ast_rsrc_m`<br>`bcm_pblc_ast_m`<br>`bcm_prvd_bndg_m` | 8~11 |
 
-- 예(Dfns, 목표 수 100, 시작 비율 20%, 발급 가능한 READY 20): ① PENDING 재고 80 → ② 1단계 Ethereum bulk로 EVM 키+Ethereum 지갑 80, Solana bulk로 Solana 키+지갑 80 → 2단계 재고마다 같은 EVM 키로 Base 지갑 `CREATE` 80번 → ③ 다 갖춘 80개 READY. Fireblocks는 1단계 vault bulk(기본 자산 Ethereum·Base·Solana), 2단계 재고마다 토큰 wallet 다섯을 하나씩.
+- 예(Dfns, 목표 수 100, 시작 비율 20%, 발급 가능한 READY 20): ① PENDING 재고 80 → ② 1단계 Ethereum bulk로 EVM 키+Ethereum 지갑 80, Solana bulk로 Solana 키+지갑 80 → 2단계 재고 80개가 각각 자기 EVM 키로 Base 지갑 하나(`CREATE` 모두 80번) → ③ 다 갖춘 80개 READY. Fireblocks는 1단계 vault bulk(기본 자산 Ethereum·Base·Solana), 2단계 재고마다 토큰 wallet 다섯을 하나씩.
 
 세부 단계
 1. lease 잡기 → `bcm_prvd_bndg_m` 조건부 UPDATE(비었거나 만료된 행에 새 토큰·만료 = 지금 + 5분). 못 잡으면 끝
@@ -580,8 +582,10 @@ erDiagram
 | 덩어리 | 하는 일 | 표 | 세부 |
 |---|---|---|---|
 | ① 찾기 | 채우기 lease 아래에서 빠진 조합이 있는 재고 찾기 | `bcm_prvd_bndg_m`<br>`bcm_stck_m`<br>`bcm_ast_rsrc_m` | 1~3 |
-| ② 만들어 붙이기 | 벤더에 만들고(이미 있으면 조회해 붙임) 재고에 더함, 연결된 재고면 계정 주소도 | `bcm_acnt_rsrc_m`<br>`bcm_vndr_call_l`<br>`bcm_vndr_rsp_l`<br>`bcm_ntwk_rsrc_m`<br>`bcm_ast_rsrc_m`<br>`bcm_acnt_addr_m` | 4~6 |
+| ② 만들어 붙이기 | 빠진 자원을 채움(Dfns 기존 지갑이면 자산 행만, 아니면 벤더에 만들고 이미 있으면 조회해 붙임). 연결된 재고에 새 네트워크를 더하면 계정 주소도 넣음 | `bcm_acnt_rsrc_m`<br>`bcm_vndr_call_l`<br>`bcm_vndr_rsp_l`<br>`bcm_ntwk_rsrc_m`<br>`bcm_ast_rsrc_m`<br>`bcm_acnt_addr_m` | 4~6 |
 | ③ 공개 | 모든 READY·ASSIGNED 재고가 갖추면 공개 목록에 올림 | `bcm_pblc_ast_m` | 7 |
+
+- 예(Dfns): 이미 Base 지갑이 있는 재고들에 Base 자산 하나를 더하면 ① 그 조합 자산 행이 없는 READY·ASSIGNED 재고를 찾고 → ② 재고마다 벤더 호출 없이 자산 행만 넣고(계정 주소는 그대로) → ③ 모두 갖추면 공개 목록에 올린다.
 
 세부 단계
 1. 재고 구성(설정)에 조합 더하기 → 표 안 씀

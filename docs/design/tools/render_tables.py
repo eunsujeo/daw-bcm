@@ -150,14 +150,13 @@ for ln in _fl.splitlines()[1:]:
     if m:
         _cur["chunks"].append({"name": html.escape(m.group(1)), "do": flow_html(m.group(3)),
                                "tables": [flow_html(x) for x in m.group(4).split("<br>")], "steps": m.group(5)})
-        for tb in re.findall(r"`(bcm_[a-z_]+)`", m.group(4)):
-            if tb in _cur["tables"]:
-                _cur["first"].setdefault(tb, m.group(2))
+        _cur["chunk_tables"] = _cur.get("chunk_tables", []) + [(m.group(2), m.group(5), re.findall(r"`(bcm_[a-z_]+)`", m.group(4)))]
         continue
     m = re.match(r"^(\d+)\. (.+)$", ln)
     if m:
         assert _cur and int(m.group(1)) == len(_cur["steps"]) + 1, ln
         _cur["steps"].append(step_html(m.group(2)))
+        _cur["step_tables"] = _cur.get("step_tables", []) + [re.findall(r"`(bcm_[a-z_]+)`", m.group(2))]
         continue
     m = re.match(r"^- 갈림: (.+)$", ln)
     if m:
@@ -166,7 +165,22 @@ for ln in _fl.splitlines()[1:]:
     assert not ln.strip(), ln
 for f in FEATS:
     assert f.get("steps") and f["chunks"] and f["what"] and f["why"], f["name"]
+    # 배지 = 그 표가 처음 나오는 세부 단계의 덩어리. 덩어리 표 칸은 그 덩어리 세부 단계의 표와 같아야 한다
+    covered = []
+    for mark, rng, tbs in f.pop("chunk_tables"):
+        a, _, b = rng.partition("~")
+        nums = range(int(a), int(b or a) + 1)
+        covered += nums
+        used = {t for i in nums for t in f["step_tables"][i - 1] if t in f["tables"]}
+        assert used == set(tbs), (f["name"], mark, "세부에만", used - set(tbs), "덩어리에만", set(tbs) - used)
+        for i in nums:
+            for t in f["step_tables"][i - 1]:
+                if t in f["tables"] and (t not in f["first"] or f["first"][t][1] > i):
+                    f["first"][t] = (mark, i)
+    assert covered == list(range(1, len(f["steps"]) + 1)), (f["name"], covered)
     assert set(f["first"]) == set(f["tables"]), (f["name"], set(f["tables"]) - set(f["first"]))
+    f["first"] = {t: v[0] for t, v in f["first"].items()}
+    del f["step_tables"]
 
 GROUPS = [("acct", "계정"), ("stock", "주소 재고"), ("rsrc", "벤더 자원"), ("addr", "주소"), ("call", "벤더 호출"), ("etc", "기타")]
 
