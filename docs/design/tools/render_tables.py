@@ -16,7 +16,7 @@ KO = {
     "bcm_ntwk_rsrc_m": "네트워크자원기본", "bcm_ast_rsrc_m": "자산자원기본", "bcm_vndr_call_l": "벤더호출내역",
     "bcm_vndr_rsp_l": "벤더응답내역", "bcm_pblc_ast_m": "공개자산기본", "bcm_prvd_bndg_m": "연결환경기본",
 }
-GROUP_KEY = {"계정": "acct", "주소 재고": "stock", "벤더 자원": "rsrc", "주소": "addr", "벤더 호출": "call", "기타": "etc"}
+GROUP_KEY = {"계정": "acct", "주소 재고": "stock", "벤더 자원": "rsrc", "벤더 호출": "call", "기타": "etc"}
 PK = {
     "bcm_acnt_m": ["acnt_id"], "bcm_acnt_addr_m": ["acnt_id", "ntwk_cd"], "bcm_stck_m": ["stck_no"], "bcm_stck_cmps_l": ["stck_no", "ntwk_cd", "tkn_smbl"],
     "bcm_stck_bat_m": ["bat_id"], "bcm_acnt_rsrc_m": ["rsrc_id"], "bcm_ntwk_rsrc_m": ["stck_no", "ntwk_cd"],
@@ -39,9 +39,9 @@ EDGES = [
     ("bcm_stck_bat_m", "bcm_stck_m", [], False, "같은 bat_grp_no(FK 없음)"),
 ]
 POS = {
-    "bcm_acnt_m": (40, 70), "bcm_pblc_ast_m": (40, 290), "bcm_prvd_bndg_m": (40, 440),
-    "bcm_stck_m": (350, 70), "bcm_stck_cmps_l": (350, 340), "bcm_stck_bat_m": (350, 490),
-    "bcm_acnt_rsrc_m": (660, 70), "bcm_ntwk_rsrc_m": (660, 260), "bcm_ast_rsrc_m": (660, 460), "bcm_acnt_addr_m": (660, 660),
+    "bcm_acnt_m": (40, 70), "bcm_acnt_addr_m": (40, 250), "bcm_pblc_ast_m": (40, 480), "bcm_prvd_bndg_m": (40, 620),
+    "bcm_stck_m": (350, 70), "bcm_stck_cmps_l": (350, 390), "bcm_stck_bat_m": (350, 530),
+    "bcm_acnt_rsrc_m": (660, 70), "bcm_ntwk_rsrc_m": (660, 260), "bcm_ast_rsrc_m": (660, 460),
     "bcm_vndr_call_l": (970, 70), "bcm_vndr_rsp_l": (970, 400),
 }
 APPS = ["bcm-api", "bcm-scheduler", "bcm-relay", "bcm-executor"]
@@ -150,15 +150,15 @@ for f in FEATS:
     # 배지 = 그 표가 처음 나오는 덩어리. 덩어리 줄에 나온 표 = 기능별 표 목록
     assert set(f["first"]) == set(f["tables"]), (f["name"], "목록에만", set(f["tables"]) - set(f["first"]), "덩어리에만", set(f["first"]) - set(f["tables"]))
 
-GROUPS = [("acct", "계정"), ("stock", "주소 재고"), ("rsrc", "벤더 자원"), ("addr", "주소"), ("call", "벤더 호출"), ("etc", "기타")]
+GROUPS = [("acct", "계정"), ("stock", "주소 재고"), ("rsrc", "벤더 자원"), ("call", "벤더 호출"), ("etc", "기타")]
 
 CSS = r"""
 :root{--bg:#ffffff;--fg:#1f2328;--muted:#59636e;--line:#d1d9e0;--panel:#f6f8fa;--node:#ffffff;--code:#eff1f3;--accent:#0969da;--edge:#8c959f;--hl:#bf3989;
---acct:#0969da;--acct-bg:#ddf4ff;--stock:#1a7f37;--stock-bg:#dafbe1;--rsrc:#8250df;--rsrc-bg:#fbefff;--addr:#1b7c83;--addr-bg:#d8f3f6;--call:#bc4c00;--call-bg:#fff1e5;--etc:#59636e;--etc-bg:#f6f8fa}
+--acct:#0969da;--acct-bg:#ddf4ff;--stock:#1a7f37;--stock-bg:#dafbe1;--rsrc:#8250df;--rsrc-bg:#fbefff;--call:#bc4c00;--call-bg:#fff1e5;--etc:#59636e;--etc-bg:#f6f8fa}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#0d1117;--fg:#e6edf3;--muted:#9198a1;--line:#3d444d;--panel:#151b23;--node:#0d1117;--code:#262c36;--accent:#4493f8;--edge:#6e7681;--hl:#db61a2;
---acct:#4493f8;--acct-bg:#0c2d6b55;--stock:#3fb950;--stock-bg:#0f3a1a55;--rsrc:#ab7df8;--rsrc-bg:#3c1e7055;--addr:#39c5cf;--addr-bg:#0b3a3f55;--call:#f0883e;--call-bg:#5a1e0255;--etc:#9198a1;--etc-bg:#21262d88}}
+--acct:#4493f8;--acct-bg:#0c2d6b55;--stock:#3fb950;--stock-bg:#0f3a1a55;--rsrc:#ab7df8;--rsrc-bg:#3c1e7055;--call:#f0883e;--call-bg:#5a1e0255;--etc:#9198a1;--etc-bg:#21262d88}}
 :root[data-theme="dark"]{--bg:#0d1117;--fg:#e6edf3;--muted:#9198a1;--line:#3d444d;--panel:#151b23;--node:#0d1117;--code:#262c36;--accent:#4493f8;--edge:#6e7681;--hl:#db61a2;
---acct:#4493f8;--acct-bg:#0c2d6b55;--stock:#3fb950;--stock-bg:#0f3a1a55;--rsrc:#ab7df8;--rsrc-bg:#3c1e7055;--addr:#39c5cf;--addr-bg:#0b3a3f55;--call:#f0883e;--call-bg:#5a1e0255;--etc:#9198a1;--etc-bg:#21262d88}
+--acct:#4493f8;--acct-bg:#0c2d6b55;--stock:#3fb950;--stock-bg:#0f3a1a55;--rsrc:#ab7df8;--rsrc-bg:#3c1e7055;--call:#f0883e;--call-bg:#5a1e0255;--etc:#9198a1;--etc-bg:#21262d88}
 *{box-sizing:border-box}
 html,body{height:100%}body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;display:flex;flex-direction:column;overflow:hidden}
 header{flex:none;background:var(--bg);border-bottom:1px solid var(--line);padding:8px 16px}.view{flex:1;min-height:0;position:relative}
@@ -199,7 +199,6 @@ svg.edges{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:n
 .node.acct{border-color:var(--acct)}.node.acct .hd{background:var(--acct-bg)}
 .node.stock{border-color:var(--stock)}.node.stock .hd{background:var(--stock-bg)}
 .node.rsrc{border-color:var(--rsrc)}.node.rsrc .hd{background:var(--rsrc-bg)}
-.node.addr{border-color:var(--addr)}.node.addr .hd{background:var(--addr-bg)}
 .node.call{border-color:var(--call)}.node.call .hd{background:var(--call-bg)}
 .node.etc{border-color:var(--etc)}.node.etc .hd{background:var(--etc-bg)}
 .node.sel{outline:3px solid var(--hl);outline-offset:1px}
