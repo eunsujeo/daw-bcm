@@ -135,14 +135,14 @@ for ln in _fl.splitlines()[1:]:
         continue
     m = re.match(r"^([①-⑨]) (.+?) — (.+)$", ln)
     if m:
-        _cur["chunks"].append({"mark": m.group(1), "name": html.escape(m.group(2)), "src": flow_html(m.group(3)), "lines": []})
+        _cur["chunks"].append({"num": str(ord(m.group(1)) - ord("①") + 1), "name": html.escape(m.group(2)), "src": flow_html(m.group(3)), "lines": []})
         continue
     m = re.match(r"^- \*\*(.+?):\*\* (.+)$", ln)
     if m:
         c = _cur["chunks"][-1]
         c["lines"].append({"name": flow_html(m.group(1)), "body": flow_html(m.group(2))})
         for t in re.findall(r"`(bcm_[a-z_]+)`", m.group(2)):
-            _cur["first"].setdefault(t, c["mark"])
+            _cur["first"].setdefault(t, c["num"])
         continue
     assert not ln.strip(), ln
 for f in FEATS:
@@ -210,10 +210,10 @@ svg.edges{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:n
 .hit{stroke:transparent;stroke-width:12;fill:none;pointer-events:stroke;cursor:help}.elab{display:none;font-size:11.5px;fill:var(--fg);paint-order:stroke;stroke:var(--bg);stroke-width:4px;font-weight:600}.eg:hover .elab{display:block}.eg:hover .edge{stroke:var(--hl);stroke-width:2.4}
 .elab.hl{fill:var(--hl)}
 .arrow{fill:var(--edge)}
-.node .step{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 5px;margin-right:6px;border-radius:999px;background:var(--hl);color:var(--node);font-size:11.5px;font-weight:700}.node .step[hidden]{display:none}
+.bdg{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:24px;padding:0 6px;border-radius:999px;background:#bf3989;color:#fff;font:700 14px/1 -apple-system,BlinkMacSystemFont,sans-serif;box-shadow:0 0 0 2px var(--bg);flex:none}.node .step{margin-right:7px}.node .step[hidden]{display:none}
 aside a{color:var(--accent);text-decoration:none}aside a:hover{text-decoration:underline}
 aside a[data-pick] code{color:var(--fg);border-bottom:1px dashed var(--muted)}aside a[data-pick]:hover{text-decoration:none}aside a[data-pick]:hover code{color:var(--accent);border-bottom-color:var(--accent)}
-aside .chunk h3{margin:14px 0 4px}aside .chunk .csrc{color:var(--muted);font-weight:400;font-size:12px}aside ul.cl{padding-left:18px;margin:4px 0}aside ul.cl li{margin-bottom:6px;line-height:1.65}aside p.fw{margin:6px 0;line-height:1.65}aside .fsrc{color:var(--muted);font-size:12.5px;margin:-4px 0 4px}
+aside .chunk h3{display:flex;align-items:center;gap:8px;margin:18px 0 6px;font-size:16px;font-weight:700;color:var(--fg)}aside .chunk .csrc{color:var(--muted);font-weight:400;font-size:12px}aside ul.cl{padding-left:18px;margin:4px 0}aside ul.cl li{margin-bottom:6px;line-height:1.65}aside p.fw{margin:6px 0;line-height:1.65}aside .fsrc{color:var(--muted);font-size:12.5px;margin:-4px 0 4px}
 aside{padding:14px 18px;background:var(--panel);overflow:auto;min-width:0}
 .todobox{border:2px solid var(--hl);border-radius:8px;padding:8px 12px;margin:8px 0 14px;background:var(--bg)}.todobox h3{color:var(--hl)!important;margin-top:0!important}
 .tlist{list-style:none;padding:0!important}.tlist li{padding:3px 0;border-bottom:1px solid var(--line)}.tlist a{color:var(--accent);text-decoration:none}
@@ -253,7 +253,7 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 function build(){
   GN.forEach(([k,n])=>{const g=document.createElement('div');g.className='gbox';g.id='g-'+k;g.innerHTML='<b style="background:var(--'+k+')">'+n+'</b>';cv.appendChild(g);});
   T.forEach(t=>{const d=document.createElement('div');d.className='node '+t.g;d.id='n-'+t.id;d.style.left=t.x+'px';d.style.top=t.y+'px';
-    d.innerHTML='<div class="hd"><span class="step" hidden></span><span class="nm">'+t.id+'</span><span class="sfx">'+t.id.slice(-2)+'</span></div><div class="ko">'+esc(t.ko)+' <small>· '+t.cols.length+'칼럼</small></div><ul>'+
+    d.innerHTML='<div class="hd"><span class="step bdg" hidden></span><span class="nm">'+t.id+'</span><span class="sfx">'+t.id.slice(-2)+'</span></div><div class="ko">'+esc(t.ko)+' <small>· '+t.cols.length+'칼럼</small></div><ul>'+
     t.cols.map(c=>'<li title="'+esc(c.n+' '+c.t+' '+c.null+' — '+c.m)+'"><span class="k">'+(c.pk?'<i class="tag pk">PK</i>':'')+(c.fk?'<i class="tag fk">FK</i>':'')+'</span><span class="c">'+c.n+'</span><span class="s">'+esc(c.s)+'</span></li>').join('')+'</ul>';
     cv.appendChild(d);el[t.id]=d;drag(d,t);});
   layout();fit();
@@ -295,7 +295,7 @@ function go(id){pick(id);if(sel&&matchMedia('(max-width:900px)').matches)side.sc
 function pick(id){sel=(sel===id)?null:id;const L=sel?linked(sel):(ff!==null?new Set(F[ff].tables):null);
   T.forEach(t=>{el[t.id].classList.toggle('sel',t.id===sel);el[t.id].classList.toggle('dim',!!L&&!L.has(t.id));});layout();panel();}
 function panel(){if(!sel&&ff!==null){const f=F[ff];side.innerHTML='<h2>'+esc(f.name)+'</h2><div class="fsrc">'+f.src+'</div><p class="fw"><b>무엇</b> '+f.what+'</p><p class="fw"><b>왜</b> '+f.why+'</p>'+
-  f.chunks.map(c=>'<div class="chunk"><h3>'+c.mark+' '+c.name+' <span class="csrc">'+c.src+'</span></h3><ul class="cl">'+c.lines.map(l=>'<li><b>'+l.name+':</b> '+l.body+'</li>').join('')+'</ul></div>').join('')+
+  f.chunks.map(c=>'<div class="chunk"><h3><span class="bdg">'+c.num+'</span>'+c.name+' <span class="csrc">'+c.src+'</span></h3><ul class="cl">'+c.lines.map(l=>'<li><b>'+l.name+':</b> '+l.body+'</li>').join('')+'</ul></div>').join('')+
   '<h3>읽거나 쓰는 테이블 '+f.tables.length+'개</h3><ul class="tlist">'+
   f.tables.map(id=>{const t=T.find(x=>x.id===id);return '<li><a href="#" data-pick="'+id+'"><code>'+id+'</code></a> '+esc(t.ko)+'</li>';}).join('')+'</ul>';
   side.querySelectorAll('[data-pick]').forEach(a=>a.onclick=ev=>{ev.preventDefault();go(a.dataset.pick);});return;}
