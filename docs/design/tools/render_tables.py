@@ -9,6 +9,9 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from tables_data import INFO, MD, ORDER, ROOT, TABLES, clean  # noqa: E402
+from render_sequences import ids as seq_ids  # noqa: E402
+
+SEQ_IDS = seq_ids()  # 설계 시퀀스 페이지(sequences.html)에 있는 절 번호 — 덩어리 절 번호를 그 절로 잇는다
 
 KO = {
     "bcm_acnt_m": "계정기본", "bcm_acnt_addr_m": "계정주소기본", "bcm_stck_m": "주소재고기본",
@@ -137,7 +140,9 @@ for ln in _fl.splitlines()[1:]:
         continue
     m = re.match(r"^([①-⑨]) (.+?) — (.+)$", ln)
     if m:
-        _cur["chunks"].append({"num": str(ord(m.group(1)) - ord("①") + 1), "name": html.escape(m.group(2)), "src": flow_html(m.group(3)), "lines": []})
+        _src = re.sub(r"(?<![\d.])(\d+\.\d+)(?![\d.])", lambda x: (f'<a href="sequences.html#seq-{x.group(1)}" target="_blank" rel="noopener">{x.group(1)}</a>'
+                                                   if x.group(1) in SEQ_IDS else x.group(1)), flow_html(m.group(3)))
+        _cur["chunks"].append({"num": str(ord(m.group(1)) - ord("①") + 1), "name": html.escape(m.group(2)), "src": _src, "lines": []})
         continue
     m = re.match(r"^- \*\*(.+?):\*\* (.+)$", ln)
     if m:
@@ -316,6 +321,7 @@ function panel(){if(!sel&&ff!==null){const f=F[ff];side.innerHTML='<h2>'+esc(f.n
   '<h3>읽거나 쓰는 테이블 '+f.tables.length+'개</h3><ul class="tlist">'+
   f.tables.map(id=>{const t=T.find(x=>x.id===id);return '<li><a href="#" data-pick="'+id+'"><code>'+id+'</code></a> '+esc(t.ko)+'</li>';}).join('')+'</ul>';
   side.querySelectorAll('[data-pick]').forEach(a=>a.onclick=ev=>{ev.preventDefault();ev.stopPropagation();go(a.dataset.pick);});
+  side.querySelectorAll('.csrc a').forEach(a=>a.addEventListener('click',ev=>ev.stopPropagation()));
   side.querySelectorAll('[data-c]').forEach(x=>x.onclick=()=>step(+x.dataset.c,x.dataset.l===undefined?null:+x.dataset.l));
   side.querySelectorAll('[data-nav]').forEach(x=>x.onclick=()=>nav(+x.dataset.nav));
   const on=side.querySelector('.chunk.on h3,li.on');if(on)on.scrollIntoView({block:'nearest'});return;}
