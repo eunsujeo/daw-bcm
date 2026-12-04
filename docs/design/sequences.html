@@ -288,8 +288,8 @@ main section[id] { scroll-margin-top: 12px; }
 
 <main>
 <h1>계정·주소 시퀀스 (F1)</h1>
-<p class="src">정본은 <a href="sequences/account.md">account.md</a>이고, 이 화면은 그것으로 만든 생성본입니다(5절 표 설계는 <a href="tables.html">테이블 관계도</a>).</p>
-<p>계약은 <a href="../api/openapi.yaml">docs/api/openapi.yaml</a>, 구조는 <a href="architecture.md">architecture.md</a>, 예외 목록은 <a href="../carry/carry-edge-cases.md">carry-edge-cases.md</a> 3절.<br>표 설계는 5절(사용자 결정 반영, 줄인 안 — 확정, 사용자 2026-12-03). 그림의 &quot;계정 표&quot;·&quot;발급 표&quot;·&quot;재고&quot;는 역할 이름이다.<br>그림과 제약의 <code>ref</code>는 계정의 호출자 키 칼럼이다. API 이름은 <code>externalAccountId</code>이고, DB 칼럼 이름은 5.1절.</p>
+<p class="src">정본은 <a href="sequences/account.md">account.md</a>이고, 이 화면은 그것으로 만든 생성본입니다.</p>
+<p>표 설계는 5절과 <a href="tables.html">테이블 관계도</a>(사용자 결정 반영, 줄인 안 — 확정, 사용자 2026-12-03).<br>그림과 제약의 <code>ref</code>는 계정의 호출자 키 칼럼이다. API 이름은 <code>externalAccountId</code>이고, DB 칼럼 이름은 5.1절.</p>
 <p>계정(고객·은행)의 주소는 <code>bcm-scheduler</code>가 미리 만들어 둔 주소 재고(재고 구성의 네트워크·자산 전부)에서 연결한다(3절). 발급은 동기이고 벤더를 부르지 않는다(1.2절). 벤더를 부르는 것은 재고 채우기뿐이다.</p>
 <p>재고는 미리 만든 벤더 자원과 상태만 갖는다. 어느 계정이 어느 주소를 가졌는지는 계정 주소 표(5.9절, 네트워크마다 주소 하나)에 둔다. 주소 발급 API·입금 판단·송금은 계정 주소를 본다(사용자 2026-12-01).</p>
 <p>그림 분기의 색: 초록 정상 진행 · 파랑 이미 있음(멱등, 정상) · 노랑 대기·벤더에 생겼는지 모름·아무것도 바꾸지 않음 · 빨강 오류 응답·거절·실패. 회색은 한 트랜잭션.</p>
