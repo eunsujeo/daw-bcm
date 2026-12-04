@@ -1,7 +1,6 @@
 # 계정·주소 시퀀스 (F1)
 
-계약은 [docs/api/openapi.yaml](../../api/openapi.yaml), 구조는 [architecture.md](../architecture.md), 예외 목록은 [carry-edge-cases.md](../../carry/carry-edge-cases.md) 3절.
-표 설계는 5절(사용자 결정 반영, 줄인 안 — 확정, 사용자 2026-12-03). 그림의 "계정 표"·"발급 표"·"재고"는 역할 이름이다.
+표 설계는 5절과 [테이블 관계도](../tables.html)(사용자 결정 반영, 줄인 안 — 확정, 사용자 2026-12-03).
 그림과 제약의 `ref`는 계정의 호출자 키 칼럼이다. API 이름은 `externalAccountId`이고, DB 칼럼 이름은 5.1절.
 
 계정(고객·은행)의 주소는 `bcm-scheduler`가 미리 만들어 둔 주소 재고(재고 구성의 네트워크·자산 전부)에서 연결한다(3절). 발급은 동기이고 벤더를 부르지 않는다(1.2절). 벤더를 부르는 것은 재고 채우기뿐이다.

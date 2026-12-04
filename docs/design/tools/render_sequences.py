@@ -126,8 +126,7 @@ def render():
         secs = sections(src)
         intro = secs[0]
         body.append('<h1>' + esc(intro[1]) + '</h1>\n<p class="src">정본은 <a href="' + os.path.relpath(ROOT / src, OUT.parent)
-                    + '">' + esc(src.split("/")[-1]) + "</a>이고, 이 화면은 그것으로 만든 생성본입니다(" + str(LAST_SECTION + 1)
-                    + '절 표 설계는 <a href="tables.html">테이블 관계도</a>).</p>\n' + body_html(intro[3]))
+                    + '">' + esc(src.split("/")[-1]) + "</a>이고, 이 화면은 그것으로 만든 생성본입니다.</p>\n" + body_html(intro[3]))
         group = None
         for n, title, depth, text in secs[1:]:
             sid = "seq-" + n
