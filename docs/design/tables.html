@@ -159,7 +159,7 @@ function linked(id){const s=new Set([id]);E.forEach(e=>{if(e.c===id)s.add(e.p);i
 function feat(i){ff=(ff===i)?null:i;sel=null;fs=null;const FS=ff!==null?new Set(F[ff].tables):null;
   document.querySelectorAll('[data-f]').forEach(b=>b.classList.toggle('on',+b.dataset.f===ff));
   T.forEach(t=>{el[t.id].classList.remove('sel');el[t.id].classList.toggle('dim',!!FS&&!FS.has(t.id));
-    const b=el[t.id].querySelector('.step'),n=ff!==null?F[ff].first[t.id]:null;b.textContent=n||'';b.title=n?'덩어리 '+n+'에서 처음':'';b.hidden=!n;});layout();panel();side.scrollTop=0;}
+    const b=el[t.id].querySelector('.step'),n=ff!==null?F[ff].first[t.id]:null;b.textContent=n||'';b.hidden=!n;});layout();panel();side.scrollTop=0;}
 function go(id){pick(id);if(sel&&matchMedia('(max-width:900px)').matches)side.scrollIntoView({block:'start'});}
 // 기능 안에서 고른 덩어리(줄)의 표만 켠다. fs={c,l}, l===null이면 덩어리 전체
 function focus(){if(ff===null)return null;const f=F[ff];if(!fs)return new Set(f.tables);const c=f.chunks[fs.c];
@@ -173,8 +173,8 @@ function pick(id){sel=(id!==null&&sel===id)?null:id;const L=sel?linked(sel):focu
 function panel(){if(!sel&&ff!==null){const f=F[ff];side.innerHTML='<h2>'+esc(f.name)+'</h2><div class="fsrc">'+f.src+'</div><p class="fw"><b>무엇</b> '+f.what+'</p><p class="fw"><b>왜</b> '+f.why+'</p>'+
   (()=>{const S=steps(),i=fs&&fs.l!==null?S.findIndex(x=>x.c===fs.c&&x.l===fs.l):-1;
     return '<div class="snav"><button data-nav="-1">◀ 이전</button><span>'+(fs?(fs.l===null?'덩어리 '+F[ff].chunks[fs.c].num+' 전체':(i+1)+' / '+S.length):'단계 '+S.length+'개 — 덩어리·줄을 누르면 그 표만')+'</span><button data-nav="1">다음 ▶</button></div>';})()+
-  f.chunks.map((c,ci)=>'<div class="chunk'+(fs&&fs.c===ci&&fs.l===null?' on':'')+'"><h3 data-c="'+ci+'" title="이 덩어리의 표만 켜기"><span class="bdg">'+c.num+'</span>'+c.name+' <span class="csrc">'+c.src+'</span></h3><ul class="cl">'+
-    c.lines.map((l,li)=>'<li data-c="'+ci+'" data-l="'+li+'" title="이 줄의 표만 켜기"'+(fs&&fs.c===ci&&fs.l===li?' class="on"':'')+'><b>'+l.name+':</b> '+l.body+'</li>').join('')+'</ul></div>').join('')+
+  f.chunks.map((c,ci)=>'<div class="chunk'+(fs&&fs.c===ci&&fs.l===null?' on':'')+'"><h3 data-c="'+ci+'"><span class="bdg">'+c.num+'</span>'+c.name+' <span class="csrc">'+c.src+'</span></h3><ul class="cl">'+
+    c.lines.map((l,li)=>'<li data-c="'+ci+'" data-l="'+li+'"'+(fs&&fs.c===ci&&fs.l===li?' class="on"':'')+'><b>'+l.name+':</b> '+l.body+'</li>').join('')+'</ul></div>').join('')+
   '<h3>읽거나 쓰는 테이블 '+f.tables.length+'개</h3><ul class="tlist">'+
   f.tables.map(id=>{const t=T.find(x=>x.id===id);return '<li><a href="#" data-pick="'+id+'"><code>'+id+'</code></a> '+esc(t.ko)+'</li>';}).join('')+'</ul>';
   side.querySelectorAll('[data-pick]').forEach(a=>a.onclick=ev=>{ev.preventDefault();ev.stopPropagation();go(a.dataset.pick);});
