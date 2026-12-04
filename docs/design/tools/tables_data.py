@@ -43,7 +43,7 @@ def tables_in(text):
 
 
 def clean(t):
-    t = t.replace("(전체 이름은 5.3절 `nm_prfx`)", "(전체 이름은 bulk 묶음 표 `nm_prfx`)")
+    t = t.replace("(전체 이름은 5.3절 `nm_prfx`)", "(전체 이름은 벤더 bulk 작업 표 `nm_prfx`)")
     t = re.sub(r"\b(FB|DFNS)-[A-Z]+-\d+(·(FB|DFNS)-[A-Z]+-\d+)*", "", t)
     t = re.sub(r",?\s*\d+(\.\d+)?절(\s*`nm_prfx`)?", "", t)
     t = t.replace("(common.md)", "")
@@ -86,9 +86,9 @@ INFO = {
         write="bcm-api", read="bcm-api · bcm-executor · bcm-relay"),
     "bcm_stck_m": dict(
         title="주소 재고", group="주소 재고",
-        purpose="계정 하나분 주소 묶음의 상태, bulk 묶음 안 자리(연결된 계정은 계정 주소 표).",
+        purpose="계정 하나분 주소 묶음의 상태, 채우기 회차와 회차 안 순번(연결된 계정은 계정 주소 표).",
         without="발급이 고를 READY 재고, 재고 하나는 한 번만 연결, 연결 전 입금 판단이 없다.",
-        keys=["PK `stck_no`", "UNIQUE `(bat_grp_no, bat_idx)` — 같은 채우기 묶음 안 번호 하나에 재고 하나",
+        keys=["PK `stck_no`", "UNIQUE `(bat_grp_no, bat_idx)` — 같은 채우기 회차 안 순번 하나에 재고 하나",
               "`READY → ASSIGNED` 조건부 UPDATE는 재고마다 한 번 — 재고 하나는 계정 하나에만",
               "부분 인덱스 `(prvd_cd, stck_no) WHERE stck_stcd = 'READY'`, `(prvd_cd) WHERE stck_stcd = 'PENDING'`",
               "상태 바꾸기는 모두 조건부 UPDATE, 시퀀스 `bcm_stck_grp_sq`(`USAGE`는 bcm-scheduler)"],
@@ -107,14 +107,14 @@ INFO = {
     "bcm_stck_cmps_l": dict(
         title="재고 구성(넣을 때 고정)", group="주소 재고",
         purpose="재고 행을 넣을 때의 재고 구성(네트워크·자산).",
-        without="채우기 중 설정이나 실행자가 바뀌면 진행 중 묶음의 만들 대상과 READY 판정을 지킬 수 없다.",
+        without="채우기 중 설정이나 실행자가 바뀌면 진행 중 회차의 만들 대상과 READY 판정을 지킬 수 없다.",
         keys=["PK `(stck_no, ntwk_cd, tkn_smbl)`", "FK `stck_no` → `bcm_stck_m`", "재고 행과 같은 트랜잭션, 쌓기만"],
         write="bcm-scheduler", read="bcm-scheduler"),
     "bcm_stck_bat_m": dict(
-        title="bulk 묶음", group="주소 재고",
-        purpose="1단계 bulk 요청 하나의 작업 id·이름 접두어.",
+        title="벤더 bulk 작업", group="주소 재고",
+        purpose="1단계 벤더 bulk 요청(job) 하나의 작업 id·이름 접두어.",
         without="응답을 잃은 bulk를 이어받거나 이름으로 결과를 재고에 맞출 수 없다.",
-        keys=["PK `bat_id`", "UNIQUE `(bat_grp_no, bat_knd_cd)` — 같은 채우기 묶음에 bulk 종류마다 하나", "UNIQUE `(nm_prfx)` — 접두어는 묶음마다 다름",
+        keys=["PK `bat_id`", "UNIQUE `(bat_grp_no, bat_knd_cd)` — 같은 채우기 회차에 bulk 종류마다 하나", "UNIQUE `(nm_prfx)` — 접두어는 작업마다 다름",
               "재고와는 같은 `bat_grp_no`로 이어짐(FK 없음)", "`job_id`는 한 번만 씀(`WHERE job_id IS NULL`)"],
         write="bcm-scheduler", read="bcm-scheduler"),
     "bcm_acnt_rsrc_m": dict(
@@ -153,7 +153,7 @@ INFO = {
         keys=["PK `call_id`", "FK `stck_no` → `bcm_stck_m`, `bat_id` → `bcm_stck_bat_m`, `ref_call_id` → 자기 표",
               "CHECK 호출 종류 네 값 `BULK_START` · `BULK_FIND` · `CREATE` · `EXIST_FIND`, 종류마다 대상 칼럼",
               "부분 UNIQUE `(idmp_key) WHERE idmp_key IS NOT NULL` — 멱등 키 하나는 호출 하나에만(멱등 키 없는 Dfns 호출은 제약 밖)",
-              "부분 UNIQUE `(bat_id) WHERE call_knd_cd = 'BULK_START'` — 묶음 하나에 시작 호출 하나(BULK_FIND는 여럿)",
+              "부분 UNIQUE `(bat_id) WHERE call_knd_cd = 'BULK_START'` — 작업 하나에 시작 호출 하나(BULK_FIND는 여럿)",
               "인덱스 `(stck_no, ntwk_cd, tkn_smbl, call_id)`, `(bat_id)`, `(ref_call_id)`",
               "요청 칼럼은 바꾸지 않음 — `rslt_dvcd`·`rslt_dttm`만 한 번 씀(`WHERE rslt_dvcd IS NULL`)"],
         write="bcm-scheduler", read="bcm-scheduler"),
@@ -174,7 +174,7 @@ INFO = {
     "bcm_prvd_bndg_m": dict(
         title="연결 환경·채우기 lease", group="기타",
         purpose="이 DB가 붙은 벤더 연결 환경 다섯 값과 채우기 실행자 하나(lease).",
-        without="다른 환경 설정으로 떠 다른 테넌트에 재고를 만들 수 있고, scheduler 둘이 같은 묶음을 보낼 수 있다.",
+        without="다른 환경 설정으로 떠 다른 테넌트에 재고를 만들 수 있고, scheduler 둘이 같은 bulk 작업을 보낼 수 있다.",
         keys=["PK `bndg_no`, CHECK `bndg_no = 1` — 행은 하나뿐", "CHECK `(lease_tkn IS NULL) = (lease_expr_dttm IS NULL)` — 토큰과 만료 시각은 함께 있거나 함께 없음",
               "다섯 값은 바꾸지 않음 — lease 두 칼럼만 bcm-scheduler가 UPDATE",
               "선점·해제는 조건부 UPDATE, 결과 반영은 이 행을 `FOR UPDATE`로 잠가 토큰 확인"],
