@@ -639,9 +639,9 @@ erDiagram
 
 | 칼럼 | 타입 | NULL | 뜻 |
 |---|---|---|---|
-| `stck_no` | `BIGINT` | NOT NULL | PK(1), FK `bcm_stck_m` |
-| `ntwk_cd` | `VARCHAR(64)` | NOT NULL | PK(2) |
-| `tkn_smbl` | `VARCHAR(32)` | NOT NULL | PK(3) |
+| `stck_no` | `BIGINT` | NOT NULL | 재고 번호 — PK(1), FK `bcm_stck_m` |
+| `ntwk_cd` | `VARCHAR(64)` | NOT NULL | 네트워크 코드(`ETHEREUM_SEPOLIA` 등) — PK(2) |
+| `tkn_smbl` | `VARCHAR(32)` | NOT NULL | 자산 기호(`USDC`·`KRWK`) — PK(3) |
 
 - 재고 행과 같은 트랜잭션에 넣는다. 쌓기만 한다. 쓰기·읽기 `bcm-scheduler`.
 
@@ -662,13 +662,13 @@ erDiagram
 
 | 칼럼 | 타입 | NULL | 뜻 |
 |---|---|---|---|
-| `bat_id` | `BIGINT` identity | NOT NULL | PK |
+| `bat_id` | `BIGINT` identity | NOT NULL | bulk 묶음 번호 — PK |
 | `bat_grp_no` | `BIGINT` | NOT NULL | 이 묶음으로 채우는 재고들의 `bat_grp_no`(재고 행과 같은 트랜잭션에 넣어 늘 짝이 있음 — FK 없음) |
 | `bat_knd_cd` | `VARCHAR(64)` | NOT NULL | 묶음 종류(provider가 정함 — Fireblocks vault, Dfns EVM·Solana) |
 | `nm_prfx` | `VARCHAR(128)` | NOT NULL | 이름 접두어(시도 키). Dfns 지갑 이름은 접두어 + N, Fireblocks vault 이름은 `접두어-재고 번호` |
 | `job_id` | `VARCHAR(128)` | NULL | 벤더 작업 id(받으면 한 번만 씀 — `WHERE job_id IS NULL`) |
 | `mstr_key_ref` | `VARCHAR(128)` | NULL | Dfns 묶음 마스터 키 id |
-| `frst_reg_dttm` | `TIMESTAMPTZ` | NOT NULL | |
+| `frst_reg_dttm` | `TIMESTAMPTZ` | NOT NULL | 처음 기록 시각 |
 
 - UNIQUE `(bat_grp_no, bat_knd_cd)` — 같은 채우기 묶음에 bulk 종류마다 하나(Fireblocks는 하나, Dfns는 EVM·Solana 둘까지).
 - UNIQUE `(nm_prfx)` — 이름 접두어는 모든 묶음에서 하나씩 다르다.
@@ -695,11 +695,11 @@ erDiagram
 
 | 칼럼 | 타입 | NULL | 뜻 |
 |---|---|---|---|
-| `rsrc_id` | `BIGINT` identity | NOT NULL | PK |
-| `stck_no` | `BIGINT` | NOT NULL | FK `bcm_stck_m` |
+| `rsrc_id` | `BIGINT` identity | NOT NULL | vault·키 자원 번호 — PK |
+| `stck_no` | `BIGINT` | NOT NULL | 재고 번호 — FK `bcm_stck_m` |
 | `rsrc_knd_cd` | `VARCHAR(64)` | NOT NULL | 자원 종류(provider가 정함) |
 | `vndr_ref` | `VARCHAR(128)` | NOT NULL | vault id · 키 id |
-| `frst_reg_dttm` | `TIMESTAMPTZ` | NOT NULL | |
+| `frst_reg_dttm` | `TIMESTAMPTZ` | NOT NULL | 처음 기록 시각 |
 
 - UNIQUE `(stck_no, rsrc_knd_cd)` — 재고 하나에 자원 종류마다 하나(Fireblocks vault 하나, Dfns EVM 키 하나·Solana 키 하나).
 - UNIQUE `(vndr_ref)` — 벤더 vault·키 하나는 재고 하나에만(배포 하나에 벤더 하나).
@@ -722,12 +722,12 @@ erDiagram
 
 | 칼럼 | 타입 | NULL | 뜻 |
 |---|---|---|---|
-| `stck_no` | `BIGINT` | NOT NULL | PK(1) |
-| `ntwk_cd` | `VARCHAR(64)` | NOT NULL | PK(2) |
+| `stck_no` | `BIGINT` | NOT NULL | 재고 번호 — PK(1) |
+| `ntwk_cd` | `VARCHAR(64)` | NOT NULL | 네트워크 코드(`ETHEREUM_SEPOLIA` 등) — PK(2) |
 | `acnt_rsrc_id` | `BIGINT` | NOT NULL | 만든 vault·키 — FK `(acnt_rsrc_id, stck_no)` → `bcm_acnt_rsrc_m (rsrc_id, stck_no)`(같은 재고의 vault·키만) |
 | `vndr_ref` | `VARCHAR(128)` | NULL | Dfns 지갑 id. Fireblocks는 NULL(기본 자산 id는 환경별 자산 대응에서 읽음) |
 | `wllt_addr` | `VARCHAR(128)` | NOT NULL | 기본 주소(가스용), 정규형(EVM 소문자, Solana base58 그대로) |
-| `frst_reg_dttm` | `TIMESTAMPTZ` | NOT NULL | |
+| `frst_reg_dttm` | `TIMESTAMPTZ` | NOT NULL | 처음 기록 시각 |
 
 - UNIQUE `(ntwk_cd, wllt_addr)` — 한 네트워크의 주소 하나는 재고 하나에만. 같은 재고의 다른 네트워크는 같은 주소를 쓸 수 있다(EVM 키 하나의 Ethereum·Base). 위반하면:
   - 2단계 → 완료 아님(3.2절).
@@ -762,11 +762,11 @@ erDiagram
 
 | 칼럼 | 타입 | NULL | 뜻 |
 |---|---|---|---|
-| `stck_no` | `BIGINT` | NOT NULL | PK(1) |
-| `ntwk_cd` | `VARCHAR(64)` | NOT NULL | PK(2) |
-| `tkn_smbl` | `VARCHAR(32)` | NOT NULL | PK(3) |
+| `stck_no` | `BIGINT` | NOT NULL | 재고 번호 — PK(1) |
+| `ntwk_cd` | `VARCHAR(64)` | NOT NULL | 네트워크 코드(`ETHEREUM_SEPOLIA` 등) — PK(2) |
+| `tkn_smbl` | `VARCHAR(32)` | NOT NULL | 자산 기호(`USDC`·`KRWK`) — PK(3) |
 | `vndr_ast_id` | `VARCHAR(128)` | NULL | Fireblocks asset id(사용자 2026-11-30) — 완료한 `CREATE`, 또는 기존 wallet을 붙인 `EXIST_FIND`(3.3절)의 요청 바이트 asset id. 둘 다 지금 환경별 대응과 같아야 넣는다. Dfns는 NULL |
-| `frst_reg_dttm` | `TIMESTAMPTZ` | NOT NULL | |
+| `frst_reg_dttm` | `TIMESTAMPTZ` | NOT NULL | 처음 기록 시각 |
 
 - FK `(stck_no, ntwk_cd)` → `bcm_ntwk_rsrc_m`(PK 왼쪽이라 인덱스 따로 없음).
 - 주소 칸이 없다(사용자 2026-12-03, 5.12절 29번). 재고 주소는 네트워크 자원(5.5절), 계정 쪽(발급 응답·입금 귀속·송금)은 계정 주소(5.9절)를 쓴다.
@@ -800,7 +800,7 @@ erDiagram
 
 | 칼럼 | 타입 | NULL | 뜻 |
 |---|---|---|---|
-| `call_id` | `BIGINT` identity | NOT NULL | PK |
+| `call_id` | `BIGINT` identity | NOT NULL | 호출 번호 — PK |
 | `call_knd_cd` | `VARCHAR(64)` | NOT NULL | `BULK_START` · `BULK_FIND`(묶음의 종결 결과·지갑 목록) · `CREATE`(2단계) · `EXIST_FIND`(ASSIGNED 보강 `CREATE`의 '이미 있음' 뒤 조회, 3.3절) |
 | `stck_no` | `BIGINT` | NULL | 2단계 대상 재고, FK `bcm_stck_m` |
 | `bat_id` | `BIGINT` | NULL | bulk 대상 묶음, FK `bcm_stck_bat_m` |
@@ -811,7 +811,7 @@ erDiagram
 | `idmp_key` | `VARCHAR(128)` | NULL | 멱등 키(Fireblocks). 없는 벤더 호출은 NULL |
 | `req_dttm` | `TIMESTAMPTZ` | NOT NULL | 커밋 시각(`BULK_START`·`CREATE`는 보내기 전 — 첫 전송 기준, Fireblocks 24시간. 목록 조회는 끝까지 읽은 뒤) |
 | `rslt_dvcd` | `VARCHAR(64)` | NULL | `CREATE`의 결과: `DONE` · `FAILED`(완료 아님 — 한도 초과 429 포함, 3.2절). NULL이면 아직 반영 전 |
-| `rslt_dttm` | `TIMESTAMPTZ` | NULL | |
+| `rslt_dttm` | `TIMESTAMPTZ` | NULL | 결과를 쓴 시각 |
 
 - CHECK — 호출 종류는 늘지 않는 네 값이라 CHECK에 적는다:
   - `call_knd_cd IN ('BULK_START', 'BULK_FIND', 'CREATE', 'EXIST_FIND')` — 종류는 이 넷뿐
@@ -853,8 +853,8 @@ erDiagram
 
 | 칼럼 | 타입 | NULL | 뜻 |
 |---|---|---|---|
-| `rsp_id` | `BIGINT` identity | NOT NULL | PK |
-| `call_id` | `BIGINT` | NOT NULL | FK `bcm_vndr_call_l` |
+| `rsp_id` | `BIGINT` identity | NOT NULL | 응답 번호 — PK |
+| `call_id` | `BIGINT` | NOT NULL | 호출 번호 — FK `bcm_vndr_call_l` |
 | `http_status` | `INTEGER` | NOT NULL | 받은 응답의 상태(응답이 없으면 행을 넣지 않음) |
 | `rsp_body` | `BYTEA` | NULL | 받은 원문 |
 | `lease_tkn` | `VARCHAR(64)` | NOT NULL | 받을 때의 채우기 lease 토큰(lease를 잃어도 남김 — 목록 조회는 끝까지 읽고 내 토큰일 때만 넣음, 5.7절) |
@@ -881,8 +881,8 @@ erDiagram
 
 | 칼럼 | 타입 | NULL | 뜻 |
 |---|---|---|---|
-| `ntwk_cd` | `VARCHAR(64)` | NOT NULL | PK(1) |
-| `tkn_smbl` | `VARCHAR(32)` | NOT NULL | PK(2) |
+| `ntwk_cd` | `VARCHAR(64)` | NOT NULL | 네트워크 코드(`ETHEREUM_SEPOLIA` 등) — PK(1) |
+| `tkn_smbl` | `VARCHAR(32)` | NOT NULL | 자산 기호(`USDC`·`KRWK`) — PK(2) |
 | `open_dttm` | `TIMESTAMPTZ` | NOT NULL | 올린 시각 |
 
 - 올리기(사용자 2026-11-27 확정 — 표 + scheduler 자동): `bcm-scheduler`가 보강을 마친 선점 안에서, 재고 구성에 있고 이 표에 없는 조합마다 두 조건을 확인하고 `INSERT … ON CONFLICT DO NOTHING`: ① READY·ASSIGNED 재고 중 그 조합 자산 자원이 없는 것이 없음, ② 그 조합 자산 자원이 있는 READY·ASSIGNED 재고가 하나 이상 있음. 처음 배포는 첫 재고가 READY가 된 뒤에야 올라간다(②).
@@ -907,8 +907,8 @@ erDiagram
 
 | 칼럼 | 타입 | NULL | 뜻 |
 |---|---|---|---|
-| `acnt_id` | `VARCHAR(64)` | NOT NULL | PK(1), FK `bcm_acnt_m` |
-| `ntwk_cd` | `VARCHAR(64)` | NOT NULL | PK(2) |
+| `acnt_id` | `VARCHAR(64)` | NOT NULL | 계정 id — PK(1), FK `bcm_acnt_m` |
+| `ntwk_cd` | `VARCHAR(64)` | NOT NULL | 네트워크 코드(`ETHEREUM_SEPOLIA` 등) — PK(2) |
 | `wllt_addr` | `VARCHAR(128)` | NOT NULL | 그 네트워크의 계정 주소, 정규형(EVM 소문자, Solana base58 그대로) |
 | `stck_no` | `BIGINT` | NOT NULL | 출처 재고 — 서명할 vault·키를 찾는 길 |
 | `frst_reg_dttm` | `TIMESTAMPTZ` | NOT NULL | 넣은 시각(연결 또는 보강) |
