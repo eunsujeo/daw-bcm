@@ -203,24 +203,24 @@ sequenceDiagram
   U->>D: 채우기 작업 행 선점(없으면 만들기, 비었거나 만료된 lease만 — 조건부 UPDATE)
   alt 선점 못 함
     U-->>X: 끝
-  else 진행 중 채우기가 있음(PENDING 재고의 회차)
+  else 진행 중 채우기가 있음(PENDING 재고의 회차 bat_grp_no)
     U->>U: 그 회차를 이어 간다(아래 1·2단계)
   else 발급 가능한 READY가 기준보다 많음
     U->>U: 새 회차 없음(아래 보강만)
   else 기준 이하
-    U->>D: PENDING 재고 행 넣기(목표 수 − 발급 가능한 READY 수, 회차 안 순번 0부터, 지금 재고 구성을 행에 고정) — 커밋
+    U->>D: PENDING 재고 행 넣기(목표 수 − 발급 가능한 READY 수, 새 회차 번호 bat_grp_no·회차 안 순번 bat_idx 0부터, 지금 재고 구성을 행에 고정) + 같은 bat_grp_no로 벤더 bulk 작업 행(bcm_stck_bat_m) — 커밋
   end
   note over U,V: 1단계 — bulk
   alt Fireblocks
     alt 시도 없음
       U->>D: bulk 시도 기록(요청 바이트·멱등 키·이름 접두어 = 시도 키·첫 전송 시각) — 커밋
-      U->>V: bulk vault 작업 시작(names = 접두어-재고 번호, baseAssetIds = 재고 구성의 기본 자산)
+      U->>V: bulk vault 작업 시작(names = nm_prfx-stck_no, baseAssetIds = 재고 구성의 기본 자산)
       V-->>U: 작업 id
-      U->>D: 작업 id 저장(내 토큰일 때만)
+      U->>D: 작업 id 저장(bcm_stck_bat_m.job_id, 내 토큰일 때만)
     else 작업 id 없음, 첫 전송 뒤 24시간 안
       U->>V: 저장한 요청 다시 보냄(같은 Idempotency-Key)
       V-->>U: 작업 id
-      U->>D: 작업 id 저장(내 토큰일 때만)
+      U->>D: 작업 id 저장(bcm_stck_bat_m.job_id, 내 토큰일 때만)
     else 작업 id 없음, 24시간 지남
       rect rgba(210, 153, 34, 0.20)
       U-->>U: 다시 보내지 않음 — PENDING 그대로, 경보(운영자 처리, 5.11절)
@@ -229,7 +229,7 @@ sequenceDiagram
     U->>V: 작업 상태 조회(작업 id가 있으면, 다음 주기마다)
     alt Success
       rect rgba(46, 160, 67, 0.18)
-      U->>D: 이름으로 재고 행을 맞춰 vault id·기본 자산 주소 저장
+      U->>D: 이름(nm_prfx-stck_no)으로 재고 행을 맞춰 vault id·기본 자산 주소 저장
       end
     else Error · Canceled · Pending Approval
       rect rgba(210, 153, 34, 0.20)
@@ -242,7 +242,7 @@ sequenceDiagram
         U->>D: 그 종류의 bulk 시도 기록(요청 바이트·이름 접두어 = 시도 키) — 커밋
         U->>V: bulk 지갑 작업 시작(네트워크, count, 이름 접두어)
         V-->>U: 작업 id
-        U->>D: 작업 id 저장(내 토큰일 때만)
+        U->>D: 작업 id 저장(bcm_stck_bat_m.job_id, 내 토큰일 때만)
       else 시도는 있는데 작업 id 없음(보냈는지 모름)
         rect rgba(210, 153, 34, 0.20)
         U-->>U: 다시 보내지 않음 — PENDING 그대로, 경보
@@ -252,7 +252,7 @@ sequenceDiagram
       alt Completed
         rect rgba(46, 160, 67, 0.18)
         U->>V: 작업의 지갑 목록(페이지 전부)
-        U->>D: 그 시도의 접두어 + 이름 번호(N)로 재고 행을 맞춰 키·지갑·주소·마스터 키 id 저장
+        U->>D: 이름 nm_prfx + N으로 재고 행을 맞춰(N = 그 회차의 bat_idx) 키·지갑·주소·마스터 키 id 저장
         end
       else PartiallyCompleted · Failed
         rect rgba(210, 153, 34, 0.20)
@@ -283,11 +283,11 @@ sequenceDiagram
   - 1분은 진행 중 호출을 끝낼 여유다. 이것으로 줄이는 것은 정상 진행이 5분을 넘겨 넘겨받을 때의 겹침이고, 커밋·응답 기록이 늦거나 실행자가 멈추면 그보다 먼저 넘겨받을 수 있다. 그때 2단계 `CREATE`는 결과가 빈 시도 규칙(3.2절)으로 간다(PENDING·READY 재고는 버려질 수 있음, ASSIGNED는 다음 선점에서 새 요청 — 지갑이 둘이면 3.3절). bulk 시작은 위 벤더별 규칙(Fireblocks 24시간 안 같은 키 재전송, Dfns 다시 보내지 않고 PENDING·경보)이다.
 - 채우기 반영은 채우기 작업 행의 토큰 확인과 같은 트랜잭션에서, 상태 PENDING인 재고만 바꾼다. READY·ASSIGNED·DISCARDED 재고는 덮어쓰지 않는다(보강 반영은 3.5절). 응답 기록은 토큰과 상관없이 남긴다(목록 조회는 예외 — 5.7절).
 - 재고 행을 먼저 커밋하고, bulk 시도 기록(요청 바이트·멱등 키·첫 전송 시각)은 보내기 직전에 따로 커밋한다. 시도가 있으면 보냈을 수 있다고 본다. 다시 보낼 때는 저장한 요청만 쓴다.
-- Dfns는 Ethereum bulk와 Solana bulk가 각각의 시도다. 재고 행은 (EVM 시도, 회차 안 순번)와 (Solana 시도, 회차 안 순번)로 두 지갑에 짝지어지고, 두 쪽 1단계 자원이 다 있는 재고만 2단계로 간다.
+- Dfns는 Ethereum bulk와 Solana bulk가 각각의 시도다. 재고 행은 (EVM 시도, 회차 안 순번 `bat_idx`)와 (Solana 시도, 회차 안 순번 `bat_idx`)로 두 지갑에 짝지어지고, 두 쪽 1단계 자원이 다 있는 재고만 2단계로 간다.
 - Fireblocks: 같은 Idempotency-Key 재전송은 첫 전송 뒤 24시간 안에서만 한다(FB-IDEMP-01). 그 뒤에도 작업 id가 없으면 Dfns와 같이 다시 보내지 않고 PENDING 그대로·경보, 운영자가 처리한다(5.11절 — 사용자 2026-12-02, 이름 조회 복구 뺌). 이름은 벤더 유일 키가 아니라(FB-VAULT-02·FB-VAULT-09) 시도마다 다른 접두어를 넣는다.
 - Fireblocks 작업이 Error·Canceled·Pending Approval이면 실패로 닫지 않는다. 그 작업이 뒤에 Success가 되면 작업 결과의 vault를 이름으로 맞춘다.
 - Fireblocks 토큰 wallet은 bulk에 넣을 수 없어 2단계에서 만든다(FB-VAULT-14).
-- Dfns: bulk 작업마다 마스터 키를 새로 만들고 지갑 이름은 접두어 뒤에 0부터 번호가 붙는다(DFNS-WALLET-22). Ethereum 작업과 Solana 작업의 같은 번호를 한 재고로 묶는다.
+- Dfns: bulk 작업마다 마스터 키를 새로 만들고 지갑 이름은 접두어 뒤에 0부터 번호가 붙는다(DFNS-WALLET-22). Ethereum 작업과 Solana 작업의 같은 번호(같은 `bat_grp_no`·같은 `bat_idx`)를 한 재고로 묶는다.
 - Dfns bulk 시작에는 멱등 키가 없다. 시작 요청을 보낸 뒤 응답을 잃으면 다시 보내지 않고 경보한다(같은 접두어 지갑들이 생겼는지는 운영자가 본다).
 - 1단계의 한도 초과(429)도 3.2절과 같이 재고를 버리지 않고, 이번 선점의 남은 벤더 호출을 멈춘 뒤 `Retry-After`가 지난 다음 주기에 이어 간다(사용자 2026-12-02). 작업 상태 조회·지갑 목록 조회(읽기)는 다음 주기에 다시 읽는다. Dfns 작업 지갑 목록은 5.7절 목록 조회 규칙대로 한 선점 안에서 첫 쪽부터 끝까지 읽고, 끝까지 읽은 뒤에만 전체 결과로 이름 중복(같은 이름의 서로 다른 지갑 id)·누락을 판단하고 반영한다(중간에 429면 읽은 것을 버리고 대기 뒤 첫 쪽부터). bulk 시작은 새 요청을 만들지 않는다 — bulk는 같은 대상에 둘이 생기는 것을 막는 장치가 없다(이름은 유일 키가 아님 FB-VAULT-09). Fireblocks는 지금 규칙대로 24시간 안 같은 Idempotency-Key로 다시 보낸다(첫 응답 429가 저장돼 다시 돌아오는지는 확인 못 함 — 24시간이 지나면 작업 id 없음 분기로 PENDING·경보). Dfns bulk 시작은 429여도 보내지 않은 것으로 보지 않는다 — 지금대로 다시 보내지 않고 PENDING·경보(운영자 처리, 5.11절).
 - Dfns Base 지갑은 EVM 키로 만든다(같은 주소 DFNS-WALLET-23).
