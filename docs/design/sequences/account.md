@@ -583,7 +583,7 @@ erDiagram
 | `acnt_typ_cd` | `VARCHAR(64)` | NOT NULL | `CUSTOMER` · `BANK`(앱 검사) |
 | `ext_acnt_id` | `VARCHAR(128)` | NOT NULL | API `externalAccountId`(1~128자) — 이름 확정(사용자 2026-11-27) |
 | `acnt_pps_cd` | `VARCHAR(64)` | NOT NULL | 용도 코드(고객은 늘 `CUSTOMER_DEPOSIT`). 풀·주소 역할은 코드의 용도 목록에서 정해져 칼럼을 두지 않는다 |
-| `frst_reg_dttm` | `TIMESTAMPTZ` | NOT NULL | 만든 시각 |
+| `frst_reg_dttm` | `TIMESTAMPTZ` | NOT NULL | 처음 기록 시각 |
 
 - UNIQUE `(ext_acnt_id)` — 고객·은행 계정을 통틀어 `externalAccountId`(DAW-CORE 키) 하나에 계정 하나(사용자 2026-11-30). 다른 종류 계정이 쓰는 키로 만들면 409 `PURPOSE_MISMATCH`. 멱등과 동시 요청(1.1·2.1절).
 - CHECK: `char_length(ext_acnt_id) >= 1` — 빈 문자열 막기.
@@ -610,7 +610,7 @@ erDiagram
 | `stck_stcd` | `VARCHAR(64)` | NOT NULL | `PENDING` · `READY` · `ASSIGNED` · `DISCARDED`(앱 검사) |
 | `bat_grp_no` | `BIGINT` | NOT NULL | 같이 채운 재고 묶음 번호(채우기 한 번에 시퀀스 `bcm_stck_grp_sq` 값 하나) |
 | `bat_idx` | `INTEGER` | NOT NULL | 묶음 안 번호(0부터, Dfns 지갑 이름 번호 — Dfns 두 묶음이 같은 번호) |
-| `frst_reg_dttm` | `TIMESTAMPTZ` | NOT NULL | 만든 시각 |
+| `frst_reg_dttm` | `TIMESTAMPTZ` | NOT NULL | 처음 기록 시각 |
 | `chng_dttm` | `TIMESTAMPTZ` | NOT NULL | 상태 바뀐 시각 |
 | `rdy_dttm` | `TIMESTAMPTZ` | NULL | READY 된 시각 |
 
@@ -911,7 +911,7 @@ erDiagram
 | `ntwk_cd` | `VARCHAR(64)` | NOT NULL | 네트워크 코드(`ETHEREUM_SEPOLIA` 등) — PK(2) |
 | `wllt_addr` | `VARCHAR(128)` | NOT NULL | 그 네트워크의 계정 주소, 정규형(EVM 소문자, Solana base58 그대로) |
 | `stck_no` | `BIGINT` | NOT NULL | 출처 재고 — 서명할 vault·키를 찾는 길 |
-| `frst_reg_dttm` | `TIMESTAMPTZ` | NOT NULL | 넣은 시각(연결 또는 보강) |
+| `frst_reg_dttm` | `TIMESTAMPTZ` | NOT NULL | 처음 기록 시각(연결 또는 보강) |
 
 - PK `(acnt_id, ntwk_cd)` — 계정 하나에 네트워크마다 주소 하나. `acnt_id` FK는 PK 왼쪽이라 인덱스 따로 없음.
 - UNIQUE `(ntwk_cd, wllt_addr)` — 한 네트워크의 주소 하나는 계정 하나에만. 입금 판단의 받는 주소 찾기도 이 인덱스.
