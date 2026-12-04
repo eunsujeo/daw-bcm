@@ -87,7 +87,7 @@ for n in ORDER:
     data.append({
         "id": n, "ko": KO[n], "title": i["title"], "g": GROUP_KEY[i["group"]], "gname": i["group"],
         "x": POS[n][0], "y": POS[n][1], "cols": rows,
-        "purpose": clean(i["purpose"]).replace("`", ""), "without": clean(i["without"]).replace("`", ""), "keys": [k.replace("`", "") for k in i["keys"]],
+        "purpose": clean(i["purpose"]).replace("`", ""), "p1": re.split(r"(?<=\.) ", clean(i["purpose"]).replace("`", ""))[0], "without": clean(i["without"]).replace("`", ""), "keys": [k.replace("`", "") for k in i["keys"]],
         "write": i["write"], "read": i["read"], "apps": apps_of(n),
         "ex": {"cap": clean(i["ex"]["cap"]).replace("`", ""), "hd": i["ex"]["hd"], "rows": [[x.replace("`", "") for x in r] for r in i["ex"]["rows"]]},
     })
@@ -217,6 +217,7 @@ aside a{color:var(--accent);text-decoration:none}aside a:hover{text-decoration:u
 aside a[data-pick] code{color:var(--fg);border-bottom:1px dashed var(--muted)}aside a[data-pick]:hover{text-decoration:none}aside a[data-pick]:hover code{color:var(--accent);border-bottom-color:var(--accent)}
 aside .chunk h3{display:flex;align-items:center;gap:8px;margin:18px 0 6px;font-size:16px;font-weight:700;color:var(--fg)}aside .chunk .csrc{color:var(--muted);font-weight:400;font-size:12px}aside ul.cl{padding-left:18px;margin:4px 0}aside ul.cl li{margin-bottom:6px;line-height:1.65}aside p.fw{margin:6px 0;line-height:1.65}aside .fsrc{color:var(--muted);font-size:12.5px;margin:-4px 0 4px}
 aside{padding:14px 18px;background:var(--panel);overflow:auto;min-width:0}
+#tip{position:fixed;z-index:50;max-width:360px;padding:6px 10px;border-radius:6px;background:var(--fg);color:var(--bg);font-size:12.5px;line-height:1.5;pointer-events:none;box-shadow:0 4px 12px #0004}#tip b{display:block;font-size:13px}#tip[hidden]{display:none}
 aside .chunk h3[data-c],aside ul.cl li[data-c]{cursor:pointer;border-radius:6px}aside ul.cl li[data-c]{padding:2px 6px;margin-left:-6px}aside .chunk h3[data-c]{padding:2px 6px;margin-left:-6px}
 aside .chunk h3[data-c]:hover,aside ul.cl li[data-c]:hover{background:var(--code)}
 aside .chunk.on h3,aside ul.cl li.on{background:var(--acct-bg);box-shadow:inset 3px 0 0 var(--hl)}
@@ -259,7 +260,7 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 function build(){
   GN.forEach(([k,n])=>{const g=document.createElement('div');g.className='gbox';g.id='g-'+k;g.innerHTML='<b style="background:var(--'+k+')">'+n+'</b>';cv.appendChild(g);});
   T.forEach(t=>{const d=document.createElement('div');d.className='node '+t.g;d.id='n-'+t.id;d.style.left=t.x+'px';d.style.top=t.y+'px';
-    d.innerHTML='<div class="hd"><span class="step bdg" hidden></span><span class="nm">'+t.id+'</span><span class="sfx">'+t.id.slice(-2)+'</span></div><div class="ko">'+esc(t.ko)+' <small>· '+t.cols.length+'칼럼</small></div><ul>'+
+    d.innerHTML='<div class="hd" data-tip="'+t.id+'"><span class="step bdg" hidden></span><span class="nm">'+t.id+'</span><span class="sfx">'+t.id.slice(-2)+'</span></div><div class="ko">'+esc(t.ko)+' <small>· '+t.cols.length+'칼럼</small></div><ul>'+
     t.cols.map(c=>'<li title="'+esc(c.n+' '+c.t+' '+c.null+' — '+c.m)+'"><span class="k">'+(c.pk?'<i class="tag pk">PK</i>':'')+(c.fk?'<i class="tag fk">FK</i>':'')+'</span><span class="c">'+c.n+'</span><span class="s">'+esc(c.s)+'</span></li>').join('')+'</ul>';
     cv.appendChild(d);el[t.id]=d;drag(d,t);});
   layout();fit();
@@ -322,7 +323,7 @@ function panel(){if(!sel&&ff!==null){const f=F[ff];side.innerHTML='<h2>'+esc(f.n
   T.map(t=>'<li><a href="#" data-pick="'+t.id+'"><code>'+t.id+'</code></a> '+esc(t.ko)+' <span style="color:var(--muted)">· '+esc(t.gname)+'</span></li>').join('')+'</ul>';
   side.querySelectorAll('[data-pick]').forEach(a=>a.onclick=ev=>{ev.preventDefault();go(a.dataset.pick);});return;}
   const t=T.find(x=>x.id===sel);const rel=E.filter(e=>e.c===sel||e.p===sel).map(e=>e.c===sel?(e.own?'소유 → ':'참조 → ')+e.p+' ('+e.label+')':(e.own?'소유 ← ':'참조 ← ')+e.c+' ('+e.label+')');
-  side.innerHTML=(ff!==null?'<p><a href="#" id="back">← '+esc(F[ff].name)+' 목록으로</a></p>':'')+'<h2>'+t.id+'</h2><div style="color:var(--muted)">'+esc(t.ko)+' · '+esc(t.gname)+'</div>'+
+  side.innerHTML=(ff!==null?'<p><a href="#" id="back">← '+esc(F[ff].name)+' 목록으로</a></p>':'')+'<h2 data-tip="'+t.id+'">'+t.id+'</h2><div style="color:var(--muted)">'+esc(t.ko)+' · '+esc(t.gname)+'</div>'+
   '<h3>목적</h3><p>'+esc(t.purpose)+'</p><h3>이 테이블이 없으면</h3><p>'+esc(t.without)+'</p>'+
   '<h3>키·제약·인덱스</h3><ul>'+t.keys.map(k=>'<li>'+esc(k)+'</li>').join('')+'</ul>'+
   '<h3>연결</h3><ul>'+(rel.length?rel.map(r=>'<li>'+esc(r)+'</li>').join(''):'<li>다른 테이블과 FK 없음</li>')+'</ul>'+
@@ -346,6 +347,14 @@ const grip=document.getElementById('grip');grip.addEventListener('pointerdown',e
 grip.addEventListener('pointermove',ev=>{if(!grip.hasPointerCapture(ev.pointerId))return;const w=Math.min(Math.max(360,main.getBoundingClientRect().right-ev.clientX),main.clientWidth-300);main.style.setProperty('--pw',w+'px');});
 grip.addEventListener('pointerup',()=>fit());
 window.addEventListener('resize',fit);
+// 표 이름 말풍선: 한글 이름 — 제목, 목적 첫 문장(마우스만, 터치는 누르면 상세)
+const tip=document.createElement('div');tip.id='tip';tip.hidden=true;document.body.appendChild(tip);let tipAt=null;
+document.addEventListener('pointerover',ev=>{if(ev.pointerType!=='mouse')return;const a=ev.target.closest('[data-tip],[data-pick]');if(!a||a===tipAt)return;
+  const t=T.find(x=>x.id===(a.dataset.tip||a.dataset.pick));if(!t)return;tipAt=a;tip.innerHTML='<b>'+esc(t.ko)+' — '+esc(t.title)+'</b>'+esc(t.p1);tip.hidden=false;
+  const r=a.getBoundingClientRect(),w=tip.offsetWidth,h=tip.offsetHeight;let x=Math.min(Math.max(8,r.left),innerWidth-w-8),y=r.bottom+6;if(y+h>innerHeight-8)y=Math.max(8,r.top-h-6);
+  tip.style.left=x+'px';tip.style.top=y+'px';});
+document.addEventListener('pointerout',ev=>{if(tipAt&&!(ev.relatedTarget&&tipAt.contains(ev.relatedTarget))&&ev.target.closest('[data-tip],[data-pick]')===tipAt){tip.hidden=true;tipAt=null;}});
+['pointerdown','wheel','scroll'].forEach(k=>document.addEventListener(k,()=>{tip.hidden=true;tipAt=null;},{capture:true,passive:true}));
 document.getElementById('md').onclick=()=>{let m='# BCM 테이블 — 테이블·칼럼\n\n정본: account.md 5절\n';
   m+='\n## 기능별 표\n\n| 기능 | 하는 일 | 표 |\n|---|---|---|\n'+F.map(f=>'| '+f.name+' | '+f.desc+' | '+f.tables.map(x=>'`'+x+'`').join('<br>')+' |').join('\n')+'\n';
   T.forEach(t=>{m+='\n## '+t.id+' — '+t.ko+'\n\n목적: '+t.purpose+'\n\n이 표가 없으면: '+t.without+'\n\n| 칼럼 | 타입 | NULL | 키 | 뜻 |\n|---|---|---|---|---|\n'+
@@ -372,7 +381,7 @@ if(t!=='auto')document.documentElement.setAttribute('data-theme',t==='dark'?'dar
 <header><div class="top"><a class="home" href="../share/index.html">← DAW-BCM 문서</a><h1>BCM 테이블 관계도</h1>
 <span class="canon">정본: account.md 5절 · 확정(사용자 2026-12-03)</span>
 <span class="btns"><span class="theme-seg" role="group" aria-label="화면 테마"><button type="button" data-theme-pick="auto" aria-pressed="false">자동</button><button type="button" data-theme-pick="light" aria-pressed="true">라이트</button><button type="button" data-theme-pick="dark" aria-pressed="false">다크</button></span><button id="md">MD 내보내기</button><button id="all">전체 보기</button></span></div>
-<div class="legend row2">상자를 끌어 옮기고, 누르면 연결된 테이블을 강조하고 옆에 설명을 띄웁니다. 빈 곳을 끌면 화면 이동, 휠로 확대·축소. 선에 마우스를 올리면 FK 이름이 보입니다.</div>
+<div class="legend row2">상자를 끌어 옮기고, 누르면 연결된 테이블을 강조하고 옆에 설명을 띄웁니다. 빈 곳을 끌면 화면 이동, 휠로 확대·축소. 선에 마우스를 올리면 FK 이름, 표 이름에 올리면 표 설명이 보입니다.</div>
 <div class="legend row2"><i></i>실선: 소유(부모 없으면 자식 무의미) &nbsp; <i class="d"></i>점선: 참조 &nbsp; <b class="tag pk">PK</b> <b class="tag fk">FK</b></div>
 <div class="row"><span>묶음</span>{gbtn}</div>
 <div class="row"><span>앱</span>{abtn}</div>
