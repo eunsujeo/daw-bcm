@@ -12,7 +12,7 @@ from tables_data import INFO, MD, ORDER, ROOT, TABLES, clean  # noqa: E402
 
 KO = {
     "bcm_acnt_m": "계정기본", "bcm_acnt_addr_m": "계정주소기본", "bcm_stck_m": "주소재고기본",
-    "bcm_stck_cmps_l": "재고구성내역", "bcm_stck_bat_m": "bulk묶음기본", "bcm_acnt_rsrc_m": "vault·키자원기본",
+    "bcm_stck_cmps_l": "재고구성내역", "bcm_stck_bat_m": "벤더bulk작업기본", "bcm_acnt_rsrc_m": "vault·키자원기본",
     "bcm_ntwk_rsrc_m": "네트워크자원기본", "bcm_ast_rsrc_m": "자산자원기본", "bcm_vndr_call_l": "벤더호출내역",
     "bcm_vndr_rsp_l": "벤더응답내역", "bcm_pblc_ast_m": "공개자산기본", "bcm_prvd_bndg_m": "연결환경기본",
 }
@@ -142,8 +142,9 @@ for ln in _fl.splitlines()[1:]:
     m = re.match(r"^- \*\*(.+?):\*\* (.+)$", ln)
     if m:
         c = _cur["chunks"][-1]
-        c["lines"].append({"name": flow_html(m.group(1)), "body": flow_html(m.group(2))})
-        for t in re.findall(r"`(bcm_[a-z_]+)`", m.group(2)):
+        ts = list(dict.fromkeys(re.findall(r"`(bcm_[a-z_]+)`", m.group(2))))
+        c["lines"].append({"name": flow_html(m.group(1)), "body": flow_html(m.group(2)), "t": ts})
+        for t in ts:
             _cur["first"].setdefault(t, c["num"])
         continue
     assert not ln.strip(), ln
@@ -216,6 +217,10 @@ aside a{color:var(--accent);text-decoration:none}aside a:hover{text-decoration:u
 aside a[data-pick] code{color:var(--fg);border-bottom:1px dashed var(--muted)}aside a[data-pick]:hover{text-decoration:none}aside a[data-pick]:hover code{color:var(--accent);border-bottom-color:var(--accent)}
 aside .chunk h3{display:flex;align-items:center;gap:8px;margin:18px 0 6px;font-size:16px;font-weight:700;color:var(--fg)}aside .chunk .csrc{color:var(--muted);font-weight:400;font-size:12px}aside ul.cl{padding-left:18px;margin:4px 0}aside ul.cl li{margin-bottom:6px;line-height:1.65}aside p.fw{margin:6px 0;line-height:1.65}aside .fsrc{color:var(--muted);font-size:12.5px;margin:-4px 0 4px}
 aside{padding:14px 18px;background:var(--panel);overflow:auto;min-width:0}
+aside .chunk h3[data-c],aside ul.cl li[data-c]{cursor:pointer;border-radius:6px}aside ul.cl li[data-c]{padding:2px 6px;margin-left:-6px}aside .chunk h3[data-c]{padding:2px 6px;margin-left:-6px}
+aside .chunk h3[data-c]:hover,aside ul.cl li[data-c]:hover{background:var(--code)}
+aside .chunk.on h3,aside ul.cl li.on{background:var(--acct-bg);box-shadow:inset 3px 0 0 var(--hl)}
+aside .snav{display:flex;align-items:center;gap:8px;margin:12px 0 4px;position:sticky;top:-14px;background:var(--panel);padding:6px 0;z-index:1}aside .snav span{flex:1;text-align:center;color:var(--muted);font-size:12.5px}
 .todobox{border:2px solid var(--hl);border-radius:8px;padding:8px 12px;margin:8px 0 14px;background:var(--bg)}.todobox h3{color:var(--hl)!important;margin-top:0!important}
 .tlist{list-style:none;padding:0!important}.tlist li{padding:3px 0;border-bottom:1px solid var(--line)}.tlist a{color:var(--accent);text-decoration:none}
 aside .empty{color:var(--muted);text-align:center;margin-top:120px}
@@ -243,7 +248,7 @@ code{background:var(--code);padding:1px 4px;border-radius:4px;font-size:.92em;ov
 """
 
 JS = r"""
-const T=__DATA__, E=__EDGES__, GN=__GROUPS__, F=__FEATS__; let ff=null;
+const T=__DATA__, E=__EDGES__, GN=__GROUPS__, F=__FEATS__; let ff=null, fs=null;
 const cv=document.getElementById('canvas'), sv=document.getElementById('edges'), side=document.getElementById('side');
 const st=document.getElementById('stage'), main=document.getElementById('main');
 const el={}; let sel=null; const gf=new Set(), af=new Set(); let z=1,tx=0,ty=0,cw=1200,ch=800;
@@ -288,18 +293,31 @@ function drag(d,t){let sx,sy,ox,oy,moved;
     if(moved){d.style.left=Math.max(0,ox+dx)+'px';d.style.top=Math.max(0,oy+dy)+'px';layout();}});
   d.addEventListener('pointerup',ev=>{d.releasePointerCapture(ev.pointerId);d.style.cursor='';if(!moved)pick(t.id);});}
 function linked(id){const s=new Set([id]);E.forEach(e=>{if(e.c===id)s.add(e.p);if(e.p===id)s.add(e.c);});return s;}
-function feat(i){ff=(ff===i)?null:i;sel=null;const FS=ff!==null?new Set(F[ff].tables):null;
+function feat(i){ff=(ff===i)?null:i;sel=null;fs=null;const FS=ff!==null?new Set(F[ff].tables):null;
   document.querySelectorAll('[data-f]').forEach(b=>b.classList.toggle('on',+b.dataset.f===ff));
   T.forEach(t=>{el[t.id].classList.remove('sel');el[t.id].classList.toggle('dim',!!FS&&!FS.has(t.id));
     const b=el[t.id].querySelector('.step'),n=ff!==null?F[ff].first[t.id]:null;b.textContent=n||'';b.title=n?'덩어리 '+n+'에서 처음':'';b.hidden=!n;});layout();panel();side.scrollTop=0;}
 function go(id){pick(id);if(sel&&matchMedia('(max-width:900px)').matches)side.scrollIntoView({block:'start'});}
-function pick(id){sel=(sel===id)?null:id;const L=sel?linked(sel):(ff!==null?new Set(F[ff].tables):null);
+// 기능 안에서 고른 덩어리(줄)의 표만 켠다. fs={c,l}, l===null이면 덩어리 전체
+function focus(){if(ff===null)return null;const f=F[ff];if(!fs)return new Set(f.tables);const c=f.chunks[fs.c];
+  return new Set(fs.l===null?c.lines.flatMap(l=>l.t):c.lines[fs.l].t);}
+function steps(){return F[ff].chunks.flatMap((c,ci)=>c.lines.map((_l,li)=>({c:ci,l:li})));}
+function step(c,l){fs=(fs&&fs.c===c&&fs.l===l)?null:{c,l};sel=null;pick(null);}
+function nav(d){const S=steps();let i=fs&&fs.l!==null?S.findIndex(x=>x.c===fs.c&&x.l===fs.l):-1;
+  if(i<0)i=fs?S.findIndex(x=>x.c===fs.c)-(d>0?1:0):(d>0?-1:S.length);i=Math.min(S.length-1,Math.max(0,i+d));fs=S[i];sel=null;pick(null);}
+function pick(id){sel=(id!==null&&sel===id)?null:id;const L=sel?linked(sel):focus();
   T.forEach(t=>{el[t.id].classList.toggle('sel',t.id===sel);el[t.id].classList.toggle('dim',!!L&&!L.has(t.id));});layout();panel();}
 function panel(){if(!sel&&ff!==null){const f=F[ff];side.innerHTML='<h2>'+esc(f.name)+'</h2><div class="fsrc">'+f.src+'</div><p class="fw"><b>무엇</b> '+f.what+'</p><p class="fw"><b>왜</b> '+f.why+'</p>'+
-  f.chunks.map(c=>'<div class="chunk"><h3><span class="bdg">'+c.num+'</span>'+c.name+' <span class="csrc">'+c.src+'</span></h3><ul class="cl">'+c.lines.map(l=>'<li><b>'+l.name+':</b> '+l.body+'</li>').join('')+'</ul></div>').join('')+
+  (()=>{const S=steps(),i=fs&&fs.l!==null?S.findIndex(x=>x.c===fs.c&&x.l===fs.l):-1;
+    return '<div class="snav"><button data-nav="-1">◀ 이전</button><span>'+(fs?(fs.l===null?'덩어리 '+F[ff].chunks[fs.c].num+' 전체':(i+1)+' / '+S.length):'단계 '+S.length+'개 — 덩어리·줄을 누르면 그 표만')+'</span><button data-nav="1">다음 ▶</button></div>';})()+
+  f.chunks.map((c,ci)=>'<div class="chunk'+(fs&&fs.c===ci&&fs.l===null?' on':'')+'"><h3 data-c="'+ci+'" title="이 덩어리의 표만 켜기"><span class="bdg">'+c.num+'</span>'+c.name+' <span class="csrc">'+c.src+'</span></h3><ul class="cl">'+
+    c.lines.map((l,li)=>'<li data-c="'+ci+'" data-l="'+li+'" title="이 줄의 표만 켜기"'+(fs&&fs.c===ci&&fs.l===li?' class="on"':'')+'><b>'+l.name+':</b> '+l.body+'</li>').join('')+'</ul></div>').join('')+
   '<h3>읽거나 쓰는 테이블 '+f.tables.length+'개</h3><ul class="tlist">'+
   f.tables.map(id=>{const t=T.find(x=>x.id===id);return '<li><a href="#" data-pick="'+id+'"><code>'+id+'</code></a> '+esc(t.ko)+'</li>';}).join('')+'</ul>';
-  side.querySelectorAll('[data-pick]').forEach(a=>a.onclick=ev=>{ev.preventDefault();go(a.dataset.pick);});return;}
+  side.querySelectorAll('[data-pick]').forEach(a=>a.onclick=ev=>{ev.preventDefault();ev.stopPropagation();go(a.dataset.pick);});
+  side.querySelectorAll('[data-c]').forEach(x=>x.onclick=()=>step(+x.dataset.c,x.dataset.l===undefined?null:+x.dataset.l));
+  side.querySelectorAll('[data-nav]').forEach(x=>x.onclick=()=>nav(+x.dataset.nav));
+  const on=side.querySelector('.chunk.on h3,li.on');if(on)on.scrollIntoView({block:'nearest'});return;}
   if(!sel){side.innerHTML='<p style="color:var(--muted)">테이블을 누르면 설명이 나옵니다.</p><h3>테이블 '+T.length+'개</h3><ul class="tlist">'+
   T.map(t=>'<li><a href="#" data-pick="'+t.id+'"><code>'+t.id+'</code></a> '+esc(t.ko)+' <span style="color:var(--muted)">· '+esc(t.gname)+'</span></li>').join('')+'</ul>';
   side.querySelectorAll('[data-pick]').forEach(a=>a.onclick=ev=>{ev.preventDefault();go(a.dataset.pick);});return;}
