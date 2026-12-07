@@ -85,8 +85,8 @@ INFO = {
               "만든 뒤 바뀌지 않음 — 행 잠금용으로 `bcm-api`에 `frst_reg_dttm` 한 칼럼만 UPDATE 권한"],
         write="bcm-api", read="bcm-api · bcm-executor · bcm-relay"),
     "bcm_stck_m": dict(
-        title="주소 재고", group="주소 재고",
-        purpose="계정 하나분 주소 묶음의 상태, 채우기 회차와 회차 안 순번(연결된 계정은 계정 주소 표).",
+        title="계정 지갑 재고", group="재고",
+        purpose="계정 하나에 연결할, 미리 만든 지갑 묶음(주소의 출처)과 그 상태, 채우기 회차와 회차 안 순번(주소는 네트워크 자원, 연결된 계정은 계정 주소 표).",
         without="발급이 고를 READY 재고, 재고 하나는 한 번만 연결, 연결 전 입금 판단이 없다.",
         keys=["PK `stck_no`", "UNIQUE `(bat_grp_no, bat_idx)` — 같은 채우기 회차 안 순번 하나에 재고 하나",
               "`READY → ASSIGNED` 조건부 UPDATE는 재고마다 한 번 — 재고 하나는 계정 하나에만",
@@ -105,13 +105,13 @@ INFO = {
               "계정 하나에 재고 하나는 계정 행 잠금 아래 앱 규칙(따로 제약 없음)"],
         write="bcm-api · bcm-scheduler", read="bcm-api · bcm-scheduler · bcm-relay · bcm-executor"),
     "bcm_stck_cmps_l": dict(
-        title="갖출 목록(넣을 때 고정)", group="주소 재고",
+        title="갖출 목록(넣을 때 고정)", group="재고",
         purpose="재고를 넣을 때 고정한 갖출 목록 — 설정이 바뀌어도 이 재고는 이 목록대로 만들고 READY를 판정한다.",
         without="채우기 중 설정이나 실행자가 바뀌면 진행 중 회차의 만들 대상과 READY 판정을 지킬 수 없다.",
         keys=["PK `(stck_no, ntwk_cd, tkn_smbl)`", "FK `stck_no` → `bcm_stck_m`", "재고 행과 같은 트랜잭션, 쌓기만"],
         write="bcm-scheduler", read="bcm-scheduler"),
     "bcm_stck_bat_m": dict(
-        title="벤더 bulk 작업", group="주소 재고",
+        title="벤더 bulk 작업", group="재고",
         purpose="1단계 벤더 bulk 요청(job) 하나의 작업 id·이름 접두어.",
         without="응답을 잃은 bulk를 이어받거나 이름으로 결과를 재고에 맞출 수 없다.",
         keys=["PK `bat_id`", "UNIQUE `(bat_grp_no, bat_knd_cd)` — 같은 채우기 회차에 bulk 종류마다 하나", "UNIQUE `(nm_prfx)` — 접두어는 작업마다 다름",
@@ -225,4 +225,4 @@ for _n, _t in table_texts().items():
     INFO[_n].update(purpose=_t["purpose"], without=_t["without"], ex=_t["ex"])
 assert all("ex" in INFO[n] for n in INFO)
 
-GROUPS = ["계정", "주소 재고", "벤더 자원", "주소", "벤더 호출", "기타"]
+GROUPS = ["계정", "재고", "벤더 자원", "벤더 호출", "기타"]
