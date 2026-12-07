@@ -576,7 +576,7 @@ erDiagram
 - **만든 것 받아 적기:** 벤더가 만든 지갑·주소를 재고에 붙인다
   - 조회 `bcm_stck_bat_m` — job_id·nm_prfx → 작업 id와 이름 접두어
   - 조회 `bcm_vndr_call_l` — 같은 작업의 BULK_START → 호출 번호(BULK_FIND가 가리킬 것)
-  - 벤더 — 작업 상태 조회(다음 주기부터, 작업 id가 있으면, 보내기 직전에 lease 만료 1분 전 확인 — 3.1절) → Fireblocks는 Success 결과의 vault, Dfns는 Completed 상태(429·그 밖 상태는 3.1절 예외 표)
+  - 벤더 — 작업 상태 조회(다음 주기부터 작업 id가 있으면 그 주기에 새로 lease를 잡은 뒤 조회하며, 보내기 직전에 만료 1분 전 경계를 확인 — 3.1절) → Fireblocks는 Success 결과의 vault, Dfns는 Completed 상태(429·그 밖 상태는 3.1절 예외 표)
   - 벤더 — Dfns는 작업 지갑 목록 조회(첫 쪽부터 마지막 쪽까지 — 5.7절, 쪽마다 보내기 직전에 lease 만료 1분 전 확인 — 3.1절) → 지갑·키·주소
   - 조회 `bcm_prvd_bndg_m` — 내 토큰(선점할 때 받은 값)과 같은 행 잠금(FOR UPDATE) → 1행이면 반영, 0행이면 되돌리고 끝(목록 조회는 읽은 것 전부 버림)
   - 저장 `bcm_vndr_call_l` — BULK_FIND 행(ref_call_id = 그 BULK_START, 끝까지 읽은 뒤)
