@@ -597,9 +597,9 @@ erDiagram
 | `acc_01k71v4at0fh6sn2sz5regrjtt` | `BANK` | `customer-omnibus-1` | `CUSTOMER_OMNIBUS` | 2026-11-30 08:00+09 |
 | `acc_01k71v6ct0fh6sn2sz5regrjtt` | `BANK` | `bank-treasury-1` | `BANK_TREASURY` | 2026-11-30 08:05+09 |
 
-### 5.2 주소 재고 — `bcm_stck_m`, 갖출 목록(넣을 때 고정) — `bcm_stck_cmps_l`
+### 5.2 계정 지갑 재고 — `bcm_stck_m`, 갖출 목록(넣을 때 고정) — `bcm_stck_cmps_l`
 
-목적: 미리 만들어 둔 주소 재고와 그 상태. 한 행이 재고 하나(계정 하나분 주소 묶음). 어느 계정에 연결됐는지는 계정 주소 표(5.9절)에 둔다.
+목적: 계정 하나에 연결할, 미리 만든 지갑 묶음(Ethereum·Base·Solana 주소의 출처)과 그 상태. 한 행 = 계정 하나분. 주소는 네트워크 자원(5.5절)에, 어느 계정에 연결됐는지는 계정 주소 표(5.9절)에 둔다.
 이 표가 없으면: 발급이 연결할 READY 재고를 고르지 못하고, 재고 하나가 두 계정에 연결되는 것을 막지 못하고(`READY → ASSIGNED`는 한 번만), 입금이 연결 전 재고 주소인지(PENDING·READY·DISCARDED) 가리지 못한다.
 
 | 칼럼 | 타입 | NULL | 뜻 |
