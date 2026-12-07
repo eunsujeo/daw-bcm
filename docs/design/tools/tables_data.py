@@ -138,7 +138,7 @@ INFO = {
     "bcm_ast_rsrc_m": dict(
         title="자산 자원(준비된 자산)", group="벤더 자원",
         purpose="재고에 갖춰진 (네트워크, 자산) — Fireblocks는 asset id도.",
-        without="READY 판정, 보강할 조합 찾기, 공개 목록 올리기 조건, 발급할 READY 재고 고르기가 없다.",
+        without="READY 판정, 보강할 조합 찾기, 서비스 목록 올리기 조건, 발급할 READY 재고 고르기가 없다.",
         keys=["PK `(stck_no, ntwk_cd, tkn_smbl)`", "FK `(stck_no, ntwk_cd)` → `bcm_ntwk_rsrc_m`",
               "주소 칸 없음 — 재고 주소는 네트워크 자원, 계정 쪽은 계정 주소",
               "Fireblocks 토큰 wallet 주소는 저장하지 않고 같은 재고·네트워크의 네트워크 자원 주소와 대조(다르면 완료 아님)",
@@ -164,9 +164,9 @@ INFO = {
         keys=["PK `rsp_id`", "FK `call_id` → `bcm_vndr_call_l`", "인덱스 `(call_id, rsp_id)`", "쌓기만"],
         write="bcm-scheduler", read="bcm-scheduler"),
     "bcm_pblc_ast_m": dict(
-        title="공개 목록", group="기타",
+        title="서비스 목록", group="기타",
         purpose="GET /assets·고객 발급·송금 접수·입금 관리 여부가 보는 (네트워크, 자산).",
-        without="'보강이 다 끝난 뒤 공개'를 지킬 곳이 없다.",
+        without="'보강이 다 끝난 뒤 서비스에 올림'을 지킬 곳이 없다.",
         keys=["PK `(ntwk_cd, tkn_smbl)`",
               "올리기: 빠진 READY·ASSIGNED 보강이 없고, 그 조합을 가진 READY·ASSIGNED 재고가 하나 이상일 때",
               "자릿수·토큰 주소(contract — EVM 컨트랙트, Solana mint)는 저장소 카탈로그 파일에서 읽음"],
