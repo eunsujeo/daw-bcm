@@ -599,11 +599,11 @@ erDiagram
   - 벤더 — 만들기(저장한 요청 — Fireblocks 토큰 wallet, Dfns Base 지갑) → 자원·주소(429·완료 아님은 3.2절 예외 표)
   - 조회 `bcm_prvd_bndg_m` — 내 토큰(선점할 때 받은 값)과 같은 행 잠금(FOR UPDATE) → 1행이면 반영, 0행이면 되돌리고 기존 호출의 응답만 따로 저장한 뒤 끝
   - 저장 `bcm_vndr_rsp_l` — 응답 원문(lease_tkn)
-  - 조회 `bcm_stck_m` — 재고 행 잠금(FOR UPDATE) → 지금 상태 PENDING이면 반영(이미 DISCARDED면 3.2절)
+  - 조회 `bcm_stck_m` — 재고 행 잠금(FOR UPDATE) → 지금 상태 PENDING이면 반영(이미 DISCARDED면 5.7절 '결과 쓰기')
   - 조회 `bcm_ntwk_rsrc_m` — 같은 재고·네트워크 기본 주소 → Fireblocks 토큰 wallet 주소와 대조
   - 저장 `bcm_ntwk_rsrc_m` — Dfns Base 지갑(EVM 키 재사용)이면 새 네트워크 행
   - 저장 `bcm_ast_rsrc_m` — 완료된 대상의 자산 행(Fireblocks 토큰 wallet은 vndr_ast_id도, Dfns Base 지갑은 그 네트워크의 갖출 목록 자산)
-  - 저장 `bcm_vndr_call_l` — rslt_dvcd DONE(비었을 때만)
+  - 저장 `bcm_vndr_call_l` — rslt_dvcd DONE과 rslt_dttm을 함께(rslt_dvcd가 비었을 때만)
   - 커밋
 
 ③ 마무리 — 3.1절·5.8절
@@ -637,22 +637,22 @@ erDiagram
 ② 채우기 — 3.2·3.3·3.5절
 - **벤더에 만들기:** 빠진 지갑이 있으면 재고마다 벤더에 요청하고, 요청은 보내기 전에 적어 둔다
   - 조회 `bcm_acnt_rsrc_m` — 그 재고의 vault·키 → 빠진 지갑을 만들 vault·키
-  - 조회 `bcm_ntwk_rsrc_m` — 그 재고의 그 네트워크 지갑 → 없으면 아래 CREATE(Dfns는 이미 있으면 벤더 호출 없이 자산 행만, Fireblocks는 기본 자산 wallet이 없으면 그것부터 — 3.5절)
+  - 조회 `bcm_ntwk_rsrc_m` — 그 재고의 그 네트워크 지갑 → 3.5절에 따라 이번에 만들 대상(Fireblocks는 기본 자산 wallet이 있으면 빠진 토큰 wallet, 없으면 기본 자산 wallet부터, Dfns는 지갑이 없을 때만 — 있으면 벤더 호출 없이 자산 행만)
   - 조회 `bcm_vndr_call_l` — 이 대상의 결과가 빈 앞 시도 → 없음(있으면 3.2절 '결과가 빈 시도'대로 먼저 처리)
   - 조회 `bcm_prvd_bndg_m` — 내 토큰(선점할 때 받은 값)과 같은 행 잠금(FOR UPDATE) → 1행이면 계속, 0행이면 되돌리고 끝
   - 저장 `bcm_vndr_call_l` — CREATE 행(Fireblocks만 새 idmp_key)
   - 커밋 — 보내기 직전
-  - 벤더 — 만들기(저장한 요청) → 자원·주소('이미 있음'은 3.3절 조회, 429·그 밖 완료 아님은 3.2절)
+  - 벤더 — 만들기(저장한 요청) → 자원·주소(완료 이외의 응답은 3.2절 예외 표)
 - **재고에 붙이기:** 빠진 자원을 재고에 더하고, 계정에 준 재고에 새 네트워크가 생기면 계정 주소도 넣는다
   - 조회 `bcm_prvd_bndg_m` — 내 토큰(선점할 때 받은 값)과 같은 행 잠금(FOR UPDATE) → 1행이면 반영, 0행이면 되돌리고 기존 호출의 응답만 따로 저장한 뒤 끝
   - 저장 `bcm_vndr_rsp_l` — CREATE 응답 원문
   - 조회 `bcm_stck_m` — 그 재고 행 잠금(FOR UPDATE) → READY·ASSIGNED일 때만 붙임(DISCARDED면 3.5절)
-  - 조회 `bcm_ntwk_rsrc_m` — 같은 재고의 기존 주소 → 응답 주소 대조
+  - 조회 `bcm_ntwk_rsrc_m` — Fireblocks 토큰 wallet이면 같은 재고·같은 네트워크의 기본 주소 → 응답 주소와 대조
   - 저장 `bcm_ntwk_rsrc_m` — 새 네트워크 지갑(Fireblocks 기본 자산 wallet, Dfns 지갑)이면 그 네트워크 행
   - 저장 `bcm_ast_rsrc_m` — Fireblocks 토큰 wallet이면 그 자산 행(vndr_ast_id), Dfns 지갑이면 그 네트워크의 빠졌던 자산 행
   - 조회 `bcm_acnt_addr_m` — 새 네트워크이고 ASSIGNED면 출처 재고 번호(stck_no)로 그 계정 → 계정 id
   - 저장 `bcm_acnt_addr_m` — 새 네트워크의 계정 주소 한 줄(충돌은 3.5절)
-  - 저장 `bcm_vndr_call_l` — rslt_dvcd DONE(비었을 때만)
+  - 저장 `bcm_vndr_call_l` — rslt_dvcd DONE과 rslt_dttm을 함께(rslt_dvcd가 비었을 때만)
   - 커밋
 
 ③ 공개 — 5.8절
