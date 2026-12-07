@@ -602,7 +602,7 @@ erDiagram
   - 저장 `bcm_vndr_rsp_l` — 응답 원문(lease_tkn)
   - 조회 `bcm_stck_m` — 재고 행 잠금(FOR UPDATE) → 지금 상태 PENDING이면 반영(이미 DISCARDED면 5.7절 '결과 쓰기')
   - 조회 `bcm_ntwk_rsrc_m` — 같은 재고·네트워크 기본 주소 → Fireblocks 토큰 wallet 주소와 대조
-  - 저장 `bcm_ntwk_rsrc_m` — Dfns Base 지갑(EVM 키 재사용)이면 새 네트워크 행
+  - 저장 `bcm_ntwk_rsrc_m` — Dfns Base 지갑(EVM 키 재사용)이면 새 네트워크 행(3.2절 완료 검사 — 지갑 id가 있고 응답의 network·signingKey.id가 저장한 요청과 같을 때)
   - 저장 `bcm_ast_rsrc_m` — 완료된 대상의 자산 행(Fireblocks 토큰 wallet은 요청 바이트의 asset id가 지금 대응과 같을 때 그 값을 vndr_ast_id로, Dfns Base 지갑은 그 네트워크의 갖출 목록 자산)
   - 저장 `bcm_vndr_call_l` — rslt_dvcd DONE과 rslt_dttm을 함께(rslt_dvcd가 비었을 때만)
   - 커밋
@@ -629,9 +629,7 @@ erDiagram
 - 왜: 공개한 자산은 모든 계정에 바로 열리므로, 재고가 다 갖춘 뒤에 열려고
 
 ① 찾기 — 3.5절
-- **일할 scheduler 하나 정하기:** 재고 채우기와 같은 "지금 내가 한다" 표시(lease) 아래에서 한다
-  - 조회 `bcm_prvd_bndg_m` — 내 토큰(재고 채우기에서 선점할 때 받은 값을 그대로 씀)과 같은 행 → 재고 채우기의 READY 전환 뒤, 공개·해제 전에 같은 선점 안에서 한다
-- **빠진 재고 찾기:** READY 재고와 계정에 준 재고 가운데 새 자산이 없는 것을 찾는다
+- **빠진 재고 찾기:** 재고 채우기의 READY 전환 뒤 같은 선점(lease)에서 보강하고, 공개·해제는 그 뒤에 한다. READY 재고와 계정에 준 재고 가운데 새 자산이 없는 것을 찾는다
   - 조회 `bcm_stck_m` — READY·ASSIGNED 재고
   - 조회 `bcm_ast_rsrc_m` — 지금 재고 구성에 있는데 그 재고에 없는 (네트워크, 자산) → 보강할 (재고, 조합)
 
@@ -649,7 +647,7 @@ erDiagram
   - 저장 `bcm_vndr_rsp_l` — CREATE 응답 원문
   - 조회 `bcm_stck_m` — 그 재고 행 잠금(FOR UPDATE) → READY·ASSIGNED일 때만 붙임(DISCARDED면 3.5절)
   - 조회 `bcm_ntwk_rsrc_m` — Fireblocks 토큰 wallet이면 같은 재고·같은 네트워크의 기본 주소 → 응답 주소와 대조
-  - 저장 `bcm_ntwk_rsrc_m` — 새 네트워크 지갑(Fireblocks 기본 자산 wallet, Dfns 지갑)이면 그 네트워크 행
+  - 저장 `bcm_ntwk_rsrc_m` — 새 네트워크 지갑(Fireblocks 기본 자산 wallet, Dfns 지갑)이면 그 네트워크 행(3.2절 완료 검사 — Dfns는 지갑 id가 있고 응답의 network·signingKey.id가 저장한 요청과 같을 때)
   - 저장 `bcm_ast_rsrc_m` — Fireblocks 토큰 wallet이면 그 자산 행(요청 바이트의 asset id가 지금 대응과 같을 때 그 값을 vndr_ast_id로), Dfns 지갑이면 그 네트워크의 빠졌던 자산 행
   - 조회 `bcm_acnt_addr_m` — 새 네트워크이고 ASSIGNED면 출처 재고 번호(stck_no)로 그 계정 → 계정 id
   - 저장 `bcm_acnt_addr_m` — 새 네트워크의 계정 주소 한 줄(충돌은 3.5절)

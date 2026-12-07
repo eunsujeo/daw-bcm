@@ -345,24 +345,29 @@ function pick(id){sel=(id!==null&&sel===id)?null:id;const L=sel?linked(sel):focu
 // 단계마다 DB 흐름(모달) — 동작 줄을 작은 시퀀스 그림으로. 참여자 BCM · 나온 표(순서대로) · 벤더(나올 때만), 커밋 구간은 회색 묶음
 const dlg=document.getElementById('dbdlg');let dbAt=null,dbN=0;
 function dbDark(){const t=document.documentElement.getAttribute('data-theme');return t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches;}
-function dbText(l){const ts=l.t,cl=x=>String(x).replace(/[;#]/g,' ').replace(/`/g,''),out=['sequenceDiagram','  participant B as BCM'];
+// 앞 단계에서 연 트랜잭션(잠금 뒤 커밋 없이 끝난 단계)이 이 단계까지 이어지는지 — 주소 발급처럼 여러 단계에 걸친 것
+function dbOpenTx(c,l){let open=false;for(const x of steps()){if(x.c===c&&x.l===l)break;F[ff].chunks[x.c].lines[x.l].acts.forEach(a=>{if(a.k==='커밋')open=false;else if((a.d||'').includes('FOR UPDATE'))open=true;});}return open;}
+function dbText(l,open){const ts=l.t,cl=x=>String(x).replace(/[;#]/g,' ').replace(/`/g,''),out=['sequenceDiagram','  participant B as BCM'];
   ts.forEach((t,i)=>out.push('  participant T'+i+' as '+t));if(l.acts.some(a=>a.k==='벤더'))out.push('  participant V as 벤더');
   // 회색 묶음 = 앞 경계(단계 처음·벤더·커밋) 뒤 첫 잠금(FOR UPDATE) 줄부터, 잠금 줄이 없으면 경계부터 커밋까지
   let buf=[];const flush=()=>{buf.forEach(x=>out.push(...x.m));buf=[];};
   const msg=a=>{const v=a.k==='벤더',id=v?'V':'T'+ts.indexOf(a.t);
     const r=['  B->>'+id+': '+(v?'':a.k+' — ')+cl(a.d)];if(a.r)r.push('  '+id+'-->>B: '+cl(a.r));return r;};
-  l.acts.forEach(a=>{if(a.k==='커밋'){let s=buf.findIndex(x=>x.a.d.includes('FOR UPDATE'));if(s<0)s=0;
+  l.acts.forEach(a=>{if(a.k==='커밋'){let s=open?0:buf.findIndex(x=>x.a.d.includes('FOR UPDATE'));if(s<0)s=0;open=false;
       const pre=buf.slice(0,s),grp=buf.slice(s),hi=Math.max(-1,...grp.map(x=>ts.indexOf(x.a.t)));
       const note='  note over B,'+(hi>=0?'T'+hi:'B')+': 커밋'+(a.d?' — '+cl(a.d):'');
       pre.forEach(x=>out.push(...x.m));
       if(grp.length){out.push('  rect rgba(127, 127, 127, 0.15)');grp.forEach(x=>out.push(...x.m));out.push(note,'  end');}else out.push(note);buf=[];}
-    else if(a.k==='벤더'){flush();out.push(...msg(a));}else buf.push({a,m:msg(a)});});
+    else if(a.k==='벤더'){flush();out.push(...msg(a));}else{if((a.d||'').includes('FOR UPDATE'))open=open||'here';buf.push({a,m:msg(a)});}});
+  if(open&&buf.length){let s=open==='here'?buf.findIndex(x=>x.a.d.includes('FOR UPDATE')):0;if(s<0)s=0;
+    const pre=buf.slice(0,s),grp=buf.slice(s),hi=Math.max(-1,...grp.map(x=>ts.indexOf(x.a.t)));pre.forEach(x=>out.push(...x.m));
+    out.push('  rect rgba(127, 127, 127, 0.15)');grp.forEach(x=>out.push(...x.m));out.push('  note over B,'+(hi>=0?'T'+hi:'B')+': 같은 트랜잭션 계속 — 커밋은 뒤 단계','  end');buf=[];}
   flush();return out.join('\n');}
 function dbOpen(c,l){dbAt={c,l};fs={c,l};sel=null;pick(null);const f=F[ff],ch=f.chunks[c],ln=ch.lines[l],S=steps(),i=S.findIndex(x=>x.c===c&&x.l===l);
   const tmp=document.createElement('div');tmp.innerHTML=ln.name;
   document.getElementById('dbt').textContent=f.name+' · '+ch.num+' '+tmp.textContent+' ('+(i+1)+' / '+S.length+')';
   document.getElementById('dbprev').disabled=i<=0;document.getElementById('dbnext').disabled=i>=S.length-1;
-  const body=document.getElementById('dbbody'),src=dbText(ln);
+  const body=document.getElementById('dbbody'),src=dbText(ln,dbOpenTx(c,l));
   if(!dlg.open)dlg.showModal();
   if(!window.mermaid){body.innerHTML='<pre class="dbsrc">'+esc(src)+'</pre>';return;}
   mermaid.initialize({startOnLoad:false,theme:dbDark()?'dark':'default',securityLevel:'strict',sequence:{useMaxWidth:false}});
