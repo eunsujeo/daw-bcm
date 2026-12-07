@@ -132,11 +132,11 @@ for ln in _fl.splitlines()[1:]:
     m = re.match(r"^(\S.*?) — (.+)$", ln)
     if m and m.group(1) in _byname:
         _cur = _byname[m.group(1)]
-        _cur.update(src=flow_html(m.group(2)), chunks=[], first={}, what="", why="")
+        _cur.update(src=flow_html(m.group(2)), chunks=[], first={}, what="", why="", core="")
         continue
-    m = re.match(r"^- (무엇|왜): (.+)$", ln)
+    m = re.match(r"^- (무엇|왜|핵심): (.+)$", ln)
     if m:
-        _cur["what" if m.group(1) == "무엇" else "why"] = flow_html(m.group(2))
+        _cur[{"무엇": "what", "왜": "why", "핵심": "core"}[m.group(1)]] = flow_html(m.group(2))
         continue
     m = re.match(r"^([①-⑨]) (.+?) — (.+)$", ln)
     if m:
@@ -381,7 +381,7 @@ document.getElementById('dbprev').onclick=()=>{const S=steps(),i=S.findIndex(x=>
 document.getElementById('dbnext').onclick=()=>{const S=steps(),i=S.findIndex(x=>x.c===dbAt.c&&x.l===dbAt.l);if(i<S.length-1)dbOpen(S[i+1].c,S[i+1].l);};
 document.getElementById('dbx').onclick=()=>dlg.close();
 dlg.addEventListener('click',ev=>{if(ev.target===dlg)dlg.close();});
-function panel(){if(!sel&&ff!==null){const f=F[ff];side.innerHTML='<h2>'+esc(f.name)+'</h2><div class="fsrc">'+f.src+'</div><p class="fw"><b>무엇</b> '+f.what+'</p><p class="fw"><b>왜</b> '+f.why+'</p>'+
+function panel(){if(!sel&&ff!==null){const f=F[ff];side.innerHTML='<h2>'+esc(f.name)+'</h2><div class="fsrc">'+f.src+'</div><p class="fw"><b>무엇</b> '+f.what+'</p><p class="fw"><b>왜</b> '+f.why+'</p>'+(f.core?'<p class="fw"><b>핵심</b> '+f.core+'</p>':'')+
   (()=>{const S=steps(),i=fs&&fs.l!==null?S.findIndex(x=>x.c===fs.c&&x.l===fs.l):-1;
     return '<div class="snav"><button data-nav="-1">◀ 이전</button><span>'+(fs?(fs.l===null?'덩어리 '+F[ff].chunks[fs.c].num+' 전체':(i+1)+' / '+S.length):'단계 '+S.length+'개 — 덩어리·줄을 누르면 그 표만')+'</span><button data-nav="1">다음 ▶</button></div>';})()+
   f.chunks.map((c,ci)=>'<div class="chunk'+(fs&&fs.c===ci&&fs.l===null?' on':'')+'"><h3 data-c="'+ci+'"><span class="bdg">'+c.num+'</span>'+c.name+' <span class="csrc">'+c.src+'</span></h3><ul class="cl">'+
