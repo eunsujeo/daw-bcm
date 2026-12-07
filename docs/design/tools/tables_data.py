@@ -137,7 +137,7 @@ INFO = {
         write="bcm-scheduler", read="bcm-scheduler · bcm-api · bcm-relay · bcm-executor"),
     "bcm_ast_rsrc_m": dict(
         title="자산 자원(준비된 자산)", group="벤더 자원",
-        purpose="재고에 갖춰진 (네트워크, 자산) — Fireblocks는 asset id도.",
+        purpose="재고에 준비된 (네트워크, 자산) — Fireblocks는 asset id도.",
         without="READY 판정, 보강할 조합 찾기, 서비스 목록 올리기 조건, 발급할 READY 재고 고르기가 없다.",
         keys=["PK `(stck_no, ntwk_cd, tkn_smbl)`", "FK `(stck_no, ntwk_cd)` → `bcm_ntwk_rsrc_m`",
               "주소 칸 없음 — 재고 주소는 네트워크 자원, 계정 쪽은 계정 주소",
