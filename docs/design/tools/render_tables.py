@@ -9,7 +9,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from tables_data import INFO, MD, ORDER, ROOT, TABLES, clean  # noqa: E402
-from render_sequences import ids as seq_ids  # noqa: E402
+from render_sequences import MERMAID, ids as seq_ids  # noqa: E402
 
 SEQ_IDS = seq_ids()  # 설계 시퀀스 페이지(sequences.html)에 있는 절 번호 — 덩어리 절 번호를 그 절로 잇는다
 
@@ -146,23 +146,38 @@ for ln in _fl.splitlines()[1:]:
         continue
     m = re.match(r"^- \*\*(.+?):\*\* (.+)$", ln)
     if m:
-        _cur["chunks"][-1]["lines"].append({"name": flow_html(m.group(1)), "body": flow_html(m.group(2)), "t": [], "roles": []})
+        _cur["chunks"][-1]["lines"].append({"name": flow_html(m.group(1)), "body": flow_html(m.group(2)), "t": [], "acts": []})
         continue
-    # 줄 아래 표마다 읽기·쓰기와 그 단계에서 하는 일
-    m = re.match(r"^  - `(bcm_[a-z_]+)` (읽기|쓰기|읽기·쓰기): (.+)$", ln)
+    # 단계 아래 실행 순서대로의 동작 줄 — 조회·저장(표 하나, → 뒤는 돌아오는 것)·벤더(보냄 → 돌아옴)·커밋
+    m = (re.match(r"^  - (조회|저장) `(bcm_[a-z_]+)` — (.+)$", ln) or re.match(r"^  - (벤더)()  ?— (.+)$", ln)
+         or re.match(r"^  - (커밋)()(?: — (.+))?$", ln))
     if m:
         c = _cur["chunks"][-1]
         line = c["lines"][-1]
-        assert m.group(1) in KO and m.group(1) not in line["t"], ln
-        line["t"].append(m.group(1))
-        line["roles"].append({"t": m.group(1), "rw": m.group(2), "d": flow_html(m.group(3))})
-        _cur["first"].setdefault(m.group(1), c["num"])
+        k, t, rest = m.group(1), m.group(2), m.group(3) or ""
+        d, _, r = rest.partition(" → ")
+        assert "bcm_" not in rest, ("동작 줄의 설명에 표 이름 — 표는 줄 앞 칸에만", ln)
+        if t:
+            assert t in KO, ln
+            if t not in line["t"]:
+                line["t"].append(t)
+            _cur["first"].setdefault(t, c["num"])
+        line["acts"].append({"k": k, "t": t, "d": d, "r": r})
         continue
     assert not ln.strip(), ln
 for f in FEATS:
     assert f.get("chunks") and f["what"] and f["why"] and all(c["lines"] for c in f["chunks"]), f["name"]
-    assert all(ln["roles"] for c in f["chunks"] for ln in c["lines"]), (f["name"], "표 역할 줄이 없는 단계")
-    assert not any("bcm_" in ln["body"] for c in f["chunks"] for ln in c["lines"]), (f["name"], "표 이름은 단계 문장이 아니라 아래 역할 줄에")
+    assert all(ln["t"] for c in f["chunks"] for ln in c["lines"]), (f["name"], "조회·저장 동작 줄이 없는 단계")
+    assert not any("bcm_" in ln["body"] for c in f["chunks"] for ln in c["lines"]), (f["name"], "표 이름은 단계 문장이 아니라 아래 동작 줄에")
+    for c in f["chunks"]:
+        for ln in c["lines"]:
+            # 패널의 표 칩 — 동작 줄을 표마다 모은다(조회만 읽기, 저장만 쓰기, 둘 다 읽기·쓰기)
+            ln["roles"] = []
+            for t in ln["t"]:
+                ks = {a["k"] for a in ln["acts"] if a["t"] == t}
+                rw = "읽기·쓰기" if ks == {"조회", "저장"} else ("읽기" if ks == {"조회"} else "쓰기")
+                d = " · ".join(a["k"] + " " + a["d"] + (" → " + a["r"] if a["r"] else "") for a in ln["acts"] if a["t"] == t)
+                ln["roles"].append({"t": t, "rw": rw, "d": html.escape(d)})
     # 배지 = 그 표가 처음 나오는 덩어리. 덩어리 줄에 나온 표 = 기능별 표 목록
     assert set(f["first"]) == set(f["tables"]), (f["name"], "목록에만", set(f["tables"]) - set(f["first"]), "덩어리에만", set(f["first"]) - set(f["tables"]))
 
@@ -234,6 +249,10 @@ aside{padding:14px 18px;background:var(--panel);overflow:auto;min-width:0}
 aside .chunk h3[data-c],aside ul.cl li[data-c]{cursor:pointer;border-radius:6px}aside ul.cl li[data-c]{padding:2px 6px;margin-left:-6px}aside .chunk h3[data-c]{padding:2px 6px;margin-left:-6px}
 aside .chunk h3[data-c]:hover,aside ul.cl li[data-c]:hover{background:var(--code)}
 aside .chunk.on h3,aside ul.cl li.on{background:var(--acct-bg);box-shadow:inset 3px 0 0 var(--hl)}
+aside .dbb{font-size:11px;padding:1px 7px;margin-left:4px;border-radius:5px;vertical-align:1px}
+dialog#dbdlg{width:fit-content;min-width:min(640px,94vw);max-width:96vw;max-height:92vh;overflow:hidden;display:none;flex-direction:column;padding:0;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--fg)}dialog#dbdlg::backdrop{background:#0006}
+#dbdlg .dh{position:sticky;top:0;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 14px;border-bottom:1px solid var(--line);background:var(--panel)}#dbdlg .dh span{display:flex;gap:6px}
+dialog#dbdlg[open]{display:flex}#dbbody{padding:12px;overflow:auto;min-height:0;flex:1}#dbbody svg{display:block;max-width:none;height:auto}#dbbody .dbt{cursor:pointer;text-decoration:underline}.dbn{margin:0;padding:6px 14px 12px;font-size:12px;color:var(--muted)}.dbsrc{white-space:pre-wrap;font-size:12px}
 aside ul.tr{list-style:none;padding:0;margin:3px 0 2px 2px;font-size:12.5px;line-height:1.55;color:var(--muted)}aside ul.tr li{margin:2px 0}aside ul.tr code{font-size:12px}
 aside .rw{display:inline-block;font-size:11px;font-weight:700;padding:0 5px;border-radius:4px;margin:0 2px;line-height:17px}aside .rwr{color:var(--acct);background:var(--acct-bg)}aside .rww{color:var(--call);background:var(--call-bg)}aside .rwrw{color:var(--rsrc);background:var(--rsrc-bg)}
 aside .snav{display:flex;align-items:center;gap:8px;margin:12px 0 4px;position:sticky;top:-14px;background:var(--panel);padding:6px 0;z-index:1}aside .snav span{flex:1;text-align:center;color:var(--muted);font-size:12.5px}
@@ -323,15 +342,47 @@ function nav(d){const S=steps();let i=fs&&fs.l!==null?S.findIndex(x=>x.c===fs.c&
   if(i<0)i=fs?S.findIndex(x=>x.c===fs.c)-(d>0?1:0):(d>0?-1:S.length);i=Math.min(S.length-1,Math.max(0,i+d));fs=S[i];sel=null;pick(null);}
 function pick(id){sel=(id!==null&&sel===id)?null:id;const L=sel?linked(sel):focus();
   T.forEach(t=>{el[t.id].classList.toggle('sel',t.id===sel);el[t.id].classList.toggle('dim',!!L&&!L.has(t.id));});layout();panel();}
+// 단계마다 DB 흐름(모달) — 동작 줄을 작은 시퀀스 그림으로. 참여자 BCM · 나온 표(순서대로) · 벤더(나올 때만), 커밋 구간은 회색 묶음
+const dlg=document.getElementById('dbdlg');let dbAt=null,dbN=0;
+function dbDark(){const t=document.documentElement.getAttribute('data-theme');return t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches;}
+function dbText(l){const ts=l.t,cl=x=>String(x).replace(/[;#]/g,' ').replace(/`/g,''),out=['sequenceDiagram','  participant B as BCM'];
+  ts.forEach((t,i)=>out.push('  participant T'+i+' as '+t));if(l.acts.some(a=>a.k==='벤더'))out.push('  participant V as 벤더');
+  // 회색 묶음 = 앞 경계(단계 처음·벤더·커밋) 뒤 첫 잠금(FOR UPDATE) 줄부터, 잠금 줄이 없으면 경계부터 커밋까지
+  let buf=[];const flush=()=>{buf.forEach(x=>out.push(...x.m));buf=[];};
+  const msg=a=>{const v=a.k==='벤더',id=v?'V':'T'+ts.indexOf(a.t);
+    const r=['  B->>'+id+': '+(v?'':a.k+' — ')+cl(a.d)];if(a.r)r.push('  '+id+'-->>B: '+cl(a.r));return r;};
+  l.acts.forEach(a=>{if(a.k==='커밋'){let s=buf.findIndex(x=>x.a.d.includes('FOR UPDATE'));if(s<0)s=0;
+      const pre=buf.slice(0,s),grp=buf.slice(s),hi=Math.max(-1,...grp.map(x=>ts.indexOf(x.a.t)));
+      const note='  note over B,'+(hi>=0?'T'+hi:'B')+': 커밋'+(a.d?' — '+cl(a.d):'');
+      pre.forEach(x=>out.push(...x.m));
+      if(grp.length){out.push('  rect rgba(127, 127, 127, 0.15)');grp.forEach(x=>out.push(...x.m));out.push(note,'  end');}else out.push(note);buf=[];}
+    else if(a.k==='벤더'){flush();out.push(...msg(a));}else buf.push({a,m:msg(a)});});
+  flush();return out.join('\n');}
+function dbOpen(c,l){dbAt={c,l};fs={c,l};sel=null;pick(null);const f=F[ff],ch=f.chunks[c],ln=ch.lines[l],S=steps(),i=S.findIndex(x=>x.c===c&&x.l===l);
+  const tmp=document.createElement('div');tmp.innerHTML=ln.name;
+  document.getElementById('dbt').textContent=f.name+' · '+ch.num+' '+tmp.textContent+' ('+(i+1)+' / '+S.length+')';
+  document.getElementById('dbprev').disabled=i<=0;document.getElementById('dbnext').disabled=i>=S.length-1;
+  const body=document.getElementById('dbbody'),src=dbText(ln);
+  if(!dlg.open)dlg.showModal();
+  if(!window.mermaid){body.innerHTML='<pre class="dbsrc">'+esc(src)+'</pre>';return;}
+  mermaid.initialize({startOnLoad:false,theme:dbDark()?'dark':'default',securityLevel:'strict',sequence:{useMaxWidth:false}});
+  mermaid.render('dbsq'+(++dbN),src).then(r=>{body.innerHTML=r.svg;
+    body.querySelectorAll('text').forEach(x=>{const t=x.textContent.trim();if(ln.t.includes(t)){x.classList.add('dbt');x.addEventListener('click',()=>{dlg.close();go(t);});}});},
+    e=>{body.innerHTML='<pre class="dbsrc">'+esc(src)+'</pre>';});}
+document.getElementById('dbprev').onclick=()=>{const S=steps(),i=S.findIndex(x=>x.c===dbAt.c&&x.l===dbAt.l);if(i>0)dbOpen(S[i-1].c,S[i-1].l);};
+document.getElementById('dbnext').onclick=()=>{const S=steps(),i=S.findIndex(x=>x.c===dbAt.c&&x.l===dbAt.l);if(i<S.length-1)dbOpen(S[i+1].c,S[i+1].l);};
+document.getElementById('dbx').onclick=()=>dlg.close();
+dlg.addEventListener('click',ev=>{if(ev.target===dlg)dlg.close();});
 function panel(){if(!sel&&ff!==null){const f=F[ff];side.innerHTML='<h2>'+esc(f.name)+'</h2><div class="fsrc">'+f.src+'</div><p class="fw"><b>무엇</b> '+f.what+'</p><p class="fw"><b>왜</b> '+f.why+'</p>'+
   (()=>{const S=steps(),i=fs&&fs.l!==null?S.findIndex(x=>x.c===fs.c&&x.l===fs.l):-1;
     return '<div class="snav"><button data-nav="-1">◀ 이전</button><span>'+(fs?(fs.l===null?'덩어리 '+F[ff].chunks[fs.c].num+' 전체':(i+1)+' / '+S.length):'단계 '+S.length+'개 — 덩어리·줄을 누르면 그 표만')+'</span><button data-nav="1">다음 ▶</button></div>';})()+
   f.chunks.map((c,ci)=>'<div class="chunk'+(fs&&fs.c===ci&&fs.l===null?' on':'')+'"><h3 data-c="'+ci+'"><span class="bdg">'+c.num+'</span>'+c.name+' <span class="csrc">'+c.src+'</span></h3><ul class="cl">'+
-    c.lines.map((l,li)=>'<li data-c="'+ci+'" data-l="'+li+'"'+(fs&&fs.c===ci&&fs.l===li?' class="on"':'')+'><b>'+l.name+':</b> '+l.body+'<ul class="tr">'+l.roles.map(r=>'<li><a href="#" data-pick="'+r.t+'"><code>'+r.t+'</code></a> <span class="rw rw'+(r.rw==='쓰기'?'w':r.rw==='읽기'?'r':'rw')+'">'+r.rw+'</span> '+r.d+'</li>').join('')+'</ul></li>').join('')+'</ul></div>').join('')+
+    c.lines.map((l,li)=>'<li data-c="'+ci+'" data-l="'+li+'"'+(fs&&fs.c===ci&&fs.l===li?' class="on"':'')+'><b>'+l.name+':</b> '+l.body+' <button class="dbb" data-db="'+ci+','+li+'" title="이 단계의 조회·저장 순서">DB 흐름 보기</button><ul class="tr">'+l.roles.map(r=>'<li><a href="#" data-pick="'+r.t+'"><code>'+r.t+'</code></a> <span class="rw rw'+(r.rw==='쓰기'?'w':r.rw==='읽기'?'r':'rw')+'">'+r.rw+'</span> '+r.d+'</li>').join('')+'</ul></li>').join('')+'</ul></div>').join('')+
   '<h3>읽거나 쓰는 테이블 '+f.tables.length+'개</h3><ul class="tlist">'+
   f.tables.map(id=>{const t=T.find(x=>x.id===id);return '<li><a href="#" data-pick="'+id+'"><code>'+id+'</code></a> '+esc(t.ko)+'</li>';}).join('')+'</ul>';
   side.querySelectorAll('[data-pick]').forEach(a=>a.onclick=ev=>{ev.preventDefault();ev.stopPropagation();go(a.dataset.pick);});
   side.querySelectorAll('.csrc a').forEach(a=>a.addEventListener('click',ev=>ev.stopPropagation()));
+  side.querySelectorAll('.dbb').forEach(x=>x.onclick=ev=>{ev.stopPropagation();const [c,l]=x.dataset.db.split(',').map(Number);dbOpen(c,l);});
   side.querySelectorAll('[data-c]').forEach(x=>x.onclick=()=>step(+x.dataset.c,x.dataset.l===undefined?null:+x.dataset.l));
   side.querySelectorAll('[data-nav]').forEach(x=>x.onclick=()=>nav(+x.dataset.nav));
   const on=side.querySelector('.chunk.on h3,li.on');if(on)on.scrollIntoView({block:'nearest'});return;}
@@ -405,6 +456,8 @@ if(t!=='auto')document.documentElement.setAttribute('data-theme',t==='dark'?'dar
 <div class="view"><div class="main" id="main"><div class="stage" id="stage"><div class="canvas" id="canvas"><svg class="edges" id="edges"></svg></div>
 <div class="zoom"><button id="zout" title="축소">−</button><button id="zin" title="확대">+</button><button id="zfit">화면에 맞춤</button></div></div>
 <div class="grip" id="grip" title="끌어서 설명 폭 조절"></div><aside id="side"></aside></div></div>
+<dialog id="dbdlg" aria-label="DB 흐름"><div class="dh"><b id="dbt"></b><span><button id="dbprev">◀ 이전 단계</button><button id="dbnext">다음 단계 ▶</button><button id="dbx">닫기</button></span></div><div id="dbbody"></div><p class="dbn">표 이름을 누르면 표 설명으로 갑니다. 회색 묶음은 한 트랜잭션(커밋까지).</p></dialog>
+<script src="{MERMAID}"></script>
 <script>{JS.replace("__DATA__", json.dumps(data, ensure_ascii=False)).replace("__EDGES__", json.dumps(edges, ensure_ascii=False)).replace("__GROUPS__", json.dumps(GROUPS, ensure_ascii=False)).replace("__FEATS__", json.dumps(FEATS, ensure_ascii=False))}</script>
 <script>
 /* 화면 테마 — 자동(OS 설정)·라이트·다크, 다른 BCM 문서와 같은 저장 키 */
