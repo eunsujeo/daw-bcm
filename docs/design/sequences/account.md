@@ -483,7 +483,7 @@ F1 = account 모듈 + `bcm-scheduler`(주소 재고) + 은행 계정 만들기·
 erDiagram
   bcm_acnt_m ||--o{ bcm_acnt_addr_m : "계정 주소(네트워크마다)"
   bcm_ntwk_rsrc_m ||--o| bcm_acnt_addr_m : "출처(stck_no, ntwk_cd, wllt_addr)"
-  bcm_stck_m ||--o{ bcm_stck_cmps_l : "넣을 때 구성"
+  bcm_stck_m ||--o{ bcm_stck_cmps_l : "갖출 목록(넣을 때 고정)"
   bcm_stck_m }o--o{ bcm_stck_bat_m : "같은 bat_grp_no(FK 없음)"
   bcm_stck_m ||--o{ bcm_acnt_rsrc_m : "vault·키"
   bcm_acnt_rsrc_m ||--o{ bcm_ntwk_rsrc_m : "네트워크 지갑(같은 재고)"
@@ -597,7 +597,7 @@ erDiagram
 | `acc_01k71v4at0fh6sn2sz5regrjtt` | `BANK` | `customer-omnibus-1` | `CUSTOMER_OMNIBUS` | 2026-11-30 08:00+09 |
 | `acc_01k71v6ct0fh6sn2sz5regrjtt` | `BANK` | `bank-treasury-1` | `BANK_TREASURY` | 2026-11-30 08:05+09 |
 
-### 5.2 주소 재고 — `bcm_stck_m`, 넣을 때 구성 — `bcm_stck_cmps_l`
+### 5.2 주소 재고 — `bcm_stck_m`, 갖출 목록(넣을 때 고정) — `bcm_stck_cmps_l`
 
 목적: 미리 만들어 둔 주소 재고와 그 상태. 한 행이 재고 하나(계정 하나분 주소 묶음). 어느 계정에 연결됐는지는 계정 주소 표(5.9절)에 둔다.
 이 표가 없으면: 발급이 연결할 READY 재고를 고르지 못하고, 재고 하나가 두 계정에 연결되는 것을 막지 못하고(`READY → ASSIGNED`는 한 번만), 입금이 연결 전 재고 주소인지(PENDING·READY·DISCARDED) 가리지 못한다.
@@ -631,9 +631,9 @@ erDiagram
 
 - 101은 고객 계정 `user-1001`, 102는 옴니버스 계정에 연결됐다(5.9절 예). 104는 2단계(Base 지갑) 호출이 완료 아님이라 버린 재고다(5.7절 예의 호출 8).
 
-`bcm_stck_cmps_l` — 넣을 때 고정한 재고 구성(3절, 사용자 2026-11-27 추천대로 둠)
+`bcm_stck_cmps_l` — 갖출 목록, 넣을 때 고정(3절, 사용자 2026-11-27 추천대로 둠)
 
-목적: 재고 행을 넣을 때 고정한 재고 구성. 한 행이 재고 하나의 (네트워크, 자산) 하나.
+목적: 재고를 넣을 때 고정한 갖출 목록 — 설정이 바뀌어도 이 재고는 이 목록대로 만들고 READY를 판정한다. 한 행이 재고 하나의 (네트워크, 자산) 하나.
 이 표가 없으면: 채우기 중 설정이나 실행자가 바뀌면 진행 중 회차의 1·2단계 대상과 READY 판정을 행의 구성으로 지키지 못한다(3절).
 
 | 칼럼 | 타입 | NULL | 뜻 |
