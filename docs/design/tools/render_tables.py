@@ -150,12 +150,12 @@ for ln in _fl.splitlines()[1:]:
         continue
     # 단계 아래 실행 순서대로의 동작 줄 — 조회·저장(표 하나, → 뒤는 돌아오는 것)·벤더(보냄 → 돌아옴)·커밋
     m = (re.match(r"^  - (조회|저장) `(bcm_[a-z_]+)` — (.+)$", ln) or re.match(r"^  - (벤더)()  ?— (.+)$", ln)
-         or re.match(r"^  - (커밋)()(?: — (.+))?$", ln))
+         or re.match(r"^  - (커밋)()(?: — (.+))?$", ln) or re.match(r"^  - (메모)() — (.+)$", ln))
     if m:
         c = _cur["chunks"][-1]
         line = c["lines"][-1]
         k, t, rest = m.group(1), m.group(2), m.group(3) or ""
-        d, _, r = rest.partition(" → ")
+        d, _, r = (rest, "", "") if k == "메모" else rest.partition(" → ")
         assert "bcm_" not in rest, ("동작 줄의 설명에 표 이름 — 표는 줄 앞 칸에만", ln)
         if t:
             assert t in KO, ln
@@ -252,7 +252,7 @@ aside .chunk.on h3,aside ul.cl li.on{background:var(--acct-bg);box-shadow:inset 
 aside .dbb{font-size:11px;padding:1px 7px;margin-left:4px;border-radius:5px;vertical-align:1px}
 dialog#dbdlg{width:fit-content;min-width:min(640px,94vw);max-width:96vw;max-height:92vh;overflow:hidden;display:none;flex-direction:column;padding:0;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--fg)}dialog#dbdlg::backdrop{background:#0006}
 #dbdlg .dh{position:sticky;top:0;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 14px;border-bottom:1px solid var(--line);background:var(--panel)}#dbdlg .dh span{display:flex;gap:6px}
-dialog#dbdlg[open]{display:flex}#dbbody{padding:12px;overflow:auto;min-height:0;flex:1}#dbbody svg{display:block;max-width:none;height:auto}#dbbody .dbt{cursor:pointer;text-decoration:underline}.dbn{margin:0;padding:6px 14px 12px;font-size:12px;color:var(--muted)}.dbsrc{white-space:pre-wrap;font-size:12px}
+dialog#dbdlg[open]{display:flex}#dbbody{padding:12px;overflow:auto;min-height:0;flex:1}#dbbody svg{display:block;max-width:none;height:auto}#dbbody .dbt{cursor:pointer}#dbbody .dbt:hover{fill:var(--accent)!important}.dbn{margin:0;padding:6px 14px 12px;font-size:12px;color:var(--muted)}.dbsrc{white-space:pre-wrap;font-size:12px}
 aside ul.tr{list-style:none;padding:0;margin:3px 0 2px 2px;font-size:12.5px;line-height:1.55;color:var(--muted)}aside ul.tr li{margin:2px 0}aside ul.tr code{font-size:12px}
 aside .rw{display:inline-block;font-size:11px;font-weight:700;padding:0 5px;border-radius:4px;margin:0 2px;line-height:17px}aside .rwr{color:var(--acct);background:var(--acct-bg)}aside .rww{color:var(--call);background:var(--call-bg)}aside .rwrw{color:var(--rsrc);background:var(--rsrc-bg)}
 aside .snav{display:flex;align-items:center;gap:8px;margin:12px 0 4px;position:sticky;top:-14px;background:var(--panel);padding:6px 0;z-index:1}aside .snav span{flex:1;text-align:center;color:var(--muted);font-size:12.5px}
@@ -358,6 +358,7 @@ function dbText(l,open){const ts=l.t,cl=x=>String(x).replace(/[;#]/g,' ').replac
       const note='  note over B,'+(hi>=0?'T'+hi:'B')+': 커밋'+(a.d?' — '+cl(a.d):'');
       pre.forEach(x=>out.push(...x.m));
       if(grp.length){out.push('  rect rgba(127, 127, 127, 0.15)');grp.forEach(x=>out.push(...x.m));out.push(note,'  end');}else out.push(note);buf=[];}
+    else if(a.k==='메모'){buf.push({a:{k:'메모',d:'',t:''},m:['  note over B,'+(l.acts.some(x=>x.k==='벤더')?'V':'T'+(ts.length-1))+': '+cl(a.d).replace(/ \/ /g,'<br/>')]});}
     else if(a.k==='벤더'){flush();out.push(...msg(a));}else{if((a.d||'').includes('FOR UPDATE'))open=open||'here';buf.push({a,m:msg(a)});}});
   if(open&&buf.length){let s=open==='here'?buf.findIndex(x=>x.a.d.includes('FOR UPDATE')):0;if(s<0)s=0;
     const pre=buf.slice(0,s),grp=buf.slice(s),hi=Math.max(-1,...grp.map(x=>ts.indexOf(x.a.t)));pre.forEach(x=>out.push(...x.m));
@@ -365,13 +366,14 @@ function dbText(l,open){const ts=l.t,cl=x=>String(x).replace(/[;#]/g,' ').replac
   flush();return out.join('\n');}
 function dbOpen(c,l){dbAt={c,l};fs={c,l};sel=null;pick(null);const f=F[ff],ch=f.chunks[c],ln=ch.lines[l],S=steps(),i=S.findIndex(x=>x.c===c&&x.l===l);
   const tmp=document.createElement('div');tmp.innerHTML=ln.name;
-  document.getElementById('dbt').textContent=f.name+' · '+ch.num+' '+tmp.textContent+' ('+(i+1)+' / '+S.length+')';
+  const cn=document.createElement('div');cn.innerHTML=ch.name;
+  document.getElementById('dbt').textContent=f.name+' · '+String.fromCharCode(0x2460+(+ch.num)-1)+' '+cn.textContent+' · '+tmp.textContent+' ('+(i+1)+'/'+S.length+')';
   document.getElementById('dbprev').disabled=i<=0;document.getElementById('dbnext').disabled=i>=S.length-1;
   const body=document.getElementById('dbbody'),src=dbText(ln,dbOpenTx(c,l));
   if(!dlg.open)dlg.showModal();
   body.innerHTML='';const my=++dbN;
   if(!window.mermaid){body.innerHTML='<pre class="dbsrc">'+esc(src)+'</pre>';return;}
-  mermaid.initialize({startOnLoad:false,theme:dbDark()?'dark':'default',securityLevel:'strict',sequence:{useMaxWidth:false}});
+  mermaid.initialize({startOnLoad:false,theme:dbDark()?'dark':'default',securityLevel:'strict',sequence:{useMaxWidth:false,mirrorActors:false}});
   mermaid.render('dbsq'+my,src).then(r=>{if(my!==dbN)return;body.innerHTML=r.svg;
     body.querySelectorAll('text').forEach(x=>{const t=x.textContent.trim();if(ln.t.includes(t)){x.classList.add('dbt');x.addEventListener('click',()=>{dlg.close();go(t);});}});},
     e=>{if(my===dbN)body.innerHTML='<pre class="dbsrc">'+esc(src)+'</pre>';});}
