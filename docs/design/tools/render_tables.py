@@ -146,15 +146,23 @@ for ln in _fl.splitlines()[1:]:
         continue
     m = re.match(r"^- \*\*(.+?):\*\* (.+)$", ln)
     if m:
+        _cur["chunks"][-1]["lines"].append({"name": flow_html(m.group(1)), "body": flow_html(m.group(2)), "t": [], "roles": []})
+        continue
+    # 줄 아래 표마다 읽기·쓰기와 그 단계에서 하는 일
+    m = re.match(r"^  - `(bcm_[a-z_]+)` (읽기|쓰기|읽기·쓰기): (.+)$", ln)
+    if m:
         c = _cur["chunks"][-1]
-        ts = list(dict.fromkeys(re.findall(r"`(bcm_[a-z_]+)`", m.group(2))))
-        c["lines"].append({"name": flow_html(m.group(1)), "body": flow_html(m.group(2)), "t": ts})
-        for t in ts:
-            _cur["first"].setdefault(t, c["num"])
+        line = c["lines"][-1]
+        assert m.group(1) in KO and m.group(1) not in line["t"], ln
+        line["t"].append(m.group(1))
+        line["roles"].append({"t": m.group(1), "rw": m.group(2), "d": flow_html(m.group(3))})
+        _cur["first"].setdefault(m.group(1), c["num"])
         continue
     assert not ln.strip(), ln
 for f in FEATS:
     assert f.get("chunks") and f["what"] and f["why"] and all(c["lines"] for c in f["chunks"]), f["name"]
+    assert all(ln["roles"] for c in f["chunks"] for ln in c["lines"]), (f["name"], "표 역할 줄이 없는 단계")
+    assert not any("bcm_" in ln["body"] for c in f["chunks"] for ln in c["lines"]), (f["name"], "표 이름은 단계 문장이 아니라 아래 역할 줄에")
     # 배지 = 그 표가 처음 나오는 덩어리. 덩어리 줄에 나온 표 = 기능별 표 목록
     assert set(f["first"]) == set(f["tables"]), (f["name"], "목록에만", set(f["tables"]) - set(f["first"]), "덩어리에만", set(f["first"]) - set(f["tables"]))
 
@@ -226,6 +234,8 @@ aside{padding:14px 18px;background:var(--panel);overflow:auto;min-width:0}
 aside .chunk h3[data-c],aside ul.cl li[data-c]{cursor:pointer;border-radius:6px}aside ul.cl li[data-c]{padding:2px 6px;margin-left:-6px}aside .chunk h3[data-c]{padding:2px 6px;margin-left:-6px}
 aside .chunk h3[data-c]:hover,aside ul.cl li[data-c]:hover{background:var(--code)}
 aside .chunk.on h3,aside ul.cl li.on{background:var(--acct-bg);box-shadow:inset 3px 0 0 var(--hl)}
+aside ul.tr{list-style:none;padding:0;margin:3px 0 2px 2px;font-size:12.5px;line-height:1.55;color:var(--muted)}aside ul.tr li{margin:2px 0}aside ul.tr code{font-size:12px}
+aside .rw{display:inline-block;font-size:11px;font-weight:700;padding:0 5px;border-radius:4px;margin:0 2px;line-height:17px}aside .rwr{color:var(--acct);background:var(--acct-bg)}aside .rww{color:var(--call);background:var(--call-bg)}aside .rwrw{color:var(--rsrc);background:var(--rsrc-bg)}
 aside .snav{display:flex;align-items:center;gap:8px;margin:12px 0 4px;position:sticky;top:-14px;background:var(--panel);padding:6px 0;z-index:1}aside .snav span{flex:1;text-align:center;color:var(--muted);font-size:12.5px}
 .todobox{border:2px solid var(--hl);border-radius:8px;padding:8px 12px;margin:8px 0 14px;background:var(--bg)}.todobox h3{color:var(--hl)!important;margin-top:0!important}
 .tlist{list-style:none;padding:0!important}.tlist li{padding:3px 0;border-bottom:1px solid var(--line)}.tlist a{color:var(--accent);text-decoration:none}
@@ -317,7 +327,7 @@ function panel(){if(!sel&&ff!==null){const f=F[ff];side.innerHTML='<h2>'+esc(f.n
   (()=>{const S=steps(),i=fs&&fs.l!==null?S.findIndex(x=>x.c===fs.c&&x.l===fs.l):-1;
     return '<div class="snav"><button data-nav="-1">◀ 이전</button><span>'+(fs?(fs.l===null?'덩어리 '+F[ff].chunks[fs.c].num+' 전체':(i+1)+' / '+S.length):'단계 '+S.length+'개 — 덩어리·줄을 누르면 그 표만')+'</span><button data-nav="1">다음 ▶</button></div>';})()+
   f.chunks.map((c,ci)=>'<div class="chunk'+(fs&&fs.c===ci&&fs.l===null?' on':'')+'"><h3 data-c="'+ci+'"><span class="bdg">'+c.num+'</span>'+c.name+' <span class="csrc">'+c.src+'</span></h3><ul class="cl">'+
-    c.lines.map((l,li)=>'<li data-c="'+ci+'" data-l="'+li+'"'+(fs&&fs.c===ci&&fs.l===li?' class="on"':'')+'><b>'+l.name+':</b> '+l.body+'</li>').join('')+'</ul></div>').join('')+
+    c.lines.map((l,li)=>'<li data-c="'+ci+'" data-l="'+li+'"'+(fs&&fs.c===ci&&fs.l===li?' class="on"':'')+'><b>'+l.name+':</b> '+l.body+'<ul class="tr">'+l.roles.map(r=>'<li><a href="#" data-pick="'+r.t+'"><code>'+r.t+'</code></a> <span class="rw rw'+(r.rw==='쓰기'?'w':r.rw==='읽기'?'r':'rw')+'">'+r.rw+'</span> '+r.d+'</li>').join('')+'</ul></li>').join('')+'</ul></div>').join('')+
   '<h3>읽거나 쓰는 테이블 '+f.tables.length+'개</h3><ul class="tlist">'+
   f.tables.map(id=>{const t=T.find(x=>x.id===id);return '<li><a href="#" data-pick="'+id+'"><code>'+id+'</code></a> '+esc(t.ko)+'</li>';}).join('')+'</ul>';
   side.querySelectorAll('[data-pick]').forEach(a=>a.onclick=ev=>{ev.preventDefault();ev.stopPropagation();go(a.dataset.pick);});
