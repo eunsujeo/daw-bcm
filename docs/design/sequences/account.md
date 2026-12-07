@@ -567,7 +567,7 @@ erDiagram
   - 조회 `bcm_stck_cmps_l` — 넣을 때 고정한 갖출 목록 → 요청의 대상(Fireblocks 기본 자산, Dfns 네트워크)
   - 조회 `bcm_prvd_bndg_m` — 내 토큰(선점할 때 받은 값)과 같은 행 잠금(FOR UPDATE) → 1행이면 계속, 0행이면 되돌리고 끝
   - 저장 `bcm_vndr_call_l` — BULK_START 행(req_body·idmp_key·req_dttm, 이름 접두어가 든 요청)
-  - 커밋 — 보내기 직전
+  - 커밋 — 보내기 직전(lease 만료 1분 전 경계에 이르지 않았는지 확인한 뒤 — 3.1절)
   - 벤더 — bulk 시작(저장한 요청) → 작업 id(429·응답 없음은 3.1절 예외 표)
   - 조회 `bcm_prvd_bndg_m` — 내 토큰(선점할 때 받은 값)과 같은 행 잠금(FOR UPDATE) → 1행이면 반영, 0행이면 되돌리고 기존 호출의 응답만 따로 저장한 뒤 끝
   - 저장 `bcm_vndr_rsp_l` — 응답 원문(lease_tkn)
@@ -576,8 +576,8 @@ erDiagram
 - **만든 것 받아 적기:** 벤더가 만든 지갑·주소를 재고에 붙인다
   - 조회 `bcm_stck_bat_m` — job_id·nm_prfx → 작업 id와 이름 접두어
   - 조회 `bcm_vndr_call_l` — 같은 작업의 BULK_START → 호출 번호(BULK_FIND가 가리킬 것)
-  - 벤더 — 작업 상태 조회(다음 주기부터, 작업 id가 있으면) → Fireblocks는 Success 결과의 vault, Dfns는 Completed 상태(429·그 밖 상태는 3.1절 예외 표)
-  - 벤더 — Dfns는 작업 지갑 목록 조회(첫 쪽부터 마지막 쪽까지 — 5.7절) → 지갑·키·주소
+  - 벤더 — 작업 상태 조회(다음 주기부터, 작업 id가 있으면, 보내기 직전에 lease 만료 1분 전 확인 — 3.1절) → Fireblocks는 Success 결과의 vault, Dfns는 Completed 상태(429·그 밖 상태는 3.1절 예외 표)
+  - 벤더 — Dfns는 작업 지갑 목록 조회(첫 쪽부터 마지막 쪽까지 — 5.7절, 쪽마다 보내기 직전에 lease 만료 1분 전 확인 — 3.1절) → 지갑·키·주소
   - 조회 `bcm_prvd_bndg_m` — 내 토큰(선점할 때 받은 값)과 같은 행 잠금(FOR UPDATE) → 1행이면 반영, 0행이면 되돌리고 끝(목록 조회는 읽은 것 전부 버림)
   - 저장 `bcm_vndr_call_l` — BULK_FIND 행(ref_call_id = 그 BULK_START, 끝까지 읽은 뒤)
   - 저장 `bcm_vndr_rsp_l` — 결과 응답 원문(쪽마다)
@@ -596,7 +596,7 @@ erDiagram
   - 조회 `bcm_vndr_call_l` — 이 대상의 결과가 빈 앞 시도 → 없음(있으면 3.2절 '결과가 빈 시도'대로 먼저 처리)
   - 조회 `bcm_prvd_bndg_m` — 내 토큰(선점할 때 받은 값)과 같은 행 잠금(FOR UPDATE) → 1행이면 계속, 0행이면 되돌리고 끝
   - 저장 `bcm_vndr_call_l` — CREATE 행(stck_no·ntwk_cd·tkn_smbl·req_body·idmp_key)
-  - 커밋 — 보내기 직전
+  - 커밋 — 보내기 직전(lease 만료 1분 전 경계에 이르지 않았는지 확인한 뒤 — 3.1절)
   - 벤더 — 만들기(저장한 요청 — Fireblocks 토큰 wallet, Dfns Base 지갑) → 자원·주소(429·완료 아님은 3.2절 예외 표)
   - 조회 `bcm_prvd_bndg_m` — 내 토큰(선점할 때 받은 값)과 같은 행 잠금(FOR UPDATE) → 1행이면 반영, 0행이면 되돌리고 기존 호출의 응답만 따로 저장한 뒤 끝
   - 저장 `bcm_vndr_rsp_l` — 응답 원문(lease_tkn)
@@ -610,15 +610,15 @@ erDiagram
 ③ 마무리 — 3.1절·5.8절
 - **완성 표시:** 다 갖춘 재고를 "바로 줄 수 있음"(READY)으로 바꾼다
   - 조회 `bcm_prvd_bndg_m` — lease_tkn이 내 토큰인지(FOR UPDATE) → 1행이면 계속
-  - 조회 `bcm_stck_cmps_l` — PENDING 재고의 갖출 목록
+  - 조회 `bcm_stck_cmps_l` — PENDING 재고의 갖출 목록 → 재고마다 갖출 (네트워크, 자산)
   - 조회 `bcm_ast_rsrc_m` — 목록의 (네트워크, 자산)이 다 있는지 → 다 찬 재고
   - 저장 `bcm_stck_m` — 다 찬 재고만 PENDING→READY와 chng_dttm·rdy_dttm을 함께(조건부 UPDATE)
   - 커밋
 - **자산 목록 갱신:** 보강(F1b — 새 체인·자산 더하기 ①②)을 마친 뒤 고객에게 열어 줄 수 있는 자산 목록을 올린다
   - 조회 `bcm_prvd_bndg_m` — 내 토큰(선점할 때 받은 값)과 같은 행 잠금(FOR UPDATE) → 1행이면 계속, 0행이면 되돌리고 끝
-  - 조회 `bcm_pblc_ast_m` — 재고 구성에 있는데 아직 공개하지 않은 조합
-  - 조회 `bcm_stck_m` — READY·ASSIGNED 재고
-  - 조회 `bcm_ast_rsrc_m` — 조합마다 READY·ASSIGNED 재고가 하나 이상이고 그 재고 전부에 그 조합이 있는지
+  - 조회 `bcm_pblc_ast_m` — 재고 구성에 있는데 아직 공개하지 않은 조합 → 미공개 조합
+  - 조회 `bcm_stck_m` — READY·ASSIGNED 재고 → 대상 재고 번호들
+  - 조회 `bcm_ast_rsrc_m` — 조합마다 READY·ASSIGNED 재고가 하나 이상이고 그 재고 전부에 그 조합이 있는지 → 모든 대상 재고가 갖추고 대상이 하나 이상인 조합
   - 저장 `bcm_pblc_ast_m` — 두 조건을 채운 조합(INSERT, 이미 있으면 건너뜀)
   - 커밋
 - **"내가 한다" 표시 지우기:** 다음 차례가 일할 수 있게 표시를 지운다
@@ -630,7 +630,7 @@ erDiagram
 
 ① 찾기 — 3.5절
 - **빠진 재고 찾기:** 재고 채우기의 READY 전환 뒤 같은 선점(lease)에서 보강하고, 공개·해제는 그 뒤에 한다. READY 재고와 계정에 준 재고 가운데 새 자산이 없는 것을 찾는다
-  - 조회 `bcm_stck_m` — READY·ASSIGNED 재고
+  - 조회 `bcm_stck_m` — READY·ASSIGNED 재고 → 재고 번호들
   - 조회 `bcm_ast_rsrc_m` — 지금 재고 구성에 있는데 그 재고에 없는 (네트워크, 자산) → 보강할 (재고, 조합)
 
 ② 채우기 — 3.2·3.3·3.5절
@@ -640,7 +640,7 @@ erDiagram
   - 조회 `bcm_vndr_call_l` — 이 대상의 결과가 빈 앞 시도 → 없음(있으면 3.2절 '결과가 빈 시도'대로 먼저 처리)
   - 조회 `bcm_prvd_bndg_m` — 내 토큰(선점할 때 받은 값)과 같은 행 잠금(FOR UPDATE) → 1행이면 계속, 0행이면 되돌리고 끝
   - 저장 `bcm_vndr_call_l` — CREATE 행(Fireblocks만 새 idmp_key)
-  - 커밋 — 보내기 직전
+  - 커밋 — 보내기 직전(lease 만료 1분 전 경계에 이르지 않았는지 확인한 뒤 — 3.1절)
   - 벤더 — 만들기(저장한 요청) → 자원·주소(완료 이외의 응답은 3.2절 예외 표)
 - **재고에 붙이기:** 빠진 자원을 재고에 더하고, 계정에 준 재고에 새 네트워크가 생기면 계정 주소도 넣는다
   - 조회 `bcm_prvd_bndg_m` — 내 토큰(선점할 때 받은 값)과 같은 행 잠금(FOR UPDATE) → 1행이면 반영, 0행이면 되돌리고 기존 호출의 응답만 따로 저장한 뒤 끝
@@ -657,9 +657,9 @@ erDiagram
 ③ 공개 — 5.8절
 - **자산 목록 갱신:** 바로 줄 수 있는 재고와 이미 계정에 준 재고가 모두 갖추면 그 자산을 공개 목록에 올린다
   - 조회 `bcm_prvd_bndg_m` — 내 토큰(선점할 때 받은 값)과 같은 행 잠금(FOR UPDATE) → 1행이면 계속, 0행이면 되돌리고 끝
-  - 조회 `bcm_pblc_ast_m` — 재고 구성에 있는데 아직 공개하지 않은 조합(재고 채우기 ③ 자산 목록 갱신과 같은 한 번)
-  - 조회 `bcm_stck_m` — READY·ASSIGNED 재고
-  - 조회 `bcm_ast_rsrc_m` — 조합마다 READY·ASSIGNED 재고가 하나 이상이고 그 재고 전부에 그 조합이 있는지
+  - 조회 `bcm_pblc_ast_m` — 재고 구성에 있는데 아직 공개하지 않은 조합(재고 채우기 ③ 자산 목록 갱신과 같은 한 번) → 미공개 조합
+  - 조회 `bcm_stck_m` — READY·ASSIGNED 재고 → 대상 재고 번호들
+  - 조회 `bcm_ast_rsrc_m` — 조합마다 READY·ASSIGNED 재고가 하나 이상이고 그 재고 전부에 그 조합이 있는지 → 모든 대상 재고가 갖추고 대상이 하나 이상인 조합
   - 저장 `bcm_pblc_ast_m` — 두 조건을 채운 조합(INSERT, 이미 있으면 건너뜀)
   - 커밋
 
