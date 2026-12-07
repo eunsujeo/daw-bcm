@@ -259,7 +259,7 @@ sequenceDiagram
 - Fireblocks: vault bulk 요청은 `names` = `nm_prfx`-`stck_no`, `baseAssetIds` = 재고 구성의 기본 자산이다. 요청에 Idempotency-Key를 넣는다. 이름은 벤더 유일 키가 아니라(FB-VAULT-02·FB-VAULT-09) 시도마다 다른 접두어를 넣는다. Success면 작업 결과의 vault를 이름으로 재고 행에 맞춘다.
 - 결과는 그 작업의 예상 이름 전체와 대조해 재고 행에 맞춘다 — Fireblocks는 `nm_prfx`-`stck_no`, Dfns는 그 작업 회차(`rnd_no`)의 재고마다 `nm_prfx` + `rnd_seq`(번호는 Dfns가 0부터 붙인다).
 - Fireblocks 토큰 wallet은 bulk에 넣을 수 없어 2단계에서 만든다(FB-VAULT-14).
-- Dfns: Ethereum bulk와 Solana bulk가 각각의 시도다(요청은 네트워크·count·이름 접두어). Dfns bulk 시작에는 멱등 키가 없다. bulk 작업마다 마스터 키를 새로 만들고 지갑 이름은 접두어 뒤에 0부터 번호가 붙는다(DFNS-WALLET-22). 재고 행은 (EVM 시도, 회차 안 순번 `rnd_seq`)와 (Solana 시도, 회차 안 순번 `rnd_seq`)로 두 지갑에 짝지어진다 — Ethereum 작업과 Solana 작업의 같은 번호(같은 `rnd_no`·같은 `rnd_seq`)를 한 재고로 묶는다. 두 쪽 1단계 자원이 다 있는 재고만 2단계로 간다.
+- Dfns: Ethereum bulk와 Solana bulk가 각각의 시도다(요청은 네트워크·count·이름 접두어). Dfns bulk 시작에는 멱등 키가 없다. bulk 작업마다 마스터 키를 새로 만들고 지갑 이름은 접두어 뒤에 0부터 번호가 붙는다(DFNS-WALLET-22). 재고 행은 (EVM 시도, 회차 안 순번 `rnd_seq`)와 (Solana 시도, 회차 안 순번 `rnd_seq`)로 두 지갑에 짝지어진다 — Ethereum 작업과 Solana 작업의 같은 번호(같은 `rnd_no`·같은 `rnd_seq`)를 한 재고로 묶는다. 두 쪽 1단계 자원이 다 있는 재고만 2단계로 간다. 두 bulk 작업은 각각 시작·추적한다(그림의 반복은 작업마다라는 뜻 — 한 작업이 끝나야 다음을 시작하는 것이 아님). 두 쪽 자원이 모두 필요한 때는 그 재고가 2단계로 갈 때다.
 - Dfns 작업 지갑 목록은 5.7절 목록 조회 규칙대로 한 선점 안에서 첫 쪽부터 끝까지 읽고, 끝까지 읽은 뒤에만 전체 결과로 이름 중복(같은 이름의 서로 다른 지갑 id)·누락을 판단하고 반영한다(중간에 429면 읽은 것을 버리고 대기 뒤 첫 쪽부터).
 - Dfns Base 지갑은 2단계에서 EVM 키로 만든다(같은 주소 DFNS-WALLET-23).
 
@@ -325,7 +325,7 @@ sequenceDiagram
 |---|---|
 | lease를 잃음(토큰 다름) | 아무것도 바꾸지 않음(응답 기록만 남음) |
 | 한도 초과(429) | 한 트랜잭션: 응답 기록 + 결과 `FAILED`(재고 상태 그대로) + lease 만료 = 지금 + `Retry-After`(모르면 60초), 해제 안 함. 이번 선점의 남은 벤더 호출 없이 끝 — 대기 뒤 선점에서 재고가 PENDING·READY·ASSIGNED이고 대상 자원이 여전히 없으면 새 요청 |
-| 이미 있음(Fireblocks 1026, Dfns 오류 코드 없는 400) | 완료 아님 — PENDING·READY 재고는 조회 없이 버리고, ASSIGNED 재고만 3.3절대로 한 번 조회 |
+| 이미 있음(Fireblocks 1026, Dfns 오류 코드 없는 400) | `CREATE` 결과는 `FAILED`(완료 아님) — PENDING·READY 재고는 조회 없이 버리고, ASSIGNED 재고만 3.3절대로 한 번 조회 |
 | 그 밖 완료 아님(거절·결과 모름·응답 없음·주소 이상) | 결과 `FAILED` — PENDING·READY면 재고 버림, ASSIGNED면 그대로(다음 선점에서 새 요청, 3.3절) |
 | 결과가 빈 시도(시도 커밋 뒤 반영 전에 실행자가 죽음) | 다음 선점이 저장된 응답 기록으로 판단(아래) |
 
