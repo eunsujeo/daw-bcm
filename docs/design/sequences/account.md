@@ -529,7 +529,7 @@ erDiagram
 
 ② 재고 붙이기(처음만) — 3.4절
 - **줄 수 있는 재고 고르기:** 서비스 중인 자산을 다 갖춘 READY 재고 하나를 고른다
-  - 조회 `bcm_pblc_ast_m` — 서비스 중인 (네트워크, 자산) → 서비스 목록(예: Ethereum USDC·Base KRWK·Solana USDC, 비어 있으면 고르지 않고 503)
+  - 조회 `bcm_pblc_ast_m` — 서비스 중인 (네트워크, 자산) → 서비스 목록(예: (Ethereum, USDC)·(Base, KRWK)·(Solana, USDC) — 비어 있으면 고르지 않고 503)
   - 조회 `bcm_ast_rsrc_m` — 서비스 목록의 자산을 다 갖춘 재고 → 후보
   - 조회 `bcm_stck_m` — 후보 가운데 READY 재고 하나(stck_no 작은 것부터, FOR UPDATE SKIP LOCKED) → stck_no(없으면 되돌리고 503)
 - **계정에 붙이기:** 그 재고를 "계정에 줌"(ASSIGNED)으로 바꾸고 그 주소를 계정 주소로 적는다
