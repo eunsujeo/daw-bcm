@@ -353,7 +353,7 @@ function dbText(l,open){const ts=l.t,cl=x=>String(x).replace(/[;#]/g,' ').replac
   let buf=[];const flush=()=>{buf.forEach(x=>out.push(...x.m));buf=[];};
   const msg=a=>{const v=a.k==='벤더',id=v?'V':'T'+ts.indexOf(a.t);
     const r=['  B->>'+id+': '+(v?'':a.k+' — ')+cl(a.d)];if(a.r)r.push('  '+id+'-->>B: '+cl(a.r));return r;};
-  l.acts.forEach(a=>{if(a.k==='커밋'){let s=open?0:buf.findIndex(x=>x.a.d.includes('FOR UPDATE'));if(s<0)s=0;open=false;
+  l.acts.forEach(a=>{if(a.k==='커밋'){let s=open===true?0:buf.findIndex(x=>x.a.d.includes('FOR UPDATE'));if(s<0)s=0;open=false;
       const pre=buf.slice(0,s),grp=buf.slice(s),hi=Math.max(-1,...grp.map(x=>ts.indexOf(x.a.t)));
       const note='  note over B,'+(hi>=0?'T'+hi:'B')+': 커밋'+(a.d?' — '+cl(a.d):'');
       pre.forEach(x=>out.push(...x.m));
