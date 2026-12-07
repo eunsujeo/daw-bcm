@@ -66,14 +66,14 @@ sequenceDiagram
   rect rgba(127, 127, 127, 0.15)
     note over U,D: 한 트랜잭션
     U->>D: 계정 행 잠그기(FOR UPDATE — 고객 계정 아니면 404 ACCOUNT_NOT_FOUND)
-    alt 계정 주소가 없고 서비스 목록 조합이 다 있는 READY 재고도 없음
+    alt 계정 주소가 없고 서비스 목록의 자산을 다 갖춘 READY 재고도 없음
       rect rgba(210, 153, 34, 0.20)
       U-->>U: 되돌림, 경보
       A-->>C: 503 ADDRESS_STOCK_UNAVAILABLE(Retry-After)
       end
     else
       rect rgba(46, 160, 67, 0.18)
-      U->>D: 계정 주소가 없으면 서비스 목록 조합이 다 있는 READY 재고 하나 연결 + 그 재고의 네트워크 주소를 계정 주소로 저장(3.4절)
+      U->>D: 계정 주소가 없으면 서비스 목록의 자산을 다 갖춘 READY 재고 하나 연결 + 그 재고의 네트워크 주소를 계정 주소로 저장(3.4절)
       U->>D: 계정 주소 × 그 네트워크의 서비스 목록 자산 읽기
       A-->>C: 200 items[{network, symbol, address}] — (network, symbol) 순
       end
@@ -152,14 +152,14 @@ sequenceDiagram
   rect rgba(127, 127, 127, 0.15)
     note over U,D: 한 트랜잭션
     U->>D: 계정 행 잠그기(FOR UPDATE — 은행 계정 아니면 404 ACCOUNT_NOT_FOUND)
-    alt 계정 주소가 없고 서비스 목록 조합이 다 있는 READY 재고도 없음
+    alt 계정 주소가 없고 서비스 목록의 자산을 다 갖춘 READY 재고도 없음
       rect rgba(210, 153, 34, 0.20)
       U-->>U: 되돌림, 경보
       A-->>C: 503 ADDRESS_STOCK_UNAVAILABLE(Retry-After)
       end
     else
       rect rgba(46, 160, 67, 0.18)
-      U->>D: 계정 주소가 없으면 서비스 목록 조합이 다 있는 READY 재고 하나 연결 + 그 재고의 네트워크 주소를 계정 주소로 저장(3.4절)
+      U->>D: 계정 주소가 없으면 서비스 목록의 자산을 다 갖춘 READY 재고 하나 연결 + 그 재고의 네트워크 주소를 계정 주소로 저장(3.4절)
       U->>D: 계정 주소 × 그 네트워크의 서비스 목록 자산 읽기
       A-->>C: 200 items[{network, symbol, address}] — (network, symbol) 순
       end
@@ -221,7 +221,7 @@ sequenceDiagram
   X->>D: lease 놓기
 ```
 
-- `bcm-scheduler`가 간격마다 확인한다. 아직 만드는 중인 재고(PENDING)가 있으면 새로 넣지 않고 그 재고의 벤더 작업 상태를 보고 이어서 처리하고(아직 도는 중이면 다음 주기에 다시), 없으면 발급 가능한 READY가 기준(목표 수 × 채우기 시작 비율) 이하일 때만 목표 수까지 채운다. 발급 가능한 READY는 3.4절이 고를 수 있는 것(서비스 조합을 다 갖춘 것)이고, 서비스 목록이 비어 있으면 READY 전부다. 처음(재고 0)도 같은 규칙이다.
+- `bcm-scheduler`가 간격마다 확인한다. 아직 만드는 중인 재고(PENDING)가 있으면 새로 넣지 않고 그 재고의 벤더 작업 상태를 보고 이어서 처리하고(아직 도는 중이면 다음 주기에 다시), 없으면 발급 가능한 READY가 기준(목표 수 × 채우기 시작 비율) 이하일 때만 목표 수까지 채운다. 발급 가능한 READY는 3.4절이 고를 수 있는 것(서비스 목록의 자산을 다 갖춘 것)이고, 서비스 목록이 비어 있으면 READY 전부다. 처음(재고 0)도 같은 규칙이다.
 - 채우기는 벤더마다 한 번에 하나만 진행한다.
 - lease 잡기: 채우기 작업 행은 연결 환경 행(5.10절 — 배포 하나에 벤더 하나라 하나)의 lease 칼럼이다(행이 없으면 만든다). 선점: lease가 비었거나 만료된 행만 조건부 UPDATE로 새 토큰·만료 시각(지금 + 5분)을 쓴다. 선점하지 못하면 끝낸다.
 - PENDING 재고 행 넣기: 넣는 수는 목표 수 − 발급 가능한 READY 수다. 새 회차 번호 `rnd_no`(시퀀스), 회차 안 순번 `rnd_seq` 0부터, 지금 재고 구성을 갖출 목록(`bcm_stck_cmps_l`)으로 행에 고정하고, 같은 `rnd_no`로 벤더 bulk 작업 행(`bcm_stck_bat_m`)을 함께 넣어 커밋한다.
@@ -398,7 +398,7 @@ sequenceDiagram
   participant D as DB
 
   note over U,D: 1.2·2.2절 트랜잭션 — 계정 행은 이미 잠금
-  U->>D: 이 벤더의 READY 재고 중 서비스 목록 조합의 자산 행이 다 있는 것 하나 고르기(재고 번호 `stck_no` 작은 것부터 — ORDER BY stck_no … FOR UPDATE SKIP LOCKED LIMIT 1)
+  U->>D: 이 벤더의 READY 재고 중 서비스 목록의 자산 행이 다 있는 것 하나 고르기(재고 번호 `stck_no` 작은 것부터 — ORDER BY stck_no … FOR UPDATE SKIP LOCKED LIMIT 1)
   alt 있음
     rect rgba(46, 160, 67, 0.18)
     U->>D: 재고 ASSIGNED(조건부 UPDATE — 상태 READY일 때만)
@@ -529,8 +529,8 @@ erDiagram
 
 ② 재고 붙이기(처음만) — 3.4절
 - **줄 수 있는 재고 고르기:** 서비스 중인 자산을 다 갖춘 READY 재고 하나를 고른다
-  - 조회 `bcm_pblc_ast_m` — 서비스 중인 (네트워크, 자산) → 서비스 조합(비어 있으면 고르지 않고 503)
-  - 조회 `bcm_ast_rsrc_m` — 서비스 조합을 다 갖춘 재고 → 후보
+  - 조회 `bcm_pblc_ast_m` — 서비스 중인 (네트워크, 자산) → 서비스 목록(예: Ethereum USDC·Base KRWK·Solana USDC, 비어 있으면 고르지 않고 503)
+  - 조회 `bcm_ast_rsrc_m` — 서비스 목록의 자산을 다 갖춘 재고 → 후보
   - 조회 `bcm_stck_m` — 후보 가운데 READY 재고 하나(stck_no 작은 것부터, FOR UPDATE SKIP LOCKED) → stck_no(없으면 되돌리고 503)
 - **계정에 붙이기:** 그 재고를 "계정에 줌"(ASSIGNED)으로 바꾸고 그 주소를 계정 주소로 적는다
   - 저장 `bcm_stck_m` — stck_stcd READY→ASSIGNED와 chng_dttm을 함께(조건부 UPDATE, READY일 때만) → 바뀐 행 1(0이면 전체 되돌림)
@@ -553,8 +553,8 @@ erDiagram
   - 커밋 — 한 문장(조건부 UPDATE)
 - **모자란 수 세기:** 바로 줄 수 있는 재고가 기준 이하일 때만 채운다
   - 조회 `bcm_stck_m` — PENDING 재고와 READY 재고 → 만드는 중인 재고(PENDING — 있으면 새로 넣지 않고 이어서 처리)·READY 재고
-  - 조회 `bcm_pblc_ast_m` — 서비스 중인 (네트워크, 자산) → 서비스 조합
-  - 조회 `bcm_ast_rsrc_m` — READY 재고가 서비스 조합을 다 갖췄는지 → 발급 가능한 READY 수(서비스 목록이 비어 있으면 READY 전부)
+  - 조회 `bcm_pblc_ast_m` — 서비스 중인 (네트워크, 자산) → 서비스 목록
+  - 조회 `bcm_ast_rsrc_m` — READY 재고가 서비스 목록의 자산을 다 갖췄는지 → 발급 가능한 READY 수(서비스 목록이 비어 있으면 READY 전부)
   - 메모 — 기준 = 목표 수 × 채우기 시작 비율(설정)
   - 메모 — 다음: 만드는 중인 재고(PENDING)가 있으면 → 새로 넣지 않고, 그 재고의 벤더 작업 상태를 보고 이어서 처리(아직 도는 중이면 다음 주기에 다시) — 만들 재고 자리 넣기를 건너뛰고 ② 벤더에 만들기 / 만드는 중인 재고가 없고 발급 가능한 READY가 기준보다 많으면 새 회차 없음 → ③ 마무리(보강·서비스 올리기·lease 놓기) / 기준 이하 → 만들 재고 자리 넣기(목표 수까지)
 - **만들 재고 자리 넣기:** 모자란 수만큼 "만드는 중" 재고를 넣는다(한 트랜잭션)
@@ -621,7 +621,7 @@ erDiagram
   - 커밋
 - **자산 목록 갱신:** 보강(F1b — 새 체인·자산 더하기 ①②)을 마친 뒤 고객에게 열어 줄 수 있는 자산 목록을 올린다
   - 조회 `bcm_prvd_bndg_m` — 내 토큰(선점할 때 받은 값)과 같은 행 잠금(FOR UPDATE) → 1행이면 계속, 0행이면 되돌리고 끝
-  - 조회 `bcm_pblc_ast_m` — 재고 구성에 있는데 아직 서비스에 올리지 않은 조합 → 올릴 후보 조합
+  - 조회 `bcm_pblc_ast_m` — 재고 구성에 있는데 아직 서비스에 올리지 않은 (네트워크, 자산) → 올릴 후보 조합
   - 조회 `bcm_stck_m` — READY·ASSIGNED 재고 → 대상 재고 번호들
   - 조회 `bcm_ast_rsrc_m` — 조합마다 READY·ASSIGNED 재고가 하나 이상이고 그 재고 전부에 그 조합이 있는지 → 모든 대상 재고가 갖추고 대상이 하나 이상인 조합
   - 저장 `bcm_pblc_ast_m` — 두 조건을 채운 조합(INSERT, 이미 있으면 건너뜀)
@@ -664,7 +664,7 @@ erDiagram
 ③ 서비스에 올리기 — 5.8절
 - **자산 목록 갱신:** 바로 줄 수 있는 재고와 이미 계정에 준 재고가 모두 갖추면 그 자산을 서비스 목록에 올린다
   - 조회 `bcm_prvd_bndg_m` — 내 토큰(선점할 때 받은 값)과 같은 행 잠금(FOR UPDATE) → 1행이면 계속, 0행이면 되돌리고 끝
-  - 조회 `bcm_pblc_ast_m` — 재고 구성에 있는데 아직 서비스에 올리지 않은 조합(재고 채우기 ③ 자산 목록 갱신과 같은 한 번) → 미서비스 조합
+  - 조회 `bcm_pblc_ast_m` — 재고 구성에 있는데 아직 서비스에 올리지 않은 (네트워크, 자산) — 재고 채우기 ③ 자산 목록 갱신과 같은 한 번 → 올릴 후보 조합
   - 조회 `bcm_stck_m` — READY·ASSIGNED 재고 → 대상 재고 번호들
   - 조회 `bcm_ast_rsrc_m` — 조합마다 READY·ASSIGNED 재고가 하나 이상이고 그 재고 전부에 그 조합이 있는지 → 모든 대상 재고가 갖추고 대상이 하나 이상인 조합
   - 저장 `bcm_pblc_ast_m` — 두 조건을 채운 조합(INSERT, 이미 있으면 건너뜀)
@@ -862,7 +862,7 @@ erDiagram
 ### 5.6 자산 자원 — `bcm_ast_rsrc_m`
 
 목적: 재고에 이 (네트워크, 자산)이 준비됐다는 표시(Fireblocks는 asset id도). 한 행이 재고 하나의 (네트워크, 자산) 하나. 주소는 네트워크 자원(5.5절) 한 곳에 둔다(사용자 2026-12-03).
-이 표가 없으면: READY 판정, 보강할 조합 찾기, 서비스 목록 올리기 조건, 발급할 재고 고르기(서비스 조합을 다 갖춘 READY)를 하지 못한다.
+이 표가 없으면: READY 판정, 보강할 조합 찾기, 서비스 목록 올리기 조건, 발급할 재고 고르기(서비스 목록의 자산을 다 갖춘 READY)를 하지 못한다.
 
 - 넣는 때: Fireblocks는 토큰 wallet을 만든 것 — 정상 생성, 또는 기존 wallet을 붙임(3.3절 `EXIST_FIND`). 응답·조회의 주소는 저장하지 않고 아래 주소 검사에만 쓴다. Dfns는 네트워크 지갑이 생기면 함께 넣는다(벤더 호출 없음). Fireblocks는 지금 대응의 asset id로 보낸 호출의 완료로만 넣는다(3.5절). 벤더 자산 id는 환경별 자산 대응에서 읽는다.
 

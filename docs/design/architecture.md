@@ -97,7 +97,7 @@ bcm-api ─▶ account.usecase ─ 계정 표(멱등 ref)
 **주소 발급(동기)** `POST /accounts/{id}/addresses` — 은행 계정 `POST /admin/accounts/{id}/addresses`도 같은 흐름
 
 ```
-bcm-api ─▶ account.usecase ─ 한 트랜잭션: 계정 행 잠금 → 계정 주소가 없으면 READY 재고 연결·그 네트워크 주소를 계정 주소로 저장 → 200 주소(서비스 목록 조합 전부 — 고객·은행 같음, 벤더 안 부름, 준비 안 됐으면 503)
+bcm-api ─▶ account.usecase ─ 한 트랜잭션: 계정 행 잠금 → 계정 주소가 없으면 READY 재고 연결·그 네트워크 주소를 계정 주소로 저장 → 200 주소(서비스 목록의 자산 전부 — 고객·은행 같음, 벤더 안 부름, 준비 안 됐으면 503)
 ```
 
 **재고 채우기** — `bcm-scheduler`가 간격마다
