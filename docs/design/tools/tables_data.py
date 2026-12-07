@@ -107,7 +107,7 @@ INFO = {
     "bcm_stck_cmps_l": dict(
         title="갖출 목록(넣을 때 고정)", group="재고",
         purpose="재고를 넣을 때 고정한 갖출 목록 — 설정이 바뀌어도 이 재고는 이 목록대로 만들고 READY를 판정한다.",
-        without="채우기 중 설정이나 실행자가 바뀌면 진행 중 회차의 만들 대상과 READY 판정을 지킬 수 없다.",
+        without="채우기 중 설정이나 실행자가 바뀌면 만드는 중인 재고(PENDING)의 만들 대상과 READY 판정을 지킬 수 없다.",
         keys=["PK `(stck_no, ntwk_cd, tkn_smbl)`", "FK `stck_no` → `bcm_stck_m`", "재고 행과 같은 트랜잭션, 쌓기만"],
         write="bcm-scheduler", read="bcm-scheduler"),
     "bcm_stck_bat_m": dict(
