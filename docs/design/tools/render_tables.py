@@ -39,7 +39,7 @@ EDGES = [
     ("bcm_vndr_call_l", "bcm_stck_m", ["stck_no"], False, "stck_no"),
     ("bcm_vndr_call_l", "bcm_stck_bat_m", ["bat_id"], False, "bat_id"),
     ("bcm_vndr_call_l", "bcm_vndr_call_l", ["ref_call_id"], False, "ref_call_id"),
-    ("bcm_stck_bat_m", "bcm_stck_m", [], False, "같은 bat_grp_no(FK 없음)"),
+    ("bcm_stck_bat_m", "bcm_stck_m", [], False, "같은 rnd_no(FK 없음)"),
 ]
 POS = {
     "bcm_acnt_m": (40, 70), "bcm_acnt_addr_m": (40, 250), "bcm_pblc_ast_m": (40, 480), "bcm_prvd_bndg_m": (40, 620),

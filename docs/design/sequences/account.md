@@ -202,12 +202,12 @@ sequenceDiagram
   U->>D: 채우기 작업 행 선점(없으면 만들기, 비었거나 만료된 lease만 — 조건부 UPDATE)
   alt 선점 못 함
     U-->>X: 끝
-  else 진행 중 채우기가 있음(PENDING 재고의 회차 bat_grp_no)
+  else 진행 중 채우기가 있음(PENDING 재고의 회차 rnd_no)
     U->>U: 그 회차를 이어 간다(아래 1·2단계)
   else 발급 가능한 READY가 기준보다 많음
     U->>U: 새 회차 없음(아래 보강만)
   else 기준 이하
-    U->>D: PENDING 재고 행 넣기(목표 수 − 발급 가능한 READY 수, 새 회차 번호 bat_grp_no·회차 안 순번 bat_idx 0부터, 지금 재고 구성을 행에 고정) + 같은 bat_grp_no로 벤더 bulk 작업 행(bcm_stck_bat_m) — 커밋
+    U->>D: PENDING 재고 행 넣기(목표 수 − 발급 가능한 READY 수, 새 회차 번호 rnd_no·회차 안 순번 rnd_seq 0부터, 지금 재고 구성을 행에 고정) + 같은 rnd_no로 벤더 bulk 작업 행(bcm_stck_bat_m) — 커밋
   end
   note over U,V: 1단계 — bulk
   alt Fireblocks
@@ -251,7 +251,7 @@ sequenceDiagram
       alt Completed
         rect rgba(46, 160, 67, 0.18)
         U->>V: 작업의 지갑 목록(페이지 전부)
-        U->>D: 이름 nm_prfx + N으로 재고 행을 맞춰(N = 그 회차의 bat_idx) 키·지갑·주소·마스터 키 id 저장
+        U->>D: 이름 nm_prfx + N으로 재고 행을 맞춰(N = 그 회차의 rnd_seq) 키·지갑·주소·마스터 키 id 저장
         end
       else PartiallyCompleted · Failed
         rect rgba(210, 153, 34, 0.20)
@@ -282,11 +282,11 @@ sequenceDiagram
   - 1분은 진행 중 호출을 끝낼 여유다. 이것으로 줄이는 것은 정상 진행이 5분을 넘겨 넘겨받을 때의 겹침이고, 커밋·응답 기록이 늦거나 실행자가 멈추면 그보다 먼저 넘겨받을 수 있다. 그때 2단계 `CREATE`는 결과가 빈 시도 규칙(3.2절)으로 간다(PENDING·READY 재고는 버려질 수 있음, ASSIGNED는 다음 선점에서 새 요청 — 지갑이 둘이면 3.3절). bulk 시작은 위 벤더별 규칙(Fireblocks 24시간 안 같은 키 재전송, Dfns 다시 보내지 않고 PENDING·경보)이다.
 - 채우기 반영은 채우기 작업 행의 토큰 확인과 같은 트랜잭션에서, 상태 PENDING인 재고만 바꾼다. READY·ASSIGNED·DISCARDED 재고는 덮어쓰지 않는다(보강 반영은 3.5절). 응답 기록은 토큰과 상관없이 남긴다(목록 조회는 예외 — 5.7절).
 - 재고 행을 먼저 커밋하고, bulk 시도 기록(요청 바이트·멱등 키·첫 전송 시각)은 보내기 직전에 따로 커밋한다. 시도가 있으면 보냈을 수 있다고 본다. 다시 보낼 때는 저장한 요청만 쓴다.
-- Dfns는 Ethereum bulk와 Solana bulk가 각각의 시도다. 재고 행은 (EVM 시도, 회차 안 순번 `bat_idx`)와 (Solana 시도, 회차 안 순번 `bat_idx`)로 두 지갑에 짝지어지고, 두 쪽 1단계 자원이 다 있는 재고만 2단계로 간다.
+- Dfns는 Ethereum bulk와 Solana bulk가 각각의 시도다. 재고 행은 (EVM 시도, 회차 안 순번 `rnd_seq`)와 (Solana 시도, 회차 안 순번 `rnd_seq`)로 두 지갑에 짝지어지고, 두 쪽 1단계 자원이 다 있는 재고만 2단계로 간다.
 - Fireblocks: 같은 Idempotency-Key 재전송은 첫 전송 뒤 24시간 안에서만 한다(FB-IDEMP-01). 그 뒤에도 작업 id가 없으면 Dfns와 같이 다시 보내지 않고 PENDING 그대로·경보, 운영자가 처리한다(5.11절 — 사용자 2026-12-02, 이름 조회 복구 뺌). 이름은 벤더 유일 키가 아니라(FB-VAULT-02·FB-VAULT-09) 시도마다 다른 접두어를 넣는다.
 - Fireblocks 작업이 Error·Canceled·Pending Approval이면 실패로 닫지 않는다. 그 작업이 뒤에 Success가 되면 작업 결과의 vault를 이름으로 맞춘다.
 - Fireblocks 토큰 wallet은 bulk에 넣을 수 없어 2단계에서 만든다(FB-VAULT-14).
-- Dfns: bulk 작업마다 마스터 키를 새로 만들고 지갑 이름은 접두어 뒤에 0부터 번호가 붙는다(DFNS-WALLET-22). Ethereum 작업과 Solana 작업의 같은 번호(같은 `bat_grp_no`·같은 `bat_idx`)를 한 재고로 묶는다.
+- Dfns: bulk 작업마다 마스터 키를 새로 만들고 지갑 이름은 접두어 뒤에 0부터 번호가 붙는다(DFNS-WALLET-22). Ethereum 작업과 Solana 작업의 같은 번호(같은 `rnd_no`·같은 `rnd_seq`)를 한 재고로 묶는다.
 - Dfns bulk 시작에는 멱등 키가 없다. 시작 요청을 보낸 뒤 응답을 잃으면 다시 보내지 않고 경보한다(같은 접두어 지갑들이 생겼는지는 운영자가 본다).
 - 1단계의 한도 초과(429)도 3.2절과 같이 재고를 버리지 않고, 이번 선점의 남은 벤더 호출을 멈춘 뒤 `Retry-After`가 지난 다음 주기에 이어 간다(사용자 2026-12-02). 작업 상태 조회·지갑 목록 조회(읽기)는 다음 주기에 다시 읽는다. Dfns 작업 지갑 목록은 5.7절 목록 조회 규칙대로 한 선점 안에서 첫 쪽부터 끝까지 읽고, 끝까지 읽은 뒤에만 전체 결과로 이름 중복(같은 이름의 서로 다른 지갑 id)·누락을 판단하고 반영한다(중간에 429면 읽은 것을 버리고 대기 뒤 첫 쪽부터). bulk 시작은 새 요청을 만들지 않는다 — bulk는 같은 대상에 둘이 생기는 것을 막는 장치가 없다(이름은 유일 키가 아님 FB-VAULT-09). Fireblocks는 지금 규칙대로 24시간 안 같은 Idempotency-Key로 다시 보낸다(첫 응답 429가 저장돼 다시 돌아오는지는 확인 못 함 — 24시간이 지나면 작업 id 없음 분기로 PENDING·경보). Dfns bulk 시작은 429여도 보내지 않은 것으로 보지 않는다 — 지금대로 다시 보내지 않고 PENDING·경보(운영자 처리, 5.11절).
 - Dfns Base 지갑은 EVM 키로 만든다(같은 주소 DFNS-WALLET-23).
@@ -484,7 +484,7 @@ erDiagram
   bcm_acnt_m ||--o{ bcm_acnt_addr_m : "계정 주소(네트워크마다)"
   bcm_ntwk_rsrc_m ||--o| bcm_acnt_addr_m : "출처(stck_no, ntwk_cd, wllt_addr)"
   bcm_stck_m ||--o{ bcm_stck_cmps_l : "갖출 목록(넣을 때 고정)"
-  bcm_stck_m }o--o{ bcm_stck_bat_m : "같은 bat_grp_no(FK 없음)"
+  bcm_stck_m }o--o{ bcm_stck_bat_m : "같은 rnd_no(FK 없음)"
   bcm_stck_m ||--o{ bcm_acnt_rsrc_m : "vault·키"
   bcm_acnt_rsrc_m ||--o{ bcm_ntwk_rsrc_m : "네트워크 지갑(같은 재고)"
   bcm_ntwk_rsrc_m ||--o{ bcm_ast_rsrc_m : "자산"
@@ -553,7 +553,7 @@ erDiagram
   - `bcm_pblc_ast_m` 읽기: 지금 고객에게 열린 (네트워크, 자산) 목록
   - `bcm_ast_rsrc_m` 읽기: 그 READY 재고가 열린 목록을 다 갖췄는지 — 다 갖춘 것만 "바로 줄 수 있는 재고"로 센다(목록이 비어 있으면 READY 전부)
 - **만들 재고 자리 넣기:** 모자란 수만큼 "만드는 중" 재고를 넣는다(한 트랜잭션)
-  - `bcm_stck_m` 쓰기: 모자란 수만큼 PENDING 행(이번 회차 번호 `bat_grp_no`, 회차 안 순번 `bat_idx` 0·1·2…)
+  - `bcm_stck_m` 쓰기: 모자란 수만큼 PENDING 행(이번 회차 번호 `rnd_no`, 회차 안 순번 `rnd_seq` 0·1·2…)
   - `bcm_stck_cmps_l` 쓰기: 재고마다 갖출 목록(지금 설정 그대로 고정 — 지금 재고 구성이면 5행)
   - `bcm_stck_bat_m` 쓰기: 이번 회차의 bulk 작업 행(지금 구성이면 Fireblocks 1개, Dfns EVM·Solana 2개 — 아직 벤더에 보내기 전)
 
@@ -564,7 +564,7 @@ erDiagram
   - `bcm_stck_bat_m` 쓰기: 받은 작업 id(`job_id`, 한 번만)
 - **만든 것 받아 적기:** 벤더가 만든 지갑·주소를 재고에 붙인다
   - `bcm_stck_bat_m` 읽기·쓰기: 작업 id와 이름 접두어로 결과를 맞추고, Dfns 작업의 마스터 키 id를 적는다
-  - `bcm_stck_m` 읽기: Fireblocks는 이름 끝의 재고 번호로, Dfns는 그 작업의 회차(`bat_grp_no`)와 이름 끝 순번(`bat_idx`)으로 PENDING 재고를 찾는다
+  - `bcm_stck_m` 읽기: Fireblocks는 이름 끝의 재고 번호로, Dfns는 그 작업의 회차(`rnd_no`)와 이름 끝 순번(`rnd_seq`)으로 PENDING 재고를 찾는다
   - `bcm_vndr_call_l` 쓰기: 끝난 작업의 결과·지갑 목록 조회 기록(`BULK_FIND` — 목록은 끝까지 읽은 뒤)
   - `bcm_vndr_rsp_l` 쓰기: 그 조회의 응답 원문(쪽마다)
   - `bcm_acnt_rsrc_m` 쓰기: 재고마다 vault(Fireblocks) 또는 EVM·Solana 키(Dfns)
@@ -663,21 +663,21 @@ erDiagram
 | `stck_no` | `BIGINT` identity | NOT NULL | 재고 번호, PK. Fireblocks vault 이름의 번호 부분(전체 이름은 5.3절 `nm_prfx`) |
 | `prvd_cd` | `VARCHAR(64)` | NOT NULL | 벤더 |
 | `stck_stcd` | `VARCHAR(64)` | NOT NULL | `PENDING` · `READY` · `ASSIGNED` · `DISCARDED`(앱 검사) |
-| `bat_grp_no` | `BIGINT` | NOT NULL | 채우기 회차 번호 — 같이 만든 재고들과 그 bulk 작업들을 잇는 번호(job id는 보낸 뒤에야 받아서 먼저 정함, 채우기 한 번에 시퀀스 `bcm_stck_grp_sq` 값 하나) |
-| `bat_idx` | `INTEGER` | NOT NULL | 회차 안 순번 — 벤더 지갑 이름 끝 번호와 맞춰 결과를 이 재고에 붙임(0부터, Dfns는 EVM·Solana 두 작업이 같은 번호) |
+| `rnd_no` | `BIGINT` | NOT NULL | 채우기 회차 번호 — 같이 만든 재고들과 그 bulk 작업들을 잇는 번호(job id는 보낸 뒤에야 받아서 먼저 정함, 채우기 한 번에 시퀀스 `bcm_stck_rnd_sq` 값 하나) |
+| `rnd_seq` | `INTEGER` | NOT NULL | 회차 안 순번 — 벤더 지갑 이름 끝 번호와 맞춰 결과를 이 재고에 붙임(0부터, Dfns는 EVM·Solana 두 작업이 같은 번호) |
 | `frst_reg_dttm` | `TIMESTAMPTZ` | NOT NULL | 처음 기록 시각 |
 | `chng_dttm` | `TIMESTAMPTZ` | NOT NULL | 상태 바뀐 시각 |
 | `rdy_dttm` | `TIMESTAMPTZ` | NULL | READY 된 시각 |
 
-- UNIQUE `(bat_grp_no, bat_idx)` — 같은 채우기 회차 안 순번 하나에 재고 하나(이름으로 결과를 맞출 때). 다른 회차는 같은 순번을 쓴다.
+- UNIQUE `(rnd_no, rnd_seq)` — 같은 채우기 회차 안 순번 하나에 재고 하나(이름으로 결과를 맞출 때). 다른 회차는 같은 순번을 쓴다.
 - 상태 바꾸기는 모두 조건부 UPDATE: `PENDING→READY`(scheduler, lease 토큰 확인과 같은 트랜잭션), `READY→ASSIGNED`(api, 3.4절), `PENDING·READY→DISCARDED`(relay 연결 전 입금 3.6절, scheduler 2단계 실패 5.7절, 운영 처리 5.11절). 그 밖의 칼럼은 바꾸지 않는다(칼럼 권한: `stck_stcd`·`chng_dttm`·`rdy_dttm`만 UPDATE). 연결된 계정·시각은 계정 주소 표(5.9절)에 있다(사용자 2026-12-01 — 재고 행의 `acnt_id`·`asgn_dttm`과 그 CHECK·부분 UNIQUE를 뺌).
 - 부분 인덱스: READY 고르기 `(prvd_cd, stck_no) WHERE stck_stcd = 'READY'`, 채우는 중 `(prvd_cd) WHERE stck_stcd = 'PENDING'`.
-- `bat_grp_no`는 앱이 시퀀스에서 하나 받아 그 채우기의 재고 행·벤더 bulk 작업 행에 같이 쓴다(사용자 정의 함수 없음 — 시퀀스뿐). `bcm-scheduler`에 그 시퀀스의 `USAGE` 권한.
+- `rnd_no`는 앱이 시퀀스에서 하나 받아 그 채우기의 재고 행·벤더 bulk 작업 행에 같이 쓴다(사용자 정의 함수 없음 — 시퀀스뿐). `bcm-scheduler`에 그 시퀀스의 `USAGE` 권한.
 - 쓰기 `bcm-scheduler`·`bcm-api`·`bcm-relay`. 읽기 같음.
 
 예
 
-| stck_no | prvd_cd | stck_stcd | bat_grp_no | bat_idx | frst_reg_dttm | chng_dttm | rdy_dttm |
+| stck_no | prvd_cd | stck_stcd | rnd_no | rnd_seq | frst_reg_dttm | chng_dttm | rdy_dttm |
 |---|---|---|---|---|---|---|---|
 | 101 | `dfns` | `ASSIGNED` | 1 | 0 | 2026-11-30 09:00+09 | 2026-11-30 10:00+09 | 2026-11-30 09:02+09 |
 | 102 | `dfns` | `ASSIGNED` | 1 | 1 | 2026-11-30 09:00+09 | 2026-11-30 10:30+09 | 2026-11-30 09:02+09 |
@@ -718,30 +718,30 @@ erDiagram
 | 칼럼 | 타입 | NULL | 뜻 |
 |---|---|---|---|
 | `bat_id` | `BIGINT` identity | NOT NULL | 벤더 bulk 작업 번호 — PK |
-| `bat_grp_no` | `BIGINT` | NOT NULL | 채우기 회차 번호 — 같이 만든 재고들과 그 bulk 작업들을 잇는 번호(job id는 보낸 뒤에야 받아서 먼저 정함). 재고 행과 같은 트랜잭션에 넣어 늘 짝이 있음 — FK 없음 |
+| `rnd_no` | `BIGINT` | NOT NULL | 채우기 회차 번호 — 같이 만든 재고들과 그 bulk 작업들을 잇는 번호(job id는 보낸 뒤에야 받아서 먼저 정함). 재고 행과 같은 트랜잭션에 넣어 늘 짝이 있음 — FK 없음 |
 | `bat_knd_cd` | `VARCHAR(64)` | NOT NULL | 작업 종류(provider가 정함 — Fireblocks vault, Dfns EVM·Solana) |
 | `nm_prfx` | `VARCHAR(128)` | NOT NULL | 이름 접두어(시도 키). Dfns 지갑 이름은 접두어 + N, Fireblocks vault 이름은 `접두어-재고 번호` |
 | `job_id` | `VARCHAR(128)` | NULL | 벤더 작업 id(받으면 한 번만 씀 — `WHERE job_id IS NULL`) |
 | `mstr_key_ref` | `VARCHAR(128)` | NULL | Dfns 작업 마스터 키 id |
 | `frst_reg_dttm` | `TIMESTAMPTZ` | NOT NULL | 처음 기록 시각 |
 
-- UNIQUE `(bat_grp_no, bat_knd_cd)` — 같은 채우기 회차에 bulk 종류마다 하나(Fireblocks는 하나, Dfns는 EVM·Solana 둘까지).
+- UNIQUE `(rnd_no, bat_knd_cd)` — 같은 채우기 회차에 bulk 종류마다 하나(Fireblocks는 하나, Dfns는 EVM·Solana 둘까지).
 - UNIQUE `(nm_prfx)` — 이름 접두어는 모든 작업에서 하나씩 다르다.
-- 작업의 재고는 `bcm_stck_m.bat_grp_no`가 같은 재고들이고, 순번은 그 재고의 `bat_idx`다.
+- 작업의 재고는 `bcm_stck_m.rnd_no`가 같은 재고들이고, 순번은 그 재고의 `rnd_seq`다.
 - 작업 행은 PENDING 재고 행·재고 구성 행과 같은 트랜잭션에 넣는다(3.1절 "PENDING 재고 행 넣기"). 다시 시작한 실행자는 진행 중 회차의 재고와 순번을 그대로 이어받는다.
 - 시작 호출(`BULK_START`, 5.7절)은 작업마다 보내기 직전에 따로 커밋한다. 시작 호출이 없는 작업은 아직 보내지 않은 것이다.
 - 쓰기·읽기 `bcm-scheduler`.
 
-예(채우기 회차마다 Dfns EVM bulk·Solana bulk 두 줄 — 같은 `bat_grp_no`)
+예(채우기 회차마다 Dfns EVM bulk·Solana bulk 두 줄 — 같은 `rnd_no`)
 
-| bat_id | bat_grp_no | bat_knd_cd | nm_prfx | job_id | mstr_key_ref | frst_reg_dttm |
+| bat_id | rnd_no | bat_knd_cd | nm_prfx | job_id | mstr_key_ref | frst_reg_dttm |
 |---|---|---|---|---|---|---|
 | 1 | 1 | (Dfns EVM bulk) | `bcm-g1-evm-` | `bwj-01kx1-g0001-e0000000000000j1` | `key-01kx1-g0001-e000000000master` | 2026-11-30 09:00+09 |
 | 2 | 1 | (Dfns Solana bulk) | `bcm-g1-sol-` | `bwj-01kx1-g0001-s0000000000000j2` | `key-01kx1-g0001-s000000000master` | 2026-11-30 09:00+09 |
 | 3 | 2 | (Dfns EVM bulk) | `bcm-g2-evm-` | NULL | NULL | 2026-11-30 11:00+09 |
 | 4 | 2 | (Dfns Solana bulk) | `bcm-g2-sol-` | NULL | NULL | 2026-11-30 11:00+09 |
 
-- 작업 1·2의 지갑 이름은 `bcm-g1-evm-0`~`bcm-g1-evm-3`·`bcm-g1-sol-0`~`bcm-g1-sol-3`이고, 같은 번호끼리 재고 101~104(`bat_idx` 0~3)에 맞춘다(3.1절). 작업마다 마스터 키가 따로다. 채우기 회차 2(작업 3·4)는 시작 응답을 아직 받지 않았다. 작업 id 모양은 정본에 없어 임의로 적었다.
+- 작업 1·2의 지갑 이름은 `bcm-g1-evm-0`~`bcm-g1-evm-3`·`bcm-g1-sol-0`~`bcm-g1-sol-3`이고, 같은 번호끼리 재고 101~104(`rnd_seq` 0~3)에 맞춘다(3.1절). 작업마다 마스터 키가 따로다. 채우기 회차 2(작업 3·4)는 시작 응답을 아직 받지 않았다. 작업 id 모양은 정본에 없어 임의로 적었다.
 
 ### 5.4 vault·키 자원 — `bcm_acnt_rsrc_m`
 
@@ -1057,7 +1057,7 @@ API로 열지 BCM 안 도구로 둘지는 정하지 않는다(사용자 2026-11-
 - 버리기·작업 id 넣기는 조건부 UPDATE라 바뀐 행이 0이면 아무것도 하지 않는다.
 - bulk 시작 응답 유실(Dfns·Fireblocks 두 줄)의 작업 id 넣기와 그 작업의 재고 버리기는 같은 트랜잭션에서 작업 행(`bcm_stck_bat_m`)을 먼저 잠근 뒤(`SELECT … FOR UPDATE`) 결정한다. 버리기 전에 `job_id`와 그 시작 호출의 응답 기록에 작업 id가 없음을 다시 확인하고, 넣기 전에 그 작업에 PENDING 재고가 남았음을 확인한다. 재고 버리기의 운영자 기록은 지금 두지 않는다(사용자 2026-11-27 추천대로 — 경보·로그).
 
-### 5.12 사용자 결정(2026-11-27·11-30·12-01·12-02·12-03)
+### 5.12 사용자 결정(2026-11-27·11-30·12-01·12-02·12-03·12-07)
 
 결정:
 1. `externalAccountId`의 DB 칼럼은 `ext_acnt_id`.
@@ -1089,6 +1089,7 @@ API로 열지 BCM 안 도구로 둘지는 정하지 않는다(사용자 2026-11-
 27. 채우기 lease(선점 + 5분, 연장 없음)는 만료 1분 전부터 새 벤더 호출(bulk 시작·작업 조회·목록 조회·`CREATE`)을 시작하지 않고, 진행 중 호출 반영 뒤 일반 해제한다(사용자 2026-12-03, 3.1·5.10절). 남은 일은 다음 주기 선점이 이어받는다. 넘겨받을 때 앞선 `CREATE`의 결과가 기록되기 전에 다음 실행자가 그 시도를 빈 시도로 처리하거나 같은 대상에 다시 보낼 가능성을 줄인다. 벤더 호출 시간 한도는 1분 미만(기동 검사). 429 대기는 따로(해제 안 함). 1분은 진행 중 호출을 끝낼 여유이고, 커밋·응답 기록 지연이나 멈춤으로 그보다 먼저 넘겨받으면 2단계 `CREATE`는 결과가 빈 시도 규칙(3.2절), bulk 시작은 3.1절 벤더별 규칙 그대로다.
 28. 로컬 벤더는 세 번째 provider `local`(개발 전용, 별도 저장소, architecture.md 1절)이다(사용자 2026-12-03, 5.10절). 네트워크 코드는 테스트넷 코드·`ntwk_mode_cd` `testnet` 그대로, `local`이면서 `mainnet`이면 연결 환경을 처음 기록하기 전에 기동 거절. 다시 올리면 BCM 앱을 멈추고 새 인스턴스 id를 설정의 `tnnt_id`로 넣어 띄운다 — 기동 대조에서 거절되면 개발 DB를 비운다. 개발용 provider였던 `fake`를 대신한다. 칼럼·CHECK는 그대로.
 29. 자산 자원(`bcm_ast_rsrc_m`)의 주소 칸 `wllt_addr`를 뺀다(사용자 2026-12-03, 5.6절 — 4번을 바꿈). 자산 자원은 그 재고에 그 (네트워크, 자산)이 준비됐다는 표시(+ Fireblocks `vndr_ast_id`)뿐이고 재고 주소는 네트워크 자원 한 곳이다. 함께 뺀 것: UNIQUE `(ntwk_cd, tkn_smbl, wllt_addr)`, 그 표의 공백 CHECK. Fireblocks 토큰 wallet 주소가 기본 주소와 다르면 완료 아님은 저장 없이 검사로 남긴다. `bcm_acnt_rsrc_m`의 이름은 '계정 자원'에서 'vault·키 자원'으로(물리 이름 그대로). 세 표(네트워크 자원·자산 자원·계정 주소)는 합치지 않는다.
+30. 회차 칼럼 이름에서 `bat_`를 뗀다(사용자 2026-12-07, 이름만 — 뜻·규칙·제약 모양 그대로): `bat_grp_no` → `rnd_no`(회차 번호, 재고·벤더 bulk 작업 두 표), `bat_idx` → `rnd_seq`(회차 안 순번), 시퀀스 `bcm_stck_grp_sq` → `bcm_stck_rnd_sq`. `bat_`는 벤더 bulk 작업(`bat_id`·`bat_knd_cd`)에만 남는다.
 
 새 네트워크·토큰을 더하는 순서 사실 확인(사용자 2026-11-30 — 정하지 않음): [account-stock-compare.md](account-stock-compare.md).
 
@@ -1098,7 +1099,7 @@ API로 열지 BCM 안 도구로 둘지는 정하지 않는다(사용자 2026-11-
 |---|---|---|
 | 표 수 | 16 | 12(2026-11-30 은행 계정 주소 발급 표를 빼 11, 2026-12-01 계정 주소 표를 더해 12) |
 | 뺀 것 | | `bcm_vndr_rslv_l`(실패 풀기) — 풀기·다시 막기 장치 전체 |
-| 합친 것 | | `bcm_vndr_rslt_l` → `bcm_vndr_call_l` 결과 두 칼럼 · `bcm_lease_m` → `bcm_prvd_bndg_m` lease 두 칼럼 · `bcm_stck_bat_l` → `bcm_stck_m.bat_grp_no`·`bat_idx` |
+| 합친 것 | | `bcm_vndr_rslt_l` → `bcm_vndr_call_l` 결과 두 칼럼 · `bcm_lease_m` → `bcm_prvd_bndg_m` lease 두 칼럼 · `bcm_stck_bat_l` → `bcm_stck_m.rnd_no`·`rnd_seq` |
 
 표마다:
 
@@ -1109,7 +1110,7 @@ API로 열지 BCM 안 도구로 둘지는 정하지 않는다(사용자 2026-11-
 | `bcm_acnt_addr_m` | 더함(2026-12-01) | 계정이 가진 주소(네트워크마다 하나) — 발급 응답·입금 귀속·송금 출발 주소, 주소가 두 계정에 붙지 않게 |
 | `bcm_stck_cmps_l` | 남김 | 사용자 결정 2(3절대로) |
 | `bcm_stck_bat_m` | 남김 | 작업 id·이름 접두어로 bulk를 이어받음 — Dfns는 재고 하나에 bulk 작업이 둘이라 재고 칼럼으로 못 둠 |
-| `bcm_stck_bat_l` | 합침 | 작업의 재고 목록은 재고 행의 `bat_grp_no`로 충분, 번호는 재고 하나에 하나 |
+| `bcm_stck_bat_l` | 합침 | 작업의 재고 목록은 재고 행의 `rnd_no`로 충분, 번호는 재고 하나에 하나 |
 | `bcm_acnt_rsrc_m` | 남김 | 다른 재고의 키·vault로 만든 지갑이 붙지 않게 하는 복합 FK의 대상(주소 안전) |
 | `bcm_ntwk_rsrc_m` | 남김 | 주소와 UNIQUE(네트워크, 주소) — 주소가 두 계정에 붙지 않게 |
 | `bcm_ast_rsrc_m` | 남김(+Fireblocks asset id 칼럼 2026-11-30, 자산 주소 칼럼은 2026-11-30에 더했다가 2026-12-03에 뺌) | READY 판정·보강·공개 목록 조건, asset id가 바뀐 채 옛 wallet을 완료로 세지 않게(기동 검사) |

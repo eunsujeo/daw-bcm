@@ -88,10 +88,10 @@ INFO = {
         title="계정 지갑 재고", group="재고",
         purpose="계정 하나에 연결할, 미리 만든 지갑 묶음(주소의 출처)과 그 상태, 채우기 회차와 회차 안 순번(주소는 네트워크 자원, 연결된 계정은 계정 주소 표).",
         without="발급이 고를 READY 재고, 재고 하나는 한 번만 연결, 연결 전 입금 판단이 없다.",
-        keys=["PK `stck_no`", "UNIQUE `(bat_grp_no, bat_idx)` — 같은 채우기 회차 안 순번 하나에 재고 하나",
+        keys=["PK `stck_no`", "UNIQUE `(rnd_no, rnd_seq)` — 같은 채우기 회차 안 순번 하나에 재고 하나",
               "`READY → ASSIGNED` 조건부 UPDATE는 재고마다 한 번 — 재고 하나는 계정 하나에만",
               "부분 인덱스 `(prvd_cd, stck_no) WHERE stck_stcd = 'READY'`, `(prvd_cd) WHERE stck_stcd = 'PENDING'`",
-              "상태 바꾸기는 모두 조건부 UPDATE, 시퀀스 `bcm_stck_grp_sq`(`USAGE`는 bcm-scheduler)"],
+              "상태 바꾸기는 모두 조건부 UPDATE, 시퀀스 `bcm_stck_rnd_sq`(`USAGE`는 bcm-scheduler)"],
         write="bcm-scheduler · bcm-api · bcm-relay", read="같음"),
     "bcm_acnt_addr_m": dict(
         title="계정 주소", group="계정",
@@ -114,8 +114,8 @@ INFO = {
         title="벤더 bulk 작업", group="재고",
         purpose="1단계 벤더 bulk 요청(job) 하나의 작업 id·이름 접두어.",
         without="응답을 잃은 bulk를 이어받거나 이름으로 결과를 재고에 맞출 수 없다.",
-        keys=["PK `bat_id`", "UNIQUE `(bat_grp_no, bat_knd_cd)` — 같은 채우기 회차에 bulk 종류마다 하나", "UNIQUE `(nm_prfx)` — 접두어는 작업마다 다름",
-              "재고와는 같은 `bat_grp_no`로 이어짐(FK 없음)", "`job_id`는 한 번만 씀(`WHERE job_id IS NULL`)"],
+        keys=["PK `bat_id`", "UNIQUE `(rnd_no, bat_knd_cd)` — 같은 채우기 회차에 bulk 종류마다 하나", "UNIQUE `(nm_prfx)` — 접두어는 작업마다 다름",
+              "재고와는 같은 `rnd_no`로 이어짐(FK 없음)", "`job_id`는 한 번만 씀(`WHERE job_id IS NULL`)"],
         write="bcm-scheduler", read="bcm-scheduler"),
     "bcm_acnt_rsrc_m": dict(
         title="vault·키 자원", group="벤더 자원",
