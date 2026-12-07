@@ -531,15 +531,15 @@ erDiagram
   - 조회 `bcm_ast_rsrc_m` — 공개 조합을 다 갖춘 재고 → 후보
   - 조회 `bcm_stck_m` — 후보 가운데 READY 재고 하나(stck_no 작은 것부터, FOR UPDATE SKIP LOCKED) → stck_no(없으면 되돌리고 503)
 - **계정에 붙이기:** 그 재고를 "계정에 줌"(ASSIGNED)으로 바꾸고 그 주소를 계정 주소로 적는다
-  - 저장 `bcm_stck_m` — stck_stcd READY→ASSIGNED(조건부 UPDATE, READY일 때만) → 바뀐 행 1(0이면 전체 되돌림)
+  - 저장 `bcm_stck_m` — stck_stcd READY→ASSIGNED와 chng_dttm을 함께(조건부 UPDATE, READY일 때만) → 바뀐 행 1(0이면 전체 되돌림)
   - 조회 `bcm_ntwk_rsrc_m` — 그 재고의 네트워크마다 주소(UPDATE 뒤 따로 낸 SQL) → (ntwk_cd, wllt_addr) 줄들
   - 저장 `bcm_acnt_addr_m` — 그 주소들을 이 계정의 계정 주소로 네트워크마다 한 행(INSERT … SELECT)
 
 ③ 답하기 — 1.2절
 - **주소 목록 만들기:** 계정 주소마다 그 네트워크의 공개 자산을 붙여 돌려준다
   - 조회 `bcm_acnt_addr_m` — 이 계정의 네트워크별 주소 → 주소 줄들
-  - 조회 `bcm_pblc_ast_m` — 그 네트워크의 공개 자산 → (network, symbol) — 주소마다 한 줄씩 붙여 200
-  - 커밋 — 계정 잠그기부터 한 트랜잭션(503이면 되돌림)
+  - 조회 `bcm_pblc_ast_m` — 그 네트워크의 공개 자산 → (network, symbol) — 주소마다 한 줄씩 붙여 (network, symbol) 오름차순으로 응답 목록 구성
+  - 커밋 — 계정 잠그기부터 한 트랜잭션(503이면 되돌림), 커밋 뒤 200 반환
 
 재고 채우기 — `bcm-scheduler`, 정해진 간격마다
 - 무엇: 계정 하나에 줄 지갑 묶음을 미리 만들어 두는 일
@@ -576,11 +576,12 @@ erDiagram
 - **만든 것 받아 적기:** 벤더가 만든 지갑·주소를 재고에 붙인다
   - 조회 `bcm_stck_bat_m` — job_id·nm_prfx → 작업 id와 이름 접두어
   - 조회 `bcm_vndr_call_l` — 같은 작업의 BULK_START → 호출 번호(BULK_FIND가 가리킬 것)
-  - 벤더 — 작업 상태 조회(다음 주기부터, 작업 id가 있으면) → 끝났으면 결과(Fireblocks 작업 결과의 vault, Dfns 작업 지갑 목록 — 쪽 끝까지, 429는 3.1절 예외 표)
+  - 벤더 — 작업 상태 조회(다음 주기부터, 작업 id가 있으면) → Fireblocks는 Success 결과의 vault, Dfns는 Completed 상태(429·그 밖 상태는 3.1절 예외 표)
+  - 벤더 — Dfns는 작업 지갑 목록 조회(첫 쪽부터 마지막 쪽까지 — 5.7절) → 지갑·키·주소
   - 조회 `bcm_prvd_bndg_m` — 내 토큰(선점할 때 받은 값)과 같은 행 잠금(FOR UPDATE) → 1행이면 반영, 0행이면 되돌리고 끝(목록 조회는 읽은 것 전부 버림)
   - 저장 `bcm_vndr_call_l` — BULK_FIND 행(ref_call_id = 그 BULK_START, 끝까지 읽은 뒤)
   - 저장 `bcm_vndr_rsp_l` — 결과 응답 원문(쪽마다)
-  - 조회 `bcm_stck_m` — 이 회차 전체의 stck_no·rnd_seq·지금 상태 → 예상 이름 전체(nm_prfx-stck_no, nm_prfx + rnd_seq)와 대조, 상태 PENDING인 재고에만 반영(3.1절)
+  - 조회 `bcm_stck_m` — 이 회차 전체의 stck_no·rnd_seq·지금 상태 → 예상 이름 전체(nm_prfx-stck_no, nm_prfx + rnd_seq)와 대조, 상태 PENDING인 재고에만 반영(3.1절 — 그사이 버려진 재고는 다시 연결하지 않음, 3.6절)
   - 조회 `bcm_stck_cmps_l` — 그 재고에 고정한 갖출 목록 → 방금 만든 네트워크의 자산
   - 저장 `bcm_acnt_rsrc_m` — 재고마다 vault(Fireblocks) 또는 EVM·Solana 키(Dfns)
   - 저장 `bcm_ntwk_rsrc_m` — 네트워크마다 지갑과 기본 주소(Fireblocks 기본 자산, Dfns Ethereum·Solana 지갑)
@@ -602,7 +603,7 @@ erDiagram
   - 조회 `bcm_stck_m` — 재고 행 잠금(FOR UPDATE) → 지금 상태 PENDING이면 반영(이미 DISCARDED면 5.7절 '결과 쓰기')
   - 조회 `bcm_ntwk_rsrc_m` — 같은 재고·네트워크 기본 주소 → Fireblocks 토큰 wallet 주소와 대조
   - 저장 `bcm_ntwk_rsrc_m` — Dfns Base 지갑(EVM 키 재사용)이면 새 네트워크 행
-  - 저장 `bcm_ast_rsrc_m` — 완료된 대상의 자산 행(Fireblocks 토큰 wallet은 vndr_ast_id도, Dfns Base 지갑은 그 네트워크의 갖출 목록 자산)
+  - 저장 `bcm_ast_rsrc_m` — 완료된 대상의 자산 행(Fireblocks 토큰 wallet은 요청 바이트의 asset id가 지금 대응과 같을 때 그 값을 vndr_ast_id로, Dfns Base 지갑은 그 네트워크의 갖출 목록 자산)
   - 저장 `bcm_vndr_call_l` — rslt_dvcd DONE과 rslt_dttm을 함께(rslt_dvcd가 비었을 때만)
   - 커밋
 
@@ -611,7 +612,7 @@ erDiagram
   - 조회 `bcm_prvd_bndg_m` — lease_tkn이 내 토큰인지(FOR UPDATE) → 1행이면 계속
   - 조회 `bcm_stck_cmps_l` — PENDING 재고의 갖출 목록
   - 조회 `bcm_ast_rsrc_m` — 목록의 (네트워크, 자산)이 다 있는지 → 다 찬 재고
-  - 저장 `bcm_stck_m` — 다 찬 재고만 PENDING→READY, rdy_dttm(조건부 UPDATE)
+  - 저장 `bcm_stck_m` — 다 찬 재고만 PENDING→READY와 chng_dttm·rdy_dttm을 함께(조건부 UPDATE)
   - 커밋
 - **자산 목록 갱신:** 보강(F1b — 새 체인·자산 더하기 ①②)을 마친 뒤 고객에게 열어 줄 수 있는 자산 목록을 올린다
   - 조회 `bcm_prvd_bndg_m` — 내 토큰(선점할 때 받은 값)과 같은 행 잠금(FOR UPDATE) → 1행이면 계속, 0행이면 되돌리고 끝
@@ -649,7 +650,7 @@ erDiagram
   - 조회 `bcm_stck_m` — 그 재고 행 잠금(FOR UPDATE) → READY·ASSIGNED일 때만 붙임(DISCARDED면 3.5절)
   - 조회 `bcm_ntwk_rsrc_m` — Fireblocks 토큰 wallet이면 같은 재고·같은 네트워크의 기본 주소 → 응답 주소와 대조
   - 저장 `bcm_ntwk_rsrc_m` — 새 네트워크 지갑(Fireblocks 기본 자산 wallet, Dfns 지갑)이면 그 네트워크 행
-  - 저장 `bcm_ast_rsrc_m` — Fireblocks 토큰 wallet이면 그 자산 행(vndr_ast_id), Dfns 지갑이면 그 네트워크의 빠졌던 자산 행
+  - 저장 `bcm_ast_rsrc_m` — Fireblocks 토큰 wallet이면 그 자산 행(요청 바이트의 asset id가 지금 대응과 같을 때 그 값을 vndr_ast_id로), Dfns 지갑이면 그 네트워크의 빠졌던 자산 행
   - 조회 `bcm_acnt_addr_m` — 새 네트워크이고 ASSIGNED면 출처 재고 번호(stck_no)로 그 계정 → 계정 id
   - 저장 `bcm_acnt_addr_m` — 새 네트워크의 계정 주소 한 줄(충돌은 3.5절)
   - 저장 `bcm_vndr_call_l` — rslt_dvcd DONE과 rslt_dttm을 함께(rslt_dvcd가 비었을 때만)
