@@ -283,14 +283,14 @@ main section[id] { scroll-margin-top: 12px; }
 <a class="home" href="../share/index.html">← DAW-BCM 문서</a>
 <div class="brand">BCM · 설계 시퀀스</div>
 <div class="theme-seg" role="group" aria-label="화면 테마"><button type="button" data-theme-pick="auto" aria-pressed="false">자동</button><button type="button" data-theme-pick="light" aria-pressed="true">라이트</button><button type="button" data-theme-pick="dark" aria-pressed="false">다크</button></div>
-<ol><li class="grp"><a class="grp-title" href="#seq-1">1. 고객 계정</a><ol><li><a href="#seq-1.1"><span>1.1 고객 계정 만들기</span></a></li><li><a href="#seq-1.2"><span>1.2 고객 계정 주소 발급</span></a></li></ol></li><li class="grp"><a class="grp-title" href="#seq-2">2. 은행 계정</a><ol><li><a href="#seq-2.1"><span>2.1 은행 계정 만들기</span></a></li><li><a href="#seq-2.2"><span>2.2 은행 계정 주소 발급</span></a></li></ol></li><li class="grp"><a class="grp-title" href="#seq-3">3. 주소 재고</a><ol><li><a href="#seq-3.1"><span>3.1 재고 채우기</span></a></li><li><a href="#seq-3.2"><span>3.2 2단계 벤더 호출 하나</span></a></li><li><a href="#seq-3.3"><span>3.3 연결된 재고 보강의 다시 만들기·&#x27;이미 있음&#x27; 뒤 조회</span></a></li><li><a href="#seq-3.4"><span>3.4 재고 연결</span></a></li><li><a href="#seq-3.5"><span>3.5 재고 구성에 조합을 더할 때</span></a></li><li><a href="#seq-3.6"><span>3.6 연결 전 재고 주소로 들어온 입금</span></a></li><li><a href="#seq-3.7"><span>3.7 표</span></a></li></ol></li><li class="grp"><a class="grp-title" href="#seq-4">4. 조회</a><ol></ol></li></ol>
+<ol><li class="grp"><a class="grp-title" href="#seq-1">1. 고객 계정</a><ol><li><a href="#seq-1.1"><span>1.1 고객 계정 만들기</span></a></li><li><a href="#seq-1.2"><span>1.2 고객 계정 주소 발급</span></a></li></ol></li><li class="grp"><a class="grp-title" href="#seq-2">2. 은행 계정</a><ol><li><a href="#seq-2.1"><span>2.1 은행 계정 만들기</span></a></li><li><a href="#seq-2.2"><span>2.2 은행 계정 주소 발급</span></a></li></ol></li><li class="grp"><a class="grp-title" href="#seq-3">3. 계정 지갑 재고</a><ol><li><a href="#seq-3.1"><span>3.1 재고 채우기</span></a></li><li><a href="#seq-3.2"><span>3.2 2단계 벤더 호출 하나</span></a></li><li><a href="#seq-3.3"><span>3.3 연결된 재고 보강의 다시 만들기·&#x27;이미 있음&#x27; 뒤 조회</span></a></li><li><a href="#seq-3.4"><span>3.4 재고 연결</span></a></li><li><a href="#seq-3.5"><span>3.5 재고 구성에 조합을 더할 때</span></a></li><li><a href="#seq-3.6"><span>3.6 연결 전 재고 주소로 들어온 입금</span></a></li><li><a href="#seq-3.7"><span>3.7 표</span></a></li></ol></li><li class="grp"><a class="grp-title" href="#seq-4">4. 조회</a><ol></ol></li></ol>
 </nav>
 
 <main>
 <h1>계정·주소 시퀀스 (F1)</h1>
 <p class="src">정본은 <a href="sequences/account.md">account.md</a>이고, 이 화면은 그것으로 만든 생성본입니다.</p>
 <p>표 설계는 5절과 <a href="tables.html">테이블 관계도</a>(사용자 결정 반영, 줄인 안 — 확정, 사용자 2026-12-03).<br>그림과 제약의 <code>ref</code>는 계정의 호출자 키 칼럼이다. API 이름은 <code>externalAccountId</code>이고, DB 칼럼 이름은 5.1절.</p>
-<p>계정(고객·은행)의 주소는 <code>bcm-scheduler</code>가 미리 만들어 둔 주소 재고(재고 구성의 네트워크·자산 전부)에서 연결한다(3절). 발급은 동기이고 벤더를 부르지 않는다(1.2절). 벤더를 부르는 것은 재고 채우기뿐이다.</p>
+<p>계정(고객·은행)의 주소는 <code>bcm-scheduler</code>가 미리 만들어 둔 계정 지갑 재고(재고 구성의 네트워크·자산 전부)에서 연결한다(3절). 발급은 동기이고 벤더를 부르지 않는다(1.2절). 벤더를 부르는 것은 재고 채우기뿐이다.</p>
 <p>재고는 미리 만든 벤더 자원과 상태만 갖는다. 어느 계정이 어느 주소를 가졌는지는 계정 주소 표(5.9절, 네트워크마다 주소 하나)에 둔다. 주소 발급 API·입금 판단·송금은 계정 주소를 본다(사용자 2026-12-01).</p>
 <p>그림 분기의 색: 초록 정상 진행 · 파랑 이미 있음(멱등, 정상) · 노랑 대기·벤더에 생겼는지 모름·아무것도 바꾸지 않음 · 빨강 오류 응답·거절·실패. 회색은 한 트랜잭션.</p>
 
@@ -533,7 +533,7 @@ main section[id] { scroll-margin-top: 12px; }
 </pre></div>
 <ul><li>본문·응답·멱등·503·동시 요청 규칙은 1.2절과 같다.</li><li>공개 목록에서 빠진 조합은 응답에서도 빠진다(고객과 같음).</li><li>벤더를 부르지 않는다. 주소 발급 이벤트는 없다.</li></ul></section>
 
-<section id="seq-3"><h2>3. 주소 재고 — bcm-scheduler</h2>
+<section id="seq-3"><h2>3. 계정 지갑 재고 — bcm-scheduler</h2>
 <p>단계(사용자 2026-12-02): F1은 재고 채우기·재고 연결·주소 발급(고객·은행)과 공개 목록(첫 READY 뒤 올림)까지. 보강(3.3·3.5절, ASSIGNED 재고 계정 주소 덧붙이기, 연결·보강 경합 시험)은 F1 바로 다음 단계 F1b로, 첫 배포 전에 만들고 테스트넷에서 시험한다. 표 설계는 보강을 받을 수 있게 그대로다.</p>
 <p>계정 하나(고객·은행)가 쓸 주소를 재고 구성(네트워크·자산 목록, 지금 Ethereum·Base × USDC·KRWK, Solana × USDC — 사용자 2026-12-02, Tron·XRP Ledger는 나중 5.14절)대로 모두 미리 만들어 둔다. 재고 하나 = 계정 하나분. 재고에는 풀·주소 역할이 없고 연결할 때 계정에서 정해진다.</p>
 <div class="tbl"><table><thead><tr><th>벤더</th><th>재고 하나에 들어가는 것</th><th>1단계 — bulk</th><th>2단계 — 하나씩</th></tr></thead><tbody><tr><td>Fireblocks</td><td>vault 하나(기본 자산 Ethereum·Base·Solana) + 토큰 wallet(USDC 3·KRWK 2)</td><td>bulk vault(기본 자산 전부)</td><td>vault마다 토큰 wallet 만들기</td></tr><tr><td>Dfns</td><td>EVM 키와 Ethereum·Base 지갑, Solana 키와 Solana 지갑</td><td>Ethereum bulk·Solana bulk(같은 회차 안 순번끼리 짝)</td><td>EVM 키로 Base 지갑 만들기</td></tr></tbody></table></div>
