@@ -190,89 +190,96 @@ sequenceDiagram
 
 ### 3.1 재고 채우기
 
+그림 셋 — 정상 흐름(두 벤더 공통), 벤더별 1단계, 예외. 화살표 글은 짧게 두고 세부는 그림 아래 목록에 둔다.
+
+#### 정상 흐름
+
 ```mermaid
 sequenceDiagram
   autonumber
-  participant X as bcm-scheduler(간격마다)
-  participant U as account.usecase
+  participant X as BCM(bcm-scheduler)
   participant D as DB
   participant V as 벤더
 
-  X->>U: 재고 채우기(벤더마다)
-  U->>D: 채우기 작업 행 선점(없으면 만들기, 비었거나 만료된 lease만 — 조건부 UPDATE)
-  alt 선점 못 함
-    U-->>X: 끝
-  else 진행 중 채우기가 있음(PENDING 재고의 회차 rnd_no)
-    U->>U: 그 회차를 이어 간다(아래 1·2단계)
-  else 발급 가능한 READY가 기준보다 많음
-    U->>U: 새 회차 없음(아래 보강만)
-  else 기준 이하
-    U->>D: PENDING 재고 행 넣기(목표 수 − 발급 가능한 READY 수, 새 회차 번호 rnd_no·회차 안 순번 rnd_seq 0부터, 지금 재고 구성을 행에 고정) + 같은 rnd_no로 벤더 bulk 작업 행(bcm_stck_bat_m) — 커밋
+  X->>D: lease 잡기
+  X->>D: 모자란 수 세기
+  X->>D: PENDING 재고 행 넣기(+ 갖출 목록·bulk 작업 행) — 커밋
+  note over X,V: 1단계 — bulk(벤더마다 다른 점은 아래 그림)
+  X->>D: bulk 요청 적기 — 커밋
+  X->>V: bulk 시작
+  V-->>X: 작업 id
+  X->>D: 작업 id 저장
+  note over X,V: 다음 주기부터
+  X->>V: 작업이 끝났는지 확인·결과 받기
+  rect rgba(46, 160, 67, 0.18)
+  X->>D: 결과를 재고에 붙이기(vault·키·지갑·주소)
   end
-  note over U,V: 1단계 — bulk
-  alt Fireblocks
-    alt 시도 없음
-      U->>D: bulk 시도 기록(요청 바이트·멱등 키·이름 접두어 = 시도 키·첫 전송 시각) — 커밋
-      U->>V: bulk vault 작업 시작(names = nm_prfx-stck_no, baseAssetIds = 재고 구성의 기본 자산)
-      V-->>U: 작업 id
-      U->>D: 작업 id 저장(bcm_stck_bat_m.job_id, 내 토큰일 때만)
-    else 작업 id 없음, 첫 전송 뒤 24시간 안
-      U->>V: 저장한 요청 다시 보냄(같은 Idempotency-Key)
-      V-->>U: 작업 id
-      U->>D: 작업 id 저장(bcm_stck_bat_m.job_id, 내 토큰일 때만)
-    else 작업 id 없음, 24시간 지남
-      rect rgba(210, 153, 34, 0.20)
-      U-->>U: 다시 보내지 않음 — PENDING 그대로, 경보(운영자 처리, 5.11절)
-      end
-    end
-    U->>V: 작업 상태 조회(작업 id가 있으면, 다음 주기마다)
-    alt Success
-      rect rgba(46, 160, 67, 0.18)
-      U->>D: 이름(nm_prfx-stck_no)으로 재고 행을 맞춰 vault id·기본 자산 주소 저장
-      end
-    else Error · Canceled · Pending Approval
-      rect rgba(210, 153, 34, 0.20)
-      U-->>U: 재고 행은 PENDING 그대로, 경보 — 운영자 판단
-      end
-    end
-  else Dfns
-    loop bulk 종류마다(Ethereum, Solana) — 따로 시도
-      alt 그 종류의 시도 없음
-        U->>D: 그 종류의 bulk 시도 기록(요청 바이트·이름 접두어 = 시도 키) — 커밋
-        U->>V: bulk 지갑 작업 시작(네트워크, count, 이름 접두어)
-        V-->>U: 작업 id
-        U->>D: 작업 id 저장(bcm_stck_bat_m.job_id, 내 토큰일 때만)
-      else 시도는 있는데 작업 id 없음(보냈는지 모름)
-        rect rgba(210, 153, 34, 0.20)
-        U-->>U: 다시 보내지 않음 — PENDING 그대로, 경보
-        end
-      end
-      U->>V: 작업 상태 조회(작업 id가 있으면, 다음 주기마다)
-      alt Completed
-        rect rgba(46, 160, 67, 0.18)
-        U->>V: 작업의 지갑 목록(페이지 전부)
-        U->>D: 이름 nm_prfx + N으로 재고 행을 맞춰(N = 그 회차의 rnd_seq) 키·지갑·주소·마스터 키 id 저장
-        end
-      else PartiallyCompleted · Failed
-        rect rgba(210, 153, 34, 0.20)
-        U->>D: 만들어진 지갑만 맞춰 저장, 나머지는 PENDING 그대로, 경보
-        end
-      end
-    end
-  end
-  note over U,V: 2단계 — 하나씩(1단계 자원이 다 있는 재고마다, 3.2·3.3절)
-  loop 재고 행에 고정한 구성에서 1단계가 만들지 않은 빠진 자원마다(Fireblocks 토큰 wallet, Dfns bulk 밖 네트워크 지갑 — 지금 Base)
-    U->>V: 만들기(시도 기록 커밋 뒤)
-    U->>D: 자원 저장(내 토큰일 때만)
-  end
-  U->>D: 재고 구성이 다 찬 재고만 READY(내 토큰·상태 PENDING일 때만)
-  U->>U: 보강(3.5절, F1b) — READY 수와 상관없이 같은 선점에서
-  U->>D: 선점 해제(내 토큰일 때만)
+  note over X,V: 2단계 — 하나씩(3.2절)
+  X->>V: 빠진 자원 하나씩 만들기
+  X->>D: 다 찬 재고 READY
+  X->>D: 보강(F1b)·공개 목록 올리기
+  X->>D: lease 놓기
 ```
 
 - `bcm-scheduler`가 간격마다 확인한다. 진행 중 회차가 있으면 이어 가고, 없으면 발급 가능한 READY가 기준(목표 수 × 채우기 시작 비율) 이하일 때만 목표 수까지 채운다. 발급 가능한 READY는 3.4절이 고를 수 있는 것(공개 조합을 다 갖춘 것)이고, 공개 목록이 비어 있으면 READY 전부다. 처음(재고 0)도 같은 규칙이다.
 - 채우기는 벤더마다 한 번에 하나만 진행한다.
-- 채우기 작업 행은 연결 환경 행(5.10절 — 배포 하나에 벤더 하나라 하나)의 lease 칼럼이다. 선점: lease가 비었거나 만료된 행만 조건부 UPDATE로 새 토큰·만료 시각(지금 + 5분)을 쓴다. 선점하지 못하면 끝낸다.
+- lease 잡기: 채우기 작업 행은 연결 환경 행(5.10절 — 배포 하나에 벤더 하나라 하나)의 lease 칼럼이다(행이 없으면 만든다). 선점: lease가 비었거나 만료된 행만 조건부 UPDATE로 새 토큰·만료 시각(지금 + 5분)을 쓴다. 선점하지 못하면 끝낸다.
+- PENDING 재고 행 넣기: 넣는 수는 목표 수 − 발급 가능한 READY 수다. 새 회차 번호 `rnd_no`(시퀀스), 회차 안 순번 `rnd_seq` 0부터, 지금 재고 구성을 갖출 목록(`bcm_stck_cmps_l`)으로 행에 고정하고, 같은 `rnd_no`로 벤더 bulk 작업 행(`bcm_stck_bat_m`)을 함께 넣어 커밋한다.
+- 재고 행을 먼저 커밋하고, bulk 요청 기록(시도 — 요청 바이트·멱등 키·이름 접두어 = 시도 키·첫 전송 시각)은 보내기 직전에 따로 커밋한다. 시도가 있으면 보냈을 수 있다고 본다. 다시 보낼 때는 저장한 요청만 쓴다.
+- 작업 id 저장(`bcm_stck_bat_m.job_id`)·결과 반영·READY·lease 놓기는 모두 내 토큰일 때만 한다. 채우기 반영은 채우기 작업 행의 토큰 확인과 같은 트랜잭션에서, 상태 PENDING인 재고만 바꾼다. READY·ASSIGNED·DISCARDED 재고는 덮어쓰지 않는다(보강 반영은 3.5절). 응답 기록은 토큰과 상관없이 남긴다(목록 조회는 예외 — 5.7절).
+- 작업 상태는 작업 id가 있으면 다음 주기마다 조회한다.
+- 2단계(3.2·3.3절)는 1단계 자원이 다 있는 재고마다, 재고 행에 고정한 갖출 목록에서 1단계가 만들지 않은 빠진 자원마다(Fireblocks 토큰 wallet, Dfns bulk 밖 네트워크 지갑 — 지금 Base) 시도 기록을 커밋한 뒤 만들고, 자원을 저장한다(내 토큰일 때만).
+- READY: 재고 구성(갖출 목록)이 다 찬 재고만 바꾼다(내 토큰·상태 PENDING일 때만).
+- 보강(3.5절, F1b)은 READY 수와 상관없이 같은 선점에서 한다. 공개 목록 올리기는 5.8절.
+- 목표 수는 1 이상, 벤더 bulk 한 번의 상한 이하여야 한다(Fireblocks 10,000 — FB-VAULT-08, Dfns count 1~1,000,000 — DFNS-WALLET-06, 온프렘 마스터 키당 파생 키 1,000,000 — DFNS-ANS-01). 넘으면 기동을 거절한다(PENDING 행을 만들기 전).
+- 설정: 확인 간격, 목표 수(바꿀 수 있음), 채우기 시작 비율(10~30%), 재고 구성(네트워크·자산 목록), 발급 503의 `Retry-After`(초), 벤더 호출 시간 한도(1분 미만 — lease 만료 1분 전 규칙, 넘으면 기동 거절).
+
+#### 벤더별 1단계
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant X as BCM(bcm-scheduler)
+  participant D as DB
+  participant V as 벤더
+
+  alt Fireblocks — vault bulk 하나
+    X->>V: vault bulk 시작(이름 nm_prfx-stck_no, 기본 자산 함께)
+    X->>V: 작업 상태 — Success면 결과의 vault
+    X->>D: 이름의 stck_no로 재고를 찾아 vault id·기본 자산 주소 저장
+  else Dfns — EVM·Solana 작업 둘
+    loop 작업마다(Ethereum, Solana)
+      X->>V: 지갑 bulk 시작(이름 nm_prfx + N)
+      X->>V: 작업 상태 — Completed면 지갑 목록(쪽 끝까지)
+      X->>D: N = rnd_seq로 재고를 찾아 키·지갑·주소·마스터 키 id 저장
+    end
+  end
+```
+
+- Fireblocks: vault bulk 요청은 `names` = `nm_prfx`-`stck_no`, `baseAssetIds` = 재고 구성의 기본 자산이다. 요청에 Idempotency-Key를 넣는다. 이름은 벤더 유일 키가 아니라(FB-VAULT-02·FB-VAULT-09) 시도마다 다른 접두어를 넣는다. Success면 작업 결과의 vault를 이름으로 재고 행에 맞춘다.
+- Fireblocks 토큰 wallet은 bulk에 넣을 수 없어 2단계에서 만든다(FB-VAULT-14).
+- Dfns: Ethereum bulk와 Solana bulk가 각각의 시도다(요청은 네트워크·count·이름 접두어). Dfns bulk 시작에는 멱등 키가 없다. bulk 작업마다 마스터 키를 새로 만들고 지갑 이름은 접두어 뒤에 0부터 번호가 붙는다(DFNS-WALLET-22). 재고 행은 (EVM 시도, 회차 안 순번 `rnd_seq`)와 (Solana 시도, 회차 안 순번 `rnd_seq`)로 두 지갑에 짝지어진다 — Ethereum 작업과 Solana 작업의 같은 번호(같은 `rnd_no`·같은 `rnd_seq`)를 한 재고로 묶는다. 두 쪽 1단계 자원이 다 있는 재고만 2단계로 간다.
+- Dfns 작업 지갑 목록은 5.7절 목록 조회 규칙대로 한 선점 안에서 첫 쪽부터 끝까지 읽고, 끝까지 읽은 뒤에만 전체 결과로 이름 중복(같은 이름의 서로 다른 지갑 id)·누락을 판단하고 반영한다(중간에 429면 읽은 것을 버리고 대기 뒤 첫 쪽부터).
+- Dfns Base 지갑은 2단계에서 EVM 키로 만든다(같은 주소 DFNS-WALLET-23).
+
+#### 예외
+
+| 경우 | 하는 일 |
+|---|---|
+| lease를 잡지 못함 | 이번 주기는 끝 |
+| 진행 중 회차가 있음(PENDING 재고) | 새로 넣지 않고 그 회차를 이어 간다(1·2단계) |
+| 발급 가능한 READY가 기준보다 많음 | 새 회차 없음 — 보강만(3.5절) |
+| bulk 요청을 적었는데 작업 id가 없음 — Fireblocks, 첫 전송 뒤 24시간 안 | 저장한 요청을 같은 Idempotency-Key로 다시 보내고 받은 작업 id를 저장 |
+| 같은 경우 — Fireblocks 24시간 지남, Dfns(보냈는지 모름) | 다시 보내지 않음 — PENDING 그대로, 경보(운영자 처리, 5.11절) |
+| 작업 id가 응답 기록에만 있음(lease를 잃은 실행자가 받은 응답 등) | 새 토큰 소유자가 그 값으로 저장하고 조회를 이어 간다 |
+| Fireblocks 작업 Error·Canceled·Pending Approval | 실패로 닫지 않음 — 재고 행은 PENDING 그대로, 경보(운영자 판단). 뒤에 Success가 되면 작업 결과의 vault를 이름으로 맞춘다 |
+| Dfns 작업 PartiallyCompleted·Failed | 만들어진 지갑만 맞춰 저장, 나머지는 PENDING 그대로, 경보 |
+| 한도 초과(429) | 재고를 버리지 않음 — 이번 선점의 남은 벤더 호출을 멈추고, lease를 비우지 않고 대기(3.2절) |
+| lease 만료 1분 전 | 새 벤더 호출을 시작하지 않음 — 진행 중 호출을 반영하고 lease를 놓는다 |
+| lease 만료(넘겨받음) | 다른 scheduler가 새 토큰으로 같은 회차를 이어받는다 |
+| 2단계 완료 아님(429 제외) | PENDING·READY 재고는 버림(DISCARDED), ASSIGNED 재고(보강)는 다음 선점에서 새 요청(3.2·3.3절) |
+| 맞추지 못한 PENDING 재고(종결된 작업의 미생성분, 응답을 잃은 시작) | 운영자 처리(5.11절) |
+
 - 만료 뒤에는 다른 scheduler가 새 토큰으로 같은 회차를 이어받는다. 이전 토큰으로는 회차·시도 생성, 결과 반영, 선점 해제를 하지 못한다. 2단계를 도는 중 토큰이 바뀌었으면 다음 호출을 하지 않는다.
 - 만료 1분 전부터는 새 벤더 호출을 시작하지 않는다(사용자 2026-12-03):
   - 시도 행을 만드는 호출(bulk 시작·`CREATE`)은 시도 기록을 커밋하기 전에 본다. 커밋했으면 다시 보지 않고 보낸다.
@@ -280,60 +287,47 @@ sequenceDiagram
   - 진행 중 호출의 결과 반영까지만 하고 일반 해제한 뒤 끝낸다. 남은 일은 다음 주기 선점이 위 이어받기 규칙대로 한다. 읽던 목록 조회는 버리고 경보한다(5.7절, 반복되면 5.11절).
   - 429 대기(5.10절)는 따로다 — 429면 지금처럼 해제하지 않는다. lease 연장은 없다.
   - 1분은 진행 중 호출을 끝낼 여유다. 이것으로 줄이는 것은 정상 진행이 5분을 넘겨 넘겨받을 때의 겹침이고, 커밋·응답 기록이 늦거나 실행자가 멈추면 그보다 먼저 넘겨받을 수 있다. 그때 2단계 `CREATE`는 결과가 빈 시도 규칙(3.2절)으로 간다(PENDING·READY 재고는 버려질 수 있음, ASSIGNED는 다음 선점에서 새 요청 — 지갑이 둘이면 3.3절). bulk 시작은 위 벤더별 규칙(Fireblocks 24시간 안 같은 키 재전송, Dfns 다시 보내지 않고 PENDING·경보)이다.
-- 채우기 반영은 채우기 작업 행의 토큰 확인과 같은 트랜잭션에서, 상태 PENDING인 재고만 바꾼다. READY·ASSIGNED·DISCARDED 재고는 덮어쓰지 않는다(보강 반영은 3.5절). 응답 기록은 토큰과 상관없이 남긴다(목록 조회는 예외 — 5.7절).
-- 재고 행을 먼저 커밋하고, bulk 시도 기록(요청 바이트·멱등 키·첫 전송 시각)은 보내기 직전에 따로 커밋한다. 시도가 있으면 보냈을 수 있다고 본다. 다시 보낼 때는 저장한 요청만 쓴다.
-- Dfns는 Ethereum bulk와 Solana bulk가 각각의 시도다. 재고 행은 (EVM 시도, 회차 안 순번 `rnd_seq`)와 (Solana 시도, 회차 안 순번 `rnd_seq`)로 두 지갑에 짝지어지고, 두 쪽 1단계 자원이 다 있는 재고만 2단계로 간다.
-- Fireblocks: 같은 Idempotency-Key 재전송은 첫 전송 뒤 24시간 안에서만 한다(FB-IDEMP-01). 그 뒤에도 작업 id가 없으면 Dfns와 같이 다시 보내지 않고 PENDING 그대로·경보, 운영자가 처리한다(5.11절 — 사용자 2026-12-02, 이름 조회 복구 뺌). 이름은 벤더 유일 키가 아니라(FB-VAULT-02·FB-VAULT-09) 시도마다 다른 접두어를 넣는다.
-- Fireblocks 작업이 Error·Canceled·Pending Approval이면 실패로 닫지 않는다. 그 작업이 뒤에 Success가 되면 작업 결과의 vault를 이름으로 맞춘다.
-- Fireblocks 토큰 wallet은 bulk에 넣을 수 없어 2단계에서 만든다(FB-VAULT-14).
-- Dfns: bulk 작업마다 마스터 키를 새로 만들고 지갑 이름은 접두어 뒤에 0부터 번호가 붙는다(DFNS-WALLET-22). Ethereum 작업과 Solana 작업의 같은 번호(같은 `rnd_no`·같은 `rnd_seq`)를 한 재고로 묶는다.
-- Dfns bulk 시작에는 멱등 키가 없다. 시작 요청을 보낸 뒤 응답을 잃으면 다시 보내지 않고 경보한다(같은 접두어 지갑들이 생겼는지는 운영자가 본다).
-- 1단계의 한도 초과(429)도 3.2절과 같이 재고를 버리지 않고, 이번 선점의 남은 벤더 호출을 멈춘 뒤 `Retry-After`가 지난 다음 주기에 이어 간다(사용자 2026-12-02). 작업 상태 조회·지갑 목록 조회(읽기)는 다음 주기에 다시 읽는다. Dfns 작업 지갑 목록은 5.7절 목록 조회 규칙대로 한 선점 안에서 첫 쪽부터 끝까지 읽고, 끝까지 읽은 뒤에만 전체 결과로 이름 중복(같은 이름의 서로 다른 지갑 id)·누락을 판단하고 반영한다(중간에 429면 읽은 것을 버리고 대기 뒤 첫 쪽부터). bulk 시작은 새 요청을 만들지 않는다 — bulk는 같은 대상에 둘이 생기는 것을 막는 장치가 없다(이름은 유일 키가 아님 FB-VAULT-09). Fireblocks는 지금 규칙대로 24시간 안 같은 Idempotency-Key로 다시 보낸다(첫 응답 429가 저장돼 다시 돌아오는지는 확인 못 함 — 24시간이 지나면 작업 id 없음 분기로 PENDING·경보). Dfns bulk 시작은 429여도 보내지 않은 것으로 보지 않는다 — 지금대로 다시 보내지 않고 PENDING·경보(운영자 처리, 5.11절).
-- Dfns Base 지갑은 EVM 키로 만든다(같은 주소 DFNS-WALLET-23).
-- 작업 id가 저장되지 않았어도 같은 시도의 시작 응답 기록에 작업 id가 있으면(lease를 잃은 실행자의 응답 등) 새 토큰 소유자가 그 값으로 저장하고 조회를 이어 간다.
+- Fireblocks: 같은 Idempotency-Key 재전송은 첫 전송 뒤 24시간 안에서만 한다(FB-IDEMP-01). 그 뒤에도 작업 id가 없으면 Dfns와 같이 다시 보내지 않고 PENDING 그대로·경보, 운영자가 처리한다(5.11절 — 사용자 2026-12-02, 이름 조회 복구 뺌).
+- Dfns bulk 시작은 응답을 잃으면 다시 보내지 않고 경보한다(같은 접두어 지갑들이 생겼는지는 운영자가 본다).
+- 1단계의 한도 초과(429)도 3.2절과 같이 재고를 버리지 않고, 이번 선점의 남은 벤더 호출을 멈춘 뒤 `Retry-After`가 지난 다음 주기에 이어 간다(사용자 2026-12-02). 작업 상태 조회·지갑 목록 조회(읽기)는 다음 주기에 다시 읽는다. bulk 시작은 새 요청을 만들지 않는다 — bulk는 같은 대상에 둘이 생기는 것을 막는 장치가 없다(이름은 유일 키가 아님 FB-VAULT-09). Fireblocks는 지금 규칙대로 24시간 안 같은 Idempotency-Key로 다시 보낸다(첫 응답 429가 저장돼 다시 돌아오는지는 확인 못 함 — 24시간이 지나면 작업 id 없음 분기로 PENDING·경보). Dfns bulk 시작은 429여도 보내지 않은 것으로 보지 않는다 — 지금대로 다시 보내지 않고 PENDING·경보(운영자 처리, 5.11절).
 - 2단계가 완료 아니면(3.2절) PENDING·READY 재고는 같은 트랜잭션에서 버리고(DISCARDED), ASSIGNED 재고(보강)는 다음 선점에서 새 요청으로 다시 만든다(3.3절). 한도 초과(429)는 버리지 않는다(3.2절).
 - 맞추지 못한 PENDING 재고(종결된 작업의 미생성분, 응답을 잃은 시작)는 운영자가 처리한다(2단계 처리는 3.2절): 확인한 작업 id를 벤더 bulk 작업 행에 넣어 이어받게 하거나, 그 재고를 DISCARDED로 닫는다. PENDING이 없어지면 다음 주기에 새 회차를 시작한다. 확인할 것과 푸는 방법은 5.11절.
-- 목표 수는 1 이상, 벤더 bulk 한 번의 상한 이하여야 한다(Fireblocks 10,000 — FB-VAULT-08, Dfns count 1~1,000,000 — DFNS-WALLET-06, 온프렘 마스터 키당 파생 키 1,000,000 — DFNS-ANS-01). 넘으면 기동을 거절한다(PENDING 행을 만들기 전).
-- 설정: 확인 간격, 목표 수(바꿀 수 있음), 채우기 시작 비율(10~30%), 재고 구성(네트워크·자산 목록), 발급 503의 `Retry-After`(초), 벤더 호출 시간 한도(1분 미만 — lease 만료 1분 전 규칙, 넘으면 기동 거절).
 
 ### 3.2 2단계 벤더 호출 하나 (복구 조회 없음 — 사용자 2026-11-30)
+
+그림은 정상 흐름 하나, 갈래는 아래 표.
+
+#### 정상 흐름
 
 ```mermaid
 sequenceDiagram
   autonumber
-  participant U as account.usecase
+  participant X as BCM(bcm-scheduler)
   participant D as DB
-  participant P as provider-account
   participant V as 벤더
 
-  U->>D: 시도 기록 저장(요청 바이트·멱등 키) — 커밋
-  U->>P: 실행(저장한 요청)
-  P->>V: 생성 호출(트랜잭션 밖, 호출 시간 한도)
-  V-->>P: 응답 / 거절 / 응답 없음
-  P-->>U: 완료(자원·주소) / 이미 있음(Fireblocks 1026, Dfns 오류 코드 없는 400) / 한도 초과(429, Retry-After) / 그 밖 완료 아님
-  U->>D: 응답 기록 저장(받은 응답이 있으면 — 429는 아래 한도 초과 분기에서 토큰 잠금 뒤 결과·만료와 한 번에, 토큰을 잃었으면 응답만)
-  U->>D: 반영 — 채우기 작업 행이 내 토큰일 때만
-  alt lease를 잃음(토큰 다름)
-    rect rgba(210, 153, 34, 0.20)
-    U-->>U: 아무것도 바꾸지 않음
-    end
-  else 완료(주소 검사 통과)
-    rect rgba(46, 160, 67, 0.18)
-    U->>D: 자원 저장 + 결과 DONE(늘 재고에 딸림, 보강 반영은 3.5절)
-    end
-  else 한도 초과(429)
-    rect rgba(210, 153, 34, 0.20)
-    U->>D: 한 트랜잭션: 응답 기록 + 결과 FAILED(재고 상태 그대로) + lease 만료 = 지금 + Retry-After(모르면 60초), 해제 안 함
-    U-->>U: 이번 선점의 남은 벤더 호출 없이 끝 — 대기 뒤 선점에서 그 대상 자원이 없으면 새 요청
-    end
-  else 완료 아님(거절·결과 모름·응답 없음·주소 이상)
-    rect rgba(218, 54, 51, 0.18)
-    U->>D: 결과 FAILED — PENDING·READY면 재고 버림, ASSIGNED면 그대로(다음 선점에서 새 요청, 3.3절)
-    end
+  X->>D: 시도 기록 — 커밋
+  X->>V: 만들기(저장한 요청)
+  V-->>X: 자원·주소
+  X->>D: 응답 기록
+  rect rgba(46, 160, 67, 0.18)
+  X->>D: 자원 저장 + 결과 DONE
   end
 ```
 
-- 반영은 채우기 작업 행의 lease 토큰이 내 것일 때만 한다(그 행을 `FOR UPDATE`로 잠가 확인, 5.10절).
+#### 예외
+
+| 경우 | 하는 일 |
+|---|---|
+| lease를 잃음(토큰 다름) | 아무것도 바꾸지 않음(응답 기록만 남음) |
+| 한도 초과(429) | 한 트랜잭션: 응답 기록 + 결과 `FAILED`(재고 상태 그대로) + lease 만료 = 지금 + `Retry-After`(모르면 60초), 해제 안 함. 이번 선점의 남은 벤더 호출 없이 끝 — 대기 뒤 선점에서 그 대상 자원이 없으면 새 요청 |
+| 이미 있음(Fireblocks 1026, Dfns 오류 코드 없는 400) | 완료 아님 — PENDING·READY 재고는 조회 없이 버리고, ASSIGNED 재고만 3.3절대로 한 번 조회 |
+| 그 밖 완료 아님(거절·결과 모름·응답 없음·주소 이상) | 결과 `FAILED` — PENDING·READY면 재고 버림, ASSIGNED면 그대로(다음 선점에서 새 요청, 3.3절) |
+| 결과가 빈 시도(시도 커밋 뒤 반영 전에 실행자가 죽음) | 다음 선점이 저장된 응답 기록으로 판단(아래) |
+
+- 시도 기록은 요청 바이트·멱등 키다. 생성 호출은 `provider-account`가 저장한 요청으로 트랜잭션 밖에서, 벤더 호출 시간 한도 안에서 보낸다.
+- 받은 응답이 있으면 응답 기록을 남긴다 — 429는 위 한도 초과 줄처럼 토큰 잠금 뒤 결과·만료와 한 번에 남기고, 토큰을 잃었으면 응답만 남긴다.
+- 반영(자원 저장·결과)은 채우기 작업 행의 lease 토큰이 내 것일 때만 한다(그 행을 `FOR UPDATE`로 잠가 확인, 5.10절). 자원은 늘 재고에 딸린다(보강 반영은 3.5절).
 - 응답 기록은 lease와 상관없이 남긴다(목록 조회는 예외 — 5.7절).
 - 완료는 벤더가 자원과 주소를 돌려주고 주소 검사(5.5절)를 통과한 것만이다. 네트워크 지갑(Fireblocks 기본 자산 wallet, Dfns 지갑)은 형식과 다른 재고 주소와 안 겹침을 보고, Dfns는 응답에 지갑 id가 있고 응답의 `network`·`signingKey.id`가 저장한 요청과 같음도 본다(DFNS-WALLET-10). Fireblocks 토큰 wallet은 여기에 같은 재고·같은 네트워크 기본 주소와 같음을 더 본다. 그 밖은 모두 완료 아님이다. 복구 조회는 하지 않는다.
 - provider는 완료 아님 가운데 '이미 있음'(3.3절 조회 대상)과 한도 초과(HTTP 429, `Retry-After`)를 따로 돌려준다. DB의 `CREATE` 결과는 `DONE`·`FAILED` 둘 그대로다(한도 초과도 `FAILED` — 응답 기록의 `http_status` 429로 가른다).
@@ -728,7 +722,7 @@ erDiagram
 - UNIQUE `(rnd_no, bat_knd_cd)` — 같은 채우기 회차에 bulk 종류마다 하나(Fireblocks는 하나, Dfns는 EVM·Solana 둘까지).
 - UNIQUE `(nm_prfx)` — 이름 접두어는 모든 작업에서 하나씩 다르다.
 - 작업의 재고는 `bcm_stck_m.rnd_no`가 같은 재고들이고, 순번은 그 재고의 `rnd_seq`다.
-- 작업 행은 PENDING 재고 행·재고 구성 행과 같은 트랜잭션에 넣는다(3.1절 "PENDING 재고 행 넣기"). 다시 시작한 실행자는 진행 중 회차의 재고와 순번을 그대로 이어받는다.
+- 작업 행은 PENDING 재고 행·재고 구성 행과 같은 트랜잭션에 넣는다(3.1절 정상 흐름 "PENDING 재고 행 넣기"). 다시 시작한 실행자는 진행 중 회차의 재고와 순번을 그대로 이어받는다.
 - 시작 호출(`BULK_START`, 5.7절)은 작업마다 보내기 직전에 따로 커밋한다. 시작 호출이 없는 작업은 아직 보내지 않은 것이다.
 - 쓰기·읽기 `bcm-scheduler`.
 
