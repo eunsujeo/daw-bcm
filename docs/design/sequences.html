@@ -551,12 +551,12 @@ main section[id] { scroll-margin-top: 12px; }
   U-&gt;&gt;D: 채우기 작업 행 선점(없으면 만들기, 비었거나 만료된 lease만 — 조건부 UPDATE)
   alt 선점 못 함
     U--&gt;&gt;X: 끝
-  else 진행 중 채우기가 있음(PENDING 재고의 회차 bat_grp_no)
+  else 진행 중 채우기가 있음(PENDING 재고의 회차 rnd_no)
     U-&gt;&gt;U: 그 회차를 이어 간다(아래 1·2단계)
   else 발급 가능한 READY가 기준보다 많음
     U-&gt;&gt;U: 새 회차 없음(아래 보강만)
   else 기준 이하
-    U-&gt;&gt;D: PENDING 재고 행 넣기(목표 수 − 발급 가능한 READY 수, 새 회차 번호 bat_grp_no·회차 안 순번 bat_idx 0부터, 지금 재고 구성을 행에 고정) + 같은 bat_grp_no로 벤더 bulk 작업 행(bcm_stck_bat_m) — 커밋
+    U-&gt;&gt;D: PENDING 재고 행 넣기(목표 수 − 발급 가능한 READY 수, 새 회차 번호 rnd_no·회차 안 순번 rnd_seq 0부터, 지금 재고 구성을 행에 고정) + 같은 rnd_no로 벤더 bulk 작업 행(bcm_stck_bat_m) — 커밋
   end
   note over U,V: 1단계 — bulk
   alt Fireblocks
@@ -600,7 +600,7 @@ main section[id] { scroll-margin-top: 12px; }
       alt Completed
         rect rgba(46, 160, 67, 0.18)
         U-&gt;&gt;V: 작업의 지갑 목록(페이지 전부)
-        U-&gt;&gt;D: 이름 nm_prfx + N으로 재고 행을 맞춰(N = 그 회차의 bat_idx) 키·지갑·주소·마스터 키 id 저장
+        U-&gt;&gt;D: 이름 nm_prfx + N으로 재고 행을 맞춰(N = 그 회차의 rnd_seq) 키·지갑·주소·마스터 키 id 저장
         end
       else PartiallyCompleted · Failed
         rect rgba(210, 153, 34, 0.20)
@@ -628,12 +628,12 @@ main section[id] { scroll-margin-top: 12px; }
   U-&gt;&gt;D: 채우기 작업 행 선점(없으면 만들기, 비었거나 만료된 lease만 — 조건부 UPDATE)
   alt 선점 못 함
     U--&gt;&gt;X: 끝
-  else 진행 중 채우기가 있음(PENDING 재고의 회차 bat_grp_no)
+  else 진행 중 채우기가 있음(PENDING 재고의 회차 rnd_no)
     U-&gt;&gt;U: 그 회차를 이어 간다(아래 1·2단계)
   else 발급 가능한 READY가 기준보다 많음
     U-&gt;&gt;U: 새 회차 없음(아래 보강만)
   else 기준 이하
-    U-&gt;&gt;D: PENDING 재고 행 넣기(목표 수 − 발급 가능한 READY 수, 새 회차 번호 bat_grp_no·회차 안 순번 bat_idx 0부터, 지금 재고 구성을 행에 고정) + 같은 bat_grp_no로 벤더 bulk 작업 행(bcm_stck_bat_m) — 커밋
+    U-&gt;&gt;D: PENDING 재고 행 넣기(목표 수 − 발급 가능한 READY 수, 새 회차 번호 rnd_no·회차 안 순번 rnd_seq 0부터, 지금 재고 구성을 행에 고정) + 같은 rnd_no로 벤더 bulk 작업 행(bcm_stck_bat_m) — 커밋
   end
   note over U,V: 1단계 — bulk
   alt Fireblocks
@@ -677,7 +677,7 @@ main section[id] { scroll-margin-top: 12px; }
       alt Completed
         rect rgba(46, 160, 67, 0.18)
         U-&gt;&gt;V: 작업의 지갑 목록(페이지 전부)
-        U-&gt;&gt;D: 이름 nm_prfx + N으로 재고 행을 맞춰(N = 그 회차의 bat_idx) 키·지갑·주소·마스터 키 id 저장
+        U-&gt;&gt;D: 이름 nm_prfx + N으로 재고 행을 맞춰(N = 그 회차의 rnd_seq) 키·지갑·주소·마스터 키 id 저장
         end
       else PartiallyCompleted · Failed
         rect rgba(210, 153, 34, 0.20)
@@ -695,7 +695,7 @@ main section[id] { scroll-margin-top: 12px; }
   U-&gt;&gt;U: 보강(3.5절, F1b) — READY 수와 상관없이 같은 선점에서
   U-&gt;&gt;D: 선점 해제(내 토큰일 때만)
 </pre></div>
-<ul><li><code>bcm-scheduler</code>가 간격마다 확인한다. 진행 중 회차가 있으면 이어 가고, 없으면 발급 가능한 READY가 기준(목표 수 × 채우기 시작 비율) 이하일 때만 목표 수까지 채운다. 발급 가능한 READY는 3.4절이 고를 수 있는 것(공개 조합을 다 갖춘 것)이고, 공개 목록이 비어 있으면 READY 전부다. 처음(재고 0)도 같은 규칙이다.</li><li>채우기는 벤더마다 한 번에 하나만 진행한다.</li><li>채우기 작업 행은 연결 환경 행(5.10절 — 배포 하나에 벤더 하나라 하나)의 lease 칼럼이다. 선점: lease가 비었거나 만료된 행만 조건부 UPDATE로 새 토큰·만료 시각(지금 + 5분)을 쓴다. 선점하지 못하면 끝낸다.</li><li>만료 뒤에는 다른 scheduler가 새 토큰으로 같은 회차를 이어받는다. 이전 토큰으로는 회차·시도 생성, 결과 반영, 선점 해제를 하지 못한다. 2단계를 도는 중 토큰이 바뀌었으면 다음 호출을 하지 않는다.</li><li>만료 1분 전부터는 새 벤더 호출을 시작하지 않는다(사용자 2026-12-03):<ul><li>시도 행을 만드는 호출(bulk 시작·<code>CREATE</code>)은 시도 기록을 커밋하기 전에 본다. 커밋했으면 다시 보지 않고 보낸다.</li><li>시도 행이 없는 호출(같은 키 bulk 재전송·작업 조회·목록 조회의 각 쪽)은 보내기 직전에 본다.</li><li>진행 중 호출의 결과 반영까지만 하고 일반 해제한 뒤 끝낸다. 남은 일은 다음 주기 선점이 위 이어받기 규칙대로 한다. 읽던 목록 조회는 버리고 경보한다(5.7절, 반복되면 5.11절).</li><li>429 대기(5.10절)는 따로다 — 429면 지금처럼 해제하지 않는다. lease 연장은 없다.</li><li>1분은 진행 중 호출을 끝낼 여유다. 이것으로 줄이는 것은 정상 진행이 5분을 넘겨 넘겨받을 때의 겹침이고, 커밋·응답 기록이 늦거나 실행자가 멈추면 그보다 먼저 넘겨받을 수 있다. 그때 2단계 <code>CREATE</code>는 결과가 빈 시도 규칙(3.2절)으로 간다(PENDING·READY 재고는 버려질 수 있음, ASSIGNED는 다음 선점에서 새 요청 — 지갑이 둘이면 3.3절). bulk 시작은 위 벤더별 규칙(Fireblocks 24시간 안 같은 키 재전송, Dfns 다시 보내지 않고 PENDING·경보)이다.</li></ul></li><li>채우기 반영은 채우기 작업 행의 토큰 확인과 같은 트랜잭션에서, 상태 PENDING인 재고만 바꾼다. READY·ASSIGNED·DISCARDED 재고는 덮어쓰지 않는다(보강 반영은 3.5절). 응답 기록은 토큰과 상관없이 남긴다(목록 조회는 예외 — 5.7절).</li><li>재고 행을 먼저 커밋하고, bulk 시도 기록(요청 바이트·멱등 키·첫 전송 시각)은 보내기 직전에 따로 커밋한다. 시도가 있으면 보냈을 수 있다고 본다. 다시 보낼 때는 저장한 요청만 쓴다.</li><li>Dfns는 Ethereum bulk와 Solana bulk가 각각의 시도다. 재고 행은 (EVM 시도, 회차 안 순번 <code>bat_idx</code>)와 (Solana 시도, 회차 안 순번 <code>bat_idx</code>)로 두 지갑에 짝지어지고, 두 쪽 1단계 자원이 다 있는 재고만 2단계로 간다.</li><li>Fireblocks: 같은 Idempotency-Key 재전송은 첫 전송 뒤 24시간 안에서만 한다(FB-IDEMP-01). 그 뒤에도 작업 id가 없으면 Dfns와 같이 다시 보내지 않고 PENDING 그대로·경보, 운영자가 처리한다(5.11절 — 사용자 2026-12-02, 이름 조회 복구 뺌). 이름은 벤더 유일 키가 아니라(FB-VAULT-02·FB-VAULT-09) 시도마다 다른 접두어를 넣는다.</li><li>Fireblocks 작업이 Error·Canceled·Pending Approval이면 실패로 닫지 않는다. 그 작업이 뒤에 Success가 되면 작업 결과의 vault를 이름으로 맞춘다.</li><li>Fireblocks 토큰 wallet은 bulk에 넣을 수 없어 2단계에서 만든다(FB-VAULT-14).</li><li>Dfns: bulk 작업마다 마스터 키를 새로 만들고 지갑 이름은 접두어 뒤에 0부터 번호가 붙는다(DFNS-WALLET-22). Ethereum 작업과 Solana 작업의 같은 번호(같은 <code>bat_grp_no</code>·같은 <code>bat_idx</code>)를 한 재고로 묶는다.</li><li>Dfns bulk 시작에는 멱등 키가 없다. 시작 요청을 보낸 뒤 응답을 잃으면 다시 보내지 않고 경보한다(같은 접두어 지갑들이 생겼는지는 운영자가 본다).</li><li>1단계의 한도 초과(429)도 3.2절과 같이 재고를 버리지 않고, 이번 선점의 남은 벤더 호출을 멈춘 뒤 <code>Retry-After</code>가 지난 다음 주기에 이어 간다(사용자 2026-12-02). 작업 상태 조회·지갑 목록 조회(읽기)는 다음 주기에 다시 읽는다. Dfns 작업 지갑 목록은 5.7절 목록 조회 규칙대로 한 선점 안에서 첫 쪽부터 끝까지 읽고, 끝까지 읽은 뒤에만 전체 결과로 이름 중복(같은 이름의 서로 다른 지갑 id)·누락을 판단하고 반영한다(중간에 429면 읽은 것을 버리고 대기 뒤 첫 쪽부터). bulk 시작은 새 요청을 만들지 않는다 — bulk는 같은 대상에 둘이 생기는 것을 막는 장치가 없다(이름은 유일 키가 아님 FB-VAULT-09). Fireblocks는 지금 규칙대로 24시간 안 같은 Idempotency-Key로 다시 보낸다(첫 응답 429가 저장돼 다시 돌아오는지는 확인 못 함 — 24시간이 지나면 작업 id 없음 분기로 PENDING·경보). Dfns bulk 시작은 429여도 보내지 않은 것으로 보지 않는다 — 지금대로 다시 보내지 않고 PENDING·경보(운영자 처리, 5.11절).</li><li>Dfns Base 지갑은 EVM 키로 만든다(같은 주소 DFNS-WALLET-23).</li><li>작업 id가 저장되지 않았어도 같은 시도의 시작 응답 기록에 작업 id가 있으면(lease를 잃은 실행자의 응답 등) 새 토큰 소유자가 그 값으로 저장하고 조회를 이어 간다.</li><li>2단계가 완료 아니면(3.2절) PENDING·READY 재고는 같은 트랜잭션에서 버리고(DISCARDED), ASSIGNED 재고(보강)는 다음 선점에서 새 요청으로 다시 만든다(3.3절). 한도 초과(429)는 버리지 않는다(3.2절).</li><li>맞추지 못한 PENDING 재고(종결된 작업의 미생성분, 응답을 잃은 시작)는 운영자가 처리한다(2단계 처리는 3.2절): 확인한 작업 id를 벤더 bulk 작업 행에 넣어 이어받게 하거나, 그 재고를 DISCARDED로 닫는다. PENDING이 없어지면 다음 주기에 새 회차를 시작한다. 확인할 것과 푸는 방법은 5.11절.</li><li>목표 수는 1 이상, 벤더 bulk 한 번의 상한 이하여야 한다(Fireblocks 10,000 — FB-VAULT-08, Dfns count 1~1,000,000 — DFNS-WALLET-06, 온프렘 마스터 키당 파생 키 1,000,000 — DFNS-ANS-01). 넘으면 기동을 거절한다(PENDING 행을 만들기 전).</li><li>설정: 확인 간격, 목표 수(바꿀 수 있음), 채우기 시작 비율(10~30%), 재고 구성(네트워크·자산 목록), 발급 503의 <code>Retry-After</code>(초), 벤더 호출 시간 한도(1분 미만 — lease 만료 1분 전 규칙, 넘으면 기동 거절).</li></ul></section>
+<ul><li><code>bcm-scheduler</code>가 간격마다 확인한다. 진행 중 회차가 있으면 이어 가고, 없으면 발급 가능한 READY가 기준(목표 수 × 채우기 시작 비율) 이하일 때만 목표 수까지 채운다. 발급 가능한 READY는 3.4절이 고를 수 있는 것(공개 조합을 다 갖춘 것)이고, 공개 목록이 비어 있으면 READY 전부다. 처음(재고 0)도 같은 규칙이다.</li><li>채우기는 벤더마다 한 번에 하나만 진행한다.</li><li>채우기 작업 행은 연결 환경 행(5.10절 — 배포 하나에 벤더 하나라 하나)의 lease 칼럼이다. 선점: lease가 비었거나 만료된 행만 조건부 UPDATE로 새 토큰·만료 시각(지금 + 5분)을 쓴다. 선점하지 못하면 끝낸다.</li><li>만료 뒤에는 다른 scheduler가 새 토큰으로 같은 회차를 이어받는다. 이전 토큰으로는 회차·시도 생성, 결과 반영, 선점 해제를 하지 못한다. 2단계를 도는 중 토큰이 바뀌었으면 다음 호출을 하지 않는다.</li><li>만료 1분 전부터는 새 벤더 호출을 시작하지 않는다(사용자 2026-12-03):<ul><li>시도 행을 만드는 호출(bulk 시작·<code>CREATE</code>)은 시도 기록을 커밋하기 전에 본다. 커밋했으면 다시 보지 않고 보낸다.</li><li>시도 행이 없는 호출(같은 키 bulk 재전송·작업 조회·목록 조회의 각 쪽)은 보내기 직전에 본다.</li><li>진행 중 호출의 결과 반영까지만 하고 일반 해제한 뒤 끝낸다. 남은 일은 다음 주기 선점이 위 이어받기 규칙대로 한다. 읽던 목록 조회는 버리고 경보한다(5.7절, 반복되면 5.11절).</li><li>429 대기(5.10절)는 따로다 — 429면 지금처럼 해제하지 않는다. lease 연장은 없다.</li><li>1분은 진행 중 호출을 끝낼 여유다. 이것으로 줄이는 것은 정상 진행이 5분을 넘겨 넘겨받을 때의 겹침이고, 커밋·응답 기록이 늦거나 실행자가 멈추면 그보다 먼저 넘겨받을 수 있다. 그때 2단계 <code>CREATE</code>는 결과가 빈 시도 규칙(3.2절)으로 간다(PENDING·READY 재고는 버려질 수 있음, ASSIGNED는 다음 선점에서 새 요청 — 지갑이 둘이면 3.3절). bulk 시작은 위 벤더별 규칙(Fireblocks 24시간 안 같은 키 재전송, Dfns 다시 보내지 않고 PENDING·경보)이다.</li></ul></li><li>채우기 반영은 채우기 작업 행의 토큰 확인과 같은 트랜잭션에서, 상태 PENDING인 재고만 바꾼다. READY·ASSIGNED·DISCARDED 재고는 덮어쓰지 않는다(보강 반영은 3.5절). 응답 기록은 토큰과 상관없이 남긴다(목록 조회는 예외 — 5.7절).</li><li>재고 행을 먼저 커밋하고, bulk 시도 기록(요청 바이트·멱등 키·첫 전송 시각)은 보내기 직전에 따로 커밋한다. 시도가 있으면 보냈을 수 있다고 본다. 다시 보낼 때는 저장한 요청만 쓴다.</li><li>Dfns는 Ethereum bulk와 Solana bulk가 각각의 시도다. 재고 행은 (EVM 시도, 회차 안 순번 <code>rnd_seq</code>)와 (Solana 시도, 회차 안 순번 <code>rnd_seq</code>)로 두 지갑에 짝지어지고, 두 쪽 1단계 자원이 다 있는 재고만 2단계로 간다.</li><li>Fireblocks: 같은 Idempotency-Key 재전송은 첫 전송 뒤 24시간 안에서만 한다(FB-IDEMP-01). 그 뒤에도 작업 id가 없으면 Dfns와 같이 다시 보내지 않고 PENDING 그대로·경보, 운영자가 처리한다(5.11절 — 사용자 2026-12-02, 이름 조회 복구 뺌). 이름은 벤더 유일 키가 아니라(FB-VAULT-02·FB-VAULT-09) 시도마다 다른 접두어를 넣는다.</li><li>Fireblocks 작업이 Error·Canceled·Pending Approval이면 실패로 닫지 않는다. 그 작업이 뒤에 Success가 되면 작업 결과의 vault를 이름으로 맞춘다.</li><li>Fireblocks 토큰 wallet은 bulk에 넣을 수 없어 2단계에서 만든다(FB-VAULT-14).</li><li>Dfns: bulk 작업마다 마스터 키를 새로 만들고 지갑 이름은 접두어 뒤에 0부터 번호가 붙는다(DFNS-WALLET-22). Ethereum 작업과 Solana 작업의 같은 번호(같은 <code>rnd_no</code>·같은 <code>rnd_seq</code>)를 한 재고로 묶는다.</li><li>Dfns bulk 시작에는 멱등 키가 없다. 시작 요청을 보낸 뒤 응답을 잃으면 다시 보내지 않고 경보한다(같은 접두어 지갑들이 생겼는지는 운영자가 본다).</li><li>1단계의 한도 초과(429)도 3.2절과 같이 재고를 버리지 않고, 이번 선점의 남은 벤더 호출을 멈춘 뒤 <code>Retry-After</code>가 지난 다음 주기에 이어 간다(사용자 2026-12-02). 작업 상태 조회·지갑 목록 조회(읽기)는 다음 주기에 다시 읽는다. Dfns 작업 지갑 목록은 5.7절 목록 조회 규칙대로 한 선점 안에서 첫 쪽부터 끝까지 읽고, 끝까지 읽은 뒤에만 전체 결과로 이름 중복(같은 이름의 서로 다른 지갑 id)·누락을 판단하고 반영한다(중간에 429면 읽은 것을 버리고 대기 뒤 첫 쪽부터). bulk 시작은 새 요청을 만들지 않는다 — bulk는 같은 대상에 둘이 생기는 것을 막는 장치가 없다(이름은 유일 키가 아님 FB-VAULT-09). Fireblocks는 지금 규칙대로 24시간 안 같은 Idempotency-Key로 다시 보낸다(첫 응답 429가 저장돼 다시 돌아오는지는 확인 못 함 — 24시간이 지나면 작업 id 없음 분기로 PENDING·경보). Dfns bulk 시작은 429여도 보내지 않은 것으로 보지 않는다 — 지금대로 다시 보내지 않고 PENDING·경보(운영자 처리, 5.11절).</li><li>Dfns Base 지갑은 EVM 키로 만든다(같은 주소 DFNS-WALLET-23).</li><li>작업 id가 저장되지 않았어도 같은 시도의 시작 응답 기록에 작업 id가 있으면(lease를 잃은 실행자의 응답 등) 새 토큰 소유자가 그 값으로 저장하고 조회를 이어 간다.</li><li>2단계가 완료 아니면(3.2절) PENDING·READY 재고는 같은 트랜잭션에서 버리고(DISCARDED), ASSIGNED 재고(보강)는 다음 선점에서 새 요청으로 다시 만든다(3.3절). 한도 초과(429)는 버리지 않는다(3.2절).</li><li>맞추지 못한 PENDING 재고(종결된 작업의 미생성분, 응답을 잃은 시작)는 운영자가 처리한다(2단계 처리는 3.2절): 확인한 작업 id를 벤더 bulk 작업 행에 넣어 이어받게 하거나, 그 재고를 DISCARDED로 닫는다. PENDING이 없어지면 다음 주기에 새 회차를 시작한다. 확인할 것과 푸는 방법은 5.11절.</li><li>목표 수는 1 이상, 벤더 bulk 한 번의 상한 이하여야 한다(Fireblocks 10,000 — FB-VAULT-08, Dfns count 1~1,000,000 — DFNS-WALLET-06, 온프렘 마스터 키당 파생 키 1,000,000 — DFNS-ANS-01). 넘으면 기동을 거절한다(PENDING 행을 만들기 전).</li><li>설정: 확인 간격, 목표 수(바꿀 수 있음), 채우기 시작 비율(10~30%), 재고 구성(네트워크·자산 목록), 발급 503의 <code>Retry-After</code>(초), 벤더 호출 시간 한도(1분 미만 — lease 만료 1분 전 규칙, 넘으면 기동 거절).</li></ul></section>
 
 <section id="seq-3.2"><h3>3.2 2단계 벤더 호출 하나 (복구 조회 없음 — 사용자 2026-11-30)</h3>
 <div class="sq-box"><pre class="mermaid" data-src="sequenceDiagram
