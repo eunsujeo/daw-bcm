@@ -576,7 +576,7 @@ erDiagram
   - `bcm_vndr_call_l` 읽기·쓰기: 앞선 시도의 결과를 확인하고, 대상마다 `CREATE` 요청을 보내기 전에 적고, 결과(`DONE`·`FAILED`)를 쓴다
   - `bcm_vndr_rsp_l` 읽기·쓰기: 받은 응답 원문을 적고, 결과가 빈 앞 시도는 저장된 응답으로 판단한다
   - `bcm_ntwk_rsrc_m` 읽기·쓰기: Fireblocks 토큰 wallet 주소와 맞춰 볼 기본 주소를 읽고, Dfns Base 지갑(EVM 키 재사용)은 새 네트워크 행으로 쓴다
-  - `bcm_ast_rsrc_m` 쓰기: 완료된 대상의 자산 행(Fireblocks 토큰 wallet은 asset id와 함께)
+  - `bcm_ast_rsrc_m` 읽기·쓰기: 이미 갖춘 자산을 확인하고, 새로 완료된 자산 행을 넣는다(Fireblocks는 asset id도 함께)
   - `bcm_stck_m` 쓰기: 완료가 아니면(한도 초과 429는 빼고) 그 재고를 버린다(PENDING → DISCARDED)
 
 ③ 마무리 — 3.1절·5.8절
@@ -605,8 +605,8 @@ erDiagram
 ② 채우기 — 3.2·3.3·3.5절
 - **벤더에 만들기:** 빠진 지갑이 있으면 재고마다 벤더에 요청하고, 요청은 보내기 전에 적어 둔다
   - `bcm_acnt_rsrc_m` 읽기: 그 재고의 vault·키 — 이것으로 빠진 지갑을 만든다
-  - `bcm_vndr_call_l` 쓰기: `CREATE` 요청을 보내기 전에 적고 결과를 쓴다, 계정에 준 재고가 '이미 있음'이면 한 번 조회(`EXIST_FIND`)도 적는다
-  - `bcm_vndr_rsp_l` 쓰기: 받은 응답 원문(조회는 쪽마다)
+  - `bcm_vndr_call_l` 읽기·쓰기: 앞선 시도의 결과를 확인하고, `CREATE` 요청을 보내기 전에 적고 결과를 쓴다 — 계정에 준 재고가 '이미 있음'이면 한 번 조회(`EXIST_FIND`)도 적는다
+  - `bcm_vndr_rsp_l` 읽기·쓰기: 받은 응답 원문을 적고(조회는 쪽마다), 결과가 빈 시도는 저장된 응답으로 판단한다
 - **재고에 붙이기:** 빠진 자원을 재고에 더하고, 계정에 준 재고에 새 네트워크가 생기면 계정 주소도 넣는다
   - `bcm_stck_m` 읽기: 그 재고 행을 잠그고 READY·ASSIGNED일 때만 붙인다
   - `bcm_ntwk_rsrc_m` 읽기·쓰기: 기존 네트워크 지갑과 주소를 확인하고, 새로 붙인 지갑과 주소를 적는다
