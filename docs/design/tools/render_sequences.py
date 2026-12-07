@@ -36,14 +36,27 @@ def relink(text, src):
     return LINK.sub(one, text)
 
 
-def body_html(text):
-    """절 본문 → HTML. ```mermaid는 그림 상자, 나머지는 작은 마크다운."""
-    out = []
+H4 = re.compile(r"^#### (.+)$", re.M)
+
+
+def subs(text):
+    """절 안 작은 제목(####) — 목차와 링크 id(seq-<절>-<차례>)용."""
+    return H4.findall(text)
+
+
+def body_html(text, sid=""):
+    """절 본문 → HTML. ```mermaid는 그림 상자, ####는 작은 제목(id seq-<절>-<차례>), 나머지는 작은 마크다운."""
+    out, k = [], 0
     for i, part in enumerate(re.split(r"```mermaid\n(.*?)```", text, flags=re.S)):
         if i % 2:
             out.append('<div class="sq-box"><pre class="mermaid" data-src="' + esc(part) + '">' + esc(part) + "</pre></div>")
-        else:
-            out.extend(h for _, h in blocks(part))
+            continue
+        for j, piece in enumerate(H4.split(part)):
+            if j % 2:
+                k += 1
+                out.append('<h4 class="sub" id="' + sid + "-" + str(k) + '">' + inline(piece) + "</h4>")
+            else:
+                out.extend(h for _, h in blocks(piece))
     return "\n".join(out)
 
 
@@ -79,7 +92,9 @@ PAGE_CSS = """<style>
 .sq-box pre.mermaid { margin: 0; background: none; border: 0; padding: 0; color: var(--ink); font-size: 12px; white-space: pre; }
 .sq-box pre.mermaid svg { display: block; max-width: none; height: auto; }
 main h2 { margin-top: 36px; } main h3 { margin-top: 28px; }
-main section[id] { scroll-margin-top: 12px; }
+main section[id], main h4.sub { scroll-margin-top: 12px; }
+main h4.sub { margin: 24px 0 8px; font-size: 15px; }
+nav.toc li.sub a { font-size: 12.5px; padding-left: 14px; color: var(--muted); }
 .src { font-size: 13px; color: var(--muted); }
 </style>"""
 
@@ -132,8 +147,11 @@ def render():
             sid = "seq-" + n
             tag = "h2" if depth == 2 else "h3"
             body.append('<section id="' + sid + '"><' + tag + ">" + esc(n) + (". " if depth == 2 else " ") + inline(title)
-                        + "</" + tag + ">\n" + body_html(text) + "</section>")
-            link = '<li><a href="#' + sid + '"><span>' + esc(n) + " " + esc(short(title)) + "</span></a></li>"
+                        + "</" + tag + ">\n" + body_html(text, sid) + "</section>")
+            sub = "".join('<li class="sub"><a href="#' + sid + "-" + str(k) + '"><span>' + esc(t) + "</span></a></li>"
+                          for k, t in enumerate(subs(text), 1))
+            link = ('<li><a href="#' + sid + '"><span>' + esc(n) + " " + esc(short(title)) + "</span></a>"
+                    + ("<ol>" + sub + "</ol>" if sub else "") + "</li>")
             if depth == 2:
                 group = ['<li class="grp"><a class="grp-title" href="#' + sid + '">' + esc(n) + ". " + esc(short(title)) + "</a><ol>", []]
                 toc.append(group)
