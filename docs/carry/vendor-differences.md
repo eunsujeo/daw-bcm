@@ -132,8 +132,8 @@ sequenceDiagram
 |---|---|---|
 | `bcm_stck_m.stck_no`·`rnd_seq` | 이름 끝 번호가 `rnd_seq`(이름 = `nm_prfx` + `rnd_seq`), `stck_no`는 이름에 쓰지 않음 | vault 이름의 번호 부분이 `stck_no`(`nm_prfx`-`stck_no`), `rnd_seq`는 이름에 쓰지 않음 |
 | `bcm_ntwk_rsrc_m` 한 행(네트워크 지갑) | 그 네트워크의 지갑 | vault의 그 네트워크 기본 자산 wallet |
-| `bcm_stck_bat_m.bat_knd_cd`·`nm_prfx`·`mstr_key_ref` | `DFNS_EVM`(EVM 키 secp256k1을 만드는 bulk — 지금 요청 네트워크 Ethereum)·`DFNS_SOLANA`(Solana 키 ed25519를 만드는 bulk) 두 작업, 지갑 이름 = 접두어 + N, 작업 마스터 키 id 저장 | `FIREBLOCKS_VAULT`(vault bulk) 작업 하나, vault 이름 = `접두어-재고 번호`, 마스터 키 id 없음(NULL) |
-| `bcm_acnt_rsrc_m` | EVM secp256k1 키·Solana ed25519 키 둘 | vault 하나 |
+| `bcm_stck_bat_m.bat_knd_cd`·`nm_prfx`·`mstr_key_ref` | `EVM`(EVM 키 secp256k1을 만드는 bulk — 지금 요청 네트워크 Ethereum)·`SOLANA`(Solana 키 ed25519를 만드는 bulk) 두 작업, 지갑 이름 = 접두어 + N, 작업 마스터 키 id 저장 | `VAULT`(vault bulk) 작업 하나, vault 이름 = `접두어-재고 번호`, 마스터 키 id 없음(NULL) |
+| `bcm_acnt_rsrc_m.rsrc_knd_cd` | `EVM_KEY`(EVM secp256k1 키)·`SOLANA_KEY`(Solana ed25519 키) 둘 | `VAULT`(vault) 하나 |
 | `bcm_ntwk_rsrc_m.vndr_ref` | Dfns 지갑 id(늘 있음) | NULL(기본 자산 id는 환경별 자산 대응에서 읽음) — 부분 UNIQUE 밖 |
 | `bcm_ast_rsrc_m` 행을 넣는 때 | 1단계·2단계: 네트워크 지갑이 생길 때 그 네트워크에서 적어 둔 자산 행을 함께 / 보강: 지금 만들 자산 목록에 있는데 그 재고에 없는 조합을, 그 네트워크 지갑이 있으면(새로 만든 것 포함) 넣음 — 벤더 호출 없음(2.7) | 토큰 wallet `CREATE` 완료 때, 또는 `EXIST_FIND`로 기존 wallet을 저장할 때 |
 | `bcm_ast_rsrc_m.vndr_ast_id` | NULL | Fireblocks asset id(완료한 `CREATE` 또는 `EXIST_FIND`의 요청 바이트 asset id, 지금 대응과 같을 때만) |
@@ -143,7 +143,7 @@ sequenceDiagram
 | `bcm_prvd_bndg_m.api_env`·`tnnt_id` | Dfns API host · Dfns org id | Fireblocks 지역 · workspace id |
 | 서명 경로(account.md 5.9절) | 계정 주소 `stck_no` → 키 자원·네트워크 자원(Dfns 지갑 id) | 계정 주소 `stck_no` → vault, asset id는 환경별 자산 대응 |
 
-로컬 벤더: `tnnt_id`는 로컬 벤더 인스턴스 id(account.md 5.10절). `bat_knd_cd`는 `LOCAL_EVM`·`LOCAL_SOLANA`(로컬 API 정본이 아직 없어 정본이 생기면 맞춤).
+로컬 벤더: `tnnt_id`는 로컬 벤더 인스턴스 id(account.md 5.10절). `bat_knd_cd`·`rsrc_knd_cd`는 Dfns와 같은 값(`EVM`·`SOLANA`, `EVM_KEY`·`SOLANA_KEY`) — 벤더는 재고 행의 `prvd_cd`와 연결 환경이 알려 줌.
 
 ### 2.11 예외 처리 체크리스트·공통 계약 시험에서 옮긴 것
 
