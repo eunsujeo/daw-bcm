@@ -141,15 +141,15 @@ INFO = {
         without="완성 재고(READY) 판정, 보강할 조합 찾기, 서비스 목록 올리기 조건, 발급할 완성 재고 고르기가 없다.",
         keys=["PK `(stck_no, ntwk_cd, tkn_smbl)`", "FK `(stck_no, ntwk_cd)` → `bcm_ntwk_rsrc_m`",
               "주소 칸 없음 — 재고 주소는 네트워크 자원, 계정 쪽은 계정 주소",
-              "Fireblocks 토큰 wallet 주소는 저장하지 않고 같은 재고·네트워크의 네트워크 자원 주소와 대조(다르면 완료 아님)",
+              "Fireblocks 토큰 wallet 주소는 저장하지 않고 같은 재고·네트워크의 네트워크 자원 주소와 대조(다르면 성공 확인 못 함)",
               "인덱스 `(ntwk_cd, tkn_smbl, vndr_ast_id)` — 기동 검사용",
               "기동 때 Fireblocks asset id가 환경별 자산과 다른 행이 있으면 기동 거절(bcm-api · bcm-scheduler)",
               "덮어쓰지 않음(`ON CONFLICT DO NOTHING`)"],
         write="bcm-scheduler", read="bcm-scheduler · bcm-api"),
     "bcm_vndr_call_l": dict(
         title="벤더 호출", group="벤더 호출",
-        purpose="보내기 전 커밋한 시도(요청 바이트·멱등 키)와 그 결과.",
-        without="bulk 재전송·이어받기, 결과가 빈 시도의 판단, 연결된 재고의 다시 만들기 대상을 알 수 없다.",
+        purpose="보내기 전 적어 둔 호출(요청 바이트·멱등 키)과 그 결과.",
+        without="bulk 재전송·넘겨받기, 결과를 못 적은 호출의 판단, 연결된 재고의 다시 만들기 대상을 알 수 없다.",
         keys=["PK `call_id`", "FK `stck_no` → `bcm_stck_m`, `bat_id` → `bcm_stck_bat_m`, `ref_call_id` → 자기 표",
               "CHECK 호출 종류 네 값 `BULK_START` · `BULK_FIND` · `CREATE` · `EXIST_FIND`, 종류마다 대상 칼럼",
               "부분 UNIQUE `(idmp_key) WHERE idmp_key IS NOT NULL` — 멱등 키 하나는 호출 하나에만(멱등 키 없는 Dfns 호출은 제약 밖)",
@@ -177,7 +177,7 @@ INFO = {
         without="다른 환경 설정으로 떠 다른 테넌트에 재고를 만들 수 있고, scheduler 둘이 같은 bulk 작업을 보낼 수 있다.",
         keys=["PK `bndg_no`, CHECK `bndg_no = 1` — 행은 하나뿐", "CHECK `(lease_tkn IS NULL) = (lease_expr_dttm IS NULL)` — 토큰과 만료 시각은 함께 있거나 함께 없음",
               "다섯 값은 바꾸지 않음 — lease 두 칼럼만 bcm-scheduler가 UPDATE",
-              "선점·해제는 조건부 UPDATE, 결과 반영은 이 행을 `FOR UPDATE`로 잠가 토큰 확인"],
+              "lease 잡기·놓기는 조건부 UPDATE, 결과 반영은 이 행을 `FOR UPDATE`로 잠가 토큰 확인"],
         write="bcm-api · bcm-scheduler(기동 때), lease는 bcm-scheduler", read="같음"),
 }
 assert set(INFO) == set(TABLES), (set(INFO) ^ set(TABLES))

@@ -104,8 +104,8 @@ bcm-api ─▶ account.usecase ─ 한 트랜잭션: 계정 행 잠금 → 계�
 
 ```
 bcm-scheduler(스케줄) ─▶ account.usecase
-                           ├─ 채우기 작업 선점(벤더마다 하나, 토큰, 조건부 UPDATE)
-                           ├─ 시도 기록 먼저 커밋
+                           ├─ 재고 채우기 lease 잡기(벤더마다 하나, 토큰, 조건부 UPDATE)
+                           ├─ 호출 먼저 적어 커밋
                            ├─▶ account.port.WalletPort ◀── provider-account ── 벤더 API(트랜잭션 밖, bulk·하나씩)
                            └─ 반영(lease 토큰 대조) — 구성이 다 찬 재고만 READY
 ```
