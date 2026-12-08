@@ -22,7 +22,7 @@ Dfns와 나란히 놓는 것은 그 기능(입금·송금) 설계 때 한다. �
 ### 2.1 재고 하나의 모양
 
 - 공통 흐름의 자리: 재고 하나 = 계정 하나분, 1단계 bulk로 한꺼번에 만들고 남은 것은 2단계로 하나씩(account.md 3절 머리).
-- Dfns: EVM 키와 Ethereum·Base 지갑, Solana 키와 Solana 지갑. 1단계는 Ethereum bulk·Solana bulk(같은 라운드 안 순번끼리 짝), 2단계는 EVM 키로 Base 지갑 만들기(같은 주소 DFNS-WALLET-23). 빠진 자원 = bulk 밖 네트워크 지갑(지금 Base).
+- Dfns: EVM 키와 Ethereum·Base 지갑, Solana 키와 Solana 지갑. 1단계는 Ethereum bulk·Solana bulk(같은 라운드 안 순번끼리 짝), 2단계는 EVM 키로 Base 지갑 만들기(같은 주소 DFNS-WALLET-23). 빠진 자원 = bulk 밖 네트워크 지갑(첫 배포 설정 composition에서는 Base).
 - Fireblocks: vault 하나(기본 자산 Ethereum·Base·Solana) + 토큰 wallet(USDC 3·KRWK 2). 1단계는 bulk vault(기본 자산 전부), 2단계는 vault마다 토큰 wallet — 토큰 wallet은 bulk에 넣을 수 없음(FB-VAULT-14). 빠진 자원 = 토큰 wallet.
 
 ### 2.2 1단계 bulk 요청과 결과 맞추기
@@ -84,8 +84,8 @@ sequenceDiagram
   - 지갑이 생긴 네트워크에서 stock composition 자산의 자산 행을 함께 넣음(벤더 호출 없음).
 - Fireblocks
   - 토큰 wallet `CREATE`. 새 요청은 새 Idempotency-Key(같은 키는 24시간 첫 응답을 돌려줌 FB-IDEMP-01).
-  - 완료 검사에 더 보는 것: 토큰 wallet 응답 주소가 같은 재고·같은 네트워크 기본 주소와 같아야 함. 결과 없는 call 기록을 저장된 응답으로 판단할 때도 요청 asset id가 지금 대응과 같은지 봄. 성공 확인 못 한 `ASSIGNED` 재고의 새 요청은 지금 asset id로 보냄.
-  - 자산 행은 지금 환경별 자산 대응의 asset id로 보낸 호출의 완료로만 넣고 그 asset id를 자산 행에 저장(대응이 바뀌기 전 asset id로 보낸 호출은 완료여도 응답 기록만).
+  - 완료 검사에 더 보는 것: 토큰 wallet 응답 주소가 같은 재고·같은 네트워크 기본 주소와 같아야 함. 결과 없는 call 기록을 저장된 응답으로 판단할 때도 요청 asset id가 그때의 대응과 같은지 봄. 성공 확인 못 한 `ASSIGNED` 재고의 새 요청은 보내는 때의 asset id로 보냄.
+  - 자산 행은 보낸 때의 환경별 자산 대응 asset id로 보낸 호출의 완료로만 넣고 그 asset id를 자산 행에 저장(대응이 바뀌기 전 asset id로 보낸 호출은 완료여도 응답 기록만).
 
 ### 2.5 '이미 있음'과 429 중복 방지 장치
 
@@ -103,17 +103,17 @@ sequenceDiagram
 
 - 공통 흐름의 자리: `ASSIGNED` 재고 backfill에서 '이미 있음'일 때만 한 번 조회, 목록은 account.md 5.7절 규칙대로 첫 페이지부터 끝까지, 후보가 딱 하나이고 주소가 그 재고의 기존 주소와 같을 때만 저장 — 새 네트워크 지갑이면 같은 형식의 다른 네트워크 자원 주소와 같음, 비면 경보·다음 lease 때 만들기부터(account.md 3.3절). 벤더 칸은 더 보는 것만.
 - Dfns: 지갑 목록을 끝까지 읽어 그 재고의 키(`signingKey.id`)·대상 네트워크의 지갑(DFNS-WALLET-03·DFNS-WALLET-10). 더 보는 것 — 지갑 id가 있어야 함. 대상은 새 네트워크 지갑뿐(기존 네트워크의 토큰은 2.7 — 벤더 호출 없음).
-- Fireblocks: 그 재고의 vault id와 요청 바이트의 asset id로 자산 wallet 주소 목록을 마지막 페이지까지(FB-VAULT-04). 더 보는 것 — 조회 응답의 주소 항목 `assetId`가 요청한 asset id와 같아야 함(FB-SDK-04 — 같은 네트워크 다른 토큰도 같은 주소를 씀, FB-VAULT-20·FB-VAULT-21). 토큰 wallet이면 주소가 같은 네트워크 기본 주소와도 같아야 함. 요청 asset id가 지금 환경별 자산 대응과 같을 때만 저장(2.4). 토큰 wallet이면 주소는 대조에만 쓰고 자산 행에는 주소가 없음. 대상은 기본 자산 wallet과 토큰 wallet.
+- Fireblocks: 그 재고의 vault id와 요청 바이트의 asset id로 자산 wallet 주소 목록을 마지막 페이지까지(FB-VAULT-04). 더 보는 것 — 조회 응답의 주소 항목 `assetId`가 요청한 asset id와 같아야 함(FB-SDK-04 — 같은 네트워크 다른 토큰도 같은 주소를 씀, FB-VAULT-20·FB-VAULT-21). 토큰 wallet이면 주소가 같은 네트워크 기본 주소와도 같아야 함. 요청 asset id가 저장하는 때의 환경별 자산 대응과 같을 때만 저장(2.4). 토큰 wallet이면 주소는 대조에만 쓰고 자산 행에는 주소가 없음. 대상은 기본 자산 wallet과 토큰 wallet.
 
 ### 2.7 backfill(새 체인·자산 더하기)
 
-- 공통 흐름의 자리: 지금 설정 composition에 있는데 `READY`·`ASSIGNED` 재고에 없는 조합을 찾아 lease 아래에서 만든다(account.md 3.5절, 5절 backfill).
+- 공통 흐름의 자리: 실행할 때의 설정 composition에 있는데 `READY`·`ASSIGNED` 재고에 없는 조합을 찾아 lease 아래에서 만든다(account.md 3.5절, 5절 backfill).
 - Dfns: 그 재고에 그 네트워크 지갑이 이미 있으면 벤더를 부르지 않고 자산 행만 넣음(재고 상태 확인, 넣기 전에 lease 만료 1분 전 경계 확인, 끊긴 실행에서는 하지 않음). 지갑이 없을 때만 2단계로 지갑을 만들고, 새로 만든 지갑도 같은 반영에서 그 네트워크의 빠졌던 자산 행을 넣음.
 - Fireblocks: 그 vault에 그 네트워크 자원(기본 자산 wallet 주소)이 없으면 먼저 기본 자산 wallet을 만들어 네트워크 자원을 저장하고, 그 뒤 토큰 wallet을 만듦. 자산 행은 2.4의 asset id 규칙. 조합의 asset id를 바꿔야 하면 조합 빼기(나중)와 함께 정함.
 
 ### 2.8 한도 초과(429) 대기
 
-- 공통 흐름의 자리: lease 만료 = 지금 + `Retry-After`, 모르면 60초(account.md 3.2절).
+- 공통 흐름의 자리: lease 만료 = now() + `Retry-After`, 모르면 60초(account.md 3.2절).
 - Dfns: 60초 창([Dfns Rate Limits](https://docs.dfns.co/api-reference/rate-limits)).
 - Fireblocks: 분 단위([Fireblocks Rate Limiting](https://developers.fireblocks.com/reference/rate-limiting)), 한도는 workspace 전체가 같이 씀(FB-ANS-05).
 
@@ -132,11 +132,11 @@ sequenceDiagram
 |---|---|---|
 | `bcm_stck_m.stck_no`·`rnd_seq` | 이름 끝 번호가 `rnd_seq`(이름 = `nm_prfx` + `rnd_seq`), `stck_no`는 이름에 쓰지 않음 | vault 이름의 번호 부분이 `stck_no`(`nm_prfx`-`stck_no`), `rnd_seq`는 이름에 쓰지 않음 |
 | `bcm_ntwk_rsrc_m` 한 행(네트워크 지갑) | 그 네트워크의 지갑 | vault의 그 네트워크 기본 자산 wallet |
-| `bcm_stck_bat_m.bat_knd_cd`·`nm_prfx`·`mstr_key_ref` | `EVM`(EVM 키 secp256k1을 만드는 bulk — 지금 요청 네트워크 Ethereum)·`SOLANA`(Solana 키 ed25519를 만드는 bulk) 두 job, 지갑 이름 = 접두어 + N, job master key id 저장 | `VAULT`(vault bulk) job 하나, vault 이름 = `접두어-재고 번호`, master key id 없음(NULL) |
+| `bcm_stck_bat_m.bat_knd_cd`·`nm_prfx`·`mstr_key_ref` | `EVM`(EVM 키 secp256k1을 만드는 bulk — 첫 배포 설정 composition에서는 요청 네트워크 Ethereum)·`SOLANA`(Solana 키 ed25519를 만드는 bulk) 두 job, 지갑 이름 = 접두어 + N, job master key id 저장 | `VAULT`(vault bulk) job 하나, vault 이름 = `접두어-재고 번호`, master key id 없음(NULL) |
 | `bcm_acnt_rsrc_m.rsrc_knd_cd` | `EVM_KEY`(EVM secp256k1 키)·`SOLANA_KEY`(Solana ed25519 키) 둘 | `VAULT`(vault) 하나 |
 | `bcm_ntwk_rsrc_m.vndr_ref` | Dfns 지갑 id(늘 있음) | NULL(기본 자산 id는 환경별 자산 대응에서 읽음) — 부분 UNIQUE 밖 |
-| `bcm_ast_rsrc_m` 행을 넣는 때 | 1단계·2단계: 네트워크 지갑이 생길 때 그 네트워크에서 stock composition 자산 행을 함께 / backfill: 지금 설정 composition에 있는데 그 재고에 없는 조합을, 그 네트워크 지갑이 있으면(새로 만든 것 포함) 넣음 — 벤더 호출 없음(2.7) | 토큰 wallet `CREATE` 완료 때, 또는 `EXIST_FIND`로 기존 wallet을 저장할 때 |
-| `bcm_ast_rsrc_m.vndr_ast_id` | NULL | Fireblocks asset id(완료한 `CREATE` 또는 `EXIST_FIND`의 요청 바이트 asset id, 지금 대응과 같을 때만) |
+| `bcm_ast_rsrc_m` 행을 넣는 때 | 1단계·2단계: 네트워크 지갑이 생길 때 그 네트워크에서 stock composition 자산 행을 함께 / backfill: 실행할 때의 설정 composition에 있는데 그 재고에 없는 조합을, 그 네트워크 지갑이 있으면(새로 만든 것 포함) 넣음 — 벤더 호출 없음(2.7) | 토큰 wallet `CREATE` 완료 때, 또는 `EXIST_FIND`로 기존 wallet을 저장할 때 |
+| `bcm_ast_rsrc_m.vndr_ast_id` | NULL | Fireblocks asset id(완료한 `CREATE` 또는 `EXIST_FIND`의 요청 바이트 asset id, 넣는 때의 대응과 같을 때만) |
 | `bcm_vndr_call_l.idmp_key` | NULL(멱등 키 없음) — 부분 UNIQUE 밖 | Idempotency-Key(24시간 같은 키 재전송 기준 시각은 `req_dttm`) |
 | `bcm_vndr_call_l.req_body` 경로 인자 | `BULK_START`·`CREATE`는 본문뿐(경로 인자 없음), `BULK_FIND`는 경로에 job id(`GET /wallets/bulk-create/{jobId}/wallets` — DFNS-WALLET-06) | 2단계 `CREATE`(토큰 wallet·backfill의 기본 자산 wallet)·'이미 있음' 뒤 조회의 vault id·asset id(경로 인자까지 넣는 것은 칼럼의 공통 뜻 — account.md 5.7절) |
 | `bcm_vndr_call_l.tkn_smbl` | 키 재사용 지갑(네트워크 자원만 만드는 호출)은 NULL | backfill의 기본 자산 wallet은 NULL |

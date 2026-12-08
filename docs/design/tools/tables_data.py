@@ -237,7 +237,7 @@ EDGES = [
     ("bcm_acnt_addr_m", "bcm_ntwk_rsrc_m", ["stck_no", "ntwk_cd", "wllt_addr"], False, "출처(stck_no, ntwk_cd, wllt_addr)", "1", "0..1",
      "재고의 네트워크 주소 하나는 계정 주소 하나에만, 연결 전 0 — UNIQUE (ntwk_cd, wllt_addr)"),
     ("bcm_stck_cmps_l", "bcm_stck_m", ["stck_no"], True, "stck_no", "1", "N",
-     "재고 하나에 stock composition 여러 줄(지금 5줄) — 재고와 같은 트랜잭션에 넣음(account.md 3.1절), 설정 composition이 0개면 기동 거절(common.md 1절 — 벤더 종류와 상관없이)"),
+     "재고 하나에 stock composition 여러 줄(첫 배포 설정 composition이면 5줄) — 재고와 같은 트랜잭션에 넣음(account.md 3.1절), 설정 composition이 0개면 기동 거절(common.md 1절 — 벤더 종류와 상관없이)"),
     ("bcm_acnt_rsrc_m", "bcm_stck_m", ["stck_no"], True, "stck_no", "1", "0..N",
      "재고 하나에 자원 종류마다 하나, 1단계 결과 전 0 — UNIQUE (stck_no, rsrc_knd_cd)"),
     ("bcm_ntwk_rsrc_m", "bcm_acnt_rsrc_m", ["acnt_rsrc_id", "stck_no"], True, "(acnt_rsrc_id, stck_no)", "1", "0..N",
