@@ -1,0 +1,171 @@
+# 벤더별 차이
+
+벤더는 아직 정하지 않았다(실제 서비스는 하나). 지금 구현은 Dfns(온프렘)와 로컬 벤더이고, Fireblocks는 벤더가 정해지면 만든다(사용자 2026-12-08, [carry-decisions.md](carry-decisions.md) 7절).
+설계 문서 본문(account.md 등)은 공통 흐름만 적고, 벤더마다 다른 점은 이 문서 한 곳에 둔다.
+- 절마다 "공통 흐름의 자리"(본문의 어느 규칙 자리인지) 아래 Dfns·Fireblocks를 나란히 적는다. 로컬 벤더(`local`, 개발 전용)는 API 모양의 정본이 별도 저장소라 여기 적지 않고, BCM 쪽에서 로컬 벤더만 다른 값은 2.9·2.10에 한 줄씩 둔다(architecture.md 로컬 벤더).
+- 벤더 포트는 벤더 중립으로 둔다. 어느 벤더든 벤더 공통 계약 시험([provider-contract-scenarios.md](provider-contract-scenarios.md))을 통과해야 한다.
+- 근거 ID는 [evidence.yaml](../vendor/evidence.yaml)에 있다. Fireblocks 직접 시험 기록은 [fb-direct-tests.md](../design/fb-direct-tests.md)와 `docs/vendor/questions/`에 있다.
+- 리뷰는 공통 흐름과 Dfns를 깊게 보고, Fireblocks 칸은 사실(근거 ID)이 맞는지만 본다.
+
+## 1. 공통 (멱등·오류)
+
+Dfns와 나란히 놓는 것은 그 기능(입금·송금) 설계 때 한다. 지금은 옮겨 온 Fireblocks 사실만 있다.
+
+| 할 일 | 근거 |
+|---|---|
+| `Idempotency-Key`는 본문이 달라도 첫 응답을 그대로 줌(오류 응답도 24시간) → 내용 비교는 BCM이 함. 거래 생성에는 이 헤더를 싣지 않고 `externalTxId`만 | FB-IDEMP-03·FB-IDEMP-04, FB-TX-26 · fb-direct-test-2026-10-06-fq14, token-direct-test-2026-10-12-o |
+| 같은 `externalTxId` 재사용 → 400 code 1438(끝난 거래도). 직접 시험 관찰뿐이라 판정에 쓰지 않음(1438은 결과 불명으로) | FB-TX-06, FB-IDEMP-05 (0065) |
+| 429 한도는 workspace 전체가 같이 씀(연결 환경 × endpoint 공통 하한을 workspace 단위로) | FB-ANS-05 (0048) |
+
+## 2. 계정·재고 (account.md 3·5절, common.md 1절)
+
+### 2.1 재고 하나의 모양
+
+- 공통 흐름의 자리: 재고 하나 = 계정 하나분, 1단계 bulk로 한꺼번에 만들고 남은 것은 2단계로 하나씩(account.md 3절 머리).
+- Dfns: EVM 키와 Ethereum·Base 지갑, Solana 키와 Solana 지갑. 1단계는 Ethereum bulk·Solana bulk(같은 회차 안 순번끼리 짝), 2단계는 EVM 키로 Base 지갑 만들기(같은 주소 DFNS-WALLET-23). 빠진 자원 = bulk 밖 네트워크 지갑(지금 Base).
+- Fireblocks: vault 하나(기본 자산 Ethereum·Base·Solana) + 토큰 wallet(USDC 3·KRWK 2). 1단계는 bulk vault(기본 자산 전부), 2단계는 vault마다 토큰 wallet — 토큰 wallet은 bulk에 넣을 수 없음(FB-VAULT-14). 빠진 자원 = 토큰 wallet.
+
+### 2.2 1단계 bulk 요청과 결과 맞추기
+
+- 공통 흐름의 자리: bulk 요청을 적어 커밋한 뒤 보내고, 작업 id를 저장하고, 작업이 끝나면 결과를 그 작업의 예상 이름 전체와 대조해 재고 행에 맞춘다(account.md 3.1절 "벤더별 1단계", 5절 재고 채우기 ②).
+- Dfns
+  - Ethereum bulk와 Solana bulk가 각각 따로 적어 둔 호출이다(요청은 네트워크·count·이름 접두어). bulk 시작에는 멱등 키가 없다. 작업마다 마스터 키를 새로 만들고 지갑 이름은 접두어 뒤에 0부터 번호가 붙는다(DFNS-WALLET-22). 작업의 마스터 키 id를 작업 행에 저장한다.
+  - 재고 행은 (EVM 호출, `rnd_seq`)와 (Solana 호출, `rnd_seq`)로 두 지갑에 짝지어진다. 두 쪽 1단계 자원이 다 있는 재고만 2단계로 간다. 두 작업은 각각 시작·추적한다.
+  - 작업 상태가 Completed면 작업 지갑 목록을 목록 조회 규칙(account.md 5.7절)대로 첫 쪽부터 끝까지 읽고, 끝까지 읽은 뒤에만 전체 결과로 이름 중복(같은 이름의 서로 다른 지갑 id)·누락을 판단한다. 이름 = `nm_prfx` + `rnd_seq`. 결과로 키·지갑·주소를 저장하고, 지갑이 생긴 네트워크에서 적어 둔 자산의 자산 행도 함께 넣는다(벤더 호출 없음, account.md 5.6절).
+  - bulk 한 번의 상한: count 1~1,000,000(DFNS-WALLET-06), 온프렘 마스터 키당 파생 키 1,000,000(DFNS-ANS-01). 목표 수가 넘으면 기동 거절.
+  - 작업 종류(`bat_knd_cd`)는 EVM·Solana 둘, 회차마다 두 작업 행. `BULK_FIND`는 작업 지갑 목록의 쪽마다 응답 기록.
+- Fireblocks
+  - vault bulk 요청: `names` = `nm_prfx`-`stck_no`, `baseAssetIds` = 만들 자산 목록의 기본 자산, Idempotency-Key를 넣음. 이름은 벤더 유일 키가 아니라 적어 둔 호출마다 다른 접두어(FB-VAULT-02·FB-VAULT-09).
+  - 작업 상태가 Success면 작업 결과의 vault(`vaultAccounts`)를 이름(`nm_prfx`-`stck_no`)으로 재고 행에 맞춰 vault id·기본 자산 주소를 저장.
+  - bulk 한 번의 상한 10,000(FB-VAULT-08). 작업 종류는 vault 하나, 회차마다 작업 행 하나. `BULK_FIND`는 작업 종결 결과 응답.
+
+### 2.3 1단계 예외(작업 id 없음·작업 상태·429)
+
+- 공통 흐름의 자리: account.md 3.1절 예외 표와 account.md 5.11절 보류 줄. 적어 둔 시작 호출이 없으면 아직 보내지 않은 것이라 처음 보낸다. 적어 둔 시작 호출은 있는데 작업 행·시작 응답 기록 모두에 작업 id가 없으면, 같은 요청 재전송이 되는 벤더는 그 기한 안에 다시 보내고, 안 되거나 기한이 지나면 다시 보내지 않고 만드는 중 재고(PENDING)·경보·운영자 처리.
+- Dfns
+  - bulk 시작 응답을 잃으면(보냈는지 모름) 다시 보내지 않고 만드는 중 재고(PENDING) 그대로·경보. 운영자가 벤더에 그 접두어 지갑들이 생겼는지 보고, 생겼으면 작업 id를 넣고 안 생겼으면 그 작업의 재고를 버림.
+  - bulk 시작 429도 보내지 않은 것으로 보지 않는다 — 다시 보내지 않고 만드는 중 재고·경보. bulk 시작에 멱등 키가 없고 다시 보내면 새 마스터 키로 지갑들이 또 생긴다(DFNS-WALLET-06).
+  - 작업 PartiallyCompleted·Failed: 만들어진 지갑만 맞춰 저장, 나머지는 만드는 중 재고 그대로·경보(운영자가 남은 재고 번호의 지갑이 없는지 보고 버림).
+  - 작업 지갑 목록을 한 번 맡은 동안에 끝까지 읽지 못하면(만료 1분 전 규칙으로 반복) 경보. 운영자가 목표 수를 줄인 뒤 그 작업의 재고를 버림.
+- Fireblocks
+  - 작업 id가 없으면 첫 전송 뒤 24시간 안에는 저장한 요청을 같은 Idempotency-Key로 다시 보내고 받은 작업 id를 저장(FB-IDEMP-01·FB-VAULT-08). 첫 응답이 오류면 같은 오류가 돌아올 수 있다. 24시간이 지나도 id가 없으면 다시 보내지 않고 만드는 중 재고(PENDING)·경보(사용자 2026-12-02, 이름 조회 복구 뺌). 운영자는 벤더에 그 bulk 작업(vault 이름 `접두어-재고 번호`)이 생겼는지 보고 작업 id를 넣거나 재고를 버림(뒤에 생긴 vault는 연결하지 않음).
+  - bulk 시작 429도 24시간 안 같은 Idempotency-Key로 다시 보냄(첫 응답 429가 저장돼 다시 돌아오는지는 확인 못 함).
+  - 작업 Error·Canceled·Pending Approval: 실패로 닫지 않음 — 만드는 중 재고 그대로·경보(운영자 판단). 승인되면 자동으로 이어지고, 뒤에 Success가 되면 이름으로 맞춤. 끝내 실패면 그 재고를 버림.
+
+### 2.4 2단계 만들기와 완료 검사
+
+- 공통 흐름의 자리: 빠진 것 하나씩 — 호출을 적어 커밋한 뒤 `CREATE` 하나, 완료면 자원 저장, 완료 검사를 통과하지 못하면 성공 확인 못 함(account.md 3.2절). 네트워크 지갑은 주소 형식과 다른 재고 주소와 안 겹침을 본다(account.md 5.5절) — 벤더 칸은 더 보는 것만.
+- Dfns
+  - EVM 키 재사용으로 Base 지갑 `CREATE`. 멱등 키가 없어 새 요청마다 새 호출 행(멱등 키 칸 NULL).
+  - 완료 검사에 더 보는 것: 응답에 지갑 id가 있고 응답의 `network`·`signingKey.id`가 저장한 요청과 같음(DFNS-WALLET-10).
+  - 지갑이 생긴 네트워크에서 적어 둔 자산의 자산 행을 함께 넣음(벤더 호출 없음).
+- Fireblocks
+  - 토큰 wallet `CREATE`. 새 요청은 새 Idempotency-Key(같은 키는 24시간 첫 응답을 돌려줌 FB-IDEMP-01).
+  - 완료 검사에 더 보는 것: 토큰 wallet 응답 주소가 같은 재고·같은 네트워크 기본 주소와 같아야 함. 결과를 못 적은 호출을 저장된 응답으로 판단할 때도 요청 asset id가 지금 대응과 같은지 봄.
+  - 자산 행은 지금 환경별 자산 대응의 asset id로 보낸 호출의 완료로만 넣고 그 asset id를 자산 행에 저장(대응이 바뀌기 전 asset id로 보낸 호출은 완료여도 응답 기록만).
+
+### 2.5 '이미 있음'과 429 중복 방지 장치
+
+- 공통 흐름의 자리: 429를 버리지 않는 근거는 같은 대상에 자원이 둘 생기지 않는 벤더 장치다. '이미 있음' 거절은 성공 확인 못 함 — 연결 전 재고는 버리고, 계정에 준 재고(ASSIGNED)만 한 번 조회(account.md 3.2·3.3절).
+- Dfns
+  - 같은 기존 `signingKey.id`·네트워크의 지갑은 하나(DFNS-WALLET-07)라 이미 있으면 오류 코드 없는 400(DFNS-WALLET-11 — SaaS sandbox 관찰, 원 본문 미확인이라 다른 400과 가를 수 없음). 계정에 준 재고 보강 `CREATE`의 오류 코드 없는 400이면 조회(사용자 2026-11-30 규칙).
+  - 지갑 하나를 지우면 키와 그 키의 모든 지갑이 지워진다 → BCM은 지우지 않음(DFNS-WALLET-07).
+  - 429 뒤 재전송이 200이었던 직접 시험(DFNS-WALLET-26)은 참고만.
+  - 새 키 만들기·HD 파생은 이 범위 밖(account.md 5.14절).
+- Fireblocks
+  - 같은 vault·asset id의 wallet(기본 자산·토큰)은 하나라 이미 있으면 1026(FB-VAULT-03). 기존 것을 돌려주지 않는다.
+  - 429 뒤 재전송이 200이었던 직접 시험(FB-VAULT-22·FB-VAULT-23)은 참고만.
+
+### 2.6 '이미 있음' 뒤 조회와 저장 조건
+
+- 공통 흐름의 자리: 계정에 준 재고 보강에서 '이미 있음'일 때만 한 번 조회, 목록은 account.md 5.7절 규칙대로 첫 쪽부터 끝까지, 후보가 딱 하나이고 주소가 그 재고의 기존 주소와 같을 때만 저장 — 새 네트워크 지갑이면 같은 형식의 다른 네트워크 자원 주소와 같음, 비면 경보·다음에 맡을 때 만들기부터(account.md 3.3절). 벤더 칸은 더 보는 것만.
+- Dfns: 지갑 목록을 끝까지 읽어 그 재고의 키(`signingKey.id`)·대상 네트워크의 지갑(DFNS-WALLET-03·DFNS-WALLET-10). 더 보는 것 — 지갑 id가 있어야 함. 대상은 새 네트워크 지갑뿐(기존 네트워크의 토큰은 2.7 — 벤더 호출 없음).
+- Fireblocks: 그 재고의 vault id와 요청 바이트의 asset id로 자산 wallet 주소 목록을 마지막 페이지까지(FB-VAULT-04). 더 보는 것 — 조회 응답의 주소 항목 `assetId`가 요청한 asset id와 같아야 함(FB-SDK-04 — 같은 네트워크 다른 토큰도 같은 주소를 씀, FB-VAULT-20·FB-VAULT-21). 토큰 wallet이면 주소가 같은 네트워크 기본 주소와도 같아야 함. 토큰 wallet이면 주소는 대조에만 쓰고 자산 행에는 주소가 없음. 대상은 기본 자산 wallet과 토큰 wallet.
+
+### 2.7 보강(새 체인·자산 더하기)
+
+- 공통 흐름의 자리: 지금 만들 자산 목록에 있는데 완성·계정에 준 재고에 없는 조합을 찾아 lease 아래에서 만든다(account.md 3.5절, 5절 보강).
+- Dfns: 그 재고에 그 네트워크 지갑이 이미 있으면 벤더를 부르지 않고 자산 행만 넣음(재고 상태 확인, 넣기 전에 lease 만료 1분 전 경계 확인, 끊긴 실행에서는 하지 않음). 지갑이 없을 때만 2단계로 지갑을 만듦.
+- Fireblocks: 그 vault에 그 네트워크 자원(기본 자산 wallet 주소)이 없으면 먼저 기본 자산 wallet을 만들어 네트워크 자원을 저장하고, 그 뒤 토큰 wallet을 만듦. 자산 행은 2.4의 asset id 규칙. 조합의 asset id를 바꿔야 하면 조합 빼기(나중)와 함께 정함.
+
+### 2.8 한도 초과(429) 대기
+
+- 공통 흐름의 자리: lease 만료 = 지금 + `Retry-After`, 모르면 60초(account.md 3.2절).
+- Dfns: 60초 창([Dfns Rate Limits](https://docs.dfns.co/api-reference/rate-limits)).
+- Fireblocks: 분 단위([Fireblocks Rate Limiting](https://developers.fireblocks.com/reference/rate-limiting)), 한도는 workspace 전체가 같이 씀(FB-ANS-05).
+
+### 2.9 기동 검사·환경별 자산
+
+- 공통 흐름의 자리: 만들 자산 목록이 고객 대상 카탈로그 ∩ 환경별 자산 안인지, 목표 수가 bulk 상한 안인지, `bcm-scheduler`는 카탈로그 자산이 벤더에 있는지(자산 조회 — 벤더에 따라 호출 없음)(common.md 1절, account.md 3.1절 설정·한도). 환경별 자산을 바꿔 배포할 때 이전 설정의 `bcm-scheduler`를 모두 멈추는 것은 account.md 3.5절의 공통 규칙이다.
+- Dfns: 환경별 자산을 읽는다(벤더 서면 회신 근거). 상한은 2.2.
+- 로컬 벤더: 환경별 자산을 읽지 않고 카탈로그 그대로 쓴다. 네트워크 모드가 `mainnet`이면 기동 거절(common.md 1절).
+- Fireblocks: 환경별 자산을 읽고, 만들 자산 목록 조합마다 자산 행의 asset id가 환경별 자산과 같은지 봄 — 다른 행이 있으면 기동 거절(사용자 2026-11-30 — 옛 id로 만든 wallet을 새 id의 보강 완료로 세지 않게. 시험: 옛 id로 재고를 채운 뒤 새 id를 넣고 기동). 상한은 2.2.
+
+### 2.10 표 칼럼의 쓰임(account.md 5절)
+
+칼럼은 두 벤더가 같이 쓴다. 벤더마다 값이 다른 칼럼만 적는다.
+
+| 칼럼 | Dfns | Fireblocks |
+|---|---|---|
+| `bcm_stck_m.stck_no` | 지갑 이름에는 쓰지 않음(이름은 `nm_prfx` + `rnd_seq`) | vault 이름의 번호 부분(`nm_prfx`-`stck_no`) |
+| `bcm_stck_bat_m.bat_knd_cd`·`nm_prfx`·`mstr_key_ref` | EVM·Solana 두 작업, 지갑 이름 = 접두어 + N, 작업 마스터 키 id 저장 | vault 작업 하나, vault 이름 = `접두어-재고 번호`, 마스터 키 id 없음(NULL) |
+| `bcm_acnt_rsrc_m` | EVM secp256k1 키·Solana ed25519 키 둘 | vault 하나 |
+| `bcm_ntwk_rsrc_m.vndr_ref` | Dfns 지갑 id(늘 있음) | NULL(기본 자산 id는 환경별 자산 대응에서 읽음) — 부분 UNIQUE 밖 |
+| `bcm_ast_rsrc_m` 행을 넣는 때 | 1단계·2단계: 네트워크 지갑이 생길 때 그 네트워크에서 적어 둔 자산 행을 함께 / 보강: 지금 만들 자산 목록에 있는데 그 재고에 없는 조합을, 그 네트워크 지갑이 있으면(새로 만든 것 포함) 넣음 — 벤더 호출 없음(2.7) | 토큰 wallet `CREATE` 완료 때, 또는 `EXIST_FIND`로 기존 wallet을 저장할 때 |
+| `bcm_ast_rsrc_m.vndr_ast_id` | NULL | Fireblocks asset id(완료한 `CREATE` 또는 `EXIST_FIND`의 요청 바이트 asset id, 지금 대응과 같을 때만) |
+| `bcm_vndr_call_l.idmp_key` | NULL(멱등 키 없음) — 부분 UNIQUE 밖 | Idempotency-Key(24시간 같은 키 재전송 기준 시각은 `req_dttm`) |
+| `bcm_vndr_call_l.req_body` 경로 인자 | `BULK_START`·`CREATE`는 본문뿐(경로 인자 없음), `BULK_FIND`는 경로에 작업 id(`GET /wallets/bulk-create/{jobId}/wallets` — DFNS-WALLET-06) | 2단계 `CREATE`(토큰 wallet·보강의 기본 자산 wallet)·'이미 있음' 뒤 조회의 vault id·asset id(경로 인자까지 넣는 것은 칼럼의 공통 뜻 — account.md 5.7절) |
+| `bcm_vndr_call_l.tkn_smbl` | 키 재사용 지갑(네트워크 자원만 만드는 호출)은 NULL | 보강의 기본 자산 wallet은 NULL |
+| `bcm_prvd_bndg_m.api_env`·`tnnt_id` | Dfns API host · Dfns org id | Fireblocks 지역 · workspace id |
+| 서명 경로(account.md 5.9절) | 계정 주소 `stck_no` → 키 자원·네트워크 자원(Dfns 지갑 id) | 계정 주소 `stck_no` → vault, asset id는 환경별 자산 대응 |
+
+로컬 벤더: `tnnt_id`는 로컬 벤더 인스턴스 id(account.md 5.10절).
+
+### 2.11 예외 처리 체크리스트·공통 계약 시험에서 옮긴 것
+
+- [carry-edge-cases.md](carry-edge-cases.md) 3절과 [provider-contract-scenarios.md](provider-contract-scenarios.md) 계정 절의 벤더 전용 내용은 위 2.2~2.9에 넣고, 그 두 문서의 줄에는 가리킴만 남겼다.
+- Dfns '이미 있음' 400(같은 키·같은 네트워크 지갑 재생성, SDK 오류 코드 없음·원 본문 미확인): DFNS-WALLET-11 · dfns-direct-test-2026-10-06 T4
+- Dfns 생성 멱등 없음(같은 name·externalId로 키·지갑 중복): DFNS-ANS-14, DFNS-WALLET-03, DFNS-KEY-01·DFNS-KEY-02·DFNS-KEY-03 (0016·0027) · dfns-direct-test-2026-10-06 T3 · `DfnsKeyReuseTest`
+- Dfns 조회 '없음'(지갑 목록): DFNS-WALLET-03·DFNS-WALLET-10·DFNS-WALLET-11
+- Dfns bulk 응답 유실(멱등 키 없음): DFNS-WALLET-06 · DFNS-WALLET-22(관찰)
+- Fireblocks 쪽 같은 줄들(생성 멱등 vault 둘 FB-VAULT-09, 응답 유실 24시간 재전송 FB-IDEMP-01·FB-VAULT-08, 1026 재생성 FB-VAULT-03·`FireblocksAssetWalletRecoveryTest`, 조회 '없음' FB-VAULT-04, 429 새 Idempotency-Key FB-VAULT-03·FB-IDEMP-01, asset id 기동 거절 사용자 결정 2026-11-30)은 2.2~2.9에 있다.
+
+## 3. 입금
+
+Dfns와 나란히 놓는 것은 입금 설계 때 한다. 지금은 옮겨 온 Fireblocks 사실만 있다.
+
+| 할 일 | 근거 |
+|---|---|
+| 놓친 웹훅 회수 resend_by_query: 최근 72시간·한 번 24시간 이하, 창은 createdAt 기준 양 끝 포함, 시작=끝이면 400, 도착은 최대 58초 늦음 | FB-WH-04·FB-WH-08·FB-WH-12 · fb-direct-test-2026-10-23-q · `ResendBackfillIntegrationTest` |
+| 공통 계약 시험 'Fireblocks 놓친 웹훅 회수'(옛 `FireblocksBackfillPortContractTest`): 재전송 요청은 받은 범위·키를 보내고 그 범위에 남긴다 · 재전송 응답은 접수·보낼 것 없음·거절·모름·식별 불가로 나눈다 · 작업 상태는 응답이 이 작업에 대해 그렇게 말할 때만 네 값 중 하나다 · 재조회 페이지는 범위에 거래 해시를 남기고, 커서 없는 페이지만 마지막이다 · 재조회 오류 응답은 원문 페이지이고 마지막이 아니다 · (나중 — 이력 대사) 계획은 24시간 이하 창으로 기간을 덮는다 | provider-contract-scenarios에서 옮김 |
+| 블록 포함은 `CONFIRMING` + `blockInfo` + 확인 수 1 이상일 때만(`CONFIRMING`인데 mempool인 경우 있음) | FB-TX-16·FB-TX-35 · fb-direct-test-2026-10-10-h, replace-direct-test-2026-10-12-n R2 (0064) |
+| 한 거래 안의 여러 이동 → 레그 번호는 `blockchainIndex`(= logIndex). native 최상위 value엔 `blockchainIndex` 없음 → 관찰 키 `top` | FB-TX-20·FB-TX-21·FB-TX-28 · fb-direct-test-2026-10-11-j, native-deposit-direct-test-2026-10-11-l |
+| 같은 거래의 관찰이 서로 다른 블록이거나 빠져 있으면 시각으로 앞뒤를 가리지 않고 단건 조회 응답으로 판단 | FB-ANS-04 |
+| 금액은 문자열 칸만 — deprecated 숫자 칸 안 씀 | FB-TX-18·FB-TX-19 · fb-direct-test-2026-10-11-amount |
+| **블록 바뀜**: `CONFIRMING` 그대로 `blockInfo`만 바뀜 → 확정 전이면 같은 BCTX를 이어 씀, 확정 뒤면 보류(`REINCLUDED_AFTER_FINAL`) | FB-ANS-01·FB-ANS-02, FQ-13 회신 (0037) · `DepositRulesTest` |
+| 들어온 거래 `REJECTED`는 최종 아님(동결·해제 가능) | FB-TX-01 (0006·0033) |
+| **AML 동결 하위 상태 셋** → 입력째 `SCREENING_HELD` 보류, 입금을 만들거나 바꾸지 않음(입금중이면 그대로), 원장·이벤트 없음, 뒤 알림은 막지 않음(보류 사유 CHECK) | FB-TX-40 · `FireblocksWebhookDecoderTest`("a frozen incoming transfer…") |
+| wallet을 안 만든 자산도 vault에 입금 반영됨(관리 밖 관찰로) | FB-VAULT-12, FB-TX-08 · fb-direct-test-2026-10-07-fq17 |
+| 목록 조회 after·before는 생성 시각 기준 → 창 밖에서 바뀐 거래는 단건 조회로 쫓음 | FB-ANS-04 |
+| vault가 컨트랙트로 묶어 보내면 이동별 순번 없음 — 받는 주소만으로는 이동을 가를 수 없음(같은 계정에 USDC·KRWK를 함께 보내는 묶음이 정상). 받는 곳과 자산을 함께 써서 요청 레그를 맞출 수 있는지는 묶음 실행 설계에서 검증, 묶음 sweep은 AA 쪽 검토 | progress.md에서 옮김 |
+| 대상 밖 토큰 오입금 돌려주기(운영 설계 나중 목록): 자산 등록·vault 켜기 → 입금 거래 없이 잔고·체인으로 확인 → 그 주소에 가스 채움 → 송금. 등록 전 몫의 송금은 미확인 | [직접 시험](../vendor/questions/fireblocks-custom-asset-direct-test-2026-11-04.md) |
+
+## 4. 송금
+
+Dfns와 나란히 놓는 것은 송금 설계 때 한다. 지금은 옮겨 온 Fireblocks 사실만 있다.
+
+| 할 일 | 근거 |
+|---|---|
+| 제출 응답·결과 불명 복구(`externalTxId` 조회·5분 재조회)와 제출 뒤 상태별 해석·실패 하위 상태 — [vendor-error-handling.md](vendor-error-handling.md) 1절의 Fireblocks 칸, 2절 'Fireblocks', 4절 벤더별 차이(옛 프로젝트 코드를 읽은 기록, 지금 규칙은 transfer.md) | FB-IDEMP-02, FB-TX-16 |
+| `BLOCKED`는 최종(자금 바로 풀림) | FB-ANS-03 |
+| 가스 부족: `FAILED` + `INSUFFICIENT_FUNDS_FOR_FEE`(txHash 빈 값). 잔액 부족도 생성은 200 뒤 실패 | FB-TX-27(가스 부족), FB-TX-07(잔액 부족) · token-direct-test-2026-10-12-o R5 (0046) |
+| **체인에서 빠짐**: `DROPPED_BY_BLOCKCHAIN`은 RBF 교체·mempool 제거·노드 거절·재편성 탈락을 모두 뜻함 → 원 거래 하나만 보고 실패로 정하지 않고 시도 사슬 전체로 판정, 단일 시도면 마지막 hash로 `DROPPED`(`DROPPED_BY_CHAIN`) | FB-TX-12, FB-ANS-02 (0044·0064) · `TransferWorkerIntegrationTest` |
+| 원·가속 거래 함께 판정: 원 거래는 `DROPPED`, `replacedTxHash`는 첫 조회부터 보임 | FB-TX-23·FB-TX-27·FB-TX-37 · replace-direct-test-2026-10-12-n, internal-move-direct-test-2026-10-13-r (0050) |
+
+## 5. Fireblocks로 정해지면 정할 것
+
+- Co-Signer 콜백 시험을 열지(공유 workspace 정책 규칙 추가·공개 콜백 서버 필요). 질문 FQ-28~31(미문의).
+- Gasless 직접 시험 여부(공유 workspace 설정·정책 규칙 필요).
+- 운영 쓰기 한도.
+- Co-Signer 콜백 재시험 — 콜백 서버 배포 또는 공용 Co-Signer 전용 서버, 응답키 RSA 2048·오류 응답에도 `requestId`.
+- Co-Signer 콜백 본문 시험 길 고르기 — 기존 콜백 API user 안(그 팀 동의·기록 접근 필요, 보고서 `report-cosigner-existing.md`) / 우리 콜백 서버 안(요청서 `cosigner-policy-change-request.md`) — 두 파일은 저장소에 없음(옮기기 전 progress.md 때부터).
