@@ -1,6 +1,6 @@
 # 새 네트워크·토큰을 더하는 순서 — 사실 확인 (사용자 2026-11-30 — 정하지 않음)
 
-[account.md](account.md) 5절 F1 표 설계 옆에 둔다. 정하지 않았고 추천도 적지 않는다.
+[account.md](account.md) 5절 표 설계 옆에 둔다. 정하지 않았고 추천도 적지 않는다.
 
 지금 재고 구성(사용자 2026-12-02): Ethereum·Base × USDC·KRWK, Solana × USDC. Tron·XRP Ledger는 나중(account.md 5.14절). 아래 USDT 예는 테스트넷 시험 기록이다.
 

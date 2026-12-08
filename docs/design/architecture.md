@@ -29,7 +29,7 @@ provider/  provider-account · provider-transfer · provider-deposit  벤더 어
 
 로컬 벤더(개발 전용, 세 번째 provider `local`, 사용자 2026-12-03):
 - 벤더를 흉내 내는 서버는 별도 저장소다. BCM과 서로 의존하지 않고, API 모양의 정본은 그 저장소다.
-- BCM 쪽은 각 `provider-<기능>` 안에 Dfns·Fireblocks와 나란히 로컬 어댑터(SDK 없음, HTTP만)를 둔다.
+- BCM 쪽은 각 `provider-<기능>` 안에 Dfns 어댑터와 나란히 로컬 어댑터(SDK 없음, HTTP만)를 둔다. 다른 벤더 어댑터(Fireblocks 등)는 벤더가 정해지면 같은 자리에 둔다(벤더별 차이 — [vendor-differences.md](../carry/vendor-differences.md)).
 - 지울 때는 그 어댑터와 설정 값만 지운다. 앱·기능 코드는 그대로다.
 - 네트워크 코드는 테스트넷 코드 그대로다. 메인넷 모드면 기동 거절(common.md 1절).
 
@@ -243,6 +243,6 @@ bcm-api ─▶ ledger.usecase ─ 주소별 잔고 표
 | bcm-webhook | 없음(서명 확인 키만) | 받아서 넣기만 |
 | bcm-executor | 송금 제출·조회 | 송금 제출(송금 서명 권한은 이 앱만) |
 | bcm-relay | 입금 조회·놓친 웹훅 목록 | 주기 조회 |
-| bcm-scheduler | 재고 채우기(Fireblocks bulk vault·토큰 wallet, Dfns bulk 지갑·키 재사용 지갑)와 그 조회 | 재고 채우기만(송금 서명 권한 없음) |
+| bcm-scheduler | 재고 채우기(벤더 bulk와 빠진 것 하나씩 — 벤더별 차이 2절)와 그 조회 | 재고 채우기만(송금 서명 권한 없음) |
 
 API 앱은 아웃박스의 처리 확인 시각·요청 번호만 쓴다(`POST /events/{eventId}/ack`). 원장 쓰기 권한은 없다.
