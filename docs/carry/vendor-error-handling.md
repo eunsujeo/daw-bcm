@@ -32,6 +32,8 @@
 
 ### Fireblocks (FireblocksTransfer.outcome — FB-TX-16 상태 목록)
 
+지금은 Fireblocks를 구현하지 않는다(사용자 2026-12-08). 이 절은 바꿀 때 참고한다 — [vendor-switch-fireblocks.md](vendor-switch-fireblocks.md) 4절.
+
 | 벤더 상태 | 해석 | BCM 결과 | failureReason(시도) | 근거 |
 |---|---|---|---|---|
 | SUBMITTED·PENDING_*·QUEUED·BROADCASTING·CANCELLING | 진행 중 | 그대로(hash 보이면 `BROADCAST`) | — | FB-TX-16 |
