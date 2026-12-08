@@ -1064,7 +1064,7 @@ erDiagram
 
 ### 5.10 연결 환경·채우기 lease — `bcm_prvd_bndg_m` (common)
 
-목적: 이 DB가 붙은 벤더 연결 환경(provider·API 환경·배포 모델·테넌트·네트워크 모드)과 채우기 lease. 행은 하나뿐(배포 하나에 벤더 하나).
+목적: 이 DB가 붙은 벤더 연결 환경(provider·API 환경·테넌트·네트워크 모드)과 채우기 lease. 행은 하나뿐(배포 하나에 벤더 하나).
 이 표가 없으면: 다른 벤더 환경의 설정으로 떠서 다른 테넌트에 재고를 만들 수 있고(common.md 1절), scheduler 둘이 같은 bulk 작업을 동시에 보내거나 lease를 잃은 실행자가 결과를 덮어쓴다(3.1절).
 
 | 칼럼 | 타입 | NULL | 뜻 |
@@ -1072,17 +1072,16 @@ erDiagram
 | `bndg_no` | `SMALLINT` | NOT NULL | PK, CHECK `bndg_no = 1` — 행은 하나뿐 |
 | `prvd_cd` | `VARCHAR(64)` | NOT NULL | provider — `dfns` · `fireblocks` · `local`(개발 전용 로컬 벤더) |
 | `api_env` | `VARCHAR(256)` | NOT NULL | API 환경(벤더별 차이 2.10절) |
-| `dply_mdl_cd` | `VARCHAR(64)` | NOT NULL | 배포 모델 |
 | `tnnt_id` | `VARCHAR(128)` | NOT NULL | 테넌트 id(벤더별 차이 2.10절, 로컬 벤더는 인스턴스 id) |
 | `ntwk_mode_cd` | `VARCHAR(64)` | NOT NULL | `testnet` · `mainnet` |
 | `frst_reg_dttm` | `TIMESTAMPTZ` | NOT NULL | 처음 기록 시각 |
 | `lease_tkn` | `VARCHAR(64)` | NULL | 채우기 lease 지금 소유 토큰(lease를 잡을 때마다 새로) |
 | `lease_expr_dttm` | `TIMESTAMPTZ` | NULL | lease 만료 시각(lease를 잡은 때 + 5분) |
 
-- DB 하나에 행 하나(배포 하나에 벤더 하나라 채우기 lease도 하나). 기동 때 `INSERT … (1, …) ON CONFLICT DO NOTHING` 뒤 그 행을 다시 읽어 provider를 포함한 다섯 값을 설정과 대조한다(동시에 처음 뜬 앱도 남은 한 행과 대조).
+- DB 하나에 행 하나(배포 하나에 벤더 하나라 채우기 lease도 하나). 기동 때 `INSERT … (1, …) ON CONFLICT DO NOTHING` 뒤 그 행을 다시 읽어 provider를 포함한 네 값을 설정과 대조한다(동시에 처음 뜬 앱도 남은 한 행과 대조).
 - `prvd_cd = local`이고 `ntwk_mode_cd = mainnet`이면 이 행을 처음 기록하기 전에 기동 거절(common.md 1절).
 - 로컬 벤더는 다시 올릴 때마다 새 인스턴스 id를 준다. 순서: BCM 앱을 모두 멈춤 → 새 id를 설정의 `tnnt_id` 값으로 → 띄우면 위 대조에서 기동 거절 → 개발 DB를 비우고 띄운다(사용자 2026-12-03).
-- 다섯 값은 바꾸지 않는다. `bcm-scheduler`에만 `lease_tkn`·`lease_expr_dttm` 두 칼럼의 UPDATE 권한을 준다. DELETE 권한은 없다.
+- 네 값은 바꾸지 않는다. `bcm-scheduler`에만 `lease_tkn`·`lease_expr_dttm` 두 칼럼의 UPDATE 권한을 준다. DELETE 권한은 없다.
 - CHECK `(lease_tkn IS NULL) = (lease_expr_dttm IS NULL)` — 토큰과 만료 시각은 함께 있거나 함께 없다.
 - lease 잡기: `UPDATE … SET lease_tkn = 새 토큰, lease_expr_dttm = … WHERE bndg_no = 1 AND (lease_tkn IS NULL OR lease_expr_dttm < now())`, 1행이면 잡음.
 - 회차·호출 기록 만들기와 결과 반영 트랜잭션은 첫 문장으로 `SELECT … FROM bcm_prvd_bndg_m WHERE bndg_no = 1 AND lease_tkn = 내 토큰 FOR UPDATE`를 한다. 1행이면 커밋까지 행이 잠겨 새 실행자의 lease 잡기 UPDATE가 기다린다. 0행이면 되돌린다(이미 커밋한 호출 행이 있으면 응답 기록만 따로 남김 — 목록 조회는 전부 버림, 5.7절).
@@ -1091,12 +1090,11 @@ erDiagram
 - 한도 초과(429, 3.2절)로 멈출 때는 해제하지 않고 `UPDATE … SET lease_expr_dttm = now() + Retry-After(모르면 60초) WHERE bndg_no = 1 AND lease_tkn = 내 토큰`을 한다 — 429를 직접 받은 모든 경우(1·2단계·보강·조회)에 같다. 호출 행이 있으면 그 응답 기록과, `CREATE`면 `FAILED`와도 한 트랜잭션이다(결과 칸은 `CREATE`에만, 5.7절). 그 시각까지 어느 scheduler도 lease를 잡지 않는다(사용자 2026-12-02). 멈춘 뒤에도 ③ 마무리의 완성 표시·연 자산 목록에 올리기는 내 토큰으로 한다(3.1절, 사용자 2026-12-08).
 - 쓰기·읽기 `bcm-api`·`bcm-scheduler`(기동 때), lease는 `bcm-scheduler`.
 
-예(행은 하나 — 맡은 동안과 해제 뒤)
+예(행은 하나뿐 — lease를 잡은 동안, 해제 뒤에는 lease 두 칼럼이 NULL)
 
-| bndg_no | prvd_cd | api_env | dply_mdl_cd | tnnt_id | ntwk_mode_cd | frst_reg_dttm | lease_tkn | lease_expr_dttm |
-|---|---|---|---|---|---|---|---|---|
-| 1 | `dfns` | `https://dfns-api.onprem.example` | (온프렘) | `or-01kx0-test0-e00000000000test` | `testnet` | 2026-11-30 08:00+09 | `7f3c2a10-0000-4000-8000-000000000001` | 2026-11-30 09:05+09 |
-| 1 | `dfns` | `https://dfns-api.onprem.example` | (온프렘) | `or-01kx0-test0-e00000000000test` | `testnet` | 2026-11-30 08:00+09 | NULL | NULL |
+| bndg_no | prvd_cd | api_env | tnnt_id | ntwk_mode_cd | frst_reg_dttm | lease_tkn | lease_expr_dttm |
+|---|---|---|---|---|---|---|---|
+| 1 | `dfns` | `https://dfns-api.onprem.example` | `or-01kx0-test0-e00000000000test` | `testnet` | 2026-11-30 08:00+09 | `7f3c2a10-0000-4000-8000-000000000001` | 2026-11-30 09:05+09 |
 
 ### 5.11 보류·수동 처리와 푸는 방법
 
@@ -1156,6 +1154,7 @@ API로 열지 BCM 안 도구로 둘지는 정하지 않는다(사용자 2026-11-
 31. 선점이 끊겨도(만료 1분 전 경계·429) 벤더 호출이 없는 ③ 마무리의 완성 표시(PENDING→READY)와 서비스 올리기는 하고 끝낸다(사용자 2026-12-08, 3.1·5.8·5.10절). 보강은 하지 않는다(Dfns의 벤더 호출 없는 자산 행 넣기 포함), 올리기는 이미 커밋된 자원으로 두 조건을 검사한다. 만료 1분 전이면 그 뒤 일반 해제, 429면 해제하지 않음(27·24번 그대로). 칼럼 추가 없음.
 32. 모자란 수 세기는 완성 재고(READY) 수만 센다 — 예외 없앰(사용자 2026-12-08, 3.1절). 넣은 뒤 구성에 더한 자산이 없는 재고는 같은 실행의 보강이 채운다(끊기면 다음 실행 — 31번). 발급 고르기(3.4절 — 서비스 중인 자산이 그 재고에 다 있는 완성 재고만)는 그대로. 칼럼 추가 없음.
 33. 보강 순서: 완성 재고(READY)에 빠진 서비스 중인 자산을 먼저 채운다(발급을 막는 재고부터 — 재고 번호 작은 것부터 재고 하나씩 다 채움), 그다음 나머지(계정에 준 재고, 아직 서비스 전인 자산)(사용자 2026-12-08, 3.5절). 표·칼럼 추가 없음.
+34. 연결 환경의 `dply_mdl_cd`(배포 모델)를 뺀다(사용자 2026-12-08, 5.10절) — 연결 환경 대조는 provider·API 환경·테넌트·네트워크 모드 네 값, 설정 `DFNS_DEPLOYMENT_MODEL`은 어댑터 설정으로만. 환경별 자산 근거 범위(배포 모델을 넣을지)는 그 설계 때 정한다(5.14절).
 
 새 네트워크·토큰을 더하는 순서 사실 확인(사용자 2026-11-30 — 정하지 않음): [account-stock-compare.md](account-stock-compare.md).
 
@@ -1232,6 +1231,7 @@ API로 열지 BCM 안 도구로 둘지는 정하지 않는다(사용자 2026-11-
 - Dfns 온프렘 HSM에서 Solana bulk(HD, Ed25519 hardened 전용) 동작 확인 — 온프렘 시험 때, 안 되면 Solana 지갑을 하나씩 만드는 경로([chain-support-survey.md](../chain-support-survey.md))(사용자 2026-12-02).
 - 이미 쓰는 재고에 키가 다른 체인을 더할 때(Dfns 새 키 만들기) — 지금 보강(3.5절)은 기존 키로 지갑만 더한다(사용자 2026-12-02).
 - 재고가 아닌 출처의 계정 주소(Dfns HD 파생·AA 등) — 계정 주소 표의 출처 칸(지금 `stck_no` NOT NULL)을 그때 정한다(사용자 2026-12-01).
+- 환경별 자산 근거 범위를 설계할 때 Dfns 배포 모델(AWS-Native·Baseline)을 범위에 넣을지 — 넣으면 어댑터 설정 `DFNS_DEPLOYMENT_MODEL`과 대조(5.12절 34번).
 
 ### 5.15 CORE와 맞춰 본 것 (DAW-CORE 테이블 관계도 `docs/vendor/bcm.html`, 2026-11-06 저장본 — 지금과 다를 수 있음, 칼럼 글과 그림 스크립트 안의 표 설명을 봄)
 
