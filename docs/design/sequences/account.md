@@ -493,7 +493,7 @@ sequenceDiagram
 ```
 
 - 재고가 없으면 503이다. 벤더를 불러 바로 만들지 않는다.
-- public asset 목록이 비어 있으면(첫 `READY` 재고 전환 뒤 처음 public asset으로 올리기 전) 요청 조합이 모두 목록 밖이라 1.2절 조합 확인에서 400 `ASSET_NOT_SUPPORTED`다. 503은 계정 주소가 없고 연결할 `READY` 재고가 없을 때만이다.
+- public asset 목록이 비어 있으면(첫 배포 뒤 처음 public asset으로 올리기 전 — 첫 `READY` 재고가 생기기 전 포함) 요청 조합이 모두 목록 밖이라 1.2절 조합 확인에서 400 `ASSET_NOT_SUPPORTED`다. 전에는 503이었다 — DAW-CORE 약속(daw-core-agreements.md 28행 "준비 안 됐으면 503")이 바뀌는 줄로 CORE 약속 단계에서 적는다. 503은 목록에 있는 조합을 요청했는데 계정 주소가 없고 연결할 `READY` 재고가 없을 때만이다.
 - 고르는 순서: 재고 번호(`stck_no`) 작은 것부터 — `ORDER BY stck_no … FOR UPDATE SKIP LOCKED LIMIT 1`(사용자 2026-12-02). 다른 발급이 잠근 재고는 건너뛴다.
 - 계정 행 잠금, 재고 연결, 계정 주소 INSERT는 한 트랜잭션이다. 잠금 순서는 계정 행 → 재고 행이다. 연결 UPDATE가 0행이면 전체를 되돌린다.
 - 계정 주소는 재고 행을 잠근(UPDATE) 뒤 따로 낸 SQL로 그 재고의 네트워크 자원에서 읽는다. 발급·backfill·입금 재판정 트랜잭션은 `READ COMMITTED`다(잠근 뒤 문장이 직전 커밋을 봄). backfill(3.5절)도 재고 행을 잠그고 네트워크 자원을 넣으므로, 연결 전에 커밋된 네트워크는 여기서, 연결 뒤에 더한 네트워크는 backfill이 계정 주소로 넣는다. 연결·backfill 경합 시험에서 backfill이 먼저 커밋한 경우와 연결이 먼저 커밋한 경우를 모두 확인한다.
@@ -1193,7 +1193,7 @@ backfill(새 체인·자산 더하기) — `bcm-scheduler`, 재고 채우기와 
 - FK `(acnt_id, ntwk_cd)` → `bcm_acnt_addr_m (acnt_id, ntwk_cd)` — 계정 주소가 있는 네트워크만 매핑한다. PK 왼쪽이라 인덱스 따로 없음.
 - public asset인지는 앱이 넣기 전에 본다(1.2절). public asset 목록과는 FK가 없다(목록에서 내리기는 5.14절).
 - 행을 지우지 않는다.
-  - 더하기: 한 문장 `INSERT … ON CONFLICT (acnt_id, ntwk_cd, tkn_smbl) DO UPDATE SET map_dttm = now(), unmap_dttm = NULL WHERE bcm_acnt_ast_m.unmap_dttm IS NOT NULL` — 매핑돼 있는 행은 그대로다.
+  - 더하기: 한 문장 `INSERT … ON CONFLICT (acnt_id, ntwk_cd, tkn_smbl) DO UPDATE SET map_dttm = now(), unmap_dttm = NULL WHERE bcm_acnt_ast_m.unmap_dttm IS NOT NULL` — 매핑돼 있는 행은 그대로다. 요청 안의 같은 조합은 문장 전에 하나로 줄인다(한 문장이 같은 행을 두 번 바꾸면 오류).
   - 빼기: 조건부 UPDATE(`unmap_dttm IS NULL`일 때만 `unmap_dttm = now()`). 0행이면 그대로(멱등).
 - 매핑 이력은 두지 않는다 — 뺐다가 다시 더하면 두 시각을 덮는다. 매핑 전·밖 입금은 입금을 관찰할 때 이 표를 읽어 판단한다(입금 설계에서 확정).
 - 더하기·빼기는 계정 행 잠금(`FOR UPDATE`) 아래에서 한다(1.2·1.3절).
