@@ -183,12 +183,12 @@ x-errorCodes:
       status: 400
       feature: transfer
       meaning: 출발을 받지 않음 — 사유는 `details.reason`
-      details: '`SOURCE_NOT_FOUND`(출발 계정이 없거나(형식이 틀린 id 포함) 그 네트워크의 주소·벤더 지갑이 없음, 출금은 그 네트워크에 출금할 지갑이 아직 준비되지 않음)'
+      details: '`SOURCE_NOT_FOUND`(출발 계정이 없거나(형식이 틀린 id 포함) 그 네트워크의 주소·벤더 지갑이 없거나 출발 계정에 그 (네트워크, 자산)이 매핑돼 있지 않음, 출금은 그 (네트워크, 자산)으로 출금할 지갑이 아직 준비되지 않음)'
     - code: DESTINATION_NOT_ALLOWED
       status: 400
       feature: transfer
       meaning: 받는 곳을 받지 않음 — 사유는 `details.reason`
-      details: '`SAME_ACCOUNT`(내부 이동의 한 이동에서 보내는 계정과 받는 계정이 같음, `index`에 이동 위치) · `DESTINATION_NOT_FOUND`(내부 이동의 받는 계정이 없거나(형식이 틀린 id 포함) 그 네트워크에 주소가 없음, `index`에 이동 위치) · `INTERNAL_DESTINATION`(출금의 받는 주소가 요청한 네트워크에서 BCM이 관리하는 주소)'
+      details: '`SAME_ACCOUNT`(내부 이동의 한 이동에서 보내는 계정과 받는 계정이 같음, `index`에 이동 위치) · `DESTINATION_NOT_FOUND`(내부 이동의 받는 계정이 없거나(형식이 틀린 id 포함) 그 네트워크에 주소가 없거나 받는 계정에 그 (네트워크, 자산)이 매핑돼 있지 않음, `index`에 이동 위치) · `INTERNAL_DESTINATION`(출금의 받는 주소가 요청한 네트워크에서 BCM이 관리하는 주소)'
     - code: NOT_FOUND
       status: 404
       meaning: 경로의 자원이 없음(형식이 틀린 id 포함) — 계정은 `ACCOUNT_NOT_FOUND`
@@ -265,7 +265,7 @@ paths:
           when: '`GET /assets`에 없는 네트워크·자산 조합(지원하지 않는 네트워크, 고객 대상이 아닌 자산 포함)'
         - code: SOURCE_NOT_ALLOWED
           reason: 'SOURCE_NOT_FOUND'
-          when: '그 네트워크에 출금할 지갑이 아직 준비되지 않음'
+          when: '그 (네트워크, 자산)으로 출금할 지갑이 아직 준비되지 않음(그 조합이 매핑된 출금용 계정이 없음 포함 — 은행 계정 주소 발급 `POST /admin/accounts/{accountId}/addresses`로 매핑)'
         - code: DESTINATION_NOT_ALLOWED
           reason: 'INTERNAL_DESTINATION'
           when: '받는 주소가 그 네트워크에서 BCM이 관리하는 주소'
@@ -330,7 +330,7 @@ paths:
 
         - 형식 오류(400 `VALIDATION_FAILED`)의 `field`는 틀린 칸입니다. 요청 칸이면 그 이름(`externalTxId`·`tid`·`legs`), 이동 칸이면 이동 위치까지(`legs[2].amount`)입니다.
         - 이동 단위 오류(금액 자릿수·자산·받는 계정)는 `details`의 `index`(`legs`의 0부터)에 이동 위치를 싣습니다.
-        - 출발 계정·송금 미지원 오류(`SOURCE_NOT_ALLOWED`·`UNSUPPORTED_OPERATION`)는 요청에 하나라 위치가 없습니다.
+        - 출발 계정·송금 미지원 오류(`SOURCE_NOT_ALLOWED`·`UNSUPPORTED_OPERATION`)는 위치를 싣지 않습니다. 출발 계정에 매핑이 없는 이동이 어느 것인지는 주소 조회(`GET /accounts/{accountId}/addresses`·`GET /admin/accounts/{accountId}/addresses`)로 확인합니다.
         - 지원하지 않는 네트워크면 `ASSET_NOT_SUPPORTED`의 `details`에 모든 이동의 `index`를 싣습니다.
       parameters:
         - $ref: '#/components/parameters/RequestId'
@@ -397,10 +397,10 @@ paths:
           when: '`GET /assets`에 없는 네트워크·자산 조합(지원하지 않는 네트워크, 고객 대상이 아닌 자산 포함)'
         - code: SOURCE_NOT_ALLOWED
           reason: 'SOURCE_NOT_FOUND'
-          when: '출발 계정이 없음(형식이 틀린 id 포함), 또는 그 네트워크에 출발 계정의 주소나 지갑이 아직 준비되지 않음'
+          when: '출발 계정이 없음(형식이 틀린 id 포함), 그 네트워크에 출발 계정의 주소나 지갑이 아직 준비되지 않음, 또는 출발 계정에 이동의 (네트워크, 자산)이 매핑돼 있지 않음(주소 발급으로 매핑)'
         - code: DESTINATION_NOT_ALLOWED
           reason: 'DESTINATION_NOT_FOUND'
-          when: '받는 계정이 없음(형식이 틀린 id 포함)·그 네트워크에 주소가 없음 — `details.index`에 이동 위치'
+          when: '받는 계정이 없음(형식이 틀린 id 포함)·그 네트워크에 주소가 없음·받는 계정에 이동의 (네트워크, 자산)이 매핑돼 있지 않음 — `details.index`에 이동 위치'
         - code: DESTINATION_NOT_ALLOWED
           reason: 'SAME_ACCOUNT'
           when: '이동의 보내는 계정과 받는 계정이 같음 — `details.index`에 이동 위치'
