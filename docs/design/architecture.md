@@ -97,7 +97,7 @@ bcm-api ─▶ account.usecase ─ 계정 표(멱등 ref)
 **주소 발급(동기)** `POST /accounts/{id}/addresses` — 은행 계정 `POST /admin/accounts/{id}/addresses`도 같은 흐름
 
 ```
-bcm-api ─▶ account.usecase ─ 한 트랜잭션: 계정 행 잠금 → 계정 주소가 없으면 완성 재고(READY) 연결·그 네트워크 주소를 계정 주소로 저장 → 200 주소(연 자산 목록의 자산 전부 — 고객·은행 같음, 벤더 안 부름, 준비 안 됐으면 503)
+bcm-api ─▶ account.usecase ─ 한 트랜잭션: 계정 행 잠금 → 계정 주소가 없으면 `READY` 재고 연결·그 네트워크 주소를 계정 주소로 저장 → 200 주소(public asset 목록의 자산 전부 — 고객·은행 같음, 벤더 안 부름, 준비 안 됐으면 503)
 ```
 
 **재고 채우기** — `bcm-scheduler`가 간격마다
@@ -107,7 +107,7 @@ bcm-scheduler(스케줄) ─▶ account.usecase
                            ├─ 재고 채우기 lease 잡기(벤더마다 하나, 토큰, 조건부 UPDATE)
                            ├─ 호출 먼저 적어 커밋
                            ├─▶ account.port.WalletPort ◀── provider-account ── 벤더 API(트랜잭션 밖, bulk·하나씩)
-                           └─ 반영(lease 토큰 대조) — 적어 둔 (네트워크, 자산)을 다 만든 재고만 완성 재고(READY)로
+                           └─ 반영(lease 토큰 대조) — stock composition을 다 만든 재고만 `READY` 재고로
 ```
 
 **주소·계정 용도 목록** `GET .../addresses` · `GET /admin/account-purposes`
@@ -119,7 +119,7 @@ bcm-api ─▶ account.usecase ─ 주소 표(벤더 안 부름)
 **자산 목록** `GET /assets`
 
 ```
-bcm-api ─▶ common.usecase ─ 연 자산 목록(만들 자산 목록 안에서 보강이 끝난 조합, 만들 자산 목록은 자산 카탈로그 ∩ 환경별 자산 안에서 고름)
+bcm-api ─▶ common.usecase ─ public asset 목록(설정 composition 안에서 backfill이 끝난 조합, 설정 composition은 자산 카탈로그 ∩ 환경별 자산 안에서 고름)
 ```
 
 **은행 계정 만들기·목록** `POST·GET /admin/accounts`
