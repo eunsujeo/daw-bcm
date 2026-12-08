@@ -22,7 +22,7 @@ Dfns와 나란히 놓는 것은 그 기능(입금·송금) 설계 때 한다. �
 ### 2.1 재고 하나의 모양
 
 - 공통 흐름의 자리: 재고 하나 = 계정 하나분, 1단계 bulk로 한꺼번에 만들고 남은 것은 2단계로 하나씩(account.md 3절 머리).
-- Dfns: EVM 키와 Ethereum·Base 지갑, Solana 키와 Solana 지갑. 1단계는 Ethereum bulk·Solana bulk(같은 회차 안 순번끼리 짝), 2단계는 EVM 키로 Base 지갑 만들기(같은 주소 DFNS-WALLET-23). 빠진 자원 = bulk 밖 네트워크 지갑(지금 Base).
+- Dfns: EVM 키와 Ethereum·Base 지갑, Solana 키와 Solana 지갑. 1단계는 Ethereum bulk·Solana bulk(같은 라운드 안 순번끼리 짝), 2단계는 EVM 키로 Base 지갑 만들기(같은 주소 DFNS-WALLET-23). 빠진 자원 = bulk 밖 네트워크 지갑(지금 Base).
 - Fireblocks: vault 하나(기본 자산 Ethereum·Base·Solana) + 토큰 wallet(USDC 3·KRWK 2). 1단계는 bulk vault(기본 자산 전부), 2단계는 vault마다 토큰 wallet — 토큰 wallet은 bulk에 넣을 수 없음(FB-VAULT-14). 빠진 자원 = 토큰 wallet.
 
 ### 2.2 1단계 bulk 요청과 결과 맞추기
@@ -56,11 +56,11 @@ sequenceDiagram
   - 재고 행은 (EVM 호출, `rnd_seq`)와 (Solana 호출, `rnd_seq`)로 두 지갑에 짝지어진다. 두 쪽 1단계 자원이 다 있는 재고만 2단계로 간다. 두 작업은 각각 시작·추적한다(그림의 반복은 작업마다라는 뜻 — 한 작업이 끝나야 다음을 시작하는 것이 아님).
   - 작업 상태가 Completed면 작업 지갑 목록을 목록 조회 규칙(account.md 5.7절)대로 첫 쪽부터 끝까지 읽고, 끝까지 읽은 뒤에만 전체 결과로 이름 중복(같은 이름의 서로 다른 지갑 id)·누락을 판단한다. 이름 = `nm_prfx` + `rnd_seq`. 결과로 키·지갑·주소를 저장하고, 지갑이 생긴 네트워크에서 적어 둔 자산의 자산 행도 함께 넣는다(벤더 호출 없음, account.md 5.6절).
   - bulk 한 번의 상한: count 1~1,000,000(DFNS-WALLET-06), 온프렘 마스터 키당 파생 키 1,000,000(DFNS-ANS-01). 목표 수가 넘으면 기동 거절.
-  - 작업 종류는 EVM 키(secp256k1)를 만드는 bulk와 Solana 키(ed25519)를 만드는 bulk 둘(값은 2.10절), 회차마다 두 작업 행. `BULK_FIND`는 작업 지갑 목록의 쪽마다 응답 기록.
+  - 작업 종류는 EVM 키(secp256k1)를 만드는 bulk와 Solana 키(ed25519)를 만드는 bulk 둘(값은 2.10절), 라운드마다 두 작업 행. `BULK_FIND`는 작업 지갑 목록의 쪽마다 응답 기록.
 - Fireblocks
   - vault bulk 요청: `names` = `nm_prfx`-`stck_no`, `baseAssetIds` = 재고에 적어 둔 (네트워크, 자산)의 기본 자산, Idempotency-Key를 넣음. 이름은 벤더 유일 키가 아니라 적어 둔 호출마다 다른 접두어(FB-VAULT-02·FB-VAULT-09).
   - 작업 상태가 Success면 작업 결과의 vault(`vaultAccounts`)를 이름(`nm_prfx`-`stck_no`)으로 재고 행에 맞춰 vault id·기본 자산 주소를 저장.
-  - bulk 한 번의 상한 10,000(FB-VAULT-08). 작업 종류는 vault bulk 하나(값은 2.10절), 회차마다 작업 행 하나. `BULK_FIND`는 작업 종결 결과 응답.
+  - bulk 한 번의 상한 10,000(FB-VAULT-08). 작업 종류는 vault bulk 하나(값은 2.10절), 라운드마다 작업 행 하나. `BULK_FIND`는 작업 종결 결과 응답.
 
 ### 2.3 1단계 예외(작업 id 없음·작업 상태·429)
 
