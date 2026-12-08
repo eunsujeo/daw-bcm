@@ -19,7 +19,7 @@ sequenceDiagram
   App->>D: 연결 환경 읽기(없으면 처음 기록)
   App->>App: 설정의 연결 환경 네 값과 대조 — 다르면 기동 거절
   App->>F: 실제 벤더면 환경별 자산 읽기(벤더 서면 회신 근거, `local`은 읽지 않음)
-  App->>App: 설정 stock composition이 고객 대상 카탈로그 ∩ 환경별 자산 안에 있는지 — 밖이거나 0개면 기동 거절(0개는 벤더 종류와 상관없이 — `local` 포함. `local`은 환경별 자산 없이 카탈로그 그대로). public asset 목록(`GET /assets`)은 설정 composition 안(account.md 3.5절)
+  App->>App: 설정 stock composition이 고객 대상 카탈로그 ∩ 환경별 자산 안에 있는지 — 밖이거나 0개면 기동 거절(0개는 벤더 종류와 상관없이 — `local` 포함). `local`은 환경별 자산 없이 고객 대상 카탈로그 안인지만 본다. public asset 목록(`GET /assets`)은 설정 composition 안(account.md 3.5절)
   App->>D: 자산 행에 벤더 자산 id를 저장하는 벤더면 설정 composition 조합마다 그 id가 환경별 자산과 같은지(벤더별 차이 2.9절) — 다른 행이 있으면 기동 거절
   opt bcm-scheduler만(계정 쪽 벤더 자격 증명이 있는 앱)
     App->>P: 카탈로그 자산이 벤더에 있는지

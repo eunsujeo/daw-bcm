@@ -119,9 +119,9 @@ sequenceDiagram
 
 ### 2.9 기동 검사·환경별 자산
 
-- 공통 흐름의 자리: 설정 composition이 고객 대상 카탈로그 ∩ 환경별 자산 안인지, 목표 수가 bulk 상한 안인지, `bcm-scheduler`는 카탈로그 자산이 벤더에 있는지(자산 조회 — 벤더에 따라 호출 없음)(common.md 1절, account.md 3.1절 설정·한도). 환경별 자산을 바꿔 배포할 때 이전 설정의 `bcm-scheduler`를 모두 멈추는 것은 account.md 3.5절의 공통 규칙이다.
+- 공통 흐름의 자리: 설정 composition이 고객 대상 카탈로그 ∩ 환경별 자산 안인지·0개가 아닌지(벤더 종류와 상관없이), 목표 수가 bulk 상한 안인지, `bcm-scheduler`는 카탈로그 자산이 벤더에 있는지(자산 조회 — 벤더에 따라 호출 없음)(common.md 1절, account.md 3.1절 설정·한도). 환경별 자산을 바꿔 배포할 때 이전 설정의 `bcm-scheduler`를 모두 멈추는 것은 account.md 3.5절의 공통 규칙이다.
 - Dfns: 환경별 자산을 읽는다(벤더 서면 회신 근거). 상한은 2.2.
-- 로컬 벤더: 환경별 자산을 읽지 않고 카탈로그 그대로 쓴다. 네트워크 모드가 `mainnet`이면 기동 거절(common.md 1절). 설정 stock composition 0개면 기동 거절은 공통(벤더 종류와 상관없이).
+- 로컬 벤더: 환경별 자산을 읽지 않고 설정 stock composition이 고객 대상 카탈로그 안인지만 본다. 네트워크 모드가 `mainnet`이면 기동 거절(common.md 1절).
 - Fireblocks: 환경별 자산을 읽고, 설정 composition 조합마다 자산 행의 asset id가 환경별 자산과 같은지 봄 — 다른 행이 있으면 기동 거절(사용자 2026-11-30 — 옛 id로 만든 wallet을 새 id의 backfill 완료로 세지 않게. 시험: 옛 id로 재고를 채운 뒤 새 id를 넣고 기동). 상한은 2.2.
 
 ### 2.10 표 칼럼의 쓰임(account.md 5절)
