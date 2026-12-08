@@ -105,7 +105,7 @@
 | 사람 닫기·취소 없음 | transfer.md 3절, daw-core-agreements.md 사람이 닫기 없앰 | 송금은 벤더 종결로만 끝나고, CORE가 취소할 길도 없다 | 안전 장치 | 실제로 나간 송금을 닫으면 원장이 틀어진다 | 그대로 | 없음 |
 | 가속 없음 — `REPLACED`가 오지 않음 | daw-core-agreements.md 27행, carry-decisions 11절 답 2 | 첫 배포에 가속 요청 길이 없다 | 업무 결정 | 막힌 송금을 CORE가 앞당길 길이 없다 | 나중(가속 설계 때) | 있음 |
 | 출금 Pool 채우기 없음 | carry-decisions 4절(0072) | 미리 채워 둔다. 채우는 내부 이동은 CORE가 요청할 수 있다 | 업무 결정 | BCM이 막는 것은 아니다 | 나중(리밸런싱) | 없음 |
-| 콜드 송금 | transfer.md 머리, daw-core-agreements.md 27·53행(사용자 2026-10-27), openapi(콜드 경로 없음) | 범위 밖으로 정해졌다. carry-decisions 11절 답 1과 4절 콜드 줄만 옛 내용이다 | 업무 결정 | 없음 — 범위 밖 | 그대로(carry-decisions 옛 줄은 고칠 것) | 없음 |
+| 콜드 송금 | transfer.md 머리, daw-core-agreements.md 27·53행(사용자 2026-10-27), openapi(콜드 경로 없음) | 범위 밖으로 정해졌다. carry-decisions 11절 답 1과 4절 콜드 줄에 "→ 바뀜" 표시함 | 업무 결정 | 없음 — 범위 밖 | 그대로 | 없음 |
 
 ## 4. 입금
 
