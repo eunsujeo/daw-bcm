@@ -687,7 +687,7 @@ erDiagram
 - **재고에 저장:** 빠진 자원을 재고에 더하고, 계정에 준 재고에 새 네트워크가 생기면 계정 주소도 넣는다
   - 조회 `bcm_prvd_bndg_m` — 아직 내가 맡고 있는지: lease 토큰이 내 것인 행 잠금(FOR UPDATE) → 1행이면 반영, 0행이면 되돌리고 기존 호출의 응답만 따로 저장한 뒤 끝
   - 저장 `bcm_vndr_rsp_l` — CREATE 응답 원문
-  - 조회 `bcm_stck_m` — 그 재고 행 잠금(FOR UPDATE) → 완성 재고·계정에 준 재고(READY·ASSIGNED)일 때만 붙임(버린 재고(DISCARDED)면 3.5절)
+  - 조회 `bcm_stck_m` — 그 재고 행 잠금(FOR UPDATE) → 완성 재고·계정에 준 재고(READY·ASSIGNED)일 때만 저장(버린 재고(DISCARDED)면 3.5절)
   - 조회 `bcm_ntwk_rsrc_m` — Fireblocks 토큰 wallet이면 같은 재고·같은 네트워크의 기본 주소 → 응답 주소와 대조
   - 저장 `bcm_ntwk_rsrc_m` — 새 네트워크 지갑(Fireblocks 기본 자산 wallet, Dfns 지갑)이면 그 네트워크 행(3.2절 완료 검사 — Dfns는 지갑 id가 있고 응답의 network·signingKey.id가 저장한 요청과 같을 때)
   - 저장 `bcm_ast_rsrc_m` — Fireblocks 토큰 wallet이면 그 자산 행(요청 바이트의 asset id가 지금 대응과 같을 때 그 값을 vndr_ast_id로), Dfns 지갑이면 그 네트워크의 빠졌던 자산 행
@@ -910,7 +910,7 @@ erDiagram
 목적: 재고에 이 (네트워크, 자산)이 준비됐다는 표시(Fireblocks는 asset id도). 한 행이 재고 하나의 (네트워크, 자산) 하나. 주소는 네트워크 자원(5.5절) 한 곳에 둔다(사용자 2026-12-03).
 이 표가 없으면: 완성 재고(READY) 판정, 보강할 조합 찾기, 서비스 목록 올리기 조건, 발급할 재고 고르기(완성 재고 가운데 서비스 중인 자산이 그 재고에 다 있는 것)를 하지 못한다.
 
-- 넣는 때: Fireblocks는 토큰 wallet을 만든 것 — 정상 생성, 또는 기존 wallet을 붙임(3.3절 `EXIST_FIND`). 응답·조회의 주소는 저장하지 않고 아래 주소 검사에만 쓴다. Dfns는 네트워크 지갑이 생기면 함께 넣는다(벤더 호출 없음). Fireblocks는 지금 대응의 asset id로 보낸 호출의 완료로만 넣는다(3.5절). 벤더 자산 id는 환경별 자산 대응에서 읽는다.
+- 넣는 때: Fireblocks는 토큰 wallet을 만든 것 — 정상 생성, 또는 기존 wallet을 저장(3.3절 `EXIST_FIND`). 응답·조회의 주소는 저장하지 않고 아래 주소 검사에만 쓴다. Dfns는 네트워크 지갑이 생기면 함께 넣는다(벤더 호출 없음). Fireblocks는 지금 대응의 asset id로 보낸 호출의 완료로만 넣는다(3.5절). 벤더 자산 id는 환경별 자산 대응에서 읽는다.
 
 | 칼럼 | 타입 | NULL | 뜻 |
 |---|---|---|---|
