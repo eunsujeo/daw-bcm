@@ -14,21 +14,21 @@ from render_sequences import MERMAID, ids as seq_ids  # noqa: E402
 SEQ_IDS = seq_ids()  # 설계 시퀀스 페이지(sequences.html)에 있는 절 번호 — 덩어리 절 번호를 그 절로 잇는다
 
 KO = {
-    "bcm_acnt_m": "계정기본", "bcm_acnt_addr_m": "계정주소기본", "bcm_stck_m": "계정지갑재고기본",
+    "bcm_acnt_m": "계정기본", "bcm_acnt_addr_m": "계정주소기본", "bcm_acnt_ast_m": "계정자산매핑기본", "bcm_stck_m": "계정지갑재고기본",
     "bcm_stck_cmps_l": "재고구성내역", "bcm_stck_bat_m": "벤더bulk작업기본", "bcm_acnt_rsrc_m": "vault·키자원기본",
     "bcm_ntwk_rsrc_m": "네트워크자원기본", "bcm_ast_rsrc_m": "자산자원기본", "bcm_vndr_call_l": "벤더호출내역",
     "bcm_vndr_rsp_l": "벤더응답내역", "bcm_pblc_ast_m": "서비스자산기본", "bcm_prvd_bndg_m": "연결환경기본",
 }
 GROUP_KEY = {"계정": "acct", "재고": "stock", "벤더 자원": "rsrc", "벤더 호출": "call", "기타": "etc"}
 PK = {
-    "bcm_acnt_m": ["acnt_id"], "bcm_acnt_addr_m": ["acnt_id", "ntwk_cd"], "bcm_stck_m": ["stck_no"], "bcm_stck_cmps_l": ["stck_no", "ntwk_cd", "tkn_smbl"],
+    "bcm_acnt_m": ["acnt_id"], "bcm_acnt_addr_m": ["acnt_id", "ntwk_cd"], "bcm_acnt_ast_m": ["acnt_id", "ntwk_cd", "tkn_smbl"], "bcm_stck_m": ["stck_no"], "bcm_stck_cmps_l": ["stck_no", "ntwk_cd", "tkn_smbl"],
     "bcm_stck_bat_m": ["bat_id"], "bcm_acnt_rsrc_m": ["rsrc_id"], "bcm_ntwk_rsrc_m": ["stck_no", "ntwk_cd"],
     "bcm_ast_rsrc_m": ["stck_no", "ntwk_cd", "tkn_smbl"], "bcm_vndr_call_l": ["call_id"], "bcm_vndr_rsp_l": ["rsp_id"],
     "bcm_pblc_ast_m": ["ntwk_cd", "tkn_smbl"],
     "bcm_prvd_bndg_m": ["bndg_no"],
 }
 POS = {
-    "bcm_acnt_m": (40, 70), "bcm_acnt_addr_m": (40, 250), "bcm_pblc_ast_m": (40, 480), "bcm_prvd_bndg_m": (40, 620),
+    "bcm_acnt_m": (40, 70), "bcm_acnt_addr_m": (40, 250), "bcm_acnt_ast_m": (40, 430), "bcm_pblc_ast_m": (40, 610), "bcm_prvd_bndg_m": (40, 740),
     "bcm_stck_m": (350, 70), "bcm_stck_cmps_l": (350, 390), "bcm_stck_bat_m": (350, 530),
     "bcm_acnt_rsrc_m": (660, 70), "bcm_ntwk_rsrc_m": (660, 260), "bcm_ast_rsrc_m": (660, 460),
     "bcm_vndr_call_l": (970, 70), "bcm_vndr_rsp_l": (970, 400),
@@ -85,7 +85,8 @@ edges = [{"c": c, "p": p, "own": o, "label": l, "pc": pc, "cc": cc, "why": why} 
 # 기능별 표 — account.md 5절 "기능별 표" 표가 정본
 FEAT_DESC = {
     "계정 만들기": "DAW-CORE 요청으로 고객·은행 계정을 하나 만든다. 같은 요청은 같은 계정을 돌려준다.",
-    "주소 발급(고객·은행)": "계정에 미리 만들어 둔 재고 하나를 연결하고 그 주소를 돌려준다. 벤더는 부르지 않는다.",
+    "주소 발급(고객·은행)": "계정에 미리 만들어 둔 재고 하나를 연결하고(처음만), 요청한 (네트워크, 자산)을 계정에 매핑해 그 주소를 돌려준다. 벤더는 부르지 않는다.",
+    "매핑 빼기(고객·은행)": "DAW-CORE 요청으로 계정에 매핑한 (네트워크, 자산)을 뺀다. 주소·재고는 그대로 둔다.",
     "재고 채우기": "scheduler가 벤더에 지갑을 미리 만들어 재고를 목표 수까지 채운다.",
     "backfill(새 체인·자산 더하기)": "설정 composition에 새 네트워크·자산을 넣으면 `READY`·`ASSIGNED` 재고에 빠진 자원을 backfill하고, 준비된 조합마다 서비스 목록에 올린다.",
     "자산 목록 조회": "DAW-CORE가 쓸 수 있는 (네트워크, 자산) 목록을 본다.",
