@@ -58,7 +58,7 @@ sequenceDiagram
   - bulk 한 번의 상한: count 1~1,000,000(DFNS-WALLET-06), 온프렘 마스터 키당 파생 키 1,000,000(DFNS-ANS-01). 목표 수가 넘으면 기동 거절.
   - 작업 종류(`bat_knd_cd`)는 EVM·Solana 둘, 회차마다 두 작업 행. `BULK_FIND`는 작업 지갑 목록의 쪽마다 응답 기록.
 - Fireblocks
-  - vault bulk 요청: `names` = `nm_prfx`-`stck_no`, `baseAssetIds` = 만들 자산 목록의 기본 자산, Idempotency-Key를 넣음. 이름은 벤더 유일 키가 아니라 적어 둔 호출마다 다른 접두어(FB-VAULT-02·FB-VAULT-09).
+  - vault bulk 요청: `names` = `nm_prfx`-`stck_no`, `baseAssetIds` = 재고에 적어 둔 (네트워크, 자산)의 기본 자산, Idempotency-Key를 넣음. 이름은 벤더 유일 키가 아니라 적어 둔 호출마다 다른 접두어(FB-VAULT-02·FB-VAULT-09).
   - 작업 상태가 Success면 작업 결과의 vault(`vaultAccounts`)를 이름(`nm_prfx`-`stck_no`)으로 재고 행에 맞춰 vault id·기본 자산 주소를 저장.
   - bulk 한 번의 상한 10,000(FB-VAULT-08). 작업 종류는 vault 하나, 회차마다 작업 행 하나. `BULK_FIND`는 작업 종결 결과 응답.
 
@@ -66,7 +66,7 @@ sequenceDiagram
 
 - 공통 흐름의 자리: account.md 3.1절 예외 표와 account.md 5.11절 보류 줄. 적어 둔 시작 호출이 없으면 아직 보내지 않은 것이라 처음 보낸다. 적어 둔 시작 호출은 있는데 작업 행·시작 응답 기록 모두에 작업 id가 없으면, 같은 요청 재전송이 되는 벤더는 그 기한 안에 다시 보내고, 안 되거나 기한이 지나면 다시 보내지 않고 만드는 중 재고(PENDING)·경보·운영자 처리.
 - Dfns
-  - bulk 시작 응답을 잃으면(보냈는지 모름) 다시 보내지 않고 만드는 중 재고(PENDING) 그대로·경보. 운영자가 벤더에 그 접두어 지갑들이 생겼는지 보고, 생겼으면 작업 id를 넣고 안 생겼으면 그 작업의 재고를 버림.
+  - bulk 시작 응답을 잃으면(보냈는지 모름) 다시 보내지 않고 만드는 중 재고(PENDING) 그대로·경보. 운영자가 벤더에 그 접두어 지갑들이 생겼는지 보고, 생겼으면 작업 id를 넣고 안 생겼거나 작업 id를 확인하지 못하면 그 작업의 재고를 버림(뒤에 생긴 지갑은 연결하지 않음).
   - bulk 시작 429도 보내지 않은 것으로 보지 않는다 — 다시 보내지 않고 만드는 중 재고·경보. bulk 시작에 멱등 키가 없고 다시 보내면 새 마스터 키로 지갑들이 또 생긴다(DFNS-WALLET-06).
   - 작업 PartiallyCompleted·Failed: 만들어진 지갑만 맞춰 저장, 나머지는 만드는 중 재고 그대로·경보(운영자가 남은 재고 번호의 지갑이 없는지 보고 버림).
   - 작업 지갑 목록을 한 번 맡은 동안에 끝까지 읽지 못하면(만료 1분 전 규칙으로 반복) 경보. 운영자가 목표 수를 줄인 뒤 그 작업의 재고를 버림.
@@ -130,7 +130,8 @@ sequenceDiagram
 
 | 칼럼 | Dfns | Fireblocks |
 |---|---|---|
-| `bcm_stck_m.stck_no` | 지갑 이름에는 쓰지 않음(이름은 `nm_prfx` + `rnd_seq`) | vault 이름의 번호 부분(`nm_prfx`-`stck_no`) |
+| `bcm_stck_m.stck_no`·`rnd_seq` | 이름 끝 번호가 `rnd_seq`(이름 = `nm_prfx` + `rnd_seq`), `stck_no`는 이름에 쓰지 않음 | vault 이름의 번호 부분이 `stck_no`(`nm_prfx`-`stck_no`), `rnd_seq`는 이름에 쓰지 않음 |
+| `bcm_ntwk_rsrc_m` 한 행(네트워크 지갑) | 그 네트워크의 지갑 | vault의 그 네트워크 기본 자산 wallet |
 | `bcm_stck_bat_m.bat_knd_cd`·`nm_prfx`·`mstr_key_ref` | EVM·Solana 두 작업, 지갑 이름 = 접두어 + N, 작업 마스터 키 id 저장 | vault 작업 하나, vault 이름 = `접두어-재고 번호`, 마스터 키 id 없음(NULL) |
 | `bcm_acnt_rsrc_m` | EVM secp256k1 키·Solana ed25519 키 둘 | vault 하나 |
 | `bcm_ntwk_rsrc_m.vndr_ref` | Dfns 지갑 id(늘 있음) | NULL(기본 자산 id는 환경별 자산 대응에서 읽음) — 부분 UNIQUE 밖 |

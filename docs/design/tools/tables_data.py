@@ -43,9 +43,8 @@ def tables_in(text):
 
 
 def clean(t):
-    t = t.replace("(전체 이름은 5.3절 `nm_prfx`)", "(전체 이름은 벤더 bulk 작업 표 `nm_prfx`)")
     t = re.sub(r"\b(FB|DFNS)-[A-Z]+-\d+(·(FB|DFNS)-[A-Z]+-\d+)*", "", t)
-    t = re.sub(r",?\s*\d+(\.\d+)?절(\s*`nm_prfx`)?", "", t)
+    t = re.sub(r"(?<!벤더별 차이)(?<!벤더별 차이 )(?<![\d.·])(,?\s*)\d+(\.\d+)?절(\s*`nm_prfx`)?", "", t)
     t = t.replace("(common.md)", "")
     t = re.sub(r"\(\s*\)", "", t)
     t = re.sub(r"\(\s+", "(", t)
