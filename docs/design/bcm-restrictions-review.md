@@ -94,7 +94,7 @@
 | 받는 계정·주소가 없으면 거절 | transfer.md 2절, openapi `DESTINATION_NOT_FOUND` | 400이다 | 모델 | 원장에 쓸 받는 주소가 없다 | 그대로 | 없음 |
 | 내부 이동은 다 함께 끝남 | transfer.md 2절 | 실패하면 CORE가 새 키로 요청 전체를 다시 보낸다 | 벤더·체인 제약 | 체인 거래 하나를 나눠 기록할 수 없다 | 그대로 | 없음 |
 | 비상 정지 중 새 요청 503 | transfer.md 1·8절 | `TRANSFERS_HALTED`. 같은 키·같은 내용이면 정지 중에도 202다 | 안전 장치 | 정지 중에도 새 출금이 나간다 | 그대로 | 없음 |
-| 정지 전환 `version`·`operator`·`reason` | transfer.md 8절, openapi `ChangeTransferHaltRequest`, daw-core-agreements.md 59행(사용자 2026-11-30 — 정지 `operator`는 그대로 필수) | `version`(1 이상)이 다르면 409, `operator`는 공백 없는 1~64자 필수, `reason`은 1~500자다 | 안전 장치 | 동시에 켜고 끄면 서로 덮어쓴다 | 그대로 | 없음 |
+| 정지 전환 `version`·`operator`·`reason` | transfer.md 8절, openapi `ChangeTransferHaltRequest`, daw-core-agreements.md '은행 계정 요청자 칸 없앰' 행(사용자 2026-11-30 — 정지 `operator`는 그대로 필수) | `version`(1 이상)이 다르면 409, `operator`는 공백 없는 1~64자 필수, `reason`은 1~500자다 | 안전 장치 | 동시에 켜고 끄면 서로 덮어쓴다 | 그대로 | 없음 |
 | 실패·제출 뒤 다시 보내지 않음 | transfer.md 4·6절, carry-decisions 4절(0044·0070) | 재시도는 CORE가 새 키로 한다. 벤더가 요청 키를 영구 멱등으로 보장할 때만 예외다 | 안전 장치 | 이중 송금이 생긴다 | 그대로 | 없음 |
 | 저장한 요청과 만든 요청이 다르면 보류 | transfer.md 4절 | 보내지 않고 보류한다 | 안전 장치 | 접수한 내용과 다른 송금이 나간다 | 그대로 | 없음 |
 | 결과 모름이 길면 보류 | transfer.md 6절 | 잠시 불가는 백오프로 다시 보고, 없음·다른 4xx·5분(설정)을 넘기면 `UNKNOWN_OUTCOME` 보류 | 안전 장치 | 이미 나갔을 수 있는 송금을 실패로 기록한다 | 그대로 | 없음 |
