@@ -110,7 +110,7 @@ INFO = {
         keys=["PK `(acnt_id, ntwk_cd, tkn_smbl)` — 계정 하나에 조합마다 한 행",
               "FK `(acnt_id, ntwk_cd)` → `bcm_acnt_addr_m` — 계정 주소가 있는 네트워크만 매핑",
               "public asset인지는 앱이 넣기 전에 봄(FK 없음)",
-              "행을 지우지 않음 — 빼기는 `unmap_dttm`을 적는 조건부 UPDATE, 다시 더하면 `map_dttm`을 새로 하고 `unmap_dttm`을 비움",
+              "행을 지우지 않음 — 빼기는 `unmap_dttm`을 적는 조건부 UPDATE, 더하기는 한 문장 `INSERT … ON CONFLICT DO UPDATE … WHERE unmap_dttm IS NOT NULL`(뺀 행이면 다시 매핑)",
               "더하기·빼기는 계정 행 잠금 아래, bcm-api에 두 시각 칼럼만 UPDATE 권한"],
         write="bcm-api", read="bcm-api · bcm-relay"),
     "bcm_stck_cmps_l": dict(
@@ -174,7 +174,7 @@ INFO = {
         write="bcm-scheduler", read="bcm-scheduler"),
     "bcm_pblc_ast_m": dict(
         title="public asset 목록", group="기타",
-        purpose="GET /assets·고객 발급·송금 접수·입금 관리 여부가 보는 (네트워크, 자산).",
+        purpose="DAW-CORE가 계정에 매핑할 수 있는 (네트워크, 자산) — GET /assets·발급·송금 접수·입금 관리 여부가 봄.",
         without="'backfill이 다 끝난 뒤 public asset으로 올림'을 지킬 곳이 없다.",
         keys=["PK `(ntwk_cd, tkn_smbl)`",
               "올리기: 빠진 `READY`·`ASSIGNED` 재고 backfill이 없고, 그 조합을 가진 `READY`·`ASSIGNED` 재고가 하나 이상일 때",

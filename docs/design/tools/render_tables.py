@@ -28,7 +28,7 @@ PK = {
     "bcm_prvd_bndg_m": ["bndg_no"],
 }
 POS = {
-    "bcm_acnt_m": (40, 70), "bcm_acnt_addr_m": (40, 250), "bcm_acnt_ast_m": (40, 430), "bcm_pblc_ast_m": (40, 610), "bcm_prvd_bndg_m": (40, 740),
+    "bcm_acnt_m": (40, 70), "bcm_acnt_addr_m": (40, 250), "bcm_acnt_ast_m": (40, 430), "bcm_pblc_ast_m": (40, 650), "bcm_prvd_bndg_m": (40, 780),
     "bcm_stck_m": (350, 70), "bcm_stck_cmps_l": (350, 390), "bcm_stck_bat_m": (350, 530),
     "bcm_acnt_rsrc_m": (660, 70), "bcm_ntwk_rsrc_m": (660, 260), "bcm_ast_rsrc_m": (660, 460),
     "bcm_vndr_call_l": (970, 70), "bcm_vndr_rsp_l": (970, 400),

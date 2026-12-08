@@ -94,7 +94,7 @@ sequenceDiagram
 - 요청 조합마다 public asset 목록(`GET /assets`)에 있어야 한다. 하나라도 없으면 400 `ASSET_NOT_SUPPORTED`이고 아무것도 바꾸지 않는다.
 - 요청 조합을 계정 매핑(5.9절 `bcm_acnt_ast_m`)으로 저장한다. 이미 매핑된 조합은 그대로다(멱등 — 단위는 (계정, 네트워크, 자산)). 뺀 조합(1.3절)이면 다시 매핑한다.
 - 매핑을 더하는 것은 이 API를 새 조합으로 다시 부르는 것이다. 설정 composition·public asset이 바뀌어도 BCM은 매핑을 바꾸지 않는다(3.5절).
-- 응답은 이 계정에 매핑된 조합 전부(이번에 더한 것과 전에 더한 것)에 그 네트워크의 계정 주소(5.9절 — 네트워크마다 주소 하나)를 붙인 것이다. 순서는 주소 조회와 같은 (network, symbol) 오름차순.
+- 응답은 이 계정에 매핑된 조합 전부(이번에 더한 것과 전에 더한 것)에 그 네트워크의 계정 주소(5.9절 — 네트워크마다 주소 하나)를 붙인 것이다. 순서는 주소 조회와 같은 (network, symbol) 오름차순. 매핑 전 입금을 알리는 칸은 두지 않는다(사용자 2026-12-08).
 - 재고 고르기는 요청 조합과 상관없다 — 계정 주소가 없을 때 public asset이 다 있는 `READY` 재고 하나를 연결한다(3.4절). 계정 주소는 재고의 네트워크 전부에 생긴다. 주소가 있다는 것과 그 조합이 매핑됐다는 것은 다르다.
 - 다시 보내면 같은 계정 주소를 돌려준다. 그 사이 public asset으로 올라온 조합은 매핑을 더해야 나온다.
 - public asset 목록에서 내린 조합의 매핑이 응답·주소 조회에 나오는지는 목록에서 내리기 설계 때 정한다(5.14절).
@@ -235,7 +235,7 @@ sequenceDiagram
 - 재고의 자원(vault·키 자원·네트워크 자원·자산 자원)은 늘 재고에 딸린다. 연결(3.4절) 때 그 재고의 네트워크 주소를 계정 주소 표(5.9절)에 넣는다. 자원은 옮기지 않고, 계정 주소의 출처 재고(`stck_no`)로 찾는다(서명할 vault·키).
 - 2단계 호출은 3.2·3.3절(호출을 먼저 적어 둠, 벤더 호출 하나, 복구 조회 없음 — 성공을 확인하지 못하면(한도 초과 429 제외) 연결 전 재고는 버리고, 연결된 재고는 새 요청으로 다시·'이미 있음' 거절 때만 한 번 조회).
 - 설정 stock composition = 재고마다 만들 (네트워크, 자산). 사람이 설정을 바꿔 배포한다.
-- public asset 목록(`bcm_pblc_ast_m`) = 고객에게 연 (네트워크, 자산). backfill이 다 끝난 자산을 scheduler가 넣는다. 늘 설정 composition 안에 있다.
+- public asset 목록(`bcm_pblc_ast_m`) = DAW-CORE가 계정에 매핑할 수 있는 (네트워크, 자산). backfill이 다 끝난 자산을 scheduler가 넣는다. 늘 설정 composition 안에 있다.
 - stock composition(`bcm_stck_cmps_l`) = 재고를 넣을 때 재고마다 적어 둔 (네트워크, 자산) — 그때의 설정 stock composition에 있는 것. 예: (Ethereum, USDC)·(Base, KRWK)·(Solana, USDC). 나중에 설정 composition에 자산을 더해도 stock composition은 바뀌지 않는다 — 더한 자산은 backfill이 채운다(3.5절). 1·2단계 대상과 `READY` 재고 판정은 stock composition만 쓴다.
 - `READY` 재고는 stock composition을 다 만든 재고다. 설정 composition에 조합을 더할 때는 3.5절.
 - 벤더를 부르는 것은 `bcm-scheduler`뿐이다.
@@ -493,7 +493,7 @@ sequenceDiagram
 ```
 
 - 재고가 없으면 503이다. 벤더를 불러 바로 만들지 않는다.
-- public asset 목록이 비어 있으면 재고를 고르지 않고 503이다(첫 `READY` 재고 전환 뒤 처음 public asset으로 올리기 전).
+- public asset 목록이 비어 있으면(첫 `READY` 재고 전환 뒤 처음 public asset으로 올리기 전) 요청 조합이 모두 목록 밖이라 1.2절 조합 확인에서 400 `ASSET_NOT_SUPPORTED`다. 503은 계정 주소가 없고 연결할 `READY` 재고가 없을 때만이다.
 - 고르는 순서: 재고 번호(`stck_no`) 작은 것부터 — `ORDER BY stck_no … FOR UPDATE SKIP LOCKED LIMIT 1`(사용자 2026-12-02). 다른 발급이 잠근 재고는 건너뛴다.
 - 계정 행 잠금, 재고 연결, 계정 주소 INSERT는 한 트랜잭션이다. 잠금 순서는 계정 행 → 재고 행이다. 연결 UPDATE가 0행이면 전체를 되돌린다.
 - 계정 주소는 재고 행을 잠근(UPDATE) 뒤 따로 낸 SQL로 그 재고의 네트워크 자원에서 읽는다. 발급·backfill·입금 재판정 트랜잭션은 `READ COMMITTED`다(잠근 뒤 문장이 직전 커밋을 봄). backfill(3.5절)도 재고 행을 잠그고 네트워크 자원을 넣으므로, 연결 전에 커밋된 네트워크는 여기서, 연결 뒤에 더한 네트워크는 backfill이 계정 주소로 넣는다. 연결·backfill 경합 시험에서 backfill이 먼저 커밋한 경우와 연결이 먼저 커밋한 경우를 모두 확인한다.
@@ -625,7 +625,7 @@ erDiagram
 
 ② 재고 연결(처음만) — 3.4절
 - **줄 수 있는 재고 고르기:** 바로 줄 수 있는 재고 하나를 고른다(`READY` 재고 가운데 public asset이 그 재고에 다 있는 것)
-  - 조회 `bcm_pblc_ast_m` — public (네트워크, 자산) → public asset 목록(예: (Ethereum, USDC)·(Base, KRWK)·(Solana, USDC) — 비어 있으면 고르지 않고 503)
+  - 조회 `bcm_pblc_ast_m` — public (네트워크, 자산) → public asset 목록(예: (Ethereum, USDC)·(Base, KRWK)·(Solana, USDC) — 비어 있으면 ① 요청 조합 확인에서 이미 400)
   - 조회 `bcm_ast_rsrc_m` — public asset이 그 재고에 다 있는 재고 → 후보
   - 조회 `bcm_stck_m` — 후보 가운데 `READY` 재고 하나(stck_no 작은 것부터, FOR UPDATE SKIP LOCKED) → stck_no(없으면 되돌리고 503)
 - **계정에 연결:** 그 재고를 `ASSIGNED` 재고로 바꾸고 그 주소를 계정 주소로 적는다
@@ -635,8 +635,7 @@ erDiagram
 
 ③ 매핑·답하기 — 1.2절
 - **매핑 넣기:** 요청 조합을 계정 매핑으로 적는다(이미 매핑돼 있으면 그대로, 뺀 조합이면 다시 매핑)
-  - 저장 `bcm_acnt_ast_m` — 요청 조합마다 새 행(acnt_id, ntwk_cd, tkn_smbl, map_dttm), 같은 행이 있으면 건너뜀(INSERT … ON CONFLICT DO NOTHING)
-  - 저장 `bcm_acnt_ast_m` — 뺀 행이면 map_dttm = now()와 unmap_dttm 비우기를 함께(조건부 UPDATE, unmap_dttm이 있을 때만)
+  - 저장 `bcm_acnt_ast_m` — 요청 조합마다 새 행(acnt_id, ntwk_cd, tkn_smbl, map_dttm), 같은 행이 있으면 뺀 행일 때만 map_dttm = now()와 unmap_dttm 비우기(한 문장 — INSERT … ON CONFLICT DO UPDATE … WHERE unmap_dttm IS NOT NULL)
 - **주소 목록 만들기:** 이 계정에 매핑된 조합마다 그 네트워크의 계정 주소를 붙여 돌려준다
   - 조회 `bcm_acnt_ast_m` — 이 계정의 매핑(unmap_dttm 없음) → (network, symbol) 줄들
   - 조회 `bcm_acnt_addr_m` — 이 계정의 네트워크별 주소 → 줄마다 주소를 붙여 (network, symbol) 오름차순으로 응답 목록 구성
@@ -1111,7 +1110,7 @@ backfill(새 체인·자산 더하기) — `bcm-scheduler`, 재고 채우기와 
 
 ### 5.8 public asset 목록 — `bcm_pblc_ast_m`
 
-목적: DAW-CORE가 쓸 수 있게 public (네트워크, 자산). 한 행이 조합 하나.
+목적: DAW-CORE가 계정에 매핑할 수 있는 public (네트워크, 자산). 한 행이 조합 하나.
 이 표가 없으면: backfill이 다 끝난 조합만 `GET /assets`·발급(매핑할 수 있는 조합)·송금 접수·입금 관리 여부에 여는 것(3.5절)을 지키지 못한다.
 
 | 칼럼 | 타입 | NULL | 뜻 |
@@ -1177,7 +1176,7 @@ backfill(새 체인·자산 더하기) — `bcm-scheduler`, 재고 채우기와 
 - 운영 자금 계정(`acc_01k71v6ct0fh6sn2sz5regrjtt`)은 아직 발급하지 않아 행이 없다. 발급 응답은 계정 매핑(아래 `bcm_acnt_ast_m`)마다 그 네트워크의 주소를 붙인 줄이다 — 아래 예에서 고객 계정은 세 줄, 옴니버스 계정은 다섯 줄.
 - 은행 계정 주소 발급 표(`bcm_addr_isu_m`)는 2026-11-30에 뺐다(5.13절).
 
-`bcm_acnt_ast_m` — 계정 매핑(사용자 2026-12-08)
+`bcm_acnt_ast_m` — 계정 매핑(매핑 결정은 사용자 2026-12-08, 표 모양은 사용자 확정 전)
 
 목적: 계정마다 DAW-CORE가 요청한 (네트워크, 자산). 한 행이 계정 하나의 (네트워크, 자산) 하나. 주소는 계정 주소(위 표)에 있고, 이 표는 그 계정이 어떤 자산을 쓰는지 적는다.
 이 표가 없으면: 계정마다 다른 자산을 열 수 없다 — 발급 응답·주소 조회·매핑 밖 입금 가리기·송금 접수(출발·받는 계정, 출금 Pool)가 계정의 조합을 볼 곳이 없다.
@@ -1194,7 +1193,7 @@ backfill(새 체인·자산 더하기) — `bcm-scheduler`, 재고 채우기와 
 - FK `(acnt_id, ntwk_cd)` → `bcm_acnt_addr_m (acnt_id, ntwk_cd)` — 계정 주소가 있는 네트워크만 매핑한다. PK 왼쪽이라 인덱스 따로 없음.
 - public asset인지는 앱이 넣기 전에 본다(1.2절). public asset 목록과는 FK가 없다(목록에서 내리기는 5.14절).
 - 행을 지우지 않는다.
-  - 더하기: `INSERT … ON CONFLICT DO NOTHING`, 뺀 행이면 조건부 UPDATE(`unmap_dttm IS NOT NULL`일 때만 `map_dttm = now()`, `unmap_dttm = NULL`).
+  - 더하기: 한 문장 `INSERT … ON CONFLICT (acnt_id, ntwk_cd, tkn_smbl) DO UPDATE SET map_dttm = now(), unmap_dttm = NULL WHERE bcm_acnt_ast_m.unmap_dttm IS NOT NULL` — 매핑돼 있는 행은 그대로다.
   - 빼기: 조건부 UPDATE(`unmap_dttm IS NULL`일 때만 `unmap_dttm = now()`). 0행이면 그대로(멱등).
 - 매핑 이력은 두지 않는다 — 뺐다가 다시 더하면 두 시각을 덮는다. 매핑 전·밖 입금은 입금을 관찰할 때 이 표를 읽어 판단한다(입금 설계에서 확정).
 - 더하기·빼기는 계정 행 잠금(`FOR UPDATE`) 아래에서 한다(1.2·1.3절).
@@ -1321,7 +1320,7 @@ API로 열지 BCM 안 도구로 둘지는 정하지 않는다(사용자 2026-11-
 
 | | 줄이기 전 | 줄인 뒤 |
 |---|---|---|
-| 표 수 | 16 | 12(2026-11-30 은행 계정 주소 발급 표를 빼 11, 2026-12-01 계정 주소 표를 더해 12) |
+| 표 수 | 16 | 13(2026-11-30 은행 계정 주소 발급 표를 빼 11, 2026-12-01 계정 주소 표를 더해 12, 2026-12-08 계정 매핑 표를 더해 13) |
 | 뺀 것 | | `bcm_vndr_rslv_l`(실패 풀기) — 풀기·다시 막기 장치 전체 |
 | 합친 것 | | `bcm_vndr_rslt_l` → `bcm_vndr_call_l` 결과 두 칼럼 · `bcm_lease_m` → `bcm_prvd_bndg_m` lease 두 칼럼 · `bcm_stck_bat_l` → `bcm_stck_m.rnd_no`·`rnd_seq` |
 
@@ -1332,6 +1331,7 @@ API로 열지 BCM 안 도구로 둘지는 정하지 않는다(사용자 2026-11-
 | `bcm_acnt_m` | 남김 | 계정 멱등·404 |
 | `bcm_stck_m` | 남김(+회차 두 칼럼, 연결 칼럼 `acnt_id`·`asgn_dttm` 뺌 2026-12-01) | 재고 상태 — 발급할 READY 고르기, 재고 하나는 한 번만 연결(`READY → ASSIGNED`), 연결 전 입금 판단 |
 | `bcm_acnt_addr_m` | 더함(2026-12-01) | 계정이 가진 주소(네트워크마다 하나) — 발급 응답·입금 귀속·송금 출발 주소, 주소가 두 계정에 붙지 않게 |
+| `bcm_acnt_ast_m` | 더함(2026-12-08) | 계정마다 DAW-CORE가 요청한 (네트워크, 자산) — 발급 응답·주소 조회·매핑 밖 입금·송금 접수 |
 | `bcm_stck_cmps_l` | 남김 | 사용자 결정 2(3절대로) |
 | `bcm_stck_bat_m` | 남김 | 작업 id·이름 접두어로 bulk를 이어받음 — Dfns는 재고 하나에 bulk 작업이 둘이라 재고 칼럼으로 못 둠 |
 | `bcm_stck_bat_l` | 합침 | 작업의 재고 목록은 재고 행의 `rnd_no`로 충분, 번호는 재고 하나에 하나 |
@@ -1344,7 +1344,7 @@ API로 열지 BCM 안 도구로 둘지는 정하지 않는다(사용자 2026-11-
 | `bcm_vndr_rslv_l` | 뺌 | PENDING·READY 재고의 실패는 버리면 되고, ASSIGNED 보강 실패는 scheduler가 새 요청으로 다시 만든다(3.3절) — 사람이 풀 것이 없다 |
 | `bcm_lease_m` | 합침 | 배포 하나에 벤더 하나라 lease도 하나 — 연결 환경 행에 두 칼럼 |
 | `bcm_pblc_ast_m` | 남김 | 사용자 결정 3 |
-| `bcm_addr_isu_m` | 뺌(2026-11-30) | 은행 계정 발급이 고객과 같은 방식(목록 전부 자동)이 되어 발급 기록이 필요 없다 |
+| `bcm_addr_isu_m` | 뺌(2026-11-30) | 은행 계정 발급이 고객과 같은 방식(목록 전부 자동)이 되어 발급 기록이 필요 없다 — 2026-12-08 계정 매핑 표(`bcm_acnt_ast_m`)가 그 자리를 대신함 |
 | `bcm_prvd_bndg_m` | 남김(+lease 칼럼) | 다른 테넌트에 재고를 만들거나 다른 환경 주소가 섞이지 않게 |
 
 205 리뷰(r1~r6)에서 더한 장치:
