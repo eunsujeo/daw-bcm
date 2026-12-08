@@ -1010,7 +1010,7 @@
 | 400 | [`VALIDATION_FAILED`](index.html#err-VALIDATION_FAILED) | `[{field, reason}]` | 본문 형식, 모르는 칸(보내는 주소 `from`도 받지 않음), 키·금액·주소 형식, `to.type`, 금액 범위 |
 | 400 | [`AMOUNT_PRECISION_EXCEEDED`](index.html#err-AMOUNT_PRECISION_EXCEEDED) | `{field, decimals}` | 금액의 소수가 자산 자릿수보다 김(소수 끝의 0을 뗀 뒤) |
 | 400 | [`ASSET_NOT_SUPPORTED`](index.html#err-ASSET_NOT_SUPPORTED) | `null` | `GET /assets`에 없는 네트워크·자산 조합(지원하지 않는 네트워크, 고객 대상이 아닌 자산 포함) |
-| 400 | [`SOURCE_NOT_ALLOWED`](index.html#err-SOURCE_NOT_ALLOWED) | `reason = SOURCE_NOT_FOUND` | 그 (네트워크, 자산)으로 출금할 지갑이 아직 준비되지 않음(그 조합을 쓰는 출금용 계정이 없음 포함) |
+| 400 | [`SOURCE_NOT_ALLOWED`](index.html#err-SOURCE_NOT_ALLOWED) | `reason = SOURCE_NOT_FOUND` | 그 (네트워크, 자산)으로 출금할 지갑이 아직 준비되지 않음(그 조합이 매핑된 출금용 계정이 없음 포함 — 은행 계정 주소 발급 `POST /admin/accounts/{accountId}/addresses`로 매핑) |
 | 400 | [`DESTINATION_NOT_ALLOWED`](index.html#err-DESTINATION_NOT_ALLOWED) | `reason = INTERNAL_DESTINATION` | 받는 주소가 그 네트워크에서 BCM이 관리하는 주소 |
 | 400 | [`UNSUPPORTED_OPERATION`](index.html#err-UNSUPPORTED_OPERATION) | `null` | 네트워크·자산은 지원하지만 그 출금은 지원하지 않음 |
 | 409 | [`IDEMPOTENCY_KEY_REUSED`](index.html#err-IDEMPOTENCY_KEY_REUSED) | `{bcTxId}` — 그 키로 이미 있는 출금이나 송금 | 같은 `externalTxId`에 다른 내용(다른 송금 요청에 쓴 키 포함) |
@@ -1135,7 +1135,7 @@ BCM 계정 사이의 이동입니다. 한 보내는 계정에서 이동(`legs`)�
 
 - 형식 오류(400 `VALIDATION_FAILED`)의 `field`는 틀린 칸입니다. 요청 칸이면 그 이름(`externalTxId`·`tid`·`legs`), 이동 칸이면 이동 위치까지(`legs[2].amount`)입니다.
 - 이동 단위 오류(금액 자릿수·자산·받는 계정)는 `details`의 `index`(`legs`의 0부터)에 이동 위치를 싣습니다.
-- 출발 계정·송금 미지원 오류(`SOURCE_NOT_ALLOWED`·`UNSUPPORTED_OPERATION`)는 요청에 하나라 위치가 없습니다.
+- 출발 계정·송금 미지원 오류(`SOURCE_NOT_ALLOWED`·`UNSUPPORTED_OPERATION`)는 위치를 싣지 않습니다. 출발 계정에 매핑이 없는 이동이 어느 것인지는 주소 조회(`GET /accounts/{accountId}/addresses`·`GET /admin/accounts/{accountId}/addresses`)로 확인합니다.
 - 지원하지 않는 네트워크면 `ASSET_NOT_SUPPORTED`의 `details`에 모든 이동의 `index`를 싣습니다.
 
 | HTTP | code | details | 언제 |
