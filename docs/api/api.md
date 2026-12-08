@@ -83,7 +83,7 @@
 | `INTERNAL` | 500 | 예상하지 못한 오류 | `null` |
 | `UNSUPPORTED_OPERATION` | 400 | 네트워크·자산은 지원하지만 그 송금은 지원하지 않음 | `null` |
 | `IDEMPOTENCY_KEY_REUSED` | 409 | 같은 멱등 키(송금 요청 본문의 `externalTxId`)에 다른 내용 | `{bcTxId}` — 그 키로 이미 있는 송금 `{bcTxId}` |
-| `SOURCE_NOT_ALLOWED` | 400 | 출발을 받지 않음 — 사유는 `details.reason` | `{reason}` — `SOURCE_NOT_FOUND`(출발 계정이 없거나(형식이 틀린 id 포함) 그 네트워크의 주소·벤더 지갑이 없거나 출발 계정에 그 (네트워크, 자산)이 매핑돼 있지 않음, 출금은 그 (네트워크, 자산)으로 출금할 지갑이 아직 준비되지 않음) |
+| `SOURCE_NOT_ALLOWED` | 400 | 출발을 받지 않음 — 사유는 `details.reason` | `{reason}` 또는 `{reason, index}` — `SOURCE_NOT_FOUND`(출발 계정이 없거나(형식이 틀린 id 포함) 그 네트워크의 주소·벤더 지갑이 없거나 출발 계정에 그 (네트워크, 자산)이 매핑돼 있지 않음, 출금은 그 (네트워크, 자산)으로 출금할 지갑이 아직 준비되지 않음). 내부 이동은 `index`도 실음 — 매핑 때문이면 그 이동 위치(`legs`의 0부터, 여러 이동이면 앞 이동), 출발 계정 자체 때문이면 null |
 | `DESTINATION_NOT_ALLOWED` | 400 | 받는 곳을 받지 않음 — 사유는 `details.reason` | `{reason}` 또는 `{reason, index}` — `SAME_ACCOUNT`(내부 이동의 한 이동에서 보내는 계정과 받는 계정이 같음, `index`에 이동 위치) · `DESTINATION_NOT_FOUND`(내부 이동의 받는 계정이 없거나(형식이 틀린 id 포함) 그 네트워크에 주소가 없거나 받는 계정에 그 (네트워크, 자산)이 매핑돼 있지 않음, `index`에 이동 위치) · `INTERNAL_DESTINATION`(출금의 받는 주소가 요청한 네트워크에서 BCM이 관리하는 주소) |
 | `NOT_FOUND` | 404 | 경로의 자원이 없음(형식이 틀린 id 포함) — 계정은 `ACCOUNT_NOT_FOUND` | `{resource}` — `TRANSFER` |
 | `TRANSFERS_HALTED` | 503 | 송금 비상 정지 중 — 새 송금 요청을 받지 않고 아무것도 남기지 않습니다. 같은 키로 나중에 다시 보냅니다(`Retry-After` 없음) | `null` |
@@ -155,6 +155,14 @@
 |---|---|---|
 | `details` | `object` | 받는 곳을 받지 않음 — 사유는 `details.reason` |
 | `details.reason` | `string(enum)` | 필수 — 형식: 값 `INTERNAL_DESTINATION` |
+
+`InternalSourceNotAllowedBody` (`SOURCE_NOT_ALLOWED`)
+
+| 칸 | 타입 | 설명 |
+|---|---|---|
+| `details` | `object` | 내부 이동 요청의 출발 계정 오류 — 매핑 때문이면 문제 이동의 위치를 함께 싣는다 |
+| `details.reason` | `string(enum)` | 필수 — 형식: 값 `SOURCE_NOT_FOUND` |
+| `details.index` | `integer \| null` | 필수. 출발 계정에 매핑이 없는 이동의 위치(`legs`의 0부터, 여러 이동이면 앞 이동). 출발 계정 자체 때문이면 null — 형식: 범위 ≥ 0 |
 
 `InternalDestinationNotAllowedBody` (`DESTINATION_NOT_ALLOWED`)
 
@@ -677,7 +685,7 @@
 - 이 계정에 매핑한 (네트워크, 자산)을 뺍니다. 주소는 그대로이고, 매핑만 뺍니다.
 - 응답은 이 계정에 남은 매핑 전부이고, 조합마다 한 줄입니다. 순서는 주소 조회와 같습니다(`network`, `symbol` 오름차순).
 - 매핑이 없는 조합(처음부터 없거나 이미 뺀 것)은 그대로 둡니다(조합 단위로 멱등). 자산 목록에 없는 조합도 받습니다. 자산 목록에서 빠진 조합은 응답에서도 빠집니다(발급과 같음).
-- 잔고가 남아 있어도 뺍니다. 이 계정은 뺀 조합으로는 다시 매핑하기 전까지 내부 이동의 출발 계정도 받는 계정도 될 수 없습니다.
+- 잔고가 남아 있어도 뺍니다(잔고는 BCM이 막지 않습니다). 이 계정은 뺀 조합으로는 다시 매핑하기 전까지 내부 이동의 출발 계정도 받는 계정도 될 수 없습니다.
 - 이미 접수한 송금은 매핑을 빼도 끝까지 진행됩니다. 빼기 전에 BCM이 받은 입금도 끝까지 진행되고, 그 이벤트는 빼기 응답 뒤에 올 수 있습니다.
 - 뺀 뒤 그 조합으로 이 주소에 들어온 입금은 입금 이벤트가 없습니다.
 - 다시 매핑하려면 발급(`POST /accounts/{accountId}/addresses`)을 그 조합으로 부릅니다.
@@ -1135,7 +1143,8 @@ BCM 계정 사이의 이동입니다. 한 보내는 계정에서 이동(`legs`)�
 
 - 형식 오류(400 `VALIDATION_FAILED`)의 `field`는 틀린 칸입니다. 요청 칸이면 그 이름(`externalTxId`·`tid`·`legs`), 이동 칸이면 이동 위치까지(`legs[2].amount`)입니다.
 - 이동 단위 오류(금액 자릿수·자산·받는 계정)는 `details`의 `index`(`legs`의 0부터)에 이동 위치를 싣습니다.
-- 출발 계정·송금 미지원 오류(`SOURCE_NOT_ALLOWED`·`UNSUPPORTED_OPERATION`)는 위치를 싣지 않습니다. 출발 계정에 매핑이 없는 이동이 어느 것인지는 주소 조회(`GET /accounts/{accountId}/addresses`·`GET /admin/accounts/{accountId}/addresses`)로 확인합니다.
+- 출발 계정 오류(`SOURCE_NOT_ALLOWED`)는 출발 계정에 그 이동의 (네트워크, 자산)이 매핑돼 있지 않을 때 `details.index`에 이동 위치를 싣습니다(여러 이동이면 앞 이동). 출발 계정이 없거나 주소·지갑이 없어 모든 이동이 걸리면 `index`는 null입니다.
+- 송금 미지원 오류(`UNSUPPORTED_OPERATION`)는 요청에 하나라 위치가 없습니다.
 - 지원하지 않는 네트워크면 `ASSET_NOT_SUPPORTED`의 `details`에 모든 이동의 `index`를 싣습니다.
 
 | HTTP | code | details | 언제 |
@@ -1143,7 +1152,7 @@ BCM 계정 사이의 이동입니다. 한 보내는 계정에서 이동(`legs`)�
 | 400 | [`VALIDATION_FAILED`](index.html#err-VALIDATION_FAILED) | `[{field, reason}]` | 본문 형식(모르는 칸 포함), 이동 수(1~10), 키·금액 형식, 계정 id 길이, `tid`, 이동마다 보내는 계정이 다름, 같은 받는 계정·자산의 이동이 둘 — `field`에 틀린 칸(이동 칸은 `legs[n].x`) |
 | 400 | [`AMOUNT_PRECISION_EXCEEDED`](index.html#err-AMOUNT_PRECISION_EXCEEDED) | `[{index, field, decimals}]` | 금액의 소수가 자산 자릿수보다 김(소수 끝의 0을 뗀 뒤) |
 | 400 | [`ASSET_NOT_SUPPORTED`](index.html#err-ASSET_NOT_SUPPORTED) | `[{index}]` — 네트워크가 없으면 모든 이동 | `GET /assets`에 없는 네트워크·자산 조합(지원하지 않는 네트워크, 고객 대상이 아닌 자산 포함) |
-| 400 | [`SOURCE_NOT_ALLOWED`](index.html#err-SOURCE_NOT_ALLOWED) | `reason = SOURCE_NOT_FOUND` | 출발 계정이 없음(형식이 틀린 id 포함), 그 네트워크에 출발 계정의 주소나 지갑이 아직 준비되지 않음, 또는 출발 계정에 이동의 (네트워크, 자산)이 매핑돼 있지 않음(주소 발급으로 매핑) |
+| 400 | [`SOURCE_NOT_ALLOWED`](index.html#err-SOURCE_NOT_ALLOWED) | `reason = SOURCE_NOT_FOUND` | 출발 계정이 없음(형식이 틀린 id 포함), 그 네트워크에 출발 계정의 주소나 지갑이 아직 준비되지 않음(`details.index` null), 또는 출발 계정에 이동의 (네트워크, 자산)이 매핑돼 있지 않음(주소 발급으로 매핑 — `details.index`에 이동 위치) |
 | 400 | [`DESTINATION_NOT_ALLOWED`](index.html#err-DESTINATION_NOT_ALLOWED) | `reason = DESTINATION_NOT_FOUND` | 받는 계정이 없음(형식이 틀린 id 포함)·그 네트워크에 주소가 없음·받는 계정에 이동의 (네트워크, 자산)이 매핑돼 있지 않음 — `details.index`에 이동 위치 |
 | 400 | [`DESTINATION_NOT_ALLOWED`](index.html#err-DESTINATION_NOT_ALLOWED) | `reason = SAME_ACCOUNT` | 이동의 보내는 계정과 받는 계정이 같음 — `details.index`에 이동 위치 |
 | 400 | [`UNSUPPORTED_OPERATION`](index.html#err-UNSUPPORTED_OPERATION) | `null` | 네트워크·자산은 지원하지만 그 내부 이동은 지원하지 않음 |
@@ -1190,6 +1199,42 @@ BCM 계정 사이의 이동입니다. 한 보내는 계정에서 이동(`legs`)�
   },
   "meta": {
     "requestId": "req-20261026-0003"
+  }
+}
+```
+
+예시 — 400 · 출발 계정에 그 조합의 매핑 없음(두 번째 이동의 KRWK)
+
+```json
+{
+  "error": {
+    "code": "SOURCE_NOT_ALLOWED",
+    "message": "the source account cannot send this asset",
+    "details": {
+      "reason": "SOURCE_NOT_FOUND",
+      "index": 1
+    }
+  },
+  "meta": {
+    "requestId": "req-20261208-0004"
+  }
+}
+```
+
+예시 — 400 · 출발 계정 없음 — 모든 이동이 걸려 위치 없음
+
+```json
+{
+  "error": {
+    "code": "SOURCE_NOT_ALLOWED",
+    "message": "the source account was not found",
+    "details": {
+      "reason": "SOURCE_NOT_FOUND",
+      "index": null
+    }
+  },
+  "meta": {
+    "requestId": "req-20261208-0005"
   }
 }
 ```

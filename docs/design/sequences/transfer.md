@@ -145,7 +145,7 @@ sequenceDiagram
 - 접수는 한 덩어리 — 새 키면 접수, 틀리면 전부 거절. 이미 있는 키·같은 내용이면 규칙을 다시 보지 않고 그 `bcTxId`. 다른 내용이면 409(`details.bcTxId`).
 - 자산·자릿수는 이동마다 본다. `details`는 틀린 이동 모두(`index` = `legs` 차례). 네트워크가 없으면 모든 이동.
 - 계정 쌍은 BCM이 제한하지 않는다(어느 계정끼리 옮겨도 되는지는 CORE·정책 엔진, 2026-11-24). 이동의 보내는 계정과 받는 계정이 같으면 400 `DESTINATION_NOT_ALLOWED`(reason `SAME_ACCOUNT`, `details.index`).
-- 출발 계정이 없거나 그 네트워크에 주소나 벤더 지갑이 없거나, 출발 계정에 어느 이동의 (네트워크, 자산)이 매핑돼 있지 않으면 400 `SOURCE_NOT_ALLOWED`(reason `SOURCE_NOT_FOUND`).
+- 출발 계정이 없거나 그 네트워크에 주소나 벤더 지갑이 없거나, 출발 계정에 어느 이동의 (네트워크, 자산)이 매핑돼 있지 않으면 400 `SOURCE_NOT_ALLOWED`(reason `SOURCE_NOT_FOUND`). `details.index`는 매핑 때문이면 그 이동 위치(여러 이동이면 앞 이동), 출발 계정 자체 때문이면 null(사용자 2026-12-08).
 - 받는 계정이 없거나 그 네트워크에 주소가 없거나, 받는 계정에 그 이동의 (네트워크, 자산)이 매핑돼 있지 않으면 400 `DESTINATION_NOT_ALLOWED`(reason `DESTINATION_NOT_FOUND`, `details.index`).
 - 계정 매핑(account.md 5.9절)은 접수할 때만 본다(출금 Pool 고르기도 같다). 접수한 송금은 매핑을 빼도 끝까지 간다(account.md 1.3절, 사용자 2026-12-08).
 - 그 벤더가 그 내부 이동을 하지 않으면 400 `UNSUPPORTED_OPERATION`.
