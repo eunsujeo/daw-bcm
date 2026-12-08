@@ -137,9 +137,10 @@ daw-bcm ADR 0001~0072를 지금 상태(바뀐 것은 최종 모양)로 줄였다
 |---|---|
 | 배포당 벤더 하나, `BCM_PROVIDER=fireblocks\|dfns\|local`로 기동 때(2026-12-03 `fake` 대신 개발용 로컬 벤더 `local` — account.md 5.12절 28번). 벤더 이름으로 분기하지 않음 (0002) | 가져감 |
 | 공식 Java SDK를 어댑터 안에서만. Dfns SDK는 커밋 고정 소스 빌드 → mavenLocal (0003) | 가져감 |
-| 1차 대상 Dfns 온프렘(AWS-Native·은행 IDC Baseline 둘 다, `DFNS_DEPLOYMENT_MODEL` 기본값 없음), SaaS는 시험 전용, Fireblocks 호환 유지 (0007·0038) | 가져감 |
+| 1차 대상 Dfns 온프렘(AWS-Native·은행 IDC Baseline 둘 다, `DFNS_DEPLOYMENT_MODEL` 기본값 없음), SaaS는 시험 전용, Fireblocks 호환 유지 (0007·0038) | 가져감 → 바뀜(사용자 2026-12-08): Fireblocks는 지금 만들지 않고 바꿀 수 있게만 둠(아래 줄) |
+| 한 벤더만 깊게(사용자 2026-12-08): Dfns 온프렘만 설계·구현·시험을 끝까지 한다. Fireblocks는 지금 만들지 않고, 바꿀 때 막히지 않게 벤더 포트는 벤더 중립, 이미 아는 차이는 "바꿀 때 할 일" 목록, 벤더 공통 계약 시험은 유지. 로컬 벤더(`local`)는 그대로(포트가 한 벤더 모양에만 맞춰지는 것을 막는 두 번째 구현), 배포당 벤더 하나도 그대로 | 새 결정 |
 | 벤더 자원을 단계·`resourceShape`로 나타내고 DB가 대조, `ServiceLoader` 조립 (0066) | 버림 — DB 대조 함수·능력 장치. Spring 설정으로 고른 어댑터 하나 |
-| 벤더 공통 계약 시험(세 provider가 같은 시나리오를 통과) (0066) | 가져감 |
+| 벤더 공통 계약 시험(세 provider가 같은 시나리오를 통과) (0066) | 가져감 — 지금 구현하는 provider는 Dfns·로컬 벤더 둘(사용자 2026-12-08) |
 | 체인 RPC는 부르지 않는다(벤더 판단만) (0005) | 가져감 — 예외였던 대사·자동 가속이 둘 다 나중이라 첫 배포는 RPC 0 |
 
 ## 8. DB
