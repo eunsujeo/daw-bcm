@@ -82,7 +82,7 @@ sequenceDiagram
     else
       rect rgba(46, 160, 67, 0.18)
       U->>D: 계정 주소가 없으면 public asset이 다 있는 `READY` 재고 하나 연결 + 그 재고의 네트워크 주소를 계정 주소로 저장(3.4절)
-      U->>D: 요청 조합을 계정 매핑으로 저장(없으면 넣고, 뺀 조합이면 다시 매핑 — 5.9절)
+      U->>D: 요청 조합을 계정 매핑으로 저장(없는 조합만 넣고, 넣은 조합마다 이력 MAP 한 줄 — 5.9절)
       U->>D: 이 계정의 매핑 × 그 네트워크의 계정 주소 읽기
       A-->>C: 200 items[{network, symbol, address}] — (network, symbol) 순
       end
@@ -92,7 +92,7 @@ sequenceDiagram
 
 - 본문은 `{"assets": [{"network", "symbol"}, …]}`이고 필수다(사용자 2026-12-08). 없거나 빈 객체·빈 배열이면 400 `VALIDATION_FAILED`(계정 확인보다 먼저), Content-Type은 공통 규칙(415). 형식 세부(같은 조합이 두 번 있을 때 등)는 API 문서(openapi)가 정본이다.
 - 요청 조합마다 public asset 목록(`GET /assets`)에 있어야 한다. 하나라도 없으면 400 `ASSET_NOT_SUPPORTED`이고 아무것도 바꾸지 않는다.
-- 요청 조합을 계정 매핑(5.9절 `bcm_acnt_ast_m`)으로 저장한다. 이미 매핑된 조합은 그대로다(멱등 — 단위는 (계정, 네트워크, 자산)). 뺀 조합(1.3절)이면 다시 매핑한다.
+- 요청 조합을 계정 매핑(5.9절 `bcm_acnt_ast_m`)에 넣는다. 이미 매핑된 조합은 그대로다(멱등 — 단위는 (계정, 네트워크, 자산)). 뺀 조합(1.3절)은 행이 없으므로 다시 넣는다. 새로 넣은 조합마다 매핑 이력(5.9절 `bcm_acnt_ast_l`)에 `MAP` 한 줄을 같은 트랜잭션에 쌓는다(사용자 2026-12-08).
 - 매핑을 더하는 것은 이 API를 새 조합으로 다시 부르는 것이다. 설정 composition·public asset이 바뀌어도 BCM은 매핑을 바꾸지 않는다(3.5절).
 - 응답은 이 계정에 매핑된 조합 전부(이번에 더한 것과 전에 더한 것)에 그 네트워크의 계정 주소(5.9절 — 네트워크마다 주소 하나)를 붙인 것이다. 순서는 주소 조회와 같은 (network, symbol) 오름차순. 매핑 전 입금을 알리는 칸은 두지 않는다(사용자 2026-12-08).
 - 재고 고르기는 요청 조합과 상관없다 — 계정 주소가 없을 때 public asset이 다 있는 `READY` 재고 하나를 연결한다(3.4절). 계정 주소는 재고의 네트워크 전부에 생긴다. 주소가 있다는 것과 그 조합이 매핑됐다는 것은 다르다.
@@ -119,7 +119,7 @@ sequenceDiagram
     note over U,D: 한 트랜잭션
     U->>D: 계정 행 잠그기(FOR UPDATE — 고객 계정 아니면 404 ACCOUNT_NOT_FOUND)
     rect rgba(46, 160, 67, 0.18)
-    U->>D: 요청 조합의 매핑에 뺀 시각 적기(조건부 UPDATE — 매핑돼 있을 때만, 0행이면 그대로)
+    U->>D: 요청 조합의 매핑 행 지우기(DELETE — 없으면 0행, 그대로) + 지운 조합마다 이력 UNMAP 한 줄
     U->>D: 이 계정에 남은 매핑 × 그 네트워크의 계정 주소 읽기
     A-->>C: 200 items[{network, symbol, address}] — 남은 매핑, (network, symbol) 순
     end
@@ -128,7 +128,7 @@ sequenceDiagram
 
 - 본문은 발급(1.2절)과 같은 꼴이고 필수다. public asset 목록에 없는 조합도 받는다(`ASSET_NOT_SUPPORTED` 없음). 본문 형식이 틀리면 400 `VALIDATION_FAILED`(계정 확인보다 먼저).
 - 매핑이 없는 조합(처음부터 없거나 이미 뺀 것)은 그대로 둔다(멱등).
-- 매핑만 뺀다. 계정 주소·재고는 그대로다. 행을 지우지 않고 뺀 시각을 적는다(5.9절).
+- 매핑만 뺀다. 계정 주소·재고는 그대로다. 계정 매핑 행을 지우고, 지운 조합마다 매핑 이력에 `UNMAP` 한 줄을 같은 트랜잭션에 쌓는다(5.9절).
 - 이미 만든 입금·접수한 송금은 매핑을 빼도 끝까지 간다(이미 만든 입금·접수한 송금에는 매핑을 쓰지 않는다 — deposit.md 3.2절 '매핑 밖 입금', transfer.md 1·2절).
 - 이 흐름은 잔고를 보지 않는다 — 잔고가 남아 있어도 뺀다(openapi 설명, 사용자 확인 전). 뺀 조합은 다시 매핑하기 전에는 내부 이동 출발이 되지 않고, 출금용 계정이면 출금 Pool 고르기에서 빠진다(transfer.md 1·2절).
 - 같은 계정의 발급·빼기가 동시에 오면 계정 행 잠금으로 하나씩 처리된다.
@@ -211,7 +211,7 @@ sequenceDiagram
     else
       rect rgba(46, 160, 67, 0.18)
       U->>D: 계정 주소가 없으면 public asset이 다 있는 `READY` 재고 하나 연결 + 그 재고의 네트워크 주소를 계정 주소로 저장(3.4절)
-      U->>D: 요청 조합을 계정 매핑으로 저장(없으면 넣고, 뺀 조합이면 다시 매핑 — 5.9절)
+      U->>D: 요청 조합을 계정 매핑으로 저장(없는 조합만 넣고, 넣은 조합마다 이력 MAP 한 줄 — 5.9절)
       U->>D: 이 계정의 매핑 × 그 네트워크의 계정 주소 읽기
       A-->>C: 200 items[{network, symbol, address}] — (network, symbol) 순
       end
@@ -562,8 +562,8 @@ backfill = 설정 composition에 더한 (네트워크, 자산)을 이미 있는 
 - 값이 늘 수 있는 코드(계정 종류·용도·상태·자원 종류·job 종류·결과)는 CHECK에 묶지 않고 앱이 검사한다(사용자 2026-11-27) — 앱이 검사 = 값이 맞는지 DB CHECK 대신 앱이 저장 전에 확인한다. 자원 종류·job 종류는 provider 어댑터가 검사한다(기능 코드는 값 목록을 두지 않음). 늘지 않는 호출 종류 네 값만 CHECK(5.7절).
 - 코드 값은 대문자·밑줄로 적는다. 설정 값을 그대로 적는 `prvd_cd`·`ntwk_mode_cd`만 소문자다.
 - 함수·트리거 없음. 상태 변경은 조건부 UPDATE(바뀐 행 수로 판단). 쌓기만 하는 표·칼럼은 INSERT·SELECT 권한만, 바꾸는 칼럼만 칼럼 단위 UPDATE 권한.
-- 이 절의 표는 행을 지우지 않는다. FK는 모두 `ON DELETE RESTRICT`(지우지 않는 데이터), FK 칼럼에는 인덱스(PK·UNIQUE의 왼쪽이면 따로 두지 않음).
-- 표 13개(은행 계정 주소 발급 표는 2026-11-30에 뺌, 계정 주소 표는 2026-12-01에, 계정 매핑 표는 2026-12-08에 더함). 줄이기 전(16개)과의 비교는 5.13절.
+- 이 절의 표는 행을 지우지 않는다 — 계정 매핑(`bcm_acnt_ast_m`)만 빼기 때 지운다(이력은 `bcm_acnt_ast_l`). FK는 모두 `ON DELETE RESTRICT`, FK 칼럼에는 인덱스(PK·UNIQUE의 왼쪽이면 따로 두지 않음).
+- 표 14개(은행 계정 주소 발급 표는 2026-11-30에 뺌, 계정 주소 표는 2026-12-01에, 계정 매핑 표와 매핑 이력 표는 2026-12-08에 더함). 줄이기 전(16개)과의 비교는 5.13절.
 - 표마다 칼럼 표 아래 "예" 표를 둔다. 예 값은 Dfns 테스트넷 배포, 설정 composition `ETHEREUM_SEPOLIA`·`BASE_SEPOLIA` × `USDC`·`KRWK`와 `SOLANA_DEVNET` × `USDC` 하나로 표끼리 이어진다. 주소·벤더 id는 모양만 맞춘 가짜 값이다. 괄호 값(요청·응답 바이트)은 원문이 정본에 아직 없어 뜻만 적었다. 네트워크 코드는 openapi `NetworkId`를 따른다.
 - 시각 칼럼(`…_dttm`)은 모두 `TIMESTAMPTZ`다. 아래 예 시각은 UTC로 적는다(`Z`, 한국 시각 = UTC + 9시간). API 응답 시각도 UTC다.
 
@@ -571,6 +571,7 @@ backfill = 설정 composition에 더한 (네트워크, 자산)을 이미 있는 
 erDiagram
   bcm_acnt_m ||--o{ bcm_acnt_addr_m : "계정 주소(네트워크마다)"
   bcm_acnt_addr_m ||--o{ bcm_acnt_ast_m : "계정 매핑(네트워크의 자산)"
+  bcm_acnt_m ||--o{ bcm_acnt_ast_l : "매핑 이력"
   bcm_ntwk_rsrc_m ||--o| bcm_acnt_addr_m : "출처(stck_no, ntwk_cd, wllt_addr)"
   bcm_stck_m ||--|{ bcm_stck_cmps_l : "stock composition"
   bcm_stck_m }|--|{ bcm_stck_bat_m : "같은 rnd_no(FK 없음)"
@@ -591,8 +592,8 @@ erDiagram
 | 기능 | 표 |
 |---|---|
 | 계정 만들기 | `bcm_acnt_m` |
-| 주소 발급(고객·은행) | `bcm_acnt_m`<br>`bcm_pblc_ast_m`<br>`bcm_acnt_addr_m`<br>`bcm_stck_m`<br>`bcm_ntwk_rsrc_m`<br>`bcm_ast_rsrc_m`<br>`bcm_acnt_ast_m` |
-| 매핑 빼기(고객·은행) | `bcm_acnt_m`<br>`bcm_acnt_ast_m`<br>`bcm_acnt_addr_m` |
+| 주소 발급(고객·은행) | `bcm_acnt_m`<br>`bcm_pblc_ast_m`<br>`bcm_acnt_addr_m`<br>`bcm_stck_m`<br>`bcm_ntwk_rsrc_m`<br>`bcm_ast_rsrc_m`<br>`bcm_acnt_ast_m`<br>`bcm_acnt_ast_l` |
+| 매핑 빼기(고객·은행) | `bcm_acnt_m`<br>`bcm_acnt_ast_m`<br>`bcm_acnt_ast_l`<br>`bcm_acnt_addr_m` |
 | 재고 채우기 | `bcm_prvd_bndg_m`<br>`bcm_stck_m`<br>`bcm_stck_cmps_l`<br>`bcm_stck_bat_m`<br>`bcm_acnt_rsrc_m`<br>`bcm_ntwk_rsrc_m`<br>`bcm_ast_rsrc_m`<br>`bcm_vndr_call_l`<br>`bcm_vndr_rsp_l`<br>`bcm_pblc_ast_m` |
 | backfill(새 체인·자산 더하기) | `bcm_prvd_bndg_m`<br>`bcm_stck_m`<br>`bcm_acnt_rsrc_m`<br>`bcm_ntwk_rsrc_m`<br>`bcm_ast_rsrc_m`<br>`bcm_acnt_addr_m`<br>`bcm_vndr_call_l`<br>`bcm_vndr_rsp_l`<br>`bcm_pblc_ast_m` |
 | 자산 목록 조회 | `bcm_pblc_ast_m` |
@@ -633,10 +634,11 @@ erDiagram
   - 저장 `bcm_acnt_addr_m` — 그 주소들을 이 계정의 계정 주소로 네트워크마다 한 행(INSERT … SELECT)
 
 ③ 매핑·답하기 — 1.2절
-- **매핑 넣기:** 요청 조합을 계정 매핑으로 적는다(이미 매핑돼 있으면 그대로, 뺀 조합이면 다시 매핑)
-  - 저장 `bcm_acnt_ast_m` — 요청 조합마다 새 행(acnt_id, ntwk_cd, tkn_smbl, map_dttm), 같은 행이 있으면 뺀 행일 때만 map_dttm = now()와 unmap_dttm 비우기(한 문장 — INSERT … ON CONFLICT DO UPDATE … WHERE unmap_dttm IS NOT NULL)
+- **매핑 넣기:** 요청 조합을 계정 매핑으로 적고, 새로 넣은 조합은 이력에 남긴다(이미 매핑돼 있으면 그대로)
+  - 저장 `bcm_acnt_ast_m` — 요청 조합마다 새 행(acnt_id, ntwk_cd, tkn_smbl), 같은 행이 있으면 건너뜀(INSERT … ON CONFLICT DO NOTHING RETURNING) → 새로 넣은 조합
+  - 저장 `bcm_acnt_ast_l` — 새로 넣은 조합마다 MAP 한 줄(act_cd, req_id, act_dttm — 위와 한 문장 WITH … INSERT)
 - **주소 목록 만들기:** 이 계정에 매핑된 조합마다 그 네트워크의 계정 주소를 붙여 돌려준다
-  - 조회 `bcm_acnt_ast_m` — 이 계정의 매핑(unmap_dttm 없음) → (network, symbol) 줄들
+  - 조회 `bcm_acnt_ast_m` — 이 계정의 매핑 → (network, symbol) 줄들
   - 조회 `bcm_acnt_addr_m` — 이 계정의 네트워크별 주소 → 줄마다 주소를 붙여 (network, symbol) 오름차순으로 응답 목록 구성
   - 커밋 — 계정 잠그기부터 한 트랜잭션(400·503이면 되돌림), 커밋 뒤 200 반환
 
@@ -647,12 +649,13 @@ erDiagram
 ① 빼기 — 1.3·2.3절
 - **계정 잠그기:** 같은 계정의 발급·빼기가 동시에 와도 하나씩 처리하게 계정 행을 잠근다
   - 조회 `bcm_acnt_m` — acnt_id 행 잠금(FOR UPDATE) → 계정 행(경로의 계정 종류가 아니면 404)
-- **매핑 빼기:** 요청 조합의 매핑에 뺀 시각을 적는다(매핑이 없으면 그대로)
-  - 저장 `bcm_acnt_ast_m` — 요청 조합마다 unmap_dttm = now()(조건부 UPDATE, unmap_dttm이 비었을 때만) → 바뀐 행 수(0이어도 그대로)
+- **매핑 빼기:** 요청 조합의 매핑 행을 지우고, 지운 조합은 이력에 남긴다(매핑이 없으면 그대로)
+  - 저장 `bcm_acnt_ast_m` — 요청 조합의 행 지우기(DELETE … RETURNING) → 지운 조합(0개여도 그대로)
+  - 저장 `bcm_acnt_ast_l` — 지운 조합마다 UNMAP 한 줄(act_cd, req_id, act_dttm — 위와 한 문장 WITH … INSERT)
 
 ② 답하기 — 1.3절
 - **남은 매핑 돌려주기:** 이 계정에 남은 매핑마다 그 네트워크의 계정 주소를 붙여 돌려준다
-  - 조회 `bcm_acnt_ast_m` — 이 계정의 남은 매핑(unmap_dttm 없음) → (network, symbol) 줄들
+  - 조회 `bcm_acnt_ast_m` — 이 계정의 남은 매핑 → (network, symbol) 줄들
   - 조회 `bcm_acnt_addr_m` — 이 계정의 네트워크별 주소 → 줄마다 주소를 붙여 (network, symbol) 오름차순으로 응답 목록 구성
   - 커밋 — 계정 잠그기부터 한 트랜잭션, 커밋 뒤 200 반환
 
@@ -1133,7 +1136,7 @@ backfill(새 체인·자산 더하기) — `bcm-scheduler`, 재고 채우기와 
 | `BASE_SEPOLIA` | `KRWK` | 2026-11-30 00:02Z |
 | `SOLANA_DEVNET` | `USDC` | 2026-11-30 00:02Z |
 
-### 5.9 계정 주소 — `bcm_acnt_addr_m` (사용자 2026-12-01), 계정 매핑 — `bcm_acnt_ast_m` (사용자 2026-12-08)
+### 5.9 계정 주소 — `bcm_acnt_addr_m` (사용자 2026-12-01), 계정 매핑 — `bcm_acnt_ast_m`·매핑 이력 — `bcm_acnt_ast_l` (사용자 2026-12-08)
 
 목적: 계정이 가진 주소. 한 행이 계정 하나의 네트워크 하나(주소 하나). 재고는 벤더 자원과 상태만 갖고, 어느 계정이 어느 주소를 가졌는지는 이 표에 둔다.
 이 표가 없으면: 발급 응답·입금 계정 귀속·송금 출발 주소가 계정의 주소를 찾을 곳이 없다(재고 행에는 연결 칼럼이 없음).
@@ -1172,12 +1175,12 @@ backfill(새 체인·자산 더하기) — `bcm-scheduler`, 재고 채우기와 
 | `acc_01k71v4at0fh6sn2sz5regrjtt` | `BASE_SEPOLIA` | `0x8b1e3d5f7a9c0e2b4d6f8a0c1e3b5d7f9a1c3e5b` | 102 | 2026-11-30 01:30Z |
 | `acc_01k71v4at0fh6sn2sz5regrjtt` | `SOLANA_DEVNET` | `zMQgwRjhKFKgNVsa6WczZGprt1ih8bHLMwohxAR2KiZ` | 102 | 2026-11-30 01:30Z |
 
-- 운영 자금 계정(`acc_01k71v6ct0fh6sn2sz5regrjtt`)은 아직 발급하지 않아 행이 없다. 발급 응답은 계정 매핑(아래 `bcm_acnt_ast_m`)마다 그 네트워크의 주소를 붙인 줄이다 — 아래 예에서 고객 계정은 세 줄, 옴니버스 계정은 다섯 줄.
+- 운영 자금 계정(`acc_01k71v6ct0fh6sn2sz5regrjtt`)은 아직 발급하지 않아 행이 없다. 발급 응답은 계정 매핑(아래 `bcm_acnt_ast_m`)마다 그 네트워크의 주소를 붙인 줄이다 — 아래 예에서 고객 계정은 네 줄, 옴니버스 계정은 다섯 줄.
 - 은행 계정 주소 발급 표(`bcm_addr_isu_m`)는 2026-11-30에 뺐다(5.13절).
 
-`bcm_acnt_ast_m` — 계정 매핑(매핑 결정은 사용자 2026-12-08, 표 모양은 사용자 확정 전)
+`bcm_acnt_ast_m` — 계정 매핑(매핑 결정은 사용자 2026-12-08, 서비스 표·이력 표 나누기는 사용자 2026-12-08 — 칼럼은 사용자 확정 전)
 
-목적: 계정마다 DAW-CORE가 요청한 (네트워크, 자산). 한 행이 계정 하나의 (네트워크, 자산) 하나. 주소는 계정 주소(위 표)에 있고, 이 표는 그 계정이 어떤 자산을 쓰는지 적는다.
+목적: 계정마다 DAW-CORE가 요청한 (네트워크, 자산) — 지금 매핑된 것만. 한 행이 계정 하나의 (네트워크, 자산) 하나. 주소는 계정 주소(위 표)에 있고, 이 표는 그 계정이 어떤 자산을 쓰는지 적는다.
 이 표가 없으면: 계정마다 다른 자산을 열 수 없다 — 발급 응답·주소 조회·매핑 밖 입금 가리기·송금 접수(출발·받는 계정, 출금 Pool)가 계정의 조합을 볼 곳이 없다.
 
 | 칼럼 | 타입 | NULL | 뜻 |
@@ -1185,35 +1188,73 @@ backfill(새 체인·자산 더하기) — `bcm-scheduler`, 재고 채우기와 
 | `acnt_id` | `VARCHAR(64)` | NOT NULL | 계정 id — PK(1), FK `bcm_acnt_addr_m` |
 | `ntwk_cd` | `VARCHAR(64)` | NOT NULL | 네트워크 코드(`ETHEREUM_SEPOLIA` 등) — PK(2), FK `bcm_acnt_addr_m` |
 | `tkn_smbl` | `VARCHAR(32)` | NOT NULL | 자산 기호(`USDC`·`KRWK`) — PK(3) |
-| `map_dttm` | `TIMESTAMPTZ` | NOT NULL | 매핑한 시각(뺐다가 다시 더하면 그 시각) |
-| `unmap_dttm` | `TIMESTAMPTZ` | NULL | 뺀 시각 — 매핑돼 있으면 NULL |
 
 - PK `(acnt_id, ntwk_cd, tkn_smbl)` — 계정 하나에 조합마다 한 행.
 - FK `(acnt_id, ntwk_cd)` → `bcm_acnt_addr_m (acnt_id, ntwk_cd)` — 계정 주소가 있는 네트워크만 매핑한다. PK 왼쪽이라 인덱스 따로 없음.
 - public asset인지는 앱이 넣기 전에 본다(1.2절). public asset 목록과는 FK가 없다(목록에서 내리기는 5.14절).
-- 행을 지우지 않는다.
-  - 더하기: 한 문장 `INSERT … ON CONFLICT (acnt_id, ntwk_cd, tkn_smbl) DO UPDATE SET map_dttm = now(), unmap_dttm = NULL WHERE bcm_acnt_ast_m.unmap_dttm IS NOT NULL` — 매핑돼 있는 행은 그대로다. 요청 안의 같은 조합은 문장 전에 하나로 줄인다(한 문장이 같은 행을 두 번 바꾸면 오류).
-  - 빼기: 조건부 UPDATE(`unmap_dttm IS NULL`일 때만 `unmap_dttm = now()`). 0행이면 그대로(멱등).
-- 매핑 이력은 두지 않는다 — 뺐다가 다시 더하면 두 시각을 덮는다. 매핑 전·밖 입금은 입금을 관찰할 때 이 표를 읽어 판단한다(deposit.md 3.2절 '매핑 밖 입금').
-- 더하기·빼기는 계정 행 잠금(`FOR UPDATE`) 아래에서 한다(1.2·1.3절).
-- 권한: `bcm-api`에 INSERT·SELECT와 `map_dttm`·`unmap_dttm` 칼럼 UPDATE.
+- 시각 칼럼은 두지 않는다 — 언제 매핑·해지했는지는 매핑 이력(아래 표)에 있고, 서비스(발급·조회·입금·송금)는 지금 매핑됐는지만 본다.
+- 더하기: `INSERT … ON CONFLICT (acnt_id, ntwk_cd, tkn_smbl) DO NOTHING RETURNING` — 넣은 행만 이력 `MAP`. 요청 안의 같은 조합은 문장 전에 하나로 줄인다.
+- 빼기: `DELETE … RETURNING` — 지운 행만 이력 `UNMAP`. 없는 조합은 0행으로 그대로(멱등). 이 절에서 행을 지우는 표는 이것 하나다.
+- 이력 넣기는 같은 문장(`WITH … INSERT INTO bcm_acnt_ast_l SELECT …`)이라 이 표 변경과 어긋나지 않는다. 더하기·빼기는 계정 행 잠금(`FOR UPDATE`) 아래에서 해, 같은 계정의 발급·빼기(같은 조합 동시 요청 포함)는 하나씩 처리된다(1.2·1.3절).
+- 매핑 전·밖 입금은 입금을 관찰할 때 이 표(지금 매핑)만 읽어 판단한다(deposit.md 3.2절 '매핑 밖 입금'). 시각 기준 판단이 필요해지면 이력 표로 한다(5.14절).
+- 권한: `bcm-api`에 INSERT·SELECT·DELETE(UPDATE 없음). 다른 앱은 SELECT만.
 - 쓰기 `bcm-api`(발급·빼기). 읽기 `bcm-api`(발급·빼기·주소 조회·송금 접수·출금 Pool 고르기)·`bcm-relay`(매핑 밖 입금 가리기).
 
-예(고객 계정은 네 조합을 매핑했다가 12-01에 Base KRWK를 뺌 — Ethereum KRWK는 매핑하지 않음, 옴니버스 계정은 다섯 조합 — 위 계정 주소 예와 이어짐)
+예(고객 계정은 네 조합 — Base KRWK는 뺐다가 다시 매핑했고 Ethereum KRWK는 매핑하지 않음, 옴니버스 계정은 다섯 조합 — 위 계정 주소 예, 아래 이력 예와 이어짐)
 
-| acnt_id | ntwk_cd | tkn_smbl | map_dttm | unmap_dttm |
-|---|---|---|---|---|
-| `acc_01k71t2ysefh6sn2sz5regrjtt` | `ETHEREUM_SEPOLIA` | `USDC` | 2026-11-30 01:00Z | NULL |
-| `acc_01k71t2ysefh6sn2sz5regrjtt` | `BASE_SEPOLIA` | `USDC` | 2026-11-30 01:00Z | NULL |
-| `acc_01k71t2ysefh6sn2sz5regrjtt` | `BASE_SEPOLIA` | `KRWK` | 2026-11-30 01:00Z | 2026-12-01 09:00Z |
-| `acc_01k71t2ysefh6sn2sz5regrjtt` | `SOLANA_DEVNET` | `USDC` | 2026-11-30 01:00Z | NULL |
-| `acc_01k71v4at0fh6sn2sz5regrjtt` | `ETHEREUM_SEPOLIA` | `USDC` | 2026-11-30 01:30Z | NULL |
-| `acc_01k71v4at0fh6sn2sz5regrjtt` | `ETHEREUM_SEPOLIA` | `KRWK` | 2026-11-30 01:30Z | NULL |
-| `acc_01k71v4at0fh6sn2sz5regrjtt` | `BASE_SEPOLIA` | `USDC` | 2026-11-30 01:30Z | NULL |
-| `acc_01k71v4at0fh6sn2sz5regrjtt` | `BASE_SEPOLIA` | `KRWK` | 2026-11-30 01:30Z | NULL |
-| `acc_01k71v4at0fh6sn2sz5regrjtt` | `SOLANA_DEVNET` | `USDC` | 2026-11-30 01:30Z | NULL |
+| acnt_id | ntwk_cd | tkn_smbl |
+|---|---|---|
+| `acc_01k71t2ysefh6sn2sz5regrjtt` | `ETHEREUM_SEPOLIA` | `USDC` |
+| `acc_01k71t2ysefh6sn2sz5regrjtt` | `BASE_SEPOLIA` | `USDC` |
+| `acc_01k71t2ysefh6sn2sz5regrjtt` | `BASE_SEPOLIA` | `KRWK` |
+| `acc_01k71t2ysefh6sn2sz5regrjtt` | `SOLANA_DEVNET` | `USDC` |
+| `acc_01k71v4at0fh6sn2sz5regrjtt` | `ETHEREUM_SEPOLIA` | `USDC` |
+| `acc_01k71v4at0fh6sn2sz5regrjtt` | `ETHEREUM_SEPOLIA` | `KRWK` |
+| `acc_01k71v4at0fh6sn2sz5regrjtt` | `BASE_SEPOLIA` | `USDC` |
+| `acc_01k71v4at0fh6sn2sz5regrjtt` | `BASE_SEPOLIA` | `KRWK` |
+| `acc_01k71v4at0fh6sn2sz5regrjtt` | `SOLANA_DEVNET` | `USDC` |
 
-- 고객 계정 주소로 들어온 Ethereum KRWK·Base KRWK 입금은 매핑 밖 입금(기록·경보, 3.5절)이다.
+- 고객 계정 주소로 들어온 Ethereum KRWK 입금은 매핑 밖 입금(기록·경보, 3.5절)이다.
+
+`bcm_acnt_ast_l` — 매핑 이력(관리용, 사용자 2026-12-08 — 칼럼은 사용자 확정 전)
+
+목적: 계정 매핑의 더하기·빼기마다 한 줄 쌓는 관리용 기록. 한 행이 매핑 바뀜 하나. 서비스는 읽지 않는다.
+이 표가 없으면: 언제 매핑·해지됐는지 운영·대사·CORE 문의에 답할 수 없다(계정 매핑 표는 지금 상태만 가짐).
+
+| 칼럼 | 타입 | NULL | 뜻 |
+|---|---|---|---|
+| `hist_id` | `BIGINT` identity | NOT NULL | 이력 번호 — PK |
+| `acnt_id` | `VARCHAR(64)` | NOT NULL | 계정 id — FK `bcm_acnt_m` |
+| `ntwk_cd` | `VARCHAR(64)` | NOT NULL | 네트워크 코드(`ETHEREUM_SEPOLIA` 등) |
+| `tkn_smbl` | `VARCHAR(32)` | NOT NULL | 자산 기호(`USDC`·`KRWK`) |
+| `act_cd` | `VARCHAR(8)` | NOT NULL | 동작 — `MAP`(더함)·`UNMAP`(뺌) |
+| `req_id` | `VARCHAR(64)` | NOT NULL | 그 요청의 요청 번호(`X-Request-Id` — CORE가 보낸 값, 없으면 BCM이 만든 UUID, 응답 `meta.requestId`와 같음) |
+| `act_dttm` | `TIMESTAMPTZ` | NOT NULL | 바뀐 시각(그 트랜잭션의 now()) |
+
+- PK `hist_id`.
+- FK `acnt_id` → `bcm_acnt_m` — 계정 매핑 행은 빼기 때 지워지므로 계정에 건다.
+- CHECK `act_cd IN ('MAP', 'UNMAP')` — 늘지 않는 두 값.
+- 인덱스 `(acnt_id, ntwk_cd, tkn_smbl, hist_id)` — FK와 계정·조합별 이력 조회.
+- 실제로 바뀐 것만 쌓는다 — 이미 매핑된 조합의 더하기, 없는 조합의 빼기는 줄을 남기지 않는다. 계정 매핑 표 변경과 같은 문장이다(위 표).
+- 요청 본문·멱등 키는 두지 않는다 — 주소 발급·빼기 요청에 멱등 키가 없고, 요청 구분은 `req_id`다.
+- 쌓기만 한다. 권한: `bcm-api`에 INSERT·SELECT(UPDATE·DELETE 없음).
+- 쓰기 `bcm-api`(발급·빼기). 읽기: 운영 조회(나중)·대사.
+
+예(위 계정 매핑 예까지 — 고객 계정 Base KRWK가 매핑 → 해지 → 다시 매핑으로 세 줄)
+
+| hist_id | acnt_id | ntwk_cd | tkn_smbl | act_cd | req_id | act_dttm |
+|---|---|---|---|---|---|---|
+| 1 | `acc_01k71t2ysefh6sn2sz5regrjtt` | `BASE_SEPOLIA` | `KRWK` | `MAP` | `req-20261130-0001` | 2026-11-30 01:00Z |
+| 2 | `acc_01k71t2ysefh6sn2sz5regrjtt` | `BASE_SEPOLIA` | `USDC` | `MAP` | `req-20261130-0001` | 2026-11-30 01:00Z |
+| 3 | `acc_01k71t2ysefh6sn2sz5regrjtt` | `ETHEREUM_SEPOLIA` | `USDC` | `MAP` | `req-20261130-0001` | 2026-11-30 01:00Z |
+| 4 | `acc_01k71t2ysefh6sn2sz5regrjtt` | `SOLANA_DEVNET` | `USDC` | `MAP` | `req-20261130-0001` | 2026-11-30 01:00Z |
+| 5 | `acc_01k71v4at0fh6sn2sz5regrjtt` | `BASE_SEPOLIA` | `KRWK` | `MAP` | `req-20261130-0002` | 2026-11-30 01:30Z |
+| 6 | `acc_01k71v4at0fh6sn2sz5regrjtt` | `BASE_SEPOLIA` | `USDC` | `MAP` | `req-20261130-0002` | 2026-11-30 01:30Z |
+| 7 | `acc_01k71v4at0fh6sn2sz5regrjtt` | `ETHEREUM_SEPOLIA` | `KRWK` | `MAP` | `req-20261130-0002` | 2026-11-30 01:30Z |
+| 8 | `acc_01k71v4at0fh6sn2sz5regrjtt` | `ETHEREUM_SEPOLIA` | `USDC` | `MAP` | `req-20261130-0002` | 2026-11-30 01:30Z |
+| 9 | `acc_01k71v4at0fh6sn2sz5regrjtt` | `SOLANA_DEVNET` | `USDC` | `MAP` | `req-20261130-0002` | 2026-11-30 01:30Z |
+| 10 | `acc_01k71t2ysefh6sn2sz5regrjtt` | `BASE_SEPOLIA` | `KRWK` | `UNMAP` | `req-20261201-0001` | 2026-12-01 09:00Z |
+| 11 | `acc_01k71t2ysefh6sn2sz5regrjtt` | `BASE_SEPOLIA` | `KRWK` | `MAP` | `req-20261202-0001` | 2026-12-02 10:00Z |
 
 ### 5.10 연결 환경·채우기 lease — `bcm_prvd_bndg_m` (common)
 
@@ -1312,6 +1353,7 @@ API로 열지 BCM 안 도구로 둘지는 정하지 않는다(사용자 2026-11-
 36. 코드 값에서 벤더 이름을 뺀다(사용자 2026-12-08, 5.3·5.4절 — 35번의 값을 바꿈, 로컬 값은 Dfns와 같음) — 벤더는 재고 행(`bcm_stck_m.prvd_cd`, `rnd_no`·`stck_no`로 이어짐)과 연결 환경(`bcm_prvd_bndg_m`, 배포 하나에 벤더 하나)이 알려 준다. `bat_knd_cd`는 `EVM`·`SOLANA`(Dfns·로컬 벤더)·`VAULT`(Fireblocks), `rsrc_knd_cd`는 `EVM_KEY`·`SOLANA_KEY`(Dfns·로컬 벤더)·`VAULT`(Fireblocks). 값 목록은 벤더별 차이 2.10절.
 37. 설정 stock composition이 0개면 벤더 종류와 상관없이(`local` 포함) 기동을 거절한다(사용자 2026-12-08, common.md 1절 — 전에는 실제 벤더만 적혀 있었음).
 38. 계정별 (네트워크, 자산) 매핑(사용자 2026-12-08, 1.2·1.3·2.2·2.3·3.4·3.5·5.9절, 정리본 [bcm-restrictions-review.md](../bcm-restrictions-review.md) 8절): 발급 요청 본문 `assets` 필수(없거나 `{}`면 400), 매핑 더하기는 발급 API를 다시 부름·빼기는 새 API, 둘 다 DAW-CORE가 계정마다 요청한다. 설정 composition·public asset이 바뀌어도 BCM은 매핑을 바꾸지 않는다. 표 `bcm_acnt_ast_m` 하나를 더한다(5.9절 — 11-27·11-30에 뺀 발급 기록 표 자리). 은행 계정 용도별 자산도 같은 칸이다. 발급이 연결할 재고는 그대로다 — public asset이 다 있는 `READY` 재고(재고는 설정 composition 전부를 갖춘 한 가지 모양, 3.4절).
+39. 계정 매핑을 서비스 표와 관리용 이력 표로 나눈다(사용자 2026-12-08, 5.9절 — 38번의 표 모양을 바꿈): 서비스 표 `bcm_acnt_ast_m`은 지금 매핑만(시각 칼럼 없음, 빼기는 DELETE — 서비스가 해지 시각을 쓰는 곳이 없음), 이력 표 `bcm_acnt_ast_l`은 실제로 바뀐 더하기·빼기마다 `MAP`·`UNMAP` 한 줄(요청 번호 `req_id`, INSERT만, 같은 문장으로 서비스 표와 함께). 입금 판단은 관찰한 때의 서비스 표만 본다.
 
 새 네트워크·토큰을 더하는 순서 사실 확인(사용자 2026-11-30 — 정하지 않음): [account-stock-compare.md](account-stock-compare.md).
 
@@ -1319,7 +1361,7 @@ API로 열지 BCM 안 도구로 둘지는 정하지 않는다(사용자 2026-11-
 
 | | 줄이기 전 | 줄인 뒤 |
 |---|---|---|
-| 표 수 | 16 | 13(2026-11-30 은행 계정 주소 발급 표를 빼 11, 2026-12-01 계정 주소 표를 더해 12, 2026-12-08 계정 매핑 표를 더해 13) |
+| 표 수 | 16 | 14(2026-11-30 은행 계정 주소 발급 표를 빼 11, 2026-12-01 계정 주소 표를 더해 12, 2026-12-08 계정 매핑 표·매핑 이력 표를 더해 14) |
 | 뺀 것 | | `bcm_vndr_rslv_l`(실패 풀기) — 풀기·다시 막기 장치 전체 |
 | 합친 것 | | `bcm_vndr_rslt_l` → `bcm_vndr_call_l` 결과 두 칼럼 · `bcm_lease_m` → `bcm_prvd_bndg_m` lease 두 칼럼 · `bcm_stck_bat_l` → `bcm_stck_m.rnd_no`·`rnd_seq` |
 
@@ -1331,6 +1373,7 @@ API로 열지 BCM 안 도구로 둘지는 정하지 않는다(사용자 2026-11-
 | `bcm_stck_m` | 남김(+회차 두 칼럼, 연결 칼럼 `acnt_id`·`asgn_dttm` 뺌 2026-12-01) | 재고 상태 — 발급할 READY 고르기, 재고 하나는 한 번만 연결(`READY → ASSIGNED`), 연결 전 입금 판단 |
 | `bcm_acnt_addr_m` | 더함(2026-12-01) | 계정이 가진 주소(네트워크마다 하나) — 발급 응답·입금 귀속·송금 출발 주소, 주소가 두 계정에 붙지 않게 |
 | `bcm_acnt_ast_m` | 더함(2026-12-08) | 계정마다 DAW-CORE가 요청한 (네트워크, 자산) — 발급 응답·주소 조회·매핑 밖 입금·송금 접수 |
+| `bcm_acnt_ast_l` | 더함(2026-12-08) | 매핑·해지 이력(관리용) — 운영·대사·CORE 문의 |
 | `bcm_stck_cmps_l` | 남김 | 사용자 결정 2(3절대로) |
 | `bcm_stck_bat_m` | 남김 | 작업 id·이름 접두어로 bulk를 이어받음 — Dfns는 재고 하나에 bulk 작업이 둘이라 재고 칼럼으로 못 둠 |
 | `bcm_stck_bat_l` | 합침 | 작업의 재고 목록은 재고 행의 `rnd_no`로 충분, 번호는 재고 하나에 하나 |
@@ -1391,6 +1434,8 @@ API로 열지 BCM 안 도구로 둘지는 정하지 않는다(사용자 2026-11-
 - 재고가 아닌 출처의 계정 주소(Dfns HD 파생·AA 등) — 계정 주소 표의 출처 칸(지금 `stck_no` NOT NULL)을 그때 정한다(사용자 2026-12-01).
 - 매핑 전 입금 처리 — DAW-CORE 요청으로, DAW-CORE가 그 입금을 아는 조회 경로 포함, 설계는 나중(첫 배포 전에 필요한지 사용자 확인 — 사용자 2026-12-08).
 - 온체인 대사에서 매핑 전 입금이 보류 입금으로 설명되게(사용자 2026-12-08).
+- 입금 판단에 매핑 시각 기준이 필요해지면 매핑 이력(`bcm_acnt_ast_l`)으로 한다 — 지금은 관찰한 때의 계정 매핑만 본다(사용자 2026-12-08).
+- 매핑 이력 운영 조회 API — 운영 설계 때(사용자 2026-12-08).
 - public asset 목록에서 내린 조합의 매핑이 발급 응답·주소 조회에 나오는지 — 목록에서 내리기 설계 때(사용자 2026-12-08).
 - 환경별 자산 근거 범위를 설계할 때 Dfns 배포 모델(AWS-Native·Baseline)을 범위에 넣을지 — 넣으면 어댑터 설정 `DFNS_DEPLOYMENT_MODEL`과 대조(5.12절 34번).
 
