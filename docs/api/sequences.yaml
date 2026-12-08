@@ -227,7 +227,7 @@ tags:
       label: 고객 주소로 들어온 입금의 이벤트와 처리 확인
       steps:
         - [part, '블록에 들어감 — CONFIRMED']
-        - [note, 벤더, 체인, ['바깥 주소에서 계정에 연결된 BCM 주소로', '자산 목록(GET /assets)의 자산이 들어옴']]
+        - [note, 벤더, 체인, ['바깥 주소에서 계정에 연결된 BCM 주소로', '그 계정에 매핑된 (네트워크, 자산)이 들어옴']]
         - [back, 벤더, BCM, '벤더가 알린 상태']
         - [event, BCM, Kafka, 'DEPOSIT CONFIRMED — 블록에 들어감(아직 확정 전)']
         - [note, Kafka, BCM, ['이동(레그) 하나가 BCTX(bcTxId) 하나입니다.', '같은 거래에 BCM 주소로 들어온 이동이 여럿이면 이동마다 따로 BCTX·이벤트입니다.']]
