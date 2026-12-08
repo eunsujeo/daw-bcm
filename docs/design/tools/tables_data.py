@@ -110,10 +110,10 @@ INFO = {
         keys=["PK `(stck_no, ntwk_cd, tkn_smbl)`", "FK `stck_no` → `bcm_stck_m`", "재고 행과 같은 트랜잭션, 쌓기만"],
         write="bcm-scheduler", read="bcm-scheduler"),
     "bcm_stck_bat_m": dict(
-        title="벤더 bulk 작업", group="재고",
-        purpose="1단계 벤더 bulk 요청(job) 하나의 작업 id·이름 접두어.",
+        title="벤더 bulk job", group="재고",
+        purpose="1단계 벤더 bulk job 하나의 job id·이름 접두어.",
         without="응답을 잃은 bulk를 이어받거나 이름으로 결과를 재고에 맞출 수 없다.",
-        keys=["PK `bat_id`", "UNIQUE `(rnd_no, bat_knd_cd)` — 같은 채우기 라운드에 bulk 종류마다 하나", "UNIQUE `(nm_prfx)` — 접두어는 작업마다 다름",
+        keys=["PK `bat_id`", "UNIQUE `(rnd_no, bat_knd_cd)` — 같은 채우기 라운드에 bulk 종류마다 하나", "UNIQUE `(nm_prfx)` — 접두어는 job마다 다름",
               "재고와는 같은 `rnd_no`로 이어짐(FK 없음)", "`job_id`는 한 번만 씀(`WHERE job_id IS NULL`)"],
         write="bcm-scheduler", read="bcm-scheduler"),
     "bcm_acnt_rsrc_m": dict(
@@ -152,14 +152,14 @@ INFO = {
         keys=["PK `call_id`", "FK `stck_no` → `bcm_stck_m`, `bat_id` → `bcm_stck_bat_m`, `ref_call_id` → 자기 표",
               "CHECK 호출 종류 네 값 `BULK_START` · `BULK_FIND` · `CREATE` · `EXIST_FIND`, 종류마다 대상 칼럼",
               "부분 UNIQUE `(idmp_key) WHERE idmp_key IS NOT NULL` — 멱등 키 하나는 호출 하나에만(멱등 키 없는 호출은 제약 밖)",
-              "부분 UNIQUE `(bat_id) WHERE call_knd_cd = 'BULK_START'` — 작업 하나에 시작 호출 하나(BULK_FIND는 여럿)",
+              "부분 UNIQUE `(bat_id) WHERE call_knd_cd = 'BULK_START'` — job 하나에 `BULK_START` 호출 하나(BULK_FIND는 여럿)",
               "인덱스 `(stck_no, ntwk_cd, tkn_smbl, call_id)`, `(bat_id)`, `(ref_call_id)`",
               "요청 칼럼은 바꾸지 않음 — `rslt_dvcd`·`rslt_dttm`만 한 번 씀(`WHERE rslt_dvcd IS NULL`)"],
         write="bcm-scheduler", read="bcm-scheduler"),
     "bcm_vndr_rsp_l": dict(
         title="벤더 응답", group="벤더 호출",
         purpose="받은 응답 원문(호출 하나에 여럿일 수 있음).",
-        without="lease를 잃은 실행자가 받은 작업 id·완료 응답을 되살릴 수 없다.",
+        without="lease를 잃은 실행자가 받은 job id·완료 응답을 되살릴 수 없다.",
         keys=["PK `rsp_id`", "FK `call_id` → `bcm_vndr_call_l`", "인덱스 `(call_id, rsp_id)`", "쌓기만"],
         write="bcm-scheduler", read="bcm-scheduler"),
     "bcm_pblc_ast_m": dict(
@@ -173,7 +173,7 @@ INFO = {
     "bcm_prvd_bndg_m": dict(
         title="연결 환경·채우기 lease", group="기타",
         purpose="이 DB가 붙은 벤더 연결 환경 네 값과 채우기 실행자 하나(lease).",
-        without="다른 환경 설정으로 떠 다른 테넌트에 재고를 만들 수 있고, scheduler 둘이 같은 bulk 작업을 보낼 수 있다.",
+        without="다른 환경 설정으로 떠 다른 테넌트에 재고를 만들 수 있고, scheduler 둘이 같은 bulk job을 보낼 수 있다.",
         keys=["PK `bndg_no`, CHECK `bndg_no = 1` — 행은 하나뿐", "CHECK `(lease_tkn IS NULL) = (lease_expr_dttm IS NULL)` — 토큰과 만료 시각은 함께 있거나 함께 없음",
               "네 값은 바꾸지 않음 — lease 두 칼럼만 bcm-scheduler가 UPDATE",
               "lease 잡기·놓기는 조건부 UPDATE, 결과 반영은 이 행을 `FOR UPDATE`로 잠가 토큰 확인"],
