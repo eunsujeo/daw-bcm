@@ -83,8 +83,8 @@
 | `INTERNAL` | 500 | 예상하지 못한 오류 | `null` |
 | `UNSUPPORTED_OPERATION` | 400 | 네트워크·자산은 지원하지만 그 송금은 지원하지 않음 | `null` |
 | `IDEMPOTENCY_KEY_REUSED` | 409 | 같은 멱등 키(송금 요청 본문의 `externalTxId`)에 다른 내용 | `{bcTxId}` — 그 키로 이미 있는 송금 `{bcTxId}` |
-| `SOURCE_NOT_ALLOWED` | 400 | 출발을 받지 않음 — 사유는 `details.reason` | `{reason}` — `SOURCE_NOT_FOUND`(출발 계정이 없거나(형식이 틀린 id 포함) 그 네트워크의 주소·벤더 지갑이 없음, 출금은 그 네트워크에 출금할 지갑이 아직 준비되지 않음) |
-| `DESTINATION_NOT_ALLOWED` | 400 | 받는 곳을 받지 않음 — 사유는 `details.reason` | `{reason}` 또는 `{reason, index}` — `SAME_ACCOUNT`(내부 이동의 한 이동에서 보내는 계정과 받는 계정이 같음, `index`에 이동 위치) · `DESTINATION_NOT_FOUND`(내부 이동의 받는 계정이 없거나(형식이 틀린 id 포함) 그 네트워크에 주소가 없음, `index`에 이동 위치) · `INTERNAL_DESTINATION`(출금의 받는 주소가 요청한 네트워크에서 BCM이 관리하는 주소) |
+| `SOURCE_NOT_ALLOWED` | 400 | 출발을 받지 않음 — 사유는 `details.reason` | `{reason}` — `SOURCE_NOT_FOUND`(출발 계정이 없거나(형식이 틀린 id 포함) 그 네트워크의 주소·벤더 지갑이 없거나 출발 계정에 그 (네트워크, 자산)이 매핑돼 있지 않음, 출금은 그 (네트워크, 자산)으로 출금할 지갑이 아직 준비되지 않음) |
+| `DESTINATION_NOT_ALLOWED` | 400 | 받는 곳을 받지 않음 — 사유는 `details.reason` | `{reason}` 또는 `{reason, index}` — `SAME_ACCOUNT`(내부 이동의 한 이동에서 보내는 계정과 받는 계정이 같음, `index`에 이동 위치) · `DESTINATION_NOT_FOUND`(내부 이동의 받는 계정이 없거나(형식이 틀린 id 포함) 그 네트워크에 주소가 없거나 받는 계정에 그 (네트워크, 자산)이 매핑돼 있지 않음, `index`에 이동 위치) · `INTERNAL_DESTINATION`(출금의 받는 주소가 요청한 네트워크에서 BCM이 관리하는 주소) |
 | `NOT_FOUND` | 404 | 경로의 자원이 없음(형식이 틀린 id 포함) — 계정은 `ACCOUNT_NOT_FOUND` | `{resource}` — `TRANSFER` |
 | `TRANSFERS_HALTED` | 503 | 송금 비상 정지 중 — 새 송금 요청을 받지 않고 아무것도 남기지 않습니다. 같은 키로 나중에 다시 보냅니다(`Retry-After` 없음) | `null` |
 
@@ -1010,7 +1010,7 @@
 | 400 | [`VALIDATION_FAILED`](index.html#err-VALIDATION_FAILED) | `[{field, reason}]` | 본문 형식, 모르는 칸(보내는 주소 `from`도 받지 않음), 키·금액·주소 형식, `to.type`, 금액 범위 |
 | 400 | [`AMOUNT_PRECISION_EXCEEDED`](index.html#err-AMOUNT_PRECISION_EXCEEDED) | `{field, decimals}` | 금액의 소수가 자산 자릿수보다 김(소수 끝의 0을 뗀 뒤) |
 | 400 | [`ASSET_NOT_SUPPORTED`](index.html#err-ASSET_NOT_SUPPORTED) | `null` | `GET /assets`에 없는 네트워크·자산 조합(지원하지 않는 네트워크, 고객 대상이 아닌 자산 포함) |
-| 400 | [`SOURCE_NOT_ALLOWED`](index.html#err-SOURCE_NOT_ALLOWED) | `reason = SOURCE_NOT_FOUND` | 그 네트워크에 출금할 지갑이 아직 준비되지 않음 |
+| 400 | [`SOURCE_NOT_ALLOWED`](index.html#err-SOURCE_NOT_ALLOWED) | `reason = SOURCE_NOT_FOUND` | 그 (네트워크, 자산)으로 출금할 지갑이 아직 준비되지 않음(그 조합을 쓰는 출금용 계정이 없음 포함) |
 | 400 | [`DESTINATION_NOT_ALLOWED`](index.html#err-DESTINATION_NOT_ALLOWED) | `reason = INTERNAL_DESTINATION` | 받는 주소가 그 네트워크에서 BCM이 관리하는 주소 |
 | 400 | [`UNSUPPORTED_OPERATION`](index.html#err-UNSUPPORTED_OPERATION) | `null` | 네트워크·자산은 지원하지만 그 출금은 지원하지 않음 |
 | 409 | [`IDEMPOTENCY_KEY_REUSED`](index.html#err-IDEMPOTENCY_KEY_REUSED) | `{bcTxId}` — 그 키로 이미 있는 출금이나 송금 | 같은 `externalTxId`에 다른 내용(다른 송금 요청에 쓴 키 포함) |
@@ -1143,8 +1143,8 @@ BCM 계정 사이의 이동입니다. 한 보내는 계정에서 이동(`legs`)�
 | 400 | [`VALIDATION_FAILED`](index.html#err-VALIDATION_FAILED) | `[{field, reason}]` | 본문 형식(모르는 칸 포함), 이동 수(1~10), 키·금액 형식, 계정 id 길이, `tid`, 이동마다 보내는 계정이 다름, 같은 받는 계정·자산의 이동이 둘 — `field`에 틀린 칸(이동 칸은 `legs[n].x`) |
 | 400 | [`AMOUNT_PRECISION_EXCEEDED`](index.html#err-AMOUNT_PRECISION_EXCEEDED) | `[{index, field, decimals}]` | 금액의 소수가 자산 자릿수보다 김(소수 끝의 0을 뗀 뒤) |
 | 400 | [`ASSET_NOT_SUPPORTED`](index.html#err-ASSET_NOT_SUPPORTED) | `[{index}]` — 네트워크가 없으면 모든 이동 | `GET /assets`에 없는 네트워크·자산 조합(지원하지 않는 네트워크, 고객 대상이 아닌 자산 포함) |
-| 400 | [`SOURCE_NOT_ALLOWED`](index.html#err-SOURCE_NOT_ALLOWED) | `reason = SOURCE_NOT_FOUND` | 출발 계정이 없음(형식이 틀린 id 포함), 또는 그 네트워크에 출발 계정의 주소나 지갑이 아직 준비되지 않음 |
-| 400 | [`DESTINATION_NOT_ALLOWED`](index.html#err-DESTINATION_NOT_ALLOWED) | `reason = DESTINATION_NOT_FOUND` | 받는 계정이 없음(형식이 틀린 id 포함)·그 네트워크에 주소가 없음 — `details.index`에 이동 위치 |
+| 400 | [`SOURCE_NOT_ALLOWED`](index.html#err-SOURCE_NOT_ALLOWED) | `reason = SOURCE_NOT_FOUND` | 출발 계정이 없음(형식이 틀린 id 포함), 그 네트워크에 출발 계정의 주소나 지갑이 아직 준비되지 않음, 또는 출발 계정에 이동의 (네트워크, 자산)이 매핑돼 있지 않음(주소 발급으로 매핑) |
+| 400 | [`DESTINATION_NOT_ALLOWED`](index.html#err-DESTINATION_NOT_ALLOWED) | `reason = DESTINATION_NOT_FOUND` | 받는 계정이 없음(형식이 틀린 id 포함)·그 네트워크에 주소가 없음·받는 계정에 이동의 (네트워크, 자산)이 매핑돼 있지 않음 — `details.index`에 이동 위치 |
 | 400 | [`DESTINATION_NOT_ALLOWED`](index.html#err-DESTINATION_NOT_ALLOWED) | `reason = SAME_ACCOUNT` | 이동의 보내는 계정과 받는 계정이 같음 — `details.index`에 이동 위치 |
 | 400 | [`UNSUPPORTED_OPERATION`](index.html#err-UNSUPPORTED_OPERATION) | `null` | 네트워크·자산은 지원하지만 그 내부 이동은 지원하지 않음 |
 | 409 | [`IDEMPOTENCY_KEY_REUSED`](index.html#err-IDEMPOTENCY_KEY_REUSED) | `{bcTxId}` — 그 키로 이미 있는 송금 | 같은 `externalTxId`에 다른 내용(출금에 쓴 키 포함) |
