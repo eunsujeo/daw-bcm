@@ -61,7 +61,7 @@ tags:
   - name: 계정
   - name: 주소 발급
     description: |
-      고객 계정에 주소를 발급합니다.
+      고객 계정에 쓸 (네트워크, 자산)을 매핑하고 주소를 발급합니다. 매핑을 빼는 것도 여기입니다.
   - name: 주소 조회
   - name: 자산
     description: |
@@ -85,7 +85,7 @@ tags:
       - DAW-CORE의 판단은 늘지 않는 `pool`(`CUSTOMER`·`BANK`)과 `accountId`로 합니다. 용도·`addressRole`은 표시용입니다.
   - name: 은행 계정 주소 운영
     description: |
-      BCM 운영자용 은행 계정(`BANK`) 주소 발급·조회입니다(경로 `/admin/`).
+      BCM 운영자용 은행 계정(`BANK`) 주소 발급·매핑 빼기·조회입니다(경로 `/admin/`).
       - 고객 계정의 주소는 공개 경로(`/accounts/{accountId}/addresses`)로 합니다.
   - name: 송금 운영
     description: |
@@ -151,9 +151,8 @@ x-errorCodes:
       details: 금액 필드와 그 자산의 자릿수
     - code: ASSET_NOT_SUPPORTED
       status: 400
-      feature: transfer
       meaning: 이 배포가 지원하지 않는 (네트워크, 자산) — `GET /assets`에 없는 조합
-      details: '내부 이동은 `legs`의 몇 번째인지(0부터, 없는 네트워크면 모든 이동), 출금은 null'
+      details: '주소 발급은 `assets`의 몇 번째인지(0부터), 내부 이동은 `legs`의 몇 번째인지(0부터, 없는 네트워크면 모든 이동), 출금은 null'
     - code: ACCOUNT_NOT_FOUND
       status: 404
       meaning: 경로의 계정이 없음(형식이 틀린 id 포함)
@@ -1139,33 +1138,39 @@ paths:
       operationId: issueBankAddresses
       summary: 은행 계정 주소 발급 (동기, 멱등)
       description: |
-        - 고객 계정 발급(`POST /accounts/{accountId}/addresses`)과 같은 방식입니다. 자산 목록(`GET /assets`)의 모든 (네트워크, 자산) 조합이 열리고, 조합마다 한 줄씩 돌려줍니다.
-        - 순서는 주소 조회와 같습니다(`network`, `symbol` 오름차순).
-        - 같은 계정·네트워크의 여러 자산이 같은 주소일 수 있습니다.
-        - 계정 단위로 멱등입니다. 다시 보내면 같은 주소를 돌려주고, 그 사이 자산 목록에 열린 조합이 있으면 그 줄도 함께 돌려줍니다. 자산 목록에서 빠진 조합은 응답에서도 빠집니다.
+        - 고객 계정 발급(`POST /accounts/{accountId}/addresses`)과 같은 방식입니다. 요청한 (네트워크, 자산)을 이 계정에 매핑하고, 이 계정에 매핑된 조합마다 한 줄씩 돌려줍니다.
+        - 계정 용도별로 쓸 자산(예: 출금용 계정은 USDC만)도 이 요청으로 정합니다.
+        - 순서·멱등·오류는 고객 계정 발급과 같습니다.
         - 미리 만든 주소를 연결합니다. 준비되지 않았으면 503 `ADDRESS_STOCK_UNAVAILABLE`입니다.
         - 받은 주소는 `GET /admin/accounts/{accountId}/addresses`로 봅니다. 공개 경로는 은행 계정에 404입니다.
       parameters:
         - $ref: '#/components/parameters/AccountId'
         - $ref: '#/components/parameters/RequestId'
       requestBody:
-        description: 본문은 없거나 빈 JSON 객체 `{}`입니다.
-        required: false
+        description: 매핑할 (네트워크, 자산) 목록입니다. 본문은 필수입니다.
+        required: true
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/EmptyRequest'
-            example: {}
+              $ref: '#/components/schemas/AssetsRequest'
+            example:
+              assets:
+                - network: BASE_SEPOLIA
+                  symbol: USDC
+                - network: ETHEREUM_SEPOLIA
+                  symbol: USDC
       x-errors:
         - code: VALIDATION_FAILED
-          when: '본문이 있는데 빈 JSON 객체가 아님(객체 아님·칸 있음) — 계정 확인보다 먼저, 아무것도 바꾸지 않습니다. `Content-Type`은 본문이 있을 때만 `application/json`이어야 하고, 아니면 공통 규칙대로 415'
+          when: '본문이 없음·빈 객체·`assets`가 없거나 빈 배열·칸 형식이 틀림 — 계정 확인보다 먼저, 아무것도 바꾸지 않습니다'
         - code: ACCOUNT_NOT_FOUND
           when: '경로의 은행 계정이 없음(형식이 틀린 id, 고객 계정의 id 포함)'
+        - code: ASSET_NOT_SUPPORTED
+          when: '요청한 조합 가운데 자산 목록(`GET /assets`)에 없는 것이 있음 — `details`에 `assets`의 몇 번째인지(0부터), 아무것도 바꾸지 않습니다'
         - code: ADDRESS_STOCK_UNAVAILABLE
           when: '주소가 아직 준비되지 않음 — 아무것도 바꾸지 않습니다. `Retry-After`(초) 뒤 같은 요청을 다시 보냅니다'
       responses:
         '200':
-          description: 열린 조합마다 한 줄의 주소.
+          description: 이 계정에 매핑된 조합마다 한 줄의 주소.
           headers:
             X-Request-Id:
               $ref: '#/components/headers/RequestId'
@@ -1178,24 +1183,15 @@ paths:
                   accountId: acc_01k71v4at0fh6sn2sz5regrjtt
                   items:
                     - network: BASE_SEPOLIA
-                      symbol: KRWK
-                      address: '0x8b1e3d5f7a9c0e2b4d6f8a0c1e3b5d7f9a1c3e5b'
-                    - network: BASE_SEPOLIA
                       symbol: USDC
                       address: '0x8b1e3d5f7a9c0e2b4d6f8a0c1e3b5d7f9a1c3e5b'
                     - network: ETHEREUM_SEPOLIA
-                      symbol: KRWK
-                      address: '0x8b1e3d5f7a9c0e2b4d6f8a0c1e3b5d7f9a1c3e5b'
-                    - network: ETHEREUM_SEPOLIA
                       symbol: USDC
                       address: '0x8b1e3d5f7a9c0e2b4d6f8a0c1e3b5d7f9a1c3e5b'
-                    - network: SOLANA_DEVNET
-                      symbol: USDC
-                      address: 'zMQgwRjhKFKgNVsa6WczZGprt1ih8bHLMwohxAR2KiZ'
                 meta:
                   requestId: req-20261026-0001
         '400':
-          $ref: '#/components/responses/EmptyBodyInvalid'
+          $ref: '#/components/responses/IssueRequestInvalid'
         '404':
           $ref: '#/components/responses/AccountNotFound'
         '415':
@@ -1212,8 +1208,7 @@ paths:
       summary: 은행 계정 주소 목록
       description: |
         - 필터·페이지·응답은 공개 주소 조회(`GET /accounts/{accountId}/addresses`)와 같습니다.
-        - 첫 발급 전에는 빈 목록입니다. 발급을 진행하지 않습니다.
-        - 첫 발급 뒤에는 다시 발급하지 않아도 지금 자산 목록을 따릅니다 — 새로 열린 조합은 생기고, 목록에서 빠진 조합은 빠집니다.
+        - 이 계정에 매핑된 조합만 나옵니다. 첫 발급 전에는 빈 목록입니다. 발급을 진행하지 않습니다.
       parameters:
         - $ref: '#/components/parameters/AccountId'
         - name: network
@@ -1273,6 +1268,65 @@ paths:
           $ref: '#/components/responses/ValidationFailed'
         '404':
           $ref: '#/components/responses/AccountNotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /admin/accounts/{accountId}/addresses/remove:
+    post:
+      tags: [은행 계정 주소 운영]
+      operationId: removeBankAddressMappings
+      summary: 은행 계정 매핑 빼기 (동기, 멱등)
+      description: |
+        - 고객 계정 매핑 빼기(`POST /accounts/{accountId}/addresses/remove`)와 같은 방식입니다.
+        - 공개 경로는 은행 계정에 404입니다.
+      parameters:
+        - $ref: '#/components/parameters/AccountId'
+        - $ref: '#/components/parameters/RequestId'
+      requestBody:
+        description: 뺄 (네트워크, 자산) 목록입니다. 본문은 필수이고 발급과 같은 꼴입니다.
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssetsRequest'
+            example:
+              assets:
+                - network: BASE_SEPOLIA
+                  symbol: USDC
+                - network: BASE_SEPOLIA
+                  symbol: KRWK
+      x-errors:
+        - code: VALIDATION_FAILED
+          when: '본문이 없음·빈 객체·`assets`가 없거나 빈 배열·칸 형식이 틀림 — 계정 확인보다 먼저, 아무것도 바꾸지 않습니다'
+        - code: ACCOUNT_NOT_FOUND
+          when: '경로의 은행 계정이 없음(형식이 틀린 id, 고객 계정의 id 포함)'
+      responses:
+        '200':
+          description: 이 계정에 남은 매핑마다 한 줄의 주소.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IssueBody'
+              example:
+                data:
+                  accountId: acc_01k71v4at0fh6sn2sz5regrjtt
+                  items:
+                    - network: ETHEREUM_SEPOLIA
+                      symbol: USDC
+                      address: '0x8b1e3d5f7a9c0e2b4d6f8a0c1e3b5d7f9a1c3e5b'
+                    - network: SOLANA_DEVNET
+                      symbol: USDC
+                      address: 'zMQgwRjhKFKgNVsa6WczZGprt1ih8bHLMwohxAR2KiZ'
+                meta:
+                  requestId: req-20261208-0102
+        '400':
+          $ref: '#/components/responses/AssetsBodyInvalid'
+        '404':
+          $ref: '#/components/responses/AccountNotFound'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
         '500':
           $ref: '#/components/responses/InternalError'
   /admin/account-purposes:
@@ -1650,34 +1704,42 @@ paths:
       operationId: issueAddresses
       summary: 발급 (동기, 멱등)
       description: |
-        - 계정에 주소를 발급합니다. 자산 목록(`GET /assets`)의 모든 (네트워크, 자산) 조합이 열리고, 조합마다 한 줄씩 돌려줍니다.
-        - 순서는 주소 조회와 같습니다(`network`, `symbol` 오름차순).
-        - 같은 계정·네트워크의 여러 자산이 같은 주소일 수 있습니다.
+        - 요청한 (네트워크, 자산)을 이 계정에 매핑하고 주소를 발급합니다. 조합은 자산 목록(`GET /assets`)에 있어야 합니다.
+        - 응답은 이 계정에 매핑된 조합 전부(이번에 요청한 것과 전에 요청한 것)이고, 조합마다 한 줄입니다. 순서는 주소 조회와 같습니다(`network`, `symbol` 오름차순).
+        - 같은 계정·네트워크의 여러 자산이 같은 주소일 수 있습니다. 주소는 계정의 네트워크마다 하나이고, 조합을 더해도 바뀌지 않습니다.
         - 발급은 동기입니다. 주소를 응답에 바로 싣고, 결과 이벤트는 없습니다.
-        - 계정 단위로 멱등입니다. 다시 보내면 같은 주소를 돌려주고, 그 사이 자산 목록에 열린 조합이 있으면 그 줄도 함께 돌려줍니다.
-        - 자산·체인이 자산 목록에 새로 열리면 그 줄은 주소 조회(`GET /accounts/{accountId}/addresses`)에 생깁니다. 다시 발급을 요청할 필요는 없고, 따로 알리지 않습니다. 새 체인이면 그 체인의 줄이 새로 생깁니다(EVM 체인끼리는 주소 문자열이 같을 수 있습니다).
+        - 조합을 더하려면 이 API를 새 조합으로 다시 부릅니다. 이미 매핑된 조합은 그대로입니다(조합 단위로 멱등). 요청 안에 같은 조합이 두 번 있으면 한 번으로 봅니다.
+        - 자산 목록에 새 조합이 열려도 계정에 저절로 매핑되지 않습니다. 쓰려면 이 API로 더합니다. 매핑을 빼는 것은 `POST /accounts/{accountId}/addresses/remove`입니다.
+        - 매핑하지 않은 조합으로 이 주소에 들어온 입금은 입금 이벤트가 없고, 뒤에 매핑을 더해도 입금으로 처리되지 않습니다.
         - 주소를 바꾸는 API는 없습니다.
       parameters:
         - $ref: '#/components/parameters/AccountId'
         - $ref: '#/components/parameters/RequestId'
       requestBody:
-        description: 본문은 없거나 빈 JSON 객체 `{}`입니다.
-        required: false
+        description: 매핑할 (네트워크, 자산) 목록입니다. 본문은 필수입니다.
+        required: true
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/EmptyRequest'
-            example: {}
+              $ref: '#/components/schemas/AssetsRequest'
+            example:
+              assets:
+                - network: ETHEREUM_SEPOLIA
+                  symbol: USDC
+                - network: SOLANA_DEVNET
+                  symbol: USDC
       x-errors:
         - code: VALIDATION_FAILED
-          when: '본문이 있는데 빈 JSON 객체가 아님(객체 아님·칸 있음) — 계정 확인보다 먼저, 아무것도 바꾸지 않습니다. `Content-Type`은 본문이 있을 때만 `application/json`이어야 하고, 아니면 공통 규칙대로 415'
+          when: '본문이 없음·빈 객체·`assets`가 없거나 빈 배열·칸 형식이 틀림 — 계정 확인보다 먼저, 아무것도 바꾸지 않습니다'
         - code: ACCOUNT_NOT_FOUND
           when: '경로의 고객 계정이 없음(형식이 틀린 id, 은행 계정의 id 포함)'
+        - code: ASSET_NOT_SUPPORTED
+          when: '요청한 조합 가운데 자산 목록(`GET /assets`)에 없는 것이 있음 — `details`에 `assets`의 몇 번째인지(0부터), 아무것도 바꾸지 않습니다'
         - code: ADDRESS_STOCK_UNAVAILABLE
           when: '주소가 아직 준비되지 않음 — 아무것도 바꾸지 않습니다. `Retry-After`(초) 뒤 같은 요청을 다시 보냅니다'
       responses:
         '200':
-          description: 열린 조합마다 한 줄의 주소.
+          description: 이 계정에 매핑된 조합마다 한 줄의 주소.
           headers:
             X-Request-Id:
               $ref: '#/components/headers/RequestId'
@@ -1687,20 +1749,11 @@ paths:
                 $ref: '#/components/schemas/IssueBody'
               examples:
                 first:
-                  summary: 처음 발급 — 자산 목록의 다섯 조합(Ethereum·Base는 같은 주소, Solana는 다른 주소)
+                  summary: 처음 발급 — 요청한 두 조합(Ethereum USDC·Solana USDC, 네트워크마다 다른 주소)
                   value:
                     data:
                       accountId: acc_01k71t2ysefh6sn2sz5regrjtt
                       items:
-                        - network: BASE_SEPOLIA
-                          symbol: KRWK
-                          address: '0x3c5e7a9b1d2f4a6c8e0b2d4f6a8c0e1b3d5f7a9c'
-                        - network: BASE_SEPOLIA
-                          symbol: USDC
-                          address: '0x3c5e7a9b1d2f4a6c8e0b2d4f6a8c0e1b3d5f7a9c'
-                        - network: ETHEREUM_SEPOLIA
-                          symbol: KRWK
-                          address: '0x3c5e7a9b1d2f4a6c8e0b2d4f6a8c0e1b3d5f7a9c'
                         - network: ETHEREUM_SEPOLIA
                           symbol: USDC
                           address: '0x3c5e7a9b1d2f4a6c8e0b2d4f6a8c0e1b3d5f7a9c'
@@ -1710,19 +1763,13 @@ paths:
                     meta:
                       requestId: req-20260930-0003
                 again:
-                  summary: 다시 보냄 — 같은 주소
+                  summary: 조합 더하기 — Base USDC를 요청, 전에 매핑한 두 조합과 함께 같은 주소(Base는 Ethereum과 같은 주소)
                   value:
                     data:
                       accountId: acc_01k71t2ysefh6sn2sz5regrjtt
                       items:
                         - network: BASE_SEPOLIA
-                          symbol: KRWK
-                          address: '0x3c5e7a9b1d2f4a6c8e0b2d4f6a8c0e1b3d5f7a9c'
-                        - network: BASE_SEPOLIA
                           symbol: USDC
-                          address: '0x3c5e7a9b1d2f4a6c8e0b2d4f6a8c0e1b3d5f7a9c'
-                        - network: ETHEREUM_SEPOLIA
-                          symbol: KRWK
                           address: '0x3c5e7a9b1d2f4a6c8e0b2d4f6a8c0e1b3d5f7a9c'
                         - network: ETHEREUM_SEPOLIA
                           symbol: USDC
@@ -1733,7 +1780,7 @@ paths:
                     meta:
                       requestId: req-20260930-0004
         '400':
-          $ref: '#/components/responses/EmptyBodyInvalid'
+          $ref: '#/components/responses/IssueRequestInvalid'
         '404':
           $ref: '#/components/responses/AccountNotFound'
         '415':
@@ -1750,7 +1797,8 @@ paths:
         order: [network, symbol]
       summary: 주소 목록
       description: |
-        - 발급한 주소만 나옵니다.
+        - 이 계정에 매핑된 조합만 나옵니다(발급으로 더하고 매핑 빼기로 뺀 결과). 첫 발급 전에는 빈 목록입니다.
+        - 자산 목록에 새 조합이 열려도 매핑하기 전에는 나오지 않습니다.
       parameters:
         - $ref: '#/components/parameters/AccountId'
         - name: network
@@ -1824,6 +1872,71 @@ paths:
           $ref: '#/components/responses/AccountNotFound'
         '500':
           $ref: '#/components/responses/InternalError'
+  /accounts/{accountId}/addresses/remove:
+    post:
+      tags: [주소 발급]
+      operationId: removeAddressMappings
+      summary: 매핑 빼기 (동기, 멱등)
+      description: |
+        - 이 계정에 매핑한 (네트워크, 자산)을 뺍니다. 주소는 그대로이고, 매핑만 뺍니다.
+        - 응답은 이 계정에 남은 매핑 전부이고, 조합마다 한 줄입니다. 순서는 주소 조회와 같습니다(`network`, `symbol` 오름차순).
+        - 매핑이 없는 조합(처음부터 없거나 이미 뺀 것)은 그대로 둡니다(조합 단위로 멱등). 자산 목록에 없는 조합도 받습니다.
+        - 잔고가 남아 있어도 뺍니다. 뺀 조합은 다시 매핑하기 전에는 그 계정에서 내보내는 내부 이동의 출발이 될 수 없고, 출금용 계정이면 출금 주소로 고르지 않습니다.
+        - 이미 접수한 송금과 이미 알린 입금은 매핑을 빼도 끝까지 진행됩니다.
+        - 뺀 뒤 그 조합으로 이 주소에 들어온 입금은 입금 이벤트가 없습니다.
+        - 다시 매핑하려면 발급(`POST /accounts/{accountId}/addresses`)을 그 조합으로 부릅니다.
+        - 동기이고, 결과 이벤트는 없습니다.
+      parameters:
+        - $ref: '#/components/parameters/AccountId'
+        - $ref: '#/components/parameters/RequestId'
+      requestBody:
+        description: 뺄 (네트워크, 자산) 목록입니다. 본문은 필수이고 발급과 같은 꼴입니다.
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssetsRequest'
+            example:
+              assets:
+                - network: BASE_SEPOLIA
+                  symbol: USDC
+                - network: ETHEREUM_SEPOLIA
+                  symbol: KRWK
+      x-errors:
+        - code: VALIDATION_FAILED
+          when: '본문이 없음·빈 객체·`assets`가 없거나 빈 배열·칸 형식이 틀림 — 계정 확인보다 먼저, 아무것도 바꾸지 않습니다'
+        - code: ACCOUNT_NOT_FOUND
+          when: '경로의 고객 계정이 없음(형식이 틀린 id, 은행 계정의 id 포함)'
+      responses:
+        '200':
+          description: 이 계정에 남은 매핑마다 한 줄의 주소.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IssueBody'
+              example:
+                data:
+                  accountId: acc_01k71t2ysefh6sn2sz5regrjtt
+                  items:
+                    - network: ETHEREUM_SEPOLIA
+                      symbol: USDC
+                      address: '0x3c5e7a9b1d2f4a6c8e0b2d4f6a8c0e1b3d5f7a9c'
+                    - network: SOLANA_DEVNET
+                      symbol: USDC
+                      address: 'AyYJ5HWS49ThwSXetCvqm4o6zGG2b8exhhYNi93BFzUe'
+                meta:
+                  requestId: req-20261208-0101
+        '400':
+          $ref: '#/components/responses/AssetsBodyInvalid'
+        '404':
+          $ref: '#/components/responses/AccountNotFound'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '500':
+          $ref: '#/components/responses/InternalError'
   /assets:
     get:
       tags: [자산]
@@ -1831,8 +1944,8 @@ paths:
       summary: 주소 발급·송금에 쓸 수 있는 자산
       description: |
         - 이 배포에서 쓸 수 있는 (네트워크, 자산) 목록입니다. 고객 대상 자산만 있고, 네트워크의 가스 자산(EVM은 ETH, Solana는 SOL)은 없습니다.
-        - 목록에 있으면 모든 계정(고객·은행)에 열려 있습니다.
-        - 송금 요청의 `network`·`symbol`은 이 목록에 있어야 합니다. 주소 발급(고객·은행)은 이 목록의 조합 전부를 돌려줍니다.
+        - 계정에 매핑할 수 있는 조합입니다. 어느 계정에 쓸지는 주소 발급(고객·은행)으로 계정마다 정합니다 — 목록에 있다고 계정에 저절로 열리지 않습니다.
+        - 송금 요청의 `network`·`symbol`과 주소 발급 요청의 조합은 이 목록에 있어야 합니다.
         - 페이지 없이 한 번에 모두 줍니다.
       parameters:
         - $ref: '#/components/parameters/RequestId'
@@ -1995,6 +2108,57 @@ components:
                   reason: must be an integer 1..500
             meta:
               requestId: req-20261021-0011
+    IssueRequestInvalid:
+      description: '`VALIDATION_FAILED` · `ASSET_NOT_SUPPORTED`'
+      headers:
+        X-Request-Id:
+          $ref: '#/components/headers/RequestId'
+      content:
+        application/json:
+          schema:
+            oneOf:
+              - $ref: '#/components/schemas/ValidationFailedBody'
+              - $ref: '#/components/schemas/AssetNotSupportedBody'
+          examples:
+            emptyAssets:
+              summary: '`assets`가 빈 배열'
+              value:
+                error:
+                  code: VALIDATION_FAILED
+                  message: the request is invalid
+                  details:
+                    - field: assets
+                      reason: must have at least 1 item
+                meta:
+                  requestId: req-20261208-0001
+            notSupported:
+              summary: 자산 목록에 없는 조합 — `assets`의 두 번째
+              value:
+                error:
+                  code: ASSET_NOT_SUPPORTED
+                  message: the asset is not supported
+                  details:
+                    - index: 1
+                meta:
+                  requestId: req-20261208-0002
+    AssetsBodyInvalid:
+      description: '`VALIDATION_FAILED` — 본문 형식'
+      headers:
+        X-Request-Id:
+          $ref: '#/components/headers/RequestId'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ValidationFailedBody'
+          example:
+            error:
+              code: VALIDATION_FAILED
+              message: the request is invalid
+              details:
+                - field: assets
+                  reason: must have at least 1 item
+            meta:
+              requestId: req-20261208-0003
     EmptyBodyInvalid:
       description: '`VALIDATION_FAILED` — 본문이 빈 JSON 객체가 아님'
       headers:
@@ -2991,6 +3155,29 @@ components:
           description: 바뀐 시각
           type: string
           format: date-time
+    AssetsRequest:
+      description: (네트워크, 자산) 목록 — 주소 발급·매핑 빼기
+      type: object
+      required: [assets]
+      additionalProperties: false
+      properties:
+        assets:
+          description: 조합 목록(1개 이상, 같은 조합이 두 번 있으면 한 번으로 봄)
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/AssetPair'
+    AssetPair:
+      type: object
+      required: [network, symbol]
+      additionalProperties: false
+      properties:
+        network:
+          description: 네트워크
+          $ref: '#/components/schemas/NetworkId'
+        symbol:
+          description: 자산 기호
+          $ref: '#/components/schemas/AssetSymbol'
     EmptyRequest:
       description: 빈 JSON 객체
       type: object
