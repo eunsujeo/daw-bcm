@@ -67,7 +67,7 @@ DAW-CORE가 보는 계약 가운데 CORE와 맞춘 것만 모은다. 규칙 설�
 ## CORE에 전할 요약 — 주소 발급 매핑(사용자 2026-12-08)
 
 - 주소 발급에 쓸 (네트워크, 자산)을 실어 보냅니다. 본문은 필수입니다 — 예: `{"assets": [{"network": "ETHEREUM_SEPOLIA", "symbol": "USDC"}, {"network": "SOLANA_DEVNET", "symbol": "USDC"}]}`.
-- 본문이 없거나 `{}`·빈 배열이면 400 `VALIDATION_FAILED`입니다(전에는 본문 없이 보냈습니다). 자산 목록(`GET /assets`)에 없는 조합이면 400 `ASSET_NOT_SUPPORTED`입니다.
+- 본문이 `{}`이거나 `assets`가 빈 배열이면 400 `VALIDATION_FAILED`입니다. 전처럼 본문과 `Content-Type` 없이 보내면 415입니다(프레임워크 기본 응답 — BCM 오류 형식 아님). 자산 목록(`GET /assets`)에 없는 조합이면 400 `ASSET_NOT_SUPPORTED`입니다.
 - 계정마다 쓸 조합은 CORE가 정합니다.
   - 더하기: 발급 API를 새 조합으로 다시 부릅니다. 주소는 바뀌지 않습니다.
   - 빼기: `POST /accounts/{accountId}/addresses/remove`(은행 계정은 `/admin/…`)를 부릅니다. 응답은 남은 매핑입니다. 잔고가 남은 조합을 뺄 수 있는지는 정하는 중입니다.
