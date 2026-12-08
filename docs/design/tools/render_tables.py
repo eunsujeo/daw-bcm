@@ -460,7 +460,7 @@ if(t!=='auto')document.documentElement.setAttribute('data-theme',t==='dark'?'dar
 <header><div class="top"><a class="home" href="../share/index.html">← DAW-BCM 문서</a><h1>BCM 테이블 관계도</h1>
 <span class="canon">정본: account.md 5절 · 확정(사용자 2026-12-03)</span>
 <span class="btns"><span class="theme-seg" role="group" aria-label="화면 테마"><button type="button" data-theme-pick="auto" aria-pressed="false">자동</button><button type="button" data-theme-pick="light" aria-pressed="true">라이트</button><button type="button" data-theme-pick="dark" aria-pressed="false">다크</button></span><button id="md">MD 내보내기</button><button id="all">전체 보기</button></span></div>
-<div class="legend row2">상자를 끌어 옮기고, 누르면 연결된 테이블을 강조하고 옆에 설명을 띄웁니다. 빈 곳을 끌면 화면 이동, 휠로 확대·축소. 선에 마우스를 올리면 FK 이름, 표 이름에 올리면 표 설명이 보입니다.</div>
+<div class="legend row2">상자를 끌어 옮기고, 누르면 연결된 테이블을 강조하고 옆에 설명을 띄웁니다. 빈 곳을 끌면 화면 이동, 휠로 확대·축소. 선에 마우스를 올리면 FK 이름, 표 이름에 올리면 표 설명이 보입니다. 예 표의 시각은 UTC(<code>Z</code>, 한국 시각 = UTC + 9시간)입니다.</div>
 <div class="legend row2"><i></i>실선: 소유(부모 없으면 자식 무의미) &nbsp; <i class="d"></i>점선: 참조 &nbsp; <b class="tag pk">PK</b> <b class="tag fk">FK</b></div>
 <div class="row"><span>묶음</span>{gbtn}</div>
 <div class="row"><span>앱</span>{abtn}</div>
