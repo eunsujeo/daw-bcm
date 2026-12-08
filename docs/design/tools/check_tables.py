@@ -5,7 +5,7 @@ import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from tables_data import MD as md, ROOT as root  # noqa: E402
+from tables_data import EDGES, MD as md, ROOT as root  # noqa: E402
 md=md[md.index("### 5.1 "):md.index("### 5.11 ")]
 def mdcols():
     out={};cur=None;lines=md.split("\n");i=0
@@ -30,5 +30,16 @@ for t in sorted(set(mc)|set(hc)):
     a,b=mc.get(t),hc.get(t)
     same=a==b; ok&=same
     print(("같음 " if same else "다름 ")+t, len(a or []), "칼럼" + ("" if same else f" md={a} html={b}"))
-print("결과:", "모두 같음" if ok else "다름 있음", f"(표 {len(mc)}·{len(hc)}, 칼럼 {sum(map(len,mc.values()))}·{sum(map(len,hc.values()))})")
+# 관계 행 수: account.md 5절 관계도(erDiagram)와 tables.html 선 끝 숫자가 같은지
+L={"||":"1","|o":"0..1","}o":"0..N","}|":"N"}; Rr={"||":"1","o|":"0..1","o{":"0..N","|{":"N"}
+er={}
+full=open(f"{root}/docs/design/sequences/account.md",encoding="utf-8").read()
+for m in re.finditer(r"^  (bcm_[a-z_]+) (\|\||\|o|\}o|\}\|)--(\|\||o\||o\{|\|\{) (bcm_[a-z_]+) :",full,re.M):
+    er[(m.group(1),m.group(4))]=(L[m.group(2)],Rr[m.group(3)])
+nrel=0
+for c_,p_,_cols,_o,_l,pc,cc,_w in EDGES:
+    got=er.get((p_,c_)) or (er.get((c_,p_))[::-1] if er.get((c_,p_)) else None)
+    same=got==(pc,cc); ok&=same; nrel+=1
+    if not same: print("다름 관계", p_, "—", c_, "erDiagram", got, "tables.html", (pc,cc))
+print("결과:", "모두 같음" if ok else "다름 있음", f"(표 {len(mc)}·{len(hc)}, 칼럼 {sum(map(len,mc.values()))}·{sum(map(len,hc.values()))}, 관계 {nrel})")
 sys.exit(0 if ok else 1)

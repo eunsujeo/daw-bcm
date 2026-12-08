@@ -510,14 +510,15 @@ backfill = 설정 composition에 더한 (네트워크, 자산)을 이미 있는 
 erDiagram
   bcm_acnt_m ||--o{ bcm_acnt_addr_m : "계정 주소(네트워크마다)"
   bcm_ntwk_rsrc_m ||--o| bcm_acnt_addr_m : "출처(stck_no, ntwk_cd, wllt_addr)"
-  bcm_stck_m ||--o{ bcm_stck_cmps_l : "stock composition"
-  bcm_stck_m }o--o{ bcm_stck_bat_m : "같은 rnd_no(FK 없음)"
+  bcm_stck_m ||--|{ bcm_stck_cmps_l : "stock composition"
+  bcm_stck_m }|--|{ bcm_stck_bat_m : "같은 rnd_no(FK 없음)"
   bcm_stck_m ||--o{ bcm_acnt_rsrc_m : "vault·키"
   bcm_acnt_rsrc_m ||--o{ bcm_ntwk_rsrc_m : "네트워크 지갑(같은 재고)"
   bcm_ntwk_rsrc_m ||--o{ bcm_ast_rsrc_m : "자산"
   bcm_stck_m |o--o{ bcm_vndr_call_l : "2단계 호출"
   bcm_stck_bat_m |o--o{ bcm_vndr_call_l : "bulk 호출"
   bcm_vndr_call_l ||--o{ bcm_vndr_rsp_l : "응답"
+  bcm_vndr_call_l |o--o{ bcm_vndr_call_l : "ref_call_id"
 ```
 
 - 호출 하나의 대상은 재고(2단계)와 벤더 bulk job 중 하나다(5.7절 CHECK).
