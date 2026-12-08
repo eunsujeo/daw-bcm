@@ -28,6 +28,28 @@ Dfns와 나란히 놓는 것은 그 기능(입금·송금) 설계 때 한다. �
 ### 2.2 1단계 bulk 요청과 결과 맞추기
 
 - 공통 흐름의 자리: bulk 요청을 적어 커밋한 뒤 보내고, 작업 id를 저장하고, 작업이 끝나면 결과를 그 작업의 예상 이름 전체와 대조해 재고 행에 맞춘다(account.md 3.1절 "벤더별 1단계", 5절 재고 채우기 ②).
+벤더별 1단계 그림(account.md 3.1절에서 옮김):
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant X as BCM(bcm-scheduler)
+  participant D as DB
+  participant V as 벤더
+
+  alt Fireblocks — vault bulk 하나
+    X->>V: vault bulk 시작(이름 nm_prfx-stck_no, 기본 자산 함께)
+    X->>V: 작업 상태 — Success면 결과의 vault
+    X->>D: 이름을 맞춰 vault id·기본 자산 주소 저장
+  else Dfns — EVM·Solana 작업 둘
+    loop 작업마다(Ethereum, Solana)
+      X->>V: 접두어로 지갑 bulk 시작
+      X->>V: 작업 상태 — Completed면 지갑 목록(쪽 끝까지)
+      X->>D: 이름을 맞춰 키·지갑·주소·마스터 키 id 저장
+    end
+  end
+```
+
 - Dfns
   - Ethereum bulk와 Solana bulk가 각각 따로 적어 둔 호출이다(요청은 네트워크·count·이름 접두어). bulk 시작에는 멱등 키가 없다. 작업마다 마스터 키를 새로 만들고 지갑 이름은 접두어 뒤에 0부터 번호가 붙는다(DFNS-WALLET-22). 작업의 마스터 키 id를 작업 행에 저장한다.
   - 재고 행은 (EVM 호출, `rnd_seq`)와 (Solana 호출, `rnd_seq`)로 두 지갑에 짝지어진다. 두 쪽 1단계 자원이 다 있는 재고만 2단계로 간다. 두 작업은 각각 시작·추적한다.
