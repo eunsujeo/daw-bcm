@@ -14,21 +14,21 @@ from render_sequences import MERMAID, ids as seq_ids  # noqa: E402
 SEQ_IDS = seq_ids()  # 설계 시퀀스 페이지(sequences.html)에 있는 절 번호 — 덩어리 절 번호를 그 절로 잇는다
 
 KO = {
-    "bcm_acnt_m": "계정기본", "bcm_acnt_addr_m": "계정주소기본", "bcm_acnt_ast_m": "계정자산매핑기본", "bcm_stck_m": "계정지갑재고기본",
+    "bcm_acnt_m": "계정기본", "bcm_acnt_addr_m": "계정주소기본", "bcm_acnt_ast_m": "계정자산매핑기본", "bcm_acnt_ast_l": "계정자산매핑이력", "bcm_stck_m": "계정지갑재고기본",
     "bcm_stck_cmps_l": "재고구성내역", "bcm_stck_bat_m": "벤더bulk작업기본", "bcm_acnt_rsrc_m": "vault·키자원기본",
     "bcm_ntwk_rsrc_m": "네트워크자원기본", "bcm_ast_rsrc_m": "자산자원기본", "bcm_vndr_call_l": "벤더호출내역",
     "bcm_vndr_rsp_l": "벤더응답내역", "bcm_pblc_ast_m": "서비스자산기본", "bcm_prvd_bndg_m": "연결환경기본",
 }
 GROUP_KEY = {"계정": "acct", "재고": "stock", "벤더 자원": "rsrc", "벤더 호출": "call", "기타": "etc"}
 PK = {
-    "bcm_acnt_m": ["acnt_id"], "bcm_acnt_addr_m": ["acnt_id", "ntwk_cd"], "bcm_acnt_ast_m": ["acnt_id", "ntwk_cd", "tkn_smbl"], "bcm_stck_m": ["stck_no"], "bcm_stck_cmps_l": ["stck_no", "ntwk_cd", "tkn_smbl"],
+    "bcm_acnt_m": ["acnt_id"], "bcm_acnt_addr_m": ["acnt_id", "ntwk_cd"], "bcm_acnt_ast_m": ["acnt_id", "ntwk_cd", "tkn_smbl"], "bcm_acnt_ast_l": ["hist_id"], "bcm_stck_m": ["stck_no"], "bcm_stck_cmps_l": ["stck_no", "ntwk_cd", "tkn_smbl"],
     "bcm_stck_bat_m": ["bat_id"], "bcm_acnt_rsrc_m": ["rsrc_id"], "bcm_ntwk_rsrc_m": ["stck_no", "ntwk_cd"],
     "bcm_ast_rsrc_m": ["stck_no", "ntwk_cd", "tkn_smbl"], "bcm_vndr_call_l": ["call_id"], "bcm_vndr_rsp_l": ["rsp_id"],
     "bcm_pblc_ast_m": ["ntwk_cd", "tkn_smbl"],
     "bcm_prvd_bndg_m": ["bndg_no"],
 }
 POS = {
-    "bcm_acnt_m": (40, 70), "bcm_acnt_addr_m": (40, 250), "bcm_acnt_ast_m": (40, 430), "bcm_pblc_ast_m": (40, 650), "bcm_prvd_bndg_m": (40, 780),
+    "bcm_acnt_ast_l": (40, 70), "bcm_acnt_m": (40, 280), "bcm_acnt_addr_m": (40, 460), "bcm_acnt_ast_m": (40, 640), "bcm_pblc_ast_m": (40, 820), "bcm_prvd_bndg_m": (40, 940),
     "bcm_stck_m": (350, 70), "bcm_stck_cmps_l": (350, 390), "bcm_stck_bat_m": (350, 530),
     "bcm_acnt_rsrc_m": (660, 70), "bcm_ntwk_rsrc_m": (660, 260), "bcm_ast_rsrc_m": (660, 460),
     "bcm_vndr_call_l": (970, 70), "bcm_vndr_rsp_l": (970, 400),
