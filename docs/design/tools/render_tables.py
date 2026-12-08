@@ -347,7 +347,9 @@ const dlg=document.getElementById('dbdlg');let dbAt=null,dbN=0;
 function dbDark(){const t=document.documentElement.getAttribute('data-theme');return t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches;}
 // 앞 단계에서 연 트랜잭션(잠금 뒤 커밋 없이 끝난 단계)이 이 단계까지 이어지는지 — 주소 발급처럼 여러 단계에 걸친 것
 function dbOpenTx(c,l){let open=false;for(const x of steps()){if(x.c===c&&x.l===l)break;F[ff].chunks[x.c].lines[x.l].acts.forEach(a=>{if(a.k==='커밋')open=false;else if((a.d||'').includes('FOR UPDATE'))open=true;});}return open;}
-function dbText(l,open){const ts=l.t,cl=x=>String(x).replace(/[;#]/g,' ').replace(/`/g,''),out=['sequenceDiagram','  participant B as BCM'];
+// 긴 글은 낱말 경계에서 약 30자마다 줄을 나눈다(" / "로 나눈 곳은 그 자리에서)
+const dbWrap=(s,n=30)=>s.split(' / ').map(p=>{const ls=[];let cur='';p.split(' ').forEach(w=>{if(cur&&(cur+' '+w).length>n){ls.push(cur);cur=w;}else cur=cur?cur+' '+w:w;});if(cur)ls.push(cur);return ls.join('<br/>');}).join('<br/>');
+function dbText(l,open){const ts=l.t,cl=x=>dbWrap(String(x).replace(/[;#]/g,' ').replace(/`/g,'')),out=['sequenceDiagram','  participant B as BCM'];
   ts.forEach((t,i)=>out.push('  participant T'+i+' as '+t));if(l.acts.some(a=>a.k==='벤더'))out.push('  participant V as 벤더');
   // 회색 묶음 = 앞 경계(단계 처음·벤더·커밋) 뒤 첫 잠금(FOR UPDATE) 줄부터, 잠금 줄이 없으면 경계부터 커밋까지
   let buf=[];const flush=()=>{buf.forEach(x=>out.push(...x.m));buf=[];};
@@ -358,7 +360,7 @@ function dbText(l,open){const ts=l.t,cl=x=>String(x).replace(/[;#]/g,' ').replac
       const note='  note over B,'+(hi>=0?'T'+hi:'B')+': 커밋'+(a.d?' — '+cl(a.d):'');
       pre.forEach(x=>out.push(...x.m));
       if(grp.length){out.push('  rect rgba(127, 127, 127, 0.15)');grp.forEach(x=>out.push(...x.m));out.push(note,'  end');}else out.push(note);buf=[];}
-    else if(a.k==='메모'){buf.push({a:{k:'메모',d:'',t:''},m:['  note over B,'+(l.acts.some(x=>x.k==='벤더')?'V':'T'+(ts.length-1))+': '+cl(a.d).replace(/ \/ /g,'<br/>')]});}
+    else if(a.k==='메모'){buf.push({a:{k:'메모',d:'',t:''},m:['  note over B,'+(l.acts.some(x=>x.k==='벤더')?'V':'T'+(ts.length-1))+': '+cl(a.d)]});}
     else if(a.k==='벤더'){flush();out.push(...msg(a));}else{if((a.d||'').includes('FOR UPDATE'))open=open||'here';buf.push({a,m:msg(a)});}});
   if(open&&buf.length){let s=open==='here'?buf.findIndex(x=>x.a.d.includes('FOR UPDATE')):0;if(s<0)s=0;
     const pre=buf.slice(0,s),grp=buf.slice(s),hi=Math.max(-1,...grp.map(x=>ts.indexOf(x.a.t)));pre.forEach(x=>out.push(...x.m));
@@ -373,8 +375,10 @@ function dbOpen(c,l){dbAt={c,l};fs={c,l};sel=null;pick(null);const f=F[ff],ch=f.
   if(!dlg.open)dlg.showModal();
   body.innerHTML='';const my=++dbN;
   if(!window.mermaid){body.innerHTML='<pre class="dbsrc">'+esc(src)+'</pre>';return;}
-  mermaid.initialize({startOnLoad:false,theme:dbDark()?'dark':'default',securityLevel:'strict',sequence:{useMaxWidth:false,mirrorActors:false}});
+  mermaid.initialize({startOnLoad:false,theme:dbDark()?'dark':'default',securityLevel:'strict',sequence:{useMaxWidth:false,mirrorActors:false,width:110,actorMargin:20}});
   mermaid.render('dbsq'+my,src).then(r=>{if(my!==dbN)return;body.innerHTML=r.svg;
+    // 표가 많아 모달보다 넓으면 70%까지는 줄여 맞추고, 더 넓으면 가로로 밀어 본다
+    const sv=body.querySelector('svg'),sw=sv.getBoundingClientRect().width,cw=body.clientWidth-24;if(sw>cw&&cw/sw>=0.7)sv.style.width=cw+'px';
     body.querySelectorAll('text').forEach(x=>{const t=x.textContent.trim();if(ln.t.includes(t)){x.classList.add('dbt');x.addEventListener('click',()=>{dlg.close();go(t);});}});},
     e=>{if(my===dbN)body.innerHTML='<pre class="dbsrc">'+esc(src)+'</pre>';});}
 document.getElementById('dbprev').onclick=()=>{const S=steps(),i=S.findIndex(x=>x.c===dbAt.c&&x.l===dbAt.l);if(i>0)dbOpen(S[i-1].c,S[i-1].l);};
