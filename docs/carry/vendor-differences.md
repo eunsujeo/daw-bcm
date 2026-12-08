@@ -37,7 +37,7 @@ Dfns와 나란히 놓는 것은 그 기능(입금·송금) 설계 때 한다. �
 - Fireblocks
   - vault bulk 요청: `names` = `nm_prfx`-`stck_no`, `baseAssetIds` = 만들 자산 목록의 기본 자산, Idempotency-Key를 넣음. 이름은 벤더 유일 키가 아니라 적어 둔 호출마다 다른 접두어(FB-VAULT-02·FB-VAULT-09).
   - 작업 상태가 Success면 작업 결과의 vault(`vaultAccounts`)를 이름(`nm_prfx`-`stck_no`)으로 재고 행에 맞춰 vault id·기본 자산 주소를 저장.
-  - bulk 한 번의 상한 10,000(FB-VAULT-08). 작업 종류는 vault 하나, 회차마다 작업 행 하나. `BULK_FIND`는 작업 종결 결과 응답. 요청 바이트(`req_body`)에 경로 인자(vault id·asset id 등)까지 넣음.
+  - bulk 한 번의 상한 10,000(FB-VAULT-08). 작업 종류는 vault 하나, 회차마다 작업 행 하나. `BULK_FIND`는 작업 종결 결과 응답.
 
 ### 2.3 1단계 예외(작업 id 없음·작업 상태·429)
 
@@ -80,7 +80,7 @@ Dfns와 나란히 놓는 것은 그 기능(입금·송금) 설계 때 한다. �
 
 - 공통 흐름의 자리: 계정에 준 재고 보강에서 '이미 있음'일 때만 한 번 조회, 목록은 account.md 5.7절 규칙대로 첫 쪽부터 끝까지, 후보가 딱 하나이고 주소가 그 재고의 기존 주소와 같을 때만 저장 — 새 네트워크 지갑이면 같은 형식의 다른 네트워크 자원 주소와 같음, 비면 경보·다음에 맡을 때 만들기부터(account.md 3.3절). 벤더 칸은 더 보는 것만.
 - Dfns: 지갑 목록을 끝까지 읽어 그 재고의 키(`signingKey.id`)·대상 네트워크의 지갑(DFNS-WALLET-03·DFNS-WALLET-10). 더 보는 것 — 지갑 id가 있어야 함. 대상은 새 네트워크 지갑뿐(기존 네트워크의 토큰은 2.7 — 벤더 호출 없음).
-- Fireblocks: 그 재고의 vault id와 요청 바이트의 asset id로 자산 wallet 주소 목록을 마지막 페이지까지(FB-VAULT-04). 더 보는 것 — 토큰 wallet이면 주소가 같은 네트워크 기본 주소와 같고, 조회 응답의 주소 항목 `assetId`가 요청한 asset id와 같아야 함(FB-SDK-04 — 같은 네트워크 다른 토큰도 같은 주소를 씀, FB-VAULT-20·FB-VAULT-21). 토큰 wallet이면 주소는 대조에만 쓰고 자산 행에는 주소가 없음. 대상은 기본 자산 wallet과 토큰 wallet.
+- Fireblocks: 그 재고의 vault id와 요청 바이트의 asset id로 자산 wallet 주소 목록을 마지막 페이지까지(FB-VAULT-04). 더 보는 것 — 조회 응답의 주소 항목 `assetId`가 요청한 asset id와 같아야 함(FB-SDK-04 — 같은 네트워크 다른 토큰도 같은 주소를 씀, FB-VAULT-20·FB-VAULT-21). 토큰 wallet이면 주소가 같은 네트워크 기본 주소와도 같아야 함. 토큰 wallet이면 주소는 대조에만 쓰고 자산 행에는 주소가 없음. 대상은 기본 자산 wallet과 토큰 wallet.
 
 ### 2.7 보강(새 체인·자산 더하기)
 
@@ -111,12 +111,15 @@ Dfns와 나란히 놓는 것은 그 기능(입금·송금) 설계 때 한다. �
 | `bcm_stck_bat_m.bat_knd_cd`·`nm_prfx`·`mstr_key_ref` | EVM·Solana 두 작업, 지갑 이름 = 접두어 + N, 작업 마스터 키 id 저장 | vault 작업 하나, vault 이름 = `접두어-재고 번호`, 마스터 키 id 없음(NULL) |
 | `bcm_acnt_rsrc_m` | EVM secp256k1 키·Solana ed25519 키 둘 | vault 하나 |
 | `bcm_ntwk_rsrc_m.vndr_ref` | Dfns 지갑 id(늘 있음) | NULL(기본 자산 id는 환경별 자산 대응에서 읽음) — 부분 UNIQUE 밖 |
-| `bcm_ast_rsrc_m` 행을 넣는 때 | 네트워크 지갑이 생길 때 그 네트워크에서 적어 둔 자산 행을 함께(벤더 호출 없음, 1단계·2단계·보강) | 토큰 wallet `CREATE` 완료 때, 또는 `EXIST_FIND`로 기존 wallet을 저장할 때 |
+| `bcm_ast_rsrc_m` 행을 넣는 때 | 1단계·2단계: 네트워크 지갑이 생길 때 그 네트워크에서 적어 둔 자산 행을 함께 / 보강: 지금 만들 자산 목록에 있는데 그 재고에 없는 조합을, 그 네트워크 지갑이 있으면(새로 만든 것 포함) 넣음 — 벤더 호출 없음(2.7) | 토큰 wallet `CREATE` 완료 때, 또는 `EXIST_FIND`로 기존 wallet을 저장할 때 |
 | `bcm_ast_rsrc_m.vndr_ast_id` | NULL | Fireblocks asset id(완료한 `CREATE` 또는 `EXIST_FIND`의 요청 바이트 asset id, 지금 대응과 같을 때만) |
 | `bcm_vndr_call_l.idmp_key` | NULL(멱등 키 없음) — 부분 UNIQUE 밖 | Idempotency-Key(24시간 같은 키 재전송 기준 시각은 `req_dttm`) |
+| `bcm_vndr_call_l.req_body` 경로 인자 | 따로 적은 값 없음(account.md 5.7절 칼럼 설명의 예는 Fireblocks만) | 2단계 토큰 wallet `CREATE`·'이미 있음' 뒤 조회의 vault id·asset id(경로 인자까지 넣는 것은 칼럼의 공통 뜻 — account.md 5.7절) |
 | `bcm_vndr_call_l.tkn_smbl` | 키 재사용 지갑(네트워크 자원만 만드는 호출)은 NULL | 보강의 기본 자산 wallet은 NULL |
-| `bcm_prvd_bndg_m.api_env`·`tnnt_id` | Dfns API host · Dfns org id(로컬 벤더는 `tnnt_id`가 인스턴스 id) | Fireblocks 지역 · workspace id |
+| `bcm_prvd_bndg_m.api_env`·`tnnt_id` | Dfns API host · Dfns org id | Fireblocks 지역 · workspace id |
 | 서명 경로(account.md 5.9절) | 계정 주소 `stck_no` → 키 자원·네트워크 자원(Dfns 지갑 id) | 계정 주소 `stck_no` → vault, asset id는 환경별 자산 대응 |
+
+로컬 벤더: `tnnt_id`는 로컬 벤더 인스턴스 id(account.md 5.10절).
 
 ### 2.11 예외 처리 체크리스트·공통 계약 시험에서 옮긴 것
 
@@ -124,7 +127,7 @@ Dfns와 나란히 놓는 것은 그 기능(입금·송금) 설계 때 한다. �
 - Dfns '이미 있음' 400(같은 키·같은 네트워크 지갑 재생성, SDK 오류 코드 없음·원 본문 미확인): DFNS-WALLET-11 · dfns-direct-test-2026-10-06 T4
 - Dfns 생성 멱등 없음(같은 name·externalId로 키·지갑 중복): DFNS-ANS-14, DFNS-WALLET-03, DFNS-KEY-01·DFNS-KEY-02·DFNS-KEY-03 (0016·0027) · dfns-direct-test-2026-10-06 T3 · `DfnsKeyReuseTest`
 - Dfns 조회 '없음'(지갑 목록): DFNS-WALLET-03·DFNS-WALLET-10·DFNS-WALLET-11
-- Dfns bulk 응답 유실(멱등 키 없음): DFNS-WALLET-22
+- Dfns bulk 응답 유실(멱등 키 없음): DFNS-WALLET-06 · DFNS-WALLET-22(관찰)
 - Fireblocks 쪽 같은 줄들(생성 멱등 vault 둘 FB-VAULT-09, 응답 유실 24시간 재전송 FB-IDEMP-01·FB-VAULT-08, 1026 재생성 FB-VAULT-03·`FireblocksAssetWalletRecoveryTest`, 조회 '없음' FB-VAULT-04, 429 새 Idempotency-Key FB-VAULT-03·FB-IDEMP-01, asset id 기동 거절 사용자 결정 2026-11-30)은 2.2~2.9에 있다.
 
 ## 3. 입금
