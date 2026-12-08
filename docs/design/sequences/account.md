@@ -498,7 +498,7 @@ sequenceDiagram
 
 - 이름은 전신식 약어(`bcm_<이름>_m` 지금 값, `_l` 쌓이는 기록), 감사 칼럼 없음.
 - 길이: 밖 id·코드·네트워크 `VARCHAR(64)`, 벤더 id·주소·job id `VARCHAR(128)`, 자산 기호 `VARCHAR(32)`.
-- 값이 늘 수 있는 코드(계정 종류·용도·상태·자원 종류·job 종류·결과)는 CHECK에 묶지 않고 앱이 검사한다(사용자 2026-11-27). 자원 종류·job 종류는 provider 어댑터가 검사한다(기능 코드는 값 목록을 두지 않음). 늘지 않는 호출 종류 네 값만 CHECK(5.7절).
+- 값이 늘 수 있는 코드(계정 종류·용도·상태·자원 종류·job 종류·결과)는 CHECK에 묶지 않고 앱이 검사한다(사용자 2026-11-27) — 앱이 검사 = 값이 맞는지 DB CHECK 대신 앱이 저장 전에 확인한다. 자원 종류·job 종류는 provider 어댑터가 검사한다(기능 코드는 값 목록을 두지 않음). 늘지 않는 호출 종류 네 값만 CHECK(5.7절).
 - 코드 값은 대문자·밑줄로 적는다. 설정 값을 그대로 적는 `prvd_cd`·`ntwk_mode_cd`만 소문자다.
 - 함수·트리거 없음. 상태 변경은 조건부 UPDATE(바뀐 행 수로 판단). 쌓기만 하는 표·칼럼은 INSERT·SELECT 권한만, 바꾸는 칼럼만 칼럼 단위 UPDATE 권한.
 - 이 절의 표는 행을 지우지 않는다. FK는 모두 `ON DELETE RESTRICT`(지우지 않는 데이터), FK 칼럼에는 인덱스(PK·UNIQUE의 왼쪽이면 따로 두지 않음).
@@ -717,7 +717,7 @@ erDiagram
 | 칼럼 | 타입 | NULL | 뜻 |
 |---|---|---|---|
 | `acnt_id` | `VARCHAR(64)` | NOT NULL | 계정 id(`acc_` + 26자), PK |
-| `acnt_typ_cd` | `VARCHAR(64)` | NOT NULL | `CUSTOMER` · `BANK`(앱 검사) |
+| `acnt_typ_cd` | `VARCHAR(64)` | NOT NULL | 값: `CUSTOMER` · `BANK` — 앱이 검사(DB CHECK 없음, 5절 머리) |
 | `ext_acnt_id` | `VARCHAR(128)` | NOT NULL | API `externalAccountId`(1~128자) — 이름 확정(사용자 2026-11-27) |
 | `acnt_pps_cd` | `VARCHAR(64)` | NOT NULL | 용도 코드(고객은 늘 `CUSTOMER_DEPOSIT`). 풀·주소 역할은 코드의 용도 목록에서 정해져 칼럼을 두지 않는다 |
 | `frst_reg_dttm` | `TIMESTAMPTZ` | NOT NULL | 처음 기록 시각 |
@@ -744,7 +744,7 @@ erDiagram
 |---|---|---|---|
 | `stck_no` | `BIGINT` identity | NOT NULL | 재고 번호, PK. 벤더 자원 이름에 쓰는 벤더도 있음(벤더별 차이 2.10절) |
 | `prvd_cd` | `VARCHAR(64)` | NOT NULL | 벤더 |
-| `stck_stcd` | `VARCHAR(64)` | NOT NULL | `PENDING` · `READY` · `ASSIGNED` · `DISCARDED`(앱 검사) |
+| `stck_stcd` | `VARCHAR(64)` | NOT NULL | 값: `PENDING` · `READY` · `ASSIGNED` · `DISCARDED` — 앱이 검사(DB CHECK 없음, 5절 머리) |
 | `rnd_no` | `BIGINT` | NOT NULL | 채우기 라운드 번호 — 같이 만든 재고들과 그 bulk job들을 잇는 번호(job id는 보낸 뒤에야 받아서 먼저 정함, 채우기 한 번에 시퀀스 `bcm_stck_rnd_sq` 값 하나) |
 | `rnd_seq` | `INTEGER` | NOT NULL | 라운드 안 순번(0부터, 1단계 job이 여럿이면 같은 번호). 벤더 자원 이름에 쓰는 벤더도 있음(벤더별 차이 2.10절) |
 | `frst_reg_dttm` | `TIMESTAMPTZ` | NOT NULL | 처음 기록 시각 |
@@ -918,7 +918,7 @@ erDiagram
 
 - FK `(stck_no, ntwk_cd)` → `bcm_ntwk_rsrc_m`(PK 왼쪽이라 인덱스 따로 없음).
 - 주소 칸이 없다(사용자 2026-12-03, 5.12절 29번). 재고 주소는 네트워크 자원(5.5절), 계정 쪽(발급 응답·입금 귀속·송금)은 계정 주소(5.9절)를 쓴다.
-- 주소 검사(앱 검사, 저장하지 않음, 사용자 2026-11-30): 자산 지갑 주소를 따로 돌려주는 벤더는 생성 응답(또는 `EXIST_FIND` 단일 항목)의 주소가 같은 재고·네트워크의 `bcm_ntwk_rsrc_m.wllt_addr`(5.5절)와 다르면(정규형으로 비교) 성공 확인 못 함이다(3.2절, 벤더별 차이 2.4·2.6절). 자산마다 주소가 달라도 되게 하려면 이 검사와 함께 계정 주소의 단위(지금 네트워크마다 하나)·입금의 재고 찾기(5.5절 기본 주소)도 다시 본다.
+- 주소 검사(앱이 검사, 결과는 저장하지 않음, 사용자 2026-11-30): 자산 지갑 주소를 따로 돌려주는 벤더는 생성 응답(또는 `EXIST_FIND` 단일 항목)의 주소가 같은 재고·네트워크의 `bcm_ntwk_rsrc_m.wllt_addr`(5.5절)와 다르면(정규형으로 비교) 성공 확인 못 함이다(3.2절, 벤더별 차이 2.4·2.6절). 자산마다 주소가 달라도 되게 하려면 이 검사와 함께 계정 주소의 단위(지금 네트워크마다 하나)·입금의 재고 찾기(5.5절 기본 주소)도 다시 본다.
 - 인덱스 `(ntwk_cd, tkn_smbl, vndr_ast_id)` — 기동 검사용.
 - 기동 검사(벤더 자산 id를 쓰는 벤더의 배포, `bcm-api`·`bcm-scheduler` — common.md 1절, 벤더별 차이 2.9절): 만들 자산 목록의 조합마다 `EXISTS (… WHERE ntwk_cd = ? AND tkn_smbl = ? AND vndr_ast_id IS DISTINCT FROM 지금 대응의 자산 id)`이면 기동 거절.
 - 덮어쓰지 않는다(`ON CONFLICT DO NOTHING`). 보강 반영은 재고 행 `FOR UPDATE` 뒤 완성 재고·계정에 준 재고(READY·ASSIGNED)일 때만(3.5절).
