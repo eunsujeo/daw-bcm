@@ -226,3 +226,31 @@ for _n, _t in table_texts().items():
 assert all("ex" in INFO[n] for n in INFO)
 
 GROUPS = ["계정", "재고", "벤더 자원", "벤더 호출", "기타"]
+
+
+# (자식, 부모, 자식 FK 칼럼, 소유=실선, 라벨, 부모 쪽 행 수, 자식 쪽 행 수, 뜻·근거)
+# 행 수: 부모 행 하나에 자식이 몇(자식 쪽), 자식 행 하나에 부모가 몇(부모 쪽) — 1 · 0..1 · N(1 이상) · 0..N
+EDGES = [
+    ("bcm_acnt_addr_m", "bcm_acnt_m", ["acnt_id"], True, "acnt_id", "1", "0..N",
+     "계정 하나에 네트워크마다 주소 하나, 발급 전 0 — PK (acnt_id, ntwk_cd)"),
+    ("bcm_acnt_addr_m", "bcm_ntwk_rsrc_m", ["stck_no", "ntwk_cd", "wllt_addr"], False, "출처(stck_no, ntwk_cd, wllt_addr)", "1", "0..1",
+     "재고의 네트워크 주소 하나는 계정 주소 하나에만, 연결 전 0 — UNIQUE (ntwk_cd, wllt_addr)"),
+    ("bcm_stck_cmps_l", "bcm_stck_m", ["stck_no"], True, "stck_no", "1", "N",
+     "재고 하나에 stock composition 여러 줄(지금 5줄) — 재고와 같은 트랜잭션에 넣음(account.md 3.1절)"),
+    ("bcm_acnt_rsrc_m", "bcm_stck_m", ["stck_no"], True, "stck_no", "1", "0..N",
+     "재고 하나에 자원 종류마다 하나, 1단계 결과 전 0 — UNIQUE (stck_no, rsrc_knd_cd)"),
+    ("bcm_ntwk_rsrc_m", "bcm_acnt_rsrc_m", ["acnt_rsrc_id", "stck_no"], True, "(acnt_rsrc_id, stck_no)", "1", "0..N",
+     "vault·키 하나로 만든 네트워크 지갑 여럿(EVM 키 → Ethereum·Base) — PK (stck_no, ntwk_cd)"),
+    ("bcm_ast_rsrc_m", "bcm_ntwk_rsrc_m", ["stck_no", "ntwk_cd"], True, "(stck_no, ntwk_cd)", "1", "0..N",
+     "네트워크 지갑 하나에 자산 행 여럿 — PK (stck_no, ntwk_cd, tkn_smbl)"),
+    ("bcm_vndr_rsp_l", "bcm_vndr_call_l", ["call_id"], True, "call_id", "1", "0..N",
+     "호출 하나에 응답 여럿(목록 페이지마다·같은 요청 재전송), 아직 없으면 0"),
+    ("bcm_vndr_call_l", "bcm_stck_m", ["stck_no"], False, "stck_no", "0..1", "0..N",
+     "CREATE·EXIST_FIND는 재고 하나, bulk 호출은 재고 없음 — stck_no NULL 허용, 대상은 재고·job 중 하나(CHECK)"),
+    ("bcm_vndr_call_l", "bcm_stck_bat_m", ["bat_id"], False, "bat_id", "0..1", "0..N",
+     "bulk 호출만 job 하나 — job 하나에 BULK_START 하나(부분 UNIQUE)·BULK_FIND 여럿, bat_id NULL 허용"),
+    ("bcm_vndr_call_l", "bcm_vndr_call_l", ["ref_call_id"], False, "ref_call_id", "0..1", "0..N",
+     "BULK_FIND는 BULK_START를, EXIST_FIND는 CREATE를 가리킴 — ref_call_id NULL 허용"),
+    ("bcm_stck_bat_m", "bcm_stck_m", [], False, "같은 rnd_no(FK 없음)", "N", "N",
+     "같은 라운드 — job 1~2(종류마다 하나, UNIQUE (rnd_no, bat_knd_cd)), 재고 여럿(UNIQUE (rnd_no, rnd_seq)) — FK 없음(account.md 5.2·5.3절)"),
+]

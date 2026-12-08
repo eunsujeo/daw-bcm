@@ -8,7 +8,7 @@ import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from tables_data import INFO, MD, ORDER, ROOT, TABLES, clean  # noqa: E402
+from tables_data import EDGES, INFO, MD, ORDER, ROOT, TABLES, clean  # noqa: E402
 from render_sequences import MERMAID, ids as seq_ids  # noqa: E402
 
 SEQ_IDS = seq_ids()  # 설계 시퀀스 페이지(sequences.html)에 있는 절 번호 — 덩어리 절 번호를 그 절로 잇는다
@@ -27,20 +27,6 @@ PK = {
     "bcm_pblc_ast_m": ["ntwk_cd", "tkn_smbl"],
     "bcm_prvd_bndg_m": ["bndg_no"],
 }
-# (자식, 부모, 자식 FK 칼럼, 소유=실선, 라벨)
-EDGES = [
-    ("bcm_acnt_addr_m", "bcm_acnt_m", ["acnt_id"], True, "acnt_id"),
-    ("bcm_acnt_addr_m", "bcm_ntwk_rsrc_m", ["stck_no", "ntwk_cd", "wllt_addr"], False, "출처(stck_no, ntwk_cd, wllt_addr)"),
-    ("bcm_stck_cmps_l", "bcm_stck_m", ["stck_no"], True, "stck_no"),
-    ("bcm_acnt_rsrc_m", "bcm_stck_m", ["stck_no"], True, "stck_no"),
-    ("bcm_ntwk_rsrc_m", "bcm_acnt_rsrc_m", ["acnt_rsrc_id", "stck_no"], True, "(acnt_rsrc_id, stck_no)"),
-    ("bcm_ast_rsrc_m", "bcm_ntwk_rsrc_m", ["stck_no", "ntwk_cd"], True, "(stck_no, ntwk_cd)"),
-    ("bcm_vndr_rsp_l", "bcm_vndr_call_l", ["call_id"], True, "call_id"),
-    ("bcm_vndr_call_l", "bcm_stck_m", ["stck_no"], False, "stck_no"),
-    ("bcm_vndr_call_l", "bcm_stck_bat_m", ["bat_id"], False, "bat_id"),
-    ("bcm_vndr_call_l", "bcm_vndr_call_l", ["ref_call_id"], False, "ref_call_id"),
-    ("bcm_stck_bat_m", "bcm_stck_m", [], False, "같은 rnd_no(FK 없음)"),
-]
 POS = {
     "bcm_acnt_m": (40, 70), "bcm_acnt_addr_m": (40, 250), "bcm_pblc_ast_m": (40, 480), "bcm_prvd_bndg_m": (40, 620),
     "bcm_stck_m": (350, 70), "bcm_stck_cmps_l": (350, 390), "bcm_stck_bat_m": (350, 530),
@@ -69,7 +55,7 @@ def short(m):
 
 def fk_cols(n):
     cs = set()
-    for c, p, cols, _o, _l in EDGES:
+    for c, p, cols, *_ in EDGES:
         if c == n:
             cs.update(cols)
     return cs
@@ -94,7 +80,7 @@ for n in ORDER:
         "write": i["write"], "read": i["read"], "apps": apps_of(n),
         "ex": {"cap": clean(i["ex"]["cap"]).replace("`", ""), "hd": i["ex"]["hd"], "rows": [[x.replace("`", "") for x in r] for r in i["ex"]["rows"]]},
     })
-edges = [{"c": c, "p": p, "own": o, "label": l} for c, p, _cols, o, l in EDGES]
+edges = [{"c": c, "p": p, "own": o, "label": l, "pc": pc, "cc": cc, "why": why} for c, p, _cols, o, l, pc, cc, why in EDGES]
 
 # 기능별 표 — account.md 5절 "기능별 표" 표가 정본
 FEAT_DESC = {
@@ -239,7 +225,7 @@ svg.edges{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:n
 .edge.hl{stroke:var(--hl);stroke-width:2.4}
 .hit{stroke:transparent;stroke-width:12;fill:none;pointer-events:stroke;cursor:help}.elab{display:none;font-size:11.5px;fill:var(--fg);paint-order:stroke;stroke:var(--bg);stroke-width:4px;font-weight:600}.eg:hover .elab{display:block}.eg:hover .edge{stroke:var(--hl);stroke-width:2.4}
 .elab.hl{fill:var(--hl)}
-.arrow{fill:var(--edge)}
+.arrow{fill:var(--edge)}.card{font-size:11px;font-weight:600;fill:var(--muted);paint-order:stroke;stroke:var(--bg);stroke-width:3px}.card.hl{fill:var(--hl)}
 .bdg{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:24px;padding:0 6px;border-radius:999px;background:#bf3989;color:#fff;font:700 14px/1 -apple-system,BlinkMacSystemFont,sans-serif;box-shadow:0 0 0 2px var(--bg);flex:none}.node .step{margin-right:7px}.node .step[hidden]{display:none}
 aside a{color:var(--accent);text-decoration:none}aside a:hover{text-decoration:underline}
 aside a[data-pick] code{color:var(--fg);border-bottom:1px dashed var(--muted)}aside a[data-pick]:hover{text-decoration:none}aside a[data-pick]:hover code{color:var(--accent);border-bottom-color:var(--accent)}
@@ -310,16 +296,18 @@ function layout(){
     Object.assign(g.style,{left:x+'px',top:y+'px',width:(X-x)+'px',height:(Y-y)+'px'});});
   const rs=T.filter(t=>!el[t.id].classList.contains('hide')).map(t=>rect(t.id));if(rs.length){cw=Math.max(...rs.map(r=>r.x+r.w))+60;ch=Math.max(...rs.map(r=>r.y+r.h))+40;}cv.style.width=cw+'px';cv.style.height=ch+'px';
   let s='<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" class="arrow"/></marker><marker id="arh" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="var(--hl)"/></marker></defs>';
+  const placed=[];
   E.forEach((e,i)=>{const hidden=el[e.c].classList.contains('hide')||el[e.p].classList.contains('hide');if(hidden)return;
     const FS=ff!==null?new Set(F[ff].tables):null;
     const on=sel&&(e.c===sel||e.p===sel), dim=sel?!on:(FS?!(FS.has(e.c)&&FS.has(e.p)):false);const cls='edge'+(e.own?'':' ref')+(on?' hl':'')+(dim?' dim':'');
     let d,lx,ly;
-    if(e.c===e.p){const r=rect(e.c);const x=r.x+r.w,y=r.y+r.h-40;d='M'+x+','+y+' c40,0 40,30 0,30';lx=x+8;ly=y+48;}
-    else{const a=rect(e.c),b=rect(e.p),p1=side_pt(a,b),p2=side_pt(b,a);
+    let c1,c2;const nb=(p,q,o)=>{const dx=q.x-p.x,dy=q.y-p.y;if(Math.abs(dx)>Math.abs(dy)){const sg=dx<0?-1:1;return {x:p.x+sg*5,y:p.y-5-o,a:sg<0?'end':'start'};}const sg=dy<0?-1:1;return {x:p.x+(o?-5:5),y:p.y+(sg<0?-3:11),a:o?'end':'start'};};
+    if(e.c===e.p){const r=rect(e.c);const x=r.x+r.w,y=r.y+r.h-40;d='M'+x+','+y+' c40,0 40,30 0,30';lx=x+8;ly=y+48;c1={x:x+6,y:y-6,a:'start'};c2={x:x+6,y:y+44,a:'start'};}
+    else{const a=rect(e.c),b=rect(e.p),p1=side_pt(a,b),p2=side_pt(b,a);c1=nb(p1,p2,0);c2=nb(p2,p1,1);[c1,c2].forEach(c=>{while(placed.some(q=>Math.abs(q.x-c.x)<22&&Math.abs(q.y-c.y)<12))c.x+=(c.a==='end'?-18:18);placed.push(c);});
       const h=Math.abs(p2.x-p1.x)>Math.abs(p2.y-p1.y);
       d=h?'M'+p1.x+','+p1.y+' C'+(p1.x+p2.x)/2+','+p1.y+' '+(p1.x+p2.x)/2+','+p2.y+' '+p2.x+','+p2.y:'M'+p1.x+','+p1.y+' C'+p1.x+','+(p1.y+p2.y)/2+' '+p2.x+','+(p1.y+p2.y)/2+' '+p2.x+','+p2.y;
       lx=(p1.x+p2.x)/2+4;ly=(p1.y+p2.y)/2-4;}
-    s+='<g class="eg"><path class="hit" d="'+d+'"/><path class="'+cls+'" d="'+d+'" marker-end="url(#'+(on?'arh':'ar')+')"/><text class="elab'+(on?' hl':'')+'" x="'+lx+'" y="'+ly+'">'+esc(e.c+' → '+e.p+' : '+e.label)+'</text></g>';});
+    s+='<g class="eg"><path class="hit" d="'+d+'"/><path class="'+cls+'" d="'+d+'" marker-end="url(#'+(on?'arh':'ar')+')"/><text class="elab'+(on?' hl':'')+'" x="'+lx+'" y="'+ly+'">'+esc(e.c+' → '+e.p+' : '+e.label)+'</text>'+(dim?'':'<text class="card'+(on?' hl':'')+'" text-anchor="'+c1.a+'" x="'+c1.x+'" y="'+c1.y+'">'+e.cc+'</text><text class="card'+(on?' hl':'')+'" text-anchor="'+c2.a+'" x="'+c2.x+'" y="'+c2.y+'">'+e.pc+'</text>')+'</g>';});
   sv.innerHTML=s;
 }
 function drag(d,t){let sx,sy,ox,oy,moved;
@@ -401,11 +389,11 @@ function panel(){if(!sel&&ff!==null){const f=F[ff];side.innerHTML='<h2>'+esc(f.n
   if(!sel){side.innerHTML='<p style="color:var(--muted)">테이블을 누르면 설명이 나옵니다.</p><h3>테이블 '+T.length+'개</h3><ul class="tlist">'+
   T.map(t=>'<li><a href="#" data-pick="'+t.id+'"><code>'+t.id+'</code></a> '+esc(t.ko)+' <span style="color:var(--muted)">· '+esc(t.gname)+'</span></li>').join('')+'</ul>';
   side.querySelectorAll('[data-pick]').forEach(a=>a.onclick=ev=>{ev.preventDefault();go(a.dataset.pick);});return;}
-  const t=T.find(x=>x.id===sel);const rel=E.filter(e=>e.c===sel||e.p===sel).map(e=>e.c===sel?(e.own?'소유 → ':'참조 → ')+e.p+' ('+e.label+')':(e.own?'소유 ← ':'참조 ← ')+e.c+' ('+e.label+')');
+  const t=T.find(x=>x.id===sel);const rel=E.filter(e=>e.c===sel||e.p===sel).map(e=>e.p+' '+e.pc+' — '+e.cc+' '+e.c+(e.c===e.p?' (자기 참조)':'')+' · '+(e.own?'소유':'참조')+' '+e.label+' — '+e.why);
   side.innerHTML=(ff!==null?'<p><a href="#" id="back">← '+esc(F[ff].name)+' 목록으로</a></p>':'')+'<h2 data-tip="'+t.id+'">'+t.id+'</h2><div style="color:var(--muted)">'+esc(t.ko)+' · '+esc(t.gname)+'</div>'+
   '<h3>목적</h3><p>'+esc(t.purpose)+'</p><h3>이 테이블이 없으면</h3><p>'+esc(t.without)+'</p>'+
   '<h3>키·제약·인덱스</h3><ul>'+t.keys.map(k=>'<li>'+esc(k)+'</li>').join('')+'</ul>'+
-  '<h3>연결</h3><ul>'+(rel.length?rel.map(r=>'<li>'+esc(r)+'</li>').join(''):'<li>다른 테이블과 FK 없음</li>')+'</ul>'+
+  '<h3>관계(부모 행 수 — 자식 행 수)</h3><ul>'+(rel.length?rel.map(r=>'<li>'+esc(r)+'</li>').join(''):'<li>다른 테이블과 FK 없음</li>')+'</ul>'+
   '<h3>앱</h3><p><b>쓰기</b> '+esc(t.write)+'<br><b>읽기</b> '+esc(t.read)+'</p>'+
   '<h3>칼럼</h3><table>'+t.cols.map(c=>'<tr><td>'+c.n+'</td><td>'+esc(c.t)+'<br><span style="color:var(--muted)">'+c.null+'</span></td><td>'+esc(c.m)+'</td></tr>').join('')+'</table>'+
   '<h3>예'+(t.ex.cap?' — '+esc(t.ex.cap):'')+'</h3><div class="exw"><table class="ex"><tr>'+t.ex.hd.map(h=>'<th>'+h+'</th>').join('')+'</tr>'+
@@ -461,7 +449,7 @@ if(t!=='auto')document.documentElement.setAttribute('data-theme',t==='dark'?'dar
 <span class="canon">정본: account.md 5절 · 확정(사용자 2026-12-03)</span>
 <span class="btns"><span class="theme-seg" role="group" aria-label="화면 테마"><button type="button" data-theme-pick="auto" aria-pressed="false">자동</button><button type="button" data-theme-pick="light" aria-pressed="true">라이트</button><button type="button" data-theme-pick="dark" aria-pressed="false">다크</button></span><button id="md">MD 내보내기</button><button id="all">전체 보기</button></span></div>
 <div class="legend row2">상자를 끌어 옮기고, 누르면 연결된 테이블을 강조하고 옆에 설명을 띄웁니다. 빈 곳을 끌면 화면 이동, 휠로 확대·축소. 선에 마우스를 올리면 FK 이름, 표 이름에 올리면 표 설명이 보입니다. 예 표의 시각은 UTC(<code>Z</code>, 한국 시각 = UTC + 9시간)입니다.</div>
-<div class="legend row2"><i></i>실선: 소유(부모 없으면 자식 무의미) &nbsp; <i class="d"></i>점선: 참조 &nbsp; <b class="tag pk">PK</b> <b class="tag fk">FK</b></div>
+<div class="legend row2"><i></i>실선: 소유(부모 없으면 자식 무의미) &nbsp; <i class="d"></i>점선: 참조 &nbsp; <b class="tag pk">PK</b> <b class="tag fk">FK</b> &nbsp; 선 끝 숫자 = 그 표 쪽 행 수(1 · 0..1 · N · 0..N)</div>
 <div class="row"><span>묶음</span>{gbtn}</div>
 <div class="row"><span>앱</span>{abtn}</div>
 <div class="row"><span>기능</span>{fbtn}</div></header>
