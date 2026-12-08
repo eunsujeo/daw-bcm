@@ -209,7 +209,7 @@ leader·impl이 새로 시작할 때 먼저 읽는다. 결정 내용은 여기 �
 1. API 문서 송금 부분 사용자 리뷰 계속(openapi 출금·내부 이동·송금 조회·송금 운영, asyncapi WITHDRAWAL·INTERNAL_TRANSFER) → 수정은 모아서 한 브랜치.
 2. 사용자 리뷰: `deposit.md`·`events.md`·`account.md`(읽을 순서는 leader가 안내).
 3. 운영 설계 O1~O6(처음부터, 기존 명세 참조 안 함, 지금 하지 않음 — 11-27: 대시보드용 조회 API는 기본 기능 뒤, 보류 푸는 방법은 기능마다 표 설계 때, CORE에 열지 BCM 안 도구로 둘지는 나중): O1 사람이 할 일 목록 → O2 운영 경로·최소 API(사용자 결정) → O3 송금 보류 → O4 입금 보류 → O5 그 밖 → O6 명세·안내.
-   - 운영 설계 나중 목록: 대상 밖 토큰 오입금 돌려주기 — Fireblocks: 자산 등록·vault 켜기 → 입금 거래 없이 잔고·체인으로 확인 → 그 주소에 가스 채움 → 송금([직접 시험](vendor/questions/fireblocks-custom-asset-direct-test-2026-11-04.md)). Dfns 돌려보내기는 시험 전. 등록 전 몫의 송금은 미확인.
+   - 운영 설계 나중 목록: 대상 밖 토큰 오입금 돌려주기 — Dfns 돌려보내기는 시험 전(Fireblocks 방법은 [vendor-switch-fireblocks.md](carry/vendor-switch-fireblocks.md)).
 4. F1(account 모듈 + `bcm-scheduler` 앱 추가 — 재고 채우기·재고 연결·주소 발급(고객·은행), 은행 계정 만들기 포함 — 11-27, 연 자산 목록은 첫 READY 뒤 올림) — 표 설계 확정(12-03) → DDL·코드 단계 목록 → 구현.
    - 단계 목록(안, 12-03): 1 의존성 · 2 DDL · 3 common·자산 카탈로그 · 4 계정 · 5 주소 발급+동시성 시험 · 6 scheduler 뼈대+lease · 7 Fireblocks 어댑터 · 8 Dfns 어댑터 · 9 로컬 벤더(별도 저장소)+로컬 어댑터 — F1 범위(주소 만들기·목록 페이지·429, 로컬 API 정본에서 bulk 시작 멱등·같은 대상 지갑 하나를 확인하고 429 기대 결과를 정함) · 10 채우기 결과 반영·READY·연 자산 목록 · 11 lease 인계+기동 검사 · 12 벤더 실호출 시험(지시 때) · 13 완료 리뷰. 로컬 체인(anvil·Solana)은 F3·F4 때.
    - 단계 목록·의존성은 사용자 승인 전이고, 표 리뷰 뒤 시작한다.
@@ -218,7 +218,6 @@ leader·impl이 새로 시작할 때 먼저 읽는다. 결정 내용은 여기 �
 5. 가속(수동 먼저) — 첫 배포 뒤, 가스 대납 설계와 함께. Solana는 nonce 교체 없음·blockhash 만료 — 가속 설계 때 함께(`REPLACED`·`DROPPED_BY_CHAIN` 설명 포함, 사용자 2026-12-02).
 6. 나중: 출금 가능 잔고 API — 은행이 Pool 부족 시 출금 거절·지연 안내 정책을 정하면 만든다.
 7. 나중: 같은 네트워크 여러 자산 이동을 컨트랙트로 묶어 한 거래로(함께 성공·실패) — 컨트랙트 배포·토큰 권한·벤더 시험 필요, sweep 묶음과 함께. AA면 같은 내부 이동 요청을 userOp 하나로 실행해 함께 성공·실패 — 계약 그대로.
-   - Fireblocks vault가 컨트랙트로 묶어 보내면 이동별 순번 없음 — 받는 주소만으로는 이동을 가를 수 없음(같은 계정에 USDC·KRWK를 함께 보내는 묶음이 정상). 받는 곳과 자산을 함께 써서 요청 레그를 맞출 수 있는지는 묶음 실행 설계에서 검증, 묶음 sweep은 AA 쪽 검토.
 8. 나중(F1~F3 구현 뒤): 코드 기준 문서 정본 — ① 테이블 정본을 `sql/ddl`로 옮겨 관계도·설계 문서를 DDL과 대조(`check_tables.py` 확장) ② PR마다 코드와 openapi·DDL이 어긋나면 빌드 실패 ③ 그래도 부족하면 LLM이 코드에서 스펙을 뽑아 위키로 정리하는 방식 검토(참고: LY 기술 블로그 "코드 기준 LLM Wiki SSOT", 2026-12-02 사용자 공유).
 
 ## 기다리는 것·정할 것
@@ -226,10 +225,8 @@ leader·impl이 새로 시작할 때 먼저 읽는다. 결정 내용은 여기 �
 - vendor-tx-policy 결과 대기: 질문 안 DQ-46·FQ-32·FQ-33 등록 여부(보고서 `report-vendor-tx-policy.md`), FQ-33 안은 콘솔 관찰(SafeOp도 Verifying Contract뿐)에 맞게 좁힘.
 - Co-Signer 콜백 재시험 — 사용자 결정 대기(콜백 서버 배포 또는 공용 Co-Signer 전용 서버, 응답키 RSA 2048·오류 응답에도 `requestId`). 정책 3번 규칙(시험용)은 결정 뒤 지움.
 - Co-Signer 콜백 본문 시험 길 고르기 — 기존 콜백 API user 안(그 팀 동의·기록 접근 필요, 보고서 `report-cosigner-existing.md`) / 우리 콜백 서버 안(요청서 `cosigner-policy-change-request.md`).
-- Fireblocks Co-Signer 콜백 시험을 열지(공유 workspace 정책 규칙 추가·공개 콜백 서버 필요) — 사용자 확인. 질문 FQ-28~31(미문의).
 - Dfns AA 질문 문의함 3개(DQ-45·DQ-48·DQ-49, 11-05) — DQ-48은 회신 받음·후속 답 대기(gas station 업체·연결 방식, Tron은 TRX 스테이킹 뒤 자원 위임으로 답 받음), DQ-49 회신 받음(11-06), DQ-45 회신 받음(11-05) — 문안 [send/dfns-aa-2026-11-03.md](vendor/questions/send/dfns-aa-2026-11-03.md). 보류 DQ-43·DQ-44·DQ-47(4337 때), DQ-50 닫힘(묻지 않음).
-- Fireblocks Gasless 직접 시험 여부 — 사용자 결정(공유 workspace 설정·정책 규칙 필요).
 - CORE와 협의: 확인 기한(ack가 이만큼 없으면 BCM이 경보 — 놓친 이벤트를 잡는 시간), 503 재시도 정책.
 - CORE 안내 문서(Claude Doc "BCM 계약 변경 안내")에 넣을 것: ack 방식(11-26: 본문 없음도 받음, 응답 `data`는 `eventId`·`ackedAt`만), 확인 기한 제안 10분(BCM 설정값, 운영 중 조정 — 11-26), 원장 내역 API·`lastLedgerNo` 없앰(11-27, CORE에는 풀 잔고만 — 다르면 잠시 뒤 다시 비교), 풀 잔고 자산은 `symbol`(11-27), 계정 칸 `ref` → `externalAccountId`(11-27, 공개·운영 모두, 개인정보 넣지 않음), 주소 발급을 계정 단위로(11-27: 본문 없음, 자산 목록 전부 자동 열림, 응답 조합마다 한 줄, 계정 단위 멱등, `ASSET_NOT_SUPPORTED` 없음, 목록에 있으면 모든 고객 계정에 열림, 입금 이벤트는 BCM 밖 주소에서 목록 자산이 들어올 때만), 주소 API 정리(11-26: 주소 응답 `addressStatus` 뺌, `cursor`로 이어 받는 공개 목록(주소)의 마지막 페이지 `nextCursor` null), 자산 목록 `GET /assets` 정리(11-27: 페이지 없이 모두·응답 `data`·`meta`·순서 약속 없음, `kind` 뺌, `contract` 늘 있음), 사람 닫기 없앰(`closedBy`·`OPERATOR_CLOSED`), 출금 Pool 문구, FAILED 상태 추가(DROPPED 뜻 좁힘), 고른 출금 주소의 잔고가 모자라면 채워질 때까지 REQUESTED로 기다림(`from`은 접수 때 정해져 바뀌지 않음), `tid`로 송금 조회 API 추가(`GET /transactions?tid=`), 내부 이동 요청이 묶음 송금으로 바뀜(요청 위에 `externalTxId`·`tid`·`network`, 이동 `legs` 1~10개마다 `from`·`to`·`symbol`·`amount`, 지금은 `from`만 모두 같음, 요청 하나 = 송금·체인 거래·`bcTxId` 하나, 모두 함께 끝남 — 11-26), 한 거래 여러 이동(입금은 같은 거래 안 이벤트 순서 없음, `txHash` 참고용; 내부 이동 묶음은 요청 하나가 BCTX 하나라 단계 순서대로 오고 `FINALIZED` 하나에 모든 레그), 풀 잔고 조회(`GET /ledger/pool-balances`) 용도 제한 없앰(11-27 — 11-24 '대사 전용·출금 전 조회에 쓰지 않음'을 풂), 이벤트 `blockNumber` 뺌·`occurredAt`은 벤더가 알린 그 상태의 시각(없으면 BCM이 확인한 시각)(11-26), 응답·이벤트 키는 늘 있음(값이 없으면 null — 입금 이벤트의 `externalTxId`·`replacedTxHashes`·`failureReason`도 null로 옴, 오류 `error.details`도 늘 있고 없으면 null, `error.retryAfterSeconds` 없앰)(11-26).
-- 정하지 않음: 벤더 시험 자원 정리, 회수 중 503이 길 때 경보 기준, 운영 Fireblocks 쓰기 한도, 끝날 길 없는 송금 보류 처리(운영 설계).
+- 정하지 않음: 벤더 시험 자원 정리, 회수 중 503이 길 때 경보 기준, 끝날 길 없는 송금 보류 처리(운영 설계).
 - 송금 표 설계 때 정할 것: 벤더 응답 기록 표 크기 — 제출·벤더 송금 조회 응답은 늘 남기고, 상태 확인 응답은 상태·판단 칸이 바뀔 때만 남김, 보관 기간 지나면 지움(방법은 DBA와). 원문 전체를 둘지·비밀 가리기도 그때. `tid` 조회용 인덱스도 그때. 송금 상태 확인 간격도 그때 — 웹훅(송금 재확인 요청)이 확인을 앞당기므로 주기 조회는 웹훅 놓침 대비로 길게.

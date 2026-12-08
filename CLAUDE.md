@@ -8,7 +8,7 @@
 사용자에게 보이는 글, 저장소 문서, 커밋 메시지는 한국어로 쓴다. 코드·식별자·명령·인용 원문만 그대로 둔다.
 
 ## 먼저 읽을 것
-- 원칙: [docs/carry/new-project-principles.md](docs/carry/new-project-principles.md) · 지금 유효한 결정: [docs/carry/carry-decisions.md](docs/carry/carry-decisions.md) · 예외 처리 체크리스트: [docs/carry/carry-edge-cases.md](docs/carry/carry-edge-cases.md) · 벤더 공통 계약 시험: [docs/carry/provider-contract-scenarios.md](docs/carry/provider-contract-scenarios.md)
+- 원칙: [docs/carry/new-project-principles.md](docs/carry/new-project-principles.md) · 지금 유효한 결정: [docs/carry/carry-decisions.md](docs/carry/carry-decisions.md) · 예외 처리 체크리스트: [docs/carry/carry-edge-cases.md](docs/carry/carry-edge-cases.md) · 벤더 공통 계약 시험: [docs/carry/provider-contract-scenarios.md](docs/carry/provider-contract-scenarios.md) · Fireblocks로 바꿀 때 할 일: [docs/carry/vendor-switch-fireblocks.md](docs/carry/vendor-switch-fireblocks.md)
 - DAW-CORE 계약: [docs/api/](docs/api/) · [docs/design/daw-core-agreements.md](docs/design/daw-core-agreements.md) — CORE가 보는 칸·상태를 바꾸기 전에 먼저 묻는다
 - 벤더 근거: [docs/vendor/evidence.yaml](docs/vendor/evidence.yaml) — 벤더 응답을 해석해 판단하는 코드는 근거 ID를 단다. `unverified`·`conflict` 근거로 자금 이동을 자동화하지 않는다
 - 문서 안내: [docs/README.md](docs/README.md)
