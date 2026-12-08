@@ -117,8 +117,8 @@ INFO = {
         title="매핑 이력", group="계정",
         purpose="계정 매핑의 더하기·빼기마다 한 줄(관리용).",
         without="언제 매핑·해지됐는지 답할 수 없다.",
-        keys=["PK `hist_id`", "FK `acnt_id` → `bcm_acnt_m`", "`act_cd`는 CHECK 없음(두 문장의 상수뿐)",
-              "인덱스 `(acnt_id)`", "같은 계정 안 순서는 `hist_id`(`act_dttm`은 순서에 안 씀)",
+        keys=["PK `hist_no`", "FK `acnt_id` → `bcm_acnt_m`", "`act_cd`는 CHECK 없음(두 문장의 상수뿐)",
+              "인덱스 `(acnt_id)`", "같은 계정 안 순서는 `hist_no`(`act_dttm`은 순서에 안 씀)",
               "실제로 바뀐 것만, 계정 매핑 변경과 같은 문장", "쌓기만 — bcm-api에 INSERT만"],
         write="bcm-api", read="지금 없음(운영 조회는 나중)"),
     "bcm_stck_cmps_l": dict(

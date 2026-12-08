@@ -221,7 +221,7 @@ leader·impl이 새로 시작할 때 먼저 읽는다. 결정 내용은 여기 �
 8. 나중(F1~F3 구현 뒤): 코드 기준 문서 정본 — ① 테이블 정본을 `sql/ddl`로 옮겨 관계도·설계 문서를 DDL과 대조(`check_tables.py` 확장) ② PR마다 코드와 openapi·DDL이 어긋나면 빌드 실패 ③ 그래도 부족하면 LLM이 코드에서 스펙을 뽑아 위키로 정리하는 방식 검토(참고: LY 기술 블로그 "코드 기준 LLM Wiki SSOT", 2026-12-02 사용자 공유).
 
 ## 기다리는 것·정할 것
-- 주소 발급 매핑(339·340) 사용자 확인 — CORE에 요약을 보내기 전에: ① 잔고가 남은 조합의 매핑 빼기(막지 않음 / 거절 — openapi는 지금 '막지 않음', 답을 받으면 openapi 빼기 설명·account.md 1.3절 꼬리표·daw-core-agreements 매핑 행·요약을 함께 맞춤) ② 매핑 밖·매핑 전 입금 기록 꼴(관찰 기록+경보) ③ 매핑 뒤 처음 관찰한 입금은 입금이 됨 ④ 내부 이동 `SOURCE_NOT_ALLOWED`에 `index`를 실을지 ⑤ 매핑 표 칼럼 확정(이력 번호 `hist_id`·`hist_no`, `req_id`).
+- 주소 발급 매핑(339·340) 사용자 확인 — 정함(사용자 2026-12-08 '추천대로'): 잔고가 남은 조합도 빼기를 막지 않음, 매핑 밖·매핑 전 입금은 관찰 기록+경보, 매핑 뒤 처음 관찰한 입금은 입금, 내부 이동 출발 매핑 거절에 `details.index`, 이력 번호 `hist_no`, `req_id` 둠(account.md 5.12절 40번). 남은 것: CORE에 요약 전달(daw-core-agreements 'CORE에 전할 요약').
 - AA 채택 범위 — 정함(11-05): 고객 입금 주소는 AA로 만들지 않음, EIP-7702 먼저, 4337은 나중 시험 때. 나머지(출금 Pool·옴니버스·운영 자금, 시기)는 결정 초안 [aa-decision-draft.md](design/aa-decision-draft.md). 지금 할 일 없음.
 - vendor-tx-policy 결과 대기: 질문 안 DQ-46·FQ-32·FQ-33 등록 여부(보고서 `report-vendor-tx-policy.md`), FQ-33 안은 콘솔 관찰(SafeOp도 Verifying Contract뿐)에 맞게 좁힘.
 - Fireblocks 공유 workspace 정책 3번 규칙(Co-Signer 콜백 시험용) 지우기 — 사용자 확인(Fireblocks는 지금 안 씀, 사용자 2026-12-08).

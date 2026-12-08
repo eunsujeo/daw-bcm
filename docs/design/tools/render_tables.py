@@ -21,7 +21,7 @@ KO = {
 }
 GROUP_KEY = {"계정": "acct", "재고": "stock", "벤더 자원": "rsrc", "벤더 호출": "call", "기타": "etc"}
 PK = {
-    "bcm_acnt_m": ["acnt_id"], "bcm_acnt_addr_m": ["acnt_id", "ntwk_cd"], "bcm_acnt_ast_m": ["acnt_id", "ntwk_cd", "tkn_smbl"], "bcm_acnt_ast_l": ["hist_id"], "bcm_stck_m": ["stck_no"], "bcm_stck_cmps_l": ["stck_no", "ntwk_cd", "tkn_smbl"],
+    "bcm_acnt_m": ["acnt_id"], "bcm_acnt_addr_m": ["acnt_id", "ntwk_cd"], "bcm_acnt_ast_m": ["acnt_id", "ntwk_cd", "tkn_smbl"], "bcm_acnt_ast_l": ["hist_no"], "bcm_stck_m": ["stck_no"], "bcm_stck_cmps_l": ["stck_no", "ntwk_cd", "tkn_smbl"],
     "bcm_stck_bat_m": ["bat_id"], "bcm_acnt_rsrc_m": ["rsrc_id"], "bcm_ntwk_rsrc_m": ["stck_no", "ntwk_cd"],
     "bcm_ast_rsrc_m": ["stck_no", "ntwk_cd", "tkn_smbl"], "bcm_vndr_call_l": ["call_id"], "bcm_vndr_rsp_l": ["rsp_id"],
     "bcm_pblc_ast_m": ["ntwk_cd", "tkn_smbl"],
