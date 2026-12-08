@@ -132,7 +132,7 @@ INFO = {
               "UNIQUE `(ntwk_cd, wllt_addr)` — 한 네트워크의 주소 하나는 재고 하나에만(같은 재고의 다른 네트워크는 같은 주소 가능)",
               "부분 UNIQUE `(vndr_ref) WHERE vndr_ref IS NOT NULL` — 벤더 지갑 id 하나는 행 하나에만(NULL은 제약 밖)", "CHECK `wllt_addr !~ '\\s'` — 주소에 공백 없음",
               "UNIQUE `(stck_no, ntwk_cd, wllt_addr)` — 계정 주소 복합 FK의 대상",
-              "인덱스 `(acnt_rsrc_id, stck_no)`", "재고 주소는 이 표 한 곳(자산 자원은 주소 없음) — 자산 지갑 주소를 따로 돌려주는 벤더는 그 주소가 이와 같아야 완료(앱 검사)"],
+              "인덱스 `(acnt_rsrc_id, stck_no)`", "재고 주소는 이 표 한 곳(자산 자원은 주소 없음) — 자산 지갑 주소를 따로 돌려주는 벤더는 그 주소가 이와 같아야 완료(앱이 검사)"],
         write="bcm-scheduler", read="bcm-scheduler · bcm-api · bcm-relay · bcm-executor"),
     "bcm_ast_rsrc_m": dict(
         title="자산 자원(준비된 자산)", group="벤더 자원",
