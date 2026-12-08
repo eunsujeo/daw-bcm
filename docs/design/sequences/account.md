@@ -280,6 +280,7 @@ sequenceDiagram
   - lease 놓기는 5.10절 해제(위 내 토큰 규칙, 끊긴 실행은 아래 예외).
 - 설정·한도:
   - 목표 수는 1 이상, 벤더 bulk 한 번의 상한 이하여야 한다. 넘으면 기동을 거절한다(`PENDING` 재고 행을 만들기 전, 상한은 벤더별 차이 2.2절).
+  - 설정 stock composition이 0개면 벤더 종류와 상관없이(`local` 포함) 기동을 거절한다(common.md 1절).
   - 설정: 확인 간격, 목표 수(바꿀 수 있음), 채우기 시작 비율(10~30%), 설정 composition, 발급 503의 `Retry-After`(초), 벤더 호출 timeout.
     - 벤더 호출 timeout: 1분 미만 — lease 만료 1분 전 규칙, 넘으면 기동 거절.
 
@@ -1187,6 +1188,7 @@ API로 열지 BCM 안 도구로 둘지는 정하지 않는다(사용자 2026-11-
 34. 연결 환경의 `dply_mdl_cd`(배포 모델)를 뺀다(사용자 2026-12-08, 5.10절) — 연결 환경 대조는 provider·API 환경·테넌트·네트워크 모드 네 값, 설정 `DFNS_DEPLOYMENT_MODEL`은 어댑터 설정으로만. 환경별 자산 근거 범위(배포 모델을 넣을지)는 그 설계 때 정한다(5.14절).
 35. 벤더 bulk 작업 종류 `bat_knd_cd` 값(사용자 2026-12-08, 5.3절): `DFNS_EVM`·`DFNS_SOLANA`·`FIREBLOCKS_VAULT`·`LOCAL_EVM`·`LOCAL_SOLANA` — 대문자·밑줄(`call_knd_cd`와 같은 꼴), 앱 검사(DB CHECK에 묶지 않음). 로컬 값은 로컬 API 정본이 생기면 맞춘다.
 36. 코드 값에서 벤더 이름을 뺀다(사용자 2026-12-08, 5.3·5.4절 — 35번의 값을 바꿈, 로컬 값은 Dfns와 같음) — 벤더는 재고 행(`bcm_stck_m.prvd_cd`, `rnd_no`·`stck_no`로 이어짐)과 연결 환경(`bcm_prvd_bndg_m`, 배포 하나에 벤더 하나)이 알려 준다. `bat_knd_cd`는 `EVM`·`SOLANA`(Dfns·로컬 벤더)·`VAULT`(Fireblocks), `rsrc_knd_cd`는 `EVM_KEY`·`SOLANA_KEY`(Dfns·로컬 벤더)·`VAULT`(Fireblocks). 값 목록은 벤더별 차이 2.10절.
+37. 설정 stock composition이 0개면 벤더 종류와 상관없이(`local` 포함) 기동을 거절한다(사용자 2026-12-08, common.md 1절 — 전에는 실제 벤더만 적혀 있었음).
 
 새 네트워크·토큰을 더하는 순서 사실 확인(사용자 2026-11-30 — 정하지 않음): [account-stock-compare.md](account-stock-compare.md).
 
