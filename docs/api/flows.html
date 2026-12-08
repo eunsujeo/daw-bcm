@@ -286,7 +286,7 @@ figure.sq figcaption { font-size: 13.5px; font-weight: 600; color: var(--ink); m
 <div class="sq-legend"><span><svg width="28" height="8" aria-hidden="true"><line class="sq-key sq-msg" x1="0" y1="4" x2="28" y2="4"/></svg>요청</span><span><svg width="28" height="8" aria-hidden="true"><line class="sq-key sq-back" x1="0" y1="4" x2="28" y2="4"/></svg>응답</span><span><svg width="28" height="8" aria-hidden="true"><line class="sq-key sq-fail" x1="0" y1="4" x2="28" y2="4"/></svg>오류 응답·실패</span></div>
 <figure class="sq">
 <figcaption>정상 흐름</figcaption>
-<div class="sq-box"><svg viewBox="0 0 689 903" style="--w:689px" role="img" aria-label="계정 만들기부터 주소 발급·주소 조회까지">
+<div class="sq-box"><svg viewBox="0 0 689 903" style="--w:689px" role="img" aria-label="계정 만들기부터 자산 목록·주소 발급·주소 조회·매핑 빼기까지">
 <g class="sq-band"><rect x="4" y="4" width="681" height="895" rx="6"/><text x="12" y="19">오프체인</text></g>
 <g class="sq-actor"><rect x="10" y="28" width="120" height="30" rx="6"/><text x="70" y="48">DAW-CORE</text></g>
 <line class="sq-life" x1="70" y1="58" x2="70" y2="893"/>
@@ -295,23 +295,23 @@ figure.sq figcaption { font-size: 13.5px; font-weight: 600; color: var(--ink); m
 <g class="sq-part"><rect x="6" y="91" width="677" height="22" rx="4"/><text x="14" y="107">① 계정 만들기</text></g>
 <g class="sq-msg"><line x1="70" y1="152" x2="612" y2="152"/><polygon points="619,152 610,148 610,156"/><text x="78" y="145"><a href="index.html#op-createAccount"><tspan class="sq-api">POST /accounts</tspan></a> {externalAccountId}</text></g>
 <g class="sq-back"><line x1="619" y1="192" x2="77" y2="192"/><polygon points="70,192 79,188 79,196"/><text x="78" y="185">201 data {accountId, externalAccountId} — 새로 만듦</text></g>
-<g class="sq-part"><rect x="6" y="209" width="677" height="22" rx="4"/><text x="14" y="225">② 주소 발급</text></g>
-<g class="sq-msg"><line x1="70" y1="270" x2="612" y2="270"/><polygon points="619,270 610,266 610,274"/><text x="78" y="263"><a href="index.html#op-issueAddresses"><tspan class="sq-api">POST /accounts/{accountId}/addresses</tspan></a> {assets[{network, symbol}]}</text></g>
-<g class="sq-back"><line x1="619" y1="310" x2="77" y2="310"/><polygon points="70,310 79,306 79,314"/><text x="78" y="303">200 data.items</text></g>
-<g class="sq-note"><rect x="8" y="324" width="673" height="29" rx="5"/><text x="18" y="343">이 계정에 매핑된 (네트워크, 자산)마다 {network, symbol, address}</text></g>
-<g class="sq-note"><rect x="8" y="359" width="673" height="48" rx="5"/><text x="18" y="378">발급은 동기입니다. 주소를 응답에 바로 싣고, 결과 이벤트는 없습니다.</text><text x="18" y="397">같은 계정·네트워크의 여러 자산이 같은 주소일 수 있습니다.</text></g>
-<g class="sq-part"><rect x="6" y="416" width="677" height="22" rx="4"/><text x="14" y="432">③ 주소 조회</text></g>
-<g class="sq-msg"><line x1="70" y1="477" x2="612" y2="477"/><polygon points="619,477 610,473 610,481"/><text x="78" y="470"><a href="index.html#op-listAddresses"><tspan class="sq-api">GET /accounts/{accountId}/addresses</tspan></a></text></g>
-<g class="sq-back"><line x1="619" y1="517" x2="77" y2="517"/><polygon points="70,517 79,513 79,521"/><text x="78" y="510">200 매핑된 조합의 주소 목록(nextCursor로 이어 받음)</text></g>
-<g class="sq-note"><rect x="8" y="531" width="673" height="48" rx="5"/><text x="18" y="550">자산 목록에 새 조합이 열려도 계정에 저절로 매핑되지 않습니다.</text><text x="18" y="569">쓰려면 발급을 그 조합으로 다시 부릅니다.</text></g>
-<g class="sq-part"><rect x="6" y="588" width="677" height="22" rx="4"/><text x="14" y="604">④ 매핑 빼기</text></g>
-<g class="sq-msg"><line x1="70" y1="649" x2="612" y2="649"/><polygon points="619,649 610,645 610,653"/><text x="78" y="642"><a href="index.html#op-removeAddressMappings"><tspan class="sq-api">POST /accounts/{accountId}/addresses/remove</tspan></a> {assets[{network, symbol}]}</text></g>
-<g class="sq-back"><line x1="619" y1="689" x2="77" y2="689"/><polygon points="70,689 79,685 79,693"/><text x="78" y="682">200 data.items</text></g>
-<g class="sq-note"><rect x="8" y="703" width="673" height="29" rx="5"/><text x="18" y="722">남은 매핑마다 {network, symbol, address}, 주소는 그대로</text></g>
-<g class="sq-part"><rect x="6" y="741" width="677" height="22" rx="4"/><text x="14" y="757">⑤ 자산 목록</text></g>
-<g class="sq-msg"><line x1="70" y1="802" x2="612" y2="802"/><polygon points="619,802 610,798 610,806"/><text x="78" y="795"><a href="index.html#op-listAssets"><tspan class="sq-api">GET /assets</tspan></a></text></g>
-<g class="sq-back"><line x1="619" y1="842" x2="77" y2="842"/><polygon points="70,842 79,838 79,846"/><text x="78" y="835">200 자산 목록</text></g>
-<g class="sq-note"><rect x="8" y="856" width="673" height="29" rx="5"/><text x="18" y="875">(네트워크, 자산)마다 decimals·contract, 페이지 없이 한 번에 모두</text></g>
+<g class="sq-part"><rect x="6" y="209" width="677" height="22" rx="4"/><text x="14" y="225">② 자산 목록</text></g>
+<g class="sq-msg"><line x1="70" y1="270" x2="612" y2="270"/><polygon points="619,270 610,266 610,274"/><text x="78" y="263"><a href="index.html#op-listAssets"><tspan class="sq-api">GET /assets</tspan></a></text></g>
+<g class="sq-back"><line x1="619" y1="310" x2="77" y2="310"/><polygon points="70,310 79,306 79,314"/><text x="78" y="303">200 자산 목록</text></g>
+<g class="sq-note"><rect x="8" y="324" width="673" height="29" rx="5"/><text x="18" y="343">(네트워크, 자산)마다 decimals·contract, 페이지 없이 한 번에 모두</text></g>
+<g class="sq-part"><rect x="6" y="362" width="677" height="22" rx="4"/><text x="14" y="378">③ 주소 발급</text></g>
+<g class="sq-msg"><line x1="70" y1="423" x2="612" y2="423"/><polygon points="619,423 610,419 610,427"/><text x="78" y="416"><a href="index.html#op-issueAddresses"><tspan class="sq-api">POST /accounts/{accountId}/addresses</tspan></a> {assets[{network, symbol}]}</text></g>
+<g class="sq-back"><line x1="619" y1="463" x2="77" y2="463"/><polygon points="70,463 79,459 79,467"/><text x="78" y="456">200 data.items</text></g>
+<g class="sq-note"><rect x="8" y="477" width="673" height="29" rx="5"/><text x="18" y="496">이 계정에 매핑된 (네트워크, 자산)마다 {network, symbol, address}</text></g>
+<g class="sq-note"><rect x="8" y="512" width="673" height="48" rx="5"/><text x="18" y="531">발급은 동기입니다. 주소를 응답에 바로 싣고, 결과 이벤트는 없습니다.</text><text x="18" y="550">같은 계정·네트워크의 여러 자산이 같은 주소일 수 있습니다.</text></g>
+<g class="sq-part"><rect x="6" y="569" width="677" height="22" rx="4"/><text x="14" y="585">④ 주소 조회</text></g>
+<g class="sq-msg"><line x1="70" y1="630" x2="612" y2="630"/><polygon points="619,630 610,626 610,634"/><text x="78" y="623"><a href="index.html#op-listAddresses"><tspan class="sq-api">GET /accounts/{accountId}/addresses</tspan></a></text></g>
+<g class="sq-back"><line x1="619" y1="670" x2="77" y2="670"/><polygon points="70,670 79,666 79,674"/><text x="78" y="663">200 매핑된 조합의 주소 목록(nextCursor로 이어 받음)</text></g>
+<g class="sq-note"><rect x="8" y="684" width="673" height="48" rx="5"/><text x="18" y="703">자산 목록에 새 조합이 열려도 계정에 저절로 매핑되지 않습니다.</text><text x="18" y="722">쓰려면 발급을 그 조합으로 다시 부릅니다.</text></g>
+<g class="sq-part"><rect x="6" y="741" width="677" height="22" rx="4"/><text x="14" y="757">⑤ 매핑 빼기</text></g>
+<g class="sq-msg"><line x1="70" y1="802" x2="612" y2="802"/><polygon points="619,802 610,798 610,806"/><text x="78" y="795"><a href="index.html#op-removeAddressMappings"><tspan class="sq-api">POST /accounts/{accountId}/addresses/remove</tspan></a> {assets[{network, symbol}]}</text></g>
+<g class="sq-back"><line x1="619" y1="842" x2="77" y2="842"/><polygon points="70,842 79,838 79,846"/><text x="78" y="835">200 data.items</text></g>
+<g class="sq-note"><rect x="8" y="856" width="673" height="29" rx="5"/><text x="18" y="875">남은 매핑마다 {network, symbol, address}, 주소는 그대로</text></g>
 </svg></div>
 </figure>
 <figure class="sq">
@@ -615,14 +615,14 @@ figure.sq figcaption { font-size: 13.5px; font-weight: 600; color: var(--ink); m
 </figure>
 <figure class="sq">
 <figcaption>예외</figcaption>
-<div class="sq-box"><svg viewBox="0 0 702 647" style="--w:702px" role="img" aria-label="확정 전에 빠짐, 결과 확인이 오래 걸릴 때, 알리지 않는 입금, 같은 이벤트가 다시 올 때">
-<g class="sq-band"><rect x="4" y="4" width="694" height="639" rx="6"/><text x="12" y="19">오프체인</text></g>
+<div class="sq-box"><svg viewBox="0 0 702 666" style="--w:702px" role="img" aria-label="확정 전에 빠짐, 결과 확인이 오래 걸릴 때, 알리지 않는 입금, 같은 이벤트가 다시 올 때">
+<g class="sq-band"><rect x="4" y="4" width="694" height="658" rx="6"/><text x="12" y="19">오프체인</text></g>
 <g class="sq-actor"><rect x="21" y="28" width="120" height="30" rx="6"/><text x="81" y="48">DAW-CORE</text></g>
-<line class="sq-life" x1="81" y1="58" x2="81" y2="637"/>
+<line class="sq-life" x1="81" y1="58" x2="81" y2="656"/>
 <g class="sq-actor"><rect x="275" y="28" width="120" height="30" rx="6"/><text x="335" y="48">Kafka</text></g>
-<line class="sq-life" x1="335" y1="58" x2="335" y2="637"/>
+<line class="sq-life" x1="335" y1="58" x2="335" y2="656"/>
 <g class="sq-actor"><rect x="561" y="28" width="120" height="30" rx="6"/><text x="621" y="48">BCM</text></g>
-<line class="sq-life" x1="621" y1="58" x2="621" y2="637"/>
+<line class="sq-life" x1="621" y1="58" x2="621" y2="656"/>
 <g class="sq-part"><rect x="6" y="91" width="690" height="22" rx="4"/><text x="14" y="107">① 확정 전에 빠질 때</text></g>
 <g class="sq-event"><line x1="621" y1="152" x2="342" y2="152"/><polygon points="335,152 344,148 344,156"/><text x="343" y="145">DEPOSIT CONFIRMED</text></g>
 <g class="sq-event"><line x1="335" y1="192" x2="88" y2="192"/><polygon points="81,192 90,188 90,196"/><text x="89" y="185">DEPOSIT CONFIRMED (CORE가 가져감)</text></g>
@@ -632,9 +632,9 @@ figure.sq figcaption { font-size: 13.5px; font-weight: 600; color: var(--ink); m
 <g class="sq-part"><rect x="6" y="343" width="690" height="22" rx="4"/><text x="14" y="359">② 결과 확인이 오래 걸릴 때</text></g>
 <g class="sq-note"><rect x="6" y="378" width="690" height="29" rx="5"/><text x="16" y="397">결과를 확인할 때까지 이벤트가 오지 않아 결과가 늦을 수 있습니다(입금은 CONFIRMED로 오래 남을 수 있음).</text></g>
 <g class="sq-part"><rect x="6" y="416" width="690" height="22" rx="4"/><text x="14" y="432">③ 알리지 않는 입금</text></g>
-<g class="sq-note"><rect x="114" y="451" width="582" height="86" rx="5"/><text x="124" y="470">자산 목록에 없는 (네트워크, 자산)(네트워크의 가스 자산 — EVM ETH·Solana SOL — 포함)</text><text x="124" y="489">그 자산이 목록에 열리기 전에 BCM이 본 입금(같은 거래·받는 주소·자산) — 열린 뒤에도</text><text x="124" y="508">BCM이 보류한 입력(동결 등)</text><text x="124" y="527">요청 없이 다른 BCM 주소에서 왔거나 보낸 주소를 모르는 것</text></g>
-<g class="sq-part"><rect x="6" y="546" width="690" height="22" rx="4"/><text x="14" y="562">④ 같은 이벤트가 다시 올 때</text></g>
-<g class="sq-note"><rect x="19" y="581" width="664" height="48" rx="5"/><text x="29" y="600">같은 이벤트가 두 번 이상 올 수 있습니다(eventId와 내용은 같음).</text><text x="29" y="619">eventId로 이미 처리한 것을 건너뛰고, 처리 확인은 다시 보냅니다.</text></g>
+<g class="sq-note"><rect x="114" y="451" width="582" height="105" rx="5"/><text x="124" y="470">자산 목록에 없는 (네트워크, 자산)(네트워크의 가스 자산 — EVM ETH·Solana SOL — 포함)</text><text x="124" y="489">그 계정에 매핑하지 않은 (네트워크, 자산)</text><text x="124" y="508">그 조합을 계정에 매핑하기 전에 BCM이 본 입금(같은 거래·받는 주소·자산) — 매핑한 뒤에도</text><text x="124" y="527">BCM이 보류한 입력(동결 등)</text><text x="124" y="546">요청 없이 다른 BCM 주소에서 왔거나 보낸 주소를 모르는 것</text></g>
+<g class="sq-part"><rect x="6" y="565" width="690" height="22" rx="4"/><text x="14" y="581">④ 같은 이벤트가 다시 올 때</text></g>
+<g class="sq-note"><rect x="19" y="600" width="664" height="48" rx="5"/><text x="29" y="619">같은 이벤트가 두 번 이상 올 수 있습니다(eventId와 내용은 같음).</text><text x="29" y="638">eventId로 이미 처리한 것을 건너뛰고, 처리 확인은 다시 보냅니다.</text></g>
 </svg></div>
 </figure>
 <p>BCM 안쪽(앱·DB)까지 그린 설계 시퀀스는 <a href="../design/sequences/deposit.md">입금 시퀀스</a>에 있습니다.</p></section>

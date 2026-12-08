@@ -113,11 +113,14 @@ tags:
     link: 'BCM 안쪽(앱·DB)까지 그린 설계 시퀀스는 [계정·주소 시퀀스](../design/sequences/account.md)에 있습니다.'
     diagrams:
     - title: 정상 흐름
-      label: 계정 만들기부터 주소 발급·주소 조회까지
+      label: 계정 만들기부터 자산 목록·주소 발급·주소 조회·매핑 빼기까지
       steps:
         - [part, '계정 만들기']
         - [msg, DAW-CORE, BCM, 'POST /accounts {externalAccountId}']
         - [back, BCM, DAW-CORE, '201 data {accountId, externalAccountId} — 새로 만듦']
+        - [part, '자산 목록']
+        - [msg, DAW-CORE, BCM, 'GET /assets']
+        - [back, BCM, DAW-CORE, '200 자산 목록 — (네트워크, 자산)마다 decimals·contract, 페이지 없이 한 번에 모두']
         - [part, '주소 발급']
         - [msg, DAW-CORE, BCM, 'POST /accounts/{accountId}/addresses {assets[{network, symbol}]}']
         - [back, BCM, DAW-CORE, '200 data.items — 이 계정에 매핑된 (네트워크, 자산)마다 {network, symbol, address}']
@@ -129,9 +132,6 @@ tags:
         - [part, '매핑 빼기']
         - [msg, DAW-CORE, BCM, 'POST /accounts/{accountId}/addresses/remove {assets[{network, symbol}]}']
         - [back, BCM, DAW-CORE, '200 data.items — 남은 매핑마다 {network, symbol, address}, 주소는 그대로']
-        - [part, '자산 목록']
-        - [msg, DAW-CORE, BCM, 'GET /assets']
-        - [back, BCM, DAW-CORE, '200 자산 목록 — (네트워크, 자산)마다 decimals·contract, 페이지 없이 한 번에 모두']
     - title: 예외
       label: 같은 요청 다시 보냄, 주소가 아직 준비되지 않음, 받지 않는 요청
       steps:
@@ -252,6 +252,6 @@ tags:
         - [part, '결과 확인이 오래 걸릴 때']
         - [note, BCM, 체인, ['결과를 확인할 때까지 이벤트가 오지 않아 결과가 늦을 수 있습니다(입금은 CONFIRMED로 오래 남을 수 있음).']]
         - [part, '알리지 않는 입금']
-        - [note, BCM, 체인, ['자산 목록에 없는 (네트워크, 자산)(네트워크의 가스 자산 — EVM ETH·Solana SOL — 포함)', '그 자산이 목록에 열리기 전에 BCM이 본 입금(같은 거래·받는 주소·자산) — 열린 뒤에도', 'BCM이 보류한 입력(동결 등)', '요청 없이 다른 BCM 주소에서 왔거나 보낸 주소를 모르는 것']]
+        - [note, BCM, 체인, ['자산 목록에 없는 (네트워크, 자산)(네트워크의 가스 자산 — EVM ETH·Solana SOL — 포함)', '그 계정에 매핑하지 않은 (네트워크, 자산)', '그 조합을 계정에 매핑하기 전에 BCM이 본 입금(같은 거래·받는 주소·자산) — 매핑한 뒤에도', 'BCM이 보류한 입력(동결 등)', '요청 없이 다른 BCM 주소에서 왔거나 보낸 주소를 모르는 것']]
         - [part, '같은 이벤트가 다시 올 때']
         - [note, DAW-CORE, BCM, ['같은 이벤트가 두 번 이상 올 수 있습니다(eventId와 내용은 같음).', 'eventId로 이미 처리한 것을 건너뛰고, 처리 확인은 다시 보냅니다.']]
