@@ -172,10 +172,10 @@ INFO = {
         write="bcm-scheduler", read="bcm-scheduler · bcm-api · bcm-relay"),
     "bcm_prvd_bndg_m": dict(
         title="연결 환경·채우기 lease", group="기타",
-        purpose="이 DB가 붙은 벤더 연결 환경 다섯 값과 채우기 실행자 하나(lease).",
+        purpose="이 DB가 붙은 벤더 연결 환경 네 값과 채우기 실행자 하나(lease).",
         without="다른 환경 설정으로 떠 다른 테넌트에 재고를 만들 수 있고, scheduler 둘이 같은 bulk 작업을 보낼 수 있다.",
         keys=["PK `bndg_no`, CHECK `bndg_no = 1` — 행은 하나뿐", "CHECK `(lease_tkn IS NULL) = (lease_expr_dttm IS NULL)` — 토큰과 만료 시각은 함께 있거나 함께 없음",
-              "다섯 값은 바꾸지 않음 — lease 두 칼럼만 bcm-scheduler가 UPDATE",
+              "네 값은 바꾸지 않음 — lease 두 칼럼만 bcm-scheduler가 UPDATE",
               "lease 잡기·놓기는 조건부 UPDATE, 결과 반영은 이 행을 `FOR UPDATE`로 잠가 토큰 확인"],
         write="bcm-api · bcm-scheduler(기동 때), lease는 bcm-scheduler", read="같음"),
 }
@@ -219,7 +219,8 @@ def table_texts():
 
 for _n, _t in table_texts().items():
     assert {"purpose", "without", "ex"} <= set(_t), (_n, set(_t))
-    assert len(_t["ex"]["rows"]) >= 2, _n
+    # 예는 두 줄 이상. 행이 하나뿐인 표(CHECK bndg_no = 1)만 한 줄
+    assert len(_t["ex"]["rows"]) >= (1 if _n == "bcm_prvd_bndg_m" else 2), _n
     assert _t["ex"]["hd"] == [r for row in TABLES[_n] for r in re.findall(r"`([a-z_]+)`", row[0])], _n
     INFO[_n].update(purpose=_t["purpose"], without=_t["without"], ex=_t["ex"])
 assert all("ex" in INFO[n] for n in INFO)
