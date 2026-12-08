@@ -78,7 +78,7 @@
 
 | ☐ | 경우 → 처리 | 근거 | 지키는 법 |
 |---|---|---|---|
-| ☐ | **계정 매핑 검사**(접수 때만) → 출금 Pool은 그 (네트워크, 자산)이 매핑된 출금용 계정만, 없으면 400 `SOURCE_NOT_ALLOWED`(`SOURCE_NOT_FOUND`). 내부 이동의 출발·받는 계정에 이동의 조합 매핑이 없으면 400 `SOURCE_NOT_ALLOWED`(`SOURCE_NOT_FOUND`)·`DESTINATION_NOT_ALLOWED`(`DESTINATION_NOT_FOUND`, `index`). 접수한 송금은 매핑을 빼도 끝까지(transfer.md 1·2절) | 사용자 결정 2026-12-08 | 앱+시험 |
+| ☐ | **계정 매핑 검사**(접수 때만) → 출금 Pool은 그 (네트워크, 자산)이 매핑된 출금용 계정만, 없으면 400 `SOURCE_NOT_ALLOWED`(`SOURCE_NOT_FOUND`). 내부 이동의 출발·받는 계정에 이동의 조합 매핑이 없으면 400 `SOURCE_NOT_ALLOWED`(`SOURCE_NOT_FOUND`, `index` — 매핑 때문이면 이동 위치(여러 이동이면 앞 이동), 출발 계정 자체면 null)·`DESTINATION_NOT_ALLOWED`(`DESTINATION_NOT_FOUND`, `index`). 접수한 송금은 매핑을 빼도 끝까지(transfer.md 1·2절) | 사용자 결정 2026-12-08 | 앱+시험 |
 | ☐ | **결과 불명 → 새로 만들지 않고 벤더 송금 조회**(레그 하나인 송금만 — FB는 벤더 요청 키로 조회, Dfns는 같은 벤더 요청 키로 저장한 요청을 다시 보내 기존 것을 받음 — DFNS-ANS-30, 응답 칸으로 대조. 레그 둘 이상 묶음은 재전송·조회 없이 바로 `UNKNOWN_OUTCOME` 보류, 2026-11-26). 조회 일시 오류는 5초부터 두 배씩 최대 5분, 넘으면 `UNKNOWN_OUTCOME` 보류. 그동안 상태 그대로·이벤트 없음 | (0044·0070 11절) · `RecoverRetryTest`, `TransferWorkerIntegrationTest` | 앱+시험 |
 | ☐ | "제출 기록" 커밋 뒤 멈춤 → 다시 보내지 않고 복구만. takeover한 뒤 늦게 온 옛 실행자 결과는 거절 | (0068) · `TransferWorkerIntegrationTest` | **조건부 UPDATE**(제출 기록은 `WHERE 상태=REQUESTED AND 제출 기록 없음`, 결과는 lease 토큰 대조) |
 | ☐ | **같은 키 다른 내용 → 409**(기존 `bcTxId` 함께), 금액은 값으로 비교, 다른 흐름의 같은 키도 409. 키 비교가 규칙 검사보다 먼저 | (0044·0072) · `WithdrawalsApiTest`, `TransferApiTest` | **제약** UNIQUE `req_key` + 내용 해시(흐름 표지 포함) 비교 + 시험 |

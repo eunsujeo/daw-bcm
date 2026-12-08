@@ -1300,7 +1300,7 @@ BCM 계정 사이의 이동입니다. 한 보내는 계정에서 이동(`legs`)�
 {
   "error": {
     "code": "SOURCE_NOT_ALLOWED",
-    "message": "the source account cannot send this asset",
+    "message": "the source account was not found",
     "details": {
       "reason": "SOURCE_NOT_FOUND",
       "index": null
