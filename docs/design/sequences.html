@@ -373,14 +373,14 @@ nav.toc li.sub a { font-size: 12.5px; padding-left: 14px; color: var(--muted); }
   rect rgba(127, 127, 127, 0.15)
     note over U,D: 한 트랜잭션
     U-&gt;&gt;D: 계정 행 잠그기(FOR UPDATE — 고객 계정 아니면 404 ACCOUNT_NOT_FOUND)
-    alt 계정 주소가 없고 서비스 중인 자산이 모두 준비된 완성 재고(READY)도 없음
+    alt 계정 주소가 없고 서비스 중인 자산이 다 있는 완성 재고(READY)도 없음
       rect rgba(210, 153, 34, 0.20)
       U--&gt;&gt;U: 되돌림, 경보
       A--&gt;&gt;C: 503 ADDRESS_STOCK_UNAVAILABLE(Retry-After)
       end
     else
       rect rgba(46, 160, 67, 0.18)
-      U-&gt;&gt;D: 계정 주소가 없으면 서비스 중인 자산이 모두 준비된 완성 재고(READY) 하나 연결 + 그 재고의 네트워크 주소를 계정 주소로 저장(3.4절)
+      U-&gt;&gt;D: 계정 주소가 없으면 서비스 중인 자산이 다 있는 완성 재고(READY) 하나 연결 + 그 재고의 네트워크 주소를 계정 주소로 저장(3.4절)
       U-&gt;&gt;D: 계정 주소 × 그 네트워크의 서비스 목록 자산 읽기
       A--&gt;&gt;C: 200 items[{network, symbol, address}] — (network, symbol) 순
       end
@@ -399,14 +399,14 @@ nav.toc li.sub a { font-size: 12.5px; padding-left: 14px; color: var(--muted); }
   rect rgba(127, 127, 127, 0.15)
     note over U,D: 한 트랜잭션
     U-&gt;&gt;D: 계정 행 잠그기(FOR UPDATE — 고객 계정 아니면 404 ACCOUNT_NOT_FOUND)
-    alt 계정 주소가 없고 서비스 중인 자산이 모두 준비된 완성 재고(READY)도 없음
+    alt 계정 주소가 없고 서비스 중인 자산이 다 있는 완성 재고(READY)도 없음
       rect rgba(210, 153, 34, 0.20)
       U--&gt;&gt;U: 되돌림, 경보
       A--&gt;&gt;C: 503 ADDRESS_STOCK_UNAVAILABLE(Retry-After)
       end
     else
       rect rgba(46, 160, 67, 0.18)
-      U-&gt;&gt;D: 계정 주소가 없으면 서비스 중인 자산이 모두 준비된 완성 재고(READY) 하나 연결 + 그 재고의 네트워크 주소를 계정 주소로 저장(3.4절)
+      U-&gt;&gt;D: 계정 주소가 없으면 서비스 중인 자산이 다 있는 완성 재고(READY) 하나 연결 + 그 재고의 네트워크 주소를 계정 주소로 저장(3.4절)
       U-&gt;&gt;D: 계정 주소 × 그 네트워크의 서비스 목록 자산 읽기
       A--&gt;&gt;C: 200 items[{network, symbol, address}] — (network, symbol) 순
       end
@@ -493,14 +493,14 @@ nav.toc li.sub a { font-size: 12.5px; padding-left: 14px; color: var(--muted); }
   rect rgba(127, 127, 127, 0.15)
     note over U,D: 한 트랜잭션
     U-&gt;&gt;D: 계정 행 잠그기(FOR UPDATE — 은행 계정 아니면 404 ACCOUNT_NOT_FOUND)
-    alt 계정 주소가 없고 서비스 중인 자산이 모두 준비된 완성 재고(READY)도 없음
+    alt 계정 주소가 없고 서비스 중인 자산이 다 있는 완성 재고(READY)도 없음
       rect rgba(210, 153, 34, 0.20)
       U--&gt;&gt;U: 되돌림, 경보
       A--&gt;&gt;C: 503 ADDRESS_STOCK_UNAVAILABLE(Retry-After)
       end
     else
       rect rgba(46, 160, 67, 0.18)
-      U-&gt;&gt;D: 계정 주소가 없으면 서비스 중인 자산이 모두 준비된 완성 재고(READY) 하나 연결 + 그 재고의 네트워크 주소를 계정 주소로 저장(3.4절)
+      U-&gt;&gt;D: 계정 주소가 없으면 서비스 중인 자산이 다 있는 완성 재고(READY) 하나 연결 + 그 재고의 네트워크 주소를 계정 주소로 저장(3.4절)
       U-&gt;&gt;D: 계정 주소 × 그 네트워크의 서비스 목록 자산 읽기
       A--&gt;&gt;C: 200 items[{network, symbol, address}] — (network, symbol) 순
       end
@@ -519,14 +519,14 @@ nav.toc li.sub a { font-size: 12.5px; padding-left: 14px; color: var(--muted); }
   rect rgba(127, 127, 127, 0.15)
     note over U,D: 한 트랜잭션
     U-&gt;&gt;D: 계정 행 잠그기(FOR UPDATE — 은행 계정 아니면 404 ACCOUNT_NOT_FOUND)
-    alt 계정 주소가 없고 서비스 중인 자산이 모두 준비된 완성 재고(READY)도 없음
+    alt 계정 주소가 없고 서비스 중인 자산이 다 있는 완성 재고(READY)도 없음
       rect rgba(210, 153, 34, 0.20)
       U--&gt;&gt;U: 되돌림, 경보
       A--&gt;&gt;C: 503 ADDRESS_STOCK_UNAVAILABLE(Retry-After)
       end
     else
       rect rgba(46, 160, 67, 0.18)
-      U-&gt;&gt;D: 계정 주소가 없으면 서비스 중인 자산이 모두 준비된 완성 재고(READY) 하나 연결 + 그 재고의 네트워크 주소를 계정 주소로 저장(3.4절)
+      U-&gt;&gt;D: 계정 주소가 없으면 서비스 중인 자산이 다 있는 완성 재고(READY) 하나 연결 + 그 재고의 네트워크 주소를 계정 주소로 저장(3.4절)
       U-&gt;&gt;D: 계정 주소 × 그 네트워크의 서비스 목록 자산 읽기
       A--&gt;&gt;C: 200 items[{network, symbol, address}] — (network, symbol) 순
       end
@@ -594,7 +594,7 @@ nav.toc li.sub a { font-size: 12.5px; padding-left: 14px; color: var(--muted); }
   X-&gt;&gt;D: 보강(F1b)·서비스 목록 올리기
   X-&gt;&gt;D: lease 놓기
 </pre></div>
-<ul><li>언제 채우나:<ul><li><code>bcm-scheduler</code>가 간격마다 확인한다.</li><li>아직 만드는 중인 재고(PENDING)가 있으면 새로 넣지 않고 그 재고의 벤더 작업 상태를 보고 이어서 처리한다(아직 도는 중이면 다음 주기에 다시).</li><li>없으면 바로 줄 수 있는 재고가 기준(목표 수 × 채우기 시작 비율) 이하일 때만 목표 수까지 채운다. 처음(재고 0)도 같은 규칙이다.</li><li>바로 줄 수 있는 재고는 3.4절이 고를 수 있는 것이다 — 완성 재고(READY) 가운데 서비스 중인 자산이 모두 준비된 것만 센다.<ul><li>준비됨: 그 재고 지갑에 그 자산이 벤더에 만들어져 <code>bcm_ast_rsrc_m</code>에 행이 있음.</li><li>예: 서비스 목록이 (Ethereum, USDC)·(Base, KRWK)면 두 자산이 모두 준비된 재고만 센다. 하나라도 없는 재고는 발급에 쓸 수 없으므로 세지 않는다(보강이 채움).</li><li>아직 서비스에 올린 자산이 없으면(서비스 목록이 빔) 따질 자산이 없으므로 완성 재고를 모두 센다.</li></ul></li></ul></li><li>겹치지 않게:<ul><li>채우기는 벤더마다 한 번에 하나만 진행한다.</li><li>lease 잡기: 채우기 작업 행은 연결 환경 행의 lease 칼럼이다(행이 없으면 만든다).<ul><li>연결 환경 행: 5.10절 — 배포 하나에 벤더 하나라 하나.</li></ul></li><li>선점: lease가 비었거나 만료된 행만 조건부 UPDATE로 새 토큰·만료 시각(지금 + 5분)을 쓴다. 선점하지 못하면 끝낸다.</li><li>작업 id 저장(<code>bcm_stck_bat_m.job_id</code>)·결과 반영·완성 재고(READY) 표시·lease 놓기는 모두 내 토큰일 때만 한다.</li><li>채우기 반영은 채우기 작업 행의 토큰 확인과 같은 트랜잭션에서, 만드는 중 재고(PENDING)만 바꾼다. 완성·계정에 준·버린 재고(READY·ASSIGNED·DISCARDED)는 덮어쓰지 않는다(보강 반영은 3.5절).</li><li>응답 기록은 토큰과 상관없이 남긴다(목록 조회는 예외 — 5.7절).</li></ul></li><li>만드는 순서: 넣기 → 1단계 bulk → 2단계 하나씩 → 완성 재고(READY) → 보강·서비스 올리기 → lease 놓기<ul><li>만드는 중 재고(PENDING) 행 넣기: 넣는 수는 목표 수 − 바로 줄 수 있는 재고 수다.<ul><li>새 회차 번호 <code>rnd_no</code>(시퀀스), 회차 안 순번 <code>rnd_seq</code> 0부터.</li><li>지금 재고 구성을 갖출 목록(<code>bcm_stck_cmps_l</code>)으로 행에 고정한다.</li><li>같은 <code>rnd_no</code>로 벤더 bulk 작업 행(<code>bcm_stck_bat_m</code>)을 함께 넣어 커밋한다.</li></ul></li><li>1단계 bulk: 재고 행을 먼저 커밋하고, bulk 요청 기록(시도)은 보내기 직전에 따로 커밋한다.<ul><li>시도: 요청 바이트·멱등 키·이름 접두어 = 시도 키·첫 전송 시각.</li><li>시도가 있으면 보냈을 수 있다고 본다. 다시 보낼 때는 저장한 요청만 쓴다.</li><li>작업 상태는 작업 id가 있으면 다음 주기마다 조회한다.</li></ul></li><li>2단계 하나씩(3.2·3.3절): 1단계 자원이 다 있는 재고마다, 재고 행에 고정한 갖출 목록에서 1단계가 만들지 않은 빠진 자원마다 시도 기록을 커밋한 뒤 만들고, 자원을 저장한다(내 토큰일 때만).<ul><li>빠진 자원: Fireblocks 토큰 wallet, Dfns bulk 밖 네트워크 지갑 — 지금 Base.</li></ul></li><li>완성 재고(READY): 재고 구성(갖출 목록)이 다 찬 재고만 완성 재고로 바꾼다(내 토큰·만드는 중 재고(PENDING)일 때만).</li><li>보강(3.5절, F1b)은 완성 재고(READY) 수와 상관없이 같은 선점에서 한다. 서비스 목록 올리기는 5.8절.</li><li>lease 놓기는 5.10절 해제(위 내 토큰 규칙, 끊긴 선점은 아래 예외).</li></ul></li><li>설정·한도:<ul><li>목표 수는 1 이상, 벤더 bulk 한 번의 상한 이하여야 한다. 넘으면 기동을 거절한다(만드는 중 재고(PENDING) 행을 만들기 전).<ul><li>상한: Fireblocks 10,000 — FB-VAULT-08, Dfns count 1~1,000,000 — DFNS-WALLET-06, 온프렘 마스터 키당 파생 키 1,000,000 — DFNS-ANS-01.</li></ul></li><li>설정: 확인 간격, 목표 수(바꿀 수 있음), 채우기 시작 비율(10~30%), 재고 구성(네트워크·자산 목록), 발급 503의 <code>Retry-After</code>(초), 벤더 호출 시간 한도.<ul><li>벤더 호출 시간 한도: 1분 미만 — lease 만료 1분 전 규칙, 넘으면 기동 거절.</li></ul></li></ul></li></ul>
+<ul><li>언제 채우나:<ul><li><code>bcm-scheduler</code>가 간격마다 확인한다.</li><li>아직 만드는 중인 재고(PENDING)가 있으면 새로 넣지 않고 그 재고의 벤더 작업 상태를 보고 이어서 처리한다(아직 도는 중이면 다음 주기에 다시).</li><li>없으면 바로 줄 수 있는 재고가 기준(목표 수 × 채우기 시작 비율) 이하일 때만 목표 수까지 채운다. 처음(재고 0)도 같은 규칙이다.</li><li>바로 줄 수 있는 재고는 3.4절이 고를 수 있는 것이다 — 완성 재고(READY)를 센다. 단, 서비스 중인 자산 가운데 그 재고에 아직 없는 것이 있으면 빼고 센다(재고를 넣은 뒤 구성에 더한 자산 — 보강이 채우면 다시 셈).<ul><li>그 재고에 있음 = <code>bcm_ast_rsrc_m</code>에 행이 있음(그 재고 지갑에 그 자산이 벤더에 만들어짐).</li></ul></li></ul></li><li>겹치지 않게:<ul><li>채우기는 벤더마다 한 번에 하나만 진행한다.</li><li>lease 잡기: 채우기 작업 행은 연결 환경 행의 lease 칼럼이다(행이 없으면 만든다).<ul><li>연결 환경 행: 5.10절 — 배포 하나에 벤더 하나라 하나.</li></ul></li><li>선점: lease가 비었거나 만료된 행만 조건부 UPDATE로 새 토큰·만료 시각(지금 + 5분)을 쓴다. 선점하지 못하면 끝낸다.</li><li>작업 id 저장(<code>bcm_stck_bat_m.job_id</code>)·결과 반영·완성 재고(READY) 표시·lease 놓기는 모두 내 토큰일 때만 한다.</li><li>채우기 반영은 채우기 작업 행의 토큰 확인과 같은 트랜잭션에서, 만드는 중 재고(PENDING)만 바꾼다. 완성·계정에 준·버린 재고(READY·ASSIGNED·DISCARDED)는 덮어쓰지 않는다(보강 반영은 3.5절).</li><li>응답 기록은 토큰과 상관없이 남긴다(목록 조회는 예외 — 5.7절).</li></ul></li><li>만드는 순서: 넣기 → 1단계 bulk → 2단계 하나씩 → 완성 재고(READY) → 보강·서비스 올리기 → lease 놓기<ul><li>만드는 중 재고(PENDING) 행 넣기: 넣는 수는 목표 수 − 바로 줄 수 있는 재고 수다.<ul><li>새 회차 번호 <code>rnd_no</code>(시퀀스), 회차 안 순번 <code>rnd_seq</code> 0부터.</li><li>지금 재고 구성을 갖출 목록(<code>bcm_stck_cmps_l</code>)으로 행에 고정한다.</li><li>같은 <code>rnd_no</code>로 벤더 bulk 작업 행(<code>bcm_stck_bat_m</code>)을 함께 넣어 커밋한다.</li></ul></li><li>1단계 bulk: 재고 행을 먼저 커밋하고, bulk 요청 기록(시도)은 보내기 직전에 따로 커밋한다.<ul><li>시도: 요청 바이트·멱등 키·이름 접두어 = 시도 키·첫 전송 시각.</li><li>시도가 있으면 보냈을 수 있다고 본다. 다시 보낼 때는 저장한 요청만 쓴다.</li><li>작업 상태는 작업 id가 있으면 다음 주기마다 조회한다.</li></ul></li><li>2단계 하나씩(3.2·3.3절): 1단계 자원이 다 있는 재고마다, 재고 행에 고정한 갖출 목록에서 1단계가 만들지 않은 빠진 자원마다 시도 기록을 커밋한 뒤 만들고, 자원을 저장한다(내 토큰일 때만).<ul><li>빠진 자원: Fireblocks 토큰 wallet, Dfns bulk 밖 네트워크 지갑 — 지금 Base.</li></ul></li><li>완성 재고(READY): 재고 구성(갖출 목록)이 다 찬 재고만 완성 재고로 바꾼다(내 토큰·만드는 중 재고(PENDING)일 때만).</li><li>보강(3.5절, F1b)은 완성 재고(READY) 수와 상관없이 같은 선점에서 한다. 서비스 목록 올리기는 5.8절.</li><li>lease 놓기는 5.10절 해제(위 내 토큰 규칙, 끊긴 선점은 아래 예외).</li></ul></li><li>설정·한도:<ul><li>목표 수는 1 이상, 벤더 bulk 한 번의 상한 이하여야 한다. 넘으면 기동을 거절한다(만드는 중 재고(PENDING) 행을 만들기 전).<ul><li>상한: Fireblocks 10,000 — FB-VAULT-08, Dfns count 1~1,000,000 — DFNS-WALLET-06, 온프렘 마스터 키당 파생 키 1,000,000 — DFNS-ANS-01.</li></ul></li><li>설정: 확인 간격, 목표 수(바꿀 수 있음), 채우기 시작 비율(10~30%), 재고 구성(네트워크·자산 목록), 발급 503의 <code>Retry-After</code>(초), 벤더 호출 시간 한도.<ul><li>벤더 호출 시간 한도: 1분 미만 — lease 만료 1분 전 규칙, 넘으면 기동 거절.</li></ul></li></ul></li></ul>
 <h4 class="sub" id="seq-3.1-2">벤더별 1단계</h4>
 <div class="sq-box"><pre class="mermaid" data-src="sequenceDiagram
   autonumber
@@ -735,7 +735,7 @@ nav.toc li.sub a { font-size: 12.5px; padding-left: 14px; color: var(--muted); }
   participant D as DB
 
   note over U,D: 1.2·2.2절 트랜잭션 — 계정 행은 이미 잠금
-  U-&gt;&gt;D: 이 벤더의 완성 재고(READY) 중 서비스 목록의 자산 행이 다 있는 것 하나 고르기(재고 번호 `stck_no` 작은 것부터 — ORDER BY stck_no … FOR UPDATE SKIP LOCKED LIMIT 1)
+  U-&gt;&gt;D: 이 벤더의 완성 재고(READY) 가운데 서비스 중인 자산이 그 재고에 다 있는 것 하나 고르기(재고 번호 `stck_no` 작은 것부터 — ORDER BY stck_no … FOR UPDATE SKIP LOCKED LIMIT 1)
   alt 있음
     rect rgba(46, 160, 67, 0.18)
     U-&gt;&gt;D: 재고를 계정에 준 재고(ASSIGNED)로 — 조건부 UPDATE, 완성 재고(READY)일 때만
@@ -752,7 +752,7 @@ nav.toc li.sub a { font-size: 12.5px; padding-left: 14px; color: var(--muted); }
   participant D as DB
 
   note over U,D: 1.2·2.2절 트랜잭션 — 계정 행은 이미 잠금
-  U-&gt;&gt;D: 이 벤더의 완성 재고(READY) 중 서비스 목록의 자산 행이 다 있는 것 하나 고르기(재고 번호 `stck_no` 작은 것부터 — ORDER BY stck_no … FOR UPDATE SKIP LOCKED LIMIT 1)
+  U-&gt;&gt;D: 이 벤더의 완성 재고(READY) 가운데 서비스 중인 자산이 그 재고에 다 있는 것 하나 고르기(재고 번호 `stck_no` 작은 것부터 — ORDER BY stck_no … FOR UPDATE SKIP LOCKED LIMIT 1)
   alt 있음
     rect rgba(46, 160, 67, 0.18)
     U-&gt;&gt;D: 재고를 계정에 준 재고(ASSIGNED)로 — 조건부 UPDATE, 완성 재고(READY)일 때만
