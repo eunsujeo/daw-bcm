@@ -1193,11 +1193,11 @@ backfill(새 체인·자산 더하기) — `bcm-scheduler`, 재고 채우기와 
 - FK `(acnt_id, ntwk_cd)` → `bcm_acnt_addr_m (acnt_id, ntwk_cd)` — 계정 주소가 있는 네트워크만 매핑한다. PK 왼쪽이라 인덱스 따로 없음.
 - public asset인지는 앱이 넣기 전에 본다(1.2절). public asset 목록과는 FK가 없다(목록에서 내리기는 5.14절).
 - 시각 칼럼은 두지 않는다 — 언제 매핑·해지했는지는 매핑 이력(아래 표)에 있고, 서비스(발급·조회·입금·송금)는 지금 매핑됐는지만 본다.
-- 더하기: `INSERT … ON CONFLICT (acnt_id, ntwk_cd, tkn_smbl) DO NOTHING RETURNING` — 넣은 행만 이력 `MAP`. 요청 안의 같은 조합은 문장 전에 하나로 줄인다.
+- 더하기: `INSERT … ON CONFLICT (acnt_id, ntwk_cd, tkn_smbl) DO NOTHING RETURNING` — 넣은 행만 이력 `MAP`(요청 안에 같은 조합이 두 번 있어도 한 줄).
 - 빼기: `DELETE … RETURNING` — 지운 행만 이력 `UNMAP`. 없는 조합은 0행으로 그대로(멱등). 이 절에서 행을 지우는 표는 이것 하나다.
 - 이력 넣기는 같은 문장(`WITH … INSERT INTO bcm_acnt_ast_l SELECT …`)이라 이 표 변경과 어긋나지 않는다. 더하기·빼기는 계정 행 잠금(`FOR UPDATE`) 아래에서 해, 같은 계정의 발급·빼기(같은 조합 동시 요청 포함)는 하나씩 처리된다(1.2·1.3절).
 - 매핑 전·밖 입금은 입금을 관찰할 때 이 표(지금 매핑)만 읽어 판단한다(deposit.md 3.2절 '매핑 밖 입금'). 시각 기준 판단이 필요해지면 이력 표로 한다(5.14절).
-- 권한: `bcm-api`에 INSERT·SELECT·DELETE(UPDATE 없음). 다른 앱은 SELECT만.
+- 권한: `bcm-api`에 INSERT·SELECT·DELETE(UPDATE 없음), `bcm-relay`에 SELECT만, 나머지 앱은 권한 없음.
 - 쓰기 `bcm-api`(발급·빼기). 읽기 `bcm-api`(발급·빼기·주소 조회·송금 접수·출금 Pool 고르기)·`bcm-relay`(매핑 밖 입금 가리기).
 
 예(고객 계정은 네 조합 — Base KRWK는 뺐다가 다시 매핑했고 Ethereum KRWK는 매핑하지 않음, 옴니버스 계정은 다섯 조합 — 위 계정 주소 예, 아래 이력 예와 이어짐)
@@ -1227,18 +1227,19 @@ backfill(새 체인·자산 더하기) — `bcm-scheduler`, 재고 채우기와 
 | `acnt_id` | `VARCHAR(64)` | NOT NULL | 계정 id — FK `bcm_acnt_m` |
 | `ntwk_cd` | `VARCHAR(64)` | NOT NULL | 네트워크 코드(`ETHEREUM_SEPOLIA` 등) |
 | `tkn_smbl` | `VARCHAR(32)` | NOT NULL | 자산 기호(`USDC`·`KRWK`) |
-| `act_cd` | `VARCHAR(8)` | NOT NULL | 동작 — `MAP`(더함)·`UNMAP`(뺌) |
+| `act_cd` | `VARCHAR(64)` | NOT NULL | 동작 — `MAP`(더함)·`UNMAP`(뺌) |
 | `req_id` | `VARCHAR(64)` | NOT NULL | 그 요청의 요청 번호(`X-Request-Id` — CORE가 보낸 값, 없으면 BCM이 만든 UUID, 응답 `meta.requestId`와 같음) |
-| `act_dttm` | `TIMESTAMPTZ` | NOT NULL | 바뀐 시각(그 트랜잭션의 now()) |
+| `act_dttm` | `TIMESTAMPTZ` | NOT NULL | 바뀐 시각(그 트랜잭션의 now() — 순서 판단에 쓰지 않음) |
 
 - PK `hist_id`.
 - FK `acnt_id` → `bcm_acnt_m` — 계정 매핑 행은 빼기 때 지워지므로 계정에 건다.
-- CHECK `act_cd IN ('MAP', 'UNMAP')` — 늘지 않는 두 값.
-- 인덱스 `(acnt_id, ntwk_cd, tkn_smbl, hist_id)` — FK와 계정·조합별 이력 조회.
+- `act_cd`는 CHECK에 묶지 않는다 — 값은 더하기·빼기 두 문장의 상수뿐이다.
+- 인덱스 `(acnt_id)` — FK. 조합별 조회 인덱스는 운영 조회 설계 때(5.14절).
+- 같은 계정 안의 순서는 `hist_id`로 본다. `act_dttm`은 계정 행 잠금을 얻기 전 시각일 수 있어 순서 판단에 쓰지 않는다.
 - 실제로 바뀐 것만 쌓는다 — 이미 매핑된 조합의 더하기, 없는 조합의 빼기는 줄을 남기지 않는다. 계정 매핑 표 변경과 같은 문장이다(위 표).
-- 요청 본문·멱등 키는 두지 않는다 — 주소 발급·빼기 요청에 멱등 키가 없고, 요청 구분은 `req_id`다.
-- 쌓기만 한다. 권한: `bcm-api`에 INSERT·SELECT(UPDATE·DELETE 없음).
-- 쓰기 `bcm-api`(발급·빼기). 읽기: 운영 조회(나중)·대사.
+- 요청 본문·멱등 키는 두지 않는다 — 주소 발급·빼기 요청에 멱등 키가 없다. `req_id`는 요청을 잇는 참고 값이다(유일하지 않음 — 응답 `meta.requestId`·로그와 맞춰 봄).
+- 쌓기만 한다. 권한: `bcm-api`에 INSERT만(SELECT·UPDATE·DELETE 없음). 서비스 표나 이력 표 하나만 따로 고치지 않는다(수기 정정 포함).
+- 쓰기 `bcm-api`(발급·빼기). 지금 읽는 앱은 없다 — 운영 조회는 나중(5.14절).
 
 예(위 계정 매핑 예까지 — 고객 계정 Base KRWK가 매핑 → 해지 → 다시 매핑으로 세 줄)
 
@@ -1434,8 +1435,9 @@ API로 열지 BCM 안 도구로 둘지는 정하지 않는다(사용자 2026-11-
 - 재고가 아닌 출처의 계정 주소(Dfns HD 파생·AA 등) — 계정 주소 표의 출처 칸(지금 `stck_no` NOT NULL)을 그때 정한다(사용자 2026-12-01).
 - 매핑 전 입금 처리 — DAW-CORE 요청으로, DAW-CORE가 그 입금을 아는 조회 경로 포함, 설계는 나중(첫 배포 전에 필요한지 사용자 확인 — 사용자 2026-12-08).
 - 온체인 대사에서 매핑 전 입금이 보류 입금으로 설명되게(사용자 2026-12-08).
-- 입금 판단에 매핑 시각 기준이 필요해지면 매핑 이력(`bcm_acnt_ast_l`)으로 한다 — 지금은 관찰한 때의 계정 매핑만 본다(사용자 2026-12-08).
-- 매핑 이력 운영 조회 API — 운영 설계 때(사용자 2026-12-08).
+- 입금 판단에 매핑 시각 기준이 필요해지면 매핑 이력(`bcm_acnt_ast_l`)으로 한다 — 지금은 관찰한 때의 계정 매핑만 본다. 이력의 순서는 `hist_id`로 본다(사용자 2026-12-08).
+- 매핑 이력 운영 조회 API와 조합별 조회 인덱스 — 운영 설계 때(사용자 2026-12-08).
+- 출금 Pool 주소의 마지막 배정 시각 자리 — 송금 표 설계 때 정한다(계정 매핑 표에는 두지 않음 — 빼면 행이 지워짐).
 - public asset 목록에서 내린 조합의 매핑이 발급 응답·주소 조회에 나오는지 — 목록에서 내리기 설계 때(사용자 2026-12-08).
 - 환경별 자산 근거 범위를 설계할 때 Dfns 배포 모델(AWS-Native·Baseline)을 범위에 넣을지 — 넣으면 어댑터 설정 `DFNS_DEPLOYMENT_MODEL`과 대조(5.12절 34번).
 
