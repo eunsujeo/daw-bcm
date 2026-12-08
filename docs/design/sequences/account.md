@@ -471,11 +471,12 @@ sequenceDiagram
 
 - 이름은 전신식 약어(`bcm_<이름>_m` 지금 값, `_l` 쌓이는 기록), 감사 칼럼 없음.
 - 길이: 밖 id·코드·네트워크 `VARCHAR(64)`, 벤더 id·주소·작업 id `VARCHAR(128)`, 자산 기호 `VARCHAR(32)`.
-- 값이 늘 수 있는 코드(계정 종류·용도·상태·자원 종류·결과)는 CHECK에 묶지 않고 앱이 검사한다(사용자 2026-11-27). 늘지 않는 호출 종류 네 값만 CHECK(5.7절).
+- 값이 늘 수 있는 코드(계정 종류·용도·상태·자원 종류·작업 종류·결과)는 CHECK에 묶지 않고 앱이 검사한다(사용자 2026-11-27). 자원 종류·작업 종류는 provider 어댑터가 검사한다(기능 코드는 값 목록을 두지 않음). 늘지 않는 호출 종류 네 값만 CHECK(5.7절).
+- 코드 값은 대문자·밑줄로 적는다. 설정 값을 그대로 적는 `prvd_cd`·`ntwk_mode_cd`만 소문자다.
 - 함수·트리거 없음. 상태 변경은 조건부 UPDATE(바뀐 행 수로 판단). 쌓기만 하는 표·칼럼은 INSERT·SELECT 권한만, 바꾸는 칼럼만 칼럼 단위 UPDATE 권한.
 - 이 절의 표는 행을 지우지 않는다. FK는 모두 `ON DELETE RESTRICT`(지우지 않는 데이터), FK 칼럼에는 인덱스(PK·UNIQUE의 왼쪽이면 따로 두지 않음).
 - 표 12개(은행 계정 주소 발급 표는 2026-11-30에 뺌, 계정 주소 표는 2026-12-01에 더함). 줄이기 전(16개)과의 비교는 5.13절.
-- 표마다 칼럼 표 아래 "예" 표를 둔다. 예 값은 Dfns 테스트넷 배포, 만들 자산 목록 `ETHEREUM_SEPOLIA`·`BASE_SEPOLIA` × `USDC`·`KRWK`와 `SOLANA_DEVNET` × `USDC` 하나로 표끼리 이어진다. 주소·벤더 id는 모양만 맞춘 가짜 값이다. 괄호 값(작업 종류·자원 종류)은 코드 이름이 정본에 아직 없어 뜻만 적었다. 네트워크 코드는 openapi `NetworkId`를 따른다.
+- 표마다 칼럼 표 아래 "예" 표를 둔다. 예 값은 Dfns 테스트넷 배포, 만들 자산 목록 `ETHEREUM_SEPOLIA`·`BASE_SEPOLIA` × `USDC`·`KRWK`와 `SOLANA_DEVNET` × `USDC` 하나로 표끼리 이어진다. 주소·벤더 id는 모양만 맞춘 가짜 값이다. 괄호 값(자원 종류, 요청·응답 바이트)은 코드 이름·원문이 정본에 아직 없어 뜻만 적었다. 네트워크 코드는 openapi `NetworkId`를 따른다.
 
 ```mermaid
 erDiagram
@@ -784,7 +785,7 @@ erDiagram
 |---|---|---|---|
 | `bat_id` | `BIGINT` identity | NOT NULL | 벤더 bulk 작업 번호 — PK |
 | `rnd_no` | `BIGINT` | NOT NULL | 채우기 회차 번호 — 같이 만든 재고들과 그 bulk 작업들을 잇는 번호(job id는 보낸 뒤에야 받아서 먼저 정함). 재고 행과 같은 트랜잭션에 넣어 늘 짝이 있음 — FK 없음 |
-| `bat_knd_cd` | `VARCHAR(64)` | NOT NULL | 작업 종류(provider가 정함 — 벤더별 차이 2.10절) |
+| `bat_knd_cd` | `VARCHAR(64)` | NOT NULL | 작업 종류 — 대문자·밑줄, provider가 정하고 그 어댑터가 검사(기능 코드는 값 목록을 두지 않음, DB CHECK 없음). 값은 벤더별 차이 2.10절 |
 | `nm_prfx` | `VARCHAR(128)` | NOT NULL | 이름 접두어(호출 키). 자원 이름 꼴은 벤더별 차이 2.2절 |
 | `job_id` | `VARCHAR(128)` | NULL | 벤더 작업 id(받으면 한 번만 씀 — `WHERE job_id IS NULL`) |
 | `mstr_key_ref` | `VARCHAR(128)` | NULL | 작업 마스터 키 id — 쓰는 벤더만(벤더별 차이 2.10절) |
@@ -797,14 +798,14 @@ erDiagram
 - 시작 호출(`BULK_START`, 5.7절)은 작업마다 보내기 직전에 따로 커밋한다. 시작 호출이 없는 작업은 아직 보내지 않은 것이다.
 - 쓰기·읽기 `bcm-scheduler`.
 
-예(채우기 회차마다 Dfns EVM bulk·Solana bulk 두 줄 — 같은 `rnd_no`)
+예(채우기 회차마다 `DFNS_EVM`·`DFNS_SOLANA` 두 줄 — 같은 `rnd_no`)
 
 | bat_id | rnd_no | bat_knd_cd | nm_prfx | job_id | mstr_key_ref | frst_reg_dttm |
 |---|---|---|---|---|---|---|
-| 1 | 1 | (Dfns EVM bulk) | `bcm-g1-evm-` | `bwj-01kx1-g0001-e0000000000000j1` | `key-01kx1-g0001-e000000000master` | 2026-11-30 09:00+09 |
-| 2 | 1 | (Dfns Solana bulk) | `bcm-g1-sol-` | `bwj-01kx1-g0001-s0000000000000j2` | `key-01kx1-g0001-s000000000master` | 2026-11-30 09:00+09 |
-| 3 | 2 | (Dfns EVM bulk) | `bcm-g2-evm-` | NULL | NULL | 2026-11-30 11:00+09 |
-| 4 | 2 | (Dfns Solana bulk) | `bcm-g2-sol-` | NULL | NULL | 2026-11-30 11:00+09 |
+| 1 | 1 | `DFNS_EVM` | `bcm-g1-evm-` | `bwj-01kx1-g0001-e0000000000000j1` | `key-01kx1-g0001-e000000000master` | 2026-11-30 09:00+09 |
+| 2 | 1 | `DFNS_SOLANA` | `bcm-g1-sol-` | `bwj-01kx1-g0001-s0000000000000j2` | `key-01kx1-g0001-s000000000master` | 2026-11-30 09:00+09 |
+| 3 | 2 | `DFNS_EVM` | `bcm-g2-evm-` | NULL | NULL | 2026-11-30 11:00+09 |
+| 4 | 2 | `DFNS_SOLANA` | `bcm-g2-sol-` | NULL | NULL | 2026-11-30 11:00+09 |
 
 - 작업 1·2의 지갑 이름은 `bcm-g1-evm-0`~`bcm-g1-evm-3`·`bcm-g1-sol-0`~`bcm-g1-sol-3`이고, 같은 번호끼리 재고 101~104(`rnd_seq` 0~3)에 맞춘다(3.1절). 작업마다 마스터 키가 따로다. 채우기 회차 2(작업 3·4)는 시작 응답을 아직 받지 않았다. 작업 id 모양은 정본에 없어 임의로 적었다.
 
@@ -964,7 +965,7 @@ erDiagram
 | 3 | `BULK_FIND` | NULL | 1 | NULL | NULL | 1 | (작업 지갑 목록 조회) | NULL | 2026-11-30 09:01+09 | NULL | NULL |
 | 4 | `BULK_FIND` | NULL | 2 | NULL | NULL | 2 | (작업 지갑 목록 조회) | NULL | 2026-11-30 09:01+09 | NULL | NULL |
 | 5 | `CREATE` | 101 | NULL | `BASE_SEPOLIA` | NULL | NULL | `{"network":"BaseSepolia","signingKey":{"id":"key-01kx1-s0101-e000000000000evm"}}` | NULL | 2026-11-30 09:02+09 | `DONE` | 2026-11-30 09:02+09 |
-| 8 | `CREATE` | 104 | NULL | `BASE_SEPOLIA` | NULL | NULL | (재고 104 키로 Base 지갑 만들기) | NULL | 2026-11-30 09:02+09 | `FAILED` | 2026-11-30 09:02+09 |
+| 8 | `CREATE` | 104 | NULL | `BASE_SEPOLIA` | NULL | NULL | `{"network":"BaseSepolia","signingKey":{"id":"key-01kx1-s0104-e000000000000evm"}}` | NULL | 2026-11-30 09:02+09 | `FAILED` | 2026-11-30 09:02+09 |
 
 `bcm_vndr_rsp_l`
 
@@ -1155,6 +1156,7 @@ API로 열지 BCM 안 도구로 둘지는 정하지 않는다(사용자 2026-11-
 32. 모자란 수 세기는 완성 재고(READY) 수만 센다 — 예외 없앰(사용자 2026-12-08, 3.1절). 넣은 뒤 구성에 더한 자산이 없는 재고는 같은 실행의 보강이 채운다(끊기면 다음 실행 — 31번). 발급 고르기(3.4절 — 서비스 중인 자산이 그 재고에 다 있는 완성 재고만)는 그대로. 칼럼 추가 없음.
 33. 보강 순서: 완성 재고(READY)에 빠진 서비스 중인 자산을 먼저 채운다(발급을 막는 재고부터 — 재고 번호 작은 것부터 재고 하나씩 다 채움), 그다음 나머지(계정에 준 재고, 아직 서비스 전인 자산)(사용자 2026-12-08, 3.5절). 표·칼럼 추가 없음.
 34. 연결 환경의 `dply_mdl_cd`(배포 모델)를 뺀다(사용자 2026-12-08, 5.10절) — 연결 환경 대조는 provider·API 환경·테넌트·네트워크 모드 네 값, 설정 `DFNS_DEPLOYMENT_MODEL`은 어댑터 설정으로만. 환경별 자산 근거 범위(배포 모델을 넣을지)는 그 설계 때 정한다(5.14절).
+35. 벤더 bulk 작업 종류 `bat_knd_cd` 값(사용자 2026-12-08, 5.3절): `DFNS_EVM`·`DFNS_SOLANA`·`FIREBLOCKS_VAULT`·`LOCAL_EVM`·`LOCAL_SOLANA` — 대문자·밑줄(`call_knd_cd`와 같은 꼴), 앱 검사(DB CHECK에 묶지 않음). 로컬 값은 로컬 API 정본이 생기면 맞춘다.
 
 새 네트워크·토큰을 더하는 순서 사실 확인(사용자 2026-11-30 — 정하지 않음): [account-stock-compare.md](account-stock-compare.md).
 
@@ -1232,6 +1234,7 @@ API로 열지 BCM 안 도구로 둘지는 정하지 않는다(사용자 2026-11-
 - 이미 쓰는 재고에 키가 다른 체인을 더할 때(Dfns 새 키 만들기) — 지금 보강(3.5절)은 기존 키로 지갑만 더한다(사용자 2026-12-02).
 - 재고가 아닌 출처의 계정 주소(Dfns HD 파생·AA 등) — 계정 주소 표의 출처 칸(지금 `stck_no` NOT NULL)을 그때 정한다(사용자 2026-12-01).
 - 환경별 자산 근거 범위를 설계할 때 Dfns 배포 모델(AWS-Native·Baseline)을 범위에 넣을지 — 넣으면 어댑터 설정 `DFNS_DEPLOYMENT_MODEL`과 대조(5.12절 34번).
+- 로컬 벤더 `bat_knd_cd` 값(`LOCAL_EVM`·`LOCAL_SOLANA`)을 로컬 API 정본에 맞추기 — 로컬 벤더 저장소가 생길 때(5.12절 35번).
 
 ### 5.15 CORE와 맞춰 본 것 (DAW-CORE 테이블 관계도 `docs/vendor/bcm.html`, 2026-11-06 저장본 — 지금과 다를 수 있음, 칼럼 글과 그림 스크립트 안의 표 설명을 봄)
 
