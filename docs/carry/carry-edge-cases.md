@@ -40,7 +40,7 @@
 | ☐ | Dfns 같은 키·같은 네트워크 지갑 재생성 → SaaS sandbox EthereumSepolia에서 400, SDK 오류 코드 없음(원 본문 미확인 — "이미 있음" 구분 불가) → 판단 불가 → 연결된 재고 보강의 오류 코드 없는 400이면 그 키의 지갑 목록을 한 번 조회(사용자 결정 2026-11-30, account.md 3.3절) | DFNS-WALLET-11 · dfns-direct-test-2026-10-06 T4 | 앱+시험 |
 | ☐ | Dfns 지갑 하나를 지우면 키와 그 키의 모든 지갑이 지워짐 → BCM은 지우지 않음 | DFNS-WALLET-07 | 앱 규칙(삭제 호출 없음) |
 | ☐ | 조회 "없음"을 바로 믿지 않음 — 1단계 bulk는 이름 조회 복구 없음. 2단계는 '없음'으로 새로 만들지 않음: 연결된 재고 '이미 있음'(오류 코드 없는 400) 뒤 그 키·네트워크의 지갑 목록이 비면 경보·다음에 맡을 때 만들기부터 다시, 2단계 복구 조회 없음(사용자 2026-11-30, account.md 3.2·3.3절) | DFNS-WALLET-03·DFNS-WALLET-10·DFNS-WALLET-11 | 앱+시험 |
-| ☐ | 주소 조회가 애매(중복 주소) → 고르지 말고 그 자원 실패(재고 운영 처리) → 바뀜: 1단계 bulk는 이름 조회 복구 없음(작업 Success 응답 안 이름이 여럿이면 만드는 중 재고(PENDING)·경보, 사용자 2026-12-02), 2단계 '이미 있음' 뒤 조회는 여럿이면 경보·다음에 맡을 때 다시(account.md 3.3절) | `ProvisioningWorkerIntegrationTest` | 앱+시험 |
+| ☐ | 주소 조회가 애매(중복 주소) → 고르지 말고 그 자원 실패(재고 운영 처리) → 바뀜: 1단계 bulk는 이름 조회 복구 없음(그 작업 결과 안 이름이 여럿이면 만드는 중 재고(PENDING)·경보), 2단계 '이미 있음' 뒤 조회는 여럿이면 경보·다음에 맡을 때 다시(account.md 3.3절) | `ProvisioningWorkerIntegrationTest` | 앱+시험 |
 | ☐ | 재고 채우기 장애 구간: 호출을 적어 커밋한 뒤 보내기 전 / 벤더 처리 뒤 기록 전 / lease 잃은 뒤 응답 → 각각 복구(2단계는 저장된 응답 기록으로 판단, 완료 응답이 없으면 성공 확인 못 함 — account.md 3.2절) | `ProvisioningWorkerIntegrationTest`(crash window) | **조건부 UPDATE**(lease 토큰 대조) + 시험 |
 | ☐ | 형식에 안 맞는 벤더 주소 → 판단 불가 → 2단계는 성공 확인 못 함(연결 전 재고는 버림, 연결된 재고는 새 요청 — account.md 3.2절) | FB-VAULT-01 (0018) · `ChainAddressTest` | 앱+시험 |
 | ☐ | 벤더 지갑 상태 칸은 관찰로만, 판단에 쓰지 않음 | (0022) · `WalletProvisioningPortContract` | 앱+시험 |
@@ -65,7 +65,7 @@
 | ☐ | 한 거래 안의 여러 이동 → 레그 번호로 나눔(Dfns `index` = logIndex). native 최상위 value엔 번호 없음 → 관찰 키 `top` | DFNS-HIST-04·DFNS-HIST-05·DFNS-HIST-07 · native-deposit-direct-test-2026-10-11-l | 앱+시험 + **제약** UNIQUE `(network, txHash, 순번)` |
 | ☐ | Dfns엔 블록 해시가 없어 같은 높이 다른 블록을 구분 못함 → 지연 블록보다 얕은 재편성은 영향 없다는 회신에 기댐 | DQ-15 (0038) | 앱 규칙(블록 해시 비교를 Dfns엔 요구 안 함) |
 | ☐ | **확정 뒤 되돌림** → 이벤트·전이·원장 없이 `REVERSED_AFTER_FINAL` 보류·경보(CORE 약속: 되돌림 이벤트 없음) | FB-ANS-03 (0064) · `DepositProcessingIntegrationTest` | 앱+시험 |
-| ☐ | 금액은 문자열로 받고 카탈로그 자릿수에 정확히 맞을 때만, 안 맞으면 보류 | fb-direct-test-2026-10-11-amount | 앱+시험 |
+| ☐ | 금액은 문자열로 받고 카탈로그 자릿수에 정확히 맞을 때만, 안 맞으면 보류 | Dfns 금액 칸 표기는 입금 표 설계 때 확인(지금 등록 근거 없음) | 앱+시험 |
 | ☐ | **관리 밖 자산**(그 네트워크의 자산 목록에 없음 — 가스 자산(EVM은 ETH, Solana는 SOL)·모르는 토큰) → 이벤트·보류 없이 관찰 기록만, 같은 거래의 USDC 처리를 막지 않음(관리 여부를 먼저 가림) | (0049) · `UnmanagedAssetDepositIntegrationTest` | 앱+시험 |
 | ☐ | 같은 거래·블록·레그 키인데 이동 내용이 다름 → 보류(`CONFLICTING_FACTS`). 관찰의 앞뒤를 시각으로 가리지 않음 | `DepositRulesTest` | 앱+시험 |
 | ☐ | BCM끼리 이동 → 입금 아님(내부 이동에 붙임), 보낸 주소 모름 → `RECEIPT_NO_SENDER` 보류 | (0061 3절) | 앱+시험 |
@@ -83,7 +83,7 @@
 | ☐ | Dfns `Failed`: txHash 없음 = nonce 풀린 실패, 있음 = revert 후보. "duplicate transaction"으로 시작하면 바로 보류. txHash가 있어도 reason이 "nonce too low"면 revert로 읽지 않고 보류(같은 nonce의 다른 거래에 밀려남 — 우리 가속이면 아래 원·가속 판정) | DFNS-TX-01, DFNS-ANS-29, DFNS-TX-23, DQ-04 · `TransferRulesTest` | 앱+시험 |
 | ☐ | Dfns revert는 F만큼 기다려 보낸 지갑 이력을 끝까지 확인, 출금 사건이 없을 때만 `FAILED`(`ONCHAIN_REVERTED`). 읽다 만 이력은 "없음"이 아님 | DFNS-ANS-29, DFNS-HIST-01·DFNS-HIST-03 (0047) · `DfnsRevertCheckTest` | 앱+시험(옛 `bcm_fn_trf_rvrt_fail_verify` 대신) |
 | ☐ | Dfns 정책: 승인 거절 `Rejected` + txHash 없음 → `FAILED`. Block 정책은 412인데 전송 id가 남고 `Rejected` → 첫 제출 + 정확한 문구일 때만 `FAILED`, 복구 중엔 이 규칙 안 씀 | DFNS-TX-12 · dfns-direct-test-2026-10-12-p R2·R5·R8 (0045) | 앱+시험 |
-| ☐ | 가스 부족: Dfns `Failed` "INTERNAL_ERROR: insufficient funds" | DFNS-TX-21 · token-direct-test-2026-10-12-o R5 (0046) | 앱+시험 |
+| ☐ | 가스 부족: Dfns `Failed` "INTERNAL_ERROR: insufficient funds"(다른 시험에서는 "insufficient funds for gas * price + value" — 문구로 가르지 않음) | DFNS-TX-11·DFNS-TX-21 · token-direct-test-2026-10-12-o R5 (0046) | 앱+시험 |
 | ☐ | **원·가속 거래 함께 판정**(가속은 나중이지만 판정은 처음부터): Dfns 원 전송은 `Broadcasted`에 머물거나 "nonce too low"로 `Failed`, 원 전송이 이길 수도 있음. 둘 다 `Confirmed`·hash 다름 → 보류 | DFNS-TX-07·DFNS-TX-11·DFNS-TX-14·DFNS-TX-19 · replace-direct-test-2026-10-12-n, internal-move-direct-test-2026-10-13-r (0050) · `TransferRulesTest` | 앱+시험 |
 | ☐ | Dfns 전송 `Confirmed`는 블록 포함일 뿐, 확정 신호는 `wallet.transfer.confirmed`, 블록 뒤 약 72~86초 늦게 보임 | DFNS-CONF-02, DFNS-TX-18, DFNS-ANS-32 | 앱+시험 |
 | ☐ | 해시 없는 종결·해시 바뀜(`TX_HASH_CHANGED`)·벤더 시각 없음 → 보류 | `TransferRulesTest` | 앱+시험 |

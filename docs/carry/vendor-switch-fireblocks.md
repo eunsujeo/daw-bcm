@@ -31,10 +31,10 @@ Fireblocks로 바꾸거나 더할 때 아래 줄을 설계·구현·시험에 �
 | 할 일 | 근거 |
 |---|---|
 | 놓친 웹훅 회수 resend_by_query: 최근 72시간·한 번 24시간 이하, 창은 createdAt 기준 양 끝 포함, 시작=끝이면 400, 도착은 최대 58초 늦음 | FB-WH-04·FB-WH-08·FB-WH-12 · fb-direct-test-2026-10-23-q · `ResendBackfillIntegrationTest` |
-| 공통 계약 시험 'Fireblocks 놓친 웹훅 회수'(옛 `FireblocksBackfillPortContractTest`): 재전송 요청은 받은 범위·키를 보내고 그 범위에 남긴다 · 재전송 응답은 접수·보낼 것 없음·거절·모름·식별 불가로 나눈다 · 작업 상태는 응답이 이 작업에 대해 그렇게 말할 때만 네 값 중 하나다 · 재조회 페이지는 범위에 거래 해시를 남기고, 커서 없는 페이지만 마지막이다 · 재조회 오류 응답은 원문 페이지이고 마지막이 아니다 | provider-contract-scenarios에서 옮김 |
+| 공통 계약 시험 'Fireblocks 놓친 웹훅 회수'(옛 `FireblocksBackfillPortContractTest`): 재전송 요청은 받은 범위·키를 보내고 그 범위에 남긴다 · 재전송 응답은 접수·보낼 것 없음·거절·모름·식별 불가로 나눈다 · 작업 상태는 응답이 이 작업에 대해 그렇게 말할 때만 네 값 중 하나다 · 재조회 페이지는 범위에 거래 해시를 남기고, 커서 없는 페이지만 마지막이다 · 재조회 오류 응답은 원문 페이지이고 마지막이 아니다 · (나중 — 이력 대사) 계획은 24시간 이하 창으로 기간을 덮는다 | provider-contract-scenarios에서 옮김 |
 | 블록 포함은 `CONFIRMING` + `blockInfo` + 확인 수 1 이상일 때만(`CONFIRMING`인데 mempool인 경우 있음) | FB-TX-16·FB-TX-35 · fb-direct-test-2026-10-10-h, replace-direct-test-2026-10-12-n R2 (0064) |
 | 한 거래 안의 여러 이동 → 레그 번호는 `blockchainIndex`(= logIndex). native 최상위 value엔 `blockchainIndex` 없음 → 관찰 키 `top` | FB-TX-20·FB-TX-21·FB-TX-28 · fb-direct-test-2026-10-11-j, native-deposit-direct-test-2026-10-11-l |
-| 같은 거래·블록·레그 키인데 관찰이 다른 블록·빠짐이면 단건 조회 응답으로 판단 | FB-ANS-04 |
+| 같은 거래의 관찰이 서로 다른 블록이거나 빠져 있으면 시각으로 앞뒤를 가리지 않고 단건 조회 응답으로 판단 | FB-ANS-04 |
 | 금액은 문자열 칸만 — deprecated 숫자 칸 안 씀 | FB-TX-18·FB-TX-19 · fb-direct-test-2026-10-11-amount |
 | **블록 바뀜**: `CONFIRMING` 그대로 `blockInfo`만 바뀜 → 확정 전이면 같은 BCTX를 이어 씀, 확정 뒤면 보류(`REINCLUDED_AFTER_FINAL`) | FB-ANS-01·FB-ANS-02, FQ-13 회신 (0037) · `DepositRulesTest` |
 | 들어온 거래 `REJECTED`는 최종 아님(동결·해제 가능) | FB-TX-01 (0006·0033) |
@@ -50,7 +50,7 @@ Fireblocks로 바꾸거나 더할 때 아래 줄을 설계·구현·시험에 �
 |---|---|
 | 제출 응답·결과 불명 복구(`externalTxId` 조회·5분 재조회)와 제출 뒤 상태별 해석·실패 하위 상태 — [vendor-error-handling.md](vendor-error-handling.md) 1절의 Fireblocks 칸, 2절 'Fireblocks', 4절 벤더별 차이(옛 프로젝트 코드를 읽은 기록, 지금 규칙은 transfer.md) | FB-IDEMP-02, FB-TX-16 |
 | `BLOCKED`는 최종(자금 바로 풀림) | FB-ANS-03 |
-| 가스 부족: `FAILED` + `INSUFFICIENT_FUNDS_FOR_FEE`(txHash 빈 값). 잔액 부족도 생성은 200 뒤 실패 | FB-TX-07 · token-direct-test-2026-10-12-o R5 (0046) |
+| 가스 부족: `FAILED` + `INSUFFICIENT_FUNDS_FOR_FEE`(txHash 빈 값). 잔액 부족도 생성은 200 뒤 실패 | FB-TX-27(가스 부족), FB-TX-07(잔액 부족) · token-direct-test-2026-10-12-o R5 (0046) |
 | **체인에서 빠짐**: `DROPPED_BY_BLOCKCHAIN`은 RBF 교체·mempool 제거·노드 거절·재편성 탈락을 모두 뜻함 → 원 거래 하나만 보고 실패로 정하지 않고 시도 사슬 전체로 판정, 단일 시도면 마지막 hash로 `DROPPED`(`DROPPED_BY_CHAIN`) | FB-TX-12, FB-ANS-02 (0044·0064) · `TransferWorkerIntegrationTest` |
 | 원·가속 거래 함께 판정: 원 거래는 `DROPPED`, `replacedTxHash`는 첫 조회부터 보임 | FB-TX-23·FB-TX-27·FB-TX-37 · replace-direct-test-2026-10-12-n, internal-move-direct-test-2026-10-13-r (0050) |
 
@@ -59,5 +59,5 @@ Fireblocks로 바꾸거나 더할 때 아래 줄을 설계·구현·시험에 �
 - Co-Signer 콜백 시험을 열지(공유 workspace 정책 규칙 추가·공개 콜백 서버 필요). 질문 FQ-28~31(미문의).
 - Gasless 직접 시험 여부(공유 workspace 설정·정책 규칙 필요).
 - 운영 쓰기 한도.
-- Co-Signer 콜백 재시험 — 콜백 서버 배포 또는 공용 Co-Signer 전용 서버, 응답키 RSA 2048·오류 응답에도 `requestId`. 정책 3번 규칙(시험용)은 결정 뒤 지움.
-- Co-Signer 콜백 본문 시험 길 고르기 — 기존 콜백 API user 안(그 팀 동의·기록 접근 필요, 보고서 `report-cosigner-existing.md`) / 우리 콜백 서버 안(요청서 `cosigner-policy-change-request.md`).
+- Co-Signer 콜백 재시험 — 콜백 서버 배포 또는 공용 Co-Signer 전용 서버, 응답키 RSA 2048·오류 응답에도 `requestId`.
+- Co-Signer 콜백 본문 시험 길 고르기 — 기존 콜백 API user 안(그 팀 동의·기록 접근 필요, 보고서 `report-cosigner-existing.md`) / 우리 콜백 서버 안(요청서 `cosigner-policy-change-request.md`) — 두 파일은 저장소에 없음(옮기기 전 progress.md 때부터).
