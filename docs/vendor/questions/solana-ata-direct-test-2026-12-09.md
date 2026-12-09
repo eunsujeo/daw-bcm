@@ -26,6 +26,7 @@
 | T4 | Fireblocks `POST /v1/vault/accounts` {name `bcm-ct-ata-0256d8`} → 같은 vault에 `POST /v1/vault/accounts/{id}/{assetId}`(`SOL_TEST`·`SOL_USDC_JKVK`·`SOL_TTOKEN_CHGU` 차례로) → 각 `GET …/addresses_paginated`, `GET /v1/vault/accounts/{id}` | R3 |
 | T5 | Dfns `GET /wallets/{id}`·`GET /wallets/{id}/assets`(기존 SolanaDevnet 지갑 하나, 잔고 0) | R4 |
 | T6 | T4·T5 지갑 주소마다 두 mint의 ATA 계산 → devnet RPC `getAccountInfo`(mint 두 개와 ATA 네 개) | R5 |
+| T7 | (송금 시험 준비, 사용자 2026-12-09) Fireblocks vault 23에 `SOL_USDC_JKVK` wallet 만들기 → `POST /v1/transactions` {assetId `SOL_TEST`, amount `0.05`, source vault 23, destination `ONE_TIME_ADDRESS` = T5의 Dfns 지갑 주소} → 상태 조회, devnet RPC `getTransaction`·`getBalance`, Dfns `GET /wallets/{id}/assets` | R6 |
 
 ## 결과
 
@@ -36,6 +37,7 @@
 | R3 | (Fireblocks 주소) 새 vault 하나에 만든 `SOL_TEST`·`SOL_USDC_JKVK`·`SOL_TTOKEN_CHGU` wallet 생성 응답과 `addresses_paginated`가 모두 같은 주소 `7dWNZXKKLvGbqKaZ4FTcE96by6u6dtnDH8Q2ToSDXBmG`를 보였다(`legacyAddress`·`tag` 빈 값). 세 wallet 생성은 SOL 잔고 0인 vault에서 모두 성공했고, 만든 뒤 vault 자산은 세 개 모두 0이었다. |
 | R4 | (Dfns 주소) SolanaDevnet 지갑 하나는 주소 하나(`6PNYS8HTqtQXA2nM7Fzc2Q3uarJQXEvsvcQpZDaruzUg`)이고 `assets`에는 토큰이 없었다(받은 기록이 없어 '두 토큰을 같은 지갑 주소로 받는지'는 보지 못함). |
 | R5 | (체인) 두 mint 모두 owner가 SPL Token 프로그램인 `mint` 계정이었다. 계산한 ATA 네 개(아래 표)는 서로 다르고 지갑 주소와도 달랐고, `getAccountInfo`가 모두 `null`(계정 없음)이었다. Fireblocks는 토큰 wallet을 만든 직후에도 ATA가 체인에 없었다. |
+| R6 | (준비) vault 23의 `SOL_USDC_JKVK` wallet 생성 응답 주소는 같은 vault `SOL_TEST` 주소와 같은 `5w5hvujbh3mTJd3MtpVDaxx72cbtNAivnZyJxuSS1hFg`였다(R3과 같음). SOL 0.05 송금은 `SUBMITTED`(+1.4초) → `BROADCASTING`(+8.7초, subStatus `QUEUED_FOR_BROADCAST`) → `COMPLETED`(+12.7초, subStatus `CONFIRMED`), 거래 hash `4aM21mtCzPgKs53tSXupsXq9nXXQ5HvFetovKvA5Rs5FH4kaL9kvMPwr23JDrAajuEXaSahYkwfi5T5gQb3CGTvK`, `networkFee` 0.000010006 SOL(체인 `meta.fee` 10006 lamports·slot 531111337·`err` null). Dfns 지갑은 송금 전 0, 뒤 `assets` `testSOL` 50000000(decimals 9 — 0.05 SOL)·체인 잔고 50000000 lamports. vault 23 `SOL_TEST`는 6.999979983 → 6.949969977. |
 
 주소 비교:
 
@@ -56,9 +58,9 @@
 - Fireblocks F1·F2·F3: 다른 vault에서 토큰 보내기, 자동으로 생긴 토큰 wallet에서 보내기, ATA 없는 주소로 보내기 — 보낼 토큰이 없어 못 했다.
 - Dfns D1·D2: 토큰 받기, ATA 없는 주소로 보내기(`createDestinationAccount` 없음·`true`) — 토큰과 SOL(수수료·rent)이 없어 못 했다.
 - 'USDC ATA는 있고 다른 SPL 토큰 ATA는 없는' 재현: 두 토큰 모두 잔고가 없어 못 했다.
-- 이어 하려면: devnet USDC(`SOL_USDC_JKVK` mint) 약 1개를 Fireblocks vault로(Circle 테스트넷 faucet), Dfns 지갑에 SOL 약 0.05.
+- 이어 하려면: devnet USDC(`SOL_USDC_JKVK` mint) 약 1개를 Fireblocks vault 23 주소로(Circle 테스트넷 faucet). Dfns 지갑 SOL 0.05는 준비했다(R6).
 
 ## 만든 벤더 자원
 
-- Fireblocks 테스트넷: vault `bcm-ct-ata-0256d8` 1개(`SOL_TEST`·`SOL_USDC_JKVK`·`SOL_TTOKEN_CHGU` wallet, 잔고 0).
-- Dfns sandbox: 없음(기존 지갑 읽기만).
+- Fireblocks 테스트넷: vault `bcm-ct-ata-0256d8` 1개(`SOL_TEST`·`SOL_USDC_JKVK`·`SOL_TTOKEN_CHGU` wallet, 잔고 0). 기존 vault 23에 `SOL_USDC_JKVK` wallet(R6).
+- Dfns sandbox: 새로 만든 것 없음. 기존 SolanaDevnet 지갑 하나(T5)에 SOL 0.05를 받음(R6).
