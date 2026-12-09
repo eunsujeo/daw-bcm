@@ -297,10 +297,11 @@ aside table{width:100%;border-collapse:collapse;font-size:12px}
 aside td{border-bottom:1px solid var(--line);padding:3px 4px;vertical-align:top}
 aside td:first-child{font-family:ui-monospace,monospace;white-space:nowrap}aside td:nth-child(2){white-space:nowrap;font-family:ui-monospace,monospace;font-size:11.5px}aside td:nth-child(3){overflow-wrap:anywhere}
 aside table.vals{margin:4px 0 0;border-collapse:collapse;font-size:11.5px;width:100%}aside table.vals td{border:0;border-top:1px dashed var(--line);padding:2px 4px;white-space:normal;font-family:inherit}aside table.vals td:first-child{white-space:nowrap;font-family:ui-monospace,monospace}
+aside details.figd{margin:8px 0 4px;border:1px solid var(--line);border-radius:6px;padding:4px 2px;background:var(--panel)}aside details.figd>summary,aside details.figd>p,aside details.figd>ul{margin-left:6px;margin-right:6px}aside details.figd code{padding:0 1px}aside details.figd>summary{cursor:pointer;font-weight:600;font-size:12.5px;color:var(--accent)}aside details.figd[open]{background:var(--bg)}aside .figcap{margin:6px 0 0;color:var(--muted);font-size:12px}
 aside .fig{overflow-x:auto;border:1px solid var(--line);border-radius:6px;background:var(--bg);margin:4px 0 10px}aside .figt{margin:8px 0 2px;font-weight:600;font-size:12.5px}
 aside table.grid{border-collapse:collapse;width:100%;font-size:11px;line-height:1.35}aside table.grid th,aside table.grid td{border:1px solid var(--line);padding:3px 4px;text-align:center;vertical-align:middle;overflow-wrap:anywhere}
 aside table.grid td,aside table.grid td:first-child,aside table.grid td:nth-child(2),aside table.grid td:nth-child(3){white-space:normal;font-family:inherit;font-size:inherit;overflow-wrap:anywhere}
-aside table.grid th{background:var(--panel);color:var(--fg);font-weight:600}aside table.grid tr>th:first-child{text-align:left;white-space:normal}aside table.grid b{color:var(--hl)}aside table.grid code{font-size:10.5px;padding:0 2px}
+aside table.grid th{background:var(--panel);color:var(--fg);font-weight:600}aside table.grid tr>th:first-child{text-align:left;white-space:normal}aside table.grid b{color:var(--hl)}aside table.grid code{font-size:10px;padding:0 1px}
 aside .exw{overflow-x:auto;max-width:100%;border:1px solid var(--line);border-radius:6px;background:var(--bg)}
 aside table.ex{width:auto;border-collapse:collapse;font:11.5px ui-monospace,SFMono-Regular,Menlo,monospace}
 aside table.ex th,aside table.ex td{white-space:nowrap;padding:3px 8px;border-bottom:1px solid var(--line);text-align:left;font-family:inherit;font-size:inherit;overflow-wrap:normal}
@@ -478,11 +479,12 @@ function panel(){if(!sel&&ff!==null){const f=F[ff];side.innerHTML='<h2>'+esc(f.n
   '<h3>키·제약·인덱스</h3><ul>'+t.keys.map(k=>'<li>'+esc(k)+'</li>').join('')+'</ul>'+
   '<h3>관계(부모 행 수 — 자식 행 수)</h3><ul>'+(rel.length?rel.map(r=>'<li>'+esc(r)+'</li>').join(''):'<li>다른 테이블과 FK 없음</li>')+'</ul>'+
   (()=>{const qs=S.filter(q=>q.cols.some(c=>c.split('.')[0]===t.id));return qs.length?'<h3>시퀀스</h3><ul>'+qs.map(q=>'<li><code>'+q.id+'</code> → '+q.cols.map(esc).join(' · ')+' — '+esc(q.who)+' · '+esc(q.perm)+'</li>').join('')+'</ul>':'';})()+
-  (t.fig?'<h3>'+esc(t.fig.cap)+'</h3>'+t.fig.blocks.map((b,i)=>'<p class="figt">'+b.title+'</p><div class="fig" id="fig'+i+'"><table class="grid"><tr>'+b.hd.map(h=>'<th>'+h+'</th>').join('')+'</tr>'+
-    b.rows.map(r=>'<tr>'+r.map((x,j)=>j?'<td>'+x+'</td>':'<th>'+x+'</th>').join('')+'</tr>').join('')+'</table></div>').join('')+'<ul>'+t.fig.lines.map(x=>'<li>'+x+'</li>').join('')+'</ul>':'')+
   '<h3>앱</h3><p><b>쓰기</b> '+esc(t.write)+'<br><b>읽기</b> '+esc(t.read)+'</p>'+
   '<h3>칼럼</h3><table>'+t.cols.map(c=>'<tr><td>'+c.n+'</td><td>'+esc(c.t)+'<br><span style="color:var(--muted)">'+c.null+'</span></td><td>'+esc(c.m)+
     (t.vals[c.n]?'<table class="vals">'+t.vals[c.n].map(v=>'<tr><td>'+v[0]+'</td><td>'+v[1]+'</td></tr>').join('')+'</table>':'')+'</td></tr>').join('')+'</table>'+
+  // 세 번호 그림 — 칼럼 표 바로 아래, 기본 접기(누르면 펼침)
+  (t.fig?'<details class="figd"><summary>세 번호 그림 보기(stck_no·rnd_no·rnd_seq)</summary><p class="figcap">'+esc(t.fig.cap)+'</p>'+t.fig.blocks.map((b,i)=>'<p class="figt">'+b.title+'</p><div class="fig" id="fig'+i+'"><table class="grid"><tr>'+b.hd.map(h=>'<th>'+h+'</th>').join('')+'</tr>'+
+    b.rows.map(r=>'<tr>'+r.map((x,j)=>j?'<td>'+x+'</td>':'<th>'+x+'</th>').join('')+'</tr>').join('')+'</table></div>').join('')+'<ul>'+t.fig.lines.map(x=>'<li>'+x+'</li>').join('')+'</ul></details>':'')+
   '<h3>예'+(t.ex.cap?' — '+esc(t.ex.cap):'')+'</h3><div class="exw"><table class="ex"><tr>'+t.ex.hd.map(h=>'<th>'+h+'</th>').join('')+'</tr>'+
   t.ex.rows.map(r=>'<tr>'+r.map(x=>'<td>'+esc(x)+'</td>').join('')+'</tr>').join('')+'</table></div>';
   side.scrollTop=0;const bk=document.getElementById('back');if(bk)bk.onclick=ev=>{ev.preventDefault();pick(sel);};}
