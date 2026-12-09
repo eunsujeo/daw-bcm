@@ -44,6 +44,7 @@ def tables_in(text):
 
 def clean(t):
     t = re.sub(r"\b(FB|DFNS)-[A-Z]+-\d+(·(FB|DFNS)-[A-Z]+-\d+)*", "", t)
+    t = re.sub(r",?\s*\d+절 머리", "", t)  # "5절 머리"는 통째로 — 남으면 "(… 머리)"로 보임
     t = re.sub(r"(?<!벤더별 차이)(?<!벤더별 차이 )(?<![\d.·])(,?\s*)\d+(\.\d+)?절(\s*`nm_prfx`)?", "", t)
     t = t.replace("(common.md)", "")
     t = re.sub(r"\(\s*\)", "", t)
@@ -137,7 +138,7 @@ INFO = {
     "bcm_acnt_rsrc_m": dict(
         title="vault·키 자원", group="벤더 자원",
         purpose="재고의 벤더 vault·키(무엇인지는 벤더별 차이 문서 2.10절).",
-        without="2단계를 어느 vault·키로 만들지 모르고, 다른 재고의 키로 만든 지갑이 붙는 것을 DB가 막지 못한다.",
+        without="2단계를 어느 vault·키로 만들지 모르고, 다른 재고의 키로 만든 지갑이 저장되는 것을 DB가 막지 못한다.",
         keys=["PK `rsrc_id`", "FK `stck_no` → `bcm_stck_m`", "UNIQUE `(stck_no, rsrc_knd_cd)` — 재고 하나에 자원 종류마다 하나", "UNIQUE `(vndr_ref)` — 벤더 vault·키 하나는 재고 하나에만",
               "UNIQUE `(rsrc_id, stck_no)` — 네트워크 자원 복합 FK의 대상"],
         write="bcm-scheduler", read="bcm-scheduler · bcm-executor"),
