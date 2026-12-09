@@ -246,10 +246,21 @@ assert all("ex" in INFO[n] for n in INFO)
 
 # bcm_stck_m 패널 그림 — account.md 5.2절 "세 번호" 그림과 뜻 세 줄이 정본
 _s52 = section("### 5.2 ", "### 5.3 ")
-_fm = re.search(r"\n(세 번호.*?)\n\n```mermaid\n(.*?)```\n\n((?:- .*\n)+)", _s52, re.S)
-assert _fm, "account.md 5.2절 세 번호 그림이 없음"
-INFO["bcm_stck_m"]["fig"] = {"cap": clean(_fm.group(1)).replace("`", ""), "src": _fm.group(2),
-                             "lines": [md_inline(ln[2:]) for ln in _fm.group(3).strip().split("\n")]}
+_fs = _s52[_s52.index("\n세 번호"): _s52.index("\n`bcm_stck_cmps_l`")].strip()
+
+
+def _cell(c):
+    return re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", md_inline(html.escape(c)))
+
+
+_blocks = []
+for _t, _tb in re.findall(r"(그림 \d — [^\n]+)\n\n((?:\|.*\n)+)", _fs + "\n"):
+    _rows = [[c.strip() for c in ln.strip().strip("|").split(" | ")] for ln in _tb.strip().split("\n")]
+    _blocks.append({"title": md_inline(html.escape(_t)), "hd": [_cell(c) for c in _rows[0]],
+                    "rows": [[_cell(c) for c in r] for r in _rows[2:]]})
+assert len(_blocks) == 2, "account.md 5.2절 세 번호 그림 둘(그림 1·2)이 없음"
+INFO["bcm_stck_m"]["fig"] = {"cap": clean(_fs.split("\n")[0]).replace("`", ""), "blocks": _blocks,
+                             "lines": [md_inline(html.escape(ln[2:])) for ln in _fs.split("\n") if ln.startswith("- ")]}
 
 GROUPS = ["계정", "재고", "벤더 자원", "벤더 호출", "기타"]
 
