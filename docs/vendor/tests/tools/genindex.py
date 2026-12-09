@@ -13,11 +13,13 @@ DESC = {
     "erc4337.html": "스마트 계정의 userOp를 번들러·EntryPoint로 실행",
     "tx-signing.html": "체인 거래 서명과 EIP-712 서명의 차이, 집금에서 두 서명이 이어지는 순서",
     "eip712.html": "서명 내용을 보고 승인·거절: Fireblocks Co-Signer 콜백, Dfns 승인 정책",
+    "solana-ata.html": "지갑 주소와 토큰 계정(ATA), ATA 없는 주소로 보내고 받기: Fireblocks·Dfns·devnet 시뮬레이션",
 }
 GROUPS = [
     ("Account Abstraction", ["aa.html", "eip7702.html", "erc4337.html"]),
     ("토큰 서명으로 집금 (AA 없이)", ["erc3009.html", "erc2612.html", "token-collection.html"]),
     ("서명 통제", ["tx-signing.html", "eip712.html"]),
+    ("Solana", ["solana-ata.html"]),
 ]
 names = dict(DOCS)
 assert sorted(f for _, fs in GROUPS for f in fs) == sorted(names), "문서 빠짐"
@@ -59,7 +61,7 @@ PAGE = f"""<!doctype html>
     </div>
     <div class="eyebrow">daw-bcm · 표준별 설명·시험</div>
     <h1>표준별 설명·시험</h1>
-    <p class="meta">Dfns·Fireblocks 직접 시험, 2026-11-02 ~ 11-06, 테스트넷</p>
+    <p class="meta">Dfns·Fireblocks 직접 시험, 2026-11-02 ~ 12-09, 테스트넷</p>
   </header>
   <main>
 {groups}

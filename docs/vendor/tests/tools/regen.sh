@@ -1,5 +1,5 @@
 #!/bin/bash
-# docs/vendor/tests의 html 8개와 index.html을 다시 만든다. 어느 위치에서 실행해도 된다.
+# docs/vendor/tests의 html 9개와 index.html을 다시 만든다. 어느 위치에서 실행해도 된다.
 set -e
 D="$(cd "$(dirname "$0")" && pwd)"
 T="$(dirname "$D")"
@@ -9,4 +9,5 @@ done
 python3 "$D/genexplain.py" aa.html explain-aa.html "Account Abstraction 기초" "$T/aa.html"
 python3 "$D/genexplain.py" tx-signing.html explain-tx-signing.html "거래 서명과 EIP-712 서명" "$T/tx-signing.html"
 python3 "$D/gentoken.py" "$T/token-collection.html"
+python3 "$D/gensolana.py" "$T/solana-ata.html"
 python3 "$D/genindex.py" "$T" "$T/index.html"  # 절 수를 위 문서에서 읽으므로 맨 끝

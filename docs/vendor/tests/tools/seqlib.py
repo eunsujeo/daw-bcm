@@ -133,7 +133,8 @@ S = []
 # 설명 조각 explain-<문서>.html(lead 한 줄 + section들)이 원본이고, 같은 폴더에 둔다.
 DOCS = [("aa.html", "AA 기초"), ("eip7702.html", "EIP-7702"), ("erc4337.html", "ERC-4337"),
         ("erc3009.html", "ERC-3009"), ("erc2612.html", "ERC-2612"), ("token-collection.html", "토큰 서명 방식"),
-        ("tx-signing.html", "거래 서명"), ("eip712.html", "EIP-712")]
+        ("tx-signing.html", "거래 서명"), ("eip712.html", "EIP-712"),
+        ("solana-ata.html", "Solana ATA")]
 
 
 def add_nav(page, current, explain=None):
