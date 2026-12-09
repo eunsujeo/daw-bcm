@@ -565,7 +565,8 @@ backfill = 설정 composition에 더한 (네트워크, 자산)을 이미 있는 
 - 이 절의 표는 행을 지우지 않는다. FK는 모두 `ON DELETE RESTRICT`, FK 칼럼에는 인덱스(PK·UNIQUE의 왼쪽이면 따로 두지 않음).
 - 표 14개(은행 계정 주소 발급 표는 2026-11-30에 뺌, 계정 주소 표는 2026-12-01에, 계정 매핑 표와 매핑 이력 표는 2026-12-08에 더함). 줄이기 전(16개)과의 비교는 5.13절.
 - 표마다 칼럼 표 아래 "예" 표를 둔다. 예 값은 Dfns 테스트넷 배포, 설정 composition `ETHEREUM_SEPOLIA`·`BASE_SEPOLIA` × `USDC`·`KRWK`와 `SOLANA_DEVNET` × `USDC` 하나로 표끼리 이어진다. 주소·벤더 id는 모양만 맞춘 가짜 값이다. 괄호 값(요청·응답 바이트)은 원문이 정본에 아직 없어 뜻만 적었다. 네트워크 코드는 openapi `NetworkId`를 따른다.
-- 시각 칼럼(`…_dttm`)은 모두 `TIMESTAMPTZ`다. 아래 예 시각은 UTC로 적는다(`Z`, 한국 시각 = UTC + 9시간). API 응답 시각도 UTC다.
+- 시각 칼럼(`…_dttm`)은 모두 `TIMESTAMPTZ`다. 칼럼 뜻의 "(UTC)"는 이 규칙을 가리킨다. 아래 예 시각은 UTC로 적는다(`Z`, 한국 시각 = UTC + 9시간). API 응답 시각도 UTC다.
+- DB 세션 시간대는 UTC로 둔다(앱 연결 설정) — `TIMESTAMPTZ`는 한 순간을 저장하고 보이는 모양은 세션 시간대를 따르므로, 칼럼 설명의 UTC·API 응답 UTC와 같게 한다(사용자 2026-12-09, carry-decisions 1절 '시각은 TIMESTAMPTZ … API 응답은 ISO 8601 UTC').
 
 ```mermaid
 erDiagram
@@ -808,7 +809,7 @@ backfill(새 체인·자산 더하기) — `bcm-scheduler`, 재고 채우기와 
 | `acnt_typ_cd` | `VARCHAR(64)` | NOT NULL | 값: `CUSTOMER` · `BANK` — 앱이 검사(DB CHECK 없음, 5절 머리) |
 | `ext_acnt_id` | `VARCHAR(128)` | NOT NULL | API `externalAccountId`(1~128자) — 이름 확정(사용자 2026-11-27) |
 | `acnt_pps_cd` | `VARCHAR(64)` | NOT NULL | 용도 코드(고객은 늘 `CUSTOMER_DEPOSIT`). 풀·주소 역할은 코드의 용도 목록에서 정해져 칼럼을 두지 않는다 |
-| `frst_reg_dttm` | `TIMESTAMPTZ` | NOT NULL | 처음 기록 시각 |
+| `frst_reg_dttm` | `TIMESTAMPTZ` | NOT NULL | 처음 기록 시각(UTC) |
 
 - UNIQUE `(ext_acnt_id)` — 고객·은행 계정을 통틀어 `externalAccountId`(DAW-CORE 키) 하나에 계정 하나(사용자 2026-11-30). 다른 종류 계정이 쓰는 키로 만들면 409 `PURPOSE_MISMATCH`. 멱등과 동시 요청(1.1·2.1절).
 - CHECK: `char_length(ext_acnt_id) >= 1` — 빈 문자열 막기.
@@ -835,9 +836,9 @@ backfill(새 체인·자산 더하기) — `bcm-scheduler`, 재고 채우기와 
 | `stck_stcd` | `VARCHAR(64)` | NOT NULL | 값: `PENDING` · `READY` · `ASSIGNED` · `DISCARDED` — 앱이 검사(DB CHECK 없음, 5절 머리) |
 | `rnd_no` | `BIGINT` | NOT NULL | 채우기 라운드 번호 — 같이 만든 재고들과 그 bulk job들을 잇는 번호(job id는 보낸 뒤에야 받아서 먼저 정함, 채우기 한 번에 시퀀스 `bcm_stck_rnd_sq` 값 하나) |
 | `rnd_seq` | `INTEGER` | NOT NULL | 라운드 안 순번(0부터, 1단계 job이 여럿이면 같은 번호). 벤더 자원 이름에 쓰는 벤더도 있음(벤더별 차이 2.10절) |
-| `frst_reg_dttm` | `TIMESTAMPTZ` | NOT NULL | 처음 기록 시각 |
-| `chng_dttm` | `TIMESTAMPTZ` | NOT NULL | 상태 바뀐 시각 |
-| `rdy_dttm` | `TIMESTAMPTZ` | NULL | `READY` 재고가 된 시각 |
+| `frst_reg_dttm` | `TIMESTAMPTZ` | NOT NULL | 처음 기록 시각(UTC) |
+| `chng_dttm` | `TIMESTAMPTZ` | NOT NULL | 상태 바뀐 시각(UTC) |
+| `rdy_dttm` | `TIMESTAMPTZ` | NULL | `READY` 재고가 된 시각(UTC) |
 
 재고 상태(`stck_stcd`):
 
@@ -904,7 +905,7 @@ backfill(새 체인·자산 더하기) — `bcm-scheduler`, 재고 채우기와 
 | `nm_prfx` | `VARCHAR(128)` | NOT NULL | 이름 접두어(호출 키). 자원 이름 꼴은 벤더별 차이 2.2절 |
 | `job_id` | `VARCHAR(128)` | NULL | 벤더 job id(받으면 한 번만 씀 — `WHERE job_id IS NULL`) |
 | `mstr_key_ref` | `VARCHAR(128)` | NULL | job master key id — 쓰는 벤더만(벤더별 차이 2.10절) |
-| `frst_reg_dttm` | `TIMESTAMPTZ` | NOT NULL | 처음 기록 시각 |
+| `frst_reg_dttm` | `TIMESTAMPTZ` | NOT NULL | 처음 기록 시각(UTC) |
 
 - UNIQUE `(rnd_no, bat_knd_cd)` — 같은 채우기 라운드에 bulk 종류마다 하나(종류 수는 벤더별 차이 2.2절).
 - UNIQUE `(nm_prfx)` — 이름 접두어는 모든 job에서 하나씩 다르다.
@@ -935,7 +936,7 @@ backfill(새 체인·자산 더하기) — `bcm-scheduler`, 재고 채우기와 
 | `stck_no` | `BIGINT` | NOT NULL | 재고 번호 — FK `bcm_stck_m` |
 | `rsrc_knd_cd` | `VARCHAR(64)` | NOT NULL | 자원 종류 — 대문자·밑줄, provider가 정하고 그 어댑터가 검사(기능 코드는 값 목록을 두지 않음, DB CHECK 없음). 값은 벤더별 차이 2.10절 |
 | `vndr_ref` | `VARCHAR(128)` | NOT NULL | vault id · 키 id |
-| `frst_reg_dttm` | `TIMESTAMPTZ` | NOT NULL | 처음 기록 시각 |
+| `frst_reg_dttm` | `TIMESTAMPTZ` | NOT NULL | 처음 기록 시각(UTC) |
 
 - UNIQUE `(stck_no, rsrc_knd_cd)` — 재고 하나에 자원 종류마다 하나(종류는 벤더별 차이 2.10절).
 - UNIQUE `(vndr_ref)` — 벤더 vault·키 하나는 재고 하나에만(배포 하나에 벤더 하나).
@@ -963,7 +964,7 @@ backfill(새 체인·자산 더하기) — `bcm-scheduler`, 재고 채우기와 
 | `acnt_rsrc_id` | `BIGINT` | NOT NULL | 만든 vault·키 — FK `(acnt_rsrc_id, stck_no)` → `bcm_acnt_rsrc_m (rsrc_id, stck_no)`(같은 재고의 vault·키만) |
 | `vndr_ref` | `VARCHAR(128)` | NULL | 벤더 지갑 id — 쓰는 벤더만, 없으면 NULL(벤더별 차이 2.10절) |
 | `wllt_addr` | `VARCHAR(128)` | NOT NULL | 기본 주소(가스용), 정규형(EVM 소문자, Solana base58 그대로) |
-| `frst_reg_dttm` | `TIMESTAMPTZ` | NOT NULL | 처음 기록 시각 |
+| `frst_reg_dttm` | `TIMESTAMPTZ` | NOT NULL | 처음 기록 시각(UTC) |
 
 - UNIQUE `(ntwk_cd, wllt_addr)` — 한 네트워크의 주소 하나는 재고 하나에만. 같은 재고의 다른 네트워크는 같은 주소를 쓸 수 있다(EVM 키 하나의 Ethereum·Base). 위반하면:
   - 2단계 → `FAILED`(3.2절).
@@ -1002,7 +1003,7 @@ backfill(새 체인·자산 더하기) — `bcm-scheduler`, 재고 채우기와 
 | `ntwk_cd` | `VARCHAR(64)` | NOT NULL | 네트워크 코드(`ETHEREUM_SEPOLIA` 등) — PK(2) |
 | `tkn_smbl` | `VARCHAR(32)` | NOT NULL | 자산 기호(`USDC`·`KRWK`) — PK(3) |
 | `vndr_ast_id` | `VARCHAR(128)` | NULL | 벤더 자산 id — 쓰는 벤더만(사용자 2026-11-30). 완료한 `CREATE`, 또는 기존 wallet을 저장한 `EXIST_FIND`(3.3절)의 요청 바이트 값이고 넣는 때의 환경별 대응과 같아야 넣는다(벤더별 차이 2.4·2.10절). 없는 벤더는 NULL |
-| `frst_reg_dttm` | `TIMESTAMPTZ` | NOT NULL | 처음 기록 시각 |
+| `frst_reg_dttm` | `TIMESTAMPTZ` | NOT NULL | 처음 기록 시각(UTC) |
 
 - FK `(stck_no, ntwk_cd)` → `bcm_ntwk_rsrc_m`(PK 왼쪽이라 인덱스 따로 없음).
 - 주소 칸이 없다(사용자 2026-12-03, 5.12절 29번). 재고 주소는 네트워크 자원(5.5절), 계정 쪽(발급 응답·입금 귀속·송금)은 계정 주소(5.9절)를 쓴다.
@@ -1045,9 +1046,9 @@ backfill(새 체인·자산 더하기) — `bcm-scheduler`, 재고 채우기와 
 | `ref_call_id` | `BIGINT` | NULL | `BULK_FIND`가 보는 `BULK_START`, `EXIST_FIND`가 보는 `CREATE`. FK 자기 표 |
 | `req_body` | `BYTEA` | NOT NULL | 보낸(보낼) 요청 바이트 — 경로 인자까지 포함(벤더별 차이 2.10절), 재전송은 이것만 |
 | `idmp_key` | `VARCHAR(128)` | NULL | 벤더 멱등 키 — 쓰는 벤더만, 없으면 NULL(벤더별 차이 2.10절) |
-| `req_dttm` | `TIMESTAMPTZ` | NOT NULL | 커밋 시각(`BULK_START`·`CREATE`는 보내기 전 — 첫 전송 기준, 같은 요청 재전송 기한의 기준(벤더별 차이 2.3절). 목록 조회는 끝까지 읽은 뒤) |
+| `req_dttm` | `TIMESTAMPTZ` | NOT NULL | 커밋 시각(UTC, `BULK_START`·`CREATE`는 보내기 전 — 첫 전송 기준, 같은 요청 재전송 기한의 기준(벤더별 차이 2.3절). 목록 조회는 끝까지 읽은 뒤) |
 | `rslt_dvcd` | `VARCHAR(64)` | NULL | `CREATE`의 결과: `DONE` · `FAILED`(`FAILED` — 한도 초과 429 포함, 3.2절). NULL이면 아직 반영 전(결과 없는 call 기록) |
-| `rslt_dttm` | `TIMESTAMPTZ` | NULL | 결과를 쓴 시각 |
+| `rslt_dttm` | `TIMESTAMPTZ` | NULL | 결과를 쓴 시각(UTC) |
 
 - CHECK — 호출 종류는 늘지 않는 네 값이라 CHECK에 적는다:
   - `call_knd_cd IN ('BULK_START', 'BULK_FIND', 'CREATE', 'EXIST_FIND')` — 종류는 이 넷뿐
@@ -1094,7 +1095,7 @@ backfill(새 체인·자산 더하기) — `bcm-scheduler`, 재고 채우기와 
 | `http_status` | `INTEGER` | NOT NULL | 받은 응답의 상태(응답이 없으면 행을 넣지 않음) |
 | `rsp_body` | `BYTEA` | NULL | 받은 원문 |
 | `lease_tkn` | `VARCHAR(64)` | NOT NULL | 받을 때의 채우기 lease 토큰(lease를 잃어도 남김 — 목록 조회는 끝까지 읽고 내 토큰일 때만 넣음, 5.7절) |
-| `rcv_dttm` | `TIMESTAMPTZ` | NOT NULL | 응답 행을 DB에 넣는 시각(INSERT 때 DB가 찍음) |
+| `rcv_dttm` | `TIMESTAMPTZ` | NOT NULL | 응답 행을 DB에 넣는 시각(UTC, INSERT 때 DB가 찍음) |
 
 - 인덱스 `(call_id, rsp_id)`. 쌓기만 한다(호출 하나에 응답이 여럿 — bulk 같은 요청 재전송, 목록 조회의 페이지마다).
 - 두 표 쓰기·읽기 `bcm-scheduler`.
@@ -1119,7 +1120,7 @@ backfill(새 체인·자산 더하기) — `bcm-scheduler`, 재고 채우기와 
 |---|---|---|---|
 | `ntwk_cd` | `VARCHAR(64)` | NOT NULL | 네트워크 코드(`ETHEREUM_SEPOLIA` 등) — PK(1) |
 | `tkn_smbl` | `VARCHAR(32)` | NOT NULL | 자산 기호(`USDC`·`KRWK`) — PK(2) |
-| `open_dttm` | `TIMESTAMPTZ` | NOT NULL | public asset으로 올린 시각 |
+| `open_dttm` | `TIMESTAMPTZ` | NOT NULL | public asset으로 올린 시각(UTC) |
 
 - 올리기(사용자 2026-11-27 확정 — 표 + scheduler 자동): `bcm-scheduler`가 backfill을 마친 실행 안에서(끊긴 실행 — 만료 1분 전 경계·429 — 은 backfill 없이, 내 토큰일 때 이미 커밋된 자원으로 — 3.1절), 설정 composition에 있고 이 표에 없는 조합마다 두 조건을 확인하고 `INSERT … ON CONFLICT DO NOTHING`: ① `READY`·`ASSIGNED` 재고 중 그 조합 자산 자원이 없는 것이 없음, ② 그 조합 자산 자원이 있는 `READY`·`ASSIGNED` 재고가 하나 이상 있음. 처음 배포는 첫 재고가 `READY` 재고가 된 뒤에야 올라간다(②).
 - 자릿수·토큰 주소(`contract` — EVM 컨트랙트, Solana mint)는 저장소 카탈로그 파일에서 읽는다(표에 두지 않음).
@@ -1147,7 +1148,7 @@ backfill(새 체인·자산 더하기) — `bcm-scheduler`, 재고 채우기와 
 | `ntwk_cd` | `VARCHAR(64)` | NOT NULL | 네트워크 코드(`ETHEREUM_SEPOLIA` 등) — PK(2) |
 | `wllt_addr` | `VARCHAR(128)` | NOT NULL | 그 네트워크의 계정 주소, 정규형(EVM 소문자, Solana base58 그대로) |
 | `stck_no` | `BIGINT` | NOT NULL | 출처 재고 — 서명할 vault·키를 찾는 길 |
-| `frst_reg_dttm` | `TIMESTAMPTZ` | NOT NULL | 처음 기록 시각(연결 또는 backfill) |
+| `frst_reg_dttm` | `TIMESTAMPTZ` | NOT NULL | 처음 기록 시각(UTC, 연결 또는 backfill) |
 
 - PK `(acnt_id, ntwk_cd)` — 계정 하나에 네트워크마다 주소 하나. `acnt_id` FK는 PK 왼쪽이라 인덱스 따로 없음.
 - UNIQUE `(ntwk_cd, wllt_addr)` — 한 네트워크의 주소 하나는 계정 하나에만. 입금 판단의 받는 주소 찾기도 이 인덱스.
@@ -1232,7 +1233,7 @@ backfill(새 체인·자산 더하기) — `bcm-scheduler`, 재고 채우기와 
 | `tkn_smbl` | `VARCHAR(32)` | NOT NULL | 자산 기호(`USDC`·`KRWK`) |
 | `act_cd` | `VARCHAR(64)` | NOT NULL | 동작 — `MAP`(더함)·`UNMAP`(뺌) |
 | `req_id` | `VARCHAR(64)` | NOT NULL | 그 요청의 요청 번호(`X-Request-Id` — CORE가 보낸 값, 없으면 BCM이 만든 UUID, 응답 `meta.requestId`와 같음) |
-| `act_dttm` | `TIMESTAMPTZ` | NOT NULL | 바뀐 시각(그 트랜잭션의 now() — 순서 판단에 쓰지 않음) |
+| `act_dttm` | `TIMESTAMPTZ` | NOT NULL | 바뀐 시각(UTC, 그 트랜잭션의 now() — 순서 판단에 쓰지 않음) |
 
 - PK `hist_no`.
 - FK `acnt_id` → `bcm_acnt_m`.
@@ -1273,9 +1274,9 @@ backfill(새 체인·자산 더하기) — `bcm-scheduler`, 재고 채우기와 
 | `api_env` | `VARCHAR(256)` | NOT NULL | API 환경(벤더별 차이 2.10절) |
 | `tnnt_id` | `VARCHAR(128)` | NOT NULL | 테넌트 id(벤더별 차이 2.10절, 로컬 벤더는 인스턴스 id) |
 | `ntwk_mode_cd` | `VARCHAR(64)` | NOT NULL | `testnet` · `mainnet` |
-| `frst_reg_dttm` | `TIMESTAMPTZ` | NOT NULL | 처음 기록 시각 |
+| `frst_reg_dttm` | `TIMESTAMPTZ` | NOT NULL | 처음 기록 시각(UTC) |
 | `lease_tkn` | `VARCHAR(64)` | NULL | 채우기 lease를 잡고 있는 소유자의 토큰(lease를 잡을 때마다 새로) |
-| `lease_expr_dttm` | `TIMESTAMPTZ` | NULL | lease 만료 시각(lease를 잡은 때 + 5분) |
+| `lease_expr_dttm` | `TIMESTAMPTZ` | NULL | lease 만료 시각(UTC, lease를 잡은 때 + 5분) |
 
 - DB 하나에 행 하나(배포 하나에 벤더 하나라 채우기 lease도 하나). 기동 때 `INSERT … (1, …) ON CONFLICT DO NOTHING` 뒤 그 행을 다시 읽어 provider를 포함한 네 값을 설정과 대조한다(동시에 처음 뜬 앱도 남은 한 행과 대조).
 - `prvd_cd = local`이고 `ntwk_mode_cd = mainnet`이면 이 행을 처음 기록하기 전에 기동 거절(common.md 1절).
@@ -1362,6 +1363,7 @@ API로 열지 BCM 안 도구로 둘지는 정하지 않는다(사용자 2026-11-
 40. 매핑 관련 확인 여섯(사용자 2026-12-08 '추천대로'): 잔고가 남은 조합도 매핑 빼기를 막지 않음(1.3절), 매핑 밖·매핑 전 입금은 관찰 기록 + 경보(보류 없음)와 매핑 뒤 처음 관찰한 입금은 입금(deposit.md 3.2절), 내부 이동 출발 매핑 거절에 `details.index`(transfer.md 2절), 이력 번호 이름 `hist_no`(전신 DDL), `req_id`는 둠. 두 표의 칼럼을 확정했다(5.9절).
 41. 재고는 설정 composition 전체 세트를 미리 전부 만든다(사용자 2026-12-08). 계정이 요청한 자산의 wallet만 요청할 때 만드는 안은 발급·매핑 때 벤더 호출(새 네트워크 — DFNS-WALLET-07, Fireblocks 토큰 wallet — FB-VAULT-14)이 생겨 하지 않는다. 계정 하나 = 벤더 그릇(Fireblocks vault 하나 / Dfns 계열 키) 하나는 지금 설계 그대로. 쓰지 않을 wallet이 남는 비용은 받아들인다.
 42. 계정 매핑 해지는 행을 지우지 않고 상태로 남긴다(사용자 2026-12-09, 5.9절 — 39번의 'DELETE'를 바꿈): `bcm_acnt_ast_m`에 `map_stcd`(`MAPPED`·`UNMAPPED`, 앱 검사), 더하기는 `INSERT … ON CONFLICT DO UPDATE … WHERE map_stcd = 'UNMAPPED'`, 빼기는 `MAPPED`일 때만 `UNMAPPED`로, 실제로 바뀐 것만 이력 한 줄. "지금 매핑" 읽기는 모두 `MAPPED` 조건. 시각은 이력 표에만. 계정 해지(회원 탈퇴 등)는 새 상태·API 없이 CORE가 그 계정의 모든 조합을 빼는 것으로 하고, 재고·주소는 다른 계정에 다시 주지 않는다.
+43. DB 세션 시간대는 UTC로 둔다(앱 연결 설정, 사용자 2026-12-09, 5절 머리). 모든 `…_dttm` 칼럼 뜻에 "(UTC)"를 단다.
 
 새 네트워크·토큰을 더하는 순서 사실 확인(사용자 2026-11-30 — 정하지 않음): [account-stock-compare.md](account-stock-compare.md).
 

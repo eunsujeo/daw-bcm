@@ -47,9 +47,10 @@ def short(m):
     s = re.sub(r"^PK(\(\d\))?(,\s*)?", "", s)
     s = re.sub(r"(,| —)?\s*FK `?bcm_[a-z_]+`?", "", s)
     s = re.sub(r",\s*PK$", "", s)
+    utc = "(UTC" in s  # 시각 칼럼 — 카드에서도 UTC가 보이게(5절 머리 규칙)
     s = re.split(r" — |\. |\(", s)[0].strip(" ,")
     s = re.sub(r",\s*PK$", "", s)
-    s = s.replace("`", "")
+    s = s.replace("`", "") + ("(UTC)" if utc else "")
     return s[:26] + ("…" if len(s) > 26 else "")
 
 
