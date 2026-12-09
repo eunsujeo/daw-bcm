@@ -313,6 +313,7 @@ sequenceDiagram
     - 라운드 = 한 번에 같이 넣은 재고들(과 그 bulk job들) — 라운드 표(`bcm_stck_rnd_m`)의 한 행. 번호 `rnd_no`(라운드 행 번호), 라운드 안 순번 `rnd_seq`. 새로 넣을 때만 라운드 행을 넣는다(`PENDING` 재고를 resume할 때는 넣지 않음).
     - lease 동안 = lease를 잡은 한 번의 실행(최대 5분).
     - 조건부 UPDATE = WHERE에 기대하는 상태·토큰을 넣고, 바뀐 행 수(1/0)로 성공을 가림.
+    - 롤백 = 그 트랜잭션에서 쓴 것을 모두 취소. 벤더 쪽에서 이미 일어난 일은 취소되지 않는다 — call 기록으로 이어 간다.
     - 내 토큰 = 이번에 lease를 잡을 때 쓴 값.
     - 반영 = 벤더 응답을 검사해 자원·결과·상태를 DB에 저장.
   - 채우기는 벤더마다 한 번에 하나만 진행한다.
@@ -681,7 +682,7 @@ erDiagram
   - 메모 — 없고, `READY` 재고 수가 기준보다 많으면 → 새로 만들지 않음, ③ 마무리(backfill·public asset으로 올리기·lease 놓기)
   - 메모 — 기준 이하면 → 만들 재고 자리 넣기(목표 수까지)
 - **만들 재고 자리 넣기:** 모자란 수만큼 `PENDING` 재고를 넣는다(한 트랜잭션)
-  - 조회 `bcm_prvd_bndg_m` — 아직 내 lease인지(다른 scheduler가 takeover하지 않았는지): lease에 적힌 토큰이 내 것인 행을 잠금(커밋까지 takeover하지 못함) → 1행이면 계속 / 0행이면 되돌리고 끝
+  - 조회 `bcm_prvd_bndg_m` — 아직 내 lease인지(다른 scheduler가 takeover하지 않았는지): lease에 적힌 토큰이 내 것인 행을 잠금(커밋까지 takeover하지 못함) → 1행이면 계속 / 0행이면 이 트랜잭션을 롤백(아무것도 저장 안 함)하고 이번 실행을 끝냄
   - 저장 `bcm_stck_rnd_m` — 라운드 행(prvd_cd, frst_reg_dttm — INSERT … RETURNING rnd_no) → 이번 라운드의 rnd_no
   - 저장 `bcm_stck_m` — `PENDING` 재고 행(목표 수 − `READY` 재고 수, 그 rnd_no, rnd_seq 0·1·2…)
   - 저장 `bcm_stck_cmps_l` — 재고마다 (네트워크, 자산)을 적어 둠(넣는 때의 설정 composition 그대로 — 설정 composition이 Ethereum·Base × USDC·KRWK, Solana × USDC(5개)면 5행)
@@ -694,11 +695,11 @@ erDiagram
   - 조회 `bcm_vndr_call_l` — 그 job의 시작 요청(BULK_START) → 없음(있으면 새 요청을 만들지 않음 — 3.1절 예외 표)
   - 조회 `bcm_stck_m` — 이 라운드 재고의 stck_no·rnd_seq → 요청의 이름·개수
   - 조회 `bcm_stck_cmps_l` — stock composition → 요청의 대상(벤더별 차이 2.2절)
-  - 조회 `bcm_prvd_bndg_m` — 아직 내 lease인지: lease 토큰이 내 것인 행 잠금(FOR UPDATE) → 1행이면 계속, 0행이면 되돌리고 끝
+  - 조회 `bcm_prvd_bndg_m` — 아직 내 lease인지: lease 토큰이 내 것인 행 잠금(FOR UPDATE) → 1행이면 계속, 0행이면 이 트랜잭션을 롤백(아무것도 저장 안 함)하고 이번 실행을 끝냄
   - 저장 `bcm_vndr_call_l` — BULK_START 행(req_body·idmp_key·req_dttm, 이름 접두어가 든 요청)
   - 커밋 — 보내기 직전(lease 만료 1분 전 경계에 이르지 않았는지 확인한 뒤 — 3.1절)
   - 벤더 — bulk 시작(저장한 요청) → job id(429·응답 없음은 3.1절 예외 표)
-  - 조회 `bcm_prvd_bndg_m` — 아직 내 lease인지: lease 토큰이 내 것인 행 잠금(FOR UPDATE) → 1행이면 반영, 0행이면 되돌리고 기존 호출의 응답만 따로 저장한 뒤 끝
+  - 조회 `bcm_prvd_bndg_m` — 아직 내 lease인지: lease 토큰이 내 것인 행 잠금(FOR UPDATE) → 1행이면 반영, 0행이면 롤백하고(결과는 저장 안 함) 응답 원문만 따로 저장한 뒤 이번 실행을 끝냄
   - 저장 `bcm_vndr_rsp_l` — 응답 원문(lease_tkn)
   - 저장 `bcm_stck_bat_m` — vndr_job_id(비었을 때만 — WHERE vndr_job_id IS NULL)
   - 커밋
@@ -707,7 +708,7 @@ erDiagram
   - 조회 `bcm_vndr_call_l` — 같은 job의 BULK_START → 호출 번호(BULK_FIND가 가리킬 것)
   - 벤더 — job 상태 조회(다음 주기부터 job id가 있으면 그 주기에 새로 lease를 잡은 뒤 조회하며, 보내기 직전에 만료 1분 전 경계를 확인 — 3.1절) → job 상태(정상 완료·그 밖 — 3.1절 예외 표, 벤더 상태값은 벤더별 차이 2.2·2.3절)
   - 벤더 — job 결과 받기(따로 조회하는 벤더는 목록을 첫 페이지부터 마지막 페이지까지 — 5.7절, 페이지마다 보내기 직전에 lease 만료 1분 전 확인 — 3.1절, 벤더별 차이 2.2절) → 자원·주소
-  - 조회 `bcm_prvd_bndg_m` — 아직 내 lease인지: lease 토큰이 내 것인 행 잠금(FOR UPDATE) → 1행이면 반영, 0행이면 되돌리고 끝(목록 조회는 읽은 것 전부 버림)
+  - 조회 `bcm_prvd_bndg_m` — 아직 내 lease인지: lease 토큰이 내 것인 행 잠금(FOR UPDATE) → 1행이면 반영, 0행이면 롤백하고(결과는 저장 안 함) 이번 실행을 끝냄(목록 조회는 읽은 것을 응답 기록 없이 전부 버림)
   - 저장 `bcm_vndr_call_l` — BULK_FIND 행(ref_call_id = 그 BULK_START, 끝까지 읽은 뒤)
   - 저장 `bcm_vndr_rsp_l` — 결과 응답 원문(페이지마다)
   - 조회 `bcm_stck_m` — 이 라운드 전체의 stck_no·rnd_seq·그때 상태 → 예상 이름 전체(이름 꼴은 벤더별 차이 2.2절)와 대조, `PENDING` 재고에만 반영(3.1절 — 그사이 버려진 재고는 다시 연결하지 않음, 3.6절)
@@ -723,11 +724,11 @@ erDiagram
   - 조회 `bcm_stck_cmps_l` — 이 stock composition → 한꺼번에 못 만든 대상(벤더별 차이 2.1절)
   - 조회 `bcm_ast_rsrc_m` — 이미 준비된 자산 → 아직 없는 대상
   - 조회 `bcm_vndr_call_l` — 이 대상의 결과 없는 앞 call 기록 → 없음(있으면 3.2절 '결과 없는 call 기록'대로 먼저 처리)
-  - 조회 `bcm_prvd_bndg_m` — 아직 내 lease인지: lease 토큰이 내 것인 행 잠금(FOR UPDATE) → 1행이면 계속, 0행이면 되돌리고 끝
+  - 조회 `bcm_prvd_bndg_m` — 아직 내 lease인지: lease 토큰이 내 것인 행 잠금(FOR UPDATE) → 1행이면 계속, 0행이면 이 트랜잭션을 롤백(아무것도 저장 안 함)하고 이번 실행을 끝냄
   - 저장 `bcm_vndr_call_l` — CREATE 행(stck_no·ntwk_cd·tkn_smbl·req_body·idmp_key)
   - 커밋 — 보내기 직전(lease 만료 1분 전 경계에 이르지 않았는지 확인한 뒤 — 3.1절)
   - 벤더 — 만들기(저장한 요청 — 벤더별 차이 2.4절) → 자원·주소(429·`FAILED`는 3.2절 예외 표)
-  - 조회 `bcm_prvd_bndg_m` — 아직 내 lease인지: lease 토큰이 내 것인 행 잠금(FOR UPDATE) → 1행이면 반영, 0행이면 되돌리고 기존 호출의 응답만 따로 저장한 뒤 끝
+  - 조회 `bcm_prvd_bndg_m` — 아직 내 lease인지: lease 토큰이 내 것인 행 잠금(FOR UPDATE) → 1행이면 반영, 0행이면 롤백하고(결과는 저장 안 함) 응답 원문만 따로 저장한 뒤 이번 실행을 끝냄
   - 저장 `bcm_vndr_rsp_l` — 응답 원문(lease_tkn)
   - 조회 `bcm_stck_m` — 재고 행 잠금(FOR UPDATE) → 그때 `PENDING` 재고면 반영(이미 `DISCARDED` 재고면 5.7절 '결과 쓰기')
   - 조회 `bcm_ntwk_rsrc_m` — 같은 재고·네트워크 기본 주소 → 자산 지갑 주소를 따로 돌려주는 벤더면 응답 주소와 대조(벤더별 차이 2.4절)
@@ -745,7 +746,7 @@ erDiagram
   - 저장 `bcm_stck_m` — 다 찬 재고만 PENDING→READY와 chng_dttm·rdy_dttm을 함께(조건부 UPDATE)
   - 커밋
 - **자산 목록 갱신:** 모든 재고에 준비된 (네트워크, 자산)을 public asset으로 올린다(backfill을 마친 뒤 — 끊긴 실행은 backfill 없이)
-  - 조회 `bcm_prvd_bndg_m` — 아직 내 lease인지: lease 토큰이 내 것인 행 잠금(FOR UPDATE) → 1행이면 계속, 0행이면 되돌리고 끝
+  - 조회 `bcm_prvd_bndg_m` — 아직 내 lease인지: lease 토큰이 내 것인 행 잠금(FOR UPDATE) → 1행이면 계속, 0행이면 이 트랜잭션을 롤백(아무것도 저장 안 함)하고 이번 실행을 끝냄
   - 조회 `bcm_pblc_ast_m` — 설정 composition에 있는데 아직 public asset으로 올리지 않은 (네트워크, 자산) → 올릴 후보
   - 조회 `bcm_stck_m` — `READY`·`ASSIGNED` 재고 → 대상 재고 번호들
   - 조회 `bcm_ast_rsrc_m` — 후보마다 `READY`·`ASSIGNED` 재고 전부에 준비됐는지 → 올릴 (네트워크, 자산)(그런 재고가 하나도 없으면 올리지 않음)
@@ -771,12 +772,12 @@ backfill(새 체인·자산 더하기) — `bcm-scheduler`, 재고 채우기와 
   - 조회 `bcm_ntwk_rsrc_m` — 그 재고의 그 네트워크 지갑 → 3.5절에 따라 이번에 만들 대상(무엇을 어떤 순서로 — 벤더별 차이 2.7절, 벤더 호출 없이 자산 행만 넣을 수 있으면 그것만)
   - 메모 — 다음: 벤더 호출 없이 자산 행만 넣을 수 있으면(벤더별 차이 2.7절) lease 만료 1분 전 경계를 확인한 뒤 벤더 호출 없이 재고에 저장(자산 행만, 3.5절 — 경계에 이르렀으면 남은 backfill을 건너뛰고 ③ public asset으로 올리기로, 3.1절) / 아니면 아래 CREATE
   - 조회 `bcm_vndr_call_l` — 이 대상의 결과 없는 앞 call 기록 → 없음(있으면 3.2절 '결과 없는 call 기록'대로 먼저 처리)
-  - 조회 `bcm_prvd_bndg_m` — 아직 내 lease인지: lease 토큰이 내 것인 행 잠금(FOR UPDATE) → 1행이면 계속, 0행이면 되돌리고 끝
+  - 조회 `bcm_prvd_bndg_m` — 아직 내 lease인지: lease 토큰이 내 것인 행 잠금(FOR UPDATE) → 1행이면 계속, 0행이면 이 트랜잭션을 롤백(아무것도 저장 안 함)하고 이번 실행을 끝냄
   - 저장 `bcm_vndr_call_l` — CREATE 행(멱등 키를 쓰는 벤더만 새 idmp_key)
   - 커밋 — 보내기 직전(lease 만료 1분 전 경계에 이르지 않았는지 확인한 뒤 — 3.1절)
   - 벤더 — 만들기(저장한 요청) → 자원·주소(완료 이외의 응답은 3.2절 예외 표)
 - **재고에 저장:** 빠진 자원을 재고에 더하고, `ASSIGNED` 재고에 새 네트워크가 생기면 계정 주소도 넣는다
-  - 조회 `bcm_prvd_bndg_m` — 아직 내 lease인지: lease 토큰이 내 것인 행 잠금(FOR UPDATE) → 1행이면 반영, 0행이면 되돌리고 기존 호출의 응답만 따로 저장한 뒤 끝
+  - 조회 `bcm_prvd_bndg_m` — 아직 내 lease인지: lease 토큰이 내 것인 행 잠금(FOR UPDATE) → 1행이면 반영, 0행이면 롤백하고(결과는 저장 안 함) 응답 원문만 따로 저장한 뒤 이번 실행을 끝냄
   - 저장 `bcm_vndr_rsp_l` — CREATE 응답 원문
   - 조회 `bcm_stck_m` — 그 재고 행 잠금(FOR UPDATE) → `READY`·`ASSIGNED` 재고일 때만 저장(`DISCARDED` 재고면 3.5절)
   - 조회 `bcm_ntwk_rsrc_m` — 같은 재고·같은 네트워크의 기본 주소 → 자산 지갑 주소를 따로 돌려주는 벤더면 응답 주소와 대조(벤더별 차이 2.4절)
@@ -789,7 +790,7 @@ backfill(새 체인·자산 더하기) — `bcm-scheduler`, 재고 채우기와 
 
 ③ public asset으로 올리기 — 5.8절
 - **자산 목록 갱신:** `READY` 재고와 이미 `ASSIGNED` 재고 모두에 준비되면 그 자산을 public asset으로 올린다
-  - 조회 `bcm_prvd_bndg_m` — 아직 내 lease인지: lease 토큰이 내 것인 행 잠금(FOR UPDATE) → 1행이면 계속, 0행이면 되돌리고 끝
+  - 조회 `bcm_prvd_bndg_m` — 아직 내 lease인지: lease 토큰이 내 것인 행 잠금(FOR UPDATE) → 1행이면 계속, 0행이면 이 트랜잭션을 롤백(아무것도 저장 안 함)하고 이번 실행을 끝냄
   - 조회 `bcm_pblc_ast_m` — 설정 composition에 있는데 아직 public asset으로 올리지 않은 (네트워크, 자산) — 재고 채우기 ③ 자산 목록 갱신과 같은 한 번 → 올릴 후보
   - 조회 `bcm_stck_m` — `READY`·`ASSIGNED` 재고 → 대상 재고 번호들
   - 조회 `bcm_ast_rsrc_m` — 후보마다 `READY`·`ASSIGNED` 재고 전부에 준비됐는지 → 올릴 (네트워크, 자산)(그런 재고가 하나도 없으면 올리지 않음)
