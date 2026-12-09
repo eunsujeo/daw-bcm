@@ -245,6 +245,24 @@ assert all("ex" in INFO[n] for n in INFO)
 
 GROUPS = ["계정", "재고", "벤더 자원", "벤더 호출", "기타"]
 
+# 이름 붙은 시퀀스 — account.md 5절 머리 "시퀀스" 표가 정본(check_tables가 tables.html과 대조)
+def seqs():
+    head = MD[MD.index("## 5. "): MD.index("기능별 표 — ")]
+    lines = head.split("\n")
+    i = next(k for k, ln in enumerate(lines) if ln.startswith("| 시퀀스 | 쓰는 칼럼"))
+    out = []
+    for ln in lines[i + 2:]:
+        if not ln.startswith("|"):
+            break
+        c = [x.strip() for x in ln.strip().strip("|").split(" | ")]
+        out.append({"id": re.findall(r"`([a-z_]+)`", c[0])[0], "cols": re.findall(r"`([a-z_]+\.[a-z_]+)`", c[1]),
+                    "who": clean(c[2]), "perm": clean(c[3])})
+    assert out, "account.md 5절 시퀀스 표가 비었음"
+    return out
+
+
+SEQS = seqs()
+
 
 # (자식, 부모, 자식 FK 칼럼, 소유=실선, 라벨, 부모 쪽 행 수, 자식 쪽 행 수, 뜻·근거)
 # 행 수: 부모 행 하나에 자식이 몇(자식 쪽), 자식 행 하나에 부모가 몇(부모 쪽) — 1 · 0..1 · N(1 이상) · 0..N

@@ -8,7 +8,7 @@ import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from tables_data import EDGES, INFO, MD, ORDER, ROOT, TABLES, clean  # noqa: E402
+from tables_data import EDGES, INFO, MD, ORDER, ROOT, SEQS, TABLES, clean  # noqa: E402
 from render_sequences import MERMAID, ids as seq_ids  # noqa: E402
 
 SEQ_IDS = seq_ids()  # 설계 시퀀스 페이지(sequences.html)에 있는 절 번호 — 덩어리 절 번호를 그 절로 잇는다
@@ -34,6 +34,7 @@ POS = {
     "bcm_vndr_call_l": (970, 70), "bcm_vndr_rsp_l": (970, 400),
 }
 APPS = ["bcm-api", "bcm-scheduler", "bcm-relay", "bcm-executor"]
+SEQ_POS = {"bcm_stck_rnd_sq": (40, 1200)}  # 기타 묶음 아래
 
 
 def apps_of(n):
@@ -81,6 +82,18 @@ for n in ORDER:
         "write": i["write"], "read": i["read"], "apps": apps_of(n),
         "ex": {"cap": clean(i["ex"]["cap"]).replace("`", ""), "hd": i["ex"]["hd"], "rows": [[x.replace("`", "") for x in r] for r in i["ex"]["rows"]]},
     })
+seq_cols = {}
+for q in SEQS:
+    assert q["id"] in SEQ_POS, q["id"]
+    for tc in q["cols"]:
+        tn, cn = tc.split(".")
+        assert tn in TABLES and any(f"`{cn}`" in row[0] for row in TABLES[tn]), ("시퀀스 칼럼이 표에 없음", tc)
+        seq_cols.setdefault(tn, {})[cn] = q["id"]
+for t in data:
+    for c in t["cols"]:
+        c["sq"] = seq_cols.get(t["id"], {}).get(c["n"], "")
+seqs = [{"id": q["id"], "cols": q["cols"], "who": q["who"].replace("`", ""), "perm": q["perm"].replace("`", ""),
+         "x": SEQ_POS[q["id"]][0], "y": SEQ_POS[q["id"]][1]} for q in SEQS]
 edges = [{"c": c, "p": p, "own": o, "label": l, "pc": pc, "cc": cc, "why": why} for c, p, _cols, o, l, pc, cc, why in EDGES]
 
 # 기능별 표 — account.md 5절 "기능별 표" 표가 정본
@@ -214,7 +227,10 @@ svg.edges{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:n
 .node li .k{display:flex;gap:2px}
 .node li .s{color:var(--muted);font-size:10.5px;overflow:hidden;text-overflow:ellipsis;max-width:120px}
 .tag{font:700 9px/14px sans-serif;padding:0 3px;border-radius:3px;color:#fff}
-.tag.pk{background:#bf8700}.tag.fk{background:var(--accent)}.tag.utc{background:var(--muted)}
+.tag.pk{background:#bf8700}.tag.fk{background:var(--accent)}.tag.utc{background:var(--muted)}.tag.sq{background:#8250df}
+.seqbox{position:absolute;width:250px;background:var(--node);border:1.5px dashed var(--etc);border-radius:8px;font-size:12px;padding:0 0 6px}
+.seqbox .hd{display:flex;justify-content:space-between;padding:6px 10px;font:700 12.5px ui-monospace,SFMono-Regular,Menlo,monospace;border-bottom:1px dashed var(--line)}
+.seqbox .sfx{color:var(--muted);font:11px sans-serif}.seqbox ul{list-style:none;margin:4px 0 0;padding:0 10px}.seqbox li{font:11.5px/18px ui-monospace,SFMono-Regular,Menlo,monospace}
 .node.acct{border-color:var(--acct)}.node.acct .hd{background:var(--acct-bg)}
 .node.stock{border-color:var(--stock)}.node.stock .hd{background:var(--stock-bg)}
 .node.rsrc{border-color:var(--rsrc)}.node.rsrc .hd{background:var(--rsrc-bg)}
@@ -271,7 +287,7 @@ code{background:var(--code);padding:1px 4px;border-radius:4px;font-size:.92em;ov
 """
 
 JS = r"""
-const T=__DATA__, E=__EDGES__, GN=__GROUPS__, F=__FEATS__; let ff=null, fs=null;
+const T=__DATA__, E=__EDGES__, GN=__GROUPS__, F=__FEATS__, S=__SEQS__; let ff=null, fs=null;
 const cv=document.getElementById('canvas'), sv=document.getElementById('edges'), side=document.getElementById('side');
 const st=document.getElementById('stage'), main=document.getElementById('main');
 const el={}; let sel=null; const gf=new Set(), af=new Set(); let z=1,tx=0,ty=0,cw=1200,ch=800;
@@ -283,8 +299,11 @@ function build(){
   GN.forEach(([k,n])=>{const g=document.createElement('div');g.className='gbox';g.id='g-'+k;g.innerHTML='<b style="background:var(--'+k+')">'+n+'</b>';cv.appendChild(g);});
   T.forEach(t=>{const d=document.createElement('div');d.className='node '+t.g;d.id='n-'+t.id;d.style.left=t.x+'px';d.style.top=t.y+'px';
     d.innerHTML='<div class="hd" data-tip="'+t.id+'"><span class="step bdg" hidden></span><span class="nm">'+t.id+'</span><span class="sfx">'+t.id.slice(-2)+'</span></div><div class="ko">'+esc(t.ko)+' <small>· '+t.cols.length+'칼럼</small></div><ul>'+
-    t.cols.map(c=>'<li title="'+esc(c.n+' '+c.t+' '+c.null+' — '+c.m)+'"><span class="k">'+(c.pk?'<i class="tag pk">PK</i>':'')+(c.fk?'<i class="tag fk">FK</i>':'')+(c.utc?'<i class="tag utc">UTC</i>':'')+'</span><span class="c">'+c.n+'</span><span class="s">'+esc(c.s)+'</span></li>').join('')+'</ul>';
+    t.cols.map(c=>'<li title="'+esc(c.n+' '+c.t+' '+c.null+' — '+c.m)+'"><span class="k">'+(c.pk?'<i class="tag pk">PK</i>':'')+(c.fk?'<i class="tag fk">FK</i>':'')+(c.utc?'<i class="tag utc">UTC</i>':'')+(c.sq?'<i class="tag sq" title="시퀀스 '+c.sq+'">SQ</i>':'')+'</span><span class="c">'+c.n+'</span><span class="s">'+esc(c.s)+'</span></li>').join('')+'</ul>';
     cv.appendChild(d);el[t.id]=d;drag(d,t);});
+  S.forEach(q=>{const d=document.createElement('div');d.className='seqbox';d.id='s-'+q.id;d.style.left=q.x+'px';d.style.top=q.y+'px';
+    d.title=q.who+' · '+q.perm;d.innerHTML='<div class="hd"><span class="nm">'+q.id+'</span><span class="sfx">시퀀스</span></div><ul>'+q.cols.map(c=>'<li><a href="#" data-pick="'+c.split('.')[0]+'">'+c+'</a></li>').join('')+'</ul>';
+    d.querySelectorAll('[data-pick]').forEach(a=>a.onclick=ev=>{ev.preventDefault();go(a.dataset.pick);});cv.appendChild(d);});
   layout();fit();
 }
 function rect(id){const d=el[id];return{x:d.offsetLeft,y:d.offsetTop,w:d.offsetWidth,h:d.offsetHeight};}
@@ -296,7 +315,7 @@ function layout(){
     if(!ns.length){g.classList.add('hide');return;}g.classList.remove('hide');
     const rs=ns.map(t=>rect(t.id));const x=Math.min(...rs.map(r=>r.x))-14,y=Math.min(...rs.map(r=>r.y))-20,X=Math.max(...rs.map(r=>r.x+r.w))+14,Y=Math.max(...rs.map(r=>r.y+r.h))+14;
     Object.assign(g.style,{left:x+'px',top:y+'px',width:(X-x)+'px',height:(Y-y)+'px'});});
-  const rs=T.filter(t=>!el[t.id].classList.contains('hide')).map(t=>rect(t.id));if(rs.length){cw=Math.max(...rs.map(r=>r.x+r.w))+60;ch=Math.max(...rs.map(r=>r.y+r.h))+40;}cv.style.width=cw+'px';cv.style.height=ch+'px';
+  const rs=T.filter(t=>!el[t.id].classList.contains('hide')).map(t=>rect(t.id)).concat(S.map(q=>{const d=document.getElementById('s-'+q.id);return{x:d.offsetLeft,y:d.offsetTop,w:d.offsetWidth,h:d.offsetHeight};}));if(rs.length){cw=Math.max(...rs.map(r=>r.x+r.w))+60;ch=Math.max(...rs.map(r=>r.y+r.h))+40;}cv.style.width=cw+'px';cv.style.height=ch+'px';
   let s='<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" class="arrow"/></marker><marker id="arh" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="var(--hl)"/></marker></defs>';
   const placed=[];
   E.forEach((e,i)=>{const hidden=el[e.c].classList.contains('hide')||el[e.p].classList.contains('hide');if(hidden)return;
@@ -396,6 +415,7 @@ function panel(){if(!sel&&ff!==null){const f=F[ff];side.innerHTML='<h2>'+esc(f.n
   '<h3>목적</h3><p>'+esc(t.purpose)+'</p><h3>이 테이블이 없으면</h3><p>'+esc(t.without)+'</p>'+
   '<h3>키·제약·인덱스</h3><ul>'+t.keys.map(k=>'<li>'+esc(k)+'</li>').join('')+'</ul>'+
   '<h3>관계(부모 행 수 — 자식 행 수)</h3><ul>'+(rel.length?rel.map(r=>'<li>'+esc(r)+'</li>').join(''):'<li>다른 테이블과 FK 없음</li>')+'</ul>'+
+  (()=>{const qs=S.filter(q=>q.cols.some(c=>c.split('.')[0]===t.id));return qs.length?'<h3>시퀀스</h3><ul>'+qs.map(q=>'<li><code>'+q.id+'</code> → '+q.cols.map(esc).join(' · ')+' — '+esc(q.who)+' · '+esc(q.perm)+'</li>').join('')+'</ul>':'';})()+
   '<h3>앱</h3><p><b>쓰기</b> '+esc(t.write)+'<br><b>읽기</b> '+esc(t.read)+'</p>'+
   '<h3>칼럼</h3><table>'+t.cols.map(c=>'<tr><td>'+c.n+'</td><td>'+esc(c.t)+'<br><span style="color:var(--muted)">'+c.null+'</span></td><td>'+esc(c.m)+'</td></tr>').join('')+'</table>'+
   '<h3>예'+(t.ex.cap?' — '+esc(t.ex.cap):'')+'</h3><div class="exw"><table class="ex"><tr>'+t.ex.hd.map(h=>'<th>'+h+'</th>').join('')+'</tr>'+
@@ -425,6 +445,7 @@ document.addEventListener('pointerover',ev=>{if(ev.pointerType!=='mouse')return;
 document.addEventListener('pointerout',ev=>{if(tipAt&&!(ev.relatedTarget&&tipAt.contains(ev.relatedTarget))&&ev.target.closest('[data-tip],[data-pick]')===tipAt){tip.hidden=true;tipAt=null;}});
 ['pointerdown','wheel','scroll'].forEach(k=>document.addEventListener(k,()=>{tip.hidden=true;tipAt=null;},{capture:true,passive:true}));
 document.getElementById('md').onclick=()=>{let m='# BCM 테이블 — 테이블·칼럼\n\n정본: account.md 5절\n';
+  m+='\n## 시퀀스\n\n| 시퀀스 | 쓰는 칼럼 | 누가 받나 | 권한 |\n|---|---|---|---|\n'+S.map(q=>'| `'+q.id+'` | '+q.cols.map(c=>'`'+c+'`').join('<br>')+' | '+q.who+' | '+q.perm+' |').join('\n')+'\n';
   m+='\n## 기능별 표\n\n| 기능 | 하는 일 | 표 |\n|---|---|---|\n'+F.map(f=>'| '+f.name+' | '+f.desc+' | '+f.tables.map(x=>'`'+x+'`').join('<br>')+' |').join('\n')+'\n';
   T.forEach(t=>{m+='\n## '+t.id+' — '+t.ko+'\n\n목적: '+t.purpose+'\n\n이 표가 없으면: '+t.without+'\n\n| 칼럼 | 타입 | NULL | 키 | 뜻 |\n|---|---|---|---|---|\n'+
     t.cols.map(c=>'| `'+c.n+'` | '+c.t+' | '+c.null+' | '+[c.pk?'PK':'',c.fk?'FK':''].filter(Boolean).join('·')+' | '+c.m.replace(/\|/g,'\\|')+' |').join('\n')+'\n'+
@@ -451,7 +472,7 @@ if(t!=='auto')document.documentElement.setAttribute('data-theme',t==='dark'?'dar
 <span class="canon">정본: account.md 5절 · 확정(사용자 2026-12-03)</span>
 <span class="btns"><span class="theme-seg" role="group" aria-label="화면 테마"><button type="button" data-theme-pick="auto" aria-pressed="false">자동</button><button type="button" data-theme-pick="light" aria-pressed="true">라이트</button><button type="button" data-theme-pick="dark" aria-pressed="false">다크</button></span><button id="md">MD 내보내기</button><button id="all">전체 보기</button></span></div>
 <div class="legend row2">상자를 끌어 옮기고, 누르면 연결된 테이블을 강조하고 옆에 설명을 띄웁니다. 빈 곳을 끌면 화면 이동, 휠로 확대·축소. 선에 마우스를 올리면 FK 이름, 표 이름에 올리면 표 설명이 보입니다. 예 표의 시각은 UTC(<code>Z</code>, 한국 시각 = UTC + 9시간)입니다.</div>
-<div class="legend row2"><i></i>실선: 소유(부모 없으면 자식 무의미) &nbsp; <i class="d"></i>점선: 참조 &nbsp; <b class="tag pk">PK</b> <b class="tag fk">FK</b> <b class="tag utc">UTC</b>(시각 칼럼 — UTC) &nbsp; 선 끝 숫자 = 그 표 쪽 행 수(1 · 0..1 · N · 0..N, N = 1 이상)</div>
+<div class="legend row2"><i></i>실선: 소유(부모 없으면 자식 무의미) &nbsp; <i class="d"></i>점선: 참조 &nbsp; <b class="tag pk">PK</b> <b class="tag fk">FK</b> <b class="tag utc">UTC</b>(시각 칼럼 — UTC) <b class="tag sq">SQ</b>(이름 붙은 시퀀스가 채우는 칼럼 — 점선 상자) &nbsp; 선 끝 숫자 = 그 표 쪽 행 수(1 · 0..1 · N · 0..N, N = 1 이상)</div>
 <div class="row"><span>묶음</span>{gbtn}</div>
 <div class="row"><span>앱</span>{abtn}</div>
 <div class="row"><span>기능</span>{fbtn}</div></header>
@@ -460,7 +481,7 @@ if(t!=='auto')document.documentElement.setAttribute('data-theme',t==='dark'?'dar
 <div class="grip" id="grip" title="끌어서 설명 폭 조절"></div><aside id="side"></aside></div></div>
 <dialog id="dbdlg" aria-label="DB 흐름"><div class="dh"><b id="dbt"></b><span><button id="dbprev">◀ 이전 단계</button><button id="dbnext">다음 단계 ▶</button><button id="dbx">닫기</button></span></div><div id="dbbody"></div><p class="dbn">표 이름을 누르면 표 설명으로 갑니다. 회색 묶음은 한 트랜잭션(커밋까지).</p></dialog>
 <script src="{MERMAID}"></script>
-<script>{JS.replace("__DATA__", json.dumps(data, ensure_ascii=False)).replace("__EDGES__", json.dumps(edges, ensure_ascii=False)).replace("__GROUPS__", json.dumps(GROUPS, ensure_ascii=False)).replace("__FEATS__", json.dumps(FEATS, ensure_ascii=False))}</script>
+<script>{JS.replace("__DATA__", json.dumps(data, ensure_ascii=False)).replace("__EDGES__", json.dumps(edges, ensure_ascii=False)).replace("__GROUPS__", json.dumps(GROUPS, ensure_ascii=False)).replace("__FEATS__", json.dumps(FEATS, ensure_ascii=False)).replace("__SEQS__", json.dumps(seqs, ensure_ascii=False))}</script>
 <script>
 /* 화면 테마 — 자동(OS 설정)·라이트·다크, 다른 BCM 문서와 같은 저장 키 */
 (function(){{var KEY='bcm-theme',root=document.documentElement,bs=[].slice.call(document.querySelectorAll('.theme-seg button'));
