@@ -70,14 +70,52 @@
   <section id="wallet-ata">
     <div class="sec-head"><h2>지갑 주소와 토큰 계정(ATA)</h2></div>
     <ul>
-      <li>SOL 잔고는 지갑 주소(키 하나의 공개키) 계정에 바로 있습니다.</li>
-      <li>SPL 토큰 잔고는 지갑 주소에 있지 않고, 토큰 계정에 있습니다. 토큰 계정에는 주인(owner = 지갑 주소)과 토큰(<span class="tip" tabindex="0">mint<span class="tip-text" role="tooltip">토큰 주소(토큰 id) — 발행이 아님</span></span>)이 적혀 있습니다.</li>
-      <li><dfn>mint</dfn> = 토큰 하나를 정의하는 계정의 주소(토큰 id)입니다. 여기서는 '발행'이 아닙니다 — EVM의 토큰 컨트랙트 주소에 해당합니다. decimals·총 발행량·발행 권한자가 이 계정에 있습니다.</li>
-      <li>보통 쓰는 토큰 계정은 ATA(Associated Token Account)입니다. 주소는 (지갑 주소, 토큰 프로그램, <span class="tip" tabindex="0">mint<span class="tip-text" role="tooltip">토큰 주소(토큰 id) — 발행이 아님</span></span>)로 계산합니다 — ATA 프로그램(<code>ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL</code>)의 PDA라 키가 없는 주소입니다.</li>
-      <li>그래서 같은 지갑이라도 USDC ATA와 다른 토큰 ATA는 주소가 서로 다르고, 둘 다 지갑 주소와 다릅니다.</li>
+      <li>SOL 잔고는 지갑 주소 계정에 바로 있습니다.</li>
+      <li>SPL 토큰 잔고는 토큰 계정에 있습니다. 토큰 계정에는 주인(owner = 지갑 주소)과 어떤 토큰인지(<span class="tip" tabindex="0">mint<span class="tip-text" role="tooltip">토큰 주소(토큰 id) — 발행이 아님</span></span>)가 적혀 있습니다.</li>
+      <li>보통 쓰는 토큰 계정은 ATA입니다. 주소는 지갑 주소와 <span class="tip" tabindex="0">mint<span class="tip-text" role="tooltip">토큰 주소(토큰 id) — 발행이 아님</span></span>로 계산합니다.</li>
+      <li>그래서 같은 지갑이라도 토큰마다 ATA가 다르고, 지갑 주소와도 다릅니다.</li>
     </ul>
     <div class="diagram">
 <svg viewBox="0 0 640 222" role="img" aria-label="지갑 주소 하나에서 토큰마다 다른 ATA 주소가 계산된다"><defs><marker id="ah-ata" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" class="ahd"/></marker></defs><rect class="pt" x="16" y="90" width="150" height="40" rx="6"/><text class="t-pt" x="91" y="115" text-anchor="middle">지갑 주소</text><text class="t-grp" x="91" y="148" text-anchor="middle">SOL 잔고</text><rect class="pt" x="460" y="30" width="164" height="40" rx="6"/><text class="t-pt" x="542" y="55" text-anchor="middle">USDC ATA</text><text class="t-grp" x="542" y="88" text-anchor="middle">USDC 잔고 · owner = 지갑 주소</text><rect class="pt" x="460" y="150" width="164" height="40" rx="6"/><text class="t-pt" x="542" y="175" text-anchor="middle">다른 토큰 ATA</text><text class="t-grp" x="542" y="208" text-anchor="middle">그 토큰 잔고 · owner = 지갑 주소</text><path class="msg" d="M168,102 H250 V50 H456" marker-end="url(#ah-ata)"/><path class="msg" d="M168,118 H250 V170 H456" marker-end="url(#ah-ata)"/><text class="t-md" x="356" y="42" text-anchor="middle">지갑 주소 + USDC mint</text><text class="t-md" x="356" y="162" text-anchor="middle">지갑 주소 + 다른 토큰 mint</text></svg>
+    </div>
+    <h3>용어</h3>
+    <div class="analogy">
+      <div>
+        <span class="term"><dfn>지갑 주소</dfn></span>
+        <b>지갑 주소 = 키 하나의 공개키</b>
+        <p>SOL 잔고가 이 주소의 계정에 있습니다.</p>
+      </div>
+      <div>
+        <span class="term"><dfn>mint</dfn></span>
+        <b>mint = 토큰 id</b>
+        <p>토큰 하나를 정의하는 계정의 주소입니다. '발행'이 아닙니다 — EVM의 토큰 컨트랙트 주소에 해당합니다.</p>
+        <p>decimals·총 발행량·발행 권한자가 이 계정에 있습니다.</p>
+      </div>
+      <div>
+        <span class="term"><dfn>owner</dfn></span>
+        <b>owner = 토큰 계정의 주인</b>
+        <p>토큰 계정에 적힌 지갑 주소입니다.</p>
+      </div>
+      <div>
+        <span class="term"><dfn>ATA</dfn></span>
+        <b>ATA = Associated Token Account</b>
+        <p>지갑·토큰마다 하나로 정해지는 토큰 계정입니다. 주소는 지갑 주소 + 토큰 프로그램 + mint로 계산합니다.</p>
+      </div>
+      <div>
+        <span class="term"><dfn>PDA</dfn></span>
+        <b>PDA = 프로그램이 계산해 정하는 주소</b>
+        <p>Program Derived Address. 개인 키가 없습니다. ATA는 ATA 프로그램 <code>ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL</code>의 PDA입니다.</p>
+      </div>
+      <div>
+        <span class="term"><dfn>lamports</dfn></span>
+        <b>lamports = SOL의 가장 작은 단위</b>
+        <p>1 SOL = 1,000,000,000 lamports.</p>
+      </div>
+      <div>
+        <span class="term"><dfn>rent</dfn></span>
+        <b>rent = 계정 보관료</b>
+        <p>계정 크기에 따른 최소 잔고(lamports)입니다. 계정을 만드는 쪽이 내고, 그 계정 안에 들어갑니다.</p>
+      </div>
     </div>
   </section>
 
@@ -95,7 +133,7 @@
     <ul>
       <li>ATA는 누구나 만들 수 있습니다. ATA 프로그램의 <code>create</code>·<code>createIdempotent</code> 명령에 돈 낼 주소(payer)·지갑 주소·<span class="tip" tabindex="0">mint<span class="tip-text" role="tooltip">토큰 주소(토큰 id) — 발행이 아님</span></span>를 넣습니다. 지갑 주인의 서명은 필요 없습니다.</li>
       <li><code>createIdempotent</code>는 ATA가 이미 있으면 아무것도 바꾸지 않고 성공합니다. 그래서 보내는 거래 하나에 <code>createIdempotent</code> → <code>transferChecked</code> 순서로 담을 수 있습니다.</li>
-      <li>만드는 쪽(payer)이 계정 보관료(rent — 계정 크기에 따른 최소 잔고)를 냅니다. 이 lamports는 새 토큰 계정에 들어갑니다. 토큰 계정(165바이트)의 값은 RPC <code>getMinimumBalanceForRentExemption(165)</code>로 봅니다.</li>
+      <li>만드는 쪽(payer)이 rent를 냅니다. 토큰 계정(165바이트)의 값은 RPC <code>getMinimumBalanceForRentExemption(165)</code>로 봅니다.</li>
     </ul>
   </section>
   </div>

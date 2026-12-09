@@ -267,9 +267,9 @@ TIP = "토큰 주소(토큰 id) — 발행이 아님"
 
 
 def mint_tips(page):
-    # 본문 낱말 mint에 툴팁. 태그 안·pre·svg·script·style·dfn(정의 줄)은 건드리지 않는다.
+    # 본문 낱말 mint에 툴팁. 태그 안·pre·svg·script·style·dfn·용어 상자(.analogy)는 건드리지 않는다.
     import re
-    skip = re.compile(r"(<(pre|svg|script|style|dfn|title)\b.*?</\2>|<[^>]+>)", re.S)
+    skip = re.compile(r"(<div class=\"analogy\">.*?\n    </div>\n|<(pre|svg|script|style|dfn|title)\b.*?</\2>|<[^>]+>)", re.S)
     out, n, pos = [], 0, 0
     for m in skip.finditer(page):
         text = page[pos:m.start()]
