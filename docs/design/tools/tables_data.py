@@ -133,7 +133,7 @@ INFO = {
         purpose="1단계 벤더 bulk job 하나의 job id·이름 접두어.",
         without="응답을 잃은 bulk를 이어받거나 이름으로 결과를 재고에 맞출 수 없다.",
         keys=["PK `bat_id`", "UNIQUE `(rnd_no, bat_knd_cd)` — 같은 채우기 라운드에 bulk 종류마다 하나", "UNIQUE `(nm_prfx)` — 접두어는 job마다 다름",
-              "재고와는 같은 `rnd_no`로 이어짐(FK 없음)", "`job_id`는 한 번만 씀(`WHERE job_id IS NULL`)"],
+              "재고와는 같은 `rnd_no`로 이어짐(FK 없음)", "`vndr_job_id`는 한 번만 씀(`WHERE vndr_job_id IS NULL`)"],
         write="bcm-scheduler", read="bcm-scheduler"),
     "bcm_acnt_rsrc_m": dict(
         title="vault·키 자원", group="벤더 자원",

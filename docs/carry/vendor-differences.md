@@ -132,7 +132,7 @@ sequenceDiagram
 |---|---|---|
 | `bcm_stck_m.stck_no`·`rnd_seq` | 이름 끝 번호가 `rnd_seq`(이름 = `nm_prfx` + `rnd_seq`), `stck_no`는 이름에 쓰지 않음 | vault 이름의 번호 부분이 `stck_no`(`nm_prfx`-`stck_no`), `rnd_seq`는 이름에 쓰지 않음 |
 | `bcm_ntwk_rsrc_m` 한 행(네트워크 지갑) | 그 네트워크의 지갑 | vault의 그 네트워크 기본 자산 wallet |
-| `bcm_stck_bat_m.bat_knd_cd`·`nm_prfx`·`mstr_key_ref` | `EVM`(EVM 키 secp256k1을 만드는 bulk — 첫 배포 설정 composition에서는 요청 네트워크 Ethereum)·`SOLANA`(Solana 키 ed25519를 만드는 bulk) 두 job, 지갑 이름 = 접두어 + N, job master key id 저장 | `VAULT`(vault bulk) job 하나, vault 이름 = `접두어-재고 번호`, master key id 없음(NULL) |
+| `bcm_stck_bat_m.bat_knd_cd`·`nm_prfx`·`vndr_mstr_key_ref` | `EVM`(EVM 키 secp256k1을 만드는 bulk — 첫 배포 설정 composition에서는 요청 네트워크 Ethereum)·`SOLANA`(Solana 키 ed25519를 만드는 bulk) 두 job, 지갑 이름 = 접두어 + N, job master key id 저장 | `VAULT`(vault bulk) job 하나, vault 이름 = `접두어-재고 번호`, master key id 없음(NULL) |
 | `bcm_acnt_rsrc_m.rsrc_knd_cd` | `EVM_KEY`(EVM secp256k1 키)·`SOLANA_KEY`(Solana ed25519 키) 둘 | `VAULT`(vault) 하나 |
 | `bcm_ntwk_rsrc_m.vndr_ref` | Dfns 지갑 id(늘 있음) | NULL(기본 자산 id는 환경별 자산 대응에서 읽음) — 부분 UNIQUE 밖 |
 | `bcm_ast_rsrc_m` 행을 넣는 때 | 1단계·2단계: 네트워크 지갑이 생길 때 그 네트워크에서 stock composition 자산 행을 함께 / backfill: 실행할 때의 설정 composition에 있는데 그 재고에 없는 조합을, 그 네트워크 지갑이 있으면(새로 만든 것 포함) 넣음 — 벤더 호출 없음(2.7) | 토큰 wallet `CREATE` 완료 때, 또는 `EXIST_FIND`로 기존 wallet을 저장할 때 |
@@ -140,10 +140,10 @@ sequenceDiagram
 | `bcm_vndr_call_l.idmp_key` | NULL(멱등 키 없음) — 부분 UNIQUE 밖 | Idempotency-Key(24시간 같은 키 재전송 기준 시각은 `req_dttm`) |
 | `bcm_vndr_call_l.req_body` 경로 인자 | `BULK_START`·`CREATE`는 본문뿐(경로 인자 없음), `BULK_FIND`는 경로에 job id(`GET /wallets/bulk-create/{jobId}/wallets` — DFNS-WALLET-06) | 2단계 `CREATE`(토큰 wallet·backfill의 기본 자산 wallet)·'이미 있음' 뒤 조회의 vault id·asset id(경로 인자까지 넣는 것은 칼럼의 공통 뜻 — account.md 5.7절) |
 | `bcm_vndr_call_l.tkn_smbl` | 키 재사용 지갑(네트워크 자원만 만드는 호출)은 NULL | backfill의 기본 자산 wallet은 NULL |
-| `bcm_prvd_bndg_m.api_env`·`tnnt_id` | Dfns API host · Dfns org id | Fireblocks 지역 · workspace id |
+| `bcm_prvd_bndg_m.api_env`·`vndr_tnnt_id` | Dfns API host · Dfns org id | Fireblocks 지역 · workspace id |
 | 서명 경로(account.md 5.9절) | 계정 주소 `stck_no` → 키 자원·네트워크 자원(Dfns 지갑 id) | 계정 주소 `stck_no` → vault, asset id는 환경별 자산 대응 |
 
-로컬 벤더: `tnnt_id`는 로컬 벤더 인스턴스 id(account.md 5.10절). `bat_knd_cd`·`rsrc_knd_cd`는 Dfns와 같은 값(`EVM`·`SOLANA`, `EVM_KEY`·`SOLANA_KEY`) — 벤더는 재고 행의 `prvd_cd`와 연결 환경이 알려 줌.
+로컬 벤더: `vndr_tnnt_id`는 로컬 벤더 인스턴스 id(account.md 5.10절). `bat_knd_cd`·`rsrc_knd_cd`는 Dfns와 같은 값(`EVM`·`SOLANA`, `EVM_KEY`·`SOLANA_KEY`) — 벤더는 재고 행의 `prvd_cd`와 연결 환경이 알려 줌.
 
 ### 2.11 예외 처리 체크리스트·공통 계약 시험에서 옮긴 것
 

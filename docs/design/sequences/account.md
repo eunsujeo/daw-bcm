@@ -319,7 +319,7 @@ sequenceDiagram
   - lease 잡기: lease는 `bcm_prvd_bndg_m`의 lease 칼럼이다(행이 없으면 만든다).
     - `bcm_prvd_bndg_m`: 5.10절 연결 환경 — 배포 하나에 벤더 하나라 행 하나.
   - lease가 비었거나 만료된 행만 조건부 UPDATE로 새 토큰·만료 시각(now() + 5분)을 쓴다. 잡지 못하면 끝낸다.
-  - job id 저장(`bcm_stck_bat_m.job_id`)·결과 반영·`READY` 재고 표시·lease 놓기는 모두 내 토큰일 때만 한다.
+  - job id 저장(`bcm_stck_bat_m.vndr_job_id`)·결과 반영·`READY` 재고 표시·lease 놓기는 모두 내 토큰일 때만 한다.
   - 채우기 반영은 lease 토큰 확인과 같은 트랜잭션에서, `PENDING` 재고만 바꾼다. `READY`·`ASSIGNED`·`DISCARDED` 재고는 덮어쓰지 않는다(backfill 반영은 3.5절).
   - 응답 기록은 토큰과 상관없이 남긴다(목록 조회는 예외 — 5.7절).
 - 만드는 순서: 넣기 → 1단계 bulk → 2단계 하나씩 → `READY` 재고 → backfill·public asset으로 올리기 → lease 놓기
@@ -559,6 +559,7 @@ backfill = 설정 composition에 더한 (네트워크, 자산)을 이미 있는 
 범위: account 모듈 + `bcm-scheduler`(계정 지갑 재고) + 은행 계정 만들기·은행 계정 주소 발급 + common의 연결 환경·public asset 목록. 코드·DDL은 확정 뒤에 쓴다.
 
 - 이름은 전신식 약어(`bcm_<이름>_m` 지금 값, `_l` 쌓이는 기록), 감사 칼럼 없음.
+- 벤더가 준 id·참조 칼럼은 `vndr_`로 시작하고 뜻은 "벤더가 준"으로 시작한다. 벤더가 준 = 값을 벤더가 정한 것(응답으로 받았든 설정으로 넣었든). BCM이 정하는 값(벤더에 보내는 `idmp_key`·`nm_prfx`, BCM 번호 `bat_id` 등)에는 붙이지 않는다(사용자 2026-12-09).
 - 길이: 밖 id·코드·네트워크 `VARCHAR(64)`, 벤더 id·주소·job id `VARCHAR(128)`, 자산 기호 `VARCHAR(32)`.
 - 값이 늘 수 있는 코드(계정 종류·용도·상태·자원 종류·job 종류·결과)는 CHECK에 묶지 않고 앱이 검사한다(사용자 2026-11-27) — 앱이 검사 = 값이 맞는지 DB CHECK 대신 앱이 저장 전에 확인한다. 자원 종류·job 종류는 provider 어댑터가 검사한다(기능 코드는 값 목록을 두지 않음). 늘지 않는 호출 종류 네 값만 CHECK(5.7절).
 - 코드 값은 대문자·밑줄로 적는다. 설정 값을 그대로 적는 `prvd_cd`·`ntwk_mode_cd`만 소문자다.
@@ -691,7 +692,7 @@ erDiagram
 
 ② 벤더에 만들기 — 3.1·3.2절
 - **한꺼번에 만들기:** 1단계 — vault·키와 첫 지갑을 벤더에 한 번에 요청하고(bulk), 요청은 보내기 전에 적어 둔다(끊겨도 같은 요청으로 이어 가려고)
-  - 조회 `bcm_stck_bat_m` — 이 라운드의 job 행과 job_id → 있으면 상태 조회로(아래 받아 적기), 없으면 아래
+  - 조회 `bcm_stck_bat_m` — 이 라운드의 job 행과 vndr_job_id → 있으면 상태 조회로(아래 받아 적기), 없으면 아래
   - 조회 `bcm_vndr_call_l` — 그 job의 시작 요청(BULK_START) → 없음(있으면 새 요청을 만들지 않음 — 3.1절 예외 표)
   - 조회 `bcm_stck_m` — 이 라운드 재고의 stck_no·rnd_seq → 요청의 이름·개수
   - 조회 `bcm_stck_cmps_l` — stock composition → 요청의 대상(벤더별 차이 2.2절)
@@ -701,10 +702,10 @@ erDiagram
   - 벤더 — bulk 시작(저장한 요청) → job id(429·응답 없음은 3.1절 예외 표)
   - 조회 `bcm_prvd_bndg_m` — 아직 내 lease인지: lease 토큰이 내 것인 행 잠금(FOR UPDATE) → 1행이면 반영, 0행이면 되돌리고 기존 호출의 응답만 따로 저장한 뒤 끝
   - 저장 `bcm_vndr_rsp_l` — 응답 원문(lease_tkn)
-  - 저장 `bcm_stck_bat_m` — job_id(비었을 때만 — WHERE job_id IS NULL)
+  - 저장 `bcm_stck_bat_m` — vndr_job_id(비었을 때만 — WHERE vndr_job_id IS NULL)
   - 커밋
 - **만든 것 받아 적기:** 벤더가 만든 지갑·주소를 재고에 저장한다
-  - 조회 `bcm_stck_bat_m` — job_id·nm_prfx → job id와 이름 접두어
+  - 조회 `bcm_stck_bat_m` — vndr_job_id·nm_prfx → job id와 이름 접두어
   - 조회 `bcm_vndr_call_l` — 같은 job의 BULK_START → 호출 번호(BULK_FIND가 가리킬 것)
   - 벤더 — job 상태 조회(다음 주기부터 job id가 있으면 그 주기에 새로 lease를 잡은 뒤 조회하며, 보내기 직전에 만료 1분 전 경계를 확인 — 3.1절) → job 상태(정상 완료·그 밖 — 3.1절 예외 표, 벤더 상태값은 벤더별 차이 2.2·2.3절)
   - 벤더 — job 결과 받기(따로 조회하는 벤더는 목록을 첫 페이지부터 마지막 페이지까지 — 5.7절, 페이지마다 보내기 직전에 lease 만료 1분 전 확인 — 3.1절, 벤더별 차이 2.2절) → 자원·주소
@@ -716,7 +717,7 @@ erDiagram
   - 저장 `bcm_acnt_rsrc_m` — 재고마다 vault·키(벤더별 차이 2.10절)
   - 저장 `bcm_ntwk_rsrc_m` — 1단계가 만든 네트워크마다 지갑과 기본 주소
   - 저장 `bcm_ast_rsrc_m` — 1단계에서 지갑이 생긴 네트워크의 자산 행을 함께 넣는 벤더면 stock composition 자산의 행(벤더 호출 없음, 벤더별 차이 2.2절)
-  - 저장 `bcm_stck_bat_m` — job master key id(mstr_key_ref — 쓰는 벤더만)
+  - 저장 `bcm_stck_bat_m` — job master key id(vndr_mstr_key_ref — 쓰는 벤더만)
   - 커밋
 - **나머지 하나씩 만들기:** 2단계 — 빠진 것 하나씩 만들기(처음 채우기의 남은 것과 backfill이 같은 방식): 한꺼번에 못 만든 것을 재고마다 따로 요청한다
   - 조회 `bcm_acnt_rsrc_m` — 이 재고의 vault·키 → 한꺼번에 만든 자원(벤더별 차이 2.1절)
@@ -934,8 +935,8 @@ flowchart TB
 | `rnd_no` | `BIGINT` | NOT NULL | 채우기 라운드 번호 — 같이 만든 재고들과 그 bulk job들을 잇는 번호(job id는 보낸 뒤에야 받아서 먼저 정함). 재고 행과 같은 트랜잭션에 넣어 늘 짝이 있음 — FK 없음 |
 | `bat_knd_cd` | `VARCHAR(64)` | NOT NULL | bulk 종류(`EVM`·`SOLANA`·`VAULT`) — 대문자·밑줄, provider가 정하고 그 어댑터가 검사(기능 코드는 값 목록을 두지 않음, DB CHECK 없음). 값은 벤더별 차이 2.10절 |
 | `nm_prfx` | `VARCHAR(128)` | NOT NULL | 이름 접두어(호출 키). 자원 이름 꼴은 벤더별 차이 2.2절 |
-| `job_id` | `VARCHAR(128)` | NULL | 벤더가 준 job id — 보낸 뒤 받음, 상태·결과 조회에 씀(받으면 한 번만 씀 — `WHERE job_id IS NULL`) |
-| `mstr_key_ref` | `VARCHAR(128)` | NULL | job master key id — 쓰는 벤더만(벤더별 차이 2.10절) |
+| `vndr_job_id` | `VARCHAR(128)` | NULL | 벤더가 준 job id — 보낸 뒤 받음, 상태·결과 조회에 씀(받으면 한 번만 씀 — `WHERE vndr_job_id IS NULL`) |
+| `vndr_mstr_key_ref` | `VARCHAR(128)` | NULL | 벤더가 준 job master key id — 쓰는 벤더만(벤더별 차이 2.10절) |
 | `frst_reg_dttm` | `TIMESTAMPTZ` | NOT NULL | 처음 기록 시각(UTC) |
 
 - UNIQUE `(rnd_no, bat_knd_cd)` — 같은 채우기 라운드에 bulk 종류마다 하나(종류 수는 벤더별 차이 2.2절).
@@ -947,7 +948,7 @@ flowchart TB
 
 예(채우기 라운드마다 `EVM`·`SOLANA` 두 줄 — 같은 `rnd_no`)
 
-| bat_id | rnd_no | bat_knd_cd | nm_prfx | job_id | mstr_key_ref | frst_reg_dttm |
+| bat_id | rnd_no | bat_knd_cd | nm_prfx | vndr_job_id | vndr_mstr_key_ref | frst_reg_dttm |
 |---|---|---|---|---|---|---|
 | 1 | 1 | `EVM` | `bcm-r1-evm-` | `bwj-01kx1-g0001-e0000000000000j1` | `key-01kx1-g0001-e000000000master` | 2026-11-30 00:00Z |
 | 2 | 1 | `SOLANA` | `bcm-r1-sol-` | `bwj-01kx1-g0001-s0000000000000j2` | `key-01kx1-g0001-s000000000master` | 2026-11-30 00:00Z |
@@ -966,7 +967,7 @@ flowchart TB
 | `rsrc_id` | `BIGINT` identity | NOT NULL | vault·키 자원 번호 — PK |
 | `stck_no` | `BIGINT` | NOT NULL | 재고 번호 — FK `bcm_stck_m` |
 | `rsrc_knd_cd` | `VARCHAR(64)` | NOT NULL | 자원 종류 — 대문자·밑줄, provider가 정하고 그 어댑터가 검사(기능 코드는 값 목록을 두지 않음, DB CHECK 없음). 값은 벤더별 차이 2.10절 |
-| `vndr_ref` | `VARCHAR(128)` | NOT NULL | vault id · 키 id |
+| `vndr_ref` | `VARCHAR(128)` | NOT NULL | 벤더가 준 vault id · 키 id |
 | `frst_reg_dttm` | `TIMESTAMPTZ` | NOT NULL | 처음 기록 시각(UTC) |
 
 - UNIQUE `(stck_no, rsrc_knd_cd)` — 재고 하나에 자원 종류마다 하나(종류는 벤더별 차이 2.10절).
@@ -993,7 +994,7 @@ flowchart TB
 | `stck_no` | `BIGINT` | NOT NULL | 재고 번호 — PK(1) |
 | `ntwk_cd` | `VARCHAR(64)` | NOT NULL | 네트워크 코드(`ETHEREUM_SEPOLIA` 등) — PK(2) |
 | `acnt_rsrc_id` | `BIGINT` | NOT NULL | 만든 vault·키 — FK `(acnt_rsrc_id, stck_no)` → `bcm_acnt_rsrc_m (rsrc_id, stck_no)`(같은 재고의 vault·키만) |
-| `vndr_ref` | `VARCHAR(128)` | NULL | 벤더 지갑 id — 쓰는 벤더만, 없으면 NULL(벤더별 차이 2.10절) |
+| `vndr_ref` | `VARCHAR(128)` | NULL | 벤더가 준 지갑 id — 쓰는 벤더만, 없으면 NULL(벤더별 차이 2.10절) |
 | `wllt_addr` | `VARCHAR(128)` | NOT NULL | 기본 주소(가스용), 정규형(EVM 소문자, Solana base58 그대로) |
 | `frst_reg_dttm` | `TIMESTAMPTZ` | NOT NULL | 처음 기록 시각(UTC) |
 
@@ -1033,7 +1034,7 @@ flowchart TB
 | `stck_no` | `BIGINT` | NOT NULL | 재고 번호 — PK(1) |
 | `ntwk_cd` | `VARCHAR(64)` | NOT NULL | 네트워크 코드(`ETHEREUM_SEPOLIA` 등) — PK(2) |
 | `tkn_smbl` | `VARCHAR(32)` | NOT NULL | 자산 기호(`USDC`·`KRWK`) — PK(3) |
-| `vndr_ast_id` | `VARCHAR(128)` | NULL | 벤더 자산 id — 쓰는 벤더만(사용자 2026-11-30). 완료한 `CREATE`, 또는 기존 wallet을 저장한 `EXIST_FIND`(3.3절)의 요청 바이트 값이고 넣는 때의 환경별 대응과 같아야 넣는다(벤더별 차이 2.4·2.10절). 없는 벤더는 NULL |
+| `vndr_ast_id` | `VARCHAR(128)` | NULL | 벤더가 준 자산 id — 쓰는 벤더만(사용자 2026-11-30). 완료한 `CREATE`, 또는 기존 wallet을 저장한 `EXIST_FIND`(3.3절)의 요청 바이트 값이고 넣는 때의 환경별 대응과 같아야 넣는다(벤더별 차이 2.4·2.10절). 없는 벤더는 NULL |
 | `frst_reg_dttm` | `TIMESTAMPTZ` | NOT NULL | 처음 기록 시각(UTC) |
 
 - FK `(stck_no, ntwk_cd)` → `bcm_ntwk_rsrc_m`(PK 왼쪽이라 인덱스 따로 없음).
@@ -1303,7 +1304,7 @@ flowchart TB
 | `bndg_no` | `SMALLINT` | NOT NULL | PK, CHECK `bndg_no = 1` — 행은 하나뿐 |
 | `prvd_cd` | `VARCHAR(64)` | NOT NULL | provider — `dfns` · `fireblocks` · `local`(개발 전용 로컬 벤더) |
 | `api_env` | `VARCHAR(256)` | NOT NULL | API 환경(벤더별 차이 2.10절) |
-| `tnnt_id` | `VARCHAR(128)` | NOT NULL | 테넌트 id(벤더별 차이 2.10절, 로컬 벤더는 인스턴스 id) |
+| `vndr_tnnt_id` | `VARCHAR(128)` | NOT NULL | 벤더가 준 테넌트 id(벤더별 차이 2.10절, 로컬 벤더는 인스턴스 id) — 설정으로 넣음 |
 | `ntwk_mode_cd` | `VARCHAR(64)` | NOT NULL | `testnet` · `mainnet` |
 | `frst_reg_dttm` | `TIMESTAMPTZ` | NOT NULL | 처음 기록 시각(UTC) |
 | `lease_tkn` | `VARCHAR(64)` | NULL | 채우기 lease를 잡고 있는 소유자의 토큰(lease를 잡을 때마다 새로) |
@@ -1311,7 +1312,7 @@ flowchart TB
 
 - DB 하나에 행 하나(배포 하나에 벤더 하나라 채우기 lease도 하나). 기동 때 `INSERT … (1, …) ON CONFLICT DO NOTHING` 뒤 그 행을 다시 읽어 provider를 포함한 네 값을 설정과 대조한다(동시에 처음 뜬 앱도 남은 한 행과 대조).
 - `prvd_cd = local`이고 `ntwk_mode_cd = mainnet`이면 이 행을 처음 기록하기 전에 기동 거절(common.md 1절).
-- 로컬 벤더는 다시 올릴 때마다 새 인스턴스 id를 준다. 순서: BCM 앱을 모두 멈춤 → 새 id를 설정의 `tnnt_id` 값으로 → 띄우면 위 대조에서 기동 거절 → 개발 DB를 비우고 띄운다(사용자 2026-12-03).
+- 로컬 벤더는 다시 올릴 때마다 새 인스턴스 id를 준다. 순서: BCM 앱을 모두 멈춤 → 새 id를 설정의 테넌트 id 값으로(기동 때 `vndr_tnnt_id`와 대조) → 띄우면 위 대조에서 기동 거절 → 개발 DB를 비우고 띄운다(사용자 2026-12-03).
 - 네 값은 바꾸지 않는다. `bcm-scheduler`에만 `lease_tkn`·`lease_expr_dttm` 두 칼럼의 UPDATE 권한을 준다. DELETE 권한은 없다.
 - CHECK `(lease_tkn IS NULL) = (lease_expr_dttm IS NULL)` — 토큰과 만료 시각은 함께 있거나 함께 없다.
 - lease 잡기: `UPDATE … SET lease_tkn = 새 토큰, lease_expr_dttm = … WHERE bndg_no = 1 AND (lease_tkn IS NULL OR lease_expr_dttm < now())`, 1행이면 잡음.
@@ -1323,7 +1324,7 @@ flowchart TB
 
 예(행은 하나뿐 — lease를 잡은 동안, 해제 뒤에는 lease 두 칼럼이 NULL)
 
-| bndg_no | prvd_cd | api_env | tnnt_id | ntwk_mode_cd | frst_reg_dttm | lease_tkn | lease_expr_dttm |
+| bndg_no | prvd_cd | api_env | vndr_tnnt_id | ntwk_mode_cd | frst_reg_dttm | lease_tkn | lease_expr_dttm |
 |---|---|---|---|---|---|---|---|
 | 1 | `dfns` | `https://dfns-api.onprem.example` | `or-01kx0-test0-e00000000000test` | `testnet` | 2026-11-29 23:00Z | `7f3c2a10-0000-4000-8000-000000000001` | 2026-11-30 00:05Z |
 
@@ -1333,7 +1334,7 @@ API로 열지 BCM 안 도구로 둘지는 정하지 않는다(사용자 2026-11-
 
 | 멈춤 | 확인할 것 | 푸는 방법(바뀌는 행) |
 |---|---|---|
-| bulk 시작 응답 유실(job의 `BULK_START` 행이 있는데 `job_id` 없음, 그 응답 기록에도 job id 없음 — 응답 기록에 있으면 scheduler가 자동으로 복원, `BULK_START` 행이 없으면 아직 안 보낸 것이라 5.3절대로 첫 전송. 같은 요청 재전송이 되는 벤더는 그 기한이 지난 뒤에만 이 줄(기한 안에는 scheduler가 다시 보냄) — 3.1절, 벤더별 차이 2.3절) | 벤더에 그 job(이름 접두어)의 자원이 생겼는지 | job id를 확인했으면 넣기: `bcm_stck_bat_m.job_id`(`WHERE job_id IS NULL`) → 다음 주기에 이어받음. 안 생겼거나 job id를 확인하지 못하면 그 job의 재고를 `PENDING→DISCARDED`(뒤에 생긴 자원은 연결하지 않음 — 벤더 자원은 지우지 않음) |
+| bulk 시작 응답 유실(job의 `BULK_START` 행이 있는데 `vndr_job_id` 없음, 그 응답 기록에도 job id 없음 — 응답 기록에 있으면 scheduler가 자동으로 복원, `BULK_START` 행이 없으면 아직 안 보낸 것이라 5.3절대로 첫 전송. 같은 요청 재전송이 되는 벤더는 그 기한이 지난 뒤에만 이 줄(기한 안에는 scheduler가 다시 보냄) — 3.1절, 벤더별 차이 2.3절) | 벤더에 그 job(이름 접두어)의 자원이 생겼는지 | job id를 확인했으면 넣기: `bcm_stck_bat_m.vndr_job_id`(`WHERE vndr_job_id IS NULL`) → 다음 주기에 이어받음. 안 생겼거나 job id를 확인하지 못하면 그 job의 재고를 `PENDING→DISCARDED`(뒤에 생긴 자원은 연결하지 않음 — 벤더 자원은 지우지 않음) |
 | 벤더 job이 정상 완료가 아님(실패·부분 완료·승인 대기 등 — 벤더별 차이 2.3절) | 벤더 콘솔의 job 상태·승인, 남은 재고 번호의 자원이 없는지 | 이어질 수 있으면(승인 등) 자동으로 이어짐. 끝내 못 맞춘 재고는 `PENDING→DISCARDED` |
 | bulk 결과 주소가 다른 재고 주소와 겹침(그 재고만 `PENDING` 재고, 5.5절) | 두 재고의 벤더 자원과 주소 | 그 재고 `PENDING→DISCARDED` |
 | job 결과 목록을 한 lease 동안에 끝까지 읽지 못함(lease 만료 1분 전 규칙으로 같은 job에서 반복, 3.1절 — 결과가 목록인 벤더, 벤더별 차이 2.2절) | 경보로 페이지 수·응답 시간 | 먼저 줄인 목표 수를 scheduler에 적용한 뒤 그 job의 `PENDING` 재고를 `PENDING→DISCARDED`(벤더 자원은 지우지 않음) — 다음 채우기가 줄인 크기로 새 라운드를 만든다 |
@@ -1347,9 +1348,9 @@ API로 열지 BCM 안 도구로 둘지는 정하지 않는다(사용자 2026-11-
 
 - `DISCARDED` 재고의 벤더 자원은 지우지 않는다(BCM은 지갑을 지우지 않음). `DISCARDED` 재고는 다시 연결하지 않으므로 그 주소가 계정에 붙지 않는다.
 - 버리기·job id 넣기는 조건부 UPDATE라 바뀐 행이 0이면 아무것도 하지 않는다.
-- bulk 시작 응답 유실 줄의 job id 넣기와 그 job의 재고 버리기는 같은 트랜잭션에서 job 행(`bcm_stck_bat_m`)을 먼저 잠근 뒤(`SELECT … FOR UPDATE`) 결정한다. 버리기 전에 `job_id`와 그 `BULK_START` 호출의 응답 기록에 job id가 없음을 다시 확인하고, 넣기 전에 그 job에 `PENDING` 재고가 남았음을 확인한다. 재고 버리기의 운영자 기록은 지금 두지 않는다(사용자 2026-11-27 추천대로 — 경보·로그).
+- bulk 시작 응답 유실 줄의 job id 넣기와 그 job의 재고 버리기는 같은 트랜잭션에서 job 행(`bcm_stck_bat_m`)을 먼저 잠근 뒤(`SELECT … FOR UPDATE`) 결정한다. 버리기 전에 `vndr_job_id`와 그 `BULK_START` 호출의 응답 기록에 job id가 없음을 다시 확인하고, 넣기 전에 그 job에 `PENDING` 재고가 남았음을 확인한다. 재고 버리기의 운영자 기록은 지금 두지 않는다(사용자 2026-11-27 추천대로 — 경보·로그).
 
-### 5.12 사용자 결정(2026-11-27·11-30·12-01·12-02·12-03·12-07·12-08)
+### 5.12 사용자 결정(2026-11-27·11-30·12-01·12-02·12-03·12-07·12-08·12-09)
 
 결정:
 1. `externalAccountId`의 DB 칼럼은 `ext_acnt_id`.
@@ -1395,6 +1396,7 @@ API로 열지 BCM 안 도구로 둘지는 정하지 않는다(사용자 2026-11-
 41. 재고는 설정 composition 전체 세트를 미리 전부 만든다(사용자 2026-12-08). 계정이 요청한 자산의 wallet만 요청할 때 만드는 안은 발급·매핑 때 벤더 호출(새 네트워크 — DFNS-WALLET-07, Fireblocks 토큰 wallet — FB-VAULT-14)이 생겨 하지 않는다. 계정 하나 = 벤더 그릇(Fireblocks vault 하나 / Dfns 계열 키) 하나는 지금 설계 그대로. 쓰지 않을 wallet이 남는 비용은 받아들인다.
 42. 계정 매핑 해지는 행을 지우지 않고 상태로 남긴다(사용자 2026-12-09, 5.9절 — 39번의 'DELETE'를 바꿈): `bcm_acnt_ast_m`에 `map_stcd`(`MAPPED`·`UNMAPPED`, 앱 검사), 더하기는 `INSERT … ON CONFLICT DO UPDATE … WHERE map_stcd = 'UNMAPPED'`, 빼기는 `MAPPED`일 때만 `UNMAPPED`로, 실제로 바뀐 것만 이력 한 줄. "지금 매핑" 읽기는 모두 `MAPPED` 조건. 시각은 이력 표에만. 계정 해지(회원 탈퇴 등)는 새 상태·API 없이 CORE가 그 계정의 모든 조합을 빼는 것으로 하고, 재고·주소는 다른 계정에 다시 주지 않는다.
 43. DB 세션 시간대는 UTC로 둔다(모든 앱의 연결 설정, 사용자 2026-12-09, 5절 머리). 모든 `…_dttm` 칼럼 뜻에 "(UTC)"를 단다.
+44. 벤더가 준 id·참조 칼럼은 `vndr_`로 시작한다(사용자 2026-12-09, 5절 머리): `bcm_stck_bat_m.job_id` → `vndr_job_id`, `mstr_key_ref` → `vndr_mstr_key_ref`. BCM이 정해 벤더에 보내는 값에는 붙이지 않는다. 연결 환경 `tnnt_id` → `vndr_tnnt_id`(벤더가 정한 org·workspace·인스턴스 id — 설정으로 넣어도 벤더가 준 값).
 
 새 네트워크·토큰을 더하는 순서 사실 확인(사용자 2026-11-30 — 정하지 않음): [account-stock-compare.md](account-stock-compare.md).
 
