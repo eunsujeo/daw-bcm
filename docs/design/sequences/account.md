@@ -1099,7 +1099,7 @@ backfill(새 체인·자산 더하기) — `bcm-scheduler`, 재고 채우기와 
 | `ntwk_cd` | `VARCHAR(64)` | NULL | 2단계 대상 네트워크 |
 | `tkn_smbl` | `VARCHAR(32)` | NULL | 2단계 대상 자산(지갑만 만드는 호출은 NULL) |
 | `ref_call_id` | `BIGINT` | NULL | 조회가 가리키는 앞 호출 — FK 자기 표 |
-| `req_body` | `BYTEA` | NOT NULL | 보낸(보낼) 요청 바이트 — 재전송은 이것만 |
+| `req_body` | `BYTEA` | NOT NULL | 보낸(보낼) 요청 바이트(경로 인자까지) — 재전송은 이것만 |
 | `idmp_key` | `VARCHAR(128)` | NULL | 벤더 멱등 키 — 쓰는 벤더만 |
 | `req_dttm` | `TIMESTAMPTZ` | NOT NULL | 커밋 시각(UTC, 첫 전송 기준) |
 | `rslt_dvcd` | `VARCHAR(64)` | NULL | `CREATE` 결과 — 아래 표, NULL이면 결과 없는 call 기록 |
