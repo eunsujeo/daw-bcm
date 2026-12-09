@@ -1,0 +1,620 @@
+<!doctype html>
+<html lang="ko" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Solana 토큰 계정(ATA)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap">
+<script>
+(function () {
+  // 테마: 기본 라이트, 고른 것은 이 브라우저에 기억(localStorage "dg-theme")
+  var t = null;
+  try { t = localStorage.getItem("dg-theme"); } catch (e) {}
+  document.documentElement.setAttribute("data-theme", t === "dark" ? "dark" : "light");
+})();
+</script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="page">
+  <header>
+    <div class="tools">
+    <nav class="nav" aria-label="문서">
+      <a href="index.html">목차</a>
+      <a href="aa.html">AA 기초</a>
+      <a href="eip7702.html">EIP-7702</a>
+      <a href="erc4337.html">ERC-4337</a>
+      <a href="erc3009.html">ERC-3009</a>
+      <a href="erc2612.html">ERC-2612</a>
+      <a href="token-collection.html">토큰 서명 방식</a>
+      <a href="tx-signing.html">거래 서명</a>
+      <a href="eip712.html">EIP-712</a>
+      <a href="solana-ata.html" aria-current="page">Solana ATA</a>
+    </nav>
+    </div>
+    <div class="eyebrow">daw-bcm · 표준별 설명·시험</div>
+    <h1>Solana 토큰 계정(ATA)</h1>
+    <div class="tabs" role="tablist" aria-label="설명·시험"><button type="button" role="tab" id="tab-part-explain" aria-controls="part-explain" aria-selected="true">설명</button><button type="button" role="tab" id="tab-part-test" aria-controls="part-test" aria-selected="false" tabindex="-1">시험</button></div>
+    <div class="legend" aria-label="그림 읽는 법"><span><i class="swatch"></i>왼쪽 띠 오프체인 · 오른쪽 띠 온체인</span><span><i class="line-swatch"></i>요청·제출</span><span><i class="line-swatch back"></i>응답·결과</span><span><i class="line-swatch fail"></i>실패</span></div>
+  </header>
+  <nav class="side" aria-label="이 문서">
+    <div class="side-group" data-part="part-explain">
+    <p>설명</p>
+    <ul>
+      <li><a href="#wallet-ata">지갑 주소와 토큰 계정(ATA)</a></li>
+      <li><a href="#no-account">토큰 계정이 없으면</a></li>
+      <li><a href="#create-with-send">보내는 거래가 같이 만들기</a></li>
+    </ul>
+    </div>
+    <div class="side-group" data-part="part-test">
+    <p>시험</p>
+    <ul>
+      <li><a href="#addresses">토큰별 주소 — 벤더가 보여 준 주소와 ATA</a></li>
+      <li><a href="#fb-to-vault">Fireblocks — 토큰 wallet 없는 vault로 받기</a></li>
+      <li><a href="#fb-from-auto">Fireblocks — 자동으로 생긴 토큰 wallet에서 보내기</a></li>
+      <li><a href="#fb-to-external">Fireblocks — ATA 없는 외부 주소로 보내기</a></li>
+      <li><a href="#dfns-receive">Dfns — ATA 없던 지갑으로 USDC 받기</a></li>
+      <li><a href="#dfns-send">Dfns — ATA 없는 주소로 보내기</a></li>
+      <li><a href="#simulation">직접 시뮬레이션 — ATA 없는 주소로 토큰 보내기</a></li>
+      <li><a href="#not-done">하지 못한 것</a></li>
+    </ul>
+    </div>
+  </nav>
+  <main>
+  <div class="part" id="part-explain" role="tabpanel" aria-labelledby="tab-part-explain">
+    <p class="part-title">설명</p>
+    <div class="part-lead">
+      <p>Solana에서 지갑 주소 하나가 SOL과 SPL 토큰을 받는 방식입니다. SOL은 지갑 주소에, 토큰은 토큰마다 따로 있는 토큰 계정(ATA)에 들어갑니다.</p>
+    </div>
+  <section id="wallet-ata">
+    <div class="sec-head"><h2>지갑 주소와 토큰 계정(ATA)</h2></div>
+    <ul>
+      <li>SOL 잔고는 지갑 주소(키 하나의 공개키) 계정에 바로 있습니다.</li>
+      <li>SPL 토큰 잔고는 지갑 주소에 있지 않고, 토큰 계정에 있습니다. 토큰 계정에는 주인(owner = 지갑 주소)과 토큰(mint)이 적혀 있습니다.</li>
+      <li>보통 쓰는 토큰 계정은 ATA(Associated Token Account)입니다. 주소는 (지갑 주소, 토큰 프로그램, mint)로 계산합니다 — ATA 프로그램(<code>ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL</code>)의 PDA라 키가 없는 주소입니다.</li>
+      <li>그래서 같은 지갑이라도 USDC ATA와 다른 토큰 ATA는 주소가 서로 다르고, 둘 다 지갑 주소와 다릅니다.</li>
+    </ul>
+    <div class="diagram">
+<svg viewBox="0 0 640 222" role="img" aria-label="지갑 주소 하나에서 토큰마다 다른 ATA 주소가 계산된다"><defs><marker id="ah-ata" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" class="ahd"/></marker></defs><rect class="pt" x="16" y="90" width="150" height="40" rx="6"/><text class="t-pt" x="91" y="115" text-anchor="middle">지갑 주소</text><text class="t-grp" x="91" y="148" text-anchor="middle">SOL 잔고</text><rect class="pt" x="460" y="30" width="164" height="40" rx="6"/><text class="t-pt" x="542" y="55" text-anchor="middle">USDC ATA</text><text class="t-grp" x="542" y="88" text-anchor="middle">USDC 잔고 · owner = 지갑 주소</text><rect class="pt" x="460" y="150" width="164" height="40" rx="6"/><text class="t-pt" x="542" y="175" text-anchor="middle">다른 토큰 ATA</text><text class="t-grp" x="542" y="208" text-anchor="middle">그 토큰 잔고 · owner = 지갑 주소</text><path class="msg" d="M168,102 H250 V50 H456" marker-end="url(#ah-ata)"/><path class="msg" d="M168,118 H250 V170 H456" marker-end="url(#ah-ata)"/><text class="t-md" x="356" y="42" text-anchor="middle">지갑 주소 + USDC mint</text><text class="t-md" x="356" y="162" text-anchor="middle">지갑 주소 + 다른 토큰 mint</text></svg>
+    </div>
+  </section>
+
+  <section id="no-account">
+    <div class="sec-head"><h2>토큰 계정이 없으면</h2></div>
+    <ul>
+      <li>토큰을 보내는 명령(SPL Token 프로그램 <code>transferChecked</code>)은 받는 토큰 계정을 대상으로 합니다. 그 계정이 체인에 없으면 명령이 실패합니다.</li>
+      <li>지갑 주소가 있어도, 그 토큰(mint)의 토큰 계정이 체인에 있어야 받을 수 있습니다.</li>
+      <li>ATA는 처음 받기 전까지 체인에 없을 수 있습니다. 주소는 계산으로 미리 알 수 있습니다.</li>
+    </ul>
+  </section>
+
+  <section id="create-with-send">
+    <div class="sec-head"><h2>보내는 거래가 같이 만들기</h2></div>
+    <ul>
+      <li>ATA는 누구나 만들 수 있습니다. ATA 프로그램의 <code>create</code>·<code>createIdempotent</code> 명령에 돈 낼 주소(payer)·지갑 주소·mint를 넣습니다. 지갑 주인의 서명은 필요 없습니다.</li>
+      <li><code>createIdempotent</code>는 ATA가 이미 있으면 아무것도 바꾸지 않고 성공합니다. 그래서 보내는 거래 하나에 <code>createIdempotent</code> → <code>transferChecked</code> 순서로 담을 수 있습니다.</li>
+      <li>만드는 쪽(payer)이 계정 보관료(rent — 계정 크기에 따른 최소 잔고)를 냅니다. 이 lamports는 새 토큰 계정에 들어갑니다. 토큰 계정(165바이트)의 값은 RPC <code>getMinimumBalanceForRentExemption(165)</code>로 봅니다.</li>
+    </ul>
+  </section>
+  </div>
+  <div class="part" id="part-test" role="tabpanel" aria-labelledby="tab-part-test">
+    <p class="part-title">시험</p>
+    <div class="part-lead">
+      <p class="meta">2026-12-09 07:30~07:46 UTC(시뮬레이션 07:58 UTC), Fireblocks 테스트넷 workspace(Solana devnet) · Dfns SaaS sandbox(SolanaDevnet) · 체인 읽기 devnet 공개 RPC</p>
+      <p class="meta">이 workspace·org·시점의 1회 관찰이며 벤더 보장이 아니다. "+n초"는 요청 뒤 경과 시간이다.</p>
+    </div>
+    <section id="addresses">
+      <div class="sec-head"><h2>토큰별 주소 — 벤더가 보여 준 주소와 ATA</h2>
+      <p class="meta">2026-12-09 07:34 UTC, Fireblocks 새 vault 하나 · Dfns SolanaDevnet 지갑 하나(잔고 0) · devnet RPC <code>getAccountInfo</code></p></div>
+      <div class="scroll">
+        <table>
+          <thead><tr><th>자산</th><th>Fireblocks 자산 id</th><th>mint</th><th>토큰 프로그램</th><th>decimals</th></tr></thead>
+          <tbody>
+            <tr><td>USDC(Solana devnet)</td><td><code>SOL_USDC_JKVK</code></td><td><code title="4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU">4zMMC…DncDU</code></td><td>SPL Token <code title="TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA">Token…VQ5DA</code></td><td>6</td></tr>
+            <tr><td>시험 토큰(Solana Test Token)</td><td><code>SOL_TTOKEN_CHGU</code></td><td><code title="FYEEA9iZJpad1ZCkigi9BvkCNcW4QNun23hEPrAfELDA">FYEEA…fELDA</code></td><td>SPL Token <code title="TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA">Token…VQ5DA</code></td><td>9</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="scroll">
+        <table>
+          <thead><tr><th>자산</th><th>벤더가 보여 준 주소</th><th>ATA 주소(계산, 체인에 아직 없음)</th><th>같은가</th></tr></thead>
+          <tbody>
+            <tr><td>Fireblocks <code>SOL_TEST</code></td><td><code title="7dWNZXKKLvGbqKaZ4FTcE96by6u6dtnDH8Q2ToSDXBmG">7dWNZ…DXBmG</code></td><td>SOL은 ATA 없음 — 지갑 주소 그대로</td><td>기준 주소</td></tr>
+            <tr><td>Fireblocks <code>SOL_USDC_JKVK</code></td><td><code title="7dWNZXKKLvGbqKaZ4FTcE96by6u6dtnDH8Q2ToSDXBmG">7dWNZ…DXBmG</code></td><td><code title="Hm5nirMbR8dyGWVHwbcvfETLXjgfEwBhcKTSTZh8crEh">Hm5ni…8crEh</code></td><td>벤더 주소는 SOL과 같음, ATA는 다름</td></tr>
+            <tr><td>Fireblocks <code>SOL_TTOKEN_CHGU</code></td><td><code title="7dWNZXKKLvGbqKaZ4FTcE96by6u6dtnDH8Q2ToSDXBmG">7dWNZ…DXBmG</code></td><td><code title="Bq3vZoRM63Nsd4aH1KGABeVMXkPXH7UNytAzh19waGzp">Bq3vZ…waGzp</code></td><td>벤더 주소는 SOL과 같음, ATA는 USDC ATA와도 다름</td></tr>
+            <tr><td>Dfns SolanaDevnet 지갑 — SOL</td><td><code title="6PNYS8HTqtQXA2nM7Fzc2Q3uarJQXEvsvcQpZDaruzUg">6PNYS…ruzUg</code></td><td>SOL은 ATA 없음</td><td>기준 주소</td></tr>
+            <tr><td>Dfns 같은 지갑 — USDC</td><td>지갑 주소 하나(토큰별 주소 칸 없음)</td><td><code title="FVYYaHmWgqXEUtpRZmfJ4V8JjYkzNP2VUiveqrFeYFLm">FVYYa…eYFLm</code></td><td>ATA는 지갑 주소와 다름</td></tr>
+            <tr><td>Dfns 같은 지갑 — 시험 토큰</td><td>지갑 주소 하나</td><td><code title="GgbBJCgMJm3RT12wX7FXkkkmWtM3iFUGuVCFqWEsgoeK">GgbBJ…sgoeK</code></td><td>ATA는 USDC ATA와도 다름</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <ul>
+        <li>Fireblocks: 새 vault 하나에 만든 <code>SOL_TEST</code>·<code>SOL_USDC_JKVK</code>·<code>SOL_TTOKEN_CHGU</code> wallet 생성 응답과 <code>addresses_paginated</code>가 모두 같은 주소 <code title="7dWNZXKKLvGbqKaZ4FTcE96by6u6dtnDH8Q2ToSDXBmG">7dWNZ…DXBmG</code>를 보였다(<code>legacyAddress</code>·<code>tag</code> 빈 값). 세 wallet 생성은 SOL 잔고 0인 vault에서 모두 성공했고, 만든 뒤 vault 자산은 셋 모두 0이었다.</li>
+        <li>Fireblocks: 기존 vault에 <code>SOL_USDC_JKVK</code> wallet을 만들 때도 응답 주소가 그 vault의 <code>SOL_TEST</code> 주소 <code title="5w5hvujbh3mTJd3MtpVDaxx72cbtNAivnZyJxuSS1hFg">5w5hv…S1hFg</code>와 같았다.</li>
+        <li>Dfns: SolanaDevnet 지갑 하나는 주소 하나이고, 받은 기록이 없을 때 <code>assets</code>에는 토큰이 없었다.</li>
+        <li>체인: 두 mint 모두 owner가 SPL Token 프로그램인 <code>mint</code> 계정이었다. 계산한 ATA 넷은 서로 다르고 지갑 주소와도 달랐고, <code>getAccountInfo</code>가 모두 <code>null</code>(계정 없음)이었다. Fireblocks는 토큰 wallet을 만든 직후에도 ATA가 체인에 없었다.</li>
+        <li>ATA 계산 확인: USDC mint의 최근 거래 5건에 나온 토큰 계정 10개 모두 PDA([owner, 토큰 프로그램, mint], ATA 프로그램)로 계산한 값과 같았다. 같은 계산으로 낸 다른 주소 셋의 USDC ATA는 아래 송금들에서 체인이 만든 주소와 같았다(시험 토큰 ATA는 체인과 대조하지 않았다).</li>
+      </ul>
+    </section>
+    <section id="fb-to-vault">
+      <div class="sec-head"><h2>Fireblocks — 토큰 wallet 없는 vault로 받기</h2>
+      <p class="meta">2026-12-09 07:44 UTC, 기존 vault(USDC 20) → 새 vault(SOL wallet만)의 SOL 주소로 USDC 0.01(ONE_TIME_ADDRESS)</p></div>
+      <div class="seq">
+        <svg viewBox="0 0 530 536" style="--w:530px" role="img" aria-label="Fireblocks: 토큰 wallet 없는 vault의 SOL 주소로 USDC를 보내면 보내는 쪽이 ATA를 만들고, 받는 vault에 USDC wallet이 생김">
+          <g class="band"><rect x="4" y="4" width="257" height="528"/><text x="12" y="21">오프체인</text></g>
+          <g class="band"><rect x="269" y="4" width="257" height="528"/><text x="277" y="21">온체인</text></g>
+          <g class="actor"><rect x="15" y="34" width="110" height="32" rx="6"/><text x="70" y="55">시험 코드</text></g>
+          <g class="actor"><rect x="145" y="34" width="110" height="32" rx="6"/><text x="200" y="55">Fireblocks</text></g>
+          <g class="actor"><rect x="275" y="34" width="110" height="32" rx="6"/><text x="330" y="55">기존 vault</text></g>
+          <g class="actor"><rect x="405" y="34" width="110" height="32" rx="6"/><text x="460" y="55">새 vault</text></g>
+          <line class="life" x1="70" y1="66" x2="70" y2="526"/>
+          <line class="life" x1="200" y1="66" x2="200" y2="526"/>
+          <line class="life" x1="330" y1="66" x2="330" y2="526"/>
+          <line class="life" x1="460" y1="66" x2="460" y2="526"/>
+          <g class="msg"><line x1="70" y1="106" x2="194" y2="106"/><polygon points="200,106 190,101 190,111"/><text x="76" y="98">새 vault의 USDC wallet 조회</text></g>
+          <g class="msg fail"><line x1="200" y1="146" x2="76" y2="146"/><polygon points="70,146 80,141 80,151"/><text x="76" y="138">404 Not found(code 1006)</text></g>
+          <g class="msg"><line x1="70" y1="186" x2="194" y2="186"/><polygon points="200,186 190,181 190,191"/><text x="76" y="178">USDC 0.01 → 새 vault SOL 주소</text></g>
+          <g class="note"><rect x="108" y="204" width="147" height="34" rx="6"/><text x="120" y="226">기존 vault 키: 거래</text></g>
+          <g class="msg"><line x1="200" y1="266" x2="324" y2="266"/><polygon points="330,266 320,261 320,271"/><text x="206" y="258">거래 제출</text></g>
+          <g class="note"><rect x="275" y="284" width="240" height="94" rx="6"/><text x="287" y="306">advanceNonce</text><text x="287" y="326">createIdempotent(rent 754475)</text><text x="287" y="346">transferChecked 10000</text><text x="287" y="366">compute budget 둘</text></g>
+          <g class="msg"><line x1="330" y1="406" x2="454" y2="406"/><polygon points="460,406 450,401 450,411"/><text x="336" y="398">USDC 0.01(ATA 새로 생김)</text></g>
+          <g class="msg back"><line x1="200" y1="446" x2="76" y2="446"/><polygon points="70,446 80,441 80,451"/><text x="76" y="438">COMPLETED / CONFIRMED</text></g>
+          <g class="note"><rect x="145" y="464" width="370" height="54" rx="6"/><text x="157" y="486">새 vault 쪽 거래 하나(source.type UNKNOWN)</text><text x="157" y="506">USDC wallet 생김(주소 = SOL 주소)</text></g>
+        </svg>
+      </div>
+      <ul>
+        <li>보내기 전 새 vault의 <code>SOL_USDC_JKVK</code> 조회는 404 <code>{"message": "Not found", "code": 1006}</code>, 새 vault의 USDC ATA <code title="GKj4jxk2Tb2mMczEFbQ9C4WVi9WrpisocVr9ebs2xKnx">GKj4j…2xKnx</code>는 체인에 없었다.</li>
+        <li>송금 상태 <code>SUBMITTED</code> → <code>PENDING_SIGNATURE</code>(+3.2초) → <code>COMPLETED</code>/<code>CONFIRMED</code>(+5.9초), hash <code title="5BwELVErRwQ3G2Rv6MfYsAQjnEWbx3xFmHdeXzQ16r97TWoasZwarQLVnbJgjVPaAQjR9daH7ErxcfsBQayZ5gF3">5BwEL…Z5gF3</code>(slot 531112184).</li>
+        <li>체인의 최상위 명령: <code>advanceNonce</code>(durable nonce) → ATA 프로그램 <code>createIdempotent</code>(source·fee payer = 기존 vault 주소, wallet = 새 vault의 SOL 주소) → <code>transferChecked</code> 10000 → compute budget 둘.</li>
+        <li>ATA는 기존 vault가 만들었고 rent 754475 lamports(devnet <code>getMinimumBalanceForRentExemption(165)</code>와 같음)를 냈다. 체인 수수료 10122 lamports, Fireblocks <code>networkFee</code> 0.000764597 = 수수료 + rent, 거래 응답(보낸 거래·새 vault 쪽 거래 모두) <code>paidRent</code> "0.000754475".</li>
+        <li>새 vault 쪽에는 별도 거래 하나(id가 보낸 거래와 다름, <code>source.type</code> <code>UNKNOWN</code>·name "External", <code>destination</code> 새 vault)가 첫 조회(+12.6초) 때 이미 <code>COMPLETED</code>였다.</li>
+        <li>새 vault에 <code>SOL_USDC_JKVK</code> wallet이 생겼고(+13.2초 첫 확인) 잔고 0.01, 주소(<code>addresses_paginated</code>, type <code>Permanent</code>)는 새 vault의 SOL 주소 <code title="HbFQjLFsFHpaeZFnsRHqSiSPvCCD8wP32T42SbC14zat">HbFQj…14zat</code>와 같았다.</li>
+      </ul>
+    </section>
+    <section id="fb-from-auto">
+      <div class="sec-head"><h2>Fireblocks — 자동으로 생긴 토큰 wallet에서 보내기</h2>
+      <p class="meta">2026-12-09 07:44 UTC, 앞 절에서 USDC wallet이 생긴 새 vault → 기존 vault, USDC 0.005(VAULT_ACCOUNT)</p></div>
+      <div class="seq">
+        <svg viewBox="0 0 530 476" style="--w:530px" role="img" aria-label="Fireblocks: 자동으로 생긴 USDC wallet에서 보내기 성공, 받는 ATA가 이미 있어 create 명령 없음">
+          <g class="band"><rect x="4" y="4" width="257" height="468"/><text x="12" y="21">오프체인</text></g>
+          <g class="band"><rect x="269" y="4" width="257" height="468"/><text x="277" y="21">온체인</text></g>
+          <g class="actor"><rect x="15" y="34" width="110" height="32" rx="6"/><text x="70" y="55">시험 코드</text></g>
+          <g class="actor"><rect x="145" y="34" width="110" height="32" rx="6"/><text x="200" y="55">Fireblocks</text></g>
+          <g class="actor"><rect x="275" y="34" width="110" height="32" rx="6"/><text x="330" y="55">새 vault</text></g>
+          <g class="actor"><rect x="405" y="34" width="110" height="32" rx="6"/><text x="460" y="55">기존 vault</text></g>
+          <line class="life" x1="70" y1="66" x2="70" y2="466"/>
+          <line class="life" x1="200" y1="66" x2="200" y2="466"/>
+          <line class="life" x1="330" y1="66" x2="330" y2="466"/>
+          <line class="life" x1="460" y1="66" x2="460" y2="466"/>
+          <g class="msg"><line x1="70" y1="106" x2="194" y2="106"/><polygon points="200,106 190,101 190,111"/><text x="76" y="98">SOL 0.01 → 새 vault(수수료용)</text></g>
+          <g class="msg back"><line x1="200" y1="146" x2="76" y2="146"/><polygon points="70,146 80,141 80,151"/><text x="76" y="138">COMPLETED</text></g>
+          <g class="msg"><line x1="70" y1="186" x2="194" y2="186"/><polygon points="200,186 190,181 190,191"/><text x="76" y="178">새 vault USDC 0.005 → 기존 vault</text></g>
+          <g class="note"><rect x="120" y="204" width="135" height="34" rx="6"/><text x="132" y="226">새 vault 키: 거래</text></g>
+          <g class="msg"><line x1="200" y1="266" x2="324" y2="266"/><polygon points="330,266 320,261 320,271"/><text x="206" y="258">거래 제출</text></g>
+          <g class="note"><rect x="275" y="284" width="240" height="94" rx="6"/><text x="287" y="306">advanceNonce</text><text x="287" y="326">transferChecked 5000</text><text x="287" y="346">compute budget 둘</text><text x="287" y="366">(create 명령 없음)</text></g>
+          <g class="msg"><line x1="330" y1="406" x2="454" y2="406"/><polygon points="460,406 450,401 450,411"/><text x="336" y="398">USDC 0.005</text></g>
+          <g class="msg back"><line x1="200" y1="446" x2="76" y2="446"/><polygon points="70,446 80,441 80,451"/><text x="76" y="438">COMPLETED / CONFIRMED</text></g>
+        </svg>
+      </div>
+      <ul>
+        <li>새 vault로 SOL 0.01: <code>COMPLETED</code>(+8.5초), hash <code title="2r2XWYUUYrn7EVQDzSZ2KNm36WStLbje6b5gUY37koMtPnkr8ELaAd6AExh7gztdLpbVFMq2PkZk6PjYFVLqqJUY">2r2XW…qqJUY</code>. 새 vault 쪽 거래는 이 거래 하나였다(<code>source.type</code> <code>VAULT_ACCOUNT</code>).</li>
+        <li>USDC 0.005 송금 상태 <code>SUBMITTED</code> → <code>PENDING_SIGNATURE</code> → <code>BROADCASTING</code> → <code>COMPLETED</code>/<code>CONFIRMED</code>(+8.7초), hash <code title="4pnsgfweBdR4EABd9PLcwYVyBcJVEo4WzwP4FWsxim3N2QUWdBzTN3M9T1V9K7QiTAANnVVQEb3GcuCXZXmQbzKm">4pnsg…QbzKm</code>.</li>
+        <li>fee payer는 새 vault 주소(10023 lamports). 기존 vault의 ATA는 이미 있어 create 명령 없이 <code>advanceNonce</code> → <code>transferChecked</code> 5000 → compute budget 둘. 거래 응답에 <code>paidRent</code> 칸이 없었다.</li>
+        <li>끝 잔고: 새 vault SOL 0.009989977·USDC 0.005.</li>
+      </ul>
+    </section>
+    <section id="fb-to-external">
+      <div class="sec-head"><h2>Fireblocks — ATA 없는 외부 주소로 보내기</h2>
+      <p class="meta">2026-12-09 07:45 UTC, 기존 vault → Dfns SolanaDevnet 지갑 주소(USDC ATA 없음), USDC 0.01(ONE_TIME_ADDRESS)</p></div>
+      <div class="seq">
+        <svg viewBox="0 0 530 396" style="--w:530px" role="img" aria-label="Fireblocks: ATA 없는 외부 주소로 보내면 보내는 vault가 ATA를 만들고 rent를 냄">
+          <g class="band"><rect x="4" y="4" width="257" height="388"/><text x="12" y="21">오프체인</text></g>
+          <g class="band"><rect x="269" y="4" width="257" height="388"/><text x="277" y="21">온체인</text></g>
+          <g class="actor"><rect x="15" y="34" width="110" height="32" rx="6"/><text x="70" y="55">시험 코드</text></g>
+          <g class="actor"><rect x="145" y="34" width="110" height="32" rx="6"/><text x="200" y="55">Fireblocks</text></g>
+          <g class="actor"><rect x="275" y="34" width="110" height="32" rx="6"/><text x="330" y="55">기존 vault</text></g>
+          <g class="actor"><rect x="405" y="34" width="110" height="32" rx="6"/><text x="460" y="55">Dfns 지갑 주소</text></g>
+          <line class="life" x1="70" y1="66" x2="70" y2="386"/>
+          <line class="life" x1="200" y1="66" x2="200" y2="386"/>
+          <line class="life" x1="330" y1="66" x2="330" y2="386"/>
+          <line class="life" x1="460" y1="66" x2="460" y2="386"/>
+          <g class="msg"><line x1="70" y1="106" x2="194" y2="106"/><polygon points="200,106 190,101 190,111"/><text x="76" y="98">USDC 0.01 → Dfns 지갑 주소</text></g>
+          <g class="note"><rect x="108" y="124" width="147" height="34" rx="6"/><text x="120" y="146">기존 vault 키: 거래</text></g>
+          <g class="msg"><line x1="200" y1="186" x2="324" y2="186"/><polygon points="330,186 320,181 320,191"/><text x="206" y="178">거래 제출</text></g>
+          <g class="note"><rect x="275" y="204" width="240" height="94" rx="6"/><text x="287" y="226">advanceNonce</text><text x="287" y="246">createIdempotent(rent 754475)</text><text x="287" y="266">transferChecked 10000</text><text x="287" y="286">compute budget 둘</text></g>
+          <g class="msg"><line x1="330" y1="326" x2="454" y2="326"/><polygon points="460,326 450,321 450,331"/><text x="336" y="318">USDC 0.01(ATA 새로 생김)</text></g>
+          <g class="msg back"><line x1="200" y1="366" x2="76" y2="366"/><polygon points="70,366 80,361 80,371"/><text x="76" y="358">COMPLETED / CONFIRMED</text></g>
+        </svg>
+      </div>
+      <ul>
+        <li><code>COMPLETED</code>/<code>CONFIRMED</code>(+6.1초), hash <code title="GA4CR9W468RDdLuWANTYro8gfmbRfNwrbbEKHm4ga8N3Uw2SYJR9LQ75HgTxfWM2zGJ1om4NheG4bp3hRpLbeTA">GA4CR…LbeTA</code>(slot 531112420).</li>
+        <li>앞의 vault로 받기와 같이 <code>advanceNonce</code> → <code>createIdempotent</code>(fee payer·rent = 기존 vault) → <code>transferChecked</code> 10000 → compute budget 둘.</li>
+        <li>새 ATA <code title="FVYYaHmWgqXEUtpRZmfJ4V8JjYkzNP2VUiveqrFeYFLm">FVYYa…eYFLm</code>에 rent 754475 lamports, 체인 수수료 10122, <code>networkFee</code> 0.000764597(<code>feeInfo.networkFee</code> 같음), <code>paidRent</code> "0.000754475".</li>
+      </ul>
+    </section>
+    <section id="dfns-receive">
+      <div class="sec-head"><h2>Dfns — ATA 없던 지갑으로 USDC 받기</h2>
+      <p class="meta">2026-12-09 07:45 UTC, 앞 절의 송금을 받은 Dfns 지갑(앞서 07:40 UTC에 SOL 0.05를 받음). 웹훅 둘 모두 이벤트 <code>*</code> 구독</p></div>
+      <div class="seq">
+        <svg viewBox="0 0 530 376" style="--w:530px" role="img" aria-label="Dfns: 지갑 주소로 받은 USDC가 history·assets·웹훅에 나옴">
+          <g class="band"><rect x="4" y="4" width="257" height="368"/><text x="12" y="21">오프체인</text></g>
+          <g class="band"><rect x="269" y="4" width="257" height="368"/><text x="277" y="21">온체인</text></g>
+          <g class="actor"><rect x="15" y="34" width="110" height="32" rx="6"/><text x="70" y="55">시험 코드</text></g>
+          <g class="actor"><rect x="145" y="34" width="110" height="32" rx="6"/><text x="200" y="55">Dfns</text></g>
+          <g class="actor"><rect x="275" y="34" width="110" height="32" rx="6"/><text x="330" y="55">기존 vault</text></g>
+          <g class="actor"><rect x="405" y="34" width="110" height="32" rx="6"/><text x="460" y="55">Dfns 지갑 주소</text></g>
+          <line class="life" x1="70" y1="66" x2="70" y2="366"/>
+          <line class="life" x1="200" y1="66" x2="200" y2="366"/>
+          <line class="life" x1="330" y1="66" x2="330" y2="366"/>
+          <line class="life" x1="460" y1="66" x2="460" y2="366"/>
+          <g class="msg"><line x1="330" y1="106" x2="454" y2="106"/><polygon points="460,106 450,101 450,111"/><text x="336" y="98">USDC 0.01(앞 절의 송금)</text></g>
+          <g class="msg"><line x1="70" y1="146" x2="194" y2="146"/><polygon points="200,146 190,141 190,151"/><text x="76" y="138">지갑 history</text></g>
+          <g class="msg back"><line x1="200" y1="186" x2="76" y2="186"/><polygon points="70,186 80,181 80,191"/><text x="76" y="178">SplTransfer · In · Confirmed</text></g>
+          <g class="msg"><line x1="70" y1="226" x2="194" y2="226"/><polygon points="200,226 190,221 190,231"/><text x="76" y="218">지갑 assets</text></g>
+          <g class="msg back"><line x1="200" y1="266" x2="76" y2="266"/><polygon points="70,266 80,261 80,271"/><text x="76" y="258">Spl USDC 10000 · verified false</text></g>
+          <g class="msg"><line x1="70" y1="306" x2="194" y2="306"/><polygon points="200,306 190,301 190,311"/><text x="76" y="298">웹훅마다 events(limit=20)</text></g>
+          <g class="msg back"><line x1="200" y1="346" x2="76" y2="346"/><polygon points="70,346 80,341 80,351"/><text x="76" y="338">한쪽에만 blockchainevent.detected</text></g>
+        </svg>
+      </div>
+      <ul>
+        <li>지갑 history(+15.7초 조회)에서 이 거래의 줄은 하나: <code>kind</code> <code>SplTransfer</code>, <code>direction</code> <code>In</code>, <code>status</code> <code>Confirmed</code>, <code>from</code> 기존 vault 주소, <code>to</code> 지갑 주소(ATA 아님), <code>mint</code> USDC, <code>value</code> "10000", <code>fee</code> "10122", <code>index</code> "3", <code>blockNumber</code> 531112420, <code>metadata.asset</code> {symbol <code>USDC</code>, decimals 6}.</li>
+        <li>웹훅 둘 가운데 하나에 <code>wallet.blockchainevent.detected</code>(history 줄과 같은 본문, <code>date</code> 07:45:16.939 UTC, <code>deliveryFailed</code> false)가 있었다.</li>
+        <li>다른 하나의 events 응답(<code>limit=20</code>, 요청 07:45:24.116 UTC 1회 — 이벤트 <code>date</code> 약 7.2초 뒤)은 4건뿐이었고, 모두 앞선 SOL 입금 이벤트의 전달 시도(<code>status</code> <code>ECONNABORTED</code>, <code>deliveryFailed</code> true)였으며 이 거래는 없었다.</li>
+        <li><code>assets</code>에 <code>{kind Spl, mint USDC, symbol USDC, decimals 6, verified false, balance "10000"}</code>가 새로 나왔다(같은 지갑의 <code>testSOL</code>도 verified false).</li>
+        <li>ATA는 보낸 쪽(기존 vault)이 만들었다(앞 절).</li>
+      </ul>
+    </section>
+    <section id="dfns-send">
+      <div class="sec-head"><h2>Dfns — ATA 없는 주소로 보내기</h2>
+      <p class="meta">2026-12-09 07:45 UTC, Dfns 지갑 → USDC ATA 없는 다른 Dfns SolanaDevnet 지갑 주소 <code title="BfBp6ZemBCa1hrpKmSwxHfHH4uYzqAMmfXX8tDGmTGYG">BfBp6…mTGYG</code>(SOL 0), <code>POST /wallets/{id}/transfers</code> {kind <code>Spl</code>, amount <code>1000</code>, mint USDC}</p></div>
+      <div class="seq">
+        <svg viewBox="0 0 530 476" style="--w:530px" role="img" aria-label="Dfns: createDestinationAccount 없이는 바로 Failed, true면 보내는 지갑이 ATA를 만들고 rent를 냄">
+          <g class="band"><rect x="4" y="4" width="257" height="468"/><text x="12" y="21">오프체인</text></g>
+          <g class="band"><rect x="269" y="4" width="257" height="468"/><text x="277" y="21">온체인</text></g>
+          <g class="actor"><rect x="15" y="34" width="110" height="32" rx="6"/><text x="70" y="55">시험 코드</text></g>
+          <g class="actor"><rect x="145" y="34" width="110" height="32" rx="6"/><text x="200" y="55">Dfns</text></g>
+          <g class="actor"><rect x="275" y="34" width="110" height="32" rx="6"/><text x="330" y="55">보내는 지갑</text></g>
+          <g class="actor"><rect x="405" y="34" width="110" height="32" rx="6"/><text x="460" y="55">받는 주소</text></g>
+          <line class="life" x1="70" y1="66" x2="70" y2="466"/>
+          <line class="life" x1="200" y1="66" x2="200" y2="466"/>
+          <line class="life" x1="330" y1="66" x2="330" y2="466"/>
+          <line class="life" x1="460" y1="66" x2="460" y2="466"/>
+          <g class="msg"><line x1="70" y1="106" x2="194" y2="106"/><polygon points="200,106 190,101 190,111"/><text x="76" y="98">Spl 1000(createDestinationAccount 없음)</text></g>
+          <g class="msg fail"><line x1="200" y1="146" x2="76" y2="146"/><polygon points="70,146 80,141 80,151"/><text x="76" y="138">200 · status Failed · txHash 없음</text></g>
+          <g class="msg"><line x1="70" y1="186" x2="194" y2="186"/><polygon points="200,186 190,181 190,191"/><text x="76" y="178">같은 요청 + createDestinationAccount true</text></g>
+          <g class="note"><rect x="107" y="204" width="148" height="34" rx="6"/><text x="119" y="226">보내는 지갑 키: 거래</text></g>
+          <g class="msg"><line x1="200" y1="266" x2="324" y2="266"/><polygon points="330,266 320,261 320,271"/><text x="206" y="258">거래 제출</text></g>
+          <g class="note"><rect x="275" y="284" width="240" height="94" rx="6"/><text x="287" y="306">compute budget 둘</text><text x="287" y="326">createIdempotent(rent 754475)</text><text x="287" y="346">transferChecked 1000</text><text x="287" y="366">(durable nonce 없음)</text></g>
+          <g class="msg"><line x1="330" y1="406" x2="454" y2="406"/><polygon points="460,406 450,401 450,411"/><text x="336" y="398">USDC 0.001(ATA 새로 생김)</text></g>
+          <g class="msg back"><line x1="200" y1="446" x2="76" y2="446"/><polygon points="70,446 80,441 80,451"/><text x="76" y="438">Broadcasted → Confirmed</text></g>
+        </svg>
+      </div>
+      <ul>
+        <li><code>createDestinationAccount</code> 없이: <code>POST</code> 200에 바로 <code>status</code> <code>Failed</code>, <code>txHash</code> 없음. <code>reason</code> 원문 "Transaction failed when it was simulated in order to estimate the compute unit consumption. The compute unit estimate provided is for a transaction that failed when simulated and may not be representative of the compute units this transaction would consume if successful. Inspect the `cause` property of this error to learn more"(응답에 <code>cause</code> 칸 없음).</li>
+        <li>실패 뒤 보낸 지갑 SOL 50000000 lamports·USDC 10000 그대로(수수료 안 나감), 받는 ATA 없음 그대로.</li>
+        <li><code>createDestinationAccount</code> true: <code>Broadcasted</code> → <code>Confirmed</code>. 벤더 시각 <code>dateRequested</code> 07:45:47.951 UTC·<code>dateBroadcasted</code> 07:45:48.912 UTC·<code>dateConfirmed</code> 07:45:49.000 UTC(조회로는 +3.9초에 확인). hash <code title="4bAagx81mEixPyfGmKd9j9BwYnjYCUM88x4dZst7VfgaPFQwBNzfvPpsVHUjnZ95A2bxtCeVTKpgszddjzqc3kAk">4bAag…c3kAk</code>(slot 531112570).</li>
+        <li>명령: compute budget 둘 → <code>createIdempotent</code>(source·fee payer = 보낸 Dfns 지갑) → <code>transferChecked</code> 1000(durable nonce 없음).</li>
+        <li>새 ATA <code title="5RiRc3tU8k9N9QjCaxYycYomRDRn5iJG2hGLSPGknijg">5RiRc…knijg</code>에 rent 754475 lamports를 보낸 지갑이 냈다. Dfns <code>fee</code> 6532(체인 <code>meta.fee</code>와 같음 — rent 미포함), 보낸 지갑 SOL 차감 761007 = 6532 + 754475.</li>
+        <li>받은 지갑 <code>assets</code>에 USDC 1000이 나왔다.</li>
+      </ul>
+    </section>
+    <section id="simulation">
+      <div class="sec-head"><h2>직접 시뮬레이션 — ATA 없는 주소로 토큰 보내기</h2>
+      <p class="meta">2026-12-09 07:58 UTC, devnet RPC <code>simulateTransaction</code>(<code>sigVerify</code> false, <code>replaceRecentBlockhash</code> true)</p></div>
+      <div class="callout"><p>이 시뮬레이션은 우리가 직접 만든 거래(서명 없음, 보내지 않음)이고 Dfns가 만든 거래가 아니다.</p></div>
+      <ul>
+        <li>보내는 쪽: Dfns SolanaDevnet 지갑 <code title="6PNYS8HTqtQXA2nM7Fzc2Q3uarJQXEvsvcQpZDaruzUg">6PNYS…ruzUg</code>(USDC ATA <code title="FVYYaHmWgqXEUtpRZmfJ4V8JjYkzNP2VUiveqrFeYFLm">FVYYa…eYFLm</code>, 잔고 9000).</li>
+        <li>받는 쪽: 새 ed25519 키 주소 <code title="E1Zn8fKF1kCNAWE4bjAas2oaamTeS9yJVhNTFsTG2ro7">E1Zn8…G2ro7</code>(계정 없음). 그 USDC ATA <code title="JMw349BRNPdqAxKkr46kVxTfmREVk8kL9e97NNeCYKK">JMw34…eCYKK</code>도 없음(<code>getAccountInfo</code> null).</li>
+      </ul>
+      <div class="scroll">
+        <table>
+          <thead><tr><th>경우</th><th>거래에 넣은 명령</th><th><code>err</code></th><th><code>unitsConsumed</code></th></tr></thead>
+          <tbody>
+            <tr><td>토큰 송금만</td><td>SPL Token <code>transferChecked</code>(1000, decimals 6, 대상 = 받는 쪽 ATA)</td><td><code>{"InstructionError": [0, "InvalidAccountData"]}</code></td><td>218</td></tr>
+            <tr><td>ATA 만들기 + 토큰 송금</td><td>ATA 프로그램 <code>createIdempotent</code>(payer = 보내는 쪽) → <code>transferChecked</code></td><td><code>null</code></td><td>13623</td></tr>
+            <tr><td>지갑 주소로 토큰 송금</td><td><code>transferChecked</code>(대상 = 받는 쪽 지갑 주소 자체)</td><td><code>{"InstructionError": [0, "InvalidAccountData"]}</code></td><td>218</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <details open>
+        <summary>토큰 송금만 — 로그</summary>
+        <pre><code>Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA invoke [1]
+Program log: Error: InvalidAccountData
+Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA consumed 218 of 200000 compute units
+Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA failed: invalid account data for instruction</code></pre>
+      </details>
+      <details>
+        <summary>ATA 만들기 + 토큰 송금 — 로그</summary>
+        <pre><code>Program ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL invoke [1]
+Program log: CreateIdempotent
+Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA invoke [2]
+Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA consumed 179 of 394571 compute units
+Program return: TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA pQAAAAAAAAA=
+Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA success
+Program 11111111111111111111111111111111 invoke [2]
+Program 11111111111111111111111111111111 success
+Program log: Initialize the associated token account
+Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA invoke [2]
+Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA consumed 37 of 389482 compute units
+Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA success
+Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA invoke [2]
+Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA consumed 233 of 387019 compute units
+Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA success
+Program ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL consumed 13518 of 400000 compute units
+Program ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL success
+Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA invoke [1]
+Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA consumed 105 of 386482 compute units
+Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA success</code></pre>
+      </details>
+      <details>
+        <summary>지갑 주소로 토큰 송금 — 로그(토큰 송금만과 같은 네 줄)</summary>
+        <pre><code>Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA invoke [1]
+Program log: Error: InvalidAccountData
+Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA consumed 218 of 200000 compute units
+Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA failed: invalid account data for instruction</code></pre>
+      </details>
+    </section>
+    <section id="not-done">
+      <div class="sec-head"><h2>하지 못한 것</h2></div>
+      <ul>
+        <li>'USDC ATA는 있고 다른 SPL 토큰 ATA는 없는' 재현: 두 번째 토큰(<code>SOL_TTOKEN_CHGU</code>) 잔고가 없어 빼고, USDC만으로 'ATA 없음'을 봤다.</li>
+        <li>USDT: Fireblocks 지원 자산 목록에서 Solana devnet(<code>nativeAsset</code> <code>SOL_TEST</code>)에 딸린 자산은 <code>SOL_TEST</code>·<code>SOL_USDC_JKVK</code>·<code>SOL_TTOKEN_CHGU</code> 셋뿐이었고, USDT Solana는 메인넷 <code>SOL_USDT_EWAY</code>(<code>nativeAsset</code> <code>SOL</code>)만 있었다.</li>
+        <li>처음(07:30 UTC) 잔고 조회 때 Fireblocks vault 모두 <code>SOL_USDC_JKVK</code>·<code>SOL_TTOKEN_CHGU</code> 0, Dfns SolanaDevnet 지갑 103개 모두 <code>Native</code> <code>testSOL</code> 하나·잔고 0이어서 송금 시험을 멈췄고, devnet USDC를 받은 뒤 위 송금들을 했다.</li>
+        <li>rent 754475 lamports는 devnet <code>getMinimumBalanceForRentExemption(165)</code> 응답 값이다. 메인넷 값은 조회하지 않았다.</li>
+      </ul>
+    </section>
+  </div>
+  </main>
+</div>
+<script>
+(function () {
+  var PAD = 16, MAX = 6, STEP = 1.25;
+  function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+  function btn(label, title, fn) { var b = el("button", null, label); b.type = "button"; b.title = title; b.setAttribute("aria-label", title); b.addEventListener("click", fn); return b; }
+  function clamp(v, lo, hi) { return Math.min(hi, Math.max(lo, v)); }
+
+  // 테마 토글: 머리 .tools 끝에 붙인다
+  function theme() {
+    var tools = document.querySelector(".tools");
+    if (!tools) return;
+    var box = el("div", "theme-toggle");
+    box.setAttribute("role", "group"); box.setAttribute("aria-label", "화면 테마");
+    var cur = function () { return document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light"; };
+    [["light", "라이트"], ["dark", "다크"]].forEach(function (p) {
+      var b = btn(p[1], p[1] + " 화면", function () {
+        document.documentElement.setAttribute("data-theme", p[0]);
+        try { localStorage.setItem("dg-theme", p[0]); } catch (e) {}
+        box.querySelectorAll("button").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); });
+      });
+      b.setAttribute("aria-pressed", String(cur() === p[0]));
+      box.appendChild(b);
+    });
+    tools.appendChild(box);
+  }
+
+  // 그림 보기: 폭 맞춤 뷰포트 안에서 끌기·확대, 전체 화면은 창 맞춤
+  function Viewer(vp, mode) {
+    this.vp = vp; this.mode = mode; this.canvas = el("div", "dg-canvas"); vp.appendChild(this.canvas);
+    this.scale = 1; this.x = 0; this.y = 0; this.size = { w: 1, h: 1 }; this.atFit = true; this.onChange = null; this.bind();
+  }
+  Viewer.prototype.setSvg = function (svg, size, kind) {
+    this.svg = svg; this.size = size; this.kind = kind;
+    this.canvas.className = "dg-canvas " + kind; // 그림 스타일(.seq·.diagram 아래 규칙)이 모달에서도 먹게
+    svg.style.width = size.w + "px"; svg.style.height = size.h + "px";
+    this.canvas.appendChild(svg);
+  };
+  Viewer.prototype.fitScale = function () {
+    var vw = Math.max(1, this.vp.clientWidth - PAD * 2), vh = Math.max(1, this.vp.clientHeight - PAD * 2);
+    var s = vw / this.size.w;
+    s = this.mode === "contain" ? Math.min(s, vh / this.size.h) : Math.min(s, 1);
+    return clamp(s, 0.05, MAX);
+  };
+  Viewer.prototype.fit = function () {
+    var s = this.fitScale();
+    this.scale = s;
+    this.x = Math.round((this.vp.clientWidth - this.size.w * s) / 2);
+    this.y = this.mode === "contain" ? Math.round((this.vp.clientHeight - this.size.h * s) / 2) : PAD;
+    this.atFit = true; this.apply();
+  };
+  Viewer.prototype.apply = function () {
+    this.canvas.style.transform = "translate(" + this.x + "px, " + this.y + "px) scale(" + this.scale + ")";
+    if (this.onChange) this.onChange(this.scale);
+  };
+  Viewer.prototype.constrain = function () {
+    var vw = this.vp.clientWidth, vh = this.vp.clientHeight, cw = this.size.w * this.scale, ch = this.size.h * this.scale, m = 80;
+    this.x = clamp(this.x, m - cw, vw - m); this.y = clamp(this.y, m - ch, vh - m);
+  };
+  Viewer.prototype.zoomTo = function (s, cx, cy) {
+    s = clamp(s, Math.min(this.fitScale(), 1) * 0.5, MAX);
+    if (cx == null) { cx = this.vp.clientWidth / 2; cy = this.vp.clientHeight / 2; }
+    var k = s / this.scale;
+    this.x = cx - (cx - this.x) * k; this.y = cy - (cy - this.y) * k; this.scale = s;
+    this.atFit = false; this.constrain(); this.apply();
+  };
+  Viewer.prototype.zoomBy = function (k, cx, cy) { this.zoomTo(this.scale * k, cx, cy); };
+  Viewer.prototype.refresh = function () { if (this.atFit) this.fit(); else { this.constrain(); this.apply(); } };
+  Viewer.prototype.bind = function () {
+    var self = this, vp = this.vp, drag = null;
+    var local = function (e) { var r = vp.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+    vp.addEventListener("wheel", function (e) {
+      if (self.mode !== "contain" && !e.ctrlKey && !e.metaKey) return; // 본문에선 Ctrl/⌘+휠만 확대(페이지 스크롤 보존)
+      e.preventDefault();
+      var p = local(e); self.zoomBy(Math.exp(-e.deltaY * (e.ctrlKey ? 0.005 : 0.0015)), p.x, p.y);
+    }, { passive: false });
+    vp.addEventListener("pointerdown", function (e) {
+      if (e.button !== 0) return;
+      drag = { id: e.pointerId, px: e.clientX, py: e.clientY, x: self.x, y: self.y };
+      vp.setPointerCapture(e.pointerId); vp.classList.add("is-dragging");
+    });
+    vp.addEventListener("pointermove", function (e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      self.x = drag.x + (e.clientX - drag.px); self.y = drag.y + (e.clientY - drag.py);
+      self.atFit = false; self.constrain(); self.apply();
+    });
+    var end = function (e) { if (drag && e.pointerId === drag.id) { drag = null; vp.classList.remove("is-dragging"); } };
+    vp.addEventListener("pointerup", end); vp.addEventListener("pointercancel", end);
+    vp.addEventListener("dblclick", function (e) { var p = local(e); self.zoomBy(1.5, p.x, p.y); });
+    vp.addEventListener("keydown", function (e) {
+      var k = e.key, done = true;
+      if (k === "+" || k === "=") self.zoomBy(STEP); else if (k === "-" || k === "_") self.zoomBy(1 / STEP);
+      else if (k === "0") self.fit(); else done = false;
+      if (done) e.preventDefault();
+    });
+  };
+  function toolbar(v, hint, extra) {
+    var bar = el("div", "dg-toolbar");
+    bar.appendChild(el("span", "dg-hint", hint));
+    bar.appendChild(btn("−", "축소", function () { v.zoomBy(1 / STEP); }));
+    var lv = el("span", "dg-zoom", "100%"); lv.setAttribute("aria-live", "polite"); bar.appendChild(lv);
+    bar.appendChild(btn("+", "확대", function () { v.zoomBy(STEP); }));
+    bar.appendChild(btn("맞춤", "화면에 맞추기", function () { v.fit(); }));
+    bar.appendChild(el("span", "dg-sep"));
+    extra.forEach(function (b) { bar.appendChild(b); });
+    v.onChange = function (s) { lv.textContent = Math.round(s * 100) + "%"; };
+    return bar;
+  }
+  function modal() {
+    var root = el("div", "dg-modal"); root.hidden = true; root.setAttribute("role", "dialog"); root.setAttribute("aria-modal", "true");
+    var head = el("div", "dg-modal-head"), title = el("p", "dg-modal-title"), vp = el("div", "dg-viewport");
+    vp.tabIndex = 0; vp.setAttribute("aria-label", "그림 전체 화면. 끌어서 이동, 휠로 확대, Esc로 닫기");
+    var v = new Viewer(vp, "contain"), st = null;
+    function close() {
+      if (!st) return;
+      st.src.setSvg(st.svg, st.size, st.src.kind); st.src.apply();
+      root.hidden = true; document.body.classList.remove("dg-modal-open");
+      if (st.focus && st.focus.focus) st.focus.focus(); st = null;
+    }
+    function open(src, t) {
+      if (st) close();
+      st = { src: src, svg: src.svg, size: src.size, focus: document.activeElement };
+      title.textContent = t; root.hidden = false; document.body.classList.add("dg-modal-open");
+      v.setSvg(src.svg, src.size, src.kind); v.fit(); vp.focus();
+    }
+    head.appendChild(title);
+    head.appendChild(toolbar(v, "끌어서 이동 · 휠 확대 · Esc 닫기", [btn("닫기", "전체 화면 닫기 (Esc)", close)]));
+    root.appendChild(head); root.appendChild(vp); document.body.appendChild(root);
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape" && st) { e.preventDefault(); close(); } });
+    window.addEventListener("resize", function () { if (st) v.refresh(); });
+    return { open: open };
+  }
+  function figures() {
+    var m = null, list = [];
+    document.querySelectorAll(".seq, .diagram").forEach(function (box) {
+      var svg = box.querySelector("svg"), vb = svg && svg.viewBox && svg.viewBox.baseVal;
+      if (!vb || !vb.width) return;
+      if (!m) m = modal();
+      var size = { w: vb.width, h: vb.height };
+      box.classList.add("panel");
+      var vp = el("div", "dg-viewport"); vp.tabIndex = 0;
+      vp.setAttribute("aria-label", "그림. 끌어서 이동, Ctrl 또는 ⌘와 휠로 확대, 두 번 눌러 확대");
+      box.appendChild(vp);
+      var v = new Viewer(vp, "width"); v.setSvg(svg, size, box.classList.contains("seq") ? "seq" : "diagram");
+      v.layout = function () {
+        var s = Math.min(1, Math.max(1, vp.clientWidth - PAD * 2) / size.w);
+        vp.style.height = Math.round(size.h * s + PAD * 2) + "px"; this.refresh();
+      };
+      var sec = box.closest("section"), h = sec && sec.querySelector("h2");
+      var t = (h ? h.textContent : document.title).trim();
+      box.insertBefore(toolbar(v, "끌어서 이동 · Ctrl/⌘+휠 확대", [btn("전체 화면", "전체 화면으로 보기", function () { m.open(v, t); })]), vp);
+      v.layout(); list.push(v);
+    });
+    relayout = function () { list.forEach(function (v) { if (v.vp.offsetParent) v.layout(); }); };
+    window.addEventListener("resize", relayout);
+  }
+  var relayout = function () {};
+  // 설명|시험 탭: 한 번에 한쪽, 주소 hash로 기억(#test·#explain 또는 절 id)
+  function tabs() {
+    var bar = document.querySelector(".tabs"), page = document.querySelector(".page");
+    var go = function (id) { var g = id && document.getElementById(id); if (g) g.scrollIntoView(); };
+    if (!bar) { if (location.hash) go(location.hash.slice(1)); return; }
+    var btns = Array.prototype.slice.call(bar.querySelectorAll('[role="tab"]'));
+    function select(part, focus) {
+      page.setAttribute("data-tab", part);
+      btns.forEach(function (b) {
+        var on = b.getAttribute("aria-controls") === part;
+        b.setAttribute("aria-selected", String(on)); b.tabIndex = on ? 0 : -1;
+        if (on && focus) b.focus();
+      });
+      relayout(); spy();
+    }
+    function fromHash() {
+      var h = location.hash.slice(1), part = "part-explain", target = null;
+      if (h === "test") part = "part-test";
+      else if (h && h !== "explain") {
+        target = document.getElementById(h);
+        var p = target && target.closest(".part");
+        if (p) part = p.id;
+      }
+      select(part, false);
+      if (target) target.scrollIntoView();
+      spy();
+    }
+    page.classList.add("has-tabs");
+    btns.forEach(function (b, i) {
+      b.addEventListener("click", function () {
+        var part = b.getAttribute("aria-controls");
+        select(part, false);
+        history.replaceState(null, "", part === "part-test" ? "#test" : "#explain");
+      });
+      b.addEventListener("keydown", function (e) {
+        var j = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: btns.length - 1 }[e.key];
+        if (j == null) return;
+        e.preventDefault();
+        var n = btns[(j + btns.length) % btns.length];
+        select(n.getAttribute("aria-controls"), true);
+        history.replaceState(null, "", n.getAttribute("aria-controls") === "part-test" ? "#test" : "#explain");
+      });
+    });
+    window.addEventListener("hashchange", fromHash);
+    fromHash();
+  }
+  // 사이드바: 지금 읽는 절 표시(스크롤 위치 기준), 누른 항목은 바로 표시
+  var spy = function () {};
+  function sideSpy() {
+    var side = document.querySelector(".side");
+    if (!side) return;
+    var links = Array.prototype.slice.call(side.querySelectorAll('a[href^="#"]'));
+    var mark = function (a) {
+      links.forEach(function (x) { x.classList.toggle("is-current", x === a); if (x === a) x.setAttribute("aria-current", "true"); else x.removeAttribute("aria-current"); });
+      if (!a || side.scrollHeight <= side.clientHeight) return;
+      var r = a.getBoundingClientRect(), b = side.getBoundingClientRect();
+      if (r.top < b.top + 8) side.scrollTop -= b.top + 8 - r.top;
+      else if (r.bottom > b.bottom - 8) side.scrollTop += r.bottom - (b.bottom - 8);
+    };
+    spy = function () {
+      var cur = null;
+      links.forEach(function (a) {
+        if (!a.offsetParent) return;
+        var t = document.getElementById(a.getAttribute("href").slice(1));
+        if (t && t.offsetParent && t.getBoundingClientRect().top <= 120) cur = a;
+      });
+      var shown = links.filter(function (a) { return a.offsetParent; });
+      if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2 && shown.length) cur = shown[shown.length - 1]; // 끝까지 내리면 마지막 절
+      if (!cur) cur = shown[0] || null;
+      mark(cur);
+    };
+    links.forEach(function (a) { a.addEventListener("click", function () { mark(a); }); });
+    var tick = false;
+    window.addEventListener("scroll", function () {
+      if (tick) return; tick = true;
+      requestAnimationFrame(function () { tick = false; spy(); });
+    }, { passive: true });
+    spy();
+  }
+  function toTop() {
+    var b = el("button", "to-top", "TOP"); b.type = "button"; b.setAttribute("aria-label", "맨 위로");
+    b.addEventListener("click", function () {
+      var smooth = !(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+      window.scrollTo({ top: 0, behavior: smooth ? "smooth" : "auto" });
+    });
+    document.body.appendChild(b);
+    var up = function () { b.classList.toggle("is-visible", window.scrollY > window.innerHeight * 0.8); };
+    window.addEventListener("scroll", up, { passive: true }); up();
+  }
+  function setup() { theme(); figures(); sideSpy(); tabs(); toTop(); }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", setup); else setup();
+})();
+</script>
+</body>
+</html>

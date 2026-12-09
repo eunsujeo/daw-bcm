@@ -1,6 +1,6 @@
 # 표준별 설명·시험 생성 도구
 
-`docs/vendor/tests/`의 HTML 9개(문서 8개와 `index.html`)를 만드는 스크립트다. 표준 라이브러리만 쓰는 Python 3이다.
+`docs/vendor/tests/`의 HTML 10개(문서 9개와 `index.html`)를 만드는 스크립트다. 표준 라이브러리만 쓰는 Python 3이다.
 
 ## 어느 HTML이 무엇에서 나오는가
 
@@ -14,6 +14,7 @@
 | `token-collection.html` | `explain-token-collection.html` | `gentoken.py` · `test-token-vendors.html` |
 | `tx-signing.html` | `explain-tx-signing.html` | 시험 없음(그림은 `fig712tx.py` 출력을 조각에 붙여 넣음) |
 | `eip712.html` | `explain-eip712.html` | `gen712.py` |
+| `solana-ata.html` | `explain-solana-ata.html` | `gensolana.py` |
 | `index.html` | `genindex.py`(카드 설명·묶음) | 절 수는 위 문서에서 읽음 |
 
 - HTML을 손으로 고치지 않는다. 설명은 `explain-*.html`, 시험 절·시퀀스 그림은 `gen*.py`를 고친다.
