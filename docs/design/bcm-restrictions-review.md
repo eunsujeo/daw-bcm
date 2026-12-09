@@ -235,7 +235,7 @@ POST /accounts/acc_01k71t2ysefh6sn2sz5regrjtt/addresses
 - 경로·오류 코드는 openapi에서 정했다.
 
 계정별 매핑 표(account.md 5.9절 — 서비스 표·이력 표 나누기는 사용자 2026-12-08)
-- 서비스 표 `bcm_acnt_ast_m`(acnt_id, ntwk_cd, tkn_smbl): 지금 매핑만. 빼기는 행을 지운다.
+- 서비스 표 `bcm_acnt_ast_m`(acnt_id, ntwk_cd, tkn_smbl, map_stcd): 빼기는 행을 지우지 않고 `UNMAPPED`로(사용자 2026-12-09).
 - 이력 표 `bcm_acnt_ast_l`(관리용): 실제로 바뀐 더하기·빼기마다 `MAP`·`UNMAP` 한 줄, 쌓기만. 서비스 표 변경과 같은 문장.
 - 없앤 발급 기록 표(고객 쪽 2026-11-27, 은행 쪽 `bcm_addr_isu_m` 2026-11-30 — account.md 5.13절) 자리를 되살리는 것이다.
 
