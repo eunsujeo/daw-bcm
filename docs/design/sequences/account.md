@@ -559,7 +559,7 @@ backfill = 설정 composition에 더한 (네트워크, 자산)을 이미 있는 
 범위: account 모듈 + `bcm-scheduler`(계정 지갑 재고) + 은행 계정 만들기·은행 계정 주소 발급 + common의 연결 환경·public asset 목록. 코드·DDL은 확정 뒤에 쓴다.
 
 - 이름은 전신식 약어(`bcm_<이름>_m` 지금 값, `_l` 쌓이는 기록), 감사 칼럼 없음.
-- 벤더가 준 id·참조 칼럼은 `vndr_`로 시작하고 뜻은 "벤더가 준"으로 시작한다. BCM이 정해 벤더에 보내는 값(`idmp_key`·`nm_prfx`·`bat_id` 등)에는 붙이지 않는다(사용자 2026-12-09).
+- 벤더가 준 id·참조 칼럼은 `vndr_`로 시작하고 뜻은 "벤더가 준"으로 시작한다. 벤더가 준 = 값을 벤더가 정한 것(응답으로 받았든 설정으로 넣었든). BCM이 정하는 값(벤더에 보내는 `idmp_key`·`nm_prfx`, BCM 번호 `bat_id` 등)에는 붙이지 않는다(사용자 2026-12-09).
 - 길이: 밖 id·코드·네트워크 `VARCHAR(64)`, 벤더 id·주소·job id `VARCHAR(128)`, 자산 기호 `VARCHAR(32)`.
 - 값이 늘 수 있는 코드(계정 종류·용도·상태·자원 종류·job 종류·결과)는 CHECK에 묶지 않고 앱이 검사한다(사용자 2026-11-27) — 앱이 검사 = 값이 맞는지 DB CHECK 대신 앱이 저장 전에 확인한다. 자원 종류·job 종류는 provider 어댑터가 검사한다(기능 코드는 값 목록을 두지 않음). 늘지 않는 호출 종류 네 값만 CHECK(5.7절).
 - 코드 값은 대문자·밑줄로 적는다. 설정 값을 그대로 적는 `prvd_cd`·`ntwk_mode_cd`만 소문자다.
@@ -1304,7 +1304,7 @@ flowchart TB
 | `bndg_no` | `SMALLINT` | NOT NULL | PK, CHECK `bndg_no = 1` — 행은 하나뿐 |
 | `prvd_cd` | `VARCHAR(64)` | NOT NULL | provider — `dfns` · `fireblocks` · `local`(개발 전용 로컬 벤더) |
 | `api_env` | `VARCHAR(256)` | NOT NULL | API 환경(벤더별 차이 2.10절) |
-| `tnnt_id` | `VARCHAR(128)` | NOT NULL | 테넌트 id(벤더별 차이 2.10절, 로컬 벤더는 인스턴스 id) |
+| `vndr_tnnt_id` | `VARCHAR(128)` | NOT NULL | 벤더가 준 테넌트 id(벤더별 차이 2.10절, 로컬 벤더는 인스턴스 id) — 설정으로 넣음 |
 | `ntwk_mode_cd` | `VARCHAR(64)` | NOT NULL | `testnet` · `mainnet` |
 | `frst_reg_dttm` | `TIMESTAMPTZ` | NOT NULL | 처음 기록 시각(UTC) |
 | `lease_tkn` | `VARCHAR(64)` | NULL | 채우기 lease를 잡고 있는 소유자의 토큰(lease를 잡을 때마다 새로) |
@@ -1312,7 +1312,7 @@ flowchart TB
 
 - DB 하나에 행 하나(배포 하나에 벤더 하나라 채우기 lease도 하나). 기동 때 `INSERT … (1, …) ON CONFLICT DO NOTHING` 뒤 그 행을 다시 읽어 provider를 포함한 네 값을 설정과 대조한다(동시에 처음 뜬 앱도 남은 한 행과 대조).
 - `prvd_cd = local`이고 `ntwk_mode_cd = mainnet`이면 이 행을 처음 기록하기 전에 기동 거절(common.md 1절).
-- 로컬 벤더는 다시 올릴 때마다 새 인스턴스 id를 준다. 순서: BCM 앱을 모두 멈춤 → 새 id를 설정의 `tnnt_id` 값으로 → 띄우면 위 대조에서 기동 거절 → 개발 DB를 비우고 띄운다(사용자 2026-12-03).
+- 로컬 벤더는 다시 올릴 때마다 새 인스턴스 id를 준다. 순서: BCM 앱을 모두 멈춤 → 새 id를 설정의 `vndr_tnnt_id` 값으로 → 띄우면 위 대조에서 기동 거절 → 개발 DB를 비우고 띄운다(사용자 2026-12-03).
 - 네 값은 바꾸지 않는다. `bcm-scheduler`에만 `lease_tkn`·`lease_expr_dttm` 두 칼럼의 UPDATE 권한을 준다. DELETE 권한은 없다.
 - CHECK `(lease_tkn IS NULL) = (lease_expr_dttm IS NULL)` — 토큰과 만료 시각은 함께 있거나 함께 없다.
 - lease 잡기: `UPDATE … SET lease_tkn = 새 토큰, lease_expr_dttm = … WHERE bndg_no = 1 AND (lease_tkn IS NULL OR lease_expr_dttm < now())`, 1행이면 잡음.
@@ -1324,7 +1324,7 @@ flowchart TB
 
 예(행은 하나뿐 — lease를 잡은 동안, 해제 뒤에는 lease 두 칼럼이 NULL)
 
-| bndg_no | prvd_cd | api_env | tnnt_id | ntwk_mode_cd | frst_reg_dttm | lease_tkn | lease_expr_dttm |
+| bndg_no | prvd_cd | api_env | vndr_tnnt_id | ntwk_mode_cd | frst_reg_dttm | lease_tkn | lease_expr_dttm |
 |---|---|---|---|---|---|---|---|
 | 1 | `dfns` | `https://dfns-api.onprem.example` | `or-01kx0-test0-e00000000000test` | `testnet` | 2026-11-29 23:00Z | `7f3c2a10-0000-4000-8000-000000000001` | 2026-11-30 00:05Z |
 
@@ -1350,7 +1350,7 @@ API로 열지 BCM 안 도구로 둘지는 정하지 않는다(사용자 2026-11-
 - 버리기·job id 넣기는 조건부 UPDATE라 바뀐 행이 0이면 아무것도 하지 않는다.
 - bulk 시작 응답 유실 줄의 job id 넣기와 그 job의 재고 버리기는 같은 트랜잭션에서 job 행(`bcm_stck_bat_m`)을 먼저 잠근 뒤(`SELECT … FOR UPDATE`) 결정한다. 버리기 전에 `vndr_job_id`와 그 `BULK_START` 호출의 응답 기록에 job id가 없음을 다시 확인하고, 넣기 전에 그 job에 `PENDING` 재고가 남았음을 확인한다. 재고 버리기의 운영자 기록은 지금 두지 않는다(사용자 2026-11-27 추천대로 — 경보·로그).
 
-### 5.12 사용자 결정(2026-11-27·11-30·12-01·12-02·12-03·12-07·12-08)
+### 5.12 사용자 결정(2026-11-27·11-30·12-01·12-02·12-03·12-07·12-08·12-09)
 
 결정:
 1. `externalAccountId`의 DB 칼럼은 `ext_acnt_id`.
@@ -1396,7 +1396,7 @@ API로 열지 BCM 안 도구로 둘지는 정하지 않는다(사용자 2026-11-
 41. 재고는 설정 composition 전체 세트를 미리 전부 만든다(사용자 2026-12-08). 계정이 요청한 자산의 wallet만 요청할 때 만드는 안은 발급·매핑 때 벤더 호출(새 네트워크 — DFNS-WALLET-07, Fireblocks 토큰 wallet — FB-VAULT-14)이 생겨 하지 않는다. 계정 하나 = 벤더 그릇(Fireblocks vault 하나 / Dfns 계열 키) 하나는 지금 설계 그대로. 쓰지 않을 wallet이 남는 비용은 받아들인다.
 42. 계정 매핑 해지는 행을 지우지 않고 상태로 남긴다(사용자 2026-12-09, 5.9절 — 39번의 'DELETE'를 바꿈): `bcm_acnt_ast_m`에 `map_stcd`(`MAPPED`·`UNMAPPED`, 앱 검사), 더하기는 `INSERT … ON CONFLICT DO UPDATE … WHERE map_stcd = 'UNMAPPED'`, 빼기는 `MAPPED`일 때만 `UNMAPPED`로, 실제로 바뀐 것만 이력 한 줄. "지금 매핑" 읽기는 모두 `MAPPED` 조건. 시각은 이력 표에만. 계정 해지(회원 탈퇴 등)는 새 상태·API 없이 CORE가 그 계정의 모든 조합을 빼는 것으로 하고, 재고·주소는 다른 계정에 다시 주지 않는다.
 43. DB 세션 시간대는 UTC로 둔다(모든 앱의 연결 설정, 사용자 2026-12-09, 5절 머리). 모든 `…_dttm` 칼럼 뜻에 "(UTC)"를 단다.
-44. 벤더가 준 id·참조 칼럼은 `vndr_`로 시작한다(사용자 2026-12-09, 5절 머리): `bcm_stck_bat_m.job_id` → `vndr_job_id`, `mstr_key_ref` → `vndr_mstr_key_ref`. BCM이 정해 벤더에 보내는 값에는 붙이지 않는다. 연결 환경의 `tnnt_id`(벤더 테넌트 id — 설정값으로 넣음)는 이번에 바꾸지 않았다.
+44. 벤더가 준 id·참조 칼럼은 `vndr_`로 시작한다(사용자 2026-12-09, 5절 머리): `bcm_stck_bat_m.job_id` → `vndr_job_id`, `mstr_key_ref` → `vndr_mstr_key_ref`. BCM이 정해 벤더에 보내는 값에는 붙이지 않는다. 연결 환경 `tnnt_id` → `vndr_tnnt_id`(벤더가 정한 org·workspace·인스턴스 id — 설정으로 넣어도 벤더가 준 값).
 
 새 네트워크·토큰을 더하는 순서 사실 확인(사용자 2026-11-30 — 정하지 않음): [account-stock-compare.md](account-stock-compare.md).
 

@@ -42,6 +42,7 @@ for c_,p_,_cols,_o,_l,pc,cc,_w in EDGES:
     same=got==(pc,cc); ok&=same; nrel+=1
     if not same: print("다름 관계", p_, "—", c_, "erDiagram", got, "tables.html", (pc,cc))
 # 벤더가 준 id·참조 칼럼 이름은 vndr_로 — 표식은 칼럼 뜻 앞머리 "벤더가 준"(account.md 5절 머리)
+# 표식("벤더가 준")도 vndr_도 없는 벤더 id 칼럼은 못 잡는다 — 표 설계 때 사람이 본다
 for line in md.split("\n"):
     mm=re.match(r"^\| `([a-z_]+)` \| [^|]+ \| [^|]+ \| (.+) \|$",line)
     if mm and (mm.group(1).startswith("vndr_")!=mm.group(2).startswith("벤더가 준")):
