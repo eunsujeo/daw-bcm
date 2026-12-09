@@ -55,7 +55,7 @@ S.append(f"""    <section id="addresses">
         <li>Fireblocks: 기존 vault에 {c("SOL_USDC_JKVK")} wallet을 만들 때도 응답 주소가 그 vault의 {c("SOL_TEST")} 주소 {a(FB_OLD)}와 같았다.</li>
         <li>Dfns: SolanaDevnet 지갑 하나는 주소 하나이고, 받은 기록이 없을 때 {c("assets")}에는 토큰이 없었다.</li>
         <li>체인: 두 mint 모두 owner가 SPL Token 프로그램인 {c("mint")} 계정이었다. 계산한 ATA 넷은 서로 다르고 지갑 주소와도 달랐고, {c("getAccountInfo")}가 모두 {c("null")}(계정 없음)이었다. Fireblocks는 토큰 wallet을 만든 직후에도 ATA가 체인에 없었다.</li>
-        <li>ATA 계산 확인: USDC mint의 최근 거래 5건에 나온 토큰 계정 10개 모두 PDA([owner, 토큰 프로그램, mint], ATA 프로그램)로 계산한 값과 같았다. 같은 계산으로 낸 다른 주소 셋의 USDC ATA는 아래 송금들에서 체인이 만든 주소와 같았다(시험 토큰 ATA는 체인과 대조하지 않았다).</li>
+        <li>ATA 계산 확인: USDC mint의 최근 거래 5건에 나온 토큰 계정 10개 모두 ATA 계산(owner, 토큰 프로그램, mint)으로 구한 값과 같았다. 같은 계산으로 낸 다른 주소 셋의 USDC ATA는 아래 송금들에서 체인이 만든 주소와 같았다(시험 토큰 ATA는 체인과 대조하지 않았다).</li>
       </ul>
     </section>""")
 
@@ -266,14 +266,13 @@ PAGE = f"""<!doctype html>
 
 
 def mint_card_text():
-    # 툴팁 문구 = 용어 상자 mint 카드(explain-solana-ata.html)의 굵은 줄 + 설명 그대로. 원본은 카드 하나.
+    # 툴팁 문구 = 용어 상자 mint 카드(explain-solana-ata.html)의 설명 그대로. 원본은 카드 하나.
     import re
     frag = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "explain-solana-ata.html")).read()
-    card = re.search(r'<span class="term"><dfn>mint</dfn></span>\s*<b>(.*?)</b>(.*?)</div>', frag, re.S)
+    card = re.search(r'<b><dfn>mint</dfn></b>(.*?)</div>', frag, re.S)
     if not card:
         sys.exit("용어 상자 mint 카드 없음")
-    paras = [re.sub(r"<[^>]+>", "", x).strip() for x in re.findall(r"<p>(.*?)</p>", card.group(2), re.S)]
-    return " ".join([card.group(1).strip() + "."] + paras)
+    return " ".join(re.sub(r"<[^>]+>", "", x).strip() for x in re.findall(r"<p>(.*?)</p>", card.group(1), re.S))
 
 
 TIP = mint_card_text()
