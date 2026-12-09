@@ -60,7 +60,7 @@ svg.edges{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:n
 .node.call{border-color:var(--call)}.node.call .hd{background:var(--call-bg)}
 .node.etc{border-color:var(--etc)}.node.etc .hd{background:var(--etc-bg)}
 .node.sel{outline:3px solid var(--hl);outline-offset:1px}
-.node.dim,.edge.dim,.seqbox.dim{opacity:.18}
+.node.dim,.edge.dim,.seqbox.dim{opacity:.18}.seqbox.hide{display:none}
 .node.hide,.gbox.hide{display:none}
 .edge{stroke:var(--edge);stroke-width:1.5;fill:none}.edge.ref{stroke-dasharray:6 4}
 .edge.hl{stroke:var(--hl);stroke-width:2.4}
@@ -153,6 +153,9 @@ function stack(){const GAP=58,GGAP=96,top={};
     c.items.forEach(it=>{if(it==='|'){y+=GGAP-GAP;return;}
       const sq=it.startsWith('seq:'),d=sq?document.getElementById('s-'+it.slice(4)):el[it],o=sq?S.find(q=>q.id===it.slice(4)):T.find(t=>t.id===it);
       d.style.left=c.x+'px';d.style.top=y+'px';o.x=c.x;o.y=y;top[it]=y;y+=d.offsetHeight+GAP;});});}
+// 켜진 집합 S — 표를 고르면 그 표와 바로 이어진 표(+그 표가 쓰는 시퀀스), 기능·덩어리·단계를 고르면 그 동작 줄의 표·시퀀스, 아니면 전부(null)
+function curSet(){if(sel){const L=linked(sel);S.forEach(q=>{if(q.cols.some(c=>c.split('.')[0]===sel))L.add(q.id);});return L;}
+  if(ff!==null){const L=focus();(focusSeq()||new Set()).forEach(x=>L.add(x));return L;}return null;}
 function rect(id){const d=el[id];return{x:d.offsetLeft,y:d.offsetTop,w:d.offsetWidth,h:d.offsetHeight};}
 function side_pt(a,b){const ca={x:a.x+a.w/2,y:a.y+a.h/2},cb={x:b.x+b.w/2,y:b.y+b.h/2};
   if(Math.abs(cb.x-ca.x)>Math.abs(cb.y-ca.y)*1.2)return cb.x>ca.x?{x:a.x+a.w,y:Math.min(Math.max(cb.y,a.y+24),a.y+a.h-12)}:{x:a.x,y:Math.min(Math.max(cb.y,a.y+24),a.y+a.h-12)};
@@ -167,10 +170,11 @@ function layout(){
     Object.assign(g.style,{left:x+'px',top:y+'px',width:(X-x)+'px',height:(Y-y)+'px'});});
   const rs=T.filter(t=>!el[t.id].classList.contains('hide')).map(t=>rect(t.id)).concat(S.map(q=>{const d=document.getElementById('s-'+q.id);return{x:d.offsetLeft,y:d.offsetTop,w:d.offsetWidth,h:d.offsetHeight};}));if(rs.length){cw=Math.max(...rs.map(r=>r.x+r.w))+60;ch=Math.max(...rs.map(r=>r.y+r.h))+40;}cv.style.width=cw+'px';cv.style.height=ch+'px';
   let s='<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" class="arrow"/></marker><marker id="arh" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="var(--hl)"/></marker></defs>';
-  const placed=[];
+  const placed=[],SS=curSet();
   E.forEach((e,i)=>{const hidden=el[e.c].classList.contains('hide')||el[e.p].classList.contains('hide');if(hidden)return;
-    const FS=ff!==null?new Set(F[ff].tables):null;
-    const on=sel&&(e.c===sel||e.p===sel), dim=sel?!on:(FS?!(FS.has(e.c)&&FS.has(e.p)):false);const cls='edge'+(e.own?'':' ref')+(on?' hl':'')+(dim?' dim':'');
+    // 선은 양 끝이 켜진 집합 S에 있을 때만(표를 고르면 그 표에 닿은 선만) — 꼬리표·FK 이름도 선을 따른다
+    const touch=!sel||e.c===sel||e.p===sel,lit=(!SS||(SS.has(e.c)&&SS.has(e.p)))&&touch;
+    const on=!!sel&&lit, dim=!lit;const cls='edge'+(e.own?'':' ref')+(on?' hl':'')+(dim?' dim':'');
     let d,lx,ly;
     let c1,c2;const nb=(p,q,o)=>{const dx=q.x-p.x,dy=q.y-p.y;if(Math.abs(dx)>Math.abs(dy)){const sg=dx<0?-1:1;return {x:p.x+sg*5,y:p.y-6,a:sg<0?'end':'start'};}const sg=dy<0?-1:1;return {x:p.x+(o?-6:6),y:p.y+(sg<0?-7:18),a:o?'end':'start'};};
     if(e.route==='right'){const a=rect(e.c),b=rect(e.p),x0=Math.max(a.x+a.w,b.x+b.w)+14,p1={x:a.x+a.w,y:a.y+22},p2={x:b.x+b.w,y:b.y+b.h-22};
@@ -184,14 +188,14 @@ function layout(){
       const h=Math.abs(p2.x-p1.x)>Math.abs(p2.y-p1.y);
       d=h?'M'+p1.x+','+p1.y+' C'+(p1.x+p2.x)/2+','+p1.y+' '+(p1.x+p2.x)/2+','+p2.y+' '+p2.x+','+p2.y:'M'+p1.x+','+p1.y+' C'+p1.x+','+(p1.y+p2.y)/2+' '+p2.x+','+(p1.y+p2.y)/2+' '+p2.x+','+p2.y;
       lx=(p1.x+p2.x)/2+4;ly=(p1.y+p2.y)/2-4;}
-    s+='<g class="eg"><path class="hit" d="'+d+'"/><path class="'+cls+'" d="'+d+'" marker-end="url(#'+(on?'arh':'ar')+')"/><text class="elab'+(on?' hl':'')+'" x="'+lx+'" y="'+ly+'">'+esc(e.c+' → '+e.p+' : '+e.label)+'</text>'+(dim?'':pill(c1,e.cc,on)+pill(c2,e.pc,on))+'</g>';});
+    s+='<g class="eg" data-c="'+e.c+'" data-p="'+e.p+'">'+(dim?'':'<path class="hit" d="'+d+'"/>')+'<path class="'+cls+'" d="'+d+'" marker-end="url(#'+(on?'arh':'ar')+')"/>'+(dim?'':'<text class="elab'+(on?' hl':'')+'" x="'+lx+'" y="'+ly+'">'+esc(e.c+' → '+e.p+' : '+e.label)+'</text>'+pill(c1,e.cc,on)+pill(c2,e.pc,on))+'</g>';});
   // 시퀀스 → 쓰는 칼럼: 재고 묶음 왼쪽 가장자리 밖으로 돌려 그 칼럼 줄 높이에서 표로
   const cr=cv.getBoundingClientRect();
-  S.forEach(q=>{const b=document.getElementById('s-'+q.id);if(!b)return;const sx=b.offsetLeft;
+  S.forEach(q=>{const b=document.getElementById('s-'+q.id);if(!b||b.classList.contains('hide'))return;const sx=b.offsetLeft;
     q.cols.forEach((tc,k)=>{const sy=b.offsetTop+16+k*10;const [tn,cn]=tc.split('.');const n=el[tn];if(!n||n.classList.contains('hide'))return;
       const li=[...n.querySelectorAll('li')].find(x=>x.querySelector('.c').textContent===cn);if(!li)return;
       const ly=(li.getBoundingClientRect().top+li.getBoundingClientRect().height/2-cr.top)/z,gx=Math.min(sx,n.offsetLeft)-10-k*7;
-      s+='<path class="edge seq'+(b.classList.contains('dim')?' dim':'')+'" d="M'+sx+','+sy+' H'+gx+' V'+ly+' H'+n.offsetLeft+'" marker-end="url(#ar)"/>';});});
+      s+='<path class="edge seq'+((SS&&!(SS.has(q.id)&&SS.has(tn)&&(!sel||tn===sel)))?' dim':'')+'" data-t="'+tn+'" d="M'+sx+','+sy+' H'+gx+' V'+ly+' H'+n.offsetLeft+'" marker-end="url(#ar)"/>';});});
   sv.innerHTML=s;
 }
 function drag(d,t){let sx,sy,ox,oy,moved;
@@ -293,6 +297,7 @@ function panel(){if(!sel&&ff!==null){const f=F[ff];side.innerHTML='<h2>'+esc(f.n
   t.ex.rows.map(r=>'<tr>'+r.map(x=>'<td>'+esc(x)+'</td>').join('')+'</tr>').join('')+'</table></div>';
   side.scrollTop=0;const bk=document.getElementById('back');if(bk)bk.onclick=ev=>{ev.preventDefault();pick(sel);};}
 function filt(){T.forEach(t=>{const ok=(!gf.size||gf.has(t.g))&&(!af.size||t.apps.some(a=>af.has(a)));el[t.id].classList.toggle('hide',!ok);});
+  S.forEach(q=>document.getElementById('s-'+q.id).classList.toggle('hide',!q.cols.some(c=>!el[c.split('.')[0]].classList.contains('hide'))));
   if(sel&&el[sel].classList.contains('hide'))pick(sel);layout();}
 document.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{const k=b.dataset.g;gf.has(k)?gf.delete(k):gf.add(k);b.classList.toggle('on');filt();});
 document.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const k=b.dataset.a;af.has(k)?af.delete(k):af.add(k);b.classList.toggle('on');filt();});
