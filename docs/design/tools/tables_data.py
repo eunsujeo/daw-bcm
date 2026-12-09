@@ -258,7 +258,7 @@ EDGES = [
     ("bcm_vndr_call_l", "bcm_vndr_call_l", ["ref_call_id"], False, "ref_call_id", "0..1", "0..N",
      "BULK_FIND는 BULK_START를, EXIST_FIND는 CREATE를 가리킴 — ref_call_id NULL 허용"),
     ("bcm_stck_m", "bcm_stck_rnd_m", ["rnd_no"], False, "rnd_no", "1", "N",
-     "라운드 하나에 재고 1개 이상 — 라운드 행과 같은 트랜잭션에 넣음, UNIQUE (rnd_no, rnd_seq)"),
+     "라운드 하나에 재고 1개 이상 — 라운드 행과 같은 트랜잭션에 넣음, UNIQUE (rnd_no, rnd_seq). 점선: 재고는 연결 뒤에도 따로 쓰이고 라운드는 만들 때의 묶음"),
     ("bcm_stck_bat_m", "bcm_stck_rnd_m", ["rnd_no"], True, "rnd_no", "1", "N",
      "라운드 하나에 bulk 요청 1개 이상(종류마다 하나) — 라운드 행과 같은 트랜잭션에 넣음, UNIQUE (rnd_no, bat_knd_cd)"),
 ]
