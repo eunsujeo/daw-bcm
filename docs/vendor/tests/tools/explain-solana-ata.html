@@ -4,6 +4,7 @@
     <ul>
       <li>SOL 잔고는 지갑 주소(키 하나의 공개키) 계정에 바로 있습니다.</li>
       <li>SPL 토큰 잔고는 지갑 주소에 있지 않고, 토큰 계정에 있습니다. 토큰 계정에는 주인(owner = 지갑 주소)과 토큰(mint)이 적혀 있습니다.</li>
+      <li><dfn>mint</dfn> = 토큰 하나를 정의하는 계정의 주소(토큰 id)입니다. 여기서는 '발행'이 아닙니다 — EVM의 토큰 컨트랙트 주소에 해당합니다. decimals·총 발행량·발행 권한자가 이 계정에 있습니다.</li>
       <li>보통 쓰는 토큰 계정은 ATA(Associated Token Account)입니다. 주소는 (지갑 주소, 토큰 프로그램, mint)로 계산합니다 — ATA 프로그램(<code>ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL</code>)의 PDA라 키가 없는 주소입니다.</li>
       <li>그래서 같은 지갑이라도 USDC ATA와 다른 토큰 ATA는 주소가 서로 다르고, 둘 다 지갑 주소와 다릅니다.</li>
     </ul>
