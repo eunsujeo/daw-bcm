@@ -566,7 +566,7 @@ backfill = 설정 composition에 더한 (네트워크, 자산)을 이미 있는 
 - 표 14개(은행 계정 주소 발급 표는 2026-11-30에 뺌, 계정 주소 표는 2026-12-01에, 계정 매핑 표와 매핑 이력 표는 2026-12-08에 더함). 줄이기 전(16개)과의 비교는 5.13절.
 - 표마다 칼럼 표 아래 "예" 표를 둔다. 예 값은 Dfns 테스트넷 배포, 설정 composition `ETHEREUM_SEPOLIA`·`BASE_SEPOLIA` × `USDC`·`KRWK`와 `SOLANA_DEVNET` × `USDC` 하나로 표끼리 이어진다. 주소·벤더 id는 모양만 맞춘 가짜 값이다. 괄호 값(요청·응답 바이트)은 원문이 정본에 아직 없어 뜻만 적었다. 네트워크 코드는 openapi `NetworkId`를 따른다.
 - 시각 칼럼(`…_dttm`)은 모두 `TIMESTAMPTZ`다. 아래 예 시각은 UTC로 적는다(`Z`, 한국 시각 = UTC + 9시간). API 응답 시각도 UTC다.
-- DB 세션 시간대는 UTC로 둔다 — 모든 앱의 연결 설정(JVM 기본 시간대 UTC 또는 연결 때 `SET TIME ZONE 'UTC'` — 구현 때 하나로 정함). 앱 밖 연결(DBA·psql)은 이 규칙 밖이다(사용자 2026-12-09, carry-decisions 1절). 칼럼 뜻의 "(UTC)"는 이 규칙을 가리킨다.
+- DB 세션 시간대는 UTC로 둔다 — 모든 앱의 연결 설정(JVM 기본 시간대 UTC 또는 연결 때 `SET TIME ZONE 'UTC'` — 구현 때 하나로 정함)(사용자 2026-12-09, carry-decisions 1절). 앱 밖 연결(DBA·psql)은 이 규칙 밖이다. 칼럼 뜻의 "(UTC)"는 이 규칙을 가리킨다.
 
 ```mermaid
 erDiagram
@@ -1363,7 +1363,7 @@ API로 열지 BCM 안 도구로 둘지는 정하지 않는다(사용자 2026-11-
 40. 매핑 관련 확인 여섯(사용자 2026-12-08 '추천대로'): 잔고가 남은 조합도 매핑 빼기를 막지 않음(1.3절), 매핑 밖·매핑 전 입금은 관찰 기록 + 경보(보류 없음)와 매핑 뒤 처음 관찰한 입금은 입금(deposit.md 3.2절), 내부 이동 출발 매핑 거절에 `details.index`(transfer.md 2절), 이력 번호 이름 `hist_no`(전신 DDL), `req_id`는 둠. 두 표의 칼럼을 확정했다(5.9절).
 41. 재고는 설정 composition 전체 세트를 미리 전부 만든다(사용자 2026-12-08). 계정이 요청한 자산의 wallet만 요청할 때 만드는 안은 발급·매핑 때 벤더 호출(새 네트워크 — DFNS-WALLET-07, Fireblocks 토큰 wallet — FB-VAULT-14)이 생겨 하지 않는다. 계정 하나 = 벤더 그릇(Fireblocks vault 하나 / Dfns 계열 키) 하나는 지금 설계 그대로. 쓰지 않을 wallet이 남는 비용은 받아들인다.
 42. 계정 매핑 해지는 행을 지우지 않고 상태로 남긴다(사용자 2026-12-09, 5.9절 — 39번의 'DELETE'를 바꿈): `bcm_acnt_ast_m`에 `map_stcd`(`MAPPED`·`UNMAPPED`, 앱 검사), 더하기는 `INSERT … ON CONFLICT DO UPDATE … WHERE map_stcd = 'UNMAPPED'`, 빼기는 `MAPPED`일 때만 `UNMAPPED`로, 실제로 바뀐 것만 이력 한 줄. "지금 매핑" 읽기는 모두 `MAPPED` 조건. 시각은 이력 표에만. 계정 해지(회원 탈퇴 등)는 새 상태·API 없이 CORE가 그 계정의 모든 조합을 빼는 것으로 하고, 재고·주소는 다른 계정에 다시 주지 않는다.
-43. DB 세션 시간대는 UTC로 둔다(앱 연결 설정, 사용자 2026-12-09, 5절 머리). 모든 `…_dttm` 칼럼 뜻에 "(UTC)"를 단다.
+43. DB 세션 시간대는 UTC로 둔다(모든 앱의 연결 설정, 사용자 2026-12-09, 5절 머리). 모든 `…_dttm` 칼럼 뜻에 "(UTC)"를 단다.
 
 새 네트워크·토큰을 더하는 순서 사실 확인(사용자 2026-11-30 — 정하지 않음): [account-stock-compare.md](account-stock-compare.md).
 

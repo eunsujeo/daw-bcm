@@ -68,6 +68,7 @@ for n in ORDER:
         names = re.findall(r"`([a-z_]+)`", r[0])
         # 뜻 칸이 키 표시(PK·FK)만이면 그림·상세에 뜻이 안 보인다
         assert short(r[3]), (n, r[0], "뜻 칸에 키 표시 말고 글이 없음")
+        assert ("TIMESTAMPTZ" in r[1]) == ("(UTC" in r[3]), (n, r[0], "시각 칼럼 뜻에 (UTC) — account.md 5절 머리")
         for nm in names:
             rows.append({"n": nm, "t": re.sub(r"`", "", r[1]), "null": r[2],
                          "s": short(r[3]), "m": clean(r[3]).replace("`", ""),
