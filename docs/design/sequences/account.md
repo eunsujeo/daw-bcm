@@ -250,7 +250,7 @@ sequenceDiagram
 
 - 라운드 번호: 새로 넣을 때만 라운드 행을 넣어 받고, `PENDING` 재고를 resume할 때는 새로 받지 않는다(라운드 — 아래 '이 절의 말').
 - 때: 5.2절 예 뒤, 재고 105가 `READY` 재고가 된 때. `PENDING` 재고는 없다.
-- 세기: 목표 10, 채우기 시작 비율 20%라 기준 2. `READY` 재고는 103·105 두 개라 기준 이하 → 넣는 수 10 − 2 = 8. 목표 수는 이 예에서만 10으로 둔다(5.2절 예의 라운드 크기와는 맞추지 않음).
+- 세기: 목표 10, 채우기 시작 비율 20%라 기준 2. `READY` 재고는 103·105 두 개라 기준 이하 → 넣는 수 10 − 2 = 8(라운드 최대 수 이하라 그대로). 목표 수는 이 예에서만 10으로 둔다(5.2절 예의 라운드 크기와는 맞추지 않음).
 
 | 순서 | 하는 일 | 이 예의 값 |
 |---|---|---|
@@ -305,6 +305,7 @@ sequenceDiagram
   - `bcm-scheduler`가 간격마다 확인한다.
   - 아직 `PENDING` 재고가 있으면 새로 넣지 않고 그 재고의 벤더 job 상태를 보고 resume한다(아직 도는 중이면 다음 주기에 다시).
   - 없으면 `READY` 재고 수가 기준(목표 수 × 채우기 시작 비율) 이하일 때만 목표 수까지 채운다. 처음(재고 0)도 같은 규칙이다.
+  - 이어 채우기: 직전 라운드(이 벤더의 가장 큰 `rnd_no`)의 재고 행 수가 라운드 최대 수 이상이고 `READY` 재고 수가 목표 수보다 적으면 기준과 상관없이 새 라운드를 넣는다. 직전 라운드가 딱 라운드 최대 수로 목표에 닿았어도, 그 뒤 `READY` 재고 수가 목표 수보다 적어지면 한 번 더 넣는다(그 라운드는 라운드 최대 수보다 작아 다음부터 기준 규칙).
   - `READY` 재고 수 = 이 벤더의 `READY` 재고 행 수다. public asset이 그 재고에 다 있는지는 보지 않는다(넣은 뒤 설정 composition에 더한 자산이 없는 재고는 ③ 마무리의 backfill이 채운다 — 3.5절).
     - 발급(3.4절)은 그 가운데 public asset이 그 재고에 다 있는 것만 고른다. 그 재고에 있음 = `bcm_ast_rsrc_m`에 행이 있음(그 재고 지갑에 그 자산이 벤더에 만들어짐).
 - 겹치지 않게:
@@ -324,7 +325,7 @@ sequenceDiagram
   - 채우기 반영은 lease 토큰 확인과 같은 트랜잭션에서, `PENDING` 재고만 바꾼다. `READY`·`ASSIGNED`·`DISCARDED` 재고는 덮어쓰지 않는다(backfill 반영은 3.5절).
   - 응답 기록은 토큰과 상관없이 남긴다(목록 조회는 예외 — 5.7절).
 - 만드는 순서: 넣기 → 1단계 bulk → 2단계 하나씩 → `READY` 재고 → backfill·public asset으로 올리기 → lease 놓기
-  - `PENDING` 재고 행 넣기: 넣는 수는 목표 수 − `READY` 재고 수다.
+  - `PENDING` 재고 행 넣기: 넣는 수는 min(목표 수 − `READY` 재고 수, 라운드 최대 수)다. 진행 중 라운드는 지금처럼 하나라, 목표까지 남은 수는 다음 라운드들이 채운다(위 이어 채우기).
     - 라운드 행을 먼저 넣어 새 라운드 번호 `rnd_no`를 받는다(`RETURNING rnd_no`). 라운드 안 순번 `rnd_seq`는 0부터.
     - 넣는 때의 설정 composition의 (네트워크, 자산)을 재고마다 적어 둔다(`bcm_stck_cmps_l`).
     - 같은 `rnd_no`로 벤더 bulk job 행(`bcm_stck_bat_m`)을 함께 넣어 커밋한다. 넣는 순서는 라운드 행 → 재고 행·stock composition → bulk job 행(한 트랜잭션).
@@ -337,9 +338,10 @@ sequenceDiagram
   - backfill(3.5절)은 `READY` 재고 수와 상관없이 같은 실행에서 한다. public asset으로 올리기는 5.8절.
   - lease 놓기는 5.10절 해제(위 내 토큰 규칙, 끊긴 실행은 아래 예외).
 - 설정·한도:
-  - 목표 수는 1 이상, 벤더 bulk 한 번의 상한 이하여야 한다. 넘으면 기동을 거절한다(`PENDING` 재고 행을 만들기 전, 상한은 벤더별 차이 2.2절).
+  - 목표 수는 1 이상이어야 한다. 아니면 기동을 거절한다.
+  - 라운드 최대 수는 1 이상, 벤더 bulk 한 번의 상한 이하여야 한다. 벗어나면 기동을 거절한다(`PENDING` 재고 행을 만들기 전, 상한은 벤더별 차이 2.2절).
   - 설정 stock composition이 0개면 벤더 종류와 상관없이(`local` 포함) 기동을 거절한다(common.md 1절).
-  - 설정: 확인 간격, 목표 수(바꿀 수 있음), 채우기 시작 비율(10~30%), 설정 composition, 발급 503의 `Retry-After`(초), 벤더 호출 timeout.
+  - 설정: 확인 간격, 목표 수(바꿀 수 있음), 라운드 최대 수(바꿀 수 있음, 예 500 — 첫 값은 속도 측정 뒤), 채우기 시작 비율(10~30%), 설정 composition, 발급 503의 `Retry-After`(초), 벤더 호출 timeout.
     - 벤더 호출 timeout: 1분 미만 — lease 만료 1분 전 규칙, 넘으면 기동 거절.
 
 #### 1단계 결과 맞추기
@@ -679,13 +681,15 @@ erDiagram
 - **모자란 수 세기:** `READY` 재고 수가 기준 이하일 때만 채운다
   - 조회 `bcm_stck_m` — `PENDING` 재고와 `READY` 재고 → `PENDING` 재고(있으면 새로 넣지 않고 resume)·`READY` 재고 수
   - 메모 — 기준 = 목표 수 × 채우기 시작 비율(설정)
+  - 조회 `bcm_stck_rnd_m` — 직전 라운드(이 벤더의 가장 큰 rnd_no) → 그 rnd_no
+  - 조회 `bcm_stck_m` — 그 rnd_no의 재고 행 수 → 라운드 최대 수 이상이면 이어 채우기
   - 메모 — 다음: `PENDING` 재고가 있으면 → 새로 넣지 않고, 그 재고의 벤더 job 상태를 보고 resume(아직 도는 중이면 다음 주기에 다시) — 만들 재고 자리 넣기를 건너뛰고 ② 벤더에 만들기
-  - 메모 — 없고, `READY` 재고 수가 기준보다 많으면 → 새로 만들지 않음, ③ 마무리(backfill·public asset으로 올리기·lease 놓기)
-  - 메모 — 기준 이하면 → 만들 재고 자리 넣기(목표 수까지)
+  - 메모 — 없고, `READY` 재고 수가 기준보다 많고 이어 채우기도 아니면 → 새로 만들지 않음, ③ 마무리(backfill·public asset으로 올리기·lease 놓기)
+  - 메모 — 기준 이하거나 이어 채우기면(`READY` 재고 수가 목표 수보다 적을 때) → 만들 재고 자리 넣기(목표 수까지, 한 라운드는 라운드 최대 수까지)
 - **만들 재고 자리 넣기:** 모자란 수만큼 `PENDING` 재고를 넣는다(한 트랜잭션)
   - 조회 `bcm_prvd_bndg_m` — 아직 내 lease인지(다른 scheduler가 takeover하지 않았는지): lease에 적힌 토큰이 내 것인 행을 잠금(커밋까지 takeover하지 못함) → 1행이면 계속 / 0행이면 이 트랜잭션을 롤백(아무것도 저장 안 함)하고 이번 실행을 끝냄
   - 저장 `bcm_stck_rnd_m` — 라운드 행(prvd_cd, frst_reg_dttm — INSERT … RETURNING rnd_no) → 이번 라운드의 rnd_no
-  - 저장 `bcm_stck_m` — `PENDING` 재고 행(목표 수 − `READY` 재고 수, 그 rnd_no, rnd_seq 0·1·2…)
+  - 저장 `bcm_stck_m` — `PENDING` 재고 행(min(목표 수 − `READY` 재고 수, 라운드 최대 수), 그 rnd_no, rnd_seq 0·1·2…)
   - 저장 `bcm_stck_cmps_l` — 재고마다 (네트워크, 자산)을 적어 둠(넣는 때의 설정 composition 그대로 — 설정 composition이 Ethereum·Base × USDC·KRWK, Solana × USDC(5개)면 5행)
   - 저장 `bcm_stck_bat_m` — 이번 라운드의 bulk job 행(rnd_no, bat_knd_cd, nm_prfx — job 수는 벤더별 차이 2.2절, 아직 벤더에 보내기 전)
   - 커밋
@@ -1433,7 +1437,7 @@ API로 열지 BCM 안 도구로 둘지는 정하지 않는다(사용자 2026-11-
 | bulk 시작 응답 유실(job의 `BULK_START` 행이 있는데 `vndr_job_id` 없음, 그 응답 기록에도 job id 없음 — 응답 기록에 있으면 scheduler가 자동으로 복원, `BULK_START` 행이 없으면 아직 안 보낸 것이라 3.1절 정상 흐름대로 첫 전송. 같은 요청 재전송이 되는 벤더는 그 기한이 지난 뒤에만 이 줄(기한 안에는 scheduler가 다시 보냄) — 3.1절, 벤더별 차이 2.3절) | 벤더에 그 job(이름 접두어)의 자원이 생겼는지 | job id를 확인했으면 넣기: `bcm_stck_bat_m.vndr_job_id`(`WHERE vndr_job_id IS NULL`) → 다음 주기에 이어받음. 안 생겼거나 job id를 확인하지 못하면 그 job의 재고를 `PENDING→DISCARDED`(뒤에 생긴 자원은 연결하지 않음 — 벤더 자원은 지우지 않음) |
 | 벤더 job이 정상 완료가 아님(실패·부분 완료·승인 대기 등 — 벤더별 차이 2.3절) | 벤더 콘솔의 job 상태·승인, 남은 재고 번호의 자원이 없는지 | 이어질 수 있으면(승인 등) 자동으로 이어짐. 끝내 못 맞춘 재고는 `PENDING→DISCARDED` |
 | bulk 결과 주소가 다른 재고 주소와 겹침(그 재고만 `PENDING` 재고, 5.5절) | 두 재고의 벤더 자원과 주소 | 그 재고 `PENDING→DISCARDED` |
-| job 결과 목록을 한 lease 동안에 끝까지 읽지 못함(lease 만료 1분 전 규칙으로 같은 job에서 반복, 3.1절 — 결과가 목록인 벤더, 벤더별 차이 2.2절) | 경보로 페이지 수·응답 시간 | 먼저 줄인 목표 수를 scheduler에 적용한 뒤 그 job의 `PENDING` 재고를 `PENDING→DISCARDED`(벤더 자원은 지우지 않음) — 다음 채우기가 줄인 크기로 새 라운드를 만든다 |
+| job 결과 목록을 한 lease 동안에 끝까지 읽지 못함(lease 만료 1분 전 규칙으로 같은 job에서 반복, 3.1절 — 결과가 목록인 벤더, 벤더별 차이 2.2절) | 경보로 페이지 수·응답 시간 | 먼저 줄인 라운드 최대 수를 scheduler에 적용한 뒤 그 job의 `PENDING` 재고를 `PENDING→DISCARDED`(벤더 자원은 지우지 않음) — 다음 채우기가 줄인 크기로 새 라운드를 만든다(버린 라운드의 재고 행 수가 줄인 라운드 최대 수 이상이라 이어 채우기) |
 | job은 정상 완료인데 이름으로 못 맞춘 재고 | scheduler가 그 job 결과 전체(벤더별 차이 2.2절)를 대조했는지 | 맞춘 재고는 scheduler가 반영한다. 운영자가 바꿀 수 있는 것은 끝내 못 맞춘 `PENDING` 재고의 `PENDING→DISCARDED`뿐(자원을 손으로 저장하지 않음) |
 | 벤더 한도 초과(429) — 2단계·backfill·조회·bulk job 조회(3.1·3.2절). job id 없는 bulk 시작의 429는 이 줄이 아니다 — 위 'bulk 시작 응답 유실' 줄 | 경보만(계속 나면 한도·목표 수·확인 간격 설정) | scheduler가 재고를 버리지 않고 대기(lease 만료 = now() + `Retry-After`, 모르면 60초) 뒤 다음 lease 때 이어 간다 — `CREATE`의 429는 새 생성 요청, 목록 조회는 5.7절대로 다시 시작(`BULK_FIND` 첫 페이지부터, `EXIST_FIND` 만들기부터). 사람이 바꿀 행 없음 |
 | 2단계 `FAILED`(거절·결과 모름·응답 없음·주소 이상 — 한도 초과 429 제외, 위 줄) — `PENDING`·`READY` 재고 | 경보만(원인 확인) | scheduler가 같은 트랜잭션에서 그 재고를 `PENDING·READY→DISCARDED`(3.2절). 다음 채우기가 새 재고를 만든다. 사람이 바꿀 행 없음 |
@@ -1495,6 +1499,7 @@ API로 열지 BCM 안 도구로 둘지는 정하지 않는다(사용자 2026-11-
 44. 벤더가 준 id·참조 칼럼은 `vndr_`로 시작한다(사용자 2026-12-09, 5절 머리): `bcm_stck_bat_m.job_id` → `vndr_job_id`, `mstr_key_ref` → `vndr_mstr_key_ref`. BCM이 정해 벤더에 보내는 값에는 붙이지 않는다. 연결 환경 `tnnt_id` → `vndr_tnnt_id`(벤더가 정한 org·workspace·인스턴스 id — 설정으로 넣어도 벤더가 준 값).
 45. 라운드 표 `bcm_stck_rnd_m`을 더한다(사용자 2026-12-09, 5.2절): 칼럼 `rnd_no`(identity PK)·`prvd_cd`·`frst_reg_dttm`. `bcm_stck_m.rnd_no`·`bcm_stck_bat_m.rnd_no`는 이 표를 가리키는 FK다(전에는 FK 없이 같은 번호로만 이어진 N:N). 이름 붙은 시퀀스 `bcm_stck_rnd_sq`는 없앤다 — 라운드 행 번호가 `rnd_no`다. 라운드 행 → 재고 행·stock composition → bulk 요청 행을 한 트랜잭션에 넣는다. 이름 접두어(`bcm-r{rnd_no}-`)·resume·takeover 규칙은 그대로.
 46. lease 만료 뒤라도 takeover 전이면 내 토큰으로 하던 저장을 마칠 수 있다 — 지금 동작(토큰 확인·해제·429 대기의 만료 시각 쓰기가 토큰만 봄)을 글로 적음, 새 벤더 호출은 시작하지 않음(사용자 2026-12-09, 3.1·5.10절). 칼럼 추가 없음.
+47. 한 라운드 크기를 설정 라운드 최대 수로 막는다(사용자 2026-12-09, 3.1절): 넣는 수 = min(목표 수 − `READY` 재고 수, 라운드 최대 수). 라운드 최대 수는 1 이상·벤더 bulk 한 번의 상한 이하(벗어나면 기동 거절, 목표 수는 1 이상만), 첫 값은 속도 측정 뒤(문서 값은 예). 직전 라운드의 재고 행 수가 라운드 최대 수 이상이고 `READY` 재고 수가 목표 수보다 적으면 기준과 상관없이 이어 채운다. 칼럼 추가 없음.
 
 새 네트워크·토큰을 더하는 순서 사실 확인(사용자 2026-11-30 — 정하지 않음): [account-stock-compare.md](account-stock-compare.md).
 
