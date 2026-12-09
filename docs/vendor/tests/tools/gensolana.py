@@ -263,7 +263,20 @@ PAGE = f"""<!doctype html>
 </body>
 </html>
 """
-TIP = "토큰 주소(토큰 id) — 발행이 아님"
+
+
+def mint_card_text():
+    # 툴팁 문구 = 용어 상자 mint 카드(explain-solana-ata.html)의 굵은 줄 + 설명 그대로. 원본은 카드 하나.
+    import re
+    frag = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "explain-solana-ata.html")).read()
+    card = re.search(r'<span class="term"><dfn>mint</dfn></span>\s*<b>(.*?)</b>(.*?)</div>', frag, re.S)
+    if not card:
+        sys.exit("용어 상자 mint 카드 없음")
+    paras = [re.sub(r"<[^>]+>", "", x).strip() for x in re.findall(r"<p>(.*?)</p>", card.group(2), re.S)]
+    return " ".join([card.group(1).strip() + "."] + paras)
+
+
+TIP = mint_card_text()
 
 
 def mint_tips(page):
@@ -281,6 +294,28 @@ def mint_tips(page):
     return "".join(out), n
 
 
+# 툴팁이 보일 때 본문 칸·표 스크롤 상자 밖으로 나가면 안으로 민다(좁은 화면은 CSS가 아래 띠로 고정)
+TIP_JS = """<script>
+document.querySelectorAll(".tip").forEach(function (t) {
+  function fit() {
+    var x = t.querySelector(".tip-text");
+    x.style.transform = "";
+    if (getComputedStyle(x).position === "fixed") return;
+    var r = x.getBoundingClientRect(), b = (t.closest(".scroll") || t.closest("main")).getBoundingClientRect();
+    var vw = document.documentElement.clientWidth;
+    var lo = Math.max(b.left, 0), hi = Math.min(b.right, vw);
+    var d = r.right > hi ? hi - r.right : 0;
+    if (r.left + d < lo) d = lo - r.left;
+    if (d) x.style.transform = "translateX(" + Math.round(d) + "px)";
+  }
+  t.addEventListener("mouseenter", fit);
+  t.addEventListener("focus", fit);
+});
+</script>"""
+
 page, n = mint_tips(add_nav(PAGE, "solana-ata.html", "explain-solana-ata.html"))
+if page.count("</body>") != 1:
+    sys.exit("자리 없음: </body>")
+page = page.replace("</body>", TIP_JS + "\n</body>")
 print(f"mint 툴팁 {n}곳")
 open(sys.argv[1], "w").write(page)
