@@ -877,25 +877,27 @@ backfill(새 체인·자산 더하기) — `bcm-scheduler`, 재고 채우기와 
 
 - 101은 고객 계정 `user-1001`, 102는 옴니버스 계정에 연결됐다(5.9절 예). 104는 2단계(Base 지갑) 호출이 `FAILED`라 `DISCARDED` 재고다(5.7절 예의 호출 8).
 
-세 번호(`stck_no`·`rnd_no`·`rnd_seq`) — 라운드 3 예, 재고 채우기 예와 같은 값(3.1절)
+세 번호(`stck_no`·`rnd_no`·`rnd_seq`) — 5.2·5.3절 예와 재고 채우기 예(3.1절)의 값
 
-```mermaid
-flowchart TB
-  Q["시퀀스 bcm_stck_rnd_sq — 다음 값 3"]
-  subgraph R3["라운드 rnd_no 3 — 재고 8칸"]
-    direction LR
-    s0["stck_no 106<br/>rnd_seq 0"] ~~~ s1["stck_no 107<br/>rnd_seq 1"] ~~~ s2["stck_no 108<br/>rnd_seq 2"] ~~~ s3["stck_no 109<br/>rnd_seq 3"]
-    s4["stck_no 110<br/>rnd_seq 4"] ~~~ s5["stck_no 111<br/>rnd_seq 5"] ~~~ s6["stck_no 112<br/>rnd_seq 6"] ~~~ s7["stck_no 113<br/>rnd_seq 7"]
-  end
-  subgraph B3["bulk 요청(job) — rnd_no 3"]
-    direction LR
-    b5["bat_id 5 · EVM<br/>접두어 bcm-r3-evm-"]
-    b6["bat_id 6 · SOLANA<br/>접두어 bcm-r3-sol-"]
-  end
-  Q --> R3
-  Q --> B3
-  b5 -->|"벤더 지갑 이름 bcm-r3-evm-2<br/>끝 숫자 2 = rnd_seq 2"| s2
-```
+그림 1 — 라운드 = bulk 요청 한 번으로 같이 만든 재고들(왼쪽에서 오른쪽으로 시간 순)
+
+| | 라운드 1 | 라운드 2 | 라운드 3 |
+|---|---|---|---|
+| 때(UTC) | 2026-11-30 00:00Z | 2026-11-30 02:00Z | 재고 105가 `READY`가 된 뒤 |
+| 그때 상황 | 처음 채우기 — 재고 0 | 모자란 만큼 — 이 예는 1개 | `READY` 2개(103·105) ≤ 기준 2 → 8개 |
+| `rnd_no` — 시퀀스 다음 값 | 1 | 2 | 3 |
+| bulk 요청 `bat_id`(Dfns는 2개) | 1 `EVM` · 2 `SOLANA` | 3 `EVM` · 4 `SOLANA` | 5 `EVM` · 6 `SOLANA` |
+| 재고 `stck_no`(`rnd_seq`) | 101(0) · 102(1) · 103(2) · 104(3) | 105(0) | 106(0) ~ 113(7) |
+
+그림 2 — 라운드 3 안: 지갑 이름 끝 숫자 = `rnd_seq`, 그 칸의 재고 = `stck_no`
+
+| `rnd_seq` | 0 | 1 | **2** | 3 | 4 | 5 | 6 | 7 |
+|---|---|---|---|---|---|---|---|---|
+| 재고 `stck_no` | 106 | 107 | **108** | 109 | 110 | 111 | 112 | 113 |
+| bulk 5 `EVM` 지갑 | `…evm-0` | `…evm-1` | **`bcm-r3-evm-2`** | `…evm-3` | `…evm-4` | `…evm-5` | `…evm-6` | `…evm-7` |
+| bulk 6 `SOLANA` 지갑 | `…sol-0` | `…sol-1` | **`bcm-r3-sol-2`** | `…sol-3` | `…sol-4` | `…sol-5` | `…sol-6` | `…sol-7` |
+
+- 읽는 법: 벤더 지갑 이름 `bcm-r3-evm-2`(접두어 `bcm-r3-evm-` + 2) → `rnd_seq` 2 → 재고 108. `…`는 같은 접두어(`bcm-r3-evm-`·`bcm-r3-sol-`)다.
 
 - `stck_no` = 재고 하나의 고유 번호(계정에 줄 단위).
 - `rnd_no` = 같이 만든 묶음(라운드) 번호 — 시퀀스 `bcm_stck_rnd_sq`에서 하나 받아 재고 행·bulk 요청 행에 같이 씀.
