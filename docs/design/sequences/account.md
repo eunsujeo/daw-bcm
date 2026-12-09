@@ -311,7 +311,7 @@ sequenceDiagram
   - 이 절의 말:
     - job = 벤더가 bulk 요청을 받아 돌리는 작업. 벤더가 id(job id)를 준다. BCM 쪽 행은 bulk 요청(`bcm_stck_bat_m`)이다.
     - 라운드 = 한 번에 같이 넣은 재고들(과 그 bulk job들) — 라운드 표(`bcm_stck_rnd_m`)의 한 행. 번호 `rnd_no`(라운드 행 번호), 라운드 안 순번 `rnd_seq`. 새로 넣을 때만 라운드 행을 넣는다(`PENDING` 재고를 resume할 때는 넣지 않음).
-    - lease 동안 = lease를 잡은 한 번의 실행(최대 5분).
+    - lease 동안 = lease를 잡은 한 번의 실행(벤더 호출은 만료 1분 전까지, 저장은 takeover 전까지).
     - 조건부 UPDATE = WHERE에 기대하는 상태·토큰을 넣고, 바뀐 행 수(1/0)로 성공을 가림.
     - 롤백 = 그 트랜잭션에서 쓴 것을 모두 취소. 벤더 쪽에서 이미 일어난 일은 취소되지 않는다 — call 기록으로 이어 간다.
     - 내 토큰 = 이번에 lease를 잡을 때 쓴 값.
@@ -366,8 +366,8 @@ sequenceDiagram
 | 2단계 `FAILED`(429 제외) | `PENDING`·`READY` 재고는 버림(`DISCARDED` 재고). `ASSIGNED` 재고(backfill)는 '이미 있음'이면 이번 lease 동안 한 번 조회(3.3절), 그 밖에 성공을 확인하지 못하면 다음 lease 때 새 요청(3.2·3.3절) |
 | 맞추지 못한 `PENDING` 재고(종결된 job의 미생성분, job 행·`BULK_START` 응답 모두에 id가 없어 자동으로 이어 갈 수 없는 시작 — 벤더별 차이 2.3절) | 운영자 처리(5.11절) |
 
-- 만료 뒤에는 다른 scheduler가 새 토큰으로 같은 라운드를 takeover한다. 이전 토큰으로는 라운드·호출 기록 만들기, 결과 반영, lease 놓기를 하지 못한다. 2단계를 도는 중 토큰이 바뀌었으면 다음 호출을 하지 않는다.
-- 만료 뒤라도 아직 takeover한 scheduler가 없으면 토큰이 내 것이라 저장(진행 중이던 호출의 반영·`READY`로 바꾸기·public asset으로 올리기·lease 놓기)할 수 있다(사용자 2026-12-09). 새 벤더 호출은 하지 않는다(만료 1분 전 경계 뒤). 토큰 확인은 토큰만 보고 만료 시각은 보지 않는다(5.10절). takeover하면 토큰 확인이 0행 → 롤백.
+- 만료 뒤에는 다른 scheduler가 새 토큰으로 같은 라운드를 takeover할 수 있다. takeover한 뒤에는 이전 토큰으로는 라운드·호출 기록 만들기, 결과 반영, lease 놓기를 하지 못한다. 2단계를 도는 중 토큰이 바뀌었으면 다음 호출을 하지 않는다.
+- 토큰 확인·해제·429 연장은 토큰만 보고 만료 시각은 보지 않는다(5.10절). 그래서 만료 뒤라도 takeover 전이면 내 토큰으로 하던 저장을 마칠 수 있다(사용자 2026-12-09). 새 벤더 호출은 시작하지 않는다(만료 1분 전 규칙 그대로 — 아래 줄). takeover하면 토큰 확인이 0행 → 롤백.
 - 만료 1분 전부터는 새 벤더 호출을 시작하지 않는다(사용자 2026-12-03):
   - 적어 두는 호출(bulk 시작·`CREATE`)은 그 기록을 커밋하기 전에 본다. 커밋했으면 다시 보지 않고 보낸다.
   - 적어 두지 않는 호출(같은 요청 bulk 재전송·job 조회·목록 조회의 각 페이지)은 보내기 직전에 본다.
@@ -741,7 +741,7 @@ erDiagram
 ③ 마무리 — 3.1절·5.8절
 - **`READY`로 바꾸기:** stock composition을 다 만든 재고를 `READY` 재고로 바꾼다
   - 메모 — 실행이 중간에 끊겨도(만료 1분 전 경계·429) `READY`로 바꾸기와 자산 목록 갱신은 하고 끝냄 — backfill(벤더 호출 없이 자산 행만 넣기 포함)만 건너뜀(3.1절)
-  - 조회 `bcm_prvd_bndg_m` — 아직 내 lease인지: lease 토큰이 내 것인 행 잠금(FOR UPDATE) → 1행이면 계속
+  - 조회 `bcm_prvd_bndg_m` — 아직 내 lease인지: lease 토큰이 내 것인 행 잠금(FOR UPDATE) → 1행이면 계속, 0행이면 이 트랜잭션을 롤백(아무것도 저장 안 함)하고 이번 실행을 끝냄
   - 조회 `bcm_stck_cmps_l` — `PENDING` stock composition → 재고마다 stock composition
   - 조회 `bcm_ast_rsrc_m` — 목록의 (네트워크, 자산)이 다 있는지 → 다 찬 재고
   - 저장 `bcm_stck_m` — 다 찬 재고만 PENDING→READY와 chng_dttm·rdy_dttm을 함께(조건부 UPDATE)
@@ -1494,7 +1494,7 @@ API로 열지 BCM 안 도구로 둘지는 정하지 않는다(사용자 2026-11-
 43. DB 세션 시간대는 UTC로 둔다(모든 앱의 연결 설정, 사용자 2026-12-09, 5절 머리). 모든 `…_dttm` 칼럼 뜻에 "(UTC)"를 단다.
 44. 벤더가 준 id·참조 칼럼은 `vndr_`로 시작한다(사용자 2026-12-09, 5절 머리): `bcm_stck_bat_m.job_id` → `vndr_job_id`, `mstr_key_ref` → `vndr_mstr_key_ref`. BCM이 정해 벤더에 보내는 값에는 붙이지 않는다. 연결 환경 `tnnt_id` → `vndr_tnnt_id`(벤더가 정한 org·workspace·인스턴스 id — 설정으로 넣어도 벤더가 준 값).
 45. 라운드 표 `bcm_stck_rnd_m`을 더한다(사용자 2026-12-09, 5.2절): 칼럼 `rnd_no`(identity PK)·`prvd_cd`·`frst_reg_dttm`. `bcm_stck_m.rnd_no`·`bcm_stck_bat_m.rnd_no`는 이 표를 가리키는 FK다(전에는 FK 없이 같은 번호로만 이어진 N:N). 이름 붙은 시퀀스 `bcm_stck_rnd_sq`는 없앤다 — 라운드 행 번호가 `rnd_no`다. 라운드 행 → 재고 행·stock composition → bulk 요청 행을 한 트랜잭션에 넣는다. 이름 접두어(`bcm-r{rnd_no}-`)·resume·takeover 규칙은 그대로.
-46. lease 만료 뒤라도 takeover 전이면 내 토큰으로 저장(진행 중 호출 반영·`READY`로 바꾸기·public asset으로 올리기·lease 놓기)할 수 있다 — 지금 동작(토큰만 확인하는 `FOR UPDATE`)을 글로 적음, 새 벤더 호출은 하지 않음(사용자 2026-12-09, 3.1·5.10절). 칼럼 추가 없음.
+46. lease 만료 뒤라도 takeover 전이면 내 토큰으로 하던 저장을 마칠 수 있다 — 지금 동작(토큰 확인·해제·429 연장이 토큰만 봄)을 글로 적음, 새 벤더 호출은 시작하지 않음(사용자 2026-12-09, 3.1·5.10절). 칼럼 추가 없음.
 
 새 네트워크·토큰을 더하는 순서 사실 확인(사용자 2026-11-30 — 정하지 않음): [account-stock-compare.md](account-stock-compare.md).
 
