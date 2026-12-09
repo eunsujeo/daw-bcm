@@ -565,8 +565,8 @@ backfill = 설정 composition에 더한 (네트워크, 자산)을 이미 있는 
 - 이 절의 표는 행을 지우지 않는다. FK는 모두 `ON DELETE RESTRICT`, FK 칼럼에는 인덱스(PK·UNIQUE의 왼쪽이면 따로 두지 않음).
 - 표 14개(은행 계정 주소 발급 표는 2026-11-30에 뺌, 계정 주소 표는 2026-12-01에, 계정 매핑 표와 매핑 이력 표는 2026-12-08에 더함). 줄이기 전(16개)과의 비교는 5.13절.
 - 표마다 칼럼 표 아래 "예" 표를 둔다. 예 값은 Dfns 테스트넷 배포, 설정 composition `ETHEREUM_SEPOLIA`·`BASE_SEPOLIA` × `USDC`·`KRWK`와 `SOLANA_DEVNET` × `USDC` 하나로 표끼리 이어진다. 주소·벤더 id는 모양만 맞춘 가짜 값이다. 괄호 값(요청·응답 바이트)은 원문이 정본에 아직 없어 뜻만 적었다. 네트워크 코드는 openapi `NetworkId`를 따른다.
-- 시각 칼럼(`…_dttm`)은 모두 `TIMESTAMPTZ`다. 칼럼 뜻의 "(UTC)"는 이 규칙을 가리킨다. 아래 예 시각은 UTC로 적는다(`Z`, 한국 시각 = UTC + 9시간). API 응답 시각도 UTC다.
-- DB 세션 시간대는 UTC로 둔다(앱 연결 설정) — `TIMESTAMPTZ`는 한 순간을 저장하고 보이는 모양은 세션 시간대를 따르므로, 칼럼 설명의 UTC·API 응답 UTC와 같게 한다(사용자 2026-12-09, carry-decisions 1절 '시각은 TIMESTAMPTZ … API 응답은 ISO 8601 UTC').
+- 시각 칼럼(`…_dttm`)은 모두 `TIMESTAMPTZ`다. 아래 예 시각은 UTC로 적는다(`Z`, 한국 시각 = UTC + 9시간). API 응답 시각도 UTC다.
+- DB 세션 시간대는 UTC로 둔다 — 모든 앱의 연결 설정(JVM 기본 시간대 UTC 또는 연결 때 `SET TIME ZONE 'UTC'` — 구현 때 하나로 정함). 앱 밖 연결(DBA·psql)은 이 규칙 밖이다(사용자 2026-12-09, carry-decisions 1절). 칼럼 뜻의 "(UTC)"는 이 규칙을 가리킨다.
 
 ```mermaid
 erDiagram
