@@ -55,7 +55,7 @@ sequenceDiagram
   - Ethereum bulk와 Solana bulk가 각각 따로 call 기록이다(요청은 네트워크·count·이름 접두어). bulk 시작에는 멱등 키가 없다. job마다 master key를 새로 만들고 지갑 이름은 접두어 뒤에 0부터 번호가 붙는다(DFNS-WALLET-22). job의 master key id를 job 행에 저장한다.
   - 재고 행은 (EVM 호출, `rnd_seq`)와 (Solana 호출, `rnd_seq`)로 두 지갑에 짝지어진다. 두 쪽 1단계 자원이 다 있는 재고만 2단계로 간다. 두 job은 각각 시작·추적한다(그림의 반복은 job마다라는 뜻 — 한 job이 끝나야 다음을 시작하는 것이 아님).
   - job 상태가 Completed면 job 지갑 목록을 목록 조회 규칙(account.md 5.7절)대로 첫 페이지부터 끝까지 읽고, 끝까지 읽은 뒤에만 전체 결과로 이름 중복(같은 이름의 서로 다른 지갑 id)·누락을 판단한다. 이름 = `nm_prfx` + `rnd_seq`. 결과로 키·지갑·주소를 저장하고, 지갑이 생긴 네트워크에서 stock composition 자산의 자산 행도 함께 넣는다(벤더 호출 없음, 이 문서 2.10절).
-  - bulk 한 번의 상한: count 1~1,000,000(DFNS-WALLET-06), 온프렘 master key당 파생 키 1,000,000(DFNS-ANS-01). 목표 수가 넘으면 기동 거절.
+  - bulk 한 번의 상한: count 1~1,000,000(DFNS-WALLET-06), 온프렘 master key당 파생 키 1,000,000(DFNS-ANS-01). 라운드 최대 수가 넘으면 기동 거절.
   - job 종류는 EVM 키(secp256k1)를 만드는 bulk와 Solana 키(ed25519)를 만드는 bulk 둘(값은 2.10절), 라운드마다 두 job 행. `BULK_FIND`는 job 지갑 목록의 페이지마다 응답 기록.
 - Fireblocks
   - vault bulk 요청: `names` = `nm_prfx`-`stck_no`, `baseAssetIds` = stock composition의 기본 자산, Idempotency-Key를 넣음. 이름은 벤더 유일 키가 아니라 call 기록마다 다른 접두어(FB-VAULT-02·FB-VAULT-09).
@@ -69,7 +69,7 @@ sequenceDiagram
   - bulk 시작 응답을 잃으면(보냈는지 모름) 다시 보내지 않고 `PENDING` 재고 그대로·경보. 운영자가 벤더에 그 접두어 지갑들이 생겼는지 보고, 생겼으면 job id를 넣고 안 생겼거나 job id를 확인하지 못하면 그 job의 재고를 버림(뒤에 생긴 지갑은 연결하지 않음).
   - bulk 시작 429도 보내지 않은 것으로 보지 않는다 — 다시 보내지 않고 `PENDING` 재고·경보. bulk 시작에 멱등 키가 없고 다시 보내면 새 master key로 지갑들이 또 생긴다(DFNS-WALLET-06).
   - job PartiallyCompleted·Failed: 만들어진 지갑만 맞춰 저장, 나머지는 `PENDING` 재고 그대로·경보(운영자가 남은 재고 번호의 지갑이 없는지 보고 버림).
-  - job 지갑 목록을 한 lease 동안에 끝까지 읽지 못하면(만료 1분 전 규칙으로 반복) 경보. 운영자가 목표 수를 줄인 뒤 그 job의 재고를 버림.
+  - job 지갑 목록을 한 lease 동안에 끝까지 읽지 못하면(만료 1분 전 규칙으로 반복) 경보. 운영자가 라운드 최대 수를 줄인 뒤 그 job의 재고를 버림.
 - Fireblocks
   - job id가 없으면 첫 전송 뒤 24시간 안에는 저장한 요청을 같은 Idempotency-Key로 다시 보내고 받은 job id를 저장(FB-IDEMP-01·FB-VAULT-08). 첫 응답이 오류면 같은 오류가 돌아올 수 있다. 24시간이 지나도 id가 없으면 다시 보내지 않고 `PENDING` 재고·경보(사용자 2026-12-02, 이름 조회 복구 뺌). 운영자는 벤더에 그 bulk job(vault 이름 `접두어-재고 번호`)이 생겼는지 보고 job id를 넣거나 재고를 버림(뒤에 생긴 vault는 연결하지 않음).
   - bulk 시작 429도 24시간 안 같은 Idempotency-Key로 다시 보냄(첫 응답 429가 저장돼 다시 돌아오는지는 확인 못 함).
@@ -119,7 +119,7 @@ sequenceDiagram
 
 ### 2.9 기동 검사·환경별 자산
 
-- 공통 흐름의 자리: 설정 composition이 고객 대상 카탈로그 ∩ 환경별 자산 안인지·0개가 아닌지(벤더 종류와 상관없이), 목표 수가 bulk 상한 안인지, `bcm-scheduler`는 카탈로그 자산이 벤더에 있는지(자산 조회 — 벤더에 따라 호출 없음)(common.md 1절, account.md 3.1절 설정·한도). 환경별 자산을 바꿔 배포할 때 이전 설정의 `bcm-scheduler`를 모두 멈추는 것은 account.md 3.5절의 공통 규칙이다.
+- 공통 흐름의 자리: 설정 composition이 고객 대상 카탈로그 ∩ 환경별 자산 안인지·0개가 아닌지(벤더 종류와 상관없이), 라운드 최대 수가 bulk 상한 안인지, `bcm-scheduler`는 카탈로그 자산이 벤더에 있는지(자산 조회 — 벤더에 따라 호출 없음)(common.md 1절, account.md 3.1절 설정·한도). 환경별 자산을 바꿔 배포할 때 이전 설정의 `bcm-scheduler`를 모두 멈추는 것은 account.md 3.5절의 공통 규칙이다.
 - Dfns: 환경별 자산을 읽는다(벤더 서면 회신 근거). 상한은 2.2.
 - 로컬 벤더: 환경별 자산을 읽지 않고 설정 stock composition이 고객 대상 카탈로그 안인지만 본다. 네트워크 모드가 `mainnet`이면 기동 거절(common.md 1절).
 - Fireblocks: 환경별 자산을 읽고, 설정 composition 조합마다 자산 행의 asset id가 환경별 자산과 같은지 봄 — 다른 행이 있으면 기동 거절(사용자 2026-11-30 — 옛 id로 만든 wallet을 새 id의 backfill 완료로 세지 않게. 시험: 옛 id로 재고를 채운 뒤 새 id를 넣고 기동). 상한은 2.2.
