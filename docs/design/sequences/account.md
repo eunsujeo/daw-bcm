@@ -834,19 +834,19 @@ backfill(새 체인·자산 더하기) — `bcm-scheduler`, 재고 채우기와 
 
 ### 5.2 계정 지갑 재고 — `bcm_stck_m`, stock composition — `bcm_stck_cmps_l`
 
-목적: 계정 하나에 연결할, 미리 만든 지갑 묶음(Ethereum·Base·Solana 주소의 출처)과 그 상태. 한 행 = 계정 하나분. 주소는 네트워크 자원(5.5절)에, 어느 계정에 연결됐는지는 계정 주소 표(5.9절)에 둔다.
-이 표가 없으면: 발급이 연결할 `READY` 재고를 고르지 못하고, 재고 하나가 두 계정에 연결되는 것을 막지 못하고(`READY → ASSIGNED`는 한 번만), 입금이 연결 전 재고 주소인지(상태 PENDING·READY·DISCARDED — 아래 상태 이름 표) 가리지 못한다.
+목적: 계정 하나에 줄, 미리 만든 지갑 묶음과 그 상태. 한 행 = 계정 하나분.
+이 표가 없으면: 발급할 재고를 고르지 못하고, 한 재고가 두 계정에 가는 것과 연결 전 재고 주소의 입금을 가리지 못한다.
 
 | 칼럼 | 타입 | NULL | 뜻 |
 |---|---|---|---|
-| `stck_no` | `BIGINT` identity | NOT NULL | 재고 번호, PK. 벤더 자원 이름에 쓰는 벤더도 있음(벤더별 차이 2.10절) |
+| `stck_no` | `BIGINT` identity | NOT NULL | 재고 번호 — PK |
 | `prvd_cd` | `VARCHAR(64)` | NOT NULL | 벤더 |
-| `stck_stcd` | `VARCHAR(64)` | NOT NULL | 값: `PENDING` · `READY` · `ASSIGNED` · `DISCARDED` — 앱이 검사(DB CHECK 없음, 5절 머리) |
-| `rnd_no` | `BIGINT` | NOT NULL | 채우기 라운드 번호 — 같이 만든 재고들과 그 bulk job들을 잇는 번호(job id는 보낸 뒤에야 받아서 먼저 정함, 채우기 한 번에 시퀀스 `bcm_stck_rnd_sq` 값 하나) |
-| `rnd_seq` | `INTEGER` | NOT NULL | 라운드 안 순번(0부터, 1단계 job이 여럿이면 같은 번호). 벤더 자원 이름에 쓰는 벤더도 있음(벤더별 차이 2.10절) |
+| `stck_stcd` | `VARCHAR(64)` | NOT NULL | 상태 — 아래 표, 앱이 검사(DB CHECK 없음) |
+| `rnd_no` | `BIGINT` | NOT NULL | 라운드 번호 — 같이 만든 재고·bulk 요청을 잇는 번호 |
+| `rnd_seq` | `INTEGER` | NOT NULL | 라운드 안 자리 번호(0부터) |
 | `frst_reg_dttm` | `TIMESTAMPTZ` | NOT NULL | 처음 기록 시각(UTC) |
 | `chng_dttm` | `TIMESTAMPTZ` | NOT NULL | 상태 바뀐 시각(UTC) |
-| `rdy_dttm` | `TIMESTAMPTZ` | NULL | `READY` 재고가 된 시각(UTC) |
+| `rdy_dttm` | `TIMESTAMPTZ` | NULL | `READY`가 된 시각(UTC) |
 
 재고 상태(`stck_stcd`):
 
@@ -857,12 +857,10 @@ backfill(새 체인·자산 더하기) — `bcm-scheduler`, 재고 채우기와 
 | `ASSIGNED` | 계정에 줌 |
 | `DISCARDED` | 버림 |
 
-- 바로 줄 수 있는 재고 = `READY` 재고 가운데, public asset이 그 재고에 다 있는 것(발급이 고르는 재고, 3.4절). 모자란 수 세기는 `READY` 재고 수를 센다(3.1절).
-
-- UNIQUE `(rnd_no, rnd_seq)` — 같은 채우기 라운드 안 순번 하나에 재고 하나(이름으로 결과를 맞출 때). 다른 라운드는 같은 순번을 쓴다.
-- 상태 바꾸기는 모두 조건부 UPDATE: `PENDING→READY`(scheduler, lease 토큰 확인과 같은 트랜잭션), `READY→ASSIGNED`(api, 3.4절), `PENDING·READY→DISCARDED`(relay 연결 전 입금 3.6절, scheduler 2단계 실패 5.7절, 운영 처리 5.11절). 그 밖의 칼럼은 바꾸지 않는다(칼럼 권한: `stck_stcd`·`chng_dttm`·`rdy_dttm`만 UPDATE). 연결된 계정·시각은 계정 주소 표(5.9절)에 있다(사용자 2026-12-01 — 재고 행의 `acnt_id`·`asgn_dttm`과 그 CHECK·부분 UNIQUE를 뺌).
-- 부분 인덱스: `READY` 재고 고르기 `(prvd_cd, stck_no) WHERE stck_stcd = 'READY'`, 채우는 중 `(prvd_cd) WHERE stck_stcd = 'PENDING'`.
-- `rnd_no`는 앱이 시퀀스에서 하나 받아 그 채우기의 재고 행·벤더 bulk job 행에 같이 쓴다(사용자 정의 함수 없음 — 시퀀스뿐). `bcm-scheduler`에 그 시퀀스의 `USAGE` 권한.
+- UNIQUE `(rnd_no, rnd_seq)` — 라운드 안 자리 하나에 재고 하나.
+- 부분 인덱스 `(prvd_cd, stck_no) WHERE stck_stcd = 'READY'` — 발급 고르기. `(prvd_cd) WHERE stck_stcd = 'PENDING'` — 채우는 중 찾기.
+- 상태 바꾸기는 모두 조건부 UPDATE.
+- 권한: `stck_stcd`·`chng_dttm`·`rdy_dttm`만 UPDATE.
 - 쓰기 `bcm-scheduler`·`bcm-api`·`bcm-relay`. 읽기 같음.
 
 예

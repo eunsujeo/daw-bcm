@@ -86,12 +86,12 @@ INFO = {
         write="bcm-api", read="bcm-api · bcm-executor · bcm-relay"),
     "bcm_stck_m": dict(
         title="계정 지갑 재고", group="재고",
-        purpose="계정 하나에 연결할, 미리 만든 지갑 묶음(주소의 출처)과 그 상태, 채우기 라운드와 라운드 안 순번(주소는 네트워크 자원, 연결된 계정은 계정 주소 표).",
-        without="발급이 고를 `READY` 재고, 재고 하나는 한 번만 연결, 연결 전 입금 판단이 없다.",
-        keys=["PK `stck_no`", "UNIQUE `(rnd_no, rnd_seq)` — 같은 채우기 라운드 안 순번 하나에 재고 하나",
-              "`READY → ASSIGNED` 조건부 UPDATE는 재고마다 한 번 — 재고 하나는 계정 하나에만",
-              "부분 인덱스 `(prvd_cd, stck_no) WHERE stck_stcd = 'READY'`, `(prvd_cd) WHERE stck_stcd = 'PENDING'`",
-              "상태 바꾸기는 모두 조건부 UPDATE, 시퀀스 `bcm_stck_rnd_sq`(`USAGE`는 bcm-scheduler)"],
+        purpose="계정 하나에 줄, 미리 만든 지갑 묶음과 그 상태.",
+        without="발급할 재고를 고르지 못한다.",
+        keys=["PK `stck_no`", "UNIQUE `(rnd_no, rnd_seq)` — 라운드 안 자리 하나에 재고 하나",
+              "부분 인덱스 `(prvd_cd, stck_no) WHERE stck_stcd = 'READY'` — 발급 고르기, `(prvd_cd) WHERE stck_stcd = 'PENDING'` — 채우는 중 찾기",
+              "상태 바꾸기는 모두 조건부 UPDATE",
+              "권한: `stck_stcd`·`chng_dttm`·`rdy_dttm`만 UPDATE"],
         write="bcm-scheduler · bcm-api · bcm-relay", read="같음"),
     "bcm_acnt_addr_m": dict(
         title="계정 주소", group="계정",
