@@ -87,7 +87,7 @@ for n in ORDER:
         "x": POS[n][0], "y": POS[n][1], "cols": rows,
         "purpose": clean(i["purpose"]).replace("`", ""), "p1": re.split(r"(?<=\.) ", clean(i["purpose"]).replace("`", ""))[0], "without": clean(i["without"]).replace("`", ""), "keys": [k.replace("`", "") for k in i["keys"]],
         "write": i["write"], "read": i["read"], "apps": apps_of(n),
-        "fig": i.get("fig"),
+        "fig": i.get("fig"), "vals": i.get("vals", {}),
         "ex": {"cap": clean(i["ex"]["cap"]).replace("`", ""), "hd": i["ex"]["hd"], "rows": [[x.replace("`", "") for x in r] for r in i["ex"]["rows"]]},
     })
 seq_cols = {}
@@ -282,6 +282,7 @@ aside ul{padding-left:18px;margin:4px 0}
 aside table{width:100%;border-collapse:collapse;font-size:12px}
 aside td{border-bottom:1px solid var(--line);padding:3px 4px;vertical-align:top}
 aside td:first-child{font-family:ui-monospace,monospace;white-space:nowrap}aside td:nth-child(2){white-space:nowrap;font-family:ui-monospace,monospace;font-size:11.5px}aside td:nth-child(3){overflow-wrap:anywhere}
+aside table.vals{margin:4px 0 0;border-collapse:collapse;font-size:11.5px;width:100%}aside table.vals td{border:0;border-top:1px dashed var(--line);padding:2px 4px;white-space:normal;font-family:inherit}aside table.vals td:first-child{white-space:nowrap;font-family:ui-monospace,monospace}
 aside .fig{overflow-x:auto;border:1px solid var(--line);border-radius:6px;background:var(--bg);margin:4px 0 10px}aside .figt{margin:8px 0 2px;font-weight:600;font-size:12.5px}
 aside table.grid{border-collapse:collapse;width:100%;font-size:11px;line-height:1.35}aside table.grid th,aside table.grid td{border:1px solid var(--line);padding:3px 4px;text-align:center;vertical-align:middle;overflow-wrap:anywhere}
 aside table.grid td,aside table.grid td:first-child,aside table.grid td:nth-child(2),aside table.grid td:nth-child(3){white-space:normal;font-family:inherit;font-size:inherit;overflow-wrap:anywhere}
@@ -457,7 +458,8 @@ function panel(){if(!sel&&ff!==null){const f=F[ff];side.innerHTML='<h2>'+esc(f.n
   (t.fig?'<h3>'+esc(t.fig.cap)+'</h3>'+t.fig.blocks.map((b,i)=>'<p class="figt">'+b.title+'</p><div class="fig" id="fig'+i+'"><table class="grid"><tr>'+b.hd.map(h=>'<th>'+h+'</th>').join('')+'</tr>'+
     b.rows.map(r=>'<tr>'+r.map((x,j)=>j?'<td>'+x+'</td>':'<th>'+x+'</th>').join('')+'</tr>').join('')+'</table></div>').join('')+'<ul>'+t.fig.lines.map(x=>'<li>'+x+'</li>').join('')+'</ul>':'')+
   '<h3>앱</h3><p><b>쓰기</b> '+esc(t.write)+'<br><b>읽기</b> '+esc(t.read)+'</p>'+
-  '<h3>칼럼</h3><table>'+t.cols.map(c=>'<tr><td>'+c.n+'</td><td>'+esc(c.t)+'<br><span style="color:var(--muted)">'+c.null+'</span></td><td>'+esc(c.m)+'</td></tr>').join('')+'</table>'+
+  '<h3>칼럼</h3><table>'+t.cols.map(c=>'<tr><td>'+c.n+'</td><td>'+esc(c.t)+'<br><span style="color:var(--muted)">'+c.null+'</span></td><td>'+esc(c.m)+
+    (t.vals[c.n]?'<table class="vals">'+t.vals[c.n].map(v=>'<tr><td>'+v[0]+'</td><td>'+v[1]+'</td></tr>').join('')+'</table>':'')+'</td></tr>').join('')+'</table>'+
   '<h3>예'+(t.ex.cap?' — '+esc(t.ex.cap):'')+'</h3><div class="exw"><table class="ex"><tr>'+t.ex.hd.map(h=>'<th>'+h+'</th>').join('')+'</tr>'+
   t.ex.rows.map(r=>'<tr>'+r.map(x=>'<td>'+esc(x)+'</td>').join('')+'</tr>').join('')+'</table></div>';
   side.scrollTop=0;const bk=document.getElementById('back');if(bk)bk.onclick=ev=>{ev.preventDefault();pick(sel);};}
@@ -488,7 +490,7 @@ document.getElementById('md').onclick=()=>{let m='# BCM 테이블 — 테이블�
   m+='\n## 시퀀스\n\n| 시퀀스 | 쓰는 칼럼 | 누가 받나 | 권한 |\n|---|---|---|---|\n'+S.map(q=>'| `'+q.id+'` | '+q.cols.map(c=>'`'+c+'`').join('<br>')+' | '+q.who+' | '+q.perm+' |').join('\n')+'\n';
   m+='\n## 기능별 표\n\n| 기능 | 하는 일 | 표 |\n|---|---|---|\n'+F.map(f=>'| '+f.name+' | '+f.desc+' | '+f.tables.map(x=>'`'+x+'`').join('<br>')+' |').join('\n')+'\n';
   T.forEach(t=>{m+='\n## '+t.id+' — '+t.ko+'\n\n목적: '+t.purpose+'\n\n이 표가 없으면: '+t.without+'\n\n| 칼럼 | 타입 | NULL | 키 | 뜻 |\n|---|---|---|---|---|\n'+
-    t.cols.map(c=>'| `'+c.n+'` | '+c.t+' | '+c.null+' | '+[c.pk?'PK':'',c.fk?'FK':''].filter(Boolean).join('·')+' | '+c.m.replace(/\|/g,'\\|')+' |').join('\n')+'\n'+
+    t.cols.map(c=>'| `'+c.n+'` | '+c.t+' | '+c.null+' | '+[c.pk?'PK':'',c.fk?'FK':''].filter(Boolean).join('·')+' | '+c.m.replace(/\|/g,'\\|')+(t.vals[c.n]?' — '+t.vals[c.n].map(v=>v[0].replace(/<[^>]+>/g,'')+' '+v[1].replace(/<[^>]+>/g,'')).join(' · '):'')+' |').join('\n')+'\n'+
     '\n예'+(t.ex.cap?' — '+t.ex.cap:'')+'\n\n| '+t.ex.hd.join(' | ')+' |\n|'+t.ex.hd.map(()=>'---|').join('')+'\n'+t.ex.rows.map(r=>'| '+r.map(x=>x.replace(/\|/g,'\\|')).join(' | ')+' |').join('\n')+'\n';});
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([m],{type:'text/markdown'}));a.download='tables.md';a.click();};
 build();panel();
