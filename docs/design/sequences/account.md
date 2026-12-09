@@ -367,6 +367,7 @@ sequenceDiagram
 | 맞추지 못한 `PENDING` 재고(종결된 job의 미생성분, job 행·`BULK_START` 응답 모두에 id가 없어 자동으로 이어 갈 수 없는 시작 — 벤더별 차이 2.3절) | 운영자 처리(5.11절) |
 
 - 만료 뒤에는 다른 scheduler가 새 토큰으로 같은 라운드를 takeover한다. 이전 토큰으로는 라운드·호출 기록 만들기, 결과 반영, lease 놓기를 하지 못한다. 2단계를 도는 중 토큰이 바뀌었으면 다음 호출을 하지 않는다.
+- 만료 뒤라도 아직 takeover한 scheduler가 없으면 토큰이 내 것이라 저장(진행 중이던 호출의 반영·`READY`로 바꾸기·public asset으로 올리기·lease 놓기)할 수 있다(사용자 2026-12-09). 새 벤더 호출은 하지 않는다(만료 1분 전 경계 뒤). 토큰 확인은 토큰만 보고 만료 시각은 보지 않는다(5.10절). takeover하면 토큰 확인이 0행 → 롤백.
 - 만료 1분 전부터는 새 벤더 호출을 시작하지 않는다(사용자 2026-12-03):
   - 적어 두는 호출(bulk 시작·`CREATE`)은 그 기록을 커밋하기 전에 본다. 커밋했으면 다시 보지 않고 보낸다.
   - 적어 두지 않는 호출(같은 요청 bulk 재전송·job 조회·목록 조회의 각 페이지)은 보내기 직전에 본다.
@@ -1493,6 +1494,7 @@ API로 열지 BCM 안 도구로 둘지는 정하지 않는다(사용자 2026-11-
 43. DB 세션 시간대는 UTC로 둔다(모든 앱의 연결 설정, 사용자 2026-12-09, 5절 머리). 모든 `…_dttm` 칼럼 뜻에 "(UTC)"를 단다.
 44. 벤더가 준 id·참조 칼럼은 `vndr_`로 시작한다(사용자 2026-12-09, 5절 머리): `bcm_stck_bat_m.job_id` → `vndr_job_id`, `mstr_key_ref` → `vndr_mstr_key_ref`. BCM이 정해 벤더에 보내는 값에는 붙이지 않는다. 연결 환경 `tnnt_id` → `vndr_tnnt_id`(벤더가 정한 org·workspace·인스턴스 id — 설정으로 넣어도 벤더가 준 값).
 45. 라운드 표 `bcm_stck_rnd_m`을 더한다(사용자 2026-12-09, 5.2절): 칼럼 `rnd_no`(identity PK)·`prvd_cd`·`frst_reg_dttm`. `bcm_stck_m.rnd_no`·`bcm_stck_bat_m.rnd_no`는 이 표를 가리키는 FK다(전에는 FK 없이 같은 번호로만 이어진 N:N). 이름 붙은 시퀀스 `bcm_stck_rnd_sq`는 없앤다 — 라운드 행 번호가 `rnd_no`다. 라운드 행 → 재고 행·stock composition → bulk 요청 행을 한 트랜잭션에 넣는다. 이름 접두어(`bcm-r{rnd_no}-`)·resume·takeover 규칙은 그대로.
+46. lease 만료 뒤라도 takeover 전이면 내 토큰으로 저장(진행 중 호출 반영·`READY`로 바꾸기·public asset으로 올리기·lease 놓기)할 수 있다 — 지금 동작(토큰만 확인하는 `FOR UPDATE`)을 글로 적음, 새 벤더 호출은 하지 않음(사용자 2026-12-09, 3.1·5.10절). 칼럼 추가 없음.
 
 새 네트워크·토큰을 더하는 순서 사실 확인(사용자 2026-11-30 — 정하지 않음): [account-stock-compare.md](account-stock-compare.md).
 
