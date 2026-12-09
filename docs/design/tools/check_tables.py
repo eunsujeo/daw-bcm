@@ -41,5 +41,9 @@ for c_,p_,_cols,_o,_l,pc,cc,_w in EDGES:
     got=er.get((p_,c_)) or (er.get((c_,p_))[::-1] if er.get((c_,p_)) else None)
     same=got==(pc,cc); ok&=same; nrel+=1
     if not same: print("다름 관계", p_, "—", c_, "erDiagram", got, "tables.html", (pc,cc))
-print("결과:", "모두 같음" if ok else "다름 있음", f"(표 {len(mc)}·{len(hc)}, 칼럼 {sum(map(len,mc.values()))}·{sum(map(len,hc.values()))}, 관계 {nrel})")
+from tables_data import SEQS  # noqa: E402
+HS,_=json.JSONDecoder().raw_decode(h[h.index(", S=")+4:])  # 시퀀스 — account.md 5절 머리 표와 대조
+mseq=[(q["id"],q["cols"]) for q in SEQS]; hseq=[(q["id"],q["cols"]) for q in HS]
+if mseq!=hseq: ok=False; print("다름 시퀀스 account.md", mseq, "tables.html", hseq)
+print("결과:", "모두 같음" if ok else "다름 있음", f"(표 {len(mc)}·{len(hc)}, 칼럼 {sum(map(len,mc.values()))}·{sum(map(len,hc.values()))}, 관계 {nrel}, 시퀀스 {len(mseq)})")
 sys.exit(0 if ok else 1)

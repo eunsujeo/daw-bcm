@@ -588,6 +588,12 @@ erDiagram
 - 호출 하나의 대상은 재고(2단계)와 벤더 bulk job 중 하나다(5.7절 CHECK).
 - 연결 환경(`bcm_prvd_bndg_m`)·public asset 목록(`bcm_pblc_ast_m`)은 다른 표와 FK가 없다.
 
+시퀀스 — 이름 붙은 것만 적는다. identity 칼럼(`stck_no`·`bat_id`·`rsrc_id`·`call_id`·`rsp_id`·`hist_no`)이 쓰는 내부 시퀀스는 identity라 따로 적지 않는다.
+
+| 시퀀스 | 쓰는 칼럼 | 누가 받나 | 권한 |
+|---|---|---|---|
+| `bcm_stck_rnd_sq` | `bcm_stck_m.rnd_no`<br>`bcm_stck_bat_m.rnd_no` | `bcm-scheduler`가 라운드를 새로 시작할 때 `nextval` 하나(그 라운드의 재고 행·job 행이 같은 값) | `bcm-scheduler`에 USAGE |
+
 기능별 표 — 그 기능이 읽거나 쓰는 표(사용자 2026-11-30)
 
 | 기능 | 표 |
