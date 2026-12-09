@@ -486,11 +486,13 @@ document.addEventListener('pointerover',ev=>{if(ev.pointerType!=='mouse')return;
   tip.style.left=x+'px';tip.style.top=y+'px';});
 document.addEventListener('pointerout',ev=>{if(tipAt&&!(ev.relatedTarget&&tipAt.contains(ev.relatedTarget))&&ev.target.closest('[data-tip],[data-pick]')===tipAt){tip.hidden=true;tipAt=null;}});
 ['pointerdown','wheel','scroll'].forEach(k=>document.addEventListener(k,()=>{tip.hidden=true;tipAt=null;},{capture:true,passive:true}));
+// 값 표 칸(HTML) → MD 글자: 태그를 지우고 엔티티를 글자로
+const txt=h=>{const d=document.createElement('div');d.innerHTML=h;return d.textContent;};
 document.getElementById('md').onclick=()=>{let m='# BCM 테이블 — 테이블·칼럼\n\n정본: account.md 5절\n';
   m+='\n## 시퀀스\n\n| 시퀀스 | 쓰는 칼럼 | 누가 받나 | 권한 |\n|---|---|---|---|\n'+S.map(q=>'| `'+q.id+'` | '+q.cols.map(c=>'`'+c+'`').join('<br>')+' | '+q.who+' | '+q.perm+' |').join('\n')+'\n';
   m+='\n## 기능별 표\n\n| 기능 | 하는 일 | 표 |\n|---|---|---|\n'+F.map(f=>'| '+f.name+' | '+f.desc+' | '+f.tables.map(x=>'`'+x+'`').join('<br>')+' |').join('\n')+'\n';
   T.forEach(t=>{m+='\n## '+t.id+' — '+t.ko+'\n\n목적: '+t.purpose+'\n\n이 표가 없으면: '+t.without+'\n\n| 칼럼 | 타입 | NULL | 키 | 뜻 |\n|---|---|---|---|---|\n'+
-    t.cols.map(c=>'| `'+c.n+'` | '+c.t+' | '+c.null+' | '+[c.pk?'PK':'',c.fk?'FK':''].filter(Boolean).join('·')+' | '+c.m.replace(/\|/g,'\\|')+(t.vals[c.n]?' — '+t.vals[c.n].map(v=>v[0].replace(/<[^>]+>/g,'')+' '+v[1].replace(/<[^>]+>/g,'')).join(' · '):'')+' |').join('\n')+'\n'+
+    t.cols.map(c=>'| `'+c.n+'` | '+c.t+' | '+c.null+' | '+[c.pk?'PK':'',c.fk?'FK':''].filter(Boolean).join('·')+' | '+c.m.replace(/\|/g,'\\|')+(t.vals[c.n]?' — '+t.vals[c.n].map(v=>txt(v[0])+' '+txt(v[1])).join(' · '):'')+' |').join('\n')+'\n'+
     '\n예'+(t.ex.cap?' — '+t.ex.cap:'')+'\n\n| '+t.ex.hd.join(' | ')+' |\n|'+t.ex.hd.map(()=>'---|').join('')+'\n'+t.ex.rows.map(r=>'| '+r.map(x=>x.replace(/\|/g,'\\|')).join(' | ')+' |').join('\n')+'\n';});
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([m],{type:'text/markdown'}));a.download='tables.md';a.click();};
 build();panel();

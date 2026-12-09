@@ -78,73 +78,45 @@ for s, e in SECS:
 INFO = {
     "bcm_acnt_m": dict(
         title="계정", group="계정",
-        purpose="고객·은행 계정과 호출자 키(externalAccountId)·용도.",
-        without="계정 만들기 멱등과 주소 발급의 계정 확인(404)이 안 된다.",
         write="bcm-api", read="bcm-api · bcm-executor · bcm-relay"),
     "bcm_stck_m": dict(
         title="계정 지갑 재고", group="재고",
-        purpose="계정 하나에 줄, 미리 만든 지갑 묶음과 그 상태.",
-        without="발급할 재고를 고르지 못한다.",
         write="bcm-scheduler · bcm-api · bcm-relay", read="같음"),
     "bcm_acnt_addr_m": dict(
         title="계정 주소", group="계정",
-        purpose="계정이 가진 주소(네트워크마다 하나)와 출처 재고.",
-        without="발급 응답·입금 계정 귀속·송금 출발 주소를 찾을 곳이 없다.",
         write="bcm-api · bcm-scheduler", read="bcm-api · bcm-scheduler · bcm-relay · bcm-executor"),
     "bcm_acnt_ast_m": dict(
         title="계정 매핑", group="계정",
-        purpose="계정마다 DAW-CORE가 요청한 (네트워크, 자산).",
-        without="계정마다 다른 자산을 열 수 없다.",
         write="bcm-api", read="bcm-api · bcm-relay"),
     "bcm_acnt_ast_l": dict(
         title="매핑 이력", group="계정",
-        purpose="계정 매핑의 더하기·빼기마다 한 줄(관리용).",
-        without="언제 매핑·해지됐는지 답할 수 없다.",
         write="bcm-api", read="지금 없음(운영 조회는 나중)"),
     "bcm_stck_cmps_l": dict(
         title="stock composition", group="재고",
-        purpose="재고를 넣을 때 그 stock composition — 설정 stock composition이 바뀌어도 이 재고는 stock composition대로 만들고 `READY` 재고를 판정한다.",
-        without="채우기 중 설정이나 실행자가 바뀌면 `PENDING` 재고의 만들 대상과 `READY` 재고 판정을 지킬 수 없다.",
         write="bcm-scheduler", read="bcm-scheduler"),
     "bcm_stck_bat_m": dict(
         title="벤더 bulk 요청(job)", group="재고",
-        purpose="1단계 벤더 bulk job 하나의 job id·이름 접두어.",
-        without="응답을 잃은 bulk를 이어받거나 이름으로 결과를 재고에 맞출 수 없다.",
         write="bcm-scheduler", read="bcm-scheduler"),
     "bcm_acnt_rsrc_m": dict(
         title="vault·키 자원", group="벤더 자원",
-        purpose="재고의 벤더 vault·키(무엇인지는 벤더별 차이 문서 2.10절).",
-        without="2단계를 어느 vault·키로 만들지 모르고, 다른 재고의 키로 만든 지갑이 저장되는 것을 DB가 막지 못한다.",
         write="bcm-scheduler", read="bcm-scheduler · bcm-executor"),
     "bcm_ntwk_rsrc_m": dict(
         title="네트워크 자원(지갑·기본 주소)", group="벤더 자원",
-        purpose="재고의 네트워크마다 지갑과 그 주소.",
-        without="2단계 지갑을 만들 곳, 연결 때 계정 주소로 옮길 주소, 재고 주소로 연결 전 입금 찾기, 주소 중복 막기가 없다.",
         write="bcm-scheduler", read="bcm-scheduler · bcm-api · bcm-relay · bcm-executor"),
     "bcm_ast_rsrc_m": dict(
         title="자산 자원(준비된 자산)", group="벤더 자원",
-        purpose="재고에 준비된 (네트워크, 자산) — 벤더 자산 id를 쓰는 벤더는 그것도.",
-        without="`READY` 재고 판정, backfill할 조합 찾기, public asset으로 올리기 조건, 발급할 `READY` 재고 고르기가 없다.",
         write="bcm-scheduler", read="bcm-scheduler · bcm-api"),
     "bcm_vndr_call_l": dict(
         title="벤더 호출", group="벤더 호출",
-        purpose="보내기 전 call 기록(요청 바이트·멱등 키)과 그 결과.",
-        without="bulk 재전송·takeover, 결과 없는 call 기록의 판단, 연결된 재고의 다시 만들기 대상을 알 수 없다.",
         write="bcm-scheduler", read="bcm-scheduler"),
     "bcm_vndr_rsp_l": dict(
         title="벤더 응답", group="벤더 호출",
-        purpose="받은 응답 원문(호출 하나에 여럿일 수 있음).",
-        without="lease를 잃은 실행자가 받은 job id·완료 응답을 되살릴 수 없다.",
         write="bcm-scheduler", read="bcm-scheduler"),
     "bcm_pblc_ast_m": dict(
         title="public asset 목록", group="기타",
-        purpose="DAW-CORE가 계정에 매핑할 수 있는 (네트워크, 자산) — GET /assets·발급·송금 접수·입금 관리 여부가 봄.",
-        without="'backfill이 다 끝난 뒤 public asset으로 올림'을 지킬 곳이 없다.",
         write="bcm-scheduler", read="bcm-scheduler · bcm-api · bcm-relay"),
     "bcm_prvd_bndg_m": dict(
         title="연결 환경·채우기 lease", group="기타",
-        purpose="이 DB가 붙은 벤더 연결 환경 네 값과 채우기 실행자 하나(lease).",
-        without="다른 환경 설정으로 떠 다른 테넌트에 재고를 만들 수 있고, scheduler 둘이 같은 bulk job을 보낼 수 있다.",
         write="bcm-api · bcm-scheduler(기동 때), lease는 bcm-scheduler", read="같음"),
 }
 assert set(INFO) == set(TABLES), (set(INFO) ^ set(TABLES))
@@ -176,7 +148,7 @@ def table_texts():
             j = i + 4
             vrows = []
             while j < len(lines) and lines[j].startswith("|"):
-                vrows.append([md_inline(html.escape(c.strip())) for c in lines[j].strip().strip("|").split(" | ")])
+                vrows.append([md_inline(c.strip()) for c in lines[j].strip().strip("|").split(" | ")])
                 j += 1
             out[cur]["vals"][col] = vrows
             i = j
