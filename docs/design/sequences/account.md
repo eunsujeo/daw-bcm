@@ -309,6 +309,7 @@ sequenceDiagram
     - 발급(3.4절)은 그 가운데 public asset이 그 재고에 다 있는 것만 고른다. 그 재고에 있음 = `bcm_ast_rsrc_m`에 행이 있음(그 재고 지갑에 그 자산이 벤더에 만들어짐).
 - 겹치지 않게:
   - 이 절의 말:
+    - job = 벤더가 bulk 요청을 받아 돌리는 작업. 벤더가 id(job id)를 준다. BCM 쪽 행은 bulk 요청(`bcm_stck_bat_m`)이다.
     - 라운드 = 한 번에 같이 넣은 재고들(과 그 bulk job들). 번호 `rnd_no`, 라운드 안 순번 `rnd_seq`. 새로 넣을 때만 새 번호를 받는다(`PENDING` 재고를 resume할 때는 받지 않음).
     - lease 동안 = lease를 잡은 한 번의 실행(최대 5분).
     - 조건부 UPDATE = WHERE에 기대하는 상태·토큰을 넣고, 바뀐 행 수(1/0)로 성공을 가림.
@@ -875,6 +876,30 @@ backfill(새 체인·자산 더하기) — `bcm-scheduler`, 재고 채우기와 
 
 - 101은 고객 계정 `user-1001`, 102는 옴니버스 계정에 연결됐다(5.9절 예). 104는 2단계(Base 지갑) 호출이 `FAILED`라 `DISCARDED` 재고다(5.7절 예의 호출 8).
 
+세 번호(`stck_no`·`rnd_no`·`rnd_seq`) — 라운드 3 예, 재고 채우기 예와 같은 값(3.1절)
+
+```mermaid
+flowchart TB
+  Q["시퀀스 bcm_stck_rnd_sq — 다음 값 3"]
+  subgraph R3["라운드 rnd_no 3 — 재고 8칸"]
+    direction LR
+    s0["stck_no 106<br/>rnd_seq 0"] ~~~ s1["stck_no 107<br/>rnd_seq 1"] ~~~ s2["stck_no 108<br/>rnd_seq 2"] ~~~ s3["stck_no 109<br/>rnd_seq 3"]
+    s4["stck_no 110<br/>rnd_seq 4"] ~~~ s5["stck_no 111<br/>rnd_seq 5"] ~~~ s6["stck_no 112<br/>rnd_seq 6"] ~~~ s7["stck_no 113<br/>rnd_seq 7"]
+  end
+  subgraph B3["bulk 요청(job) — rnd_no 3"]
+    direction LR
+    b5["bat_id 5 · EVM<br/>접두어 bcm-r3-evm-"]
+    b6["bat_id 6 · SOLANA<br/>접두어 bcm-r3-sol-"]
+  end
+  Q --> R3
+  Q --> B3
+  b5 -->|"벤더 지갑 이름 bcm-r3-evm-2<br/>끝 숫자 2 = rnd_seq 2"| s2
+```
+
+- `stck_no` = 재고 하나의 고유 번호(계정에 줄 단위).
+- `rnd_no` = 같이 만든 묶음(라운드) 번호 — 시퀀스 `bcm_stck_rnd_sq`에서 하나 받아 재고 행·bulk 요청 행에 같이 씀.
+- `rnd_seq` = 묶음 안 자리 번호 — 벤더 지갑 이름 끝 숫자(이름 = 접두어 + `rnd_seq`, Dfns·로컬 벤더 — Fireblocks는 vault 이름에 `stck_no`, 벤더별 차이 2.10절).
+
 `bcm_stck_cmps_l` — stock composition(3절, 사용자 2026-11-27 추천대로 둠)
 
 목적: 재고를 넣을 때 그 stock composition — 설정 stock composition이 바뀌어도 이 재고는 stock composition대로 만들고 `READY` 재고를 판정한다. 한 행이 재고 하나의 (네트워크, 자산) 하나.
@@ -900,16 +925,16 @@ backfill(새 체인·자산 더하기) — `bcm-scheduler`, 재고 채우기와 
 
 ### 5.3 벤더 bulk job — `bcm_stck_bat_m`
 
-목적: 1단계 bulk 요청(job 수는 벤더마다 — 벤더별 차이 2.2절). 한 행이 벤더 bulk 요청 하나(job 하나).
+목적: 벤더에 보낸 bulk 요청 하나(벤더 쪽에서는 job이라 부름) — 1단계(요청 수는 벤더마다 — 벤더별 차이 2.2절). 한 행이 bulk 요청 하나.
 이 표가 없으면: 응답을 잃은 bulk를 이어받지 못하고, 이름으로 결과를 재고에 맞추지 못한다.
 
 | 칼럼 | 타입 | NULL | 뜻 |
 |---|---|---|---|
-| `bat_id` | `BIGINT` identity | NOT NULL | 벤더 bulk job 번호 — PK |
+| `bat_id` | `BIGINT` identity | NOT NULL | bulk 요청 번호 — BCM이 매김(보내기 전에 정해짐), PK |
 | `rnd_no` | `BIGINT` | NOT NULL | 채우기 라운드 번호 — 같이 만든 재고들과 그 bulk job들을 잇는 번호(job id는 보낸 뒤에야 받아서 먼저 정함). 재고 행과 같은 트랜잭션에 넣어 늘 짝이 있음 — FK 없음 |
-| `bat_knd_cd` | `VARCHAR(64)` | NOT NULL | job 종류 — 대문자·밑줄, provider가 정하고 그 어댑터가 검사(기능 코드는 값 목록을 두지 않음, DB CHECK 없음). 값은 벤더별 차이 2.10절 |
+| `bat_knd_cd` | `VARCHAR(64)` | NOT NULL | bulk 종류(`EVM`·`SOLANA`·`VAULT`) — 대문자·밑줄, provider가 정하고 그 어댑터가 검사(기능 코드는 값 목록을 두지 않음, DB CHECK 없음). 값은 벤더별 차이 2.10절 |
 | `nm_prfx` | `VARCHAR(128)` | NOT NULL | 이름 접두어(호출 키). 자원 이름 꼴은 벤더별 차이 2.2절 |
-| `job_id` | `VARCHAR(128)` | NULL | 벤더 job id(받으면 한 번만 씀 — `WHERE job_id IS NULL`) |
+| `job_id` | `VARCHAR(128)` | NULL | 벤더가 준 job id — 보낸 뒤 받음, 상태·결과 조회에 씀(받으면 한 번만 씀 — `WHERE job_id IS NULL`) |
 | `mstr_key_ref` | `VARCHAR(128)` | NULL | job master key id — 쓰는 벤더만(벤더별 차이 2.10절) |
 | `frst_reg_dttm` | `TIMESTAMPTZ` | NOT NULL | 처음 기록 시각(UTC) |
 
