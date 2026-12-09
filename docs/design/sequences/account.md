@@ -550,7 +550,7 @@ backfill = 설정 composition에 더한 (네트워크, 자산)을 이미 있는 
 | API | 읽는 것 |
 |---|---|
 | `GET /accounts/{id}`<br>`GET /admin/accounts` | 계정 표(공개 경로는 고객 계정만) |
-| `GET /accounts/{id}/addresses`<br>`GET /admin/accounts/{id}/addresses` | 계정 매핑 × 그 네트워크의 계정 주소(발급하지 않음 — 매핑 전이면 빈 목록, 공개 경로는 고객 계정만) |
+| `GET /accounts/{id}/addresses`<br>`GET /admin/accounts/{id}/addresses` | `MAPPED`인 계정 매핑 × 그 네트워크의 계정 주소(발급하지 않음 — 매핑 전이거나 모두 뺐으면 빈 목록, 공개 경로는 고객 계정만) |
 | `GET /admin/account-purposes` | 은행 계정 용도 |
 
 ## 5. 표 설계 (사용자 결정 반영 2026-11-27 — 줄인 안, 확정(사용자 2026-12-03))
@@ -1175,7 +1175,7 @@ backfill(새 체인·자산 더하기) — `bcm-scheduler`, 재고 채우기와 
 | `acc_01k71v4at0fh6sn2sz5regrjtt` | `BASE_SEPOLIA` | `0x8b1e3d5f7a9c0e2b4d6f8a0c1e3b5d7f9a1c3e5b` | 102 | 2026-11-30 01:30Z |
 | `acc_01k71v4at0fh6sn2sz5regrjtt` | `SOLANA_DEVNET` | `zMQgwRjhKFKgNVsa6WczZGprt1ih8bHLMwohxAR2KiZ` | 102 | 2026-11-30 01:30Z |
 
-- 운영 자금 계정(`acc_01k71v6ct0fh6sn2sz5regrjtt`)은 아직 발급하지 않아 행이 없다. 발급 응답은 계정 매핑(아래 `bcm_acnt_ast_m`)마다 그 네트워크의 주소를 붙인 줄이다 — 아래 예에서 고객 계정은 네 줄, 옴니버스 계정은 다섯 줄.
+- 운영 자금 계정(`acc_01k71v6ct0fh6sn2sz5regrjtt`)은 아직 발급하지 않아 행이 없다. 발급 응답은 `MAPPED`인 계정 매핑(아래 `bcm_acnt_ast_m`)마다 그 네트워크의 주소를 붙인 줄이다 — 아래 예에서 고객 계정은 네 줄, 옴니버스 계정은 네 줄(Ethereum KRWK는 `UNMAPPED`라 빠짐).
 - 은행 계정 주소 발급 표(`bcm_addr_isu_m`)는 2026-11-30에 뺐다(5.13절).
 
 `bcm_acnt_ast_m` — 계정 매핑(사용자 2026-12-08 — 서비스 표·이력 표 나누기와 칼럼 확정, 해지는 상태로 — 사용자 2026-12-09)
@@ -1235,11 +1235,11 @@ backfill(새 체인·자산 더하기) — `bcm-scheduler`, 재고 채우기와 
 | `act_dttm` | `TIMESTAMPTZ` | NOT NULL | 바뀐 시각(그 트랜잭션의 now() — 순서 판단에 쓰지 않음) |
 
 - PK `hist_no`.
-- FK `acnt_id` → `bcm_acnt_m` — 계정 매핑 행은 빼기 때 지워지므로 계정에 건다.
+- FK `acnt_id` → `bcm_acnt_m`.
 - `act_cd`는 CHECK에 묶지 않는다 — 값은 더하기·빼기 두 문장의 상수뿐이다.
 - 인덱스 `(acnt_id)` — FK. 조합별 조회 인덱스는 운영 조회 설계 때(5.14절).
 - 같은 계정 안의 순서는 `hist_no`로 본다. `act_dttm`은 계정 행 잠금을 얻기 전 시각일 수 있어 순서 판단에 쓰지 않는다.
-- 실제로 바뀐 것만 쌓는다 — 이미 매핑된 조합의 더하기, 없는 조합의 빼기는 줄을 남기지 않는다. 계정 매핑 표 변경과 같은 문장이다(위 표).
+- 실제로 바뀐 것만 쌓는다 — 이미 `MAPPED`인 조합의 더하기, `MAPPED`가 아닌 조합(행 없음·이미 `UNMAPPED`)의 빼기는 줄을 남기지 않는다. 계정 매핑 표 변경과 같은 문장이다(위 표).
 - 요청 본문·멱등 키는 두지 않는다 — 주소 발급·빼기 요청에 멱등 키가 없다. `req_id`는 요청을 잇는 참고 값이다(유일하지 않음 — 응답 `meta.requestId`·로그와 맞춰 봄).
 - 쌓기만 한다. 권한: `bcm-api`에 INSERT만(SELECT·UPDATE·DELETE 없음). 서비스 표나 이력 표 하나만 따로 고치지 않는다(수기 정정 포함).
 - 쓰기 `bcm-api`(발급·빼기). 지금 읽는 앱은 없다 — 운영 조회는 나중(5.14절).
@@ -1445,7 +1445,7 @@ API로 열지 BCM 안 도구로 둘지는 정하지 않는다(사용자 2026-11-
 - 입금 판단에 매핑 시각 기준이 필요해지면 매핑 이력(`bcm_acnt_ast_l`)으로 한다 — 지금은 관찰한 때의 계정 매핑만 본다. 이력의 순서는 `hist_no`로 본다(사용자 2026-12-08).
 - 해지된 계정의 매핑 다시 더하기를 막을지 — CORE 업무 정책인지 확인(사용자 2026-12-09, BCM이 해지된 계정을 따로 알아야 하는지 답 전).
 - 매핑 이력 운영 조회 API와 조합별 조회 인덱스 — 운영 설계 때(사용자 2026-12-08).
-- 출금 Pool 주소의 마지막 배정 시각 자리 — 송금 표 설계 때 정한다(계정 매핑 표에는 두지 않음 — 빼면 행이 지워짐).
+- 출금 Pool 주소의 마지막 배정 시각 자리 — 송금 표 설계 때 정한다(계정 매핑 표에는 두지 않음 — `bcm-api`의 UPDATE 권한은 `map_stcd` 한 칼럼).
 - public asset 목록에서 내린 조합의 매핑이 발급 응답·주소 조회에 나오는지 — 목록에서 내리기 설계 때(사용자 2026-12-08).
 - 환경별 자산 근거 범위를 설계할 때 Dfns 배포 모델(AWS-Native·Baseline)을 범위에 넣을지 — 넣으면 어댑터 설정 `DFNS_DEPLOYMENT_MODEL`과 대조(5.12절 34번).
 

@@ -255,7 +255,7 @@ EDGES = [
     ("bcm_acnt_addr_m", "bcm_ntwk_rsrc_m", ["stck_no", "ntwk_cd", "wllt_addr"], False, "출처(stck_no, ntwk_cd, wllt_addr)", "1", "0..1",
      "재고의 네트워크 주소 하나는 계정 주소 하나에만, 연결 전 0 — UNIQUE (ntwk_cd, wllt_addr)"),
     ("bcm_acnt_ast_m", "bcm_acnt_addr_m", ["acnt_id", "ntwk_cd"], True, "(acnt_id, ntwk_cd)", "1", "0..N",
-     "계정 주소(네트워크) 하나에 매핑한 자산 여럿, 매핑 전 0 — PK (acnt_id, ntwk_cd, tkn_smbl)"),
+     "계정 주소(네트워크) 하나에 매핑했던 자산 여럿(뺀 것은 UNMAPPED), 매핑 전 0 — PK (acnt_id, ntwk_cd, tkn_smbl)"),
     ("bcm_acnt_ast_l", "bcm_acnt_m", ["acnt_id"], True, "acnt_id", "1", "0..N",
      "계정 하나에 매핑 바뀜 여럿, 매핑 전 0 — 쌓기만"),
     ("bcm_stck_cmps_l", "bcm_stck_m", ["stck_no"], True, "stck_no", "1", "N",
