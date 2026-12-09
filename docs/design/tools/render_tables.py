@@ -144,7 +144,7 @@ for ln in _fl.splitlines()[1:]:
     m = re.match(r"^(\S.*?) — (.+)$", ln)
     if m and m.group(1) in _byname:
         _cur = _byname[m.group(1)]
-        _cur.update(src=flow_html(m.group(2)), chunks=[], first={}, what="", why="", core="")
+        _cur.update(src=flow_html(m.group(2)), chunks=[], first={}, what="", why="", core="", seqs=[])
         continue
     m = re.match(r"^- (무엇|왜|핵심): (.+)$", ln)
     if m:
@@ -158,7 +158,21 @@ for ln in _fl.splitlines()[1:]:
         continue
     m = re.match(r"^- \*\*(.+?):\*\* (.+)$", ln)
     if m:
-        _cur["chunks"][-1]["lines"].append({"name": flow_html(m.group(1)), "body": flow_html(m.group(2)), "t": [], "acts": []})
+        _cur["chunks"][-1]["lines"].append({"name": flow_html(m.group(1)), "body": flow_html(m.group(2)), "t": [], "sq": [], "acts": []})
+        continue
+    # 시퀀스 동작 줄 — 그 단계가 이름 붙은 시퀀스를 쓴다(강조·DB 흐름에 시퀀스가 나옴)
+    m = re.match(r"^  - (시퀀스) `(bcm_[a-z_]+)` — (.+)$", ln)
+    if m:
+        assert m.group(2) in {q["id"] for q in SEQS}, ("account.md 5절 시퀀스 표에 없는 시퀀스", ln)
+        line = _cur["chunks"][-1]["lines"][-1]
+        d, _, rr = m.group(3).partition(" → ")
+        line.setdefault("sq", [])
+        if m.group(2) not in line["sq"]:
+            line["sq"].append(m.group(2))
+        line["acts"].append({"k": "시퀀스", "t": m.group(2), "d": d, "r": rr})
+        _cur.setdefault("seqs", [])
+        if m.group(2) not in _cur["seqs"]:
+            _cur["seqs"].append(m.group(2))
         continue
     # 단계 아래 실행 순서대로의 동작 줄 — 조회·저장(표 하나, → 뒤는 돌아오는 것)·벤더(보냄 → 돌아옴)·커밋
     m = (re.match(r"^  - (조회|저장) `(bcm_[a-z_]+)` — (.+)$", ln) or re.match(r"^  - (벤더)()  ?— (.+)$", ln)
@@ -249,7 +263,7 @@ svg.edges{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:n
 .node.call{border-color:var(--call)}.node.call .hd{background:var(--call-bg)}
 .node.etc{border-color:var(--etc)}.node.etc .hd{background:var(--etc-bg)}
 .node.sel{outline:3px solid var(--hl);outline-offset:1px}
-.node.dim,.edge.dim{opacity:.18}
+.node.dim,.edge.dim,.seqbox.dim{opacity:.18}
 .node.hide,.gbox.hide{display:none}
 .edge{stroke:var(--edge);stroke-width:1.5;fill:none}.edge.ref{stroke-dasharray:6 4}
 .edge.hl{stroke:var(--hl);stroke-width:2.4}
@@ -367,7 +381,7 @@ function layout(){
     q.cols.forEach((tc,k)=>{const sy=b.offsetTop+16+k*10;const [tn,cn]=tc.split('.');const n=el[tn];if(!n||n.classList.contains('hide'))return;
       const li=[...n.querySelectorAll('li')].find(x=>x.querySelector('.c').textContent===cn);if(!li)return;
       const ly=(li.getBoundingClientRect().top+li.getBoundingClientRect().height/2-cr.top)/z,gx=Math.min(sx,n.offsetLeft)-10-k*7;
-      s+='<path class="edge seq" d="M'+sx+','+sy+' H'+gx+' V'+ly+' H'+n.offsetLeft+'" marker-end="url(#ar)"/>';});});
+      s+='<path class="edge seq'+(b.classList.contains('dim')?' dim':'')+'" d="M'+sx+','+sy+' H'+gx+' V'+ly+' H'+n.offsetLeft+'" marker-end="url(#ar)"/>';});});
   sv.innerHTML=s;
 }
 function drag(d,t){let sx,sy,ox,oy,moved;
@@ -378,7 +392,7 @@ function drag(d,t){let sx,sy,ox,oy,moved;
 function linked(id){const s=new Set([id]);E.forEach(e=>{if(e.c===id)s.add(e.p);if(e.p===id)s.add(e.c);});return s;}
 function feat(i){ff=(ff===i)?null:i;sel=null;fs=null;const FS=ff!==null?new Set(F[ff].tables):null;
   document.querySelectorAll('[data-f]').forEach(b=>b.classList.toggle('on',+b.dataset.f===ff));
-  T.forEach(t=>{el[t.id].classList.remove('sel');el[t.id].classList.toggle('dim',!!FS&&!FS.has(t.id));
+  T.forEach(t=>{el[t.id].classList.remove('sel');el[t.id].classList.toggle('dim',!!FS&&!FS.has(t.id));if(t===T[T.length-1])seqDim();
     const b=el[t.id].querySelector('.step'),n=ff!==null?F[ff].first[t.id]:null;b.textContent=n||'';b.hidden=!n;});layout();panel();side.scrollTop=0;}
 function go(id){pick(id);if(sel&&matchMedia('(max-width:900px)').matches)side.scrollIntoView({block:'start'});}
 // 기능 안에서 고른 덩어리(줄)의 표만 켠다. fs={c,l}, l===null이면 덩어리 전체
@@ -389,7 +403,12 @@ function step(c,l){fs=(fs&&fs.c===c&&fs.l===l)?null:{c,l};sel=null;pick(null);}
 function nav(d){const S=steps();let i=fs&&fs.l!==null?S.findIndex(x=>x.c===fs.c&&x.l===fs.l):-1;
   if(i<0)i=fs?S.findIndex(x=>x.c===fs.c)-(d>0?1:0):(d>0?-1:S.length);i=Math.min(S.length-1,Math.max(0,i+d));fs=S[i];sel=null;pick(null);}
 function pick(id){sel=(id!==null&&sel===id)?null:id;const L=sel?linked(sel):focus();
-  T.forEach(t=>{el[t.id].classList.toggle('sel',t.id===sel);el[t.id].classList.toggle('dim',!!L&&!L.has(t.id));});layout();panel();}
+  T.forEach(t=>{el[t.id].classList.toggle('sel',t.id===sel);el[t.id].classList.toggle('dim',!!L&&!L.has(t.id));});seqDim();layout();panel();}
+// 시퀀스 상자 강조 — 단계·덩어리·기능을 고르면 그 동작 줄에 나온 시퀀스만, 표를 고르면 그 표가 쓰는 시퀀스만
+function focusSeq(){if(ff===null)return null;const f=F[ff];if(!fs)return new Set(f.seqs||[]);const c=f.chunks[fs.c];
+  return new Set((fs.l===null?c.lines:[c.lines[fs.l]]).flatMap(l=>l.sq||[]));}
+function seqDim(){const Q=sel?null:focusSeq();S.forEach(q=>{const on=sel?q.cols.some(c=>c.split('.')[0]===sel):(Q?Q.has(q.id):true);
+  document.getElementById('s-'+q.id).classList.toggle('dim',!on);});}
 // 단계마다 DB 흐름(모달) — 동작 줄을 작은 시퀀스 그림으로. 참여자 BCM · 나온 표(순서대로) · 벤더(나올 때만), 커밋 구간은 회색 묶음
 const dlg=document.getElementById('dbdlg');let dbAt=null,dbN=0;
 function dbDark(){const t=document.documentElement.getAttribute('data-theme');return t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches;}
@@ -397,7 +416,7 @@ function dbDark(){const t=document.documentElement.getAttribute('data-theme');re
 function dbOpenTx(c,l){let open=false;for(const x of steps()){if(x.c===c&&x.l===l)break;F[ff].chunks[x.c].lines[x.l].acts.forEach(a=>{if(a.k==='커밋')open=false;else if((a.d||'').includes('FOR UPDATE'))open=true;});}return open;}
 // 긴 글은 낱말 경계에서 약 30자마다 줄을 나눈다(" / "로 나눈 곳은 그 자리에서)
 const dbWrap=(s,n=30)=>s.split(' / ').map(p=>{const ls=[];let cur='';p.split(' ').forEach(w=>{if(cur&&(cur+' '+w).length>n){ls.push(cur);cur=w;}else cur=cur?cur+' '+w:w;});if(cur)ls.push(cur);return ls.join('<br/>');}).join('<br/>');
-function dbText(l,open){const ts=l.t,cl=x=>dbWrap(String(x).replace(/[;#]/g,' ').replace(/`/g,'')),out=['sequenceDiagram','  participant B as BCM'];
+function dbText(l,open){const ts=l.t.concat(l.sq||[]),cl=x=>dbWrap(String(x).replace(/[;#]/g,' ').replace(/`/g,'')),out=['sequenceDiagram','  participant B as BCM'];
   ts.forEach((t,i)=>out.push('  participant T'+i+' as '+t));if(l.acts.some(a=>a.k==='벤더'))out.push('  participant V as 벤더');
   // 회색 묶음 = 앞 경계(단계 처음·벤더·커밋) 뒤 첫 잠금(FOR UPDATE) 줄부터, 잠금 줄이 없으면 경계부터 커밋까지
   let buf=[];const flush=()=>{buf.forEach(x=>out.push(...x.m));buf=[];};

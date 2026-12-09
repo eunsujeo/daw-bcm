@@ -607,7 +607,7 @@ erDiagram
 | backfill(새 체인·자산 더하기) | `bcm_prvd_bndg_m`<br>`bcm_stck_m`<br>`bcm_acnt_rsrc_m`<br>`bcm_ntwk_rsrc_m`<br>`bcm_ast_rsrc_m`<br>`bcm_acnt_addr_m`<br>`bcm_vndr_call_l`<br>`bcm_vndr_rsp_l`<br>`bcm_pblc_ast_m` |
 | 자산 목록 조회 | `bcm_pblc_ast_m` |
 
-흐름 — 기능마다 무엇·왜와 덩어리(쉬운 요약). 단계마다 실행 순서대로의 동작 줄 — `조회`·`저장`(표 하나, `→` 뒤는 돌아오는 것)·`벤더`(보냄 → 돌아옴)·`메모`(그림의 메모 — 갈림 등)·`커밋`(앞 경계 — 단계 처음·벤더·커밋 — 뒤 첫 잠금(FOR UPDATE) 줄부터, 잠금 줄이 없으면 경계부터 여기까지 한 트랜잭션). 상태 바꾸기는 `READY→ASSIGNED`처럼 붙여 쓴다. 동작 줄은 정상 흐름만 적는다 — 갈래(한도 초과 429·결과 없는 앞 call 기록·'이미 있음'·그 밖 `FAILED`·충돌)는 덩어리 옆 절(3.1·3.2 예외 표, 3.3·3.5절)에 있다. 주소 발급은 단계가 바뀌어도 ① 계정 잠그기부터 ③ 응답 조회 뒤 커밋까지 한 트랜잭션이다. "내 토큰"은 이 실행자가 lease를 잡을 때 받은 값이다(5.10절). 규칙은 덩어리 옆 절에만 있다.
+흐름 — 기능마다 무엇·왜와 덩어리(쉬운 요약). 단계마다 실행 순서대로의 동작 줄 — `조회`·`저장`(표 하나, `→` 뒤는 돌아오는 것)·`시퀀스`(이름 붙은 시퀀스에서 값 받기)·`벤더`(보냄 → 돌아옴)·`메모`(그림의 메모 — 갈림 등)·`커밋`(앞 경계 — 단계 처음·벤더·커밋 — 뒤 첫 잠금(FOR UPDATE) 줄부터, 잠금 줄이 없으면 경계부터 여기까지 한 트랜잭션). 상태 바꾸기는 `READY→ASSIGNED`처럼 붙여 쓴다. 동작 줄은 정상 흐름만 적는다 — 갈래(한도 초과 429·결과 없는 앞 call 기록·'이미 있음'·그 밖 `FAILED`·충돌)는 덩어리 옆 절(3.1·3.2 예외 표, 3.3·3.5절)에 있다. 주소 발급은 단계가 바뀌어도 ① 계정 잠그기부터 ③ 응답 조회 뒤 커밋까지 한 트랜잭션이다. "내 토큰"은 이 실행자가 lease를 잡을 때 받은 값이다(5.10절). 규칙은 덩어리 옆 절에만 있다.
 
 계정 만들기 — `bcm-api`, DAW-CORE가 요청할 때
 - 무엇: DAW-CORE 계정 하나에 BCM 계정 하나를 만드는 일
@@ -685,7 +685,8 @@ erDiagram
   - 메모 — 기준 이하면 → 만들 재고 자리 넣기(목표 수까지)
 - **만들 재고 자리 넣기:** 모자란 수만큼 `PENDING` 재고를 넣는다(한 트랜잭션)
   - 조회 `bcm_prvd_bndg_m` — 아직 내 lease인지(다른 scheduler가 takeover하지 않았는지): lease에 적힌 토큰이 내 것인 행을 잠금(커밋까지 takeover하지 못함) → 1행이면 계속 / 0행이면 되돌리고 끝
-  - 저장 `bcm_stck_m` — `PENDING` 재고 행(목표 수 − `READY` 재고 수, 새 rnd_no(시퀀스), rnd_seq 0·1·2…)
+  - 시퀀스 `bcm_stck_rnd_sq` — nextval 하나 → 이번 라운드의 rnd_no
+  - 저장 `bcm_stck_m` — `PENDING` 재고 행(목표 수 − `READY` 재고 수, 그 rnd_no, rnd_seq 0·1·2…)
   - 저장 `bcm_stck_cmps_l` — 재고마다 (네트워크, 자산)을 적어 둠(넣는 때의 설정 composition 그대로 — 설정 composition이 Ethereum·Base × USDC·KRWK, Solana × USDC(5개)면 5행)
   - 저장 `bcm_stck_bat_m` — 이번 라운드의 bulk job 행(rnd_no, bat_knd_cd, nm_prfx — job 수는 벤더별 차이 2.2절, 아직 벤더에 보내기 전)
   - 커밋
