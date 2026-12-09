@@ -68,10 +68,11 @@ for n in ORDER:
         names = re.findall(r"`([a-z_]+)`", r[0])
         # 뜻 칸이 키 표시(PK·FK)만이면 그림·상세에 뜻이 안 보인다
         assert short(r[3]), (n, r[0], "뜻 칸에 키 표시 말고 글이 없음")
+        assert ("TIMESTAMPTZ" in r[1]) == ("(UTC" in r[3]), (n, r[0], "시각 칼럼 뜻에 (UTC) — account.md 5절 머리")
         for nm in names:
             rows.append({"n": nm, "t": re.sub(r"`", "", r[1]), "null": r[2],
                          "s": short(r[3]), "m": clean(r[3]).replace("`", ""),
-                         "pk": nm in PK[n], "fk": nm in fk_cols(n)})
+                         "pk": nm in PK[n], "fk": nm in fk_cols(n), "utc": "(UTC" in r[3]})
     i = INFO[n]
     data.append({
         "id": n, "ko": KO[n], "title": i["title"], "g": GROUP_KEY[i["group"]], "gname": i["group"],
@@ -213,7 +214,7 @@ svg.edges{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:n
 .node li .k{display:flex;gap:2px}
 .node li .s{color:var(--muted);font-size:10.5px;overflow:hidden;text-overflow:ellipsis;max-width:120px}
 .tag{font:700 9px/14px sans-serif;padding:0 3px;border-radius:3px;color:#fff}
-.tag.pk{background:#bf8700}.tag.fk{background:var(--accent)}
+.tag.pk{background:#bf8700}.tag.fk{background:var(--accent)}.tag.utc{background:var(--muted)}
 .node.acct{border-color:var(--acct)}.node.acct .hd{background:var(--acct-bg)}
 .node.stock{border-color:var(--stock)}.node.stock .hd{background:var(--stock-bg)}
 .node.rsrc{border-color:var(--rsrc)}.node.rsrc .hd{background:var(--rsrc-bg)}
@@ -282,7 +283,7 @@ function build(){
   GN.forEach(([k,n])=>{const g=document.createElement('div');g.className='gbox';g.id='g-'+k;g.innerHTML='<b style="background:var(--'+k+')">'+n+'</b>';cv.appendChild(g);});
   T.forEach(t=>{const d=document.createElement('div');d.className='node '+t.g;d.id='n-'+t.id;d.style.left=t.x+'px';d.style.top=t.y+'px';
     d.innerHTML='<div class="hd" data-tip="'+t.id+'"><span class="step bdg" hidden></span><span class="nm">'+t.id+'</span><span class="sfx">'+t.id.slice(-2)+'</span></div><div class="ko">'+esc(t.ko)+' <small>· '+t.cols.length+'칼럼</small></div><ul>'+
-    t.cols.map(c=>'<li title="'+esc(c.n+' '+c.t+' '+c.null+' — '+c.m)+'"><span class="k">'+(c.pk?'<i class="tag pk">PK</i>':'')+(c.fk?'<i class="tag fk">FK</i>':'')+'</span><span class="c">'+c.n+'</span><span class="s">'+esc(c.s)+'</span></li>').join('')+'</ul>';
+    t.cols.map(c=>'<li title="'+esc(c.n+' '+c.t+' '+c.null+' — '+c.m)+'"><span class="k">'+(c.pk?'<i class="tag pk">PK</i>':'')+(c.fk?'<i class="tag fk">FK</i>':'')+(c.utc?'<i class="tag utc">UTC</i>':'')+'</span><span class="c">'+c.n+'</span><span class="s">'+esc(c.s)+'</span></li>').join('')+'</ul>';
     cv.appendChild(d);el[t.id]=d;drag(d,t);});
   layout();fit();
 }
@@ -450,7 +451,7 @@ if(t!=='auto')document.documentElement.setAttribute('data-theme',t==='dark'?'dar
 <span class="canon">정본: account.md 5절 · 확정(사용자 2026-12-03)</span>
 <span class="btns"><span class="theme-seg" role="group" aria-label="화면 테마"><button type="button" data-theme-pick="auto" aria-pressed="false">자동</button><button type="button" data-theme-pick="light" aria-pressed="true">라이트</button><button type="button" data-theme-pick="dark" aria-pressed="false">다크</button></span><button id="md">MD 내보내기</button><button id="all">전체 보기</button></span></div>
 <div class="legend row2">상자를 끌어 옮기고, 누르면 연결된 테이블을 강조하고 옆에 설명을 띄웁니다. 빈 곳을 끌면 화면 이동, 휠로 확대·축소. 선에 마우스를 올리면 FK 이름, 표 이름에 올리면 표 설명이 보입니다. 예 표의 시각은 UTC(<code>Z</code>, 한국 시각 = UTC + 9시간)입니다.</div>
-<div class="legend row2"><i></i>실선: 소유(부모 없으면 자식 무의미) &nbsp; <i class="d"></i>점선: 참조 &nbsp; <b class="tag pk">PK</b> <b class="tag fk">FK</b> &nbsp; 선 끝 숫자 = 그 표 쪽 행 수(1 · 0..1 · N · 0..N, N = 1 이상)</div>
+<div class="legend row2"><i></i>실선: 소유(부모 없으면 자식 무의미) &nbsp; <i class="d"></i>점선: 참조 &nbsp; <b class="tag pk">PK</b> <b class="tag fk">FK</b> <b class="tag utc">UTC</b>(시각 칼럼 — UTC) &nbsp; 선 끝 숫자 = 그 표 쪽 행 수(1 · 0..1 · N · 0..N, N = 1 이상)</div>
 <div class="row"><span>묶음</span>{gbtn}</div>
 <div class="row"><span>앱</span>{abtn}</div>
 <div class="row"><span>기능</span>{fbtn}</div></header>
