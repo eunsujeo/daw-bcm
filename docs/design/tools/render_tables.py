@@ -27,14 +27,20 @@ PK = {
     "bcm_pblc_ast_m": ["ntwk_cd", "tkn_smbl"],
     "bcm_prvd_bndg_m": ["bndg_no"],
 }
-POS = {
-    "bcm_acnt_ast_l": (40, 70), "bcm_acnt_m": (40, 300), "bcm_acnt_addr_m": (40, 490), "bcm_acnt_ast_m": (40, 680), "bcm_pblc_ast_m": (40, 880), "bcm_prvd_bndg_m": (40, 1000),
-    "bcm_stck_m": (350, 70), "bcm_stck_cmps_l": (350, 390), "bcm_stck_bat_m": (350, 530),
-    "bcm_acnt_rsrc_m": (660, 70), "bcm_ntwk_rsrc_m": (660, 260), "bcm_ast_rsrc_m": (660, 460),
-    "bcm_vndr_call_l": (970, 70), "bcm_vndr_rsp_l": (970, 400),
-}
+# 배치 — 열마다 위에서부터 실제 상자 높이로 쌓는다(브라우저가 잰 높이). "|"는 묶음이 바뀌는 곳(간격을 더 둠),
+# "seq:"는 시퀀스 상자, align은 그 표의 위쪽 높이에서 시작
+LAYOUT = [
+    {"x": 40, "items": ["bcm_acnt_ast_l", "bcm_acnt_m", "bcm_acnt_addr_m", "bcm_acnt_ast_m", "|", "bcm_pblc_ast_m", "bcm_prvd_bndg_m"]},
+    {"x": 350, "items": ["bcm_stck_m", "bcm_stck_cmps_l"]},
+    {"x": 660, "align": "bcm_stck_cmps_l", "items": ["bcm_stck_bat_m", "seq:bcm_stck_rnd_sq"]},
+    {"x": 970, "items": ["bcm_acnt_rsrc_m", "bcm_ntwk_rsrc_m", "bcm_ast_rsrc_m"]},
+    {"x": 1280, "items": ["bcm_vndr_call_l", "bcm_vndr_rsp_l"]},
+]
+_laid = [i for c in LAYOUT for i in c["items"] if i != "|"]
+assert sorted(i for i in _laid if not i.startswith("seq:")) == sorted(ORDER), "LAYOUT에 표가 빠지거나 겹침"
+POS = {i: (c["x"], 70) for c in LAYOUT for i in c["items"] if i != "|" and not i.startswith("seq:")}
 APPS = ["bcm-api", "bcm-scheduler", "bcm-relay", "bcm-executor"]
-SEQ_POS = {"bcm_stck_rnd_sq": (350, 740)}  # 재고 묶음 아래 — 선은 묶음 왼쪽 가장자리로 돌림
+SEQ_POS = {i[4:]: (c["x"], 70) for c in LAYOUT for i in c["items"] if i.startswith("seq:")}
 SEQ_DESC = {"bcm_stck_rnd_sq": "라운드 번호를 하나씩 내주는 번호표 — 라운드를 새로 시작할 때 하나 받아 재고·bulk 요청 행에 같이 씀"}
 
 
@@ -97,7 +103,7 @@ for t in data:
 seqs = [{"id": q["id"], "desc": SEQ_DESC[q["id"]], "cols": q["cols"], "who": q["who"].replace("`", ""), "perm": q["perm"].replace("`", ""),
          "x": SEQ_POS[q["id"]][0], "y": SEQ_POS[q["id"]][1]} for q in SEQS]
 # 곧은 선이 다른 표를 지나 겹치는 관계는 표 가장자리 밖으로 돌린다(같은 묶음 안 세로로 쌓인 표)
-ROUTE = {("bcm_stck_bat_m", "bcm_stck_m"): "right"}
+ROUTE = {("bcm_stck_bat_m", "bcm_stck_m"): "upleft"}  # 옆 칸 아래 표 → 위 표: 위로 올라가 오른쪽 옆으로 들어감(꺾임 하나)
 edges = [{"c": c, "p": p, "own": o, "label": l, "pc": pc, "cc": cc, "why": why, "route": ROUTE.get((c, p), "")}
          for c, p, _cols, o, l, pc, cc, why in EDGES]
 
@@ -227,10 +233,10 @@ svg.edges{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:n
 .node .ko{padding:4px 10px 2px;font-weight:700;font-size:12.5px}
 .node .ko small{color:var(--muted);font-weight:400}
 .node ul{list-style:none;margin:0;padding:2px 10px 8px}
-.node li{display:grid;grid-template-columns:44px 1fr auto;gap:4px;font-size:11.5px;line-height:18px;white-space:nowrap}
+.node li{display:grid;grid-template-columns:44px max-content minmax(0,1fr);gap:4px;font-size:11.5px;line-height:18px;white-space:nowrap}
 .node li .c{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;overflow:hidden;text-overflow:ellipsis}
 .node li .k{display:flex;gap:2px}
-.node li .s{color:var(--muted);font-size:10.5px;overflow:hidden;text-overflow:ellipsis;max-width:120px}
+.node li .s{color:var(--muted);font-size:10.5px;overflow:hidden;text-overflow:ellipsis;text-align:right}
 .tag{font:700 9px/14px sans-serif;padding:0 3px;border-radius:3px;color:#fff}
 .tag.pk{background:#bf8700}.tag.fk{background:var(--accent)}.tag.utc{background:var(--muted)}.tag.sq{background:#8250df}
 .seqbox{position:absolute;width:250px;background:var(--node);border:1.5px dashed var(--etc);border-radius:8px;font-size:12px;padding:0 0 6px}
@@ -297,7 +303,7 @@ code{background:var(--code);padding:1px 4px;border-radius:4px;font-size:.92em;ov
 """
 
 JS = r"""
-const T=__DATA__, E=__EDGES__, GN=__GROUPS__, F=__FEATS__, S=__SEQS__; let ff=null, fs=null;
+const T=__DATA__, E=__EDGES__, GN=__GROUPS__, F=__FEATS__, S=__SEQS__, LO=__LAYOUT__; let ff=null, fs=null;
 const cv=document.getElementById('canvas'), sv=document.getElementById('edges'), side=document.getElementById('side');
 const st=document.getElementById('stage'), main=document.getElementById('main');
 const el={}; let sel=null; const gf=new Set(), af=new Set(); let z=1,tx=0,ty=0,cw=1200,ch=800;
@@ -314,8 +320,14 @@ function build(){
   S.forEach(q=>{const d=document.createElement('div');d.className='seqbox';d.id='s-'+q.id;d.style.left=q.x+'px';d.style.top=q.y+'px';
     d.title=q.who+' · '+q.perm;d.innerHTML='<div class="hd"><span class="nm">'+q.id+'</span><span class="sfx">시퀀스</span></div><p class="sd">'+esc(q.desc)+'</p><ul>'+q.cols.map(c=>'<li><a href="#" data-pick="'+c.split('.')[0]+'">'+c+'</a></li>').join('')+'</ul>';
     d.querySelectorAll('[data-pick]').forEach(a=>a.onclick=ev=>{ev.preventDefault();go(a.dataset.pick);});cv.appendChild(d);});
-  layout();fit();
+  stack();layout();fit();
 }
+// 열마다 실제 높이로 쌓기 — 상자끼리 겹치지 않게(고정 좌표 대신)
+function stack(){const GAP=58,GGAP=96,top={};
+  LO.forEach(c=>{let y=c.align&&top[c.align]!==undefined?top[c.align]:70;
+    c.items.forEach(it=>{if(it==='|'){y+=GGAP-GAP;return;}
+      const sq=it.startsWith('seq:'),d=sq?document.getElementById('s-'+it.slice(4)):el[it],o=sq?S.find(q=>q.id===it.slice(4)):T.find(t=>t.id===it);
+      d.style.left=c.x+'px';d.style.top=y+'px';o.x=c.x;o.y=y;top[it]=y;y+=d.offsetHeight+GAP;});});}
 function rect(id){const d=el[id];return{x:d.offsetLeft,y:d.offsetTop,w:d.offsetWidth,h:d.offsetHeight};}
 function side_pt(a,b){const ca={x:a.x+a.w/2,y:a.y+a.h/2},cb={x:b.x+b.w/2,y:b.y+b.h/2};
   if(Math.abs(cb.x-ca.x)>Math.abs(cb.y-ca.y)*1.2)return cb.x>ca.x?{x:a.x+a.w,y:Math.min(Math.max(cb.y,a.y+24),a.y+a.h-12)}:{x:a.x,y:Math.min(Math.max(cb.y,a.y+24),a.y+a.h-12)};
@@ -339,6 +351,9 @@ function layout(){
     if(e.route==='right'){const a=rect(e.c),b=rect(e.p),x0=Math.max(a.x+a.w,b.x+b.w)+14,p1={x:a.x+a.w,y:a.y+22},p2={x:b.x+b.w,y:b.y+b.h-22};
       d='M'+p1.x+','+p1.y+' H'+x0+' V'+p2.y+' H'+p2.x;lx=x0+4;ly=(p1.y+p2.y)/2;c1={x:p1.x+4,y:p1.y+16,a:'start'};c2={x:p2.x+4,y:p2.y-6,a:'start'};
       [c1,c2].forEach(c=>{while(placed.some(q=>Math.abs(q.x-c.x)<34&&Math.abs(q.y-c.y)<18))c.y+=18;placed.push(c);});}
+    else if(e.route==='upleft'){const a=rect(e.c),b=rect(e.p),p1={x:a.x+40,y:a.y},p2={x:b.x+b.w,y:b.y+b.h-24};
+      d='M'+p1.x+','+p1.y+' V'+p2.y+' H'+p2.x;lx=p1.x+6;ly=(p1.y+p2.y)/2;c1={x:p1.x+6,y:p1.y-7,a:'start'};c2={x:p2.x+6,y:p2.y-6,a:'start'};
+      [c1,c2].forEach(c=>{while(placed.some(q=>Math.abs(q.x-c.x)<34&&Math.abs(q.y-c.y)<18))c.x+=30;placed.push(c);});}
     else if(e.c===e.p){const r=rect(e.c);const x=r.x+r.w,y=r.y+r.h-40;d='M'+x+','+y+' c40,0 40,30 0,30';lx=x+8;ly=y+48;c1={x:x+6,y:y-6,a:'start'};c2={x:x+6,y:y+44,a:'start'};}
     else{const a=rect(e.c),b=rect(e.p),p1=side_pt(a,b),p2=side_pt(b,a);c1=nb(p1,p2,0);c2=nb(p2,p1,1);[c1,c2].forEach(c=>{while(placed.some(q=>Math.abs(q.x-c.x)<34&&Math.abs(q.y-c.y)<18))c.x+=(c.a==='end'?-30:30);placed.push(c);});
       const h=Math.abs(p2.x-p1.x)>Math.abs(p2.y-p1.y);
@@ -506,7 +521,7 @@ if(t!=='auto')document.documentElement.setAttribute('data-theme',t==='dark'?'dar
 <div class="grip" id="grip" title="끌어서 설명 폭 조절"></div><aside id="side"></aside></div></div>
 <dialog id="dbdlg" aria-label="DB 흐름"><div class="dh"><b id="dbt"></b><span><button id="dbprev">◀ 이전 단계</button><button id="dbnext">다음 단계 ▶</button><button id="dbx">닫기</button></span></div><div id="dbbody"></div><p class="dbn">표 이름을 누르면 표 설명으로 갑니다. 회색 묶음은 한 트랜잭션(커밋까지).</p></dialog>
 <script src="{MERMAID}"></script>
-<script>{JS.replace("__DATA__", json.dumps(data, ensure_ascii=False)).replace("__EDGES__", json.dumps(edges, ensure_ascii=False)).replace("__GROUPS__", json.dumps(GROUPS, ensure_ascii=False)).replace("__FEATS__", json.dumps(FEATS, ensure_ascii=False)).replace("__SEQS__", json.dumps(seqs, ensure_ascii=False))}</script>
+<script>{JS.replace("__DATA__", json.dumps(data, ensure_ascii=False)).replace("__EDGES__", json.dumps(edges, ensure_ascii=False)).replace("__GROUPS__", json.dumps(GROUPS, ensure_ascii=False)).replace("__FEATS__", json.dumps(FEATS, ensure_ascii=False)).replace("__SEQS__", json.dumps(seqs, ensure_ascii=False)).replace("__LAYOUT__", json.dumps(LAYOUT, ensure_ascii=False))}</script>
 <script>
 /* 화면 테마 — 자동(OS 설정)·라이트·다크, 다른 BCM 문서와 같은 저장 키 */
 (function(){{var KEY='bcm-theme',root=document.documentElement,bs=[].slice.call(document.querySelectorAll('.theme-seg button'));
