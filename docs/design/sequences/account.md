@@ -1312,7 +1312,7 @@ flowchart TB
 
 - DB 하나에 행 하나(배포 하나에 벤더 하나라 채우기 lease도 하나). 기동 때 `INSERT … (1, …) ON CONFLICT DO NOTHING` 뒤 그 행을 다시 읽어 provider를 포함한 네 값을 설정과 대조한다(동시에 처음 뜬 앱도 남은 한 행과 대조).
 - `prvd_cd = local`이고 `ntwk_mode_cd = mainnet`이면 이 행을 처음 기록하기 전에 기동 거절(common.md 1절).
-- 로컬 벤더는 다시 올릴 때마다 새 인스턴스 id를 준다. 순서: BCM 앱을 모두 멈춤 → 새 id를 설정의 `vndr_tnnt_id` 값으로 → 띄우면 위 대조에서 기동 거절 → 개발 DB를 비우고 띄운다(사용자 2026-12-03).
+- 로컬 벤더는 다시 올릴 때마다 새 인스턴스 id를 준다. 순서: BCM 앱을 모두 멈춤 → 새 id를 설정의 테넌트 id 값으로(기동 때 `vndr_tnnt_id`와 대조) → 띄우면 위 대조에서 기동 거절 → 개발 DB를 비우고 띄운다(사용자 2026-12-03).
 - 네 값은 바꾸지 않는다. `bcm-scheduler`에만 `lease_tkn`·`lease_expr_dttm` 두 칼럼의 UPDATE 권한을 준다. DELETE 권한은 없다.
 - CHECK `(lease_tkn IS NULL) = (lease_expr_dttm IS NULL)` — 토큰과 만료 시각은 함께 있거나 함께 없다.
 - lease 잡기: `UPDATE … SET lease_tkn = 새 토큰, lease_expr_dttm = … WHERE bndg_no = 1 AND (lease_tkn IS NULL OR lease_expr_dttm < now())`, 1행이면 잡음.
