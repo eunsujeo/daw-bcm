@@ -110,8 +110,8 @@ INFO = {
         keys=["PK `(acnt_id, ntwk_cd, tkn_smbl)` — 계정 하나에 조합마다 한 행",
               "FK `(acnt_id, ntwk_cd)` → `bcm_acnt_addr_m` — 계정 주소가 있는 네트워크만 매핑",
               "public asset인지는 앱이 넣기 전에 봄(FK 없음)",
-              "지금 매핑만 — 더하기 `INSERT … ON CONFLICT DO NOTHING`, 빼기 `DELETE`(행을 지우는 표는 이것 하나), 바뀐 행만 같은 문장으로 이력 표에",
-              "더하기·빼기는 계정 행 잠금 아래, bcm-api에 INSERT·SELECT·DELETE(UPDATE 없음), bcm-relay에 SELECT만"],
+              "해지는 상태로(`map_stcd` MAPPED·UNMAPPED, 앱 검사) — 더하기 `INSERT … ON CONFLICT DO UPDATE … WHERE map_stcd = 'UNMAPPED'`, 빼기 `MAPPED`일 때만 `UNMAPPED`로, 바뀐 행만 같은 문장으로 이력 표에", "지금 매핑 읽기는 모두 `map_stcd = 'MAPPED'`",
+              "더하기·빼기는 계정 행 잠금 아래, bcm-api에 INSERT·SELECT·`map_stcd` UPDATE(DELETE 없음), bcm-relay에 SELECT만"],
         write="bcm-api", read="bcm-api · bcm-relay"),
     "bcm_acnt_ast_l": dict(
         title="매핑 이력", group="계정",
