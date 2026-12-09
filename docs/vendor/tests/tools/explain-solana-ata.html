@@ -13,40 +13,29 @@
     <h3>용어</h3>
     <div class="analogy">
       <div>
-        <span class="term"><dfn>지갑 주소</dfn></span>
-        <b>지갑 주소 = 키 하나의 공개키</b>
-        <p>SOL 잔고가 이 주소의 계정에 있습니다.</p>
+        <b><dfn>지갑 주소</dfn></b>
+        <p>키 하나의 공개키입니다. SOL 잔고가 이 주소의 계정에 있습니다.</p>
       </div>
       <div>
-        <span class="term"><dfn>mint</dfn></span>
-        <b>mint = 토큰 id</b>
-        <p>토큰 하나를 정의하는 계정의 주소입니다. '발행'이 아닙니다 — EVM의 토큰 컨트랙트 주소에 해당합니다.</p>
+        <b><dfn>mint</dfn></b>
+        <p>토큰 하나를 정의하는 계정의 주소(토큰 id)입니다. '발행'이 아닙니다 — EVM의 토큰 컨트랙트 주소에 해당합니다.</p>
         <p>decimals·총 발행량·발행 권한자가 이 계정에 있습니다.</p>
       </div>
       <div>
-        <span class="term"><dfn>owner</dfn></span>
-        <b>owner = 토큰 계정의 주인</b>
-        <p>토큰 계정에 적힌 지갑 주소입니다.</p>
+        <b><dfn>owner</dfn></b>
+        <p>토큰 계정의 주인으로 적힌 지갑 주소입니다.</p>
       </div>
       <div>
-        <span class="term"><dfn>ATA</dfn></span>
-        <b>ATA = Associated Token Account</b>
-        <p>지갑·토큰마다 하나로 정해지는 토큰 계정입니다. 주소는 지갑 주소 + 토큰 프로그램 + mint로 계산합니다.</p>
+        <b><dfn>ATA</dfn></b>
+        <p>Associated Token Account. 지갑·토큰마다 하나로 정해지는 토큰 계정입니다. 주소는 지갑 주소 + 토큰 프로그램 + mint로 계산하고, 개인 키가 없는 주소입니다.</p>
       </div>
       <div>
-        <span class="term"><dfn>PDA</dfn></span>
-        <b>PDA = 프로그램이 계산해 정하는 주소</b>
-        <p>Program Derived Address. 개인 키가 없습니다. ATA는 ATA 프로그램 <code>ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL</code>의 PDA입니다.</p>
+        <b><dfn>lamports</dfn></b>
+        <p>SOL의 가장 작은 단위, 1 SOL = 1,000,000,000 lamports.</p>
       </div>
       <div>
-        <span class="term"><dfn>lamports</dfn></span>
-        <b>lamports = SOL의 가장 작은 단위</b>
-        <p>1 SOL = 1,000,000,000 lamports.</p>
-      </div>
-      <div>
-        <span class="term"><dfn>rent</dfn></span>
-        <b>rent = 계정 보관료</b>
-        <p>계정 크기에 따른 최소 잔고(lamports)입니다. 계정을 만드는 쪽이 내고, 그 계정 안에 들어갑니다.</p>
+        <b><dfn>rent</dfn></b>
+        <p>계정 크기에 따라 계정에 넣어 둬야 하는 최소 잔고(lamports). 계정을 만드는 쪽이 내고, 그 계정 안에 들어갑니다.</p>
       </div>
     </div>
   </section>
