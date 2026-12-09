@@ -96,7 +96,10 @@ for t in data:
         c["sq"] = seq_cols.get(t["id"], {}).get(c["n"], "")
 seqs = [{"id": q["id"], "desc": SEQ_DESC[q["id"]], "cols": q["cols"], "who": q["who"].replace("`", ""), "perm": q["perm"].replace("`", ""),
          "x": SEQ_POS[q["id"]][0], "y": SEQ_POS[q["id"]][1]} for q in SEQS]
-edges = [{"c": c, "p": p, "own": o, "label": l, "pc": pc, "cc": cc, "why": why} for c, p, _cols, o, l, pc, cc, why in EDGES]
+# 곧은 선이 다른 표를 지나 겹치는 관계는 표 가장자리 밖으로 돌린다(같은 묶음 안 세로로 쌓인 표)
+ROUTE = {("bcm_stck_bat_m", "bcm_stck_m"): "right"}
+edges = [{"c": c, "p": p, "own": o, "label": l, "pc": pc, "cc": cc, "why": why, "route": ROUTE.get((c, p), "")}
+         for c, p, _cols, o, l, pc, cc, why in EDGES]
 
 # 기능별 표 — account.md 5절 "기능별 표" 표가 정본
 FEAT_DESC = {
@@ -333,7 +336,10 @@ function layout(){
     const on=sel&&(e.c===sel||e.p===sel), dim=sel?!on:(FS?!(FS.has(e.c)&&FS.has(e.p)):false);const cls='edge'+(e.own?'':' ref')+(on?' hl':'')+(dim?' dim':'');
     let d,lx,ly;
     let c1,c2;const nb=(p,q,o)=>{const dx=q.x-p.x,dy=q.y-p.y;if(Math.abs(dx)>Math.abs(dy)){const sg=dx<0?-1:1;return {x:p.x+sg*5,y:p.y-6,a:sg<0?'end':'start'};}const sg=dy<0?-1:1;return {x:p.x+(o?-6:6),y:p.y+(sg<0?-7:18),a:o?'end':'start'};};
-    if(e.c===e.p){const r=rect(e.c);const x=r.x+r.w,y=r.y+r.h-40;d='M'+x+','+y+' c40,0 40,30 0,30';lx=x+8;ly=y+48;c1={x:x+6,y:y-6,a:'start'};c2={x:x+6,y:y+44,a:'start'};}
+    if(e.route==='right'){const a=rect(e.c),b=rect(e.p),x0=Math.max(a.x+a.w,b.x+b.w)+14,p1={x:a.x+a.w,y:a.y+22},p2={x:b.x+b.w,y:b.y+b.h-22};
+      d='M'+p1.x+','+p1.y+' H'+x0+' V'+p2.y+' H'+p2.x;lx=x0+4;ly=(p1.y+p2.y)/2;c1={x:p1.x+4,y:p1.y+16,a:'start'};c2={x:p2.x+4,y:p2.y-6,a:'start'};
+      [c1,c2].forEach(c=>{while(placed.some(q=>Math.abs(q.x-c.x)<34&&Math.abs(q.y-c.y)<18))c.y+=18;placed.push(c);});}
+    else if(e.c===e.p){const r=rect(e.c);const x=r.x+r.w,y=r.y+r.h-40;d='M'+x+','+y+' c40,0 40,30 0,30';lx=x+8;ly=y+48;c1={x:x+6,y:y-6,a:'start'};c2={x:x+6,y:y+44,a:'start'};}
     else{const a=rect(e.c),b=rect(e.p),p1=side_pt(a,b),p2=side_pt(b,a);c1=nb(p1,p2,0);c2=nb(p2,p1,1);[c1,c2].forEach(c=>{while(placed.some(q=>Math.abs(q.x-c.x)<34&&Math.abs(q.y-c.y)<18))c.x+=(c.a==='end'?-30:30);placed.push(c);});
       const h=Math.abs(p2.x-p1.x)>Math.abs(p2.y-p1.y);
       d=h?'M'+p1.x+','+p1.y+' C'+(p1.x+p2.x)/2+','+p1.y+' '+(p1.x+p2.x)/2+','+p2.y+' '+p2.x+','+p2.y:'M'+p1.x+','+p1.y+' C'+p1.x+','+(p1.y+p2.y)/2+' '+p2.x+','+(p1.y+p2.y)/2+' '+p2.x+','+p2.y;
@@ -341,10 +347,10 @@ function layout(){
     s+='<g class="eg"><path class="hit" d="'+d+'"/><path class="'+cls+'" d="'+d+'" marker-end="url(#'+(on?'arh':'ar')+')"/><text class="elab'+(on?' hl':'')+'" x="'+lx+'" y="'+ly+'">'+esc(e.c+' → '+e.p+' : '+e.label)+'</text>'+(dim?'':pill(c1,e.cc,on)+pill(c2,e.pc,on))+'</g>';});
   // 시퀀스 → 쓰는 칼럼: 재고 묶음 왼쪽 가장자리 밖으로 돌려 그 칼럼 줄 높이에서 표로
   const cr=cv.getBoundingClientRect();
-  S.forEach(q=>{const b=document.getElementById('s-'+q.id);if(!b)return;const sx=b.offsetLeft,sy=b.offsetTop+16;
-    q.cols.forEach(tc=>{const [tn,cn]=tc.split('.');const n=el[tn];if(!n||n.classList.contains('hide'))return;
+  S.forEach(q=>{const b=document.getElementById('s-'+q.id);if(!b)return;const sx=b.offsetLeft;
+    q.cols.forEach((tc,k)=>{const sy=b.offsetTop+16+k*10;const [tn,cn]=tc.split('.');const n=el[tn];if(!n||n.classList.contains('hide'))return;
       const li=[...n.querySelectorAll('li')].find(x=>x.querySelector('.c').textContent===cn);if(!li)return;
-      const ly=(li.getBoundingClientRect().top+li.getBoundingClientRect().height/2-cr.top)/z,gx=Math.min(sx,n.offsetLeft)-16;
+      const ly=(li.getBoundingClientRect().top+li.getBoundingClientRect().height/2-cr.top)/z,gx=Math.min(sx,n.offsetLeft)-10-k*7;
       s+='<path class="edge seq" d="M'+sx+','+sy+' H'+gx+' V'+ly+' H'+n.offsetLeft+'" marker-end="url(#ar)"/>';});});
   sv.innerHTML=s;
 }
