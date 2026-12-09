@@ -271,3 +271,16 @@ main:has(> .group) { gap: 32px; }
   .seq svg { min-width: 0; max-width: 100%; }
   .seq, .diagram, table { break-inside: avoid; }
 }
+
+/* 낱말 툴팁(마우스 올림·키보드 포커스·탭) — 지금은 solana-ata.html의 mint만 */
+.tip { position: relative; border-bottom: 1px dotted var(--ink-3); cursor: help; }
+.tip:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.tip-text {
+  display: none; position: absolute; left: 0; top: calc(100% + 4px); z-index: 20;
+  width: max-content; max-width: min(240px, 70vw); white-space: normal;
+  font-family: var(--font-body); font-size: 12.5px; font-weight: 400; line-height: 1.45; color: var(--ink);
+  background: var(--surface); border: 1px solid var(--line); border-radius: 4px; padding: 5px 8px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .12);
+}
+.tip:hover .tip-text, .tip:focus .tip-text { display: block; }
+.scroll .tip-text { left: auto; right: 0; } /* 표 안은 가로 스크롤 상자에 잘리지 않게 왼쪽으로 편다 */
