@@ -1,10 +1,11 @@
 # 기록 — 직접 시험: Solana 토큰 계정(ATA)과 토큰별 주소(Fireblocks·Dfns, 2026-12-09)
 
 > 사용자 지시(2026-12-09 "시험 해보자", "USDT SOL, USDC SOL 주소가 같은지도 봐줘")로 돌렸다.
-> 실행: 저장소 밖 스크립트(`ata/discover.py`·`ata/bal.py`·`ata/addr372.py`·`ata/prep373.py`·`ata/f1.py`·`ata/f2.py`·`ata/f3d1.py`·`ata/d2.py`·`ata/sol.py`, 벤더 REST와 Solana devnet 공개 RPC를 직접 부름). 실행자는 구현 세션이다. 2026-12-09T07:30Z~07:46Z.
+> 실행: 저장소 밖 스크립트(`ata/discover.py`·`ata/bal.py`·`ata/addr372.py`·`ata/prep373.py`·`ata/f1.py`·`ata/f2.py`·`ata/f3d1.py`·`ata/d2.py`·`ata/sim376.py`·`ata/sol.py`, 벤더 REST와 Solana devnet 공개 RPC를 직접 부름). 실행자는 구현 세션이다. 2026-12-09T07:30Z~07:46Z, 시뮬레이션 07:58Z.
 > 환경: Fireblocks **테스트넷 workspace**(Solana devnet) · Dfns **SaaS sandbox**(SolanaDevnet) · 체인 읽기는 `https://api.devnet.solana.com`.
 > 관찰은 이 workspace·org·시점의 1회 실행이며 벤더 보장이 아니다(questions/README "직접 시험 먼저").
-> 원 기록: `~/Workspace/nonce-test/runs/20261209T07*-ata-*`(실행마다 폴더). 저장소 밖이라 커밋하지 않는다. 비밀 값은 기록하지 않았다. 테스트넷 주소는 확인용으로 옮겼다.
+> 원 기록: `~/Workspace/nonce-test/runs/20261209T07*-ata-*`(실행마다 폴더).
+> T13·R12의 시뮬레이션은 우리가 직접 만든 거래(서명 없음, 보내지 않음)이고 Dfns가 만든 거래가 아니다. 저장소 밖이라 커밋하지 않는다. 비밀 값은 기록하지 않았다. 테스트넷 주소는 확인용으로 옮겼다.
 > 근거: FB-VAULT-25(R3, 보조 R5·R6)·FB-TX-49(R7, 보조 R9·R8)·FB-VAULT-24(R7, 보조 R8)·DFNS-HIST-09(R10)·DFNS-TX-26(R11)로 등록(kind direct-test — 운영 코드 인용·환경별 자산 근거 사용 불가, 자동화 근거 아님).
 
 ## 쓴 자산
@@ -32,6 +33,7 @@
 | T10 | (F3) vault 23 `SOL_USDC_JKVK` 0.01을 `ONE_TIME_ADDRESS` = T5 Dfns 지갑 주소(USDC ATA 없음)로 → devnet RPC | R9 |
 | T11 | (D1) T10을 받은 Dfns 지갑: `GET /wallets/{id}/history`·`GET /wallets/{id}/assets`, `GET /webhooks` → 웹훅마다 `GET /webhooks/{id}/events?limit=20` | R10 |
 | T12 | (D2) T5 Dfns 지갑에서 USDC ATA 없는 다른 Dfns SolanaDevnet 지갑 주소 `BfBp6ZemBCa1hrpKmSwxHfHH4uYzqAMmfXX8tDGmTGYG`(SOL 0)로 `POST /wallets/{id}/transfers` {kind `Spl`, amount `1000`, mint USDC} — 먼저 `createDestinationAccount` 없이, 이어 `createDestinationAccount` true → 상태 조회, devnet RPC 잔고 | R11 |
+| T13 | (사용자 2026-12-09 "직접 시뮬레이션해서 확인해줘") devnet RPC `simulateTransaction`(서명 없이 `sigVerify` false, `replaceRecentBlockhash` true) — 보내는 쪽 T5 Dfns 지갑(USDC ATA `FVYYa…YFLm`, 잔고 9000), 받는 쪽 새 ed25519 키 주소 `E1Zn8fKF1kCNAWE4bjAas2oaamTeS9yJVhNTFsTG2ro7`(계정 없음, 그 USDC ATA `JMw349BRNPdqAxKkr46kVxTfmREVk8kL9e97NNeCYKK` 없음 — `getAccountInfo` null). S1: SPL Token `transferChecked`(1000, decimals 6, 대상 = 받는 쪽 ATA)만. S2: 그 앞에 ATA 프로그램 `createIdempotent`(payer = 보내는 쪽). S3: `transferChecked` 대상을 받는 쪽 지갑 주소 자체로 | R12 |
 
 ## 결과
 
@@ -48,6 +50,7 @@
 | R9 | (F3 — ATA 없는 외부 주소로 보내기) `COMPLETED`/`CONFIRMED`(+6.1초), hash `GA4CR9W468RDdLuWANTYro8gfmbRfNwrbbEKHm4ga8N3Uw2SYJR9LQ75HgTxfWM2zGJ1om4NheG4bp3hRpLbeTA`(slot 531112420). F1과 같이 `advanceNonce` → `createIdempotent`(fee payer·rent = vault 23) → `transferChecked` 10000 → compute budget 둘. 새 ATA `FVYYaHmWgqXEUtpRZmfJ4V8JjYkzNP2VUiveqrFeYFLm`에 rent 754475 lamports, 체인 수수료 10122, `networkFee` 0.000764597(`feeInfo.networkFee` 같음), `paidRent` "0.000754475". |
 | R10 | (D1 — Dfns 받는 쪽) 지갑 history(+15.7초 조회)에서 이 거래의 줄은 하나: `kind` `SplTransfer`, `direction` `In`, `status` `Confirmed`, `from` vault 23 주소, `to` 지갑 주소(ATA 아님), `mint` USDC, `value` "10000", `fee` "10122", `index` "3", `blockNumber` 531112420, `metadata.asset` {symbol `USDC`, decimals 6}. 웹훅 둘(이벤트 `*`) 가운데 하나에 `wallet.blockchainevent.detected`(같은 본문, `date` 07:45:16.939Z, `deliveryFailed` false)가 있었다. 다른 하나의 events 응답(`limit=20`, 요청 07:45:24.116Z 1회 — 이벤트 `date` 약 7.2초 뒤)은 4건뿐이었고 모두 앞선 SOL 입금 이벤트의 전달 시도(`status` `ECONNABORTED`, `deliveryFailed` true)였으며 이 거래는 없었다. `assets`에 `{kind Spl, mint USDC, symbol USDC, decimals 6, verified false, balance "10000"}`가 새로 나왔다(같은 지갑의 `testSOL`도 verified false). ATA는 보낸 쪽(vault 23)이 만들었다(R9). |
 | R11 | (D2 — Dfns에서 ATA 없는 주소로) `createDestinationAccount` 없이: `POST` 200에 바로 `status` `Failed`, `reason` "Transaction failed when it was simulated in order to estimate the compute unit consumption. The compute unit estimate provided is for a transaction that failed when simulated and may not be representative of the compute units this transaction would consume if successful. Inspect the `cause` property of this error to learn more"(응답에 `cause` 칸 없음), `txHash` 없음. 보낸 지갑 SOL 50000000·USDC 10000 그대로(수수료 안 나감), 받는 ATA 없음 그대로. `createDestinationAccount` true: `Broadcasted` → `Confirmed`(벤더 시각 `dateRequested` 07:45:47.951Z·`dateBroadcasted` 07:45:48.912Z·`dateConfirmed` 07:45:49.000Z, 조회로는 +3.9초에 확인), hash `4bAagx81mEixPyfGmKd9j9BwYnjYCUM88x4dZst7VfgaPFQwBNzfvPpsVHUjnZ95A2bxtCeVTKpgszddjzqc3kAk`(slot 531112570). 명령은 compute budget 둘 → `createIdempotent`(source·fee payer = 보낸 Dfns 지갑) → `transferChecked` 1000(durable nonce 없음). 새 ATA `5RiRc3tU8k9N9QjCaxYycYomRDRn5iJG2hGLSPGknijg`에 rent 754475를 보낸 지갑이 냈다. Dfns `fee` 6532(체인 `meta.fee`와 같음 — rent 미포함), 보낸 지갑 SOL 차감 761007 = 6532 + 754475. 받은 지갑 `assets`에 USDC 1000이 나왔다. |
+| R12 | (시뮬레이션) S1: `err` {"InstructionError": [0, "InvalidAccountData"]}, `unitsConsumed` 218, 로그 "Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA invoke [1]" → "Program log: Error: InvalidAccountData" → "… consumed 218 of 200000 compute units" → "Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA failed: invalid account data for instruction". S2: `err` null, `unitsConsumed` 13623, 로그 "Program log: CreateIdempotent" → (Token `GetAccountDataSize`·System·"Program log: Initialize the associated token account"·Token 둘, 모두 success) → "Program ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL success" → Token `transferChecked` "consumed 105 of 386482 compute units"·"success". S3: S1과 같은 `err`·`unitsConsumed` 218·같은 로그 네 줄. |
 
 주소 비교:
 
