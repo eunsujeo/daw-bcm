@@ -61,12 +61,11 @@
 | Dfns 같은 지갑 — 시험 토큰 | 지갑 주소 하나 | `GgbBJCgMJm3RT12wX7FXkkkmWtM3iFUGuVCFqWEsgoeK` | ATA는 USDC ATA와도 다름 |
 
 - 탐색기 확인: devnet RPC `getAccountInfo` 응답으로 봤다(Explorer `https://explorer.solana.com/address/<주소>?cluster=devnet`와 같은 자료).
-- (추정) 두 벤더 모두 보내는 쪽이 받는 지갑 주소(owner)로 보내면 토큰 계정은 owner + mint로 정해지므로, 같은 주소를 USDC·다른 SPL 토큰 입금 주소로 쓸 수 있다. 받은 기록으로는 USDC만 확인했다(R7·R10 — 지갑 주소로 보낸 USDC가 그 주소의 ATA로 들어옴). 두 번째 토큰은 받아 보지 않았다.
 
 ## 하지 못한 시험
 
 - 'USDC ATA는 있고 다른 SPL 토큰 ATA는 없는' 재현: 두 번째 토큰(`SOL_TTOKEN_CHGU`) 잔고가 없어 빼고, USDC만으로 'ATA 없음'을 봤다(R7·R9·R11). 처음(07:30Z) 송금 시험은 SPL 잔고가 없어 멈췄고, 사용자가 devnet USDC를 받은 뒤 R7~R11을 했다.
-- (추정) rent 754475 lamports는 devnet 값이다. 메인넷 값은 보지 않았다.
+- rent 754475 lamports는 devnet `getMinimumBalanceForRentExemption(165)` 응답 값이다. 메인넷 값은 조회하지 않았다.
 
 ## 만든 벤더 자원
 
