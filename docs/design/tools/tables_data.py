@@ -129,7 +129,7 @@ INFO = {
         keys=["PK `(stck_no, ntwk_cd, tkn_smbl)`", "FK `stck_no` → `bcm_stck_m`", "재고 행과 같은 트랜잭션, 쌓기만"],
         write="bcm-scheduler", read="bcm-scheduler"),
     "bcm_stck_bat_m": dict(
-        title="벤더 bulk job", group="재고",
+        title="벤더 bulk 요청(job)", group="재고",
         purpose="1단계 벤더 bulk job 하나의 job id·이름 접두어.",
         without="응답을 잃은 bulk를 이어받거나 이름으로 결과를 재고에 맞출 수 없다.",
         keys=["PK `bat_id`", "UNIQUE `(rnd_no, bat_knd_cd)` — 같은 채우기 라운드에 bulk 종류마다 하나", "UNIQUE `(nm_prfx)` — 접두어는 job마다 다름",
@@ -243,6 +243,13 @@ for _n, _t in table_texts().items():
     assert _t["ex"]["hd"] == [r for row in TABLES[_n] for r in re.findall(r"`([a-z_]+)`", row[0])], _n
     INFO[_n].update(purpose=_t["purpose"], without=_t["without"], ex=_t["ex"])
 assert all("ex" in INFO[n] for n in INFO)
+
+# bcm_stck_m 패널 그림 — account.md 5.2절 "세 번호" 그림과 뜻 세 줄이 정본
+_s52 = section("### 5.2 ", "### 5.3 ")
+_fm = re.search(r"\n(세 번호.*?)\n\n```mermaid\n(.*?)```\n\n((?:- .*\n)+)", _s52, re.S)
+assert _fm, "account.md 5.2절 세 번호 그림이 없음"
+INFO["bcm_stck_m"]["fig"] = {"cap": clean(_fm.group(1)).replace("`", ""), "src": _fm.group(2),
+                             "lines": [md_inline(ln[2:]) for ln in _fm.group(3).strip().split("\n")]}
 
 GROUPS = ["계정", "재고", "벤더 자원", "벤더 호출", "기타"]
 

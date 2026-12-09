@@ -28,13 +28,14 @@ PK = {
     "bcm_prvd_bndg_m": ["bndg_no"],
 }
 POS = {
-    "bcm_acnt_ast_l": (40, 70), "bcm_acnt_m": (40, 280), "bcm_acnt_addr_m": (40, 460), "bcm_acnt_ast_m": (40, 640), "bcm_pblc_ast_m": (40, 820), "bcm_prvd_bndg_m": (40, 940),
+    "bcm_acnt_ast_l": (40, 70), "bcm_acnt_m": (40, 300), "bcm_acnt_addr_m": (40, 490), "bcm_acnt_ast_m": (40, 680), "bcm_pblc_ast_m": (40, 880), "bcm_prvd_bndg_m": (40, 1000),
     "bcm_stck_m": (350, 70), "bcm_stck_cmps_l": (350, 390), "bcm_stck_bat_m": (350, 530),
     "bcm_acnt_rsrc_m": (660, 70), "bcm_ntwk_rsrc_m": (660, 260), "bcm_ast_rsrc_m": (660, 460),
     "bcm_vndr_call_l": (970, 70), "bcm_vndr_rsp_l": (970, 400),
 }
 APPS = ["bcm-api", "bcm-scheduler", "bcm-relay", "bcm-executor"]
-SEQ_POS = {"bcm_stck_rnd_sq": (40, 1200)}  # 기타 묶음 아래
+SEQ_POS = {"bcm_stck_rnd_sq": (350, 740)}  # 재고 묶음 아래 — 선은 묶음 왼쪽 가장자리로 돌림
+SEQ_DESC = {"bcm_stck_rnd_sq": "라운드 번호를 하나씩 내주는 번호표 — 라운드를 새로 시작할 때 하나 받아 재고·bulk 요청 행에 같이 씀"}
 
 
 def apps_of(n):
@@ -80,6 +81,7 @@ for n in ORDER:
         "x": POS[n][0], "y": POS[n][1], "cols": rows,
         "purpose": clean(i["purpose"]).replace("`", ""), "p1": re.split(r"(?<=\.) ", clean(i["purpose"]).replace("`", ""))[0], "without": clean(i["without"]).replace("`", ""), "keys": [k.replace("`", "") for k in i["keys"]],
         "write": i["write"], "read": i["read"], "apps": apps_of(n),
+        "fig": i.get("fig"),
         "ex": {"cap": clean(i["ex"]["cap"]).replace("`", ""), "hd": i["ex"]["hd"], "rows": [[x.replace("`", "") for x in r] for r in i["ex"]["rows"]]},
     })
 seq_cols = {}
@@ -92,7 +94,7 @@ for q in SEQS:
 for t in data:
     for c in t["cols"]:
         c["sq"] = seq_cols.get(t["id"], {}).get(c["n"], "")
-seqs = [{"id": q["id"], "cols": q["cols"], "who": q["who"].replace("`", ""), "perm": q["perm"].replace("`", ""),
+seqs = [{"id": q["id"], "desc": SEQ_DESC[q["id"]], "cols": q["cols"], "who": q["who"].replace("`", ""), "perm": q["perm"].replace("`", ""),
          "x": SEQ_POS[q["id"]][0], "y": SEQ_POS[q["id"]][1]} for q in SEQS]
 edges = [{"c": c, "p": p, "own": o, "label": l, "pc": pc, "cc": cc, "why": why} for c, p, _cols, o, l, pc, cc, why in EDGES]
 
@@ -187,9 +189,9 @@ GROUPS = [("acct", "계정"), ("stock", "재고"), ("rsrc", "벤더 자원"), ("
 CSS = r"""
 :root{--bg:#ffffff;--fg:#1f2328;--muted:#59636e;--line:#d1d9e0;--panel:#f6f8fa;--node:#ffffff;--code:#eff1f3;--accent:#0969da;--edge:#8c959f;--hl:#bf3989;
 --acct:#0969da;--acct-bg:#ddf4ff;--stock:#1a7f37;--stock-bg:#dafbe1;--rsrc:#8250df;--rsrc-bg:#fbefff;--call:#bc4c00;--call-bg:#fff1e5;--etc:#59636e;--etc-bg:#f6f8fa}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#0d1117;--fg:#e6edf3;--muted:#9198a1;--line:#3d444d;--panel:#151b23;--node:#0d1117;--code:#262c36;--accent:#4493f8;--edge:#6e7681;--hl:#db61a2;
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#0d1117;--fg:#e6edf3;--muted:#9198a1;--line:#3d444d;--panel:#151b23;--node:#0d1117;--code:#262c36;--accent:#4493f8;--edge:#8b949e;--hl:#db61a2;
 --acct:#4493f8;--acct-bg:#0c2d6b55;--stock:#3fb950;--stock-bg:#0f3a1a55;--rsrc:#ab7df8;--rsrc-bg:#3c1e7055;--call:#f0883e;--call-bg:#5a1e0255;--etc:#9198a1;--etc-bg:#21262d88}}
-:root[data-theme="dark"]{--bg:#0d1117;--fg:#e6edf3;--muted:#9198a1;--line:#3d444d;--panel:#151b23;--node:#0d1117;--code:#262c36;--accent:#4493f8;--edge:#6e7681;--hl:#db61a2;
+:root[data-theme="dark"]{--bg:#0d1117;--fg:#e6edf3;--muted:#9198a1;--line:#3d444d;--panel:#151b23;--node:#0d1117;--code:#262c36;--accent:#4493f8;--edge:#8b949e;--hl:#db61a2;
 --acct:#4493f8;--acct-bg:#0c2d6b55;--stock:#3fb950;--stock-bg:#0f3a1a55;--rsrc:#ab7df8;--rsrc-bg:#3c1e7055;--call:#f0883e;--call-bg:#5a1e0255;--etc:#9198a1;--etc-bg:#21262d88}
 *{box-sizing:border-box}
 html,body{height:100%}body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;display:flex;flex-direction:column;overflow:hidden}
@@ -230,7 +232,8 @@ svg.edges{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:n
 .tag.pk{background:#bf8700}.tag.fk{background:var(--accent)}.tag.utc{background:var(--muted)}.tag.sq{background:#8250df}
 .seqbox{position:absolute;width:250px;background:var(--node);border:1.5px dashed var(--etc);border-radius:8px;font-size:12px;padding:0 0 6px}
 .seqbox .hd{display:flex;justify-content:space-between;padding:6px 10px;font:700 12.5px ui-monospace,SFMono-Regular,Menlo,monospace;border-bottom:1px dashed var(--line)}
-.seqbox .sfx{color:var(--muted);font:11px sans-serif}.seqbox ul{list-style:none;margin:4px 0 0;padding:0 10px}.seqbox li{font:11.5px/18px ui-monospace,SFMono-Regular,Menlo,monospace}
+.seqbox .sfx{color:var(--muted);font:11px sans-serif}.seqbox .sd{margin:4px 10px 0;font-size:11.5px;color:var(--fg);white-space:normal;line-height:1.45}.seqbox a{color:var(--accent)}
+.edge.seq{stroke:var(--etc);stroke-dasharray:3 3;stroke-width:1.4}.seqbox ul{list-style:none;margin:4px 0 0;padding:0 10px}.seqbox li{font:11.5px/18px ui-monospace,SFMono-Regular,Menlo,monospace}
 .node.acct{border-color:var(--acct)}.node.acct .hd{background:var(--acct-bg)}
 .node.stock{border-color:var(--stock)}.node.stock .hd{background:var(--stock-bg)}
 .node.rsrc{border-color:var(--rsrc)}.node.rsrc .hd{background:var(--rsrc-bg)}
@@ -243,7 +246,7 @@ svg.edges{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:n
 .edge.hl{stroke:var(--hl);stroke-width:2.4}
 .hit{stroke:transparent;stroke-width:12;fill:none;pointer-events:stroke;cursor:help}.elab{display:none;font-size:11.5px;fill:var(--fg);paint-order:stroke;stroke:var(--bg);stroke-width:4px;font-weight:600}.eg:hover .elab{display:block}.eg:hover .edge{stroke:var(--hl);stroke-width:2.4}
 .elab.hl{fill:var(--hl)}
-.arrow{fill:var(--edge)}.card{font-size:11px;font-weight:600;fill:var(--muted);paint-order:stroke;stroke:var(--bg);stroke-width:3px}.card.hl{fill:var(--hl)}
+.arrow{fill:var(--edge)}.card{font-size:11.5px;font-weight:800;fill:var(--fg)}.pill rect{fill:var(--panel);stroke:var(--edge);stroke-width:1}.pill.hl rect{stroke:var(--hl)}.pill.hl .card{fill:var(--hl)}
 .bdg{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:24px;padding:0 6px;border-radius:999px;background:#bf3989;color:#fff;font:700 14px/1 -apple-system,BlinkMacSystemFont,sans-serif;box-shadow:0 0 0 2px var(--bg);flex:none}.node .step{margin-right:7px}.node .step[hidden]{display:none}
 aside a{color:var(--accent);text-decoration:none}aside a:hover{text-decoration:underline}
 aside a[data-pick] code{color:var(--fg);border-bottom:1px dashed var(--muted)}aside a[data-pick]:hover{text-decoration:none}aside a[data-pick]:hover code{color:var(--accent);border-bottom-color:var(--accent)}
@@ -270,6 +273,7 @@ aside ul{padding-left:18px;margin:4px 0}
 aside table{width:100%;border-collapse:collapse;font-size:12px}
 aside td{border-bottom:1px solid var(--line);padding:3px 4px;vertical-align:top}
 aside td:first-child{font-family:ui-monospace,monospace;white-space:nowrap}aside td:nth-child(2){white-space:nowrap;font-family:ui-monospace,monospace;font-size:11.5px}aside td:nth-child(3){overflow-wrap:anywhere}
+aside .fig{overflow-x:auto;border:1px solid var(--line);border-radius:6px;padding:6px;background:var(--bg);margin:6px 0}aside .fig svg{max-width:100%;height:auto}
 aside .exw{overflow-x:auto;max-width:100%;border:1px solid var(--line);border-radius:6px;background:var(--bg)}
 aside table.ex{width:auto;border-collapse:collapse;font:11.5px ui-monospace,SFMono-Regular,Menlo,monospace}
 aside table.ex th,aside table.ex td{white-space:nowrap;padding:3px 8px;border-bottom:1px solid var(--line);text-align:left;font-family:inherit;font-size:inherit;overflow-wrap:normal}
@@ -302,7 +306,7 @@ function build(){
     t.cols.map(c=>'<li title="'+esc(c.n+' '+c.t+' '+c.null+' — '+c.m)+'"><span class="k">'+(c.pk?'<i class="tag pk">PK</i>':'')+(c.fk?'<i class="tag fk">FK</i>':'')+(c.utc?'<i class="tag utc">UTC</i>':'')+(c.sq?'<i class="tag sq" title="시퀀스 '+c.sq+'">SQ</i>':'')+'</span><span class="c">'+c.n+'</span><span class="s">'+esc(c.s)+'</span></li>').join('')+'</ul>';
     cv.appendChild(d);el[t.id]=d;drag(d,t);});
   S.forEach(q=>{const d=document.createElement('div');d.className='seqbox';d.id='s-'+q.id;d.style.left=q.x+'px';d.style.top=q.y+'px';
-    d.title=q.who+' · '+q.perm;d.innerHTML='<div class="hd"><span class="nm">'+q.id+'</span><span class="sfx">시퀀스</span></div><ul>'+q.cols.map(c=>'<li><a href="#" data-pick="'+c.split('.')[0]+'">'+c+'</a></li>').join('')+'</ul>';
+    d.title=q.who+' · '+q.perm;d.innerHTML='<div class="hd"><span class="nm">'+q.id+'</span><span class="sfx">시퀀스</span></div><p class="sd">'+esc(q.desc)+'</p><ul>'+q.cols.map(c=>'<li><a href="#" data-pick="'+c.split('.')[0]+'">'+c+'</a></li>').join('')+'</ul>';
     d.querySelectorAll('[data-pick]').forEach(a=>a.onclick=ev=>{ev.preventDefault();go(a.dataset.pick);});cv.appendChild(d);});
   layout();fit();
 }
@@ -310,6 +314,9 @@ function rect(id){const d=el[id];return{x:d.offsetLeft,y:d.offsetTop,w:d.offsetW
 function side_pt(a,b){const ca={x:a.x+a.w/2,y:a.y+a.h/2},cb={x:b.x+b.w/2,y:b.y+b.h/2};
   if(Math.abs(cb.x-ca.x)>Math.abs(cb.y-ca.y)*1.2)return cb.x>ca.x?{x:a.x+a.w,y:Math.min(Math.max(cb.y,a.y+24),a.y+a.h-12)}:{x:a.x,y:Math.min(Math.max(cb.y,a.y+24),a.y+a.h-12)};
   return cb.y>ca.y?{x:Math.min(Math.max(cb.x,a.x+20),a.x+a.w-20),y:a.y+a.h}:{x:Math.min(Math.max(cb.x,a.x+20),a.x+a.w-20),y:a.y};}
+// 선 끝 행 수 — 배경 있는 꼬리표(라이트·다크 모두 읽히게)
+function pill(c,t,on){const w=t.length*6.3+7,h=16,x=c.a==='end'?c.x-w+4:c.x-4,y=c.y-11.5;
+  return '<g class="pill'+(on?' hl':'')+'"><rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="8"/><text class="card" x="'+(x+w/2)+'" y="'+(y+12)+'" text-anchor="middle">'+t+'</text></g>';}
 function layout(){
   GN.forEach(([k])=>{const ns=T.filter(t=>t.g===k&&!el[t.id].classList.contains('hide'));const g=document.getElementById('g-'+k);
     if(!ns.length){g.classList.add('hide');return;}g.classList.remove('hide');
@@ -322,13 +329,20 @@ function layout(){
     const FS=ff!==null?new Set(F[ff].tables):null;
     const on=sel&&(e.c===sel||e.p===sel), dim=sel?!on:(FS?!(FS.has(e.c)&&FS.has(e.p)):false);const cls='edge'+(e.own?'':' ref')+(on?' hl':'')+(dim?' dim':'');
     let d,lx,ly;
-    let c1,c2;const nb=(p,q,o)=>{const dx=q.x-p.x,dy=q.y-p.y;if(Math.abs(dx)>Math.abs(dy)){const sg=dx<0?-1:1;return {x:p.x+sg*5,y:p.y-5-o,a:sg<0?'end':'start'};}const sg=dy<0?-1:1;return {x:p.x+(o?-5:5),y:p.y+(sg<0?-3:11),a:o?'end':'start'};};
+    let c1,c2;const nb=(p,q,o)=>{const dx=q.x-p.x,dy=q.y-p.y;if(Math.abs(dx)>Math.abs(dy)){const sg=dx<0?-1:1;return {x:p.x+sg*5,y:p.y-6,a:sg<0?'end':'start'};}const sg=dy<0?-1:1;return {x:p.x+(o?-6:6),y:p.y+(sg<0?-7:18),a:o?'end':'start'};};
     if(e.c===e.p){const r=rect(e.c);const x=r.x+r.w,y=r.y+r.h-40;d='M'+x+','+y+' c40,0 40,30 0,30';lx=x+8;ly=y+48;c1={x:x+6,y:y-6,a:'start'};c2={x:x+6,y:y+44,a:'start'};}
-    else{const a=rect(e.c),b=rect(e.p),p1=side_pt(a,b),p2=side_pt(b,a);c1=nb(p1,p2,0);c2=nb(p2,p1,1);[c1,c2].forEach(c=>{while(placed.some(q=>Math.abs(q.x-c.x)<22&&Math.abs(q.y-c.y)<12))c.x+=(c.a==='end'?-18:18);placed.push(c);});
+    else{const a=rect(e.c),b=rect(e.p),p1=side_pt(a,b),p2=side_pt(b,a);c1=nb(p1,p2,0);c2=nb(p2,p1,1);[c1,c2].forEach(c=>{while(placed.some(q=>Math.abs(q.x-c.x)<34&&Math.abs(q.y-c.y)<18))c.x+=(c.a==='end'?-30:30);placed.push(c);});
       const h=Math.abs(p2.x-p1.x)>Math.abs(p2.y-p1.y);
       d=h?'M'+p1.x+','+p1.y+' C'+(p1.x+p2.x)/2+','+p1.y+' '+(p1.x+p2.x)/2+','+p2.y+' '+p2.x+','+p2.y:'M'+p1.x+','+p1.y+' C'+p1.x+','+(p1.y+p2.y)/2+' '+p2.x+','+(p1.y+p2.y)/2+' '+p2.x+','+p2.y;
       lx=(p1.x+p2.x)/2+4;ly=(p1.y+p2.y)/2-4;}
-    s+='<g class="eg"><path class="hit" d="'+d+'"/><path class="'+cls+'" d="'+d+'" marker-end="url(#'+(on?'arh':'ar')+')"/><text class="elab'+(on?' hl':'')+'" x="'+lx+'" y="'+ly+'">'+esc(e.c+' → '+e.p+' : '+e.label)+'</text>'+(dim?'':'<text class="card'+(on?' hl':'')+'" text-anchor="'+c1.a+'" x="'+c1.x+'" y="'+c1.y+'">'+e.cc+'</text><text class="card'+(on?' hl':'')+'" text-anchor="'+c2.a+'" x="'+c2.x+'" y="'+c2.y+'">'+e.pc+'</text>')+'</g>';});
+    s+='<g class="eg"><path class="hit" d="'+d+'"/><path class="'+cls+'" d="'+d+'" marker-end="url(#'+(on?'arh':'ar')+')"/><text class="elab'+(on?' hl':'')+'" x="'+lx+'" y="'+ly+'">'+esc(e.c+' → '+e.p+' : '+e.label)+'</text>'+(dim?'':pill(c1,e.cc,on)+pill(c2,e.pc,on))+'</g>';});
+  // 시퀀스 → 쓰는 칼럼: 재고 묶음 왼쪽 가장자리 밖으로 돌려 그 칼럼 줄 높이에서 표로
+  const cr=cv.getBoundingClientRect();
+  S.forEach(q=>{const b=document.getElementById('s-'+q.id);if(!b)return;const sx=b.offsetLeft,sy=b.offsetTop+16;
+    q.cols.forEach(tc=>{const [tn,cn]=tc.split('.');const n=el[tn];if(!n||n.classList.contains('hide'))return;
+      const li=[...n.querySelectorAll('li')].find(x=>x.querySelector('.c').textContent===cn);if(!li)return;
+      const ly=(li.getBoundingClientRect().top+li.getBoundingClientRect().height/2-cr.top)/z,gx=Math.min(sx,n.offsetLeft)-16;
+      s+='<path class="edge seq" d="M'+sx+','+sy+' H'+gx+' V'+ly+' H'+n.offsetLeft+'" marker-end="url(#ar)"/>';});});
   sv.innerHTML=s;
 }
 function drag(d,t){let sx,sy,ox,oy,moved;
@@ -416,10 +430,14 @@ function panel(){if(!sel&&ff!==null){const f=F[ff];side.innerHTML='<h2>'+esc(f.n
   '<h3>키·제약·인덱스</h3><ul>'+t.keys.map(k=>'<li>'+esc(k)+'</li>').join('')+'</ul>'+
   '<h3>관계(부모 행 수 — 자식 행 수)</h3><ul>'+(rel.length?rel.map(r=>'<li>'+esc(r)+'</li>').join(''):'<li>다른 테이블과 FK 없음</li>')+'</ul>'+
   (()=>{const qs=S.filter(q=>q.cols.some(c=>c.split('.')[0]===t.id));return qs.length?'<h3>시퀀스</h3><ul>'+qs.map(q=>'<li><code>'+q.id+'</code> → '+q.cols.map(esc).join(' · ')+' — '+esc(q.who)+' · '+esc(q.perm)+'</li>').join('')+'</ul>':'';})()+
+  (t.fig?'<h3>'+esc(t.fig.cap)+'</h3><div class="fig" id="figbox"><pre class="dbsrc">'+esc(t.fig.src)+'</pre></div><ul>'+t.fig.lines.map(x=>'<li>'+x+'</li>').join('')+'</ul>':'')+
   '<h3>앱</h3><p><b>쓰기</b> '+esc(t.write)+'<br><b>읽기</b> '+esc(t.read)+'</p>'+
   '<h3>칼럼</h3><table>'+t.cols.map(c=>'<tr><td>'+c.n+'</td><td>'+esc(c.t)+'<br><span style="color:var(--muted)">'+c.null+'</span></td><td>'+esc(c.m)+'</td></tr>').join('')+'</table>'+
   '<h3>예'+(t.ex.cap?' — '+esc(t.ex.cap):'')+'</h3><div class="exw"><table class="ex"><tr>'+t.ex.hd.map(h=>'<th>'+h+'</th>').join('')+'</tr>'+
   t.ex.rows.map(r=>'<tr>'+r.map(x=>'<td>'+esc(x)+'</td>').join('')+'</tr>').join('')+'</table></div>';
+  if(t.fig&&window.mermaid){const box=document.getElementById('figbox'),my=++dbN;
+    mermaid.initialize({startOnLoad:false,theme:dbDark()?'dark':'default',securityLevel:'strict',flowchart:{useMaxWidth:true}});
+    mermaid.render('fig'+my,t.fig.src).then(r=>{if(box.isConnected)box.innerHTML=r.svg;},()=>{});}
   side.scrollTop=0;const bk=document.getElementById('back');if(bk)bk.onclick=ev=>{ev.preventDefault();pick(sel);};}
 function filt(){T.forEach(t=>{const ok=(!gf.size||gf.has(t.g))&&(!af.size||t.apps.some(a=>af.has(a)));el[t.id].classList.toggle('hide',!ok);});
   if(sel&&el[sel].classList.contains('hide'))pick(sel);layout();}
@@ -472,7 +490,7 @@ if(t!=='auto')document.documentElement.setAttribute('data-theme',t==='dark'?'dar
 <span class="canon">정본: account.md 5절 · 확정(사용자 2026-12-03)</span>
 <span class="btns"><span class="theme-seg" role="group" aria-label="화면 테마"><button type="button" data-theme-pick="auto" aria-pressed="false">자동</button><button type="button" data-theme-pick="light" aria-pressed="true">라이트</button><button type="button" data-theme-pick="dark" aria-pressed="false">다크</button></span><button id="md">MD 내보내기</button><button id="all">전체 보기</button></span></div>
 <div class="legend row2">상자를 끌어 옮기고, 누르면 연결된 테이블을 강조하고 옆에 설명을 띄웁니다. 빈 곳을 끌면 화면 이동, 휠로 확대·축소. 선에 마우스를 올리면 FK 이름, 표 이름에 올리면 표 설명이 보입니다. 예 표의 시각은 UTC(<code>Z</code>, 한국 시각 = UTC + 9시간)입니다.</div>
-<div class="legend row2"><i></i>실선: 소유(부모 없으면 자식 무의미) &nbsp; <i class="d"></i>점선: 참조 &nbsp; <b class="tag pk">PK</b> <b class="tag fk">FK</b> <b class="tag utc">UTC</b>(시각 칼럼 — UTC) <b class="tag sq">SQ</b>(이름 붙은 시퀀스가 채우는 칼럼 — 점선 상자) &nbsp; 선 끝 숫자 = 그 표 쪽 행 수(1 · 0..1 · N · 0..N, N = 1 이상)</div>
+<div class="legend row2"><i></i>실선: 소유(부모 없으면 자식 무의미) &nbsp; <i class="d"></i>점선: 참조 &nbsp; <b class="tag pk">PK</b> <b class="tag fk">FK</b> <b class="tag utc">UTC</b>(시각 칼럼 — UTC) <b class="tag sq">SQ</b>(이름 붙은 시퀀스가 채우는 칼럼 — 점선 상자와 가는 점선) &nbsp; 선 끝 숫자 = 그 표 쪽 행 수(1 · 0..1 · N · 0..N, N = 1 이상)</div>
 <div class="row"><span>묶음</span>{gbtn}</div>
 <div class="row"><span>앱</span>{abtn}</div>
 <div class="row"><span>기능</span>{fbtn}</div></header>
