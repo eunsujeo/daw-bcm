@@ -15,13 +15,13 @@ SEQ_IDS = seq_ids()  # 설계 시퀀스 페이지(sequences.html)에 있는 절 
 
 KO = {
     "bcm_acnt_m": "계정기본", "bcm_acnt_addr_m": "계정주소기본", "bcm_acnt_ast_m": "계정자산매핑기본", "bcm_acnt_ast_l": "계정자산매핑이력", "bcm_stck_m": "계정지갑재고기본",
-    "bcm_stck_cmps_l": "재고구성내역", "bcm_stck_bat_m": "벤더bulk작업기본", "bcm_acnt_rsrc_m": "vault·키자원기본",
+    "bcm_stck_cmps_l": "재고구성내역", "bcm_stck_rnd_m": "재고라운드기본", "bcm_stck_bat_m": "벤더bulk작업기본", "bcm_acnt_rsrc_m": "vault·키자원기본",
     "bcm_ntwk_rsrc_m": "네트워크자원기본", "bcm_ast_rsrc_m": "자산자원기본", "bcm_vndr_call_l": "벤더호출내역",
     "bcm_vndr_rsp_l": "벤더응답내역", "bcm_pblc_ast_m": "서비스자산기본", "bcm_prvd_bndg_m": "연결환경기본",
 }
 GROUP_KEY = {"계정": "acct", "재고": "stock", "벤더 자원": "rsrc", "벤더 호출": "call", "기타": "etc"}
 PK = {
-    "bcm_acnt_m": ["acnt_id"], "bcm_acnt_addr_m": ["acnt_id", "ntwk_cd"], "bcm_acnt_ast_m": ["acnt_id", "ntwk_cd", "tkn_smbl"], "bcm_acnt_ast_l": ["hist_no"], "bcm_stck_m": ["stck_no"], "bcm_stck_cmps_l": ["stck_no", "ntwk_cd", "tkn_smbl"],
+    "bcm_acnt_m": ["acnt_id"], "bcm_acnt_addr_m": ["acnt_id", "ntwk_cd"], "bcm_acnt_ast_m": ["acnt_id", "ntwk_cd", "tkn_smbl"], "bcm_acnt_ast_l": ["hist_no"], "bcm_stck_m": ["stck_no"], "bcm_stck_cmps_l": ["stck_no", "ntwk_cd", "tkn_smbl"], "bcm_stck_rnd_m": ["rnd_no"],
     "bcm_stck_bat_m": ["bat_id"], "bcm_acnt_rsrc_m": ["rsrc_id"], "bcm_ntwk_rsrc_m": ["stck_no", "ntwk_cd"],
     "bcm_ast_rsrc_m": ["stck_no", "ntwk_cd", "tkn_smbl"], "bcm_vndr_call_l": ["call_id"], "bcm_vndr_rsp_l": ["rsp_id"],
     "bcm_pblc_ast_m": ["ntwk_cd", "tkn_smbl"],
@@ -32,16 +32,16 @@ PK = {
 LAYOUT = [
     {"x": 40, "items": ["bcm_acnt_ast_l", "bcm_acnt_m", "bcm_acnt_addr_m", "bcm_acnt_ast_m", "|", "bcm_pblc_ast_m", "bcm_prvd_bndg_m"]},
     {"x": 350, "items": ["bcm_stck_m", "bcm_stck_cmps_l"]},
-    {"x": 660, "align": "bcm_stck_cmps_l", "items": ["bcm_stck_bat_m", "seq:bcm_stck_rnd_sq"]},
-    {"x": 970, "items": ["bcm_acnt_rsrc_m", "bcm_ntwk_rsrc_m", "bcm_ast_rsrc_m"]},
-    {"x": 1280, "items": ["bcm_vndr_call_l", "bcm_vndr_rsp_l"]},
+    {"x": 700, "items": ["bcm_stck_rnd_m", "bcm_stck_bat_m"]},
+    {"x": 1010, "items": ["bcm_acnt_rsrc_m", "bcm_ntwk_rsrc_m", "bcm_ast_rsrc_m"]},
+    {"x": 1320, "items": ["bcm_vndr_call_l", "bcm_vndr_rsp_l"]},
 ]
 _laid = [i for c in LAYOUT for i in c["items"] if i != "|"]
 assert sorted(i for i in _laid if not i.startswith("seq:")) == sorted(ORDER), "LAYOUT에 표가 빠지거나 겹침"
 POS = {i: (c["x"], 70) for c in LAYOUT for i in c["items"] if i != "|" and not i.startswith("seq:")}
 APPS = ["bcm-api", "bcm-scheduler", "bcm-relay", "bcm-executor"]
 SEQ_POS = {i[4:]: (c["x"], 70) for c in LAYOUT for i in c["items"] if i.startswith("seq:")}
-SEQ_DESC = {"bcm_stck_rnd_sq": "라운드 번호를 하나씩 내주는 번호표 — 라운드를 새로 시작할 때 하나 받아 재고·bulk 요청 행에 같이 씀"}
+SEQ_DESC = {}  # 이름 붙은 시퀀스 설명 — 지금 없음(account.md 5절 머리)
 
 
 def apps_of(n):
@@ -103,7 +103,7 @@ for t in data:
 seqs = [{"id": q["id"], "desc": SEQ_DESC[q["id"]], "cols": q["cols"], "who": q["who"].replace("`", ""), "perm": q["perm"].replace("`", ""),
          "x": SEQ_POS[q["id"]][0], "y": SEQ_POS[q["id"]][1]} for q in SEQS]
 # 곧은 선이 다른 표를 지나 겹치는 관계는 표 가장자리 밖으로 돌린다(같은 묶음 안 세로로 쌓인 표)
-ROUTE = {("bcm_stck_bat_m", "bcm_stck_m"): "upleft"}  # 옆 칸 아래 표 → 위 표: 위로 올라가 오른쪽 옆으로 들어감(꺾임 하나)
+ROUTE = {}  # 예: {(자식, 부모): "upleft"} — 옆 칸 아래 표 → 위 표: 위로 올라가 오른쪽 옆으로 들어감(꺾임 하나)
 edges = [{"c": c, "p": p, "own": o, "label": l, "pc": pc, "cc": cc, "why": why, "route": ROUTE.get((c, p), "")}
          for c, p, _cols, o, l, pc, cc, why in EDGES]
 
@@ -515,7 +515,7 @@ document.addEventListener('pointerout',ev=>{if(tipAt&&!(ev.relatedTarget&&tipAt.
 // 값 표 칸(HTML) → MD 글자: 태그를 지우고 엔티티를 글자로
 const txt=h=>{const d=document.createElement('div');d.innerHTML=h;return d.textContent;};
 document.getElementById('md').onclick=()=>{let m='# BCM 테이블 — 테이블·칼럼\n\n정본: account.md 5절\n';
-  m+='\n## 시퀀스\n\n| 시퀀스 | 쓰는 칼럼 | 누가 받나 | 권한 |\n|---|---|---|---|\n'+S.map(q=>'| `'+q.id+'` | '+q.cols.map(c=>'`'+c+'`').join('<br>')+' | '+q.who+' | '+q.perm+' |').join('\n')+'\n';
+  if(S.length)m+='\n## 시퀀스\n\n| 시퀀스 | 쓰는 칼럼 | 누가 받나 | 권한 |\n|---|---|---|---|\n'+S.map(q=>'| `'+q.id+'` | '+q.cols.map(c=>'`'+c+'`').join('<br>')+' | '+q.who+' | '+q.perm+' |').join('\n')+'\n';
   m+='\n## 기능별 표\n\n| 기능 | 하는 일 | 표 |\n|---|---|---|\n'+F.map(f=>'| '+f.name+' | '+f.desc+' | '+f.tables.map(x=>'`'+x+'`').join('<br>')+' |').join('\n')+'\n';
   T.forEach(t=>{m+='\n## '+t.id+' — '+t.ko+'\n\n목적: '+t.purpose+'\n\n이 표가 없으면: '+t.without+'\n\n| 칼럼 | 타입 | NULL | 키 | 뜻 |\n|---|---|---|---|---|\n'+
     t.cols.map(c=>'| `'+c.n+'` | '+c.t+' | '+c.null+' | '+[c.pk?'PK':'',c.fk?'FK':''].filter(Boolean).join('·')+' | '+c.m.replace(/\|/g,'\\|')+(t.vals[c.n]?' — '+t.vals[c.n].map(v=>txt(v[0])+' '+txt(v[1])).join(' · '):'')+' |').join('\n')+'\n'+
@@ -525,6 +525,7 @@ build();panel();
 const qs=new URLSearchParams(location.search),q=qs.get('sel');if(q&&el[q])pick(q);
 """
 
+SQ_LEGEND = ' <b class="tag sq">SQ</b>(이름 붙은 시퀀스가 채우는 칼럼 — 점선 상자와 가는 점선)' if seqs else ""
 gbtn = "".join(f'<button data-g="{k}">{n}</button>' for k, n in GROUPS)
 fbtn = "".join(f'<button data-f="{i}" title="{html.escape(f["desc"])}">{html.escape(f["name"])}</button>' for i, f in enumerate(FEATS))
 abtn = "".join(f'<button data-a="{a}">{a}</button>' for a in APPS)
@@ -542,7 +543,7 @@ if(t!=='auto')document.documentElement.setAttribute('data-theme',t==='dark'?'dar
 <span class="canon">정본: account.md 5절 · 확정(사용자 2026-12-03)</span>
 <span class="btns"><span class="theme-seg" role="group" aria-label="화면 테마"><button type="button" data-theme-pick="auto" aria-pressed="false">자동</button><button type="button" data-theme-pick="light" aria-pressed="true">라이트</button><button type="button" data-theme-pick="dark" aria-pressed="false">다크</button></span><button id="md">MD 내보내기</button><button id="all">전체 보기</button></span></div>
 <div class="legend row2">상자를 끌어 옮기고, 누르면 연결된 테이블을 강조하고 옆에 설명을 띄웁니다. 빈 곳을 끌면 화면 이동, 휠로 확대·축소. 선에 마우스를 올리면 FK 이름, 표 이름에 올리면 표 설명이 보입니다. 예 표의 시각은 UTC(<code>Z</code>, 한국 시각 = UTC + 9시간)입니다.</div>
-<div class="legend row2"><i></i>실선: 소유(부모 없으면 자식 무의미) &nbsp; <i class="d"></i>점선: 참조 &nbsp; <b class="tag pk">PK</b> <b class="tag fk">FK</b> <b class="tag utc">UTC</b>(시각 칼럼 — UTC) <b class="tag sq">SQ</b>(이름 붙은 시퀀스가 채우는 칼럼 — 점선 상자와 가는 점선) &nbsp; 선 끝 숫자 = 그 표 쪽 행 수(1 · 0..1 · N · 0..N, N = 1 이상)</div>
+<div class="legend row2"><i></i>실선: 소유(부모 없으면 자식 무의미) &nbsp; <i class="d"></i>점선: 참조 &nbsp; <b class="tag pk">PK</b> <b class="tag fk">FK</b> <b class="tag utc">UTC</b>(시각 칼럼 — UTC){SQ_LEGEND} &nbsp; 선 끝 숫자 = 그 표 쪽 행 수(1 · 0..1 · N · 0..N, N = 1 이상)</div>
 <div class="row"><span>묶음</span>{gbtn}</div>
 <div class="row"><span>앱</span>{abtn}</div>
 <div class="row"><span>기능</span>{fbtn}</div></header>

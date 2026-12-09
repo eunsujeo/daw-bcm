@@ -94,6 +94,9 @@ INFO = {
     "bcm_stck_cmps_l": dict(
         title="stock composition", group="재고",
         write="bcm-scheduler", read="bcm-scheduler"),
+    "bcm_stck_rnd_m": dict(
+        title="라운드", group="재고",
+        write="bcm-scheduler", read="bcm-scheduler"),
     "bcm_stck_bat_m": dict(
         title="벤더 bulk 요청(job)", group="재고",
         write="bcm-scheduler", read="bcm-scheduler"),
@@ -209,6 +212,8 @@ GROUPS = ["계정", "재고", "벤더 자원", "벤더 호출", "기타"]
 def seqs():
     head = MD[MD.index("## 5. "): MD.index("기능별 표 — ")]
     lines = head.split("\n")
+    if any(ln.startswith("시퀀스: 이름 붙은 시퀀스 없음") for ln in lines):
+        return []
     i = next(k for k, ln in enumerate(lines) if ln.startswith("| 시퀀스 | 쓰는 칼럼"))
     out = []
     for ln in lines[i + 2:]:
@@ -252,6 +257,8 @@ EDGES = [
      "bulk 호출만 job 하나 — job 하나에 BULK_START 하나(부분 UNIQUE)·BULK_FIND 여럿, bat_id NULL 허용"),
     ("bcm_vndr_call_l", "bcm_vndr_call_l", ["ref_call_id"], False, "ref_call_id", "0..1", "0..N",
      "BULK_FIND는 BULK_START를, EXIST_FIND는 CREATE를 가리킴 — ref_call_id NULL 허용"),
-    ("bcm_stck_bat_m", "bcm_stck_m", [], False, "같은 rnd_no(FK 없음)", "N", "N",
-     "같은 라운드 — job 1~2(종류마다 하나, UNIQUE (rnd_no, bat_knd_cd)), 재고 여럿(UNIQUE (rnd_no, rnd_seq)) — FK 없음"),
+    ("bcm_stck_m", "bcm_stck_rnd_m", ["rnd_no"], False, "rnd_no", "1", "N",
+     "라운드 하나에 재고 1개 이상 — 라운드 행과 같은 트랜잭션에 넣음, UNIQUE (rnd_no, rnd_seq). 점선: 재고는 연결 뒤에도 따로 쓰이고 라운드는 만들 때의 묶음"),
+    ("bcm_stck_bat_m", "bcm_stck_rnd_m", ["rnd_no"], True, "rnd_no", "1", "N",
+     "라운드 하나에 bulk 요청 1개 이상(종류마다 하나) — 라운드 행과 같은 트랜잭션에 넣음, UNIQUE (rnd_no, bat_knd_cd)"),
 ]
