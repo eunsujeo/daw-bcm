@@ -41,6 +41,11 @@ for c_,p_,_cols,_o,_l,pc,cc,_w in EDGES:
     got=er.get((p_,c_)) or (er.get((c_,p_))[::-1] if er.get((c_,p_)) else None)
     same=got==(pc,cc); ok&=same; nrel+=1
     if not same: print("다름 관계", p_, "—", c_, "erDiagram", got, "tables.html", (pc,cc))
+# 벤더가 준 id·참조 칼럼 이름은 vndr_로 — 표식은 칼럼 뜻 앞머리 "벤더가 준"(account.md 5절 머리)
+for line in md.split("\n"):
+    mm=re.match(r"^\| `([a-z_]+)` \| [^|]+ \| [^|]+ \| (.+) \|$",line)
+    if mm and (mm.group(1).startswith("vndr_")!=mm.group(2).startswith("벤더가 준")):
+        ok=False; print("다름 vndr_ 규칙", mm.group(1), "— 이름이 vndr_로 시작하면 뜻은 '벤더가 준'으로, 그 반대도")
 from tables_data import SEQS  # noqa: E402
 HS,_=json.JSONDecoder().raw_decode(h[h.index(", S=")+4:])  # 시퀀스 — account.md 5절 머리 표와 대조
 mseq=[(q["id"],q["cols"]) for q in SEQS]; hseq=[(q["id"],q["cols"]) for q in HS]
