@@ -65,7 +65,7 @@ DAW-CORE가 보는 계약 가운데 CORE와 맞춘 것만 모은다. 규칙 설�
 
 확인: 사용자 2026-10-21 — 위 구분은 사용자 확인을 거쳤다. 새 약속이 생기면 이 표에 먼저 더한다.
 
-## CORE에 전할 요약 — 주소 발급 매핑(사용자 2026-12-08)
+## CORE에 전할 요약 — 주소 발급 매핑(사용자 2026-12-08·12-09)
 
 - 주소 발급에 쓸 (네트워크, 자산)을 실어 보냅니다. 본문은 필수입니다 — 예: `{"assets": [{"network": "ETHEREUM_SEPOLIA", "symbol": "USDC"}, {"network": "SOLANA_DEVNET", "symbol": "USDC"}]}`.
 - 본문이 `{}`이거나 `assets`가 빈 배열이면 400 `VALIDATION_FAILED`입니다. 전처럼 본문과 `Content-Type` 없이 보내면 415입니다(프레임워크 기본 응답 — BCM 오류 형식 아님). 자산 목록(`GET /assets`)에 없는 조합이면 400 `ASSET_NOT_SUPPORTED`입니다.
