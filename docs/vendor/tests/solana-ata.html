@@ -213,7 +213,7 @@
     <div class="part-lead">
       <p class="meta">2026-12-09 07:30~07:46 UTC(시뮬레이션 07:58 UTC), Fireblocks 테스트넷 workspace(Solana devnet) · Dfns SaaS sandbox(SolanaDevnet) · 체인 읽기 devnet 공개 RPC</p>
       <p class="meta">이 workspace·org·시점의 1회 관찰이며 벤더 보장이 아니다. 시각은 UTC — 벤더 응답 칸의 시각(<code>createdAt</code>·<code>lastUpdated</code>·<code>date…</code>)과 우리가 조회한 때를 나눠 적었다.</p>
-      <p class="meta">그림의 앱 = 벤더 API와 devnet RPC를 부른 쪽(이 시험 코드). "(조회)"는 상태를 조회해 본 값(약 2.6초 간격)이다.</p>
+      <p class="meta">그림의 앱 = 벤더 API와 devnet RPC를 부른 쪽(이 시험 코드). "(조회)"는 상태를 조회해 본 값이다(조회 간격 Fireblocks 약 2.6~2.9초 · Dfns 약 3.5초).</p>
       <p class="meta">vault 이름: 기존 vault = USDC 20을 받아 둔 보내는 vault · 주소 비교용 vault = 토큰 wallet 셋을 만든 새 vault · SOL vault = SOL wallet만 만든 새 vault.</p>
     </div>
     <section id="summary">
@@ -359,7 +359,7 @@ Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA success</code></pre>
     </section>
     <section id="fb-send">
       <div class="sec-head"><h2>보내기 — Fireblocks: ATA 없는 주소로</h2>
-      <p class="meta">2026-12-09 07:44~07:45 UTC, 기존 vault(USDC 20) → USDC 0.01씩 두 번(<code>ONE_TIME_ADDRESS</code>): Dfns SolanaDevnet <span class="tip" tabindex="0">지갑 주소<span class="tip-text" role="tooltip">Ed25519 키 쌍의 공개키입니다. SOL 잔고가 이 주소의 계정에 있습니다.</span></span>, SOL vault(SOL wallet만 만든 새 vault)의 SOL 주소</p></div>
+      <p class="meta">2026-12-09 07:44~07:45 UTC, 기존 vault(USDC 20) → USDC 0.01씩 두 번(<code>ONE_TIME_ADDRESS</code>): SOL vault(SOL wallet만 만든 새 vault)의 SOL 주소, Dfns SolanaDevnet <span class="tip" tabindex="0">지갑 주소<span class="tip-text" role="tooltip">Ed25519 키 쌍의 공개키입니다. SOL 잔고가 이 주소의 계정에 있습니다.</span></span></p></div>
       <div class="seq">
         <svg viewBox="0 0 530 616" style="--w:530px" role="img" aria-label="Fireblocks: ATA 없는 주소로 보내면 한 거래에서 보내는 vault가 ATA를 만들고 rent를 냄">
           <g class="band"><rect x="4" y="4" width="257" height="608"/><text x="12" y="21">오프체인</text></g>
@@ -398,7 +398,7 @@ Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA success</code></pre>
       </div>
       <ul>
         <li>서명 둘: <span class="tip" tabindex="0">fee payer<span class="tip-text" role="tooltip">fee payer는 거래 수수료를 내는 계정이고, 거래의 첫 서명자입니다. payer는 ATA를 만드는 instruction에서 rent를 내는 계정입니다. fee payer와 달라도 됩니다. RPC가 보여 주는 createIdempotent의 source가 이 payer입니다.</span></span>(기존 vault 주소)와 nonce authority <code title="EXGQ1oMJwuYD5ecXydAbeXYWBrMUbC84iiCwfw4WYNzS">EXGQ1…WYNzS</code>. 이 페이지의 Fireblocks USDC 송금 셋 모두 같은 nonce authority였다.</li>
-        <li>SOL vault 쪽 별도 거래: id가 보낸 거래와 다름, <code>source.type</code> <code>UNKNOWN</code>·name &quot;External&quot;, <code>destination</code> <code>VAULT_ACCOUNT</code>(SOL vault — 보낸 거래의 <code>destination.type</code>은 <code>ONE_TIME_ADDRESS</code>), <code>createdAt</code> 07:44:18.618 UTC, <code>lastUpdated</code> 07:44:18.932 UTC, 07:44:20.111 UTC 조회 때 <code>COMPLETED</code>.</li>
+        <li>SOL vault 쪽 별도 거래: id가 보낸 거래와 다름, <code>source.type</code> <code>UNKNOWN</code>·name &quot;External&quot;, <code>destination.type</code> <code>VAULT_ACCOUNT</code>(SOL vault — 보낸 거래의 <code>destination.type</code>은 <code>ONE_TIME_ADDRESS</code>), <code>createdAt</code> 07:44:18.618 UTC, <code>lastUpdated</code> 07:44:18.932 UTC, 07:44:20.111 UTC 조회 때 <code>COMPLETED</code>.</li>
         <li>SOL vault에 생긴 <code>SOL_USDC_JKVK</code> wallet(07:44:20.633 UTC 조회에서 처음 봄): 잔고 0.01, 주소(<code>addresses_paginated</code>, type <code>Permanent</code>) = SOL vault의 SOL 주소 <code title="HbFQjLFsFHpaeZFnsRHqSiSPvCCD8wP32T42SbC14zat">HbFQj…14zat</code>.</li>
         <li>Dfns 쪽에서 보인 것은 <a href="#dfns-receive">받기 — Dfns</a>.</li>
       </ul>
@@ -419,7 +419,7 @@ Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA success</code></pre>
           <line class="life" x1="330" y1="66" x2="330" y2="606"/>
           <line class="life" x1="460" y1="66" x2="460" y2="606"/>
           <g class="msg"><line x1="70" y1="106" x2="194" y2="106"/><polygon points="200,106 190,101 190,111"/><text x="76" y="98">SOL 0.01 → SOL vault(수수료용)</text></g>
-          <g class="msg back"><line x1="200" y1="146" x2="76" y2="146"/><polygon points="70,146 80,141 80,151"/><text x="76" y="138">COMPLETED</text></g>
+          <g class="msg back"><line x1="200" y1="146" x2="76" y2="146"/><polygon points="70,146 80,141 80,151"/><text x="76" y="138">(조회) COMPLETED</text></g>
           <g class="msg"><line x1="70" y1="186" x2="194" y2="186"/><polygon points="200,186 190,181 190,191"/><text x="76" y="178">POST /v1/transactions(SOL vault USDC 0.005)</text></g>
           <g class="msg back"><line x1="200" y1="226" x2="76" y2="226"/><polygon points="70,226 80,221 80,231"/><text x="76" y="218">SUBMITTED</text></g>
           <g class="msg back"><line x1="200" y1="266" x2="76" y2="266"/><polygon points="70,266 80,261 80,271"/><text x="76" y="258">(조회) PENDING_SIGNATURE · txHash 빈 값</text></g>

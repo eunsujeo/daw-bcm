@@ -59,7 +59,7 @@ S.append(f"""    <section id="summary">
       </div>
     </section>""")
 
-# 1. 지갑 만들기 — 주소와 ATA
+# 1. 지갑 주소와 ATA — Fireblocks 만들기 · Dfns 기존 지갑 조회
 def seqsec(sid, title, meta, diagrams, body):
     figs = "\n".join(seq(actors, steps, label) for actors, steps, label in diagrams)
     return f"""    <section id="{sid}">
@@ -185,7 +185,7 @@ S.append(f"""    <section id="simulation">
 # 3. 보내기 — Fireblocks(받는 ATA 없음: 외부 주소·토큰 wallet 없는 vault)
 S.append(seqsec(
     "fb-send", "보내기 — Fireblocks: ATA 없는 주소로",
-    "2026-12-09 07:44~07:45 UTC, 기존 vault(USDC 20) → USDC 0.01씩 두 번(<code>ONE_TIME_ADDRESS</code>): Dfns SolanaDevnet 지갑 주소, SOL vault(SOL wallet만 만든 새 vault)의 SOL 주소",
+    "2026-12-09 07:44~07:45 UTC, 기존 vault(USDC 20) → USDC 0.01씩 두 번(<code>ONE_TIME_ADDRESS</code>): SOL vault(SOL wallet만 만든 새 vault)의 SOL 주소, Dfns SolanaDevnet 지갑 주소",
     [
         (["앱", "Fireblocks", "Solana 체인", "받는 쪽"], [
             ("msg", "앱", "Fireblocks", "POST /v1/transactions(USDC 0.01)"),
@@ -214,20 +214,20 @@ S.append(seqsec(
       </div>
 {ul([
     f"서명 둘: fee payer(기존 vault 주소)와 nonce authority {a(NONCE_AUTH)}. 이 페이지의 Fireblocks USDC 송금 셋 모두 같은 nonce authority였다.",
-    f"SOL vault 쪽 별도 거래: id가 보낸 거래와 다름, {c('source.type')} {c('UNKNOWN')}·name &quot;External&quot;, {c('destination')} {c('VAULT_ACCOUNT')}(SOL vault — 보낸 거래의 {c('destination.type')}은 {c('ONE_TIME_ADDRESS')}), {c('createdAt')} 07:44:18.618 UTC, {c('lastUpdated')} 07:44:18.932 UTC, 07:44:20.111 UTC 조회 때 {c('COMPLETED')}.",
+    f"SOL vault 쪽 별도 거래: id가 보낸 거래와 다름, {c('source.type')} {c('UNKNOWN')}·name &quot;External&quot;, {c('destination.type')} {c('VAULT_ACCOUNT')}(SOL vault — 보낸 거래의 {c('destination.type')}은 {c('ONE_TIME_ADDRESS')}), {c('createdAt')} 07:44:18.618 UTC, {c('lastUpdated')} 07:44:18.932 UTC, 07:44:20.111 UTC 조회 때 {c('COMPLETED')}.",
     f"SOL vault에 생긴 {c('SOL_USDC_JKVK')} wallet(07:44:20.633 UTC 조회에서 처음 봄): 잔고 0.01, 주소({c('addresses_paginated')}, type {c('Permanent')}) = SOL vault의 SOL 주소 {a(FB_SOL)}.",
     f"Dfns 쪽에서 보인 것은 {ln('dfns-receive', '받기 — Dfns')}.",
 ])}""",
 ))
 
-# 6. 자동으로 생긴 wallet에서 보내기 — Fireblocks
+# 4. 자동으로 생긴 wallet에서 보내기 — Fireblocks
 S.append(seqsec(
     "fb-from-auto", "자동으로 생긴 토큰 wallet에서 보내기 — Fireblocks",
     f"2026-12-09 07:44 UTC, {ln('fb-send', '보내기 — Fireblocks')}에서 USDC wallet이 생긴 SOL vault → 기존 vault(ATA 있음), USDC 0.005(<code>VAULT_ACCOUNT</code>)",
     [
         (["앱", "Fireblocks", "Solana 체인", "받는 쪽"], [
             ("msg", "앱", "Fireblocks", "SOL 0.01 → SOL vault(수수료용)"),
-            ("back", "Fireblocks", "앱", "COMPLETED"),
+            ("back", "Fireblocks", "앱", "(조회) COMPLETED"),
             ("msg", "앱", "Fireblocks", "POST /v1/transactions(SOL vault USDC 0.005)"),
             ("back", "Fireblocks", "앱", "SUBMITTED"),
             ("back", "Fireblocks", "앱", "(조회) PENDING_SIGNATURE · txHash 빈 값"),
@@ -282,7 +282,7 @@ S.append(seqsec(
 ])}""",
 ))
 
-# 4. 보내기 — Dfns
+# 6. 보내기 — Dfns
 S.append(seqsec(
     "dfns-send", "보내기 — Dfns: ATA 없는 주소로",
     f"2026-12-09 07:45 UTC, Dfns 지갑 → USDC ATA 없는 다른 Dfns SolanaDevnet 지갑 주소 {a(DFNS2)}(SOL 0), <code>POST /wallets/{{id}}/transfers</code> {{kind <code>Spl</code>, amount <code>1000</code>, mint USDC}}",
@@ -309,7 +309,7 @@ S.append(seqsec(
     ]),
 ))
 
-# 8. 하지 못한 것
+# 7. 하지 못한 것
 S.append(f"""    <section id="not-done">
       <h2>하지 못한 것</h2>
 {ul([
@@ -335,7 +335,7 @@ PAGE = f"""<!doctype html>
     <h1>Solana 토큰 계정(ATA)</h1>
     <p class="meta">2026-12-09 07:30~07:46 UTC(시뮬레이션 07:58 UTC), Fireblocks 테스트넷 workspace(Solana devnet) · Dfns SaaS sandbox(SolanaDevnet) · 체인 읽기 devnet 공개 RPC</p>
     <p class="meta">이 workspace·org·시점의 1회 관찰이며 벤더 보장이 아니다. 시각은 UTC — 벤더 응답 칸의 시각(<code>createdAt</code>·<code>lastUpdated</code>·<code>date…</code>)과 우리가 조회한 때를 나눠 적었다.</p>
-    <p class="meta">그림의 앱 = 벤더 API와 devnet RPC를 부른 쪽(이 시험 코드). "(조회)"는 상태를 조회해 본 값(약 2.6초 간격)이다.</p>
+    <p class="meta">그림의 앱 = 벤더 API와 devnet RPC를 부른 쪽(이 시험 코드). "(조회)"는 상태를 조회해 본 값이다(조회 간격 Fireblocks 약 2.6~2.9초 · Dfns 약 3.5초).</p>
     <p class="meta">vault 이름: 기존 vault = USDC 20을 받아 둔 보내는 vault · 주소 비교용 vault = 토큰 wallet 셋을 만든 새 vault · SOL vault = SOL wallet만 만든 새 vault.</p>
   </header>
   <main>
