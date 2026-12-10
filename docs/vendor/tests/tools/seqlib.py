@@ -3,7 +3,7 @@ import os, html, sys, unicodedata
 GAP = 130
 BOX_W = 110
 TOP = 24  # 띠 이름 자리
-OFFCHAIN = {"시험 코드", "Dfns", "Fireblocks", "바깥 relayer", "번들러", "Co-Signer", "콜백 서버", "BCM", "사람 승인자", "승인 프로그램"}
+OFFCHAIN = {"앱", "시험 코드", "Dfns", "Fireblocks", "바깥 relayer", "번들러", "Co-Signer", "콜백 서버", "BCM", "사람 승인자", "승인 프로그램"}
 
 
 def tw(s, size=12):
