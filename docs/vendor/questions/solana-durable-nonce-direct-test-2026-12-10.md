@@ -1,0 +1,120 @@
+# 기록 — 직접 시험: Solana durable nonce(Fireblocks·Dfns, 2026-12-10)
+
+> 사용자 지시(2026-12-10 "벤더가 어떻게 얼마나 지원하는지 알고 싶은 거니, 5번 빼고는 해야 하지 않을까?")로 돌렸다. Solana 송금에서 두 벤더가 durable nonce를 어떻게 쓰는지(동시 송금, nonce 계정 주인, 취소·바꾸기, blockhash 만료)를 벤더 응답과 체인 값으로 본다. 벤더 없이 체인만 쓰는 시뮬레이션은 하지 않았다.
+> 실행: 저장소 밖 스크립트(`nonce/n0_chain.py`~`nonce/n13_recheck.py`, 공통 `nonce/nc.py`·`ata/common374.py`·`ata/sol.py`, 벤더 REST와 Solana devnet 공개 RPC를 직접 부름). 실행자는 구현 세션이다. 체인 조회 2026-12-10T05:11:15Z~05:13:04Z, 벤더 호출 05:13:53Z~05:29:26Z(송금·거래 요청은 05:15:16Z~05:27:37Z).
+> 환경: Dfns **SaaS sandbox**(SolanaDevnet) · Fireblocks **테스트넷 workspace**(Solana devnet) · 체인 읽기는 `https://api.devnet.solana.com`.
+> Fireblocks workspace 설정(시험이 바꾸지 않음): Gasless transactions의 Solana가 켜져 있고 Relay = vault 23이다([solana-fee-sponsor-direct-test-2026-12-10.md](solana-fee-sponsor-direct-test-2026-12-10.md)). 이번 송금은 모두 vault 23이 보낸다.
+> 관찰은 이 org·workspace·시점의 1회 실행이며 벤더 보장이 아니다(questions/README "직접 시험 먼저").
+> 원 기록: `~/Workspace/nonce-test/runs/20261210T051115Z-nonce-0-chain` ~ `20261210T052918Z-nonce-recheck`(이름에 `nonce-`가 든 30개). 저장소 밖이라 커밋하지 않는다. 비밀 값은 기록하지 않았다. 테스트넷 주소는 확인용으로 옮겼다.
+> 근거 ID는 아직 없다. 등록 전에는 이 기록을 설계의 확정 근거로 쓰지 않는다.
+
+## 조사(호출 전)
+
+문서는 모두 2026-12-10에 조회했다.
+
+| 벤더 | 문서 내용 | 이번 시험 |
+|---|---|---|
+| Fireblocks — durable nonce 기본값·끄기 | [Interact with Solana Programs](https://developers.fireblocks.com/transactions/solana-program-calls): "By default, Fireblocks includes a durable nonce in your transaction by adding an `AdvanceNonce` instruction. This ensures the transaction remains valid even if it's not immediately submitted." "Set **useDurableNonce** to `false` to use the recent blockhash instead." "**useDurableNonce** is only used with Solana Program Calls. Other transactions do not use this field and will ignore its value." | T4(일반 송금에 `useDurableNonce` false), T16(program call) |
+| Fireblocks — nonce 계정 관리 | 일반 송금의 nonce 계정을 누가·어떤 단위로 두는지는 개발자 문서에서 찾지 못했다. WalletConnect 거래 안내 [Solana Institutional Access Program: Protocol Onboarding Kit](https://www.fireblocks.com/solana-institutional-access-program): "Who creates and funds the nonce accounts? Fireblocks. Allocation, funding (rent-exemption), locking, advancing, recycling, and starvation prevention are all owned by Fireblocks. Neither your protocol nor the end user ever creates, funds, or tracks a nonce account." "15 minutes is Fireblocks’ default expiration for durable-nonce Solana transactions … In all cases, the expiration is enforced on Fireblocks’ side". | T1(체인 조회) |
+| Fireblocks — 동시 송금 | [Manage withdrawals at scale](https://developers.fireblocks.com/docs/manage-withdrawals-at-scale): "On Solana, Fireblocks supports parallel transaction serialization per wallet using durable nonces, with up to 1,000 concurrent transactions in non-finalized states. Fee payer transactions and support for transactions without durable nonces are planned for the future." "For wallets that support parallel processing (specifically Solana and Tron), enable parallel processing for up to five concurrent transactions."(켜는 방법은 이 문서에 없다) [Statuses](https://developers.fireblocks.com/reference/statuses) Queued: "Fireblocks can only process a single transaction per blockchain standard per vault account." | T2·T3 |
+| Fireblocks — 취소 | [Cancel a transaction](https://developers.fireblocks.com/api-reference/transactions/cancel-a-transaction): "Can be used only for transactions that did not get to the BROADCASTING state." | T5 |
+| Fireblocks — 수수료 올려 바꾸기 | [Boost Transactions](https://developers.fireblocks.com/docs/boost-transactions): RBF는 "commonly used in Ethereum and other EVM-based networks", Drop은 "Drop EVM transaction", CPFP는 "primarily used in Bitcoin". Solana 항목은 없다. [Drop ETH (EVM) transaction by ID](https://developers.fireblocks.com/api-reference/transactions/drop-eth-evm-transaction-by-id). | T6·T17 |
+| Fireblocks — 만료·미착지 | [Sub-Statuses](https://developers.fireblocks.com/reference/sub-statuses): `TIMEOUT` "… not approved or signed within the expiration window", `LOCKING_NONCE_ACCOUNT_TIMEOUT`·`NONCE_ALLOCATION_FAILED`("internal error"), `DROPPED_BY_BLOCKCHAIN`. Solana에서 어느 것이 나오는지는 문서에 없다. [Multi-Vault Solana Signing](https://developers.fireblocks.com/reference/multi-vault-solana-signing)(sign-only): "If the consuming transaction is not broadcast within roughly **10 minutes** of the first request reaching a fully signed state, the platform may advance the nonce and the bytes you hold become invalid." | T16(정책에 막힘) |
+| Fireblocks — 읽지 못한 글 | 지원 센터 "Extending the Solana signing window for institutional transactions"(support.fireblocks.io 30203273136156)는 사이트 확인 화면(403)만 받았다. | 문서를 못 읽어 시험과 맞춰 보지 않음 |
+| Dfns — 기본 blockhash | [Solana](https://docs.dfns.co/networks/solana): "Solana transactions require a **recent blockhash**, which stays valid for about 150 blocks (roughly 90 seconds)." "If the blockhash expires before broadcast, the transaction will fail." | T7·T8·T15 |
+| Dfns — durable nonce | [Use Solana durable nonces](https://docs.dfns.co/guides/solana-durable-nonces): "DFNS manages a pool of nonce accounts per wallet." "each durable-nonce transfer then reserves one free account from the pool automatically and releases it once the transaction confirms" "Each nonce account serves one in-flight transaction at a time, so create as many as you need to sign in parallel (1–8 per request). Each account locks a small rent-exempt SOL deposit, paid by the paying wallet." "**Online signing wallet (MPC, or an HSM that signs online):** the wallet pays for the setup and owns the resulting nonce accounts." "Neither the dashboard nor the API lists a wallet's nonce accounts" 거절 문구 `no nonce account available`·`all nonce accounts are currently reserved`. [Sign and Broadcast Transaction](https://docs.dfns.co/api-reference/wallets/sign-and-broadcast-transaction) `kind: CreateSolanaNonceAccounts`(`count` 1~8, `nonceAuthority`, `priority`, `externalId`), [Transfer Asset](https://docs.dfns.co/api-reference/wallets/transfer-asset) `useDurableNonce`. | T9~T13 |
+| Dfns — 취소·바꾸기 | [Cancel Transfer](https://docs.dfns.co/api-reference/wallets/cancel-transfer): "This endpoint works for:" 첫 항목 "EVM-compatible networks (Ethereum, Polygon, BSC, etc.)". [Speed Up Transfer](https://docs.dfns.co/api-reference/wallets/speed-up-transfer): "This endpoint only works for:" 첫 항목 "EVM-compatible networks (Ethereum, Polygon, BSC, etc.)". [Abort Transfer](https://docs.dfns.co/api-reference/wallets/abort-transfer): "Aborts a transfer that is currently in 'Executing' status and has not yet been signed. Sets the transfer status to 'Failed' and removes it from the retry queue."(네트워크 제한 문구 없음) | T14 |
+| Dfns — 상태 | [Monitor transactions](https://docs.dfns.co/guides/developers/transaction-monitoring): `Pending → Executing → Broadcasted → Confirmed`, `Executing → Failed`, `Broadcasted → Failed`. Solana에서 blockhash가 만료된 뒤의 상태·재전송은 문서에 없다. | T15 |
+
+## 쓴 지갑
+
+| 역할 | 벤더 | 주소 | 시작 잔고 |
+|---|---|---|---|
+| Fireblocks 보내는 vault | Fireblocks vault 23 | `5w5hvujbh3mTJd3MtpVDaxx72cbtNAivnZyJxuSS1hFg`(USDC ATA `5jT5mDvL1TuevUwKT6EzvsYqTJaanx72CKxa8orwGDTU`) | SOL 6936878905 lamports · USDC 19983500(최소 단위) |
+| Dfns 보내는 지갑(Fireblocks 송금의 받는 주소) | Dfns `wa-7n8se-tdcek-6d1argutfjv1duk9` | `6PNYS8HTqtQXA2nM7Fzc2Q3uarJQXEvsvcQpZDaruzUg`(USDC ATA `FVYYaHmWgqXEUtpRZmfJ4V8JjYkzNP2VUiveqrFeYFLm`) | SOL 48457896 lamports · USDC 9000 |
+| Dfns 송금의 받는 주소 | Dfns `wa-01k9e-nr9o1-e1ebdt04mfe2l1pk` | `6ZHpjhM9yir9TvSG54w7J5sFxQ5evpT8TCHPJSQJEgBw`(USDC ATA `FpafCw6oA7enLJgYpmvG3jQKkkLpMKNTxyozycxEDMtJ`) | SOL 0 · USDC 1000 |
+
+USDC mint는 `4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU`(devnet), Fireblocks 자산은 `SOL_USDC_JKVK`다. 받는 주소는 모두 USDC ATA가 이미 있었다.
+
+## 실행 차례
+
+| # | 요청 | 결과 |
+|---|---|---|
+| T1 | (체인 조회, 벤더 호출 아님) 12-09·12-10에 Fireblocks가 낸 Solana 거래 8건의 `getTransaction`, 그 `advanceNonce`의 nonce 계정 `getAccountInfo`·`getSignaturesForAddress`(가장 오래된 거래까지), 계정 둘의 최근 거래 25건 | R1·R2 |
+| T2 | Fireblocks `POST /v1/transactions` {assetId `SOL_USDC_JKVK`, source vault 23, destination `ONE_TIME_ADDRESS` Dfns 지갑 주소, amount 0.001001~0.001003} 3건을 같은 순간에 → 상태 조회, `getTransaction` | R3 |
+| T3 | 같은 요청 6건(amount 0.001001~0.001006)을 같은 순간에 | R4 |
+| T4 | 같은 요청 1건에 `extraParameters` {`useDurableNonce`: false} | R5 |
+| T5 | 같은 요청(amount 0.002001~0.002004) 4건을 하나씩 만들고 `POST /v1/transactions/{id}/cancel`을 ① 만든 직후 ② `PENDING_SIGNATURE`를 본 직후 ③ `BROADCASTING`을 본 직후 ④ `COMPLETED`를 본 뒤에 보냄 | R6 |
+| T6 | T5 ④의 끝난 거래에 `POST /v1/transactions/{id}/drop`, 그 hash를 `replaceTxByHash`에 넣은 새 송금 `POST /v1/transactions` | R7 |
+| T7 | Dfns `POST /wallets/{id}/transfers` {kind `Spl`, to 받는 주소, mint USDC, amount `101`~`103`} 3건을 같은 순간에(`useDurableNonce` 없음) → 상태 조회, `getTransaction` | R8 |
+| T8 | 같은 요청 6건(amount `201`~`206`)을 같은 순간에 | R9 |
+| T9 | nonce 계정을 만들기 전에 같은 요청 1건(amount `301`)에 `useDurableNonce` true | R10 |
+| T10 | Dfns `POST /wallets/{id}/transactions` {kind `CreateSolanaNonceAccounts`, count 2} → 상태 조회, `getTransaction`, 새 계정 `getAccountInfo` | R11 |
+| T11 | `useDurableNonce` true 송금 4건(amount `401`~`404`)을 같은 순간에 | R12 |
+| T12 | T11이 끝난 뒤 `useDurableNonce` true 송금 2건(amount `501`·`502`)을 같은 순간에 | R13 |
+| T13 | `useDurableNonce` true 송금 2건(amount `601`·`602`)을 같은 순간에 → 두 `POST` 응답 직후 1건(`603`) → 앞 2건이 `Confirmed`인 것을 본 직후 1건(`604`) | R14 |
+| T14 | blockhash 송금 1건(amount `702`)을 만들고 `PUT …/abort`, `POST …/cancel`, `POST …/speed-up`을 `POST` 응답 직후와 `Confirmed` 뒤에 한 번씩 | R15 |
+| T15 | Dfns `POST /wallets/{id}/transactions` {kind `Transaction`, transaction = 지갑이 자기에게 SOL 몇 lamport를 보내는 서명 전 거래}. devnet `getLatestBlockhash`(finalized)로 받은 blockhash를 넣고, `getBlockHeight`(confirmed)가 `lastValidBlockHeight`에 가까워지거나 지난 뒤에 냄(10건) | R16·R17 |
+| T16 | Fireblocks `POST /v1/transactions` {operation `PROGRAM_CALL`, assetId `SOL_TEST`, source vault 23, `extraParameters` {`programCallData` = vault 23이 자기에게 SOL 1 lamport를 보내는 서명 전 거래(유효한 blockhash), `useDurableNonce`: false}} | R18 |
+| T17 | Fireblocks 송금(amount 0.004001)을 만들고 응답에 `txHash`가 처음 보인 순간(`BROADCASTING`) 그 hash를 `replaceTxByHash`에 넣은 같은 송금을 한 번 더 `POST` | R19 |
+| T18 | (읽기만) 두 지갑 잔고, Dfns nonce 계정 둘의 `getAccountInfo`·`getSignaturesForAddress`, 실패·취소로 끝난 거래 다시 조회 | R20 |
+
+## 결과
+
+| # | 받은 값 |
+|---|---|
+| R1 | 8건(hash 앞 8자 `5BwELVEr`·`2r2XWYUU`·`4pnsgfwe`·`GA4CR9W4`·`4vXctBM7`·`5RGdwBVC`·`4aM21mtC`·`a7FE8Kzb`, 수수료 낸 주소는 vault 23이 7건·vault 10216이 1건) 모두 첫 명령이 System `advanceNonce`였다. nonce 계정은 8건이 모두 달랐다: `5dJs2vWa14wZ8Cyec5hFse7Ra6ionJnuMpvapJ1h2X2r`, `HZZF6YB2oGUXYXo47gmYRcJdkk2KP9ih2iQrX9XF8njW`, `HWGCSmd9GryHcTBLhJrVff8pPLARk5kT5adXR1bgym4r`, `DaQvruFMK8jpQNVUdT1GbUhCfZxnmdYRTqJ6zNcANr9E`, `3qyiyYMN9f2KUJxcGed7UFMr7894Ao9Rm2NJhfeLUULz`, `CPRgL6WoWQdBpy31WS66PBD1VjynaaWX2rbXGHorpSyu`, `Hx1n9cMABaVTTDN6pK7Xjb9Bt7ULaZ8ehF86eFGxNrmn`, `GQ2PCV1j7snUpH6e32jKSUPeMatzNN2syeMr1FYftY4H`. `nonceAuthority`는 8건 모두 `EXGQ1oMJwuYD5ecXydAbeXYWBrMUbC84iiCwfw4WYNzS`이고, 거래 서명자는 보내는 vault 주소(대납 거래 2건은 relay vault 주소도) + 이 주소였다. |
+| R2 | nonce 계정 8개 모두 owner `11111111111111111111111111111111`(System Program), data 80바이트, `authority` = `EXGQ1oMJ…`, 잔고 1500000~1500021 lamports(조회 때 devnet `getMinimumBalanceForRentExemption(80)` 응답은 535600). 계정마다 `getSignaturesForAddress`로 본 거래가 326~376건이고, 가장 오래된 거래(2025-01-19 10:00:30Z~10:08:27Z)는 `EXGQ1oMJ…`가 수수료를 낸 `createAccount`(lamports 1500000, space 80, `source` = `EXGQ1oMJ…`) + `initializeNonce`였다(그 거래에서 `EXGQ1oMJ…` −1510000 = 1500000 + 수수료 10000). 계정 둘(`5dJs2vWa…`·`GQ2PCV1j…`)의 최근 25건은 모두 `nonceAuthority` `EXGQ1oMJ…`였고 수수료 낸 주소는 18가지·17가지였다(vault 23은 각 1건). `EXGQ1oMJ…` 자체는 System Program 소유, 잔고 15760748023 lamports. |
+| R3 | (Fireblocks 3건 동시) `POST` 3건 모두 200 `SUBMITTED`. 조회로 본 상태: 3건이 같은 때 `PENDING_SIGNATURE`(+5.7초·+5.7초·+6.0초) → `BROADCASTING`/`QUEUED_FOR_BROADCAST` → `COMPLETED`/`CONFIRMED`. 응답 시각 `createdAt` 05:15:18.013Z·18.013Z·18.017Z, `lastUpdated` 05:15:25.045Z·25.440Z·25.665Z. 실패·거절 없음. 체인: slot 531434505·531434507·531434508, 수수료 10026씩, 서명자 vault 23 + `EXGQ1oMJ…`, 명령 `advanceNonce` → `transferChecked` → compute budget 둘. nonce 계정 3개가 모두 달랐다(`75pe1M8AsM6kPB4bSMw216C3sQf9yYs1gP2snr1Ca7LL`·`6pMZKb1CTShf8tSVHbNAUDAWS6WbvNvoVA1WdRjksa75`·`EQBEr5aUaLAdxvbcVYch3DidAE7YUXWMFedzxZ6NUJvN`). hash `3bNKKBCmrPn9Xvg8WpNUFbGbiLQXXRSgciqHp18xhBiUHPTbKytb2smWhBxw9Vtyjciq5SEWCR7t5gFiTMM81Fr5`·`3rTFPqn6nBf6jqgcbvSFo3bqd8MxLmLUTM9WHb5au8424JJC1irdbj9khjkxCBRdordF9n5PucfzYUopJhFGHCbL`·`DjN1C5NjCYFrmhpm66AqoiXfMXz2MFTzzPF8nDJYktJQkb4XSdx2CUW78psaBFe245HLzuZaCJvaeHNDwGgaTz2`. |
+| R4 | (Fireblocks 6건 동시) `POST` 6건 모두 200 `SUBMITTED`, 6건 모두 `COMPLETED`/`CONFIRMED`. 조회로 본 상태는 건마다 `SUBMITTED` → `QUEUED` → `PENDING_SIGNATURE` → `BROADCASTING` → `COMPLETED` 가운데 일부였다(조회 간격 0.7초). `createdAt` 05:15:33.681Z~05:15:34.091Z, `lastUpdated`(끝) 05:15:38.653Z~05:15:43.868Z. 체인에 들어간 차례는 요청 번호 5·3·4·2·6·1(slot 531434564·531434572·531434576·531434579·531434580·531434584), 수수료 10018씩. nonce 계정 6개가 모두 달랐고(`BqQq5gUF4XDWwhyxf9KSB28SqidHAq6PWX79zJ3jreoH`·`59UbPuttJn4vBJdtK9NXEvjythAJHfmGVbyP1gLozX2U`·`F7vqPhwcEMseiZRwhCXaHReL5e4kUpZ7FCzzcHRP5GYm`·`GT5nHPxTpJoVv295vQmZmywRX6g6ChDwgoQCt7U9PeaH`·`4yz4VFMWHE9Q74yiCCmxai8nF6sRVuikXc8hfbhx1rbD`·`3M8ktXLV6aG4HBL9f3GcwFSjE6RkAJDNMdgVLJexz388`) `nonceAuthority`는 모두 `EXGQ1oMJ…`였다. |
+| R5 | (`useDurableNonce` false를 붙인 일반 송금) 200, `COMPLETED`/`CONFIRMED`, 조회 응답 `extraParameters` {"useDurableNonce": false}. 체인 거래 `2RzxatXU8w4Xkg8vS8QZsyd4wtbcaz5X2ugd6phMLWjJNnY1gnemR8xZPRsFHKsmBzs6M1smZthSGD5htbCrj8xG`(slot 531434620)의 첫 명령은 `advanceNonce`(nonce 계정 `CCfa4z5HMztrxs97KgmeKb4VVXFPcieUivLmFes21gbm`, `nonceAuthority` `EXGQ1oMJ…`)였다. |
+| R6 | (Fireblocks 취소) ① 만든 직후(`POST` 응답 `SUBMITTED`): cancel 200 {"success": true} → `CANCELLED`/`CANCELLED_BY_USER`, `txHash` 빈 값(`33ad411f-…`). ② `PENDING_SIGNATURE`를 본 직후: cancel 200 {"success": true} → `CANCELLED`/`CANCELLED_BY_USER`, `txHash` 빈 값(`656bc321-…`). ③ `BROADCASTING`/`QUEUED_FOR_BROADCAST`를 본 직후: cancel 400 {"message": "Canceling the transaction failed", "code": 1406} → `COMPLETED`/`CONFIRMED`(hash `JEbrdqVPhmkeGL86KAwE6vMDfNacD38TU6NpXaX13cPkAX1v19JqwPQ4FL88gdtRySaxCxWEvE9Wp6yYEv2dkZn`, slot 531434757). ④ `COMPLETED` 뒤: cancel 400 같은 본문(hash `3vFjVQUroDUe8wzARHPnXwHBUeU2PktZaHgPrTi2oEe1VKtUHFhVXJsAxJUpB8Wg5YxP8KvRcCMGwE8pwCpGhTvJ`, slot 531434802). 취소된 두 건은 체인 hash가 없어 어느 nonce 계정이 잡혔는지 볼 수 없었다. |
+| R7 | (끝난 거래에 drop·RBF) drop 400 {"message": "Unsupported asset: SOL_USDC_JKVK", "code": 1440}. `replaceTxByHash`에 끝난 거래 hash를 넣은 새 송금 400 {"message": "RBF transaction already mined", "code": 1443}(거래가 만들어지지 않았다). |
+| R8 | (Dfns blockhash 3건 동시) `POST` 3건 모두 200, 응답 `status` `Broadcasted`·`txHash` 있음 → 조회 `Confirmed`. `dateRequested` 05:17:02.404Z·03.046Z·02.560Z, `dateBroadcasted` 05:17:03.351Z·03.528Z·03.354Z, `dateConfirmed` 3건 모두 05:17:03.000Z, `fee` "5045". 체인: slot 531434919·531434920·531434919, 서명자는 보낸 지갑 하나, 명령 compute budget 둘 → `transferChecked`(`advanceNonce` 없음), `recentBlockhash`는 두 가지(1·3번 `GLHvUu6yWNpVik3kSqTkfn2wPE2R9JydwviY6QyK2Jsg`, 2번 `83zcdWvZqGNVQnTdBbUYYU9RtHPqWh1Lh1nAvMVvvYoG`). hash `Zpwu4p1cpaJUb5pMuLvmsU1VHZwenr4LPZo3TzqV5MYMrqt97ZqFWZfLqzRrqwx52nrCkUcnH7NN6GqmYGg53ok`·`nSSusujyH6TT83UTE3szK2Yoe1p4ThHW7wrNaVLXMo74fMdfySCqDdRatzkqeR5rnqgUASYng9Mw8GRyUKHc5mB`·`29wahXnCX3yNwXFfGJBNNejfztasjd9tha624K2Ukr2cVWkFvkFmuMVA8BuP2MjMPXfCDggMHVUzYXMvFHgiKsnH`. |
+| R9 | (Dfns blockhash 6건 동시) `POST` 6건 모두 200 `Broadcasted` → 6건 모두 `Confirmed`, 실패·거절 없음. `dateRequested` 05:17:19.505Z~05:17:20.018Z, `dateBroadcasted` 05:17:20.235Z~05:17:20.772Z, `dateConfirmed` 모두 05:17:20.000Z, `fee` "5045". 체인: slot 531434989(둘)·531434990(셋)·531434991(하나), `recentBlockhash` 세 가지, `advanceNonce` 없음. |
+| R10 | (nonce 계정 없이 `useDurableNonce` true) `POST` 200, 응답 `status` `Failed`, `reason` "no nonce account available for wallet 6PNYS8HTqtQXA2nM7Fzc2Q3uarJQXEvsvcQpZDaruzUg — create one with kind: 'CreateSolanaNonceAccounts' first", `txHash` 없음(`xfr-01k9f-6567f-efupc4901nl5oi5k`). |
+| R11 | (`CreateSolanaNonceAccounts` count 2) `POST` 200 `Broadcasted`(`tx-01k9f-65jer-e959g2udlr2b8s4c`, `dateRequested` 05:17:43.259Z·`dateBroadcasted` 05:17:44.309Z) → `Confirmed`(`dateConfirmed` 05:17:46.000Z, `fee` "5099"). 응답 `details.lifetime` {"blockhash": …}(이 거래 자체는 blockhash 거래). hash `449jf2Z57A8RtjwXJw9yHsF9rPffgBVzmKwvRBUdarSPjYCq6Vknfgq1dbc5Erp7P5aBNtAnPHbWTRe3rRDHbFpR`(slot 531435099). 체인: 서명자는 지갑 하나, 명령 compute budget 둘 → `createAccountWithSeed`(`base`·`source` = 지갑 주소, `seed` "nonce/0", space 80, lamports 535600, owner System Program) → `initializeNonce`(`nonceAuthority` = 지갑 주소) → 같은 둘을 `seed` "nonce/1"로. 새 계정 `GVX6RajBfQwPojWqwZ3XGisquNTA5k1HrgdZrpcpt8TU`·`6TdhEL5KJnQq3PFZMHfjhu7AVovszZYiMMGSwvRrA5PS`, 각 535600 lamports(그때 `getMinimumBalanceForRentExemption(80)` 응답과 같음), `getAccountInfo` `authority` = 지갑 주소 `6PNYS8HT…`. 지갑 SOL 48412491 → 47336192(−1076299 = 535600 × 2 + 수수료 5099). |
+| R12 | (durable nonce 4건 동시, 계정 2개) `POST` 4건 모두 200. 2건은 응답 `status` `Broadcasted` → `Confirmed`(`402` hash `3Gnx7HQahocBytb47DJnGznnTRsx92yBGcxPRJ12hnVFy8AkcKNK8rKvWk3AkFjR3rFSfkgDZLTpBScTFoLh6Djj` slot 531435168 nonce 계정 `6TdhEL5K…`, `403` hash `esV1LbuCSiGqTgEPse15hcoRfvcq3ivBtqRDK1VBp6y4W9cRKKmdpbwKF4w9Va772JABAvKPpH7ZdC9CycKpFhk` slot 531435165 nonce 계정 `GVX6RajB…`), `fee` "5061". 2건(`401`·`404`)은 응답 `status` `Failed`, `reason` "all nonce accounts for wallet 6PNYS8HTqtQXA2nM7Fzc2Q3uarJQXEvsvcQpZDaruzUg are currently reserved — wait for one to be released or create more", `txHash` 없음. 성공한 거래의 체인 명령은 `advanceNonce`(`nonceAuthority` = 지갑 주소) → compute budget 둘 → `transferChecked`, 서명자는 지갑 하나. 조회 응답 `details.lifetime` {"nonce": "5ntAPNxesNG8D1S6vS2hHT2XVV8Rzzzt7ENKGXQDGjqn"}, `details.instructions` 첫 줄에 `advanceNonce`의 `nonceAccount`가 있었다. |
+| R13 | (끝난 뒤 durable nonce 2건 동시) 2건 모두 200 `Broadcasted` → `Confirmed`. `501` nonce 계정 `GVX6RajB…`(slot 531435262), `502` nonce 계정 `6TdhEL5K…`(slot 531435264). |
+| R14 | (풀리는 시점) 동시 2건(`601`·`602`) 200 `Broadcasted`(`dateBroadcasted` 05:18:36.003Z·36.412Z). 직후 보낸 `603`은 200 `Failed`(`dateRequested` 05:18:36.852Z, `reason` R12와 같은 "all nonce accounts … are currently reserved …") — 그 응답 직후 조회한 앞 2건은 둘 다 `Broadcasted`였다. 앞 2건이 `Confirmed`(`dateConfirmed` 05:18:36.000Z, 조회로는 +4.6초·+5.7초에 확인)인 것을 본 직후 보낸 `604`(`dateRequested` 05:18:40.966Z)는 200 `Broadcasted` → `Confirmed`(nonce 계정 `GVX6RajB…`, slot 531435332). `603`은 나중에 다시 조회해도 `Failed`·`txHash` 없음. |
+| R15 | (Dfns abort·cancel·speed-up, 송금 `xfr-01k9f-684bj-e9jo2c65c07sgnjj`) `POST` 응답이 이미 `Broadcasted`였다. abort: `Broadcasted`일 때 400 {"error": {"status": 400, "message": "Transfer can only be aborted when in 'Executing' status. Current status: Broadcasted"}}, `Confirmed` 뒤 400 "… Current status: Confirmed". cancel: 두 번 모두 400 "SolanaDevnet does not support transfer cancellation". speed-up: 두 번 모두 400 "SolanaDevnet does not support transfer speed up". 송금은 `Confirmed`(hash `31ScoHfccjAdtPbsS9HfbBTg3yx8DMR584mSxsQaduXgui9LNts86bBCpJDmeoKuoVkU3UUu3zkR8oo7u8QUBhgz`). |
+| R16 | (Broadcast API, 유효 높이를 20블록 지난 blockhash) 제출 직전 `isBlockhashValid` false. `POST` 200, 응답 `status` `Failed`, `reason` "Transaction simulation failed", `txHash`·`dateBroadcasted` 없음(`tx-01k9f-6b5cr-e8sa9d2mf401t841`). 8분 뒤 다시 조회해도 같았다. |
+| R17 | (Broadcast API, 만료 가까운 blockhash — 아래 표) 제출 직전 남은 블록이 18 이상이던 4건은 `Broadcasted` → `Confirmed`, 13 이하이던 6건(R16 포함)은 `POST` 응답에서 바로 `Failed`("Transaction simulation failed", `txHash` 없음)였다. `Broadcasted`로 나간 뒤 체인에 안 들어간 건은 나오지 않았다. `Failed` 6건은 나중에 다시 조회해도 `Failed`·`txHash` 없음이었고, 지갑 SOL은 들어간 4건의 수수료(5000씩)만 줄었다(R20). |
+| R18 | (Fireblocks program call, `useDurableNonce` false) `POST` 200 `SUBMITTED` → `PENDING_ENRICHMENT` → `BLOCKED`/`BLOCKED_BY_POLICY`(`1a25fb7a-2d1d-4abb-b22a-ce83868e3fac`, `txHash` 빈 값). 만료된 blockhash는 넣어 보지 않았다. |
+| R19 | (진행 중 거래에 `replaceTxByHash`) 첫 송금 `2f118c8c-…`이 `BROADCASTING`/`QUEUED_FOR_BROADCAST`·hash `g1sxLYSB5BV4mzg6c3pYy47EC2C3FWawDsqpfF2fBCavGYu5BAfXsAJiEEijjhg8QSK7gm5B2L6JKRxAP5Yr7A9`로 보인 +6.0초에 둘째 `POST`를 보냈고 +7.0초에 200 {"id": "34bd81c7-174d-4338-b246-0b1bfef36d2f", "status": "SUBMITTED"}를 받았다(직후 조회한 첫 송금은 `COMPLETED`). 둘 다 `COMPLETED`/`CONFIRMED`: 첫 송금 slot 531437530(nonce 계정 `D8Nsbq3SqpawPNHMcaQiDHsiU3qC8AjzVYYDruM7XUwF`), 둘째 hash `4oBvWtcSxPCd2BMP2rhGEsQS3kP6BbGymkcNMh6LmdgvYkzXosarqiRWKJJ2pjqHZXdCXaDszYoJJLC2eqiSrfBE` slot 531437552(nonce 계정 `84ifoZf6PyqzVgQSKa4SLkkGDez9HPdubid5XdkBFfAk`), 둘째 응답에 `replacedTxHash` = 첫 hash. USDC 0.004001이 두 번 나갔다. |
+| R20 | 끝 잔고(체인): vault 23 SOL 6936738629(−140276 = 10026 × 3 + 10018 × 11)·USDC 19961463(−22037 = 들어간 송금 14건 합), Dfns 지갑 SOL 47275720(−1182176 = 5045 × 10 + 5061 × 7 + 1076299 + 5000 × 4)·USDC 25193(+22037 − 5844), 받는 주소 USDC 6844(+5844 = 들어간 송금 17건 합). Dfns nonce 계정 둘은 535600 lamports 그대로, `authority` = 지갑 주소, `getSignaturesForAddress`는 `GVX6RajB…` 5건(만들기 1 + 송금 4)·`6TdhEL5K…` 4건(만들기 1 + 송금 3). 취소된 Fireblocks 2건·`BLOCKED` 1건, `Failed`였던 Dfns 송금 4건·거래 6건은 다시 조회해도 그대로였다. |
+
+R17의 건별 값(남은 블록 = `lastValidBlockHeight` − `getBlockHeight`(confirmed), `isBlockhashValid`는 processed 기준, 이 시험 동안 devnet 블록 높이는 36~41초에 146~170 올랐다):
+
+| 제출 직전 남은 블록 | `isBlockhashValid` | `POST` 응답 | 응답 뒤 남은 블록 | 끝 상태 |
+|---|---|---|---|---|
+| 120 | true | `Broadcasted` | 110 | `Confirmed` `wEaqokqbhNYuN2LK593rPmWkWgBDzLeEtSeftufFMjC98aHmTLHCxX1UUiew4ZwpYPodXytnFkaUg4rWMx9kKe9`(slot 531435927) |
+| 28 | true | `Broadcasted` | 18 | `Confirmed` `1BZfh1nt4VKenM3BWGbsCpvHp5PkQpn5CYA2RbtAKu9trStGbUvQBwSUTMa3dg3XZLzyyfv44YBMrC6NaT2puUk`(slot 531436956) |
+| 22 | true | `Broadcasted` | 13 | `Confirmed` `4mdG7Ss7seXU4jiJXDseFvnenSgE9xLpsTsuk7sg46su66yoQFCLMk61kt913paV6j5fGRD6p2MFqf6P2GsmsjYF`(slot 531437118) |
+| 18 | true | `Broadcasted` | 10 | `Confirmed` `4JX3vXR3zY2A5PnZEQgp3TsRvorc8doJcjfmeiwtLUdueV7UqFd2FwsHiWSYuAL6DB41ZKNoFbhbxHS1Sp5VLwgf`(slot 531437288) |
+| 13 | true | `Failed` "Transaction simulation failed" | 2 | `Failed`, `txHash` 없음(`tx-01k9f-6fm4g-e1ka10023tndfrag`) |
+| 9 | true | `Failed` 같은 `reason` | 1 | `Failed`, `txHash` 없음(`tx-01k9f-6gqsn-esio9u1c2sp2o7c9`) |
+| 6 | true | `Failed` 같은 `reason` | −2 | `Failed`, `txHash` 없음(`tx-01k9f-6i20u-e16a03uv4oief1pl`) |
+| 2 | false | `Failed` 같은 `reason` | −6 | `Failed`, `txHash` 없음(`tx-01k9f-6d2fc-eb1p11431um6ekto`) |
+| 0 | false | `Failed` 같은 `reason` | −7 | `Failed`, `txHash` 없음(`tx-01k9f-6eai4-et0qpp8677grbngs`) |
+| −20 | false | `Failed` 같은 `reason` | −30 | `Failed`, `txHash` 없음(R16) |
+
+- 이날 Fireblocks가 낸 거래 14건(R3·R4·R5·R6 ③④·R19)의 nonce 계정은 14개가 모두 달랐고 R1의 8개와도 겹치지 않았다. `nonceAuthority`는 22건 모두 `EXGQ1oMJ…`다.
+- Fireblocks 거래 조회 응답(`GET /v1/transactions/{id}`)에는 nonce 계정을 알려 주는 칸이 없었다(`blockInfo`는 `blockHeight`·`blockHash`). nonce 계정은 체인 거래에서만 읽었다.
+- Dfns 응답의 `dateConfirmed`는 초 단위 값이고 같은 응답의 `dateBroadcasted`보다 앞인 건이 있다(값 그대로 옮김).
+- Dfns `POST` 응답은 blockhash·durable nonce 송금 모두 받자마자 `Broadcasted` 또는 `Failed`였다. `Pending`·`Executing` 응답은 이번에 보지 못했다.
+
+## 하지 못한 시험
+
+- 서명을 90초 넘게 묶어 둔 뒤 내보내기: Dfns는 승인 정책(`Pending`에서 기다림), Fireblocks는 승인이 필요한 TAP 규칙이 있어야 한다. 정책을 만들지 않아 하지 않았다. 그래서 Dfns Transfer API의 blockhash 송금이 승인 대기 중 만료될 때의 상태·재전송, Fireblocks durable nonce 송금이 오래 묶였을 때의 끝 상태는 보지 못했다.
+- `Broadcasted`(Fireblocks `BROADCASTING`)로 나간 뒤 체인에 들어가지 못한 거래: API로 만들 방법을 찾지 못했다(R17에서 나오지 않음).
+- Fireblocks에서 blockhash 거래(`PROGRAM_CALL` + `useDurableNonce` false)와 그 만료: workspace 정책에 `PROGRAM_CALL`을 허용하는 규칙이 없어 막혔다(R18).
+- Fireblocks "parallel processing" 설정을 켜고 끈 차이: 설정 위치를 문서에서 찾지 못했고 workspace 설정을 바꾸지 않았다. 이번 값은 지금 설정 그대로의 관찰이다.
+- Dfns abort가 받아들여지는 경우(`Executing`)와 그때 nonce 계정이 풀리는지: `POST` 응답이 늘 `Broadcasted`여서 `Executing`인 송금을 얻지 못했다.
+- Dfns `nonceAuthority`를 다른 지갑으로 준 nonce 계정, Dfns Fee Sponsor와 `useDurableNonce`를 함께 쓰기, 동시 7건 이상, 메인넷은 보지 않았다.
+
+## 만든 벤더 자원·끝 잔고
+
+- Dfns 지갑 `wa-7n8se-tdcek-6d1argutfjv1duk9`의 nonce 계정 둘: `GVX6RajBfQwPojWqwZ3XGisquNTA5k1HrgdZrpcpt8TU`·`6TdhEL5KJnQq3PFZMHfjhu7AVovszZYiMMGSwvRrA5PS`(각 535600 lamports, 그대로 둠).
+- 새 지갑·vault·정책은 만들지 않았다. Fireblocks workspace 설정은 바꾸지 않았다.
+- 끝 잔고는 R20.
