@@ -5,6 +5,7 @@ exec(open(D + "/seqlib.py").read())  # DOCS
 exec(open(D + "/ui_assets.py").read())
 T = sys.argv[1]  # 저장소 docs/vendor/tests (문서 절 수를 읽음)
 DESC = {
+    "asset-chain.html": "USDC·USDT·JPYC·RLUSD × Ethereum·Solana·Base·Tron — 발행 여부, 토큰 표준·특이점, 체인 기능, 벤더 공개 문서(실험 없이 문서·체인 조회)",
     "aa.html": "EOA 규칙·AA·ERC-4337과 EIP-7702 비교, 먼저 읽기",
     "erc3009.html": "입금 주소가 이동 허락에 서명하고 다른 주소가 제출하는 집금",
     "erc2612.html": "permit 서명 뒤 다른 주소가 가져가는 집금",
@@ -16,6 +17,7 @@ DESC = {
     "solana-ata.html": "지갑 주소와 토큰 계정(ATA), ATA 없는 주소로 보내고 받기, 수수료 대납: Fireblocks·Dfns·devnet 시뮬레이션",
 }
 GROUPS = [
+    ("자산·체인", ["asset-chain.html"]),
     ("Account Abstraction", ["aa.html", "eip7702.html", "erc4337.html"]),
     ("토큰 서명으로 집금 (AA 없이)", ["erc3009.html", "erc2612.html", "token-collection.html"]),
     ("서명 통제", ["tx-signing.html", "eip712.html"]),
