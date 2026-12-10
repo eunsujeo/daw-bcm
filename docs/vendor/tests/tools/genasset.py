@@ -288,7 +288,7 @@ S.append(f"""  <section id="matrix">
 {ul([
     f"표준 열의 근거: EVM은 Sourcify 검증 소스의 ABI 함수 이름과 {c('eth_call')} 조회({c('DOMAIN_SEPARATOR()')}·{c('nonces')}·{c('authorizationState')}·{c('transfer(…, 0)')}), Solana는 mint 계정 {c('getAccountInfo')}, Tron은 TronGrid {c('getcontract')}의 ABI와 {c('triggerconstantcontract')} 조회.",
     f"{c('transfer')} 반환값: 0을 보내는 {c('eth_call')} 결과 — USDC·JPYC·RLUSD는 32바이트 true, USDT(Ethereum)는 빈 값. USDT(Tron)는 TronGrid {c('triggerconstantcontract')}로 0을 보내는 조회 — 32바이트 0(false).",
-    f"벤더 열: 예 = 공개 문서·목록에 그 체인의 그 토큰 이름이 있음, 아니오 = 이름이 없음 — 벤더가 그 토큰을 지원하는지는 시험해야 아는 것. Dfns는 문서 전체({c('llms-full.txt')})에서 토큰 이름을 찾은 결과(Dfns는 토큰을 종류와 컨트랙트·mint 주소로 보낸다 — 아래 벤더 표), Fireblocks는 공개 지원 자산 페이지의 자산 목록(API의 자산 목록은 보지 않음).",
+    f"벤더 열: 예 = 공개 문서·목록에 그 체인의 그 토큰 이름이 있음, 아니오 = 이름이 없음 — 벤더가 그 토큰을 지원하는지는 시험해야 아는 것. Dfns는 문서 전체({c('llms-full.txt')})에서 토큰 이름을 찾은 결과(Dfns는 토큰을 종류와 컨트랙트·mint 주소로 보낸다 — 아래 벤더 공개 문서 절), Fireblocks는 공개 지원 자산 페이지의 자산 목록(API의 자산 목록은 보지 않음).",
 ])}
   </section>""")
 

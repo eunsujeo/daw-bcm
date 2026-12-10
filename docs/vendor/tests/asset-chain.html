@@ -132,7 +132,7 @@
     <ul>
       <li>표준 열의 근거: EVM은 Sourcify 검증 소스의 ABI 함수 이름과 <code>eth_call</code> 조회(<code>DOMAIN_SEPARATOR()</code>·<code>nonces</code>·<code>authorizationState</code>·<code>transfer(…, 0)</code>), Solana는 mint 계정 <code>getAccountInfo</code>, Tron은 TronGrid <code>getcontract</code>의 ABI와 <code>triggerconstantcontract</code> 조회.</li>
       <li><code>transfer</code> 반환값: 0을 보내는 <code>eth_call</code> 결과 — USDC·JPYC·RLUSD는 32바이트 true, USDT(Ethereum)는 빈 값. USDT(Tron)는 TronGrid <code>triggerconstantcontract</code>로 0을 보내는 조회 — 32바이트 0(false).</li>
-      <li>벤더 열: 예 = 공개 문서·목록에 그 체인의 그 토큰 이름이 있음, 아니오 = 이름이 없음 — 벤더가 그 토큰을 지원하는지는 시험해야 아는 것. Dfns는 문서 전체(<code>llms-full.txt</code>)에서 토큰 이름을 찾은 결과(Dfns는 토큰을 종류와 컨트랙트·mint 주소로 보낸다 — 아래 벤더 표), Fireblocks는 공개 지원 자산 페이지의 자산 목록(API의 자산 목록은 보지 않음).</li>
+      <li>벤더 열: 예 = 공개 문서·목록에 그 체인의 그 토큰 이름이 있음, 아니오 = 이름이 없음 — 벤더가 그 토큰을 지원하는지는 시험해야 아는 것. Dfns는 문서 전체(<code>llms-full.txt</code>)에서 토큰 이름을 찾은 결과(Dfns는 토큰을 종류와 컨트랙트·mint 주소로 보낸다 — 아래 벤더 공개 문서 절), Fireblocks는 공개 지원 자산 페이지의 자산 목록(API의 자산 목록은 보지 않음).</li>
     </ul>
   </section>
 
@@ -485,7 +485,7 @@ document.querySelectorAll(".tip").forEach(function (t) {
     if (getComputedStyle(x).position === "fixed") return;
     var box = t.closest(".scroll"), b = (box || t.closest("main")).getBoundingClientRect();
     var r = x.getBoundingClientRect();
-    if (box && r.bottom > b.bottom && r.height + 4 <= t.getBoundingClientRect().top - b.top) {
+    if (box && r.bottom > b.bottom && r.height + 4 <= t.getBoundingClientRect().top - Math.max(b.top, 0)) {
       t.classList.add("up");
       r = x.getBoundingClientRect();
     }
