@@ -147,7 +147,8 @@ MX = [
 rows = "\n".join(f'            <tr><th><a href="#{sid}">{q}</a></th><td>{fb}</td><td>{df}</td></tr>' for sid, q, fb, df in MX)
 S.append(f"""    <section id="summary">
       <h2>질문 × 벤더</h2>
-      <p class="meta">질문을 누르면 그 절로 간다. 아래 절마다 두 벤더를 나란히 둔다.</p>
+      <p class="meta">질문을 누르면 그 절로 간다. 아래 절마다 Fireblocks, Dfns 순서로 적는다.</p>
+      <p class="meta">그림의 앱 = 벤더 API와 devnet RPC를 부른 쪽(이 시험 코드). 시각은 UTC — 벤더 응답 칸의 시각(<code>createdAt</code>·<code>lastUpdated</code>·<code>date…</code>)과 우리가 조회한 때를 나눠 적었다.</p>
       <div class="scroll">
         <table>
           <thead><tr><th>질문</th><th>Fireblocks</th><th>Dfns</th></tr></thead>
@@ -199,7 +200,7 @@ S.append(qsec(
 S.append(qsec(
     "q-address", "SOL 주소와 토큰 주소가 같은가",
     "2026-12-09 — 주소 표 07:34 UTC, 아래 항목은 07:40~07:45 UTC. 같은 계산(ATA = 지갑 주소 + 토큰 프로그램 + mint)으로 ATA 주소를 냈다. 그림은 <a href=\"#q-new-wallet\">지갑을 새로 만들면</a>",
-    col("Fireblocks", "주소 비교용 vault의 wallet 셋 생성 응답·주소 조회에서 주소를 읽었다.", [],
+    col("Fireblocks", "주소 비교용 vault(wallet 셋을 만든 새 vault)의 wallet 셋 생성 응답·주소 조회에서 주소를 읽었다.", [],
         lst([
             f"{c('SOL_TEST')}·{c('SOL_USDC_JKVK')}·{c('SOL_TTOKEN_CHGU')} 모두 같은 주소 {a(FB_CMP)}(= SOL 주소, ATA 아님).",
             f"기존 vault(USDC 20을 받아 둔 vault)에 {c('SOL_USDC_JKVK')} wallet을 만들 때도 응답 주소가 그 vault의 {c('SOL_TEST')} 주소 {a(FB_OLD)}와 같았다.",
@@ -245,8 +246,8 @@ HIST = [("kind", "SplTransfer"), ("direction", "In"), ("status", "Confirmed"), (
         ("index", '"3"'), ("blockNumber", "531112420"), ("metadata.asset", "{symbol USDC, decimals 6}")]
 S.append(qsec(
     "q-receive", "ATA 없는 지갑으로 받으면 무엇이 생기나",
-    "보내는 쪽은 두 경우 모두 Fireblocks 기존 vault(USDC 20). Fireblocks 받는 쪽 2026-12-09 07:44 UTC(같은 꼴 2026-12-10 01:07 UTC 한 번 더) · Dfns 받는 쪽 2026-12-09 07:45 UTC",
-    col("Fireblocks", "SOL wallet만 있는 새 vault(SOL vault, SOL 0)의 SOL 주소로 USDC 0.01을 <code>ONE_TIME_ADDRESS</code>로 보내고, 받는 vault 쪽 거래 목록과 USDC wallet을 조회했다.",
+    "보내는 쪽은 두 경우 모두 Fireblocks 기존 vault(USDC 20을 받아 둔 vault). Fireblocks 받는 쪽 2026-12-09 07:44 UTC(같은 꼴 2026-12-10 01:07 UTC 한 번 더) · Dfns 받는 쪽 2026-12-09 07:45 UTC",
+    col("Fireblocks", "12-09에 SOL wallet만 만든 새 vault(SOL vault, SOL 0)의 SOL 주소로 USDC 0.01을 <code>ONE_TIME_ADDRESS</code>로 보내고, 받는 vault 쪽 거래 목록과 USDC wallet을 조회했다.",
         [(["앱", "Fireblocks", "Solana 체인", "받는 vault"], [
             ("msg", "앱", "Fireblocks", "받는 vault의 USDC wallet 조회"),
             ("fail", "Fireblocks", "앱", "404 Not found(code 1006)"),
@@ -261,7 +262,7 @@ S.append(qsec(
             ["보내기 전", f"USDC wallet 조회 404 {c(NF404)}, USDC ATA {a('GKj4jxk2Tb2mMczEFbQ9C4WVi9WrpisocVr9ebs2xKnx')} 없음"],
             ["받는 쪽 거래", f"id가 보낸 거래와 다름, {c('source.type')} {c('UNKNOWN')}·name &quot;External&quot;, {c('destination.type')} {c('VAULT_ACCOUNT')}(보낸 거래는 {c('ONE_TIME_ADDRESS')}), {c('createdAt')} 07:44:18.618 · {c('lastUpdated')} 07:44:18.932 UTC, 07:44:20.111 UTC 첫 조회 때 이미 {c('COMPLETED')}, {c('paidRent')} &quot;0.000754475&quot;"],
             ["생긴 USDC wallet", f"07:44:20.633 UTC 조회에서 처음 봄, 잔고 0.01, 주소(type {c('Permanent')}) = SOL 주소 {a(FB_SOL)}"],
-            ["한 번 더(12-10)", f"대납 시험 vault {a(FB_GL_C)}(SOL 0)로 USDC 0.003, {c('useGasless')} false(대납 없음) — 받는 쪽 거래 {c('source.type')} {c('UNKNOWN')}·{c('destination.type')} {c('VAULT_ACCOUNT')}, {c('COMPLETED')}/{c('CONFIRMED')}, {c('createdAt')} 01:07:39.037 UTC, 새 ATA rent 754475는 보낸 vault"],
+            ["한 번 더(12-10)", f"대납 시험 vault {a(FB_GL_C)}(12-10에 SOL 0으로 만든 새 vault)로 USDC 0.003, {c('useGasless')} false(대납 없음) — 받는 쪽 거래 {c('source.type')} {c('UNKNOWN')}·{c('destination.type')} {c('VAULT_ACCOUNT')}, {c('COMPLETED')}/{c('CONFIRMED')}, {c('createdAt')} 01:07:39.037 UTC, 새 ATA rent 754475는 보낸 vault"],
         ])),
     col("Dfns", "Fireblocks 기존 vault가 USDC 0.01을 보낸 Dfns 지갑(USDC ATA 없음, 앞서 SOL 0.05를 받음)의 history·assets를 조회했다.",
         [(["앱", "Dfns", "Solana 체인"], [
@@ -304,7 +305,7 @@ S.append(qsec(
 # 5. ATA 없는 주소로 보내면
 S.append(qsec(
     "q-send-no-ata", "ATA 없는 주소로 보내면 누가 ATA를 만드나",
-    "Fireblocks 2026-12-09 07:44~07:45 UTC(USDC 0.01씩 두 번: SOL vault의 SOL 주소, Dfns 지갑 주소) · Dfns 2026-12-09 07:45 UTC(받은 USDC를 USDC ATA 없는 다른 Dfns 지갑 주소로)",
+    "Fireblocks 2026-12-09 07:44~07:45 UTC(USDC 0.01씩 두 번: SOL vault(SOL wallet만 만든 새 vault)의 SOL 주소, Dfns 지갑 주소) · Dfns 2026-12-09 07:45 UTC(받은 USDC를 USDC ATA 없는 다른 Dfns 지갑 주소로). &quot;(조회)&quot;는 상태를 조회해 본 값이다(조회 간격 Fireblocks 약 2.6~2.9초 · Dfns 약 3.5~4.0초).",
     col("Fireblocks", "<code>POST /v1/transactions</code>(ONE_TIME_ADDRESS)로 보냈다. 받는 주소의 ATA를 따로 만들라는 칸은 넣지 않았다.",
         [(["앱", "Fireblocks", "Solana 체인", "받는 쪽"], [
             ("msg", "앱", "Fireblocks", "POST /v1/transactions(USDC 0.01)"),
@@ -348,7 +349,7 @@ S.append(qsec(
 # 6. ATA 있는 주소로 보내면
 S.append(qsec(
     "q-send-ata", "ATA 있는 주소로 보내면 무엇이 다른가",
-    "Fireblocks 2026-12-09 07:44 UTC(SOL vault → 기존 vault, USDC 0.005) · Dfns 2026-12-10 01:08 UTC(SOL 있는 지갑 → 기존 vault 주소, USDC 0.001, 대납 없음)",
+    "Fireblocks 2026-12-09 07:44 UTC(SOL vault(SOL wallet만 만든 새 vault) → 기존 vault(USDC 20을 받아 둔 vault), USDC 0.005) · Dfns 2026-12-10 01:08 UTC(SOL 있는 지갑 → 기존 vault 주소, USDC 0.001, 대납 없음). &quot;(조회)&quot;는 상태를 조회해 본 값이다(조회 간격 Fireblocks 약 2.6~2.9초 · Dfns 약 3.5~4.0초).",
     col("Fireblocks", "받을 때 USDC wallet이 저절로 생긴 SOL vault에 수수료용 SOL 0.01을 넣고, USDC 0.005를 기존 vault로(<code>VAULT_ACCOUNT</code>) 보냈다.",
         [(["앱", "Fireblocks", "Solana 체인", "받는 쪽"], [
             ("msg", "앱", "Fireblocks", "SOL 0.01 → SOL vault(수수료용)"),
@@ -388,7 +389,7 @@ S.append(qsec(
 S.append(qsec(
     "q-resend", "받은 토큰을 다시 보낼 수 있나",
     "새 시험은 없다 — 위 절들의 송금 가운데 받은 토큰을 다시 보낸 것을 모았다",
-    col("Fireblocks", "받을 때 저절로 생긴 USDC wallet(SOL vault)에서 보냈다.", [],
+    col("Fireblocks", "받을 때 저절로 생긴 USDC wallet(SOL vault — SOL wallet만 만든 새 vault)에서 보냈다.", [],
         lst([
             f"성공 — {ln('q-send-ata', 'ATA 있는 주소로 보내면')}의 USDC 0.005 송금이 그 경우다(SOL vault는 {ln('q-receive', 'ATA 없는 지갑으로 받으면')}에서 USDC를 받음).",
             "그 전에 SOL vault(SOL 0)에 수수료용 SOL 0.01을 넣었다.",
@@ -404,8 +405,8 @@ S.append(qsec(
 # 8. 수수료 대납
 S.append(qsec(
     "q-fee", "SOL 없는 지갑에서 수수료 대납으로 보낼 수 있나",
-    "Fireblocks 2026-12-10 01:07~01:08 UTC · Dfns 2026-12-10 00:59~01:00 UTC",
-    col("Fireblocks", "workspace 설정(콘솔): Solana gasless 켬, relay = 기존 vault, Usage <q>On by default</q>. 대납 시험 vault(SOL 0)가 USDC를 <code>useGasless</code> 없이(기본) 두 번, <code>useGasless</code> false로 한 번 보냈다.",
+    "Fireblocks 2026-12-10 01:07~01:08 UTC · Dfns 2026-12-10 00:59~01:00 UTC. &quot;(조회)&quot;는 상태를 조회해 본 값이다(조회 간격 Fireblocks 약 2.6~2.9초 · Dfns 약 3.5~4.0초).",
+    col("Fireblocks", "workspace 설정(콘솔): Solana gasless 켬, relay = 기존 vault(USDC 20을 받아 둔 vault), Usage <q>On by default</q>. 대납 시험 vault(12-10에 SOL 0으로 만든 새 vault)가 USDC를 <code>useGasless</code> 없이(기본) 두 번, <code>useGasless</code> false로 한 번 보냈다.",
         [(["앱", "Fireblocks", "Solana 체인", "받는 쪽"], [
             ("note", "앱", "Fireblocks", ["앞서 ATA 있는 주소로 0.001 —", "아래 표"]),
             ("msg", "앱", "Fireblocks", "POST /v1/transactions(USDC 0.001, useGasless 없음)"),
@@ -515,10 +516,8 @@ PAGE = f"""<!doctype html>
   <header>
     <p><a href="index.html">목차</a></p>
     <h1>Solana 토큰 계정(ATA)</h1>
-    <p class="meta">2026-12-09 07:30~07:46 UTC(시뮬레이션 07:58 UTC) · 2026-12-10 00:59~01:12 UTC(수수료 대납·지갑 만들기·입금 알림·ATA 있는 주소로 보내기·rent 조회), Fireblocks 테스트넷 workspace(Solana devnet) · Dfns SaaS sandbox(SolanaDevnet) · 체인 읽기 devnet 공개 RPC</p>
-    <p class="meta">이 workspace·org·시점의 1회 관찰이며 벤더 보장이 아니다. 시각은 UTC — 벤더 응답 칸의 시각(<code>createdAt</code>·<code>lastUpdated</code>·<code>date…</code>)과 우리가 조회한 때를 나눠 적었다.</p>
-    <p class="meta">그림의 앱 = 벤더 API와 devnet RPC를 부른 쪽(이 시험 코드). "(조회)"는 상태를 조회해 본 값이다(조회 간격 Fireblocks 약 2.6~2.9초 · Dfns 약 3.5~4.0초).</p>
-    <p class="meta">vault 이름: 기존 vault = USDC 20을 받아 둔 보내는 vault · 주소 비교용 vault = wallet 셋(SOL·USDC·시험 토큰)을 만든 새 vault · SOL vault = SOL wallet만 만든 새 vault(12-09) · 대납 시험 vault = SOL 0으로 만든 새 vault(12-10).</p>
+    <p class="meta">2026-12-09 07:30~07:46 · 12-10 00:59~01:12 UTC, Solana devnet에서 Fireblocks 테스트넷 workspace와 Dfns SaaS sandbox(SolanaDevnet)로 시험했다(체인 값은 devnet 공개 RPC로 읽음).</p>
+    <p class="meta">한 번 해 본 결과이며 벤더가 보장하는 동작이 아니다.</p>
   </header>
   <main>
 {chr(10).join(S)}
