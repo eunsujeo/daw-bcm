@@ -72,8 +72,8 @@ DAW-CORE가 보는 계약 가운데 CORE와 맞춘 것만 모은다. 규칙 설�
 - 본문이 `{}`이거나 `assets`가 빈 배열이면 400 `VALIDATION_FAILED`입니다. 전처럼 본문과 `Content-Type` 없이 보내면 415입니다(프레임워크 기본 응답 — BCM 오류 형식 아님). 자산 목록(`GET /assets`)에 없는 조합이면 400 `ASSET_NOT_SUPPORTED`입니다.
 - 계정마다 쓸 조합은 CORE가 정합니다.
   - 더하기: 발급 API를 새 조합으로 다시 부릅니다. 주소는 바뀌지 않습니다.
-  - 뺀 조합은 그 계정에 다시 더할 수 없습니다. 발급 요청에 뺀 조합이 하나라도 있으면 409 `CONFLICT`(`MAPPING_REMOVED`, `details.indexes`에 그 조합의 `assets` 번째)이고 요청 전체를 바꾸지 않습니다(사용자 2026-12-10).
-  - 빼기: `POST /accounts/{accountId}/addresses/remove`(은행 계정은 `/admin/…`)를 부릅니다. 응답은 남은 매핑입니다. 잔고가 남아 있어도 뺍니다.
+  - 뺀 조합은 그 계정에 다시 더할 수 없습니다. 발급 요청에 뺀 조합이 하나라도 있으면 409 `CONFLICT`(`MAPPING_REMOVED`, `details.indexes`에 그 조합의 `assets` 번째)이고 요청 전체를 바꾸지 않습니다(사용자 2026-12-10). 위치를 싣는 모양이 400 `ASSET_NOT_SUPPORTED`(`details[].index`)와 다릅니다 — 409는 `details.indexes`.
+  - 빼기: `POST /accounts/{accountId}/addresses/remove`(은행 계정은 `/admin/…`)를 부릅니다. 응답은 남은 매핑입니다. 잔고가 남아 있어도 뺍니다. 뺀 조합의 잔고는 그 계정에서 내부 이동으로 옮길 수 없습니다 — 옮길 잔고는 빼기 전에 옮깁니다(빼기 뒤에 끝난 입금의 잔고도 같음).
   - 빼기 전에 BCM이 받은 입금과 접수한 송금은 끝까지 가고, 그 이벤트는 빼기 응답 뒤에도 옵니다.
   - 자산 목록에 새 조합이 열려도 계정에 저절로 열리지 않습니다.
 - 응답·주소 조회는 그 계정에 매핑된 조합만입니다.
