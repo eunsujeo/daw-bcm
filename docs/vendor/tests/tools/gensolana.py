@@ -534,12 +534,15 @@ def term_cards():
     import re
     frag = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "explain-solana-ata.html")).read()
     cards = {}
-    for name, body in re.findall(r"<b><dfn>(.*?)</dfn></b>(.*?)</div>", frag, re.S):
+    for name, body in re.findall(r"<dt><dfn>(.*?)</dfn></dt>\s*<dd>(.*?)</dd>", frag, re.S):
         text = " ".join(re.sub(r"<[^>]+>", "", x).strip() for x in re.findall(r"<p>(.*?)</p>", body, re.S))
         for word in name.split(" · "):  # "fee payer · payer"는 두 낱말이 같은 카드
             cards[word] = text
     if "mint" not in cards or "SPL" not in cards:
         sys.exit("용어 상자 카드 없음")
+    n = len(re.findall(r"<dt>", frag))
+    if f"<summary>용어 {n}개 " not in frag:
+        sys.exit(f"용어 상자 summary의 개수가 {n}개와 다름")
     return cards
 
 
@@ -548,9 +551,9 @@ TERMS = term_cards()
 
 def term_tips(page):
     # 용어 상자 낱말에 툴팁 — 절마다 처음 나온 곳 하나. 태그 안·pre·svg·script·style·dfn·title·code·a·summary·
-    # h1~h3·용어 상자(.analogy)는 건드리지 않는다. 긴 낱말 먼저(fee payer > payer).
+    # h1~h3·용어 상자(dl.terms)는 건드리지 않는다. 긴 낱말 먼저(fee payer > payer).
     import re
-    skip = re.compile(r"(<div class=\"analogy\">.*?\n    </div>\n|<(pre|svg|script|style|dfn|title|code|a|summary|h1|h2|h3|q)\b.*?</\2>|<[^>]+>)", re.S)
+    skip = re.compile(r"(<dl class=\"terms\">.*?</dl>|<(pre|svg|script|style|dfn|title|code|a|summary|h1|h2|h3|q)\b.*?</\2>|<[^>]+>)", re.S)
     words = sorted(TERMS, key=len, reverse=True)
     def pat(w):
         if re.match(r"[A-Za-z]", w):
@@ -578,6 +581,10 @@ def term_tips(page):
 
 # 툴팁이 보일 때 본문 칸·표 스크롤 상자 밖으로 나가면 안으로 민다(좁은 화면은 CSS가 아래 띠로 고정)
 TIP_JS = """<script>
+// 용어 상자는 접혀 있다 — #terms로 오면 펼친다
+function openTerms() { if (location.hash === "#terms") document.querySelector("details.terms").open = true; }
+window.addEventListener("hashchange", openTerms); openTerms();
+document.querySelectorAll('a[href="#terms"]').forEach(function (a) { a.addEventListener("click", function () { document.querySelector("details.terms").open = true; }); });
 document.querySelectorAll(".tip").forEach(function (t) {
   function fit() {
     var x = t.querySelector(".tip-text");
