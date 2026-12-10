@@ -191,7 +191,7 @@ def add_nav(page, current, explain=None, result=None):
         f'\n      <a href="{f}"' + (' aria-current="page"' if f == current else "") + f">{n}</a>"
         for f, n in [("index.html", "목차")] + DOCS
     )
-    tools = f'<div class="tools">\n    <nav class="nav" aria-label="문서">{links}\n    </nav>\n    </div>\n    <div class="eyebrow">daw-bcm · 표준별 설명·시험</div>'
+    tools = f'<div class="tools">\n    <a class="home" href="../../share/index.html">← DAW-BCM 문서</a>\n    <nav class="nav" aria-label="문서">{links}\n    </nav>\n    </div>\n    <div class="eyebrow">daw-bcm · 표준별 설명·시험</div>'
     if 'class="seq"' in page:
         h1 = one(r"<h1>.*?</h1>", page, "h1").group(0)
         legend = ('\n    <div class="legend" aria-label="그림 읽는 법">'

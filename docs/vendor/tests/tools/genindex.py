@@ -56,6 +56,7 @@ PAGE = f"""<!doctype html>
 <div class="page">
   <header>
     <div class="tools">
+    <a class="home" href="../../share/index.html">← DAW-BCM 문서</a>
     <nav class="nav" aria-label="문서">{links}
     </nav>
     </div>
