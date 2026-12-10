@@ -94,7 +94,7 @@ b, strong { font-weight: 600; }
 .part > section { counter-increment: sec; }
 .part > section > .sec-head > h2::before { content: counter(sec) ". "; color: var(--ink-3); font-weight: 500; }
 
-/* 설명|시험 탭: 스크립트가 켜면(.has-tabs) 한쪽만 보인다 */
+/* 탭: 스크립트가 켜면(.has-tabs) 한 묶음만 보인다 */
 .tabs { display: none; gap: 0; border-bottom: 1px solid var(--line); }
 .has-tabs .tabs { display: flex; }
 .tabs [role="tab"] {
@@ -104,9 +104,10 @@ b, strong { font-weight: 600; }
 .tabs [role="tab"] + [role="tab"] { padding-left: 18px; }
 .tabs [role="tab"]:hover { color: var(--accent); }
 .tabs [role="tab"][aria-selected="true"] { color: var(--ink); font-weight: 600; border-bottom-color: var(--mark); }
-.has-tabs[data-tab="part-explain"] #part-test, .has-tabs[data-tab="part-test"] #part-explain,
-.has-tabs[data-tab="part-explain"] .side-group[data-part="part-test"], .has-tabs[data-tab="part-test"] .side-group[data-part="part-explain"],
-.has-tabs[data-tab="part-explain"] .legend { display: none; }
+/* 탭 묶음(설명·시험, 또는 결과·시험 자세히·설명): 고른 묶음과 그 사이드 목록만, 그림 범례는 시험 묶음에서만 */
+.has-tabs .part:not(:is([data-tab="part-explain"] #part-explain, [data-tab="part-test"] #part-test, [data-tab="part-result"] #part-result)),
+.has-tabs .side-group:not(:is([data-tab="part-explain"] [data-part="part-explain"], [data-tab="part-test"] [data-part="part-test"], [data-tab="part-result"] [data-part="part-result"])),
+.has-tabs:not([data-tab="part-test"]) .legend { display: none; }
 .has-tabs .part-title { display: none; }
 .has-tabs .part-lead { margin-top: 0; }
 
@@ -309,3 +310,9 @@ main:has(> .group) { gap: 32px; }
 .vs > .vendor { display: grid; gap: 10px; align-content: start; min-width: 0; padding: 12px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; }
 .vs > .vendor > h3 { margin: 0; }
 .vs .did { color: var(--ink-2); font-size: 14px; }
+/* 결론 한 줄 + 접힌 그림·값 */
+.verdict { font-weight: 500; }
+details.more > summary { cursor: pointer; color: var(--accent); font-size: 14px; }
+details.more[open] > summary { margin-bottom: 10px; }
+details.more { display: block; min-width: 0; }
+details.more > * + * { margin-top: 10px; }
