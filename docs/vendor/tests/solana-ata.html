@@ -527,7 +527,7 @@
       <div class="vs">
       <div class="vendor">
         <h3>Fireblocks</h3>
-        <p class="did">workspace에 있던 웹훅 넷(ENABLED 둘·SUSPENDED 둘)마다 받는 쪽 거래 id로 알림 목록을 조회했다(01:07:43~01:07:45 UTC, 알림 createdAt 약 4초 뒤).</p>
+        <p class="did">workspace에 있던 웹훅 넷(ENABLED 둘·SUSPENDED 둘)마다 받는 쪽 거래 id로 알림 목록을 조회했다(01:07:43~01:07:45 UTC, 알림 <code>createdAt</code> 약 4~6초 뒤).</p>
       <div class="seq">
         <svg viewBox="0 0 270 256" style="--w:270px" role="img" aria-label="Fireblocks: 받는 쪽 거래에 알림 둘">
           <g class="band"><rect x="4" y="4" width="262" height="248"/><text x="12" y="21">오프체인</text></g>
@@ -618,7 +618,7 @@
         <ul>
           <li>두 송금 모두 체인 수수료 10122 <span class="tip" tabindex="0">lamports<span class="tip-text" role="tooltip">SOL의 가장 작은 단위, 1 SOL = 1,000,000,000 lamports.</span></span> + <span class="tip" tabindex="0">rent<span class="tip-text" role="tooltip">계정 크기에 따라 계정에 넣어 둬야 하는 최소 잔고(lamports). 계정을 만드는 쪽이 내고, 그 계정 안에 들어갑니다. 바이트당 값은 네트워크 설정이라 바뀝니다. 계정을 닫으면 돌려받습니다.</span></span> 754475 lamports를 보낸 vault가 냈다.</li>
           <li><code>networkFee</code> 0.000764597 SOL = 764597 lamports = 10122 + 754475(<code>feeInfo.networkFee</code> 같음), <code>paidRent</code> &quot;0.000754475&quot;(SOL).</li>
-          <li>서명 둘: <span class="tip" tabindex="0">fee payer<span class="tip-text" role="tooltip">fee payer는 거래 수수료를 내는 계정이고, 거래의 첫 서명자입니다. payer는 ATA를 만드는 instruction에서 rent를 내는 계정입니다. fee payer와 달라도 됩니다. RPC가 보여 주는 createIdempotent의 source가 이 payer입니다.</span></span>(보낸 vault)와 nonce authority <code title="EXGQ1oMJwuYD5ecXydAbeXYWBrMUbC84iiCwfw4WYNzS">EXGQ1…WYNzS</code>. 이 페이지의 Fireblocks 송금(12-09·12-10) 모두 같은 nonce authority였다.</li>
+          <li>서명 둘: <span class="tip" tabindex="0">fee payer<span class="tip-text" role="tooltip">fee payer는 거래 수수료를 내는 계정이고, 거래의 첫 서명자입니다. payer는 ATA를 만드는 instruction에서 rent를 내는 계정입니다. fee payer와 달라도 됩니다. RPC가 보여 주는 createIdempotent의 source가 이 payer입니다.</span></span>(보낸 vault)와 nonce authority <code title="EXGQ1oMJwuYD5ecXydAbeXYWBrMUbC84iiCwfw4WYNzS">EXGQ1…WYNzS</code>. 이 페이지의 Fireblocks USDC 송금(12-09 셋·12-10 셋) 모두 같은 nonce authority였다.</li>
         </ul>
       </div>
       <div class="vendor">
@@ -746,7 +746,7 @@
 
         <ul>
           <li>성공 — <a href="#q-receive">ATA 없는 지갑으로 받으면</a>에서 USDC를 받은 지갑이 <a href="#q-send-no-ata">ATA 없는 주소로 보내면</a>(createDestinationAccount true)과 <a href="#q-send-ata">ATA 있는 주소로 보내면</a>에서 보냈다.</li>
-          <li>보낸 지갑에는 앞서 받은 SOL 0.05(50000000 <span class="tip" tabindex="0">lamports<span class="tip-text" role="tooltip">SOL의 가장 작은 단위, 1 SOL = 1,000,000,000 lamports.</span></span>)가 있었다.</li>
+          <li>보낸 지갑의 SOL: 12-09 송금 때 50000000 <span class="tip" tabindex="0">lamports<span class="tip-text" role="tooltip">SOL의 가장 작은 단위, 1 SOL = 1,000,000,000 lamports.</span></span>(앞서 받은 SOL 0.05), 12-10 송금 때 48462941 lamports.</li>
           <li>SOL 0인 지갑이 받은 USDC는 수수료 대납으로 보냈다(<a href="#q-fee">수수료 대납</a>).</li>
         </ul>
       </div>

@@ -279,7 +279,7 @@ S.append(qsec(
 S.append(qsec(
     "q-notify", "입금 알림이 오나",
     "웹훅 받는 서버 쪽 본문은 보지 않았고, 벤더의 알림 목록 API로 봤다. Fireblocks 2026-12-10 01:07 UTC(위의 '한 번 더' 입금, <code>useGasless</code> false — 대납 없음) · Dfns 2026-12-09 07:45 UTC(위 Dfns 입금)",
-    col("Fireblocks", "workspace에 있던 웹훅 넷(ENABLED 둘·SUSPENDED 둘)마다 받는 쪽 거래 id로 알림 목록을 조회했다(01:07:43~01:07:45 UTC, 알림 createdAt 약 4초 뒤).",
+    col("Fireblocks", "workspace에 있던 웹훅 넷(ENABLED 둘·SUSPENDED 둘)마다 받는 쪽 거래 id로 알림 목록을 조회했다(01:07:43~01:07:45 UTC, 알림 <code>createdAt</code> 약 4~6초 뒤).",
         [(["앱", "Fireblocks"], [
             ("msg", "앱", "Fireblocks", "GET /v1/webhooks"),
             ("back", "Fireblocks", "앱", "웹훅 넷"),
@@ -323,7 +323,7 @@ S.append(qsec(
         ]) + "\n" + lst([
             "두 송금 모두 체인 수수료 10122 lamports + rent 754475 lamports를 보낸 vault가 냈다.",
             f"{c('networkFee')} 0.000764597 SOL = 764597 lamports = 10122 + 754475({c('feeInfo.networkFee')} 같음), {c('paidRent')} &quot;0.000754475&quot;(SOL).",
-            f"서명 둘: fee payer(보낸 vault)와 nonce authority {a(NONCE_AUTH)}. 이 페이지의 Fireblocks 송금(12-09·12-10) 모두 같은 nonce authority였다.",
+            f"서명 둘: fee payer(보낸 vault)와 nonce authority {a(NONCE_AUTH)}. 이 페이지의 Fireblocks USDC 송금(12-09 셋·12-10 셋) 모두 같은 nonce authority였다.",
         ])),
     col("Dfns", "<code>POST /wallets/{id}/transfers</code> {kind <code>Spl</code>, amount <code>1000</code>}를 먼저 <code>createDestinationAccount</code> 없이, 이어 true로 보냈다.",
         [(["앱", "Dfns", "Solana 체인", "받는 쪽"], [
@@ -396,7 +396,7 @@ S.append(qsec(
     col("Dfns", "토큰별 wallet이 없어, 받은 USDC를 같은 지갑에서 보냈다.", [],
         lst([
             f"성공 — {ln('q-receive', 'ATA 없는 지갑으로 받으면')}에서 USDC를 받은 지갑이 {ln('q-send-no-ata', 'ATA 없는 주소로 보내면')}(createDestinationAccount true)과 {ln('q-send-ata', 'ATA 있는 주소로 보내면')}에서 보냈다.",
-            "보낸 지갑에는 앞서 받은 SOL 0.05(50000000 lamports)가 있었다.",
+            "보낸 지갑의 SOL: 12-09 송금 때 50000000 lamports(앞서 받은 SOL 0.05), 12-10 송금 때 48462941 lamports.",
             f"SOL 0인 지갑이 받은 USDC는 수수료 대납으로 보냈다({ln('q-fee', '수수료 대납')}).",
         ])),
 ))
