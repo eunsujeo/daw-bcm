@@ -1,0 +1,460 @@
+<!doctype html>
+<html lang="ko" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>자산 × 체인</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap">
+<script>
+(function () {
+  // 테마: 기본 라이트, 고른 것은 이 브라우저에 기억(localStorage "dg-theme")
+  var t = null;
+  try { t = localStorage.getItem("dg-theme"); } catch (e) {}
+  document.documentElement.setAttribute("data-theme", t === "dark" ? "dark" : "light");
+})();
+</script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="page">
+  <header>
+    <div class="tools">
+    <a class="home" href="../../share/index.html">← DAW-BCM 문서</a>
+    <nav class="nav" aria-label="문서">
+      <a href="index.html">목차</a>
+      <a href="asset-chain.html" aria-current="page">자산 × 체인</a>
+      <a href="aa.html">AA 기초</a>
+      <a href="eip7702.html">EIP-7702</a>
+      <a href="erc4337.html">ERC-4337</a>
+      <a href="erc3009.html">ERC-3009</a>
+      <a href="erc2612.html">ERC-2612</a>
+      <a href="token-collection.html">토큰 서명 방식</a>
+      <a href="tx-signing.html">거래 서명</a>
+      <a href="eip712.html">EIP-712</a>
+      <a href="solana-ata.html">Solana ATA</a>
+    </nav>
+    </div>
+    <div class="eyebrow">daw-bcm · 체인 기술 검토</div>
+    <h1>자산 × 체인</h1>
+  </header>
+  <nav class="side" aria-label="이 문서">
+    <div class="side-group" data-part="part-explain">
+    <p>설명</p>
+    <ul>
+      <li><a href="#summary">결과 요약 — 자산 × 체인</a></li>
+      <li><a href="#needs-test">시험해야 아는 것</a></li>
+      <li><a href="#matrix">자산 × 체인 — 칸별 근거</a></li>
+      <li><a href="#chains">체인 기능 — 체인마다 한 번</a></li>
+      <li><a href="#vendors">벤더 공개 문서</a></li>
+      <li><a href="#sources">발행사 출처</a></li>
+    </ul>
+    </div>
+  </nav>
+  <main>
+  <div class="part" id="part-explain">
+    <p class="part-title">설명</p>
+    <div class="part-lead">
+      <p>자산 넷(USDC·USDT·JPYC·RLUSD)과 체인 넷(Ethereum·Solana·Base·Tron)의 칸마다 발행사가 직접 발행하는지, 토큰 표준·특이점, 체인 기능, 벤더 공개 문서를 실험 없이 문서와 체인 조회로 가렸다.</p>
+    </div>
+  <section id="summary">
+    <div class="sec-head"><h2>결과 요약 — 자산 × 체인</h2>
+    <p class="meta">칸 = 발행사가 그 체인에 직접 발행하나(예·아니오·중단) + 확인한 표준·기능 꼬리표. 2026-12-10 UTC 발행사·체인·벤더 공개 문서와 공개 RPC 조회.</p></div>
+    <div class="scroll">
+      <table class="grid">
+        <thead><tr><th>자산</th><th>Ethereum</th><th>Solana</th><th>Base</th><th>Tron</th></tr></thead>
+        <tbody>
+        <tr><th>USDC</th><td><span class="badge same">예</span> <span class="tag">3009</span> <span class="tag">2612</span> <span class="tag">7702</span> <span class="tag">4337</span></td><td><span class="badge same">예</span> <span class="tag">ATA</span> <span class="tag">fee payer</span></td><td><span class="badge same">예</span> <span class="tag">3009</span> <span class="tag">2612</span> <span class="tag">7702</span> <span class="tag">4337</span></td><td><span class="badge diff">중단</span> </td></tr>
+        <tr><th>USDT</th><td><span class="badge same">예</span> <span class="tag">7702</span> <span class="tag">4337</span></td><td><span class="badge same">예</span> <span class="tag">ATA</span> <span class="tag">fee payer</span></td><td><span class="badge diff">아니오</span> </td><td><span class="badge same">예</span> <span class="tag">energy 위임</span></td></tr>
+        <tr><th>JPYC</th><td><span class="badge same">예</span> <span class="tag">3009</span> <span class="tag">2612 일부</span> <span class="tag">7702</span> <span class="tag">4337</span></td><td><span class="badge diff">아니오</span> </td><td><span class="badge diff">아니오</span> </td><td><span class="badge diff">아니오</span> </td></tr>
+        <tr><th>RLUSD</th><td><span class="badge same">예</span> <span class="tag">2612</span> <span class="tag">7702</span> <span class="tag">4337</span></td><td><span class="badge diff">아니오</span> </td><td><span class="badge same">예</span> <span class="tag">2612</span> <span class="tag">7702</span> <span class="tag">4337</span></td><td><span class="badge diff">아니오</span> </td></tr>
+        </tbody>
+      </table>
+    </div>
+    <ul>
+      <li>꼬리표 <span class="tag">3009</span>·<span class="tag">2612</span>: 그 토큰 컨트랙트에 <code>transferWithAuthorization</code>·<code>receiveWithAuthorization</code>(ERC-3009), <code>permit</code>·<code>nonces</code>·<code>DOMAIN_SEPARATOR()</code>(ERC-2612)가 있음 — 검증된 소스 ABI와 체인 조회(아래 표). <span class="tag">2612 일부</span>: <code>permit</code>·<code>nonces</code>는 있고 <code>DOMAIN_SEPARATOR()</code>가 없음.</li>
+      <li>꼬리표 <span class="tag">7702</span>·<span class="tag">4337</span>: 그 체인에서 EIP-7702가 켜졌고 ERC-4337 EntryPoint v0.7·v0.8 컨트랙트가 배포돼 있음(아래 체인 기능 표).</li>
+      <li>꼬리표 <span class="tag">ATA</span>·<span class="tag">fee payer</span>: Solana의 토큰 계정과 수수료 내는 계정 — <a href="solana-ata.html">Solana 토큰 계정(ATA)</a>. <span class="tag">energy 위임</span>: Tron의 자원 위임(DelegateResource).</li>
+      <li>중단: Circle은 2024-02-21부터 Tron에서 USDC를 새로 발행하지 않는다(아래 표).</li>
+    </ul>
+  </section>
+
+  <section id="needs-test">
+    <div class="sec-head"><h2>시험해야 아는 것</h2>
+    <p class="meta">공개 문서가 답하지 않는 것 — 칸이 아니라 따로 둔다. 문서가 체인 단위로 답하는 수수료 대납 지원은 <a href="#vendors">벤더 공개 문서</a> 표에 있다.</p></div>
+    <ul>
+      <li>벤더가 그 토큰의 송금 거래를 어떻게 만드나(어떤 함수, 서명 몇 개, Tron energy를 어느 계정에서 쓰나) — Dfns·Fireblocks 각각.</li>
+      <li>수수료 대납이 그 토큰으로 실제 되나, 대납하는 쪽이 무엇까지 내나(새 토큰 계정 rent 등). 이미 시험한 것: <a href="eip7702.html">EIP-7702</a>(Ethereum Sepolia USDC), <a href="solana-ata.html">Solana 토큰 계정(ATA)</a>(Solana USDC).</li>
+      <li>EIP-712 서명(<code>permit</code>·<code>transferWithAuthorization</code>)을 벤더 지갑이 서명하고 벤더 정책으로 통제할 수 있나 — 시험한 것: <a href="eip712.html">EIP-712 서명 통제</a>(USDC). JPYC·RLUSD로는 시험하지 않음.</li>
+      <li>Fireblocks가 Tron에서 TRC-20 송금 energy를 어떻게 마련하나(Gas Station·위임·TRX 소각 가운데 무엇을 쓰나), Dfns 지갑에서 위임 받은 energy가 실제 쓰이나.</li>
+      <li>JPYC·RLUSD를 벤더가 자산으로 받아 주나 — 두 벤더 공개 문서에 JPYC는 없고, RLUSD는 Fireblocks 목록의 Ethereum에만 있다.</li>
+      <li>체인별 실제 수수료와 확정까지 걸리는 시간.</li>
+    </ul>
+  </section>
+
+  <section id="matrix">
+    <div class="sec-head"><h2>자산 × 체인 — 칸별 근거</h2>
+    <p class="meta">체인 조회 2026-12-10 04:54~05:15 UTC(Ethereum·Base·Sepolia·Base Sepolia·Solana 공개 RPC, TronGrid 공개 API), ABI는 Sourcify의 검증된 소스. 주소는 앞뒤 5자 — 전체는 마우스를 올리거나 아래 발행사 출처의 주소 목록.</p></div>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>자산 · 체인</th><th>발행사 직접 발행</th><th>토큰 표준</th><th>토큰 특이점</th><th>벤더 공개 문서</th><th>발행사 테스트넷 토큰</th></tr></thead>
+        <tbody>
+          <tr><th>USDC · Ethereum</th><td><span class="badge same">예</span> <code title="0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48">0xA0b…6eB48</code> — Circle 주소 표</td><td>ERC-3009 예(<code>transferWithAuthorization</code>·<code>receiveWithAuthorization</code>, v·r·s와 bytes 서명 두 꼴) · ERC-2612 예(<code>permit</code> 두 꼴) · <code>transfer</code> bool 반환(조회: <code>true</code>)</td><td>프록시(구현 자리는 ZeppelinOS 슬롯) 구현 <code title="0x43506849d7c04f9138d1a2050bbf3a0c054402dd">0x435…402dd</code> <code>FiatTokenV2_2</code> · <code>blacklist</code>·<code>pause</code> 있음 · decimals 6</td><td>Dfns: Ethereum Tier 1, 문서에 USDC 이름 있음 · Fireblocks: 목록에 <code>USDC</code></td><td>Ethereum Sepolia <code title="0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238">0x1c7…C7238</code> — Circle 테스트넷 표</td></tr>
+          <tr><th>USDC · Solana</th><td><span class="badge same">예</span> <code title="EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v">EPjFW…TDt1v</code> — Circle 주소 표</td><td>mint 계정 owner = Token 프로그램 <code title="TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA">Token…VQ5DA</code>(Token-2022 아님, 확장 없음, 82바이트)</td><td>freeze authority <code title="7dGbd2QZcCKcTndnHcTL8q7SMVXAkp688NTQYwrRCrar">7dGbd…RCrar</code> · mint authority <code title="BJE5MMbqXjVwjAF7oxwPYXnTXDyspzZyt4vwenNw5ruG">BJE5M…w5ruG</code> · decimals 6</td><td>Dfns: Solana Tier 1(SPL), Travel Rule 표 Solana에 USDC · Fireblocks: 목록에 <code>SOL_USDC_PTHX</code></td><td>Solana Devnet <code title="4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU">4zMMC…DncDU</code> — Circle 테스트넷 표</td></tr>
+          <tr><th>USDC · Base</th><td><span class="badge same">예</span> <code title="0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913">0x833…02913</code> — Circle 주소 표. 브리지 USDbC는 Circle 발행이 아님(Circle 글)</td><td>ERC-3009 예(두 꼴) · ERC-2612 예(두 꼴) · <code>transfer</code> bool 반환</td><td>프록시(ZeppelinOS 슬롯) 구현 <code title="0x2ce6311ddae708829bc0784c967b7d77d19fd779">0x2ce…fd779</code> <code>FiatTokenV2_2</code> · <code>blacklist</code>·<code>pause</code> 있음 · decimals 6</td><td>Dfns: Base Tier 1, Travel Rule 표 Base에 USDC · Fireblocks: 목록에 <code>USDC_BASECHAIN_ETH_5I5C</code></td><td>Base Sepolia <code title="0x036CbD53842c5426634e7929541eC2318f3dCF7e">0x036…dCF7e</code> — Circle 테스트넷 표</td></tr>
+          <tr><th>USDC · Tron</th><td><span class="badge diff">중단</span> 2024-02-21 새 발행 멈춤, Circle Mint 고객의 다른 체인 이전 지원은 2025-02까지(Circle 글). Circle 주소 표에 Tron 없음</td><td>확인 못 함 — 발행사 표에 주소가 없어 조회하지 않음</td><td>확인 못 함 — 발행사 표에 주소가 없어 조회하지 않음</td><td>Dfns: Tron Tier 1, Travel Rule 표 Tron은 TRX만 · Fireblocks: 목록에 <code>TRX_USDC_6NU3</code></td><td>아니오 — Circle 테스트넷 표에 Tron 없음</td></tr>
+          <tr><th>USDT · Ethereum</th><td><span class="badge same">예</span> <code title="0xdac17f958d2ee523a2206206994597c13d831ec7">0xdac…31ec7</code> — Tether Supported Protocols</td><td>ERC-3009 아니오 · ERC-2612 아니오(ABI에 <code>permit</code>·<code>nonces</code>·<code>DOMAIN_SEPARATOR</code> 없음, 조회 revert) · <code>transfer</code> 반환값 없음(조회 결과 빈 값 <code>0x</code>)</td><td>프록시 아님 — 옛 방식 <code>deprecate(upgradedAddress)</code>(조회: <code>deprecated</code> false) · <code>addBlackList</code>·<code>destroyBlackFunds</code>·<code>pause</code> 있음 · decimals 6</td><td>Dfns: 문서에 USDT 이름 있음 · Fireblocks: 목록에 <code>USDT_ERC20</code></td><td>아니오 — Tether 페이지에 테스트넷 주소 없음</td></tr>
+          <tr><th>USDT · Solana</th><td><span class="badge same">예</span> <code title="Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB">Es9vM…nwNYB</code> — Tether Supported Protocols</td><td>mint 계정 owner = Token 프로그램(Token-2022 아님, 82바이트)</td><td>freeze authority = mint authority <code title="Q6XprfkF8RQQKoQVG33xT88H7wi8Uk1B1CC7YAs69Gi">Q6Xpr…s69Gi</code> · decimals 6</td><td>Dfns: Travel Rule 표 Solana에 USDT · Fireblocks: 목록에 <code>SOL_USDT_EWAY</code></td><td>아니오 — Tether 페이지에 테스트넷 주소 없음</td></tr>
+          <tr><th>USDT · Base</th><td><span class="badge diff">아니오</span> Tether Supported Protocols의 USD₮ 체인 목록에 Base 없음</td><td>발행 없음 — 조회하지 않음</td><td>발행 없음 — 조회하지 않음</td><td>Dfns: Travel Rule 표 Base에 USDT(어느 컨트랙트인지 문서에 없음) · Fireblocks: 목록의 Base에 USDT 없음</td><td>아니오 — Tether 페이지에 Base도 테스트넷 주소도 없음</td></tr>
+          <tr><th>USDT · Tron</th><td><span class="badge same">예</span> <code title="TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t">TR7NH…jLj6t</code> — Tether Supported Protocols</td><td>TRC-20 — ABI에 <code>permit</code>·<code>transferWithAuthorization</code> 없음 · ABI의 <code>transfer</code> 출력은 bool, 0을 보내는 <code>triggerconstantcontract</code> 조회는 revert 없이 끝나고 <code>Transfer</code> 로그가 남음, 반환값은 32바이트 0(false)</td><td>옛 방식 <code>deprecate</code>·<code>upgradedAddress</code> · <code>addBlackList</code>·<code>destroyBlackFunds</code>·<code>pause</code> 있음 · decimals 6 · <code>consume_user_resource_percent</code> 30(호출자 30%, 배포자가 최대 70%)</td><td>Dfns: Tron Tier 1(TRC-20), TRON 문서에 USDT 이름 있음 · Fireblocks: 목록에 <code>TRX_USDT_S2UZ</code></td><td>아니오 — Tether 페이지에 테스트넷 주소 없음</td></tr>
+          <tr><th>JPYC · Ethereum</th><td><span class="badge same">예</span> <code title="0xE7C3D8C9a439feDe00D2600032D5dB0Be71C3c29">0xE7C…C3c29</code> — JPYC 공식 GitHub(資金移動業 JPYC). 옛 선불식 JPYC와 다른 주소</td><td>ERC-3009 예(v·r·s 꼴만) · ERC-2612 일부 — <code>permit</code>(v·r·s)·<code>nonces</code> 있음, <code>DOMAIN_SEPARATOR()</code> 없음(조회 revert, ABI에는 <code>_domainSeparatorV4</code>) · <code>transfer</code> bool 반환</td><td>프록시 EIP-1967(UUPS — <code>upgradeTo</code>·<code>upgradeToAndCall</code>) 구현 <code title="0xafac17fc3936a29ca2d2787ced3c5d1c52007d2e">0xafa…07d2e</code> <code>FiatTokenV1</code> · <code>blocklist</code>·<code>pause</code> 있음 · decimals 18</td><td>Dfns: 문서에 JPYC 없음 · Fireblocks: 목록에 JPYC 없음</td><td>Ethereum Sepolia 메인넷과 같은 주소 — JPYC Faucet(테스트넷 JPYC를 나눠 주는 도구) 설정, Sepolia 조회로 JPY Coin 확인</td></tr>
+          <tr><th>JPYC · Solana</th><td><span class="badge diff">아니오</span> JPYC 발행 체인은 Avalanche·Ethereum·Polygon·Kaia(JPYC 발표 2026-05-15)</td><td>발행 없음 — 조회하지 않음</td><td>발행 없음 — 조회하지 않음</td><td>Dfns·Fireblocks: 문서·목록에 JPYC 없음</td><td>아니오 — JPYC Faucet(테스트넷 JPYC를 나눠 주는 도구)에 Solana 없음</td></tr>
+          <tr><th>JPYC · Base</th><td><span class="badge diff">아니오</span> 위 발행 체인 목록에 Base 없음. 같은 주소의 Base 조회: 코드 없음</td><td>발행 없음 — 조회하지 않음</td><td>발행 없음 — 조회하지 않음</td><td>Dfns·Fireblocks: 문서·목록에 JPYC 없음</td><td>아니오 — JPYC Faucet(테스트넷 JPYC를 나눠 주는 도구)에 Base Sepolia 없음</td></tr>
+          <tr><th>JPYC · Tron</th><td><span class="badge diff">아니오</span> 위 발행 체인 목록에 Tron 없음</td><td>발행 없음 — 조회하지 않음</td><td>발행 없음 — 조회하지 않음</td><td>Dfns·Fireblocks: 문서·목록에 JPYC 없음</td><td>아니오 — JPYC Faucet(테스트넷 JPYC를 나눠 주는 도구)에 Tron 없음</td></tr>
+          <tr><th>RLUSD · Ethereum</th><td><span class="badge same">예</span> 프록시 <code title="0x8292Bb45bf1Ee4d140127049757C2E0fF06317eD">0x829…317eD</code> — Ripple 주소 문서(ERC-20 주소로 적힌 <code title="0x9747a0d261c2d56eb93f542068e5d1e23170fa9e">0x974…0fa9e</code>는 그 프록시의 구현)</td><td>ERC-3009 아니오(ABI에 없음) · ERC-2612 예(<code>permit</code>·<code>DOMAIN_SEPARATOR</code>) · <code>transfer</code> bool 반환</td><td>프록시 EIP-1967(UUPS — <code>upgradeToAndCall</code>, <code>UPGRADER_ROLE</code>) 구현 <code>StablecoinUpgradeableV2</code> · <code>pause</code>·<code>pauseAccounts</code>(계정 멈춤)·<code>clawback</code> 있음 · decimals 18</td><td>Dfns: 문서에 RLUSD 없음 · Fireblocks: 목록에 <code>RLUSD_B6QT1TZK_1LW4</code></td><td>Ethereum Sepolia 프록시 <code title="0xe101FB315a64cDa9944E570a7bFfaFE60b994b1D">0xe10…94b1D</code> — Ripple 문서</td></tr>
+          <tr><th>RLUSD · Solana</th><td><span class="badge diff">아니오</span> Ripple 지원 체인 문서에 Solana 없음</td><td>발행 없음 — 조회하지 않음</td><td>발행 없음 — 조회하지 않음</td><td>Dfns·Fireblocks: 문서·목록에 없음</td><td>아니오 — Ripple 지원 체인 문서에 Solana 없음</td></tr>
+          <tr><th>RLUSD · Base</th><td><span class="badge same">예</span> 프록시 <code title="0x8d58c0c60b8d6b88fa98b291a646db34d0f98258">0x8d5…98258</code> — Ripple 주소 문서(INK·Optimism 등과 같은 주소). 발행 방식은 Ripple 글: Wormhole NTT로 <q>maintain native issuance and control of RLUSD</q></td><td>ERC-3009 아니오 · ERC-2612 예 · <code>transfer</code> bool 반환</td><td>프록시 EIP-1967(UUPS) 구현 <code title="0xc2cefa895842ebc468c154ba8da1ab83c3e053b7">0xc2c…053b7</code> <code>StablecoinUpgradeableV2</code> · <code>pause</code>·<code>pauseAccounts</code>·<code>clawback</code> · decimals 18</td><td>Dfns: 문서에 RLUSD 없음 · Fireblocks: 목록의 Base에 RLUSD 없음</td><td>확인 못 함 — Ripple 문서는 <q>On each supported blockchain, RLUSD is available on both a Mainnet and a Testnet</q>라고 적지만 Base 테스트넷 주소는 문서에 없음. 메인넷과 같은 주소의 Base Sepolia 조회: 코드 없음</td></tr>
+          <tr><th>RLUSD · Tron</th><td><span class="badge diff">아니오</span> Ripple 지원 체인 문서에 Tron 없음</td><td>발행 없음 — 조회하지 않음</td><td>발행 없음 — 조회하지 않음</td><td>Dfns·Fireblocks: 문서·목록에 없음</td><td>아니오 — Ripple 지원 체인 문서에 Tron 없음</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <ul>
+      <li>표준 열의 근거: EVM은 Sourcify 검증 소스의 ABI 함수 이름과 <code>eth_call</code> 조회(<code>DOMAIN_SEPARATOR()</code>·<code>nonces</code>·<code>authorizationState</code>·<code>transfer(…, 0)</code>), Solana는 mint 계정 <code>getAccountInfo</code>, Tron은 TronGrid <code>getcontract</code>의 ABI와 <code>triggerconstantcontract</code> 조회.</li>
+      <li><code>transfer</code> 반환값: 0을 보내는 <code>eth_call</code> 결과 — USDC·JPYC·RLUSD는 32바이트 true, USDT(Ethereum)는 빈 값. USDT(Tron)는 TronGrid <code>triggerconstantcontract</code>로 0을 보내는 조회 — 32바이트 0(false).</li>
+      <li>벤더 열: Dfns는 지원 네트워크 문서(Tier 1 표)와 문서 전체에서 토큰 이름을 찾은 결과, Fireblocks는 공개 지원 자산 페이지의 자산 목록(이 페이지 목록에 없으면 '없음' — API의 자산 목록은 보지 않음).</li>
+    </ul>
+  </section>
+
+  <section id="chains">
+    <div class="sec-head"><h2>체인 기능 — 체인마다 한 번</h2></div>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>체인</th><th>EIP-7702</th><th>ERC-4337 EntryPoint</th><th>수수료·자원</th></tr></thead>
+        <tbody>
+          <tr><th>Ethereum</th><td>예 — Pectra 2025-05-07 10:05:11 UTC(epoch 364032). Sepolia 2025-03-05 07:29 UTC(epoch 222464)</td><td>v0.7 <code title="0x0000000071727De22E5E9d8BAf0edAc6f37da032">0x000…da032</code>·v0.8 <code title="0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108">0x433…Ff108</code> 둘 다 코드 있음(메인넷·Sepolia <code>eth_getCode</code> 16035·21738바이트)</td><td>ETH로 수수료</td></tr>
+          <tr><th>Base</th><td>예 — Isthmus 2025-05-09 16:00:01 UTC. Base Sepolia 2025-04-17 16:00:00 UTC</td><td>v0.7·v0.8 둘 다 코드 있음(메인넷·Base Sepolia, 같은 바이트 수)</td><td>ETH로 수수료</td></tr>
+          <tr><th>Solana</th><td>EVM 표준 — Solana는 EVM 체인이 아님</td><td>EVM 표준 — Solana는 EVM 체인이 아님</td><td>수수료 내는 계정은 거래의 첫 서명자: <q>The fee payer is always the first signer. It does not have to be the person moving the money.</q> 토큰은 ATA — <a href="solana-ata.html">Solana 토큰 계정(ATA)</a></td></tr>
+          <tr><th>Tron</th><td>확인 못 함 — 받아 둔 Tron 개발자 문서 네 쪽(아래 출처)에 언급 없음</td><td>확인 못 함 — 같은 네 쪽에 EntryPoint 언급 없음. EIP-4337은 이더리움 설계와 견주는 문장에만 나옴: <q>If your existing Ethereum design uses a relayer (GSN) or paymaster (EIP-4337) to subsidize users, consume_user_resource_percent = 0 provides a contract-level subsidy on TRON.</q></td><td>자원은 Bandwidth·Energy·TRON Power, <q>Smart contract calls additionally consume Energy.</q> 위임: <q>An account can delegate its earned Bandwidth or Energy to another account through DelegateResourceContract</q>(Stake 2.0, 2023-04-07부터). Energy 분담은 컨트랙트의 <code>consume_user_resource_percent</code>(USDT는 30)</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <ul>
+      <li>출처: <a href="https://blog.ethereum.org/2025/04/23/pectra-mainnet">Pectra mainnet</a> · <a href="https://blog.ethereum.org/2025/02/14/pectra-testnet-announcement">Pectra testnet</a> · <a href="https://docs.base.org/upgrades/isthmus/overview">Base Isthmus</a> · <a href="https://github.com/eth-infinitism/account-abstraction/releases/tag/v0.7.0">EntryPoint v0.7</a> · <a href="https://github.com/eth-infinitism/account-abstraction/releases/tag/v0.8.0">EntryPoint v0.8</a> · <a href="https://github.com/solana-foundation/solana-com/blob/f713c5b7853b308d0f34592174b2fe20513f44e1/apps/docs/content/docs/en/core/fees/fee-sponsorship.mdx?plain=1#L28-L30">Solana fee sponsorship</a> · <a href="https://developers.tron.network/docs/resource-model">Tron resource model</a> · <a href="https://developers.tron.network/docs/bandwidth-and-energy">Tron bandwidth and energy</a> · <a href="https://developers.tron.network/docs/staking-on-tron-network">Tron Stake 2.0</a> · <a href="https://developers.tron.network/docs/paying-for-resources">Tron paying for resources</a>(2026-12-10 확인).</li>
+    </ul>
+  </section>
+
+  <section id="vendors">
+    <div class="sec-head"><h2>벤더 공개 문서</h2>
+    <p class="meta">공개 문서·페이지만(2026-12-10). 벤더 API·sandbox는 부르지 않았다.</p></div>
+    <div class="scroll">
+      <table>
+        <thead><tr><th></th><th>Ethereum</th><th>Solana</th><th>Base</th><th>Tron</th></tr></thead>
+        <tbody>
+          <tr><th>Dfns 체인</th><td>Tier 1 · ERC-20</td><td>Tier 1 · SPL, SPL2022</td><td>Tier 1 · ERC-20</td><td>Tier 1 · TRC-10, TRC-20</td></tr>
+          <tr><th>Dfns 토큰 이름</th><td>USDC·USDT(Travel Rule 표)</td><td>USDC·USDT(Travel Rule 표)</td><td>USDC·USDT(Travel Rule 표)</td><td>Travel Rule 표는 TRX만, TRON 문서에 USDT</td></tr>
+          <tr><th>Fireblocks 자산 목록</th><td><code>USDC</code>·<code>USDT_ERC20</code>·<code>RLUSD_B6QT1TZK_1LW4</code></td><td><code>SOL_USDC_PTHX</code>·<code>SOL_USDT_EWAY</code></td><td><code>USDC_BASECHAIN_ETH_5I5C</code></td><td><code>TRX_USDT_S2UZ</code>·<code>TRX_USDC_6NU3</code></td></tr>
+          <tr><th>Dfns 수수료 대납</th><td>Fee Sponsor 지원(EIP-7702 방식)</td><td>Fee Sponsor 지원</td><td>Fee Sponsor 지원(EIP-7702 방식)</td><td>Fee Sponsor 없음 — 자원 위임</td></tr>
+          <tr><th>Fireblocks 수수료 대납</th><td>Gas Station · Gasless(EIP-7702)는 지원 EVM 체인 목록에 따름 — 그 목록은 확인 못 함</td><td>Gasless(fee payer, SPL)</td><td>Gas Station · Gasless(EIP-7702)는 지원 EVM 체인 목록에 따름 — 그 목록은 확인 못 함</td><td>Gas Station</td></tr>
+          <tr><th>Fireblocks 테스트넷 목록</th><td>Sepolia <code>USDC_ETH_TEST5_0GER</code></td><td>Devnet <code>SOL_USDC_JKVK</code></td><td>Base Sepolia <code>USDC_BASECHAIN_ETH_TEST5_8SH8</code></td><td>Shasta <code>TRX_USDC_SKL5</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <ul>
+      <li>Dfns <a href="https://docs.dfns.co/networks">Supported Networks</a>: <q>Tier-1 blockchain networks support all wallet features, including automatic detection of wallet asset and NFT balances</q>. 토큰은 종류로 보낸다 — <q>Use `kind: Erc20` with the token's `contract` address</q> · <q>Use `kind: Spl` with the token's mint address in `mint`</q> · <q>Use `kind: Trc20` with the token's `contract` address</q>.</li>
+      <li>Dfns 토큰 이름: <a href="https://docs.dfns.co/changelog/platform">changelog</a> <q>Launched indexing for ERC20s including USDT, USDC, MATIC, BNB</q>, <a href="https://docs.dfns.co/integrations/travel-rule/sumsub">Sumsub Travel Rule</a>의 지원 자산 표(Travel Rule 연동 범위 — 지갑 지원 목록이 아님). 문서 전체에 JPYC·RLUSD는 0건.</li>
+      <li>Dfns 수수료 대납: <a href="https://docs.dfns.co/features/fee-sponsors">Fee Sponsors</a>의 지원 네트워크 표에 <code>Ethereum</code>·<code>Base</code>(각주: EIP-7702 구현)·<code>Solana</code>가 있고 <q>Not all networks support fee sponsorship. For TRON, you can achieve a similar result using native resource delegation</q>. <a href="https://docs.dfns.co/networks/tron">TRON</a>: <q>The DFNS Fee Sponsor feature is not available for TRON due to its unique resource model.</q> · <q>TRC-20 token transfers (like USDT) require Energy. If you don't have staked TRX for Energy, the network burns TRX from your balance to cover the cost.</q></li>
+      <li>Fireblocks 수수료 대납: <a href="https://developers.fireblocks.com/docs/gas-management">Gas management</a> 표 — Gasless <q>EVM (EIP-7702) and Solana (fee payer)</q>, Gas Station <q>EVM and TRON</q>, <q>Use Gas Station for chains gasless does not cover, such as TRON</q>. <a href="https://developers.fireblocks.com/docs/gasless-transactions">Gasless transactions</a>: EVM Gasless는 체인 칸이 <q>Supported EVM chains</q>(Help Center 글로 넘김 — 2026-12-10 403으로 읽지 못함)이고 토큰은 <q>Any ERC-20, ERC-721, or ERC-1155 token</q>, Solana Gasless <q>SPL tokens</q>. <a href="https://developers.fireblocks.com/docs/work-with-gas-station">Work with Gas Station</a>: <q>Ethereum, all EVM-based networks available in your Fireblocks workspace, and TRON are supported.</q> 전체 목록은 Help Center 글로 넘김 — 2026-12-10 403으로 읽지 못함.</li>
+      <li>Fireblocks <a href="https://www.fireblocks.com/supported-assets">supported assets</a> 페이지의 자산 목록에서 체인·기호로 찾은 값. JPYC는 0건. 토큰 직접 더하기: <a href="https://developers.fireblocks.com/reference/add-your-tokens">Add Tokens</a> <q>The blockchains supported for self-token addition via the API include</q> — EVM-based chains·Solana·TRON 등.</li>
+    </ul>
+  </section>
+
+  <section id="sources">
+    <div class="sec-head"><h2>발행사 출처</h2></div>
+    <ul>
+      <li>Circle: <a href="https://developers.circle.com/stablecoins/usdc-contract-addresses">USDC Contract Addresses</a> <q>The following sections link to the contracts for USDC on every supported mainnet and testnet blockchain.</q>(메인넷·테스트넷 표에 Tron 없음) · <a href="https://www.circle.com/blog/circle-is-discontinuing-support-for-usdc-on-the-tron-blockchain">Tron 중단 글</a>(2024-02-21) <q>Effective immediately we will no longer mint USDC on TRON.</q> · <a href="https://www.circle.com/blog/usdc-now-available-natively-on-base">Base 글</a> <q>Bridged USDC (USDbC) is not issued by Circle</q></li>
+      <li>Tether: <a href="https://tether.to/en/supported-protocols/">Supported Protocols</a> — USD₮ 체인 목록에 Ethereum·Tron·Solana가 있고 Base는 없음, 테스트넷 주소 없음</li>
+      <li>JPYC: <a href="https://github.com/jpycoin">공식 GitHub</a> <q>資金移動業 JPYC の公式コントラクトアドレスは以下の通りです。</q> · <q>上記アドレスは、前払式 JPYC のコントラクトアドレスとは異なります。</q> · <a href="https://faucet.jpyc.co.jp">JPYC Faucet</a>(테스트넷 JPYC를 나눠 주는 도구) · <a href="https://prtimes.jp/main/html/rd/p/000000317.000054018.html">2026-05-15 발표</a> <q>「JPYC」はAvalanche、Ethereum、Polygon、Kaiaの4つのチェーンで発行されており</q></li>
+      <li>Ripple: <a href="https://docs.ripple.com/products/stablecoin/overview/token-addresses">Token addresses</a> · <a href="https://docs.ripple.com/products/stablecoin/developer-resources/rlusd-on-ethereum">RLUSD on EVM blockchains</a>(Sepolia 주소) · <a href="https://docs.ripple.com/products/stablecoin/overview/supported-chains-and-networks">Supported chains</a> <q>It is issued natively on the XRP Ledger and as an ERC-20 token on several EVM-compatible blockchains.</q> · <a href="https://ripple.com/insights/ripple-usd-rlusd-expands-to-l2s-with-wormhole-ntt-standard/">L2 확장 글</a>(2025-12-16) <q>Testing will begin on Optimism, Base, Ink, and Unichain</q></li>
+      <li>ABI: <a href="https://sourcify.dev">Sourcify</a> 검증 소스(USDC·USDT·JPYC·RLUSD 구현 컨트랙트).</li>
+    </ul>
+    <p class="meta">이 페이지 표의 주소 전체(복사용):</p>
+    <pre><code>USDC Ethereum      0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48
+USDC Solana        EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v
+USDC Base          0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913
+USDC Sepolia       0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238
+USDC Solana Devnet 4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU
+USDC Base Sepolia  0x036CbD53842c5426634e7929541eC2318f3dCF7e
+USDT Ethereum      0xdac17f958d2ee523a2206206994597c13d831ec7
+USDT Solana        Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB
+USDT Tron          TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t
+JPYC Ethereum      0xE7C3D8C9a439feDe00D2600032D5dB0Be71C3c29 (Sepolia 같은 주소)
+RLUSD Ethereum     0x8292Bb45bf1Ee4d140127049757C2E0fF06317eD (프록시)
+RLUSD Sepolia      0xe101FB315a64cDa9944E570a7bFfaFE60b994b1D (프록시)
+RLUSD Base         0x8d58c0c60b8d6b88fa98b291a646db34d0f98258 (프록시)
+구현 USDC Ethereum  0x43506849d7c04f9138d1a2050bbf3a0c054402dd
+구현 USDC Base      0x2ce6311ddae708829bc0784c967b7d77d19fd779
+구현 JPYC           0xafac17fc3936a29ca2d2787ced3c5d1c52007d2e
+구현 RLUSD Ethereum 0x9747a0d261c2d56eb93f542068e5d1e23170fa9e
+구현 RLUSD Base     0xc2cefa895842ebc468c154ba8da1ab83c3e053b7
+USDC Solana freeze authority 7dGbd2QZcCKcTndnHcTL8q7SMVXAkp688NTQYwrRCrar
+USDC Solana mint authority   BJE5MMbqXjVwjAF7oxwPYXnTXDyspzZyt4vwenNw5ruG
+USDT Solana freeze·mint authority Q6XprfkF8RQQKoQVG33xT88H7wi8Uk1B1CC7YAs69Gi
+Token 프로그램      TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA
+EntryPoint v0.7    0x0000000071727De22E5E9d8BAf0edAc6f37da032
+EntryPoint v0.8    0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108</code></pre>
+  </section>
+  </div>
+  </main>
+</div>
+<script>
+(function () {
+  var PAD = 16, MAX = 6, STEP = 1.25;
+  function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+  function btn(label, title, fn) { var b = el("button", null, label); b.type = "button"; b.title = title; b.setAttribute("aria-label", title); b.addEventListener("click", fn); return b; }
+  function clamp(v, lo, hi) { return Math.min(hi, Math.max(lo, v)); }
+
+  // 테마 토글: 머리 .tools 끝에 붙인다
+  function theme() {
+    var tools = document.querySelector(".tools");
+    if (!tools) return;
+    var box = el("div", "theme-toggle");
+    box.setAttribute("role", "group"); box.setAttribute("aria-label", "화면 테마");
+    var cur = function () { return document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light"; };
+    [["light", "라이트"], ["dark", "다크"]].forEach(function (p) {
+      var b = btn(p[1], p[1] + " 화면", function () {
+        document.documentElement.setAttribute("data-theme", p[0]);
+        try { localStorage.setItem("dg-theme", p[0]); } catch (e) {}
+        box.querySelectorAll("button").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); });
+      });
+      b.setAttribute("aria-pressed", String(cur() === p[0]));
+      box.appendChild(b);
+    });
+    tools.appendChild(box);
+  }
+
+  // 그림 보기: 폭 맞춤 뷰포트 안에서 끌기·확대, 전체 화면은 창 맞춤
+  function Viewer(vp, mode) {
+    this.vp = vp; this.mode = mode; this.canvas = el("div", "dg-canvas"); vp.appendChild(this.canvas);
+    this.scale = 1; this.x = 0; this.y = 0; this.size = { w: 1, h: 1 }; this.atFit = true; this.onChange = null; this.bind();
+  }
+  Viewer.prototype.setSvg = function (svg, size, kind) {
+    this.svg = svg; this.size = size; this.kind = kind;
+    this.canvas.className = "dg-canvas " + kind; // 그림 스타일(.seq·.diagram 아래 규칙)이 모달에서도 먹게
+    svg.style.width = size.w + "px"; svg.style.height = size.h + "px";
+    this.canvas.appendChild(svg);
+  };
+  Viewer.prototype.fitScale = function () {
+    var vw = Math.max(1, this.vp.clientWidth - PAD * 2), vh = Math.max(1, this.vp.clientHeight - PAD * 2);
+    var s = vw / this.size.w;
+    s = this.mode === "contain" ? Math.min(s, vh / this.size.h) : Math.min(s, 1);
+    return clamp(s, 0.05, MAX);
+  };
+  Viewer.prototype.fit = function () {
+    var s = this.fitScale();
+    this.scale = s;
+    this.x = Math.round((this.vp.clientWidth - this.size.w * s) / 2);
+    this.y = this.mode === "contain" ? Math.round((this.vp.clientHeight - this.size.h * s) / 2) : PAD;
+    this.atFit = true; this.apply();
+  };
+  Viewer.prototype.apply = function () {
+    this.canvas.style.transform = "translate(" + this.x + "px, " + this.y + "px) scale(" + this.scale + ")";
+    if (this.onChange) this.onChange(this.scale);
+  };
+  Viewer.prototype.constrain = function () {
+    var vw = this.vp.clientWidth, vh = this.vp.clientHeight, cw = this.size.w * this.scale, ch = this.size.h * this.scale, m = 80;
+    this.x = clamp(this.x, m - cw, vw - m); this.y = clamp(this.y, m - ch, vh - m);
+  };
+  Viewer.prototype.zoomTo = function (s, cx, cy) {
+    s = clamp(s, Math.min(this.fitScale(), 1) * 0.5, MAX);
+    if (cx == null) { cx = this.vp.clientWidth / 2; cy = this.vp.clientHeight / 2; }
+    var k = s / this.scale;
+    this.x = cx - (cx - this.x) * k; this.y = cy - (cy - this.y) * k; this.scale = s;
+    this.atFit = false; this.constrain(); this.apply();
+  };
+  Viewer.prototype.zoomBy = function (k, cx, cy) { this.zoomTo(this.scale * k, cx, cy); };
+  Viewer.prototype.refresh = function () { if (this.atFit) this.fit(); else { this.constrain(); this.apply(); } };
+  Viewer.prototype.bind = function () {
+    var self = this, vp = this.vp, drag = null;
+    var local = function (e) { var r = vp.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+    vp.addEventListener("wheel", function (e) {
+      if (self.mode !== "contain" && !e.ctrlKey && !e.metaKey) return; // 본문에선 Ctrl/⌘+휠만 확대(페이지 스크롤 보존)
+      e.preventDefault();
+      var p = local(e); self.zoomBy(Math.exp(-e.deltaY * (e.ctrlKey ? 0.005 : 0.0015)), p.x, p.y);
+    }, { passive: false });
+    vp.addEventListener("pointerdown", function (e) {
+      if (e.button !== 0) return;
+      drag = { id: e.pointerId, px: e.clientX, py: e.clientY, x: self.x, y: self.y };
+      vp.setPointerCapture(e.pointerId); vp.classList.add("is-dragging");
+    });
+    vp.addEventListener("pointermove", function (e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      self.x = drag.x + (e.clientX - drag.px); self.y = drag.y + (e.clientY - drag.py);
+      self.atFit = false; self.constrain(); self.apply();
+    });
+    var end = function (e) { if (drag && e.pointerId === drag.id) { drag = null; vp.classList.remove("is-dragging"); } };
+    vp.addEventListener("pointerup", end); vp.addEventListener("pointercancel", end);
+    vp.addEventListener("dblclick", function (e) { var p = local(e); self.zoomBy(1.5, p.x, p.y); });
+    vp.addEventListener("keydown", function (e) {
+      var k = e.key, done = true;
+      if (k === "+" || k === "=") self.zoomBy(STEP); else if (k === "-" || k === "_") self.zoomBy(1 / STEP);
+      else if (k === "0") self.fit(); else done = false;
+      if (done) e.preventDefault();
+    });
+  };
+  function toolbar(v, hint, extra) {
+    var bar = el("div", "dg-toolbar");
+    bar.appendChild(el("span", "dg-hint", hint));
+    bar.appendChild(btn("−", "축소", function () { v.zoomBy(1 / STEP); }));
+    var lv = el("span", "dg-zoom", "100%"); lv.setAttribute("aria-live", "polite"); bar.appendChild(lv);
+    bar.appendChild(btn("+", "확대", function () { v.zoomBy(STEP); }));
+    bar.appendChild(btn("맞춤", "화면에 맞추기", function () { v.fit(); }));
+    bar.appendChild(el("span", "dg-sep"));
+    extra.forEach(function (b) { bar.appendChild(b); });
+    v.onChange = function (s) { lv.textContent = Math.round(s * 100) + "%"; };
+    return bar;
+  }
+  function modal() {
+    var root = el("div", "dg-modal"); root.hidden = true; root.setAttribute("role", "dialog"); root.setAttribute("aria-modal", "true");
+    var head = el("div", "dg-modal-head"), title = el("p", "dg-modal-title"), vp = el("div", "dg-viewport");
+    vp.tabIndex = 0; vp.setAttribute("aria-label", "그림 전체 화면. 끌어서 이동, 휠로 확대, Esc로 닫기");
+    var v = new Viewer(vp, "contain"), st = null;
+    function close() {
+      if (!st) return;
+      st.src.setSvg(st.svg, st.size, st.src.kind); st.src.apply();
+      root.hidden = true; document.body.classList.remove("dg-modal-open");
+      if (st.focus && st.focus.focus) st.focus.focus(); st = null;
+    }
+    function open(src, t) {
+      if (st) close();
+      st = { src: src, svg: src.svg, size: src.size, focus: document.activeElement };
+      title.textContent = t; root.hidden = false; document.body.classList.add("dg-modal-open");
+      v.setSvg(src.svg, src.size, src.kind); v.fit(); vp.focus();
+    }
+    head.appendChild(title);
+    head.appendChild(toolbar(v, "끌어서 이동 · 휠 확대 · Esc 닫기", [btn("닫기", "전체 화면 닫기 (Esc)", close)]));
+    root.appendChild(head); root.appendChild(vp); document.body.appendChild(root);
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape" && st) { e.preventDefault(); close(); } });
+    window.addEventListener("resize", function () { if (st) v.refresh(); });
+    return { open: open };
+  }
+  function figures() {
+    var m = null, list = [];
+    document.querySelectorAll(".seq, .diagram").forEach(function (box) {
+      var svg = box.querySelector("svg"), vb = svg && svg.viewBox && svg.viewBox.baseVal;
+      if (!vb || !vb.width) return;
+      if (!m) m = modal();
+      var size = { w: vb.width, h: vb.height };
+      box.classList.add("panel");
+      var vp = el("div", "dg-viewport"); vp.tabIndex = 0;
+      vp.setAttribute("aria-label", "그림. 끌어서 이동, Ctrl 또는 ⌘와 휠로 확대, 두 번 눌러 확대");
+      box.appendChild(vp);
+      var v = new Viewer(vp, "width"); v.setSvg(svg, size, box.classList.contains("seq") ? "seq" : "diagram");
+      v.layout = function () {
+        var s = Math.min(1, Math.max(1, vp.clientWidth - PAD * 2) / size.w);
+        vp.style.height = Math.round(size.h * s + PAD * 2) + "px"; this.refresh();
+      };
+      var sec = box.closest("section"), h = sec && sec.querySelector("h2");
+      var t = (h ? h.textContent : document.title).trim();
+      box.insertBefore(toolbar(v, "끌어서 이동 · Ctrl/⌘+휠 확대", [btn("전체 화면", "전체 화면으로 보기", function () { m.open(v, t); })]), vp);
+      v.layout(); list.push(v);
+    });
+    relayout = function () { list.forEach(function (v) { if (v.vp.offsetParent) v.layout(); }); };
+    window.addEventListener("resize", relayout);
+    document.addEventListener("toggle", function () { relayout(); }, true); // 접힌 곳 안 그림은 펼칠 때 다시 잰다
+  }
+  var relayout = function () {};
+  // 탭: 한 번에 한 묶음, 주소 hash로 기억(#묶음 이름 또는 절 id), 처음은 첫 탭
+  function tabs() {
+    var bar = document.querySelector(".tabs"), page = document.querySelector(".page");
+    var go = function (id) { var g = id && document.getElementById(id); if (g) g.scrollIntoView(); };
+    if (!bar) { if (location.hash) go(location.hash.slice(1)); return; }
+    var btns = Array.prototype.slice.call(bar.querySelectorAll('[role="tab"]'));
+    function select(part, focus) {
+      page.setAttribute("data-tab", part);
+      btns.forEach(function (b) {
+        var on = b.getAttribute("aria-controls") === part;
+        b.setAttribute("aria-selected", String(on)); b.tabIndex = on ? 0 : -1;
+        if (on && focus) b.focus();
+      });
+      relayout(); spy();
+    }
+    function fromHash() {
+      var h = location.hash.slice(1), part = btns[0].getAttribute("aria-controls"), target = null;
+      if (h && document.getElementById("part-" + h)) part = "part-" + h;
+      else if (h) {
+        target = document.getElementById(h);
+        var p = target && target.closest(".part");
+        if (p) part = p.id;
+      }
+      select(part, false);
+      if (target) target.scrollIntoView();
+      spy();
+    }
+    page.classList.add("has-tabs");
+    btns.forEach(function (b, i) {
+      b.addEventListener("click", function () {
+        var part = b.getAttribute("aria-controls");
+        select(part, false);
+        history.replaceState(null, "", "#" + part.slice(5));
+      });
+      b.addEventListener("keydown", function (e) {
+        var j = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: btns.length - 1 }[e.key];
+        if (j == null) return;
+        e.preventDefault();
+        var n = btns[(j + btns.length) % btns.length];
+        select(n.getAttribute("aria-controls"), true);
+        history.replaceState(null, "", "#" + n.getAttribute("aria-controls").slice(5));
+      });
+    });
+    window.addEventListener("hashchange", fromHash);
+    fromHash();
+  }
+  // 사이드바: 지금 읽는 절 표시(스크롤 위치 기준), 누른 항목은 바로 표시
+  var spy = function () {};
+  function sideSpy() {
+    var side = document.querySelector(".side");
+    if (!side) return;
+    var links = Array.prototype.slice.call(side.querySelectorAll('a[href^="#"]'));
+    var mark = function (a) {
+      links.forEach(function (x) { x.classList.toggle("is-current", x === a); if (x === a) x.setAttribute("aria-current", "true"); else x.removeAttribute("aria-current"); });
+      if (!a || side.scrollHeight <= side.clientHeight) return;
+      var r = a.getBoundingClientRect(), b = side.getBoundingClientRect();
+      if (r.top < b.top + 8) side.scrollTop -= b.top + 8 - r.top;
+      else if (r.bottom > b.bottom - 8) side.scrollTop += r.bottom - (b.bottom - 8);
+    };
+    spy = function () {
+      var cur = null;
+      links.forEach(function (a) {
+        if (!a.offsetParent) return;
+        var t = document.getElementById(a.getAttribute("href").slice(1));
+        if (t && t.offsetParent && t.getBoundingClientRect().top <= 120) cur = a;
+      });
+      var shown = links.filter(function (a) { return a.offsetParent; });
+      if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2 && shown.length) cur = shown[shown.length - 1]; // 끝까지 내리면 마지막 절
+      if (!cur) cur = shown[0] || null;
+      mark(cur);
+    };
+    links.forEach(function (a) { a.addEventListener("click", function () { mark(a); }); });
+    var tick = false;
+    window.addEventListener("scroll", function () {
+      if (tick) return; tick = true;
+      requestAnimationFrame(function () { tick = false; spy(); });
+    }, { passive: true });
+    spy();
+  }
+  function toTop() {
+    var b = el("button", "to-top", "TOP"); b.type = "button"; b.setAttribute("aria-label", "맨 위로");
+    b.addEventListener("click", function () {
+      var smooth = !(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+      window.scrollTo({ top: 0, behavior: smooth ? "smooth" : "auto" });
+    });
+    document.body.appendChild(b);
+    var up = function () { b.classList.toggle("is-visible", window.scrollY > window.innerHeight * 0.8); };
+    window.addEventListener("scroll", up, { passive: true }); up();
+  }
+  function setup() { theme(); figures(); sideSpy(); tabs(); toTop(); }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", setup); else setup();
+})();
+</script>
+</body>
+</html>

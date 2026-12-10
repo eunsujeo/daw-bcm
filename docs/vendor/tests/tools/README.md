@@ -1,6 +1,6 @@
-# 표준별 설명·시험 생성 도구
+# 체인 기술 검토 생성 도구
 
-`docs/vendor/tests/`의 HTML 10개(문서 9개와 `index.html`)를 만드는 스크립트다. 표준 라이브러리만 쓰는 Python 3이다.
+`docs/vendor/tests/`의 HTML 11개(문서 10개와 `index.html`)를 만드는 스크립트다. 표준 라이브러리만 쓰는 Python 3이다.
 
 ## 어느 HTML이 무엇에서 나오는가
 
@@ -15,6 +15,7 @@
 | `tx-signing.html` | `explain-tx-signing.html` | 시험 없음(그림은 `fig712tx.py` 출력을 조각에 붙여 넣음) |
 | `eip712.html` | `explain-eip712.html` | `gen712.py` |
 | `solana-ata.html` | `explain-solana-ata.html` | `gensolana.py` |
+| `asset-chain.html` | `genasset.py`(표·근거 글 모두 — 조회 원 응답은 저장소 밖) | 시험 없음 |
 | `index.html` | `genindex.py`(카드 설명·묶음) | 절 수는 위 문서에서 읽음 |
 
 - HTML을 손으로 고치지 않는다. 설명은 `explain-*.html`, 시험 절·시퀀스 그림은 `gen*.py`를 고친다.
