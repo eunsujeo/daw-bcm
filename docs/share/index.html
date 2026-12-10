@@ -249,7 +249,7 @@ footer { margin-top: 32px; color: var(--muted); font-size: 13px; }
 | `ACCOUNT_NOT_FOUND` | 404 | 경로의 계정이 없음(형식이 틀린 id 포함) | `null` |
 | `EVENT_NOT_FOUND` | 404 | 경로의 이벤트가 BCM에 없음(형식이 틀린 id 포함) | `null` |
 | `ADDRESS_STOCK_UNAVAILABLE` | 503 | 주소 발급에 줄 주소가 준비되지 않음 — 아무것도 바꾸지 않습니다. `Retry-After`(초) 뒤에 같은 요청을 다시 보냅니다 | `null` |
-| `CONFLICT` | 409 | 같은 키·같은 자리와 부딪히거나 그 사이 바뀜 — 같은 `externalAccountId`에 다른 용도(고객·은행 계정 통틀어), 송금 비상 정지의 버전 불일치 | `{reason}` — `PURPOSE_MISMATCH` · `HALT_VERSION_CHANGED` |
+| `CONFLICT` | 409 | 같은 키·같은 자리와 부딪히거나 그 사이 바뀜 — 같은 `externalAccountId`에 다른 용도(고객·은행 계정 통틀어), 주소 발급에 이 계정에서 뺀 (네트워크, 자산), 송금 비상 정지의 버전 불일치 | `{reason}` 또는 `{reason, indexes}` — `PURPOSE_MISMATCH` · `MAPPING_REMOVED`(`indexes`에 뺀 조합의 `assets` 번째(0부터) 전부) · `HALT_VERSION_CHANGED` |
 | `INTERNAL` | 500 | 예상하지 못한 오류 | `null` |
 | `UNSUPPORTED_OPERATION` | 400 | 네트워크·자산은 지원하지만 그 송금은 지원하지 않음 | `null` |
 | `IDEMPOTENCY_KEY_REUSED` | 409 | 같은 멱등 키(송금 요청 본문의 `externalTxId`)에 다른 내용 | `{bcTxId}` — 그 키로 이미 있는 송금 `{bcTxId}` |
@@ -309,8 +309,16 @@ footer { margin-top: 32px; color: var(--muted); font-size: 13px; }
 
 | 칸 | 타입 | 설명 |
 |---|---|---|
-| `details` | `object` | 같은 키·같은 자리와 부딪히거나 그 사이 바뀜 — 같은 `externalAccountId`에 다른 용도(고객·은행 계정 통틀어), 송금 비상 정지의 버전 불일치 |
+| `details` | `object` | 같은 키·같은 자리와 부딪히거나 그 사이 바뀜 — 같은 `externalAccountId`에 다른 용도(고객·은행 계정 통틀어), 주소 발급에 이 계정에서 뺀 (네트워크, 자산), 송금 비상 정지의 버전 불일치 |
 | `details.reason` | `string(enum)` | 필수 — 형식: 값 `PURPOSE_MISMATCH`, `HALT_VERSION_CHANGED` |
+
+`MappingRemovedBody` (`CONFLICT`)
+
+| 칸 | 타입 | 설명 |
+|---|---|---|
+| `details` | `object` | 주소 발급 요청에 이 계정에서 뺀 (네트워크, 자산)이 있다 — 요청 전체를 바꾸지 않는다 |
+| `details.reason` | `string(enum)` | 필수 — 형식: 값 `MAPPING_REMOVED` |
+| `details.indexes` | `array&lt;integer&gt;` | 필수. 이 계정에서 뺀 조합의 `assets` 번째(0부터) 전부 — 같은 조합이 여러 번이면 그 번째 모두 — 형식: 개수 ≥ 1 · 항목 범위 ≥ 0 |
 
 `SourceNotAllowedBody` (`SOURCE_NOT_ALLOWED`)
 
@@ -452,6 +460,27 @@ footer { margin-top: 32px; color: var(--muted); font-size: 13px; }
   },
   "meta": {
     "requestId": "req-20261208-0002"
+  }
+}
+```
+
+예시 — 409 `MappingRemoved` · `assets`가 Base KRWK · Ethereum KRWK · Base KRWK — 이 계정에서 뺀 Base KRWK가 0·2번째(Ethereum KRWK는 처음 더하는 조합이지만 요청 전체를 바꾸지 않음)
+
+```json
+{
+  "error": {
+    "code": "CONFLICT",
+    "message": "a requested asset was removed from this account and cannot be added again",
+    "details": {
+      "reason": "MAPPING_REMOVED",
+      "indexes": [
+        0,
+        2
+      ]
+    }
+  },
+  "meta": {
+    "requestId": "req-20261210-0001"
   }
 }
 ```
@@ -729,6 +758,7 @@ footer { margin-top: 32px; color: var(--muted); font-size: 13px; }
 - 같은 계정·네트워크의 여러 자산이 같은 주소일 수 있습니다. 조합을 더해도 이미 받은 주소는 바뀌지 않습니다.
 - 발급은 동기입니다. 주소를 응답에 바로 싣고, 결과 이벤트는 없습니다.
 - 조합을 더하려면 이 API를 새 조합으로 다시 부릅니다. 이미 매핑된 조합은 그대로입니다(조합 단위로 멱등). 요청 안에 같은 조합이 두 번 있으면 한 번으로 봅니다.
+- 뺀 조합은 다시 더할 수 없습니다. 요청에 이 계정에서 뺀 조합(`POST /accounts/{accountId}/addresses/remove`로 뺀 것)이 하나라도 있으면 409 `CONFLICT`(`MAPPING_REMOVED`)이고 요청 전체를 바꾸지 않습니다. 이 계정에 처음 더하는 조합은 그대로 더합니다.
 - 자산 목록에 새 조합이 열려도 계정에 저절로 매핑되지 않습니다. 쓰려면 이 API로 더합니다. 매핑을 빼는 것은 `POST /accounts/{accountId}/addresses/remove`입니다.
 - 매핑하지 않은 조합으로 이 주소에 들어온 입금은 입금 이벤트가 없고, 뒤에 매핑을 더해도 저절로 입금으로 처리되지 않습니다.
 - 자산 목록이 비어 있는 동안(배포 뒤 준비 전)에는 어떤 조합이든 400 `ASSET_NOT_SUPPORTED`입니다. `GET /assets`에 조합이 생긴 뒤 보냅니다.
@@ -840,6 +870,7 @@ footer { margin-top: 32px; color: var(--muted); font-size: 13px; }
 | 400 | [`VALIDATION_FAILED`](index.html#err-VALIDATION_FAILED) | `[{field, reason}]` | 본문이 없음·빈 객체·`assets`가 없거나 빈 배열·칸 형식이 틀림 — 계정 확인보다 먼저, 아무것도 바꾸지 않습니다. 본문과 `Content-Type`이 둘 다 없으면 공통 규칙대로 415 |
 | 404 | [`ACCOUNT_NOT_FOUND`](index.html#err-ACCOUNT_NOT_FOUND) | `null` | 경로의 고객 계정이 없음(형식이 틀린 id, 은행 계정의 id 포함) |
 | 400 | [`ASSET_NOT_SUPPORTED`](index.html#err-ASSET_NOT_SUPPORTED) | `[{index}]` | 요청한 조합 가운데 자산 목록(`GET /assets`)에 없는 것이 있음 — `details`에 목록에 없는 조합의 `assets` 번째(0부터) 전부(같은 조합이 여러 번이면 그 번째 모두), 아무것도 바꾸지 않습니다 |
+| 409 | [`CONFLICT`](index.html#err-CONFLICT) | `reason = MAPPING_REMOVED` | 요청한 조합 가운데 이 계정에서 뺀 것이 있음 — `details.indexes`에 그 조합의 `assets` 번째(0부터) 전부(같은 조합이 여러 번이면 그 번째 모두), 아무것도 바꾸지 않습니다. 자산 목록 확인(`ASSET_NOT_SUPPORTED`) 다음에 봅니다 |
 | 503 | [`ADDRESS_STOCK_UNAVAILABLE`](index.html#err-ADDRESS_STOCK_UNAVAILABLE) | `null` | 주소가 아직 준비되지 않음 — 아무것도 바꾸지 않습니다. `Retry-After`(초) 뒤 같은 요청을 다시 보냅니다 |
 
 공통 오류(`X-Request-Id` 형식 400·415·500 등)는 [오류 코드](index.html#api-errors) 페이지에 있습니다.
@@ -854,11 +885,12 @@ footer { margin-top: 32px; color: var(--muted); font-size: 13px; }
 
 - 이 계정에 매핑한 (네트워크, 자산)을 뺍니다. 주소는 그대로이고, 매핑만 뺍니다.
 - 응답은 이 계정에 남은 매핑 전부이고, 조합마다 한 줄입니다. 순서는 주소 조회와 같습니다(`network`, `symbol` 오름차순).
-- 매핑이 없는 조합(처음부터 없거나 이미 뺀 것)은 그대로 둡니다(조합 단위로 멱등). 자산 목록에 없는 조합도 받습니다. 자산 목록에서 빠진 조합은 응답에서도 빠집니다(발급과 같음).
-- 잔고가 남아 있어도 뺍니다(잔고는 BCM이 막지 않습니다). 이 계정은 뺀 조합으로는 다시 매핑하기 전까지 내부 이동의 출발 계정도 받는 계정도 될 수 없습니다.
+- 매핑이 없는 조합(처음부터 없거나 이미 뺀 것)은 그대로 둡니다(조합 단위로 멱등). 매핑한 적 없는 조합은 빼기 요청에 있어도 뺀 조합이 되지 않습니다(뒤에 발급으로 더할 수 있음). 자산 목록에 없는 조합도 받습니다. 자산 목록에서 빠진 조합은 응답에서도 빠집니다(발급과 같음).
+- 잔고가 남아 있어도 뺍니다(잔고는 BCM이 막지 않습니다). 이 계정은 뺀 조합으로는 내부 이동의 출발 계정도 받는 계정도 될 수 없습니다.
 - 이미 접수한 송금은 매핑을 빼도 끝까지 진행됩니다. 빼기 전에 BCM이 받은 입금도 끝까지 진행되고, 그 이벤트는 빼기 응답 뒤에 올 수 있습니다.
+- 뺀 조합의 잔고는 이 계정에서 내부 이동으로 옮길 수 없습니다. 옮길 잔고는 빼기 전에 옮깁니다. 빼기 전에 받아 빼기 뒤에 확정된 입금의 잔고도 이 계정에서 내부 이동으로 옮길 수 없습니다.
 - 뺀 뒤 그 조합으로 이 주소에 들어온 입금은 입금 이벤트가 없습니다.
-- 다시 매핑하려면 발급(`POST /accounts/{accountId}/addresses`)을 그 조합으로 부릅니다.
+- 뺀 조합은 이 계정에 다시 더할 수 없습니다(되돌릴 수 없음) — 발급(`POST /accounts/{accountId}/addresses`)에 그 조합이 있으면 409 `CONFLICT`(`MAPPING_REMOVED`)입니다.
 - 동기이고, 결과 이벤트는 없습니다.
 
 #### 요청
@@ -2692,7 +2724,7 @@ BCM 운영자용 은행 계정(`BANK`) 주소 발급·매핑 빼기·조회입�
 
 - 고객 계정 발급(`POST /accounts/{accountId}/addresses`)과 같은 방식입니다. 요청한 (네트워크, 자산)을 이 계정에 매핑하고, 이 계정에 매핑된 조합마다 한 줄씩 돌려줍니다.
 - 계정 용도별로 쓸 자산(예: 출금용 계정은 USDC만)도 이 요청으로 정합니다.
-- 순서·멱등·오류는 고객 계정 발급과 같습니다.
+- 순서·멱등·오류는 고객 계정 발급과 같습니다. 이 계정에서 뺀 조합은 다시 더할 수 없습니다(409 `CONFLICT`(`MAPPING_REMOVED`)).
 - 자산 목록에서 빠진 조합은 응답에서도 빠집니다.
 - 미리 만든 주소를 연결합니다. 준비되지 않았으면 503 `ADDRESS_STOCK_UNAVAILABLE`입니다.
 - 받은 주소는 `GET /admin/accounts/{accountId}/addresses`로 봅니다. 공개 경로는 은행 계정에 404입니다.
@@ -2774,6 +2806,7 @@ BCM 운영자용 은행 계정(`BANK`) 주소 발급·매핑 빼기·조회입�
 | 400 | [`VALIDATION_FAILED`](index.html#err-VALIDATION_FAILED) | `[{field, reason}]` | 본문이 없음·빈 객체·`assets`가 없거나 빈 배열·칸 형식이 틀림 — 계정 확인보다 먼저, 아무것도 바꾸지 않습니다. 본문과 `Content-Type`이 둘 다 없으면 공통 규칙대로 415 |
 | 404 | [`ACCOUNT_NOT_FOUND`](index.html#err-ACCOUNT_NOT_FOUND) | `null` | 경로의 은행 계정이 없음(형식이 틀린 id, 고객 계정의 id 포함) |
 | 400 | [`ASSET_NOT_SUPPORTED`](index.html#err-ASSET_NOT_SUPPORTED) | `[{index}]` | 요청한 조합 가운데 자산 목록(`GET /assets`)에 없는 것이 있음 — `details`에 목록에 없는 조합의 `assets` 번째(0부터) 전부(같은 조합이 여러 번이면 그 번째 모두), 아무것도 바꾸지 않습니다 |
+| 409 | [`CONFLICT`](index.html#err-CONFLICT) | `reason = MAPPING_REMOVED` | 요청한 조합 가운데 이 계정에서 뺀 것이 있음 — `details.indexes`에 그 조합의 `assets` 번째(0부터) 전부(같은 조합이 여러 번이면 그 번째 모두), 아무것도 바꾸지 않습니다. 자산 목록 확인(`ASSET_NOT_SUPPORTED`) 다음에 봅니다 |
 | 503 | [`ADDRESS_STOCK_UNAVAILABLE`](index.html#err-ADDRESS_STOCK_UNAVAILABLE) | `null` | 주소가 아직 준비되지 않음 — 아무것도 바꾸지 않습니다. `Retry-After`(초) 뒤 같은 요청을 다시 보냅니다 |
 
 공통 오류(`X-Request-Id` 형식 400·415·500 등)는 [오류 코드](index.html#api-errors) 페이지에 있습니다.
@@ -2860,7 +2893,7 @@ BCM 운영자용 은행 계정(`BANK`) 주소 발급·매핑 빼기·조회입�
 #### 설명
 
 - 고객 계정 매핑 빼기(`POST /accounts/{accountId}/addresses/remove`)와 같은 방식입니다.
-- 출금용 계정에서 뺀 조합은 다시 매핑하기 전에는 출금 주소로 고르지 않습니다.
+- 뺀 조합은 이 계정에 다시 더할 수 없습니다(되돌릴 수 없음). 출금용 계정에서 뺀 조합은 출금 주소로 고르지 않습니다. 뺀 조합의 잔고는 이 계정에서 내부 이동으로 옮길 수 없으니 옮길 잔고는 빼기 전에 옮깁니다.
 - 공개 경로는 은행 계정에 404입니다.
 
 #### 요청
