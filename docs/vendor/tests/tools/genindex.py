@@ -13,7 +13,7 @@ DESC = {
     "erc4337.html": "스마트 계정의 userOp를 번들러·EntryPoint로 실행",
     "tx-signing.html": "체인 거래 서명과 EIP-712 서명의 차이, 집금에서 두 서명이 이어지는 순서",
     "eip712.html": "서명 내용을 보고 승인·거절: Fireblocks Co-Signer 콜백, Dfns 승인 정책",
-    "solana-ata.html": "지갑 주소와 토큰 계정(ATA), ATA 없는 주소로 보내고 받기: Fireblocks·Dfns·devnet 시뮬레이션",
+    "solana-ata.html": "지갑 주소와 토큰 계정(ATA), ATA 없는 주소로 보내고 받기, 수수료 대납: Fireblocks·Dfns·devnet 시뮬레이션",
 }
 GROUPS = [
     ("Account Abstraction", ["aa.html", "eip7702.html", "erc4337.html"]),
