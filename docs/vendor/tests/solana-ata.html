@@ -42,21 +42,20 @@
     <div class="side-group" data-part="part-result">
     <p>결과</p>
     <ul>
-      <li><a href="#diff">두 벤더가 다른 점</a></li>
       <li><a href="#results">질문별 결과</a></li>
     </ul>
     </div>
     <div class="side-group" data-part="part-test">
     <p>시험 자세히</p>
     <ul>
-      <li><a href="#q-new-wallet">지갑을 새로 만들면 체인에 무엇이 생기나</a></li>
-      <li><a href="#q-address">SOL 주소와 토큰 주소가 같은가</a></li>
-      <li><a href="#q-receive">ATA 없는 지갑으로 받으면 무엇이 생기나</a></li>
-      <li><a href="#q-notify">입금 알림이 오나</a></li>
-      <li><a href="#q-send-no-ata">ATA 없는 주소로 보내면 누가 ATA를 만드나</a></li>
-      <li><a href="#q-send-ata">ATA 있는 주소로 보내면 무엇이 다른가</a></li>
+      <li><a href="#q-new-wallet">지갑을 새로 만들면 ATA가 체인에 생기나</a></li>
+      <li><a href="#q-address">USDC를 받을 주소는 SOL 주소와 같은가</a></li>
+      <li><a href="#q-receive">ATA 없는 지갑으로 받으면(Fireblocks에서 보냄)</a></li>
+      <li><a href="#q-notify">입금 알림 기록이 남나(벤더 알림 기록으로 봄)</a></li>
+      <li><a href="#q-send-no-ata">받는 쪽에 ATA가 없을 때 보내면</a></li>
+      <li><a href="#q-send-ata">받는 쪽에 ATA가 있을 때 보내면</a></li>
       <li><a href="#q-resend">받은 토큰을 다시 보낼 수 있나</a></li>
-      <li><a href="#q-fee">SOL 없는 지갑에서 수수료 대납으로 보낼 수 있나</a></li>
+      <li><a href="#q-fee">SOL 없이 수수료 대납으로 보내면</a></li>
       <li><a href="#simulation">직접 시뮬레이션 — ATA 없는 주소로 토큰을 보내면 체인에서 무슨 일이 나나</a></li>
       <li><a href="#not-done">하지 못한 것</a></li>
     </ul>
@@ -79,54 +78,42 @@
       <p class="meta">2026-12-09 07:30~07:46 · 12-10 00:59~01:12 UTC, Solana devnet에서 Fireblocks 테스트넷 workspace와 Dfns SaaS sandbox(SolanaDevnet)로 시험했다(체인 값은 devnet 공개 RPC로 읽음).</p>
       <p class="meta">한 번 해 본 결과이며 벤더가 보장하는 동작이 아니다.</p>
     </div>
-    <section id="diff">
-      <div class="sec-head"><h2>두 벤더가 다른 점</h2></div>
-      <ul>
-        <li><span class="tip" tabindex="0">ATA<span class="tip-text" role="tooltip">Associated Token Account. 지갑 주소·토큰 프로그램·mint 조합마다 하나로 정해지는 토큰 계정입니다. 개인 키가 없는 주소(PDA)이고, ATA 프로그램이 계산합니다. 지갑 하나가 같은 토큰의 토큰 계정을 여럿 가질 수 있고, 보통 쓰는 것이 ATA입니다.</span></span> 없는 주소로 보낼 때: Fireblocks는 요청 그대로 보내는 vault가 같은 거래에서 ATA를 만들고 <span class="tip" tabindex="0">rent<span class="tip-text" role="tooltip">계정 크기에 따라 계정에 넣어 둬야 하는 최소 잔고(lamports). 계정을 만드는 쪽이 내고, 그 계정 안에 들어갑니다. 바이트당 값은 네트워크 설정이라 바뀝니다. 계정을 닫으면 돌려받습니다. 계정의 rent_epoch 칸은 더는 쓰지 않습니다.</span></span>를 냈다. Dfns는 <code>createDestinationAccount</code>가 없으면 txHash 없이 바로 실패했고, true로 보내면 보내는 지갑이 ATA를 만들고 rent를 냈다.</li>
-        <li>토큰 주소: Fireblocks는 토큰마다 wallet이 따로 생기지만 주소는 모두 SOL 주소와 같았다(ATA 주소가 아님). Dfns는 <span class="tip" tabindex="0">지갑 주소<span class="tip-text" role="tooltip">Ed25519 키 쌍의 공개키입니다. SOL 잔고가 이 주소의 계정에 있습니다. 이 계정은 data 없이 SOL(lamports)만 가집니다.</span></span> 하나이고 토큰별 주소 칸이 없다.</li>
-        <li>ATA 없는 지갑으로 받을 때: Fireblocks 받는 vault에는 USDC wallet과 받는 쪽 거래가 저절로 생겼다. Dfns 지갑은 받은 USDC가 history·assets에 나왔다.</li>
-        <li>수수료 대납: 둘 다 SOL 0인 지갑에서 보내기가 됐고, 대납하는 쪽이 수수료와 새 ATA rent까지 냈다. Fireblocks는 workspace 설정(relay vault, 기본 켬)으로, Dfns는 송금마다 <code>feeSponsorId</code>를 넣어 썼다.</li>
-      </ul>
-    </section>
     <section id="results">
       <div class="sec-head"><h2>질문별 결과</h2></div>
       <div class="scroll">
-        <table class="result">
-          <thead><tr><th>질문</th><th>Fireblocks</th><th>Dfns</th></tr></thead>
+        <table>
+          <thead><tr><th>두 벤더</th><th>질문</th><th>Fireblocks</th><th>Dfns</th></tr></thead>
           <tbody>
-            <tr><th>지갑을 새로 만들면 체인에 무엇이 생기나 <a href="#q-new-wallet">자세히</a></th><td><span class="tip" tabindex="0">ATA<span class="tip-text" role="tooltip">Associated Token Account. 지갑 주소·토큰 프로그램·mint 조합마다 하나로 정해지는 토큰 계정입니다. 개인 키가 없는 주소(PDA)이고, ATA 프로그램이 계산합니다. 지갑 하나가 같은 토큰의 토큰 계정을 여럿 가질 수 있고, 보통 쓰는 것이 ATA입니다.</span></span> 없음 · vault와 토큰 wallet을 만든 뒤에도 토큰 ATA는 체인에 없음(<span class="tip" tabindex="0">지갑 주소<span class="tip-text" role="tooltip">Ed25519 키 쌍의 공개키입니다. SOL 잔고가 이 주소의 계정에 있습니다. 이 계정은 data 없이 SOL(lamports)만 가집니다.</span></span> 계정은 안 봄)</td><td>아무것도 없음 · 지갑을 만든 직후 지갑 주소 계정도 USDC ATA도 체인에 없음</td></tr>
-            <tr><th>SOL 주소와 토큰 주소가 같은가 <a href="#q-address">자세히</a></th><td>같음 · 토큰마다 wallet이 따로 있지만 주소는 SOL 주소(ATA 주소 아님)</td><td>주소 하나 · 지갑 주소만 있고 토큰별 주소 칸 없음</td></tr>
-            <tr><th>ATA 없는 지갑으로 받으면 무엇이 생기나 <a href="#q-receive">자세히</a></th><td>받음 · 보내는 쪽이 ATA를 만듦, 받는 vault에 USDC wallet과 받는 쪽 거래가 저절로 생김</td><td>받음 · 보내는 쪽이 ATA를 만듦, 받은 USDC가 history·assets에 나옴</td></tr>
-            <tr><th>입금 알림이 오나 <a href="#q-notify">자세히</a></th><td>알림 기록 있음 · 웹훅마다 받는 쪽 거래 알림 둘(멈춘 웹훅 쪽은 보류)</td><td>한쪽만 기록 · 웹훅 둘 중 한쪽 목록에 입금 이벤트, 다른 쪽은 조회 때 없음</td></tr>
-            <tr><th>ATA 없는 주소로 보내면 누가 ATA를 만드나 <a href="#q-send-no-ata">자세히</a></th><td>됨 · 옵션 없이 보내는 vault가 같은 거래에서 ATA를 만들고 <span class="tip" tabindex="0">rent<span class="tip-text" role="tooltip">계정 크기에 따라 계정에 넣어 둬야 하는 최소 잔고(lamports). 계정을 만드는 쪽이 내고, 그 계정 안에 들어갑니다. 바이트당 값은 네트워크 설정이라 바뀝니다. 계정을 닫으면 돌려받습니다. 계정의 rent_epoch 칸은 더는 쓰지 않습니다.</span></span>를 냄</td><td>옵션 없으면 실패 · ATA 만들기 옵션을 켜면 보내는 지갑이 ATA를 만들고 rent를 냄</td></tr>
-            <tr><th>ATA 있는 주소로 보내면 무엇이 다른가 <a href="#q-send-ata">자세히</a></th><td>됨 · ATA 만들기 없음, 수수료만 냄</td><td>됨 · ATA 만들기 없음, 수수료만 냄</td></tr>
-            <tr><th>받은 토큰을 다시 보낼 수 있나 <a href="#q-resend">자세히</a></th><td>됨 · 받을 때 저절로 생긴 USDC wallet에서 보냄(그 vault에 수수료용 SOL을 먼저 넣음)</td><td>됨 · 받은 지갑에서 그대로 보냄(지갑에 SOL 있음)</td></tr>
-            <tr><th>SOL 없는 지갑에서 수수료 대납으로 보낼 수 있나 <a href="#q-fee">자세히</a></th><td>됨 · workspace Gasless 설정(relay vault, 기본 켬)으로 relay가 수수료와 ATA rent를 냄 · 거래에서 대납을 끄면 수수료 SOL 부족으로 거부</td><td>됨 · 송금에 fee sponsor를 지정하면 대납 지갑이 수수료와 ATA rent를 냄(ATA 없는 주소로는 ATA 만들기 옵션도 켬) · 지정하지 않으면 실패</td></tr>
+            <tr><td><span class="badge diff">다름</span></td><th>받는 쪽에 <span class="tip" tabindex="0">ATA<span class="tip-text" role="tooltip">Associated Token Account. 지갑 주소·토큰 프로그램·mint 조합마다 하나로 정해지는 토큰 계정입니다. 개인 키가 없는 주소(PDA)이고, ATA 프로그램이 계산합니다. 지갑 하나가 같은 토큰의 토큰 계정을 여럿 가질 수 있고, 보통 쓰는 것이 ATA입니다.</span></span>가 없을 때 보내면 <a href="#q-send-no-ata" aria-label="받는 쪽에 ATA가 없을 때 보내면 — 자세히">자세히</a></th><td>보통 요청으로 성공 — 보내는 쪽이 ATA를 만들고 <span class="tip" tabindex="0">rent<span class="tip-text" role="tooltip">계정 크기에 따라 계정에 넣어 둬야 하는 최소 잔고(lamports). 계정을 만드는 쪽이 내고, 그 계정 안에 들어갑니다. 바이트당 값은 네트워크 설정이라 바뀝니다. 계정을 닫으면 돌려받습니다. 계정의 rent_epoch 칸은 더는 쓰지 않습니다.</span></span>를 냄</td><td>Dfns 송금 요청에 <code>createDestinationAccount: true</code>(받는 쪽 ATA를 만들라는 Dfns 요청 칸)를 넣어야 성공 — 보내는 쪽이 ATA를 만들고 rent를 냄. 없으면 바로 실패</td></tr>
+            <tr><td><span class="badge diff">다름</span></td><th>SOL 없이 수수료 대납으로 보내면 <a href="#q-fee" aria-label="SOL 없이 수수료 대납으로 보내면 — 자세히">자세히</a></th><td>성공 — 콘솔에서 대납 지갑을 정해 두면 토큰 송금에 기본 적용</td><td>성공 — 대납 지갑을 등록하고 송금마다 지정, 지정하지 않으면 실패</td></tr>
+            <tr><td><span class="badge same">같음</span></td><th>대납 때 새 ATA rent는 누가 내나 <a href="#q-fee" aria-label="대납 때 새 ATA rent는 누가 내나 — 자세히">자세히</a></th><td>대납 지갑</td><td>대납 지갑</td></tr>
+            <tr><td><span class="badge same">같음</span></td><th>USDC를 받을 주소는 SOL 주소와 같은가 <a href="#q-address" aria-label="USDC를 받을 주소는 SOL 주소와 같은가 — 자세히">자세히</a></th><td>예 — 자산마다 조회해도 같은 SOL 주소, ATA 주소는 주지 않음</td><td>예 — <span class="tip" tabindex="0">지갑 주소<span class="tip-text" role="tooltip">Ed25519 키 쌍의 공개키입니다. SOL 잔고가 이 주소의 계정에 있습니다. 이 계정은 data 없이 SOL(lamports)만 가집니다.</span></span> 하나뿐, ATA 주소는 주지 않음</td></tr>
+            <tr><td><span class="badge same">같음</span></td><th>ATA 없는 지갑으로 받으면(Fireblocks에서 보냄) <a href="#q-receive" aria-label="ATA 없는 지갑으로 받으면(Fireblocks에서 보냄) — 자세히">자세히</a></th><td>보내는 쪽이 ATA를 만들고, 받은 USDC가 잔고에 나옴</td><td>보내는 쪽이 ATA를 만들고, 받은 USDC가 잔고에 나옴</td></tr>
+            <tr><td><span class="badge same">같음</span></td><th>받는 쪽에 ATA가 있을 때 보내면 <a href="#q-send-ata" aria-label="받는 쪽에 ATA가 있을 때 보내면 — 자세히">자세히</a></th><td>성공 — ATA 만들기 없이 수수료만(같은 Fireblocks 안의 다른 지갑으로)</td><td>성공 — ATA 만들기 없이 수수료만(Fireblocks 지갑 주소로)</td></tr>
+            <tr><td><span class="badge same">같음</span></td><th>받은 토큰을 다시 보낼 수 있나 <a href="#q-resend" aria-label="받은 토큰을 다시 보낼 수 있나 — 자세히">자세히</a></th><td>예 — 받은 지갑에서 보내기 성공(수수료용 SOL을 먼저 넣음)</td><td>예 — 받은 지갑에서 보내기 성공(지갑에 SOL 있음)</td></tr>
+            <tr><td><span class="badge same">같음</span></td><th>입금 알림 기록이 남나(벤더 알림 기록으로 봄) <a href="#q-notify" aria-label="입금 알림 기록이 남나(벤더 알림 기록으로 봄) — 자세히">자세히</a></th><td>예 — 웹훅마다 받는 쪽 거래 알림</td><td>예 — 웹훅 둘 중 한쪽에 입금 이벤트(다른 쪽은 전달 실패 중이던 웹훅, 직후 조회 때 없음)</td></tr>
+            <tr><td><span class="badge same">같음</span></td><th>지갑을 새로 만들면 ATA가 체인에 생기나 <a href="#q-new-wallet" aria-label="지갑을 새로 만들면 ATA가 체인에 생기나 — 자세히">자세히</a></th><td>아니오 — 토큰을 더해도 ATA는 체인에 없음</td><td>아니오 — 지갑 주소 계정도 USDC ATA도 체인에 없음</td></tr>
           </tbody>
         </table>
       </div>
-      <ul>
-        <li>ATA 없는 지갑으로 받기는 두 벤더 모두 Fireblocks vault가 보냈다.</li>
-        <li>입금 알림은 두 벤더 모두 웹훅 받는 서버 쪽 본문은 보지 않고 벤더의 알림 목록 API로 봤다.</li>
-        <li>체인 동작(벤더 없이 devnet 시뮬레이션): 받는 ATA가 없으면 토큰 송금 <span class="tip" tabindex="0">instruction<span class="tip-text" role="tooltip">프로그램 하나에 할 일 하나를 시키는 단위입니다(어느 프로그램·쓰는 계정·데이터). 거래 하나에 여러 instruction이 순서대로 들어갑니다.</span></span>만 담은 거래는 실패하고, 앞에 ATA 만들기 instruction을 넣으면 성공했다. <a href="#simulation">자세히</a></li>
-      </ul>
+      <p>체인 동작(벤더 없이 devnet 시뮬레이션): 시뮬레이션에서 받는 ATA가 없으면 토큰 송금 <span class="tip" tabindex="0">instruction<span class="tip-text" role="tooltip">프로그램 하나에 할 일 하나를 시키는 단위입니다(어느 프로그램·쓰는 계정·데이터). 거래 하나에 여러 instruction이 순서대로 들어갑니다.</span></span>만 담은 거래는 실패로 나왔고, 앞에 ATA 만들기 instruction을 넣으면 성공으로 나왔다(거래는 보내지 않음). <a href="#simulation" aria-label="직접 시뮬레이션 — 자세히">자세히</a></p>
     </section>
   </div>
   <div class="part" id="part-test" role="tabpanel" aria-labelledby="tab-part-test">
     <p class="part-title">시험 자세히</p>
     <div class="part-lead">
-      <p class="meta">절마다 맨 위 줄이 벤더별 결론이다. 한 일·그림·값은 '그림·값 보기'를 펼치면 보인다.</p>
-      <p class="meta">그림의 앱 = 벤더 API와 devnet RPC를 부른 쪽(이 시험 코드). 시각은 UTC — 벤더 응답 칸의 시각(<code>createdAt</code>·<code>lastUpdated</code>·<code>date…</code>)과 우리가 조회한 때를 나눠 적었다.</p>
+      <p class="meta">한 번 해 본 결과이며 벤더가 보장하는 동작이 아니다. 절마다 맨 위 줄이 벤더별 결론이고, 시각·금액·한 일·그림·값은 접힌 곳을 펼치면 보인다.</p>
+      <p class="meta">그림 읽는 법: 앱 = 벤더 API와 devnet RPC를 부른 쪽(이 시험 코드) · &quot;(조회)&quot; = 상태를 조회해 본 값(조회 간격 Fireblocks 약 2.6~2.9초 · Dfns 약 3.5~4.0초) · 시각은 UTC, 벤더 응답 칸의 시각(<code>createdAt</code>·<code>lastUpdated</code>·<code>date…</code>)과 우리가 조회한 때를 나눠 적음.</p>
     </div>
     <section id="q-new-wallet">
-      <div class="sec-head"><h2>지갑을 새로 만들면 체인에 무엇이 생기나</h2>
-      <p class="meta">Fireblocks 2026-12-09 07:34 UTC · Dfns 2026-12-10 01:07 UTC, 체인 읽기 devnet RPC <code>getAccountInfo</code></p></div>
+      <div class="sec-head"><h2>지갑을 새로 만들면 ATA가 체인에 생기나</h2></div>
       <div class="vs">
       <div class="vendor">
         <h3>Fireblocks</h3>
-        <p class="verdict"><span class="tip" tabindex="0">ATA<span class="tip-text" role="tooltip">Associated Token Account. 지갑 주소·토큰 프로그램·mint 조합마다 하나로 정해지는 토큰 계정입니다. 개인 키가 없는 주소(PDA)이고, ATA 프로그램이 계산합니다. 지갑 하나가 같은 토큰의 토큰 계정을 여럿 가질 수 있고, 보통 쓰는 것이 ATA입니다.</span></span> 없음 · vault와 토큰 wallet을 만든 뒤에도 토큰 ATA는 체인에 없음(<span class="tip" tabindex="0">지갑 주소<span class="tip-text" role="tooltip">Ed25519 키 쌍의 공개키입니다. SOL 잔고가 이 주소의 계정에 있습니다. 이 계정은 data 없이 SOL(lamports)만 가집니다.</span></span> 계정은 안 봄)</p>
+        <p class="verdict">아니오 — 토큰을 더해도 <span class="tip" tabindex="0">ATA<span class="tip-text" role="tooltip">Associated Token Account. 지갑 주소·토큰 프로그램·mint 조합마다 하나로 정해지는 토큰 계정입니다. 개인 키가 없는 주소(PDA)이고, ATA 프로그램이 계산합니다. 지갑 하나가 같은 토큰의 토큰 계정을 여럿 가질 수 있고, 보통 쓰는 것이 ATA입니다.</span></span>는 체인에 없음</p>
         <details class="more">
           <summary>그림·값 보기</summary>
+        <p class="meta">2026-12-09 07:34 UTC, 체인 읽기 devnet RPC <code>getAccountInfo</code></p>
         <p class="did">새 vault(주소 비교용 vault)를 만들고 SOL·USDC·시험 토큰 wallet을 차례로 만든 뒤 두 토큰의 ATA를 체인에서 조회했다.</p>
       <div class="seq">
         <svg viewBox="0 0 400 496" style="--w:400px" role="img" aria-label="Fireblocks 지갑 만들기: vault와 wallet 셋(SOL·USDC·시험 토큰), 체인에는 ATA 없음">
@@ -151,15 +138,16 @@
       </div>
         <ul>
           <li>wallet 셋 생성은 SOL 잔고 0인 vault에서 모두 성공했고, 만든 뒤 vault 자산은 셋 모두 0이었다.</li>
-          <li>지갑 주소(SOL 주소) 계정은 조회하지 않았다.</li>
+          <li><span class="tip" tabindex="0">지갑 주소<span class="tip-text" role="tooltip">Ed25519 키 쌍의 공개키입니다. SOL 잔고가 이 주소의 계정에 있습니다. 이 계정은 data 없이 SOL(lamports)만 가집니다.</span></span>(SOL 주소) 계정은 조회하지 않았다.</li>
         </ul>
         </details>
       </div>
       <div class="vendor">
         <h3>Dfns</h3>
-        <p class="verdict">아무것도 없음 · 지갑을 만든 직후 지갑 주소 계정도 USDC ATA도 체인에 없음</p>
+        <p class="verdict">아니오 — 지갑 주소 계정도 USDC ATA도 체인에 없음</p>
         <details class="more">
           <summary>그림·값 보기</summary>
+        <p class="meta">2026-12-10 01:07 UTC, 체인 읽기 devnet RPC <code>getAccountInfo</code></p>
         <p class="did">SolanaDevnet 지갑을 새로 만들고(<code>POST /wallets</code>) 바로 체인에서 지갑 주소와 USDC ATA를 조회했다.</p>
       <div class="seq">
         <svg viewBox="0 0 400 336" style="--w:400px" role="img" aria-label="Dfns 지갑 만들기: 응답에 주소, 체인에는 지갑 주소 계정도 ATA도 없음">
@@ -189,14 +177,14 @@
       </div>
     </section>
     <section id="q-address">
-      <div class="sec-head"><h2>SOL 주소와 토큰 주소가 같은가</h2>
-      <p class="meta">2026-12-09 — 주소 표 07:34 UTC, 아래 항목은 07:40~07:45 UTC. 같은 계산(<span class="tip" tabindex="0">ATA<span class="tip-text" role="tooltip">Associated Token Account. 지갑 주소·토큰 프로그램·mint 조합마다 하나로 정해지는 토큰 계정입니다. 개인 키가 없는 주소(PDA)이고, ATA 프로그램이 계산합니다. 지갑 하나가 같은 토큰의 토큰 계정을 여럿 가질 수 있고, 보통 쓰는 것이 ATA입니다.</span></span> = <span class="tip" tabindex="0">지갑 주소<span class="tip-text" role="tooltip">Ed25519 키 쌍의 공개키입니다. SOL 잔고가 이 주소의 계정에 있습니다. 이 계정은 data 없이 SOL(lamports)만 가집니다.</span></span> + <span class="tip" tabindex="0">토큰 프로그램<span class="tip-text" role="tooltip">토큰 계정·mint 계정을 다루는 프로그램입니다. 원래 Token 프로그램(SPL Token)과 Token-2022(Token Extension Program)가 있습니다.</span></span> + <span class="tip" tabindex="0">mint<span class="tip-text" role="tooltip">토큰 하나를 정의하는 계정의 주소(토큰 id)입니다. '발행'이 아닙니다. EVM에 견주면 토큰 컨트랙트 주소 자리입니다(비유). mint 계정은 토큰마다 하나이고 지갑에 속하지 않습니다. mint 계정과 그 토큰의 토큰 계정은 같은 토큰 프로그램이 owner입니다. decimals·supply(총량)·mint authority·freeze authority가 이 계정에 있습니다.</span></span>)으로 ATA 주소를 냈다. 그림은 <a href="#q-new-wallet">지갑을 새로 만들면</a></p></div>
+      <div class="sec-head"><h2>USDC를 받을 주소는 SOL 주소와 같은가</h2></div>
       <div class="vs">
       <div class="vendor">
         <h3>Fireblocks</h3>
-        <p class="verdict">같음 · 토큰마다 wallet이 따로 있지만 주소는 SOL 주소(ATA 주소 아님)</p>
+        <p class="verdict">예 — 자산마다 조회해도 같은 SOL 주소, <span class="tip" tabindex="0">ATA<span class="tip-text" role="tooltip">Associated Token Account. 지갑 주소·토큰 프로그램·mint 조합마다 하나로 정해지는 토큰 계정입니다. 개인 키가 없는 주소(PDA)이고, ATA 프로그램이 계산합니다. 지갑 하나가 같은 토큰의 토큰 계정을 여럿 가질 수 있고, 보통 쓰는 것이 ATA입니다.</span></span> 주소는 주지 않음</p>
         <details class="more">
-          <summary>그림·값 보기</summary>
+          <summary>값 보기</summary>
+        <p class="meta">2026-12-09 UTC. 그림은 <a href="#q-new-wallet">지갑을 새로 만들면 ATA가 체인에 생기나</a></p>
         <p class="did">주소 비교용 vault(wallet 셋을 만든 새 vault)의 wallet 셋 생성 응답·주소 조회에서 주소를 읽었다.</p>
 
         <ul>
@@ -208,9 +196,10 @@
       </div>
       <div class="vendor">
         <h3>Dfns</h3>
-        <p class="verdict">주소 하나 · 지갑 주소만 있고 토큰별 주소 칸 없음</p>
+        <p class="verdict">예 — <span class="tip" tabindex="0">지갑 주소<span class="tip-text" role="tooltip">Ed25519 키 쌍의 공개키입니다. SOL 잔고가 이 주소의 계정에 있습니다. 이 계정은 data 없이 SOL(lamports)만 가집니다.</span></span> 하나뿐, ATA 주소는 주지 않음</p>
         <details class="more">
-          <summary>그림·값 보기</summary>
+          <summary>값 보기</summary>
+        <p class="meta">2026-12-09 UTC</p>
         <p class="did">기존 SolanaDevnet 지갑의 지갑 조회·assets를 읽었다.</p>
 
         <ul>
@@ -222,6 +211,7 @@
       </div>
         <details class="more">
           <summary>두 벤더 주소 표·자산 표 보기</summary>
+        <p class="meta">2026-12-09 — 주소 표 07:34 UTC, 아래 항목은 07:40~07:45 UTC. 같은 계산(ATA = 지갑 주소 + <span class="tip" tabindex="0">토큰 프로그램<span class="tip-text" role="tooltip">토큰 계정·mint 계정을 다루는 프로그램입니다. 원래 Token 프로그램(SPL Token)과 Token-2022(Token Extension Program)가 있습니다.</span></span> + <span class="tip" tabindex="0">mint<span class="tip-text" role="tooltip">토큰 하나를 정의하는 계정의 주소(토큰 id)입니다. '발행'이 아닙니다. EVM에 견주면 토큰 컨트랙트 주소 자리입니다(비유). mint 계정은 토큰마다 하나이고 지갑에 속하지 않습니다. mint 계정과 그 토큰의 토큰 계정은 같은 토큰 프로그램이 owner입니다. decimals·supply(총량)·mint authority·freeze authority가 이 계정에 있습니다.</span></span>)으로 ATA 주소를 냈다.</p>
       <div class="scroll">
         <table>
           <thead><tr><th>자산</th><th>벤더가 보여 준 주소</th><th>ATA 주소(계산, 그때 체인에 없음)</th><th>같은가</th></tr></thead>
@@ -252,14 +242,14 @@
         </details>
     </section>
     <section id="q-receive">
-      <div class="sec-head"><h2>ATA 없는 지갑으로 받으면 무엇이 생기나</h2>
-      <p class="meta">보내는 쪽은 두 경우 모두 Fireblocks 기존 vault(USDC 20을 받아 둔 vault). Fireblocks 받는 쪽 2026-12-09 07:44 UTC(같은 꼴 2026-12-10 01:07 UTC 한 번 더) · Dfns 받는 쪽 2026-12-09 07:45 UTC</p></div>
+      <div class="sec-head"><h2>ATA 없는 지갑으로 받으면(Fireblocks에서 보냄)</h2></div>
       <div class="vs">
       <div class="vendor">
         <h3>Fireblocks</h3>
-        <p class="verdict">받음 · 보내는 쪽이 <span class="tip" tabindex="0">ATA<span class="tip-text" role="tooltip">Associated Token Account. 지갑 주소·토큰 프로그램·mint 조합마다 하나로 정해지는 토큰 계정입니다. 개인 키가 없는 주소(PDA)이고, ATA 프로그램이 계산합니다. 지갑 하나가 같은 토큰의 토큰 계정을 여럿 가질 수 있고, 보통 쓰는 것이 ATA입니다.</span></span>를 만듦, 받는 vault에 USDC wallet과 받는 쪽 거래가 저절로 생김</p>
+        <p class="verdict">보내는 쪽이 <span class="tip" tabindex="0">ATA<span class="tip-text" role="tooltip">Associated Token Account. 지갑 주소·토큰 프로그램·mint 조합마다 하나로 정해지는 토큰 계정입니다. 개인 키가 없는 주소(PDA)이고, ATA 프로그램이 계산합니다. 지갑 하나가 같은 토큰의 토큰 계정을 여럿 가질 수 있고, 보통 쓰는 것이 ATA입니다.</span></span>를 만들고, 받은 USDC가 잔고에 나옴</p>
         <details class="more">
           <summary>그림·값 보기</summary>
+        <p class="meta">보내는 쪽은 Fireblocks 기존 vault(USDC 20을 받아 둔 vault). 2026-12-09 07:44 UTC(같은 꼴 2026-12-10 01:07 UTC 한 번 더)</p>
         <p class="did">12-09에 SOL wallet만 만든 새 vault(SOL vault, SOL 0)의 SOL 주소로 USDC 0.01을 <code>ONE_TIME_ADDRESS</code>로 보내고, 받는 vault 쪽 거래 목록과 USDC wallet을 조회했다.</p>
       <div class="seq">
         <svg viewBox="0 0 530 416" style="--w:530px" role="img" aria-label="Fireblocks: 토큰 wallet 없는 vault로 받으면 받는 쪽 별도 거래와 USDC wallet이 생김">
@@ -298,9 +288,10 @@
       </div>
       <div class="vendor">
         <h3>Dfns</h3>
-        <p class="verdict">받음 · 보내는 쪽이 ATA를 만듦, 받은 USDC가 history·assets에 나옴</p>
+        <p class="verdict">보내는 쪽이 ATA를 만들고, 받은 USDC가 잔고에 나옴</p>
         <details class="more">
           <summary>그림·값 보기</summary>
+        <p class="meta">보내는 쪽은 Fireblocks 기존 vault(USDC 20을 받아 둔 vault). 2026-12-09 07:45 UTC</p>
         <p class="did">Fireblocks 기존 vault가 USDC 0.01을 보낸 Dfns 지갑(USDC ATA 없음, 앞서 SOL 0.05를 받음)의 history·assets를 조회했다.</p>
       <div class="seq">
         <svg viewBox="0 0 400 316" style="--w:400px" role="img" aria-label="Dfns: ATA 없던 지갑 주소로 받은 USDC가 history·assets에 나옴">
@@ -345,14 +336,14 @@
       </div>
     </section>
     <section id="q-notify">
-      <div class="sec-head"><h2>입금 알림이 오나</h2>
-      <p class="meta">웹훅 받는 서버 쪽 본문은 보지 않았고, 벤더의 알림 목록 API로 봤다. Fireblocks 2026-12-10 01:07 UTC(위의 '한 번 더' 입금, <code>useGasless</code> false — 대납 없음) · Dfns 2026-12-09 07:45 UTC(위 Dfns 입금)</p></div>
+      <div class="sec-head"><h2>입금 알림 기록이 남나(벤더 알림 기록으로 봄)</h2></div>
       <div class="vs">
       <div class="vendor">
         <h3>Fireblocks</h3>
-        <p class="verdict">알림 기록 있음 · 웹훅마다 받는 쪽 거래 알림 둘(멈춘 웹훅 쪽은 보류)</p>
+        <p class="verdict">예 — 웹훅마다 받는 쪽 거래 알림</p>
         <details class="more">
           <summary>그림·값 보기</summary>
+        <p class="meta">웹훅 받는 서버 쪽 본문은 보지 않았고, 벤더의 알림 목록 API로 봤다. 2026-12-10 01:07 UTC(<a href="#q-receive">ATA 없는 지갑으로 받으면</a>의 '한 번 더' 입금, <code>useGasless</code> false — 대납 없음)</p>
         <p class="did">workspace에 있던 웹훅 넷(ENABLED 둘·SUSPENDED 둘)마다 받는 쪽 거래 id로 알림 목록을 조회했다(01:07:43~01:07:45 UTC, 알림 <code>createdAt</code> 약 4~6초 뒤).</p>
       <div class="seq">
         <svg viewBox="0 0 270 256" style="--w:270px" role="img" aria-label="Fireblocks: 받는 쪽 거래에 알림 둘">
@@ -383,9 +374,10 @@
       </div>
       <div class="vendor">
         <h3>Dfns</h3>
-        <p class="verdict">한쪽만 기록 · 웹훅 둘 중 한쪽 목록에 입금 이벤트, 다른 쪽은 조회 때 없음</p>
+        <p class="verdict">예 — 웹훅 둘 중 한쪽에 입금 이벤트(다른 쪽은 전달 실패 중이던 웹훅, 직후 조회 때 없음)</p>
         <details class="more">
           <summary>그림·값 보기</summary>
+        <p class="meta">웹훅 받는 서버 쪽 본문은 보지 않았고, 벤더의 알림 목록 API로 봤다. 2026-12-09 07:45 UTC(<a href="#q-receive">ATA 없는 지갑으로 받으면</a>의 Dfns 입금)</p>
         <p class="did">org에 있던 웹훅 둘(이벤트 <code>*</code>)마다 events 목록을 조회했다.</p>
       <div class="seq">
         <svg viewBox="0 0 270 176" style="--w:270px" role="img" aria-label="Dfns: 웹훅 한쪽 목록에만 이 입금 이벤트">
@@ -407,14 +399,14 @@
       </div>
     </section>
     <section id="q-send-no-ata">
-      <div class="sec-head"><h2>ATA 없는 주소로 보내면 누가 ATA를 만드나</h2>
-      <p class="meta">Fireblocks 2026-12-09 07:44~07:45 UTC(USDC 0.01씩 두 번: SOL vault(SOL wallet만 만든 새 vault)의 SOL 주소, Dfns <span class="tip" tabindex="0">지갑 주소<span class="tip-text" role="tooltip">Ed25519 키 쌍의 공개키입니다. SOL 잔고가 이 주소의 계정에 있습니다. 이 계정은 data 없이 SOL(lamports)만 가집니다.</span></span>) · Dfns 2026-12-09 07:45 UTC(받은 USDC를 USDC <span class="tip" tabindex="0">ATA<span class="tip-text" role="tooltip">Associated Token Account. 지갑 주소·토큰 프로그램·mint 조합마다 하나로 정해지는 토큰 계정입니다. 개인 키가 없는 주소(PDA)이고, ATA 프로그램이 계산합니다. 지갑 하나가 같은 토큰의 토큰 계정을 여럿 가질 수 있고, 보통 쓰는 것이 ATA입니다.</span></span> 없는 다른 Dfns 지갑 주소로). &quot;(조회)&quot;는 상태를 조회해 본 값이다(조회 간격 Fireblocks 약 2.6~2.9초 · Dfns 약 3.5~4.0초).</p></div>
+      <div class="sec-head"><h2>받는 쪽에 ATA가 없을 때 보내면</h2></div>
       <div class="vs">
       <div class="vendor">
         <h3>Fireblocks</h3>
-        <p class="verdict">됨 · 옵션 없이 보내는 vault가 같은 거래에서 ATA를 만들고 <span class="tip" tabindex="0">rent<span class="tip-text" role="tooltip">계정 크기에 따라 계정에 넣어 둬야 하는 최소 잔고(lamports). 계정을 만드는 쪽이 내고, 그 계정 안에 들어갑니다. 바이트당 값은 네트워크 설정이라 바뀝니다. 계정을 닫으면 돌려받습니다. 계정의 rent_epoch 칸은 더는 쓰지 않습니다.</span></span>를 냄</p>
+        <p class="verdict">보통 요청으로 성공 — 보내는 쪽이 <span class="tip" tabindex="0">ATA<span class="tip-text" role="tooltip">Associated Token Account. 지갑 주소·토큰 프로그램·mint 조합마다 하나로 정해지는 토큰 계정입니다. 개인 키가 없는 주소(PDA)이고, ATA 프로그램이 계산합니다. 지갑 하나가 같은 토큰의 토큰 계정을 여럿 가질 수 있고, 보통 쓰는 것이 ATA입니다.</span></span>를 만들고 <span class="tip" tabindex="0">rent<span class="tip-text" role="tooltip">계정 크기에 따라 계정에 넣어 둬야 하는 최소 잔고(lamports). 계정을 만드는 쪽이 내고, 그 계정 안에 들어갑니다. 바이트당 값은 네트워크 설정이라 바뀝니다. 계정을 닫으면 돌려받습니다. 계정의 rent_epoch 칸은 더는 쓰지 않습니다.</span></span>를 냄</p>
         <details class="more">
           <summary>그림·값 보기</summary>
+        <p class="meta">2026-12-09 07:44~07:45 UTC(USDC 0.01씩 두 번: SOL vault(SOL wallet만 만든 새 vault)의 SOL 주소, Dfns <span class="tip" tabindex="0">지갑 주소<span class="tip-text" role="tooltip">Ed25519 키 쌍의 공개키입니다. SOL 잔고가 이 주소의 계정에 있습니다. 이 계정은 data 없이 SOL(lamports)만 가집니다.</span></span>)</p>
         <p class="did"><code>POST /v1/transactions</code>(ONE_TIME_ADDRESS)로 보냈다. 받는 주소의 ATA를 따로 만들라는 칸은 넣지 않았다.</p>
       <div class="seq">
         <svg viewBox="0 0 530 536" style="--w:530px" role="img" aria-label="Fireblocks: ATA 없는 주소로 보내면 한 거래에서 보내는 vault가 ATA를 만들고 rent를 냄">
@@ -457,9 +449,10 @@
       </div>
       <div class="vendor">
         <h3>Dfns</h3>
-        <p class="verdict">옵션 없으면 실패 · ATA 만들기 옵션을 켜면 보내는 지갑이 ATA를 만들고 rent를 냄</p>
+        <p class="verdict">Dfns 송금 요청에 <code>createDestinationAccount: true</code>(받는 쪽 ATA를 만들라는 Dfns 요청 칸)를 넣어야 성공 — 보내는 쪽이 ATA를 만들고 rent를 냄. 없으면 바로 실패</p>
         <details class="more">
           <summary>그림·값 보기</summary>
+        <p class="meta">2026-12-09 07:45 UTC(받은 USDC를 USDC ATA 없는 다른 Dfns 지갑 주소로)</p>
         <p class="did"><code>POST /wallets/{id}/transfers</code> {kind <code>Spl</code>, amount <code>1000</code>}를 먼저 <code>createDestinationAccount</code> 없이, 이어 true로 보냈다.</p>
       <div class="seq">
         <svg viewBox="0 0 530 576" style="--w:530px" role="img" aria-label="Dfns: createDestinationAccount 없이는 txHash 없이 바로 Failed, true면 보내는 지갑이 ATA를 만들고 rent를 냄">
@@ -487,6 +480,7 @@
         <ul>
           <li>실패 <code>reason</code> 원문: &quot;Transaction failed when it was simulated in order to estimate the compute unit consumption. The compute unit estimate provided is for a transaction that failed when simulated and may not be representative of the compute units this transaction would consume if successful. Inspect the `cause` property of this error to learn more&quot;(응답에 <code>cause</code> 칸 없음). 실패 뒤 보낸 지갑 SOL 50000000 lamports·USDC 10000 그대로(수수료 안 나감), 받는 ATA 없음 그대로.</li>
           <li>성공: <code>dateRequested</code> 07:45:47.951 · <code>dateBroadcasted</code> 07:45:48.912 · <code>dateConfirmed</code> 07:45:49.000 UTC, hash <code title="4bAagx81mEixPyfGmKd9j9BwYnjYCUM88x4dZst7VfgaPFQwBNzfvPpsVHUjnZ95A2bxtCeVTKpgszddjzqc3kAk">4bAag…c3kAk</code>(slot 531112570), 서명 하나, 새 ATA <code title="5RiRc3tU8k9N9QjCaxYycYomRDRn5iJG2hGLSPGknijg">5RiRc…knijg</code>.</li>
+          <li>체인 거래에는 <code>createDestinationAccount</code>라는 이름이 나오지 않는다. 최상위 <span class="tip" tabindex="0">instruction<span class="tip-text" role="tooltip">프로그램 하나에 할 일 하나를 시키는 단위입니다(어느 프로그램·쓰는 계정·데이터). 거래 하나에 여러 instruction이 순서대로 들어갑니다.</span></span>은 <span class="tip" tabindex="0">compute budget<span class="tip-text" role="tooltip">거래가 쓸 compute unit 한도·값을 정하는 ComputeBudget 프로그램 instruction(SetComputeUnitLimit·SetComputeUnitPrice)입니다.</span></span> 둘 → ATA 프로그램의 <code>createIdempotent</code>(<code>source</code>·fee payer = 보낸 지갑) → <code>transferChecked</code> 1000이었다.</li>
           <li>Dfns <code>fee</code> 6532(lamports, 체인 <code>meta.fee</code>와 같음 — rent 미포함). 보낸 지갑 SOL 차감 761007 = 6532 + 754475.</li>
           <li>받는 주소 <code title="BfBp6ZemBCa1hrpKmSwxHfHH4uYzqAMmfXX8tDGmTGYG">BfBp6…mTGYG</code>(SOL 0)의 <code>assets</code>에 USDC 1000이 나왔다.</li>
         </ul>
@@ -495,14 +489,14 @@
       </div>
     </section>
     <section id="q-send-ata">
-      <div class="sec-head"><h2>ATA 있는 주소로 보내면 무엇이 다른가</h2>
-      <p class="meta">Fireblocks 2026-12-09 07:44 UTC(SOL vault(SOL wallet만 만든 새 vault) → 기존 vault(USDC 20을 받아 둔 vault), USDC 0.005) · Dfns 2026-12-10 01:08 UTC(SOL 있는 지갑 → 기존 vault 주소, USDC 0.001, 대납 없음). &quot;(조회)&quot;는 상태를 조회해 본 값이다(조회 간격 Fireblocks 약 2.6~2.9초 · Dfns 약 3.5~4.0초).</p></div>
+      <div class="sec-head"><h2>받는 쪽에 ATA가 있을 때 보내면</h2></div>
       <div class="vs">
       <div class="vendor">
         <h3>Fireblocks</h3>
-        <p class="verdict">됨 · <span class="tip" tabindex="0">ATA<span class="tip-text" role="tooltip">Associated Token Account. 지갑 주소·토큰 프로그램·mint 조합마다 하나로 정해지는 토큰 계정입니다. 개인 키가 없는 주소(PDA)이고, ATA 프로그램이 계산합니다. 지갑 하나가 같은 토큰의 토큰 계정을 여럿 가질 수 있고, 보통 쓰는 것이 ATA입니다.</span></span> 만들기 없음, 수수료만 냄</p>
+        <p class="verdict">성공 — <span class="tip" tabindex="0">ATA<span class="tip-text" role="tooltip">Associated Token Account. 지갑 주소·토큰 프로그램·mint 조합마다 하나로 정해지는 토큰 계정입니다. 개인 키가 없는 주소(PDA)이고, ATA 프로그램이 계산합니다. 지갑 하나가 같은 토큰의 토큰 계정을 여럿 가질 수 있고, 보통 쓰는 것이 ATA입니다.</span></span> 만들기 없이 수수료만(같은 Fireblocks 안의 다른 지갑으로)</p>
         <details class="more">
           <summary>그림·값 보기</summary>
+        <p class="meta">2026-12-09 07:44 UTC(SOL vault(SOL wallet만 만든 새 vault) → 기존 vault(USDC 20을 받아 둔 vault), USDC 0.005)</p>
         <p class="did">받을 때 USDC wallet이 저절로 생긴 SOL vault에 수수료용 SOL 0.01을 넣고, USDC 0.005를 기존 vault로(<code>VAULT_ACCOUNT</code>) 보냈다.</p>
       <div class="seq">
         <svg viewBox="0 0 530 616" style="--w:530px" role="img" aria-label="Fireblocks: 받는 ATA가 이미 있어 create instruction 없음">
@@ -538,9 +532,10 @@
       </div>
       <div class="vendor">
         <h3>Dfns</h3>
-        <p class="verdict">됨 · ATA 만들기 없음, 수수료만 냄</p>
+        <p class="verdict">성공 — ATA 만들기 없이 수수료만(Fireblocks <span class="tip" tabindex="0">지갑 주소<span class="tip-text" role="tooltip">Ed25519 키 쌍의 공개키입니다. SOL 잔고가 이 주소의 계정에 있습니다. 이 계정은 data 없이 SOL(lamports)만 가집니다.</span></span>로)</p>
         <details class="more">
           <summary>그림·값 보기</summary>
+        <p class="meta">2026-12-10 01:08 UTC(SOL 있는 지갑 → 기존 vault 주소, USDC 0.001, 대납 없음)</p>
         <p class="did">SOL과 USDC가 있는 Dfns 지갑에서 <code>POST /wallets/{id}/transfers</code> {kind <code>Spl</code>, amount <code>1000</code>}를 USDC ATA가 있는 기존 vault 주소로 보냈다.</p>
       <div class="seq">
         <svg viewBox="0 0 530 436" style="--w:530px" role="img" aria-label="Dfns: 받는 ATA가 이미 있어 create instruction 없음">
@@ -572,47 +567,48 @@
       </div>
     </section>
     <section id="q-resend">
-      <div class="sec-head"><h2>받은 토큰을 다시 보낼 수 있나</h2>
-      <p class="meta">새 시험은 없다 — 위 절들의 송금 가운데 받은 토큰을 다시 보낸 것을 모았다</p></div>
+      <div class="sec-head"><h2>받은 토큰을 다시 보낼 수 있나</h2></div>
       <div class="vs">
       <div class="vendor">
         <h3>Fireblocks</h3>
-        <p class="verdict">됨 · 받을 때 저절로 생긴 USDC wallet에서 보냄(그 vault에 수수료용 SOL을 먼저 넣음)</p>
+        <p class="verdict">예 — 받은 지갑에서 보내기 성공(수수료용 SOL을 먼저 넣음)</p>
         <details class="more">
-          <summary>그림·값 보기</summary>
+          <summary>값 보기</summary>
+        <p class="meta">새 시험은 없다 — 위 절들의 송금 가운데 받은 토큰을 다시 보낸 것을 모았다</p>
         <p class="did">받을 때 저절로 생긴 USDC wallet(SOL vault — SOL wallet만 만든 새 vault)에서 보냈다.</p>
 
         <ul>
-          <li>성공 — <a href="#q-send-ata">ATA 있는 주소로 보내면</a>의 USDC 0.005 송금이 그 경우다(SOL vault는 <a href="#q-receive">ATA 없는 지갑으로 받으면</a>에서 USDC를 받음).</li>
+          <li>성공 — <a href="#q-send-ata">받는 쪽에 ATA가 있을 때 보내면</a>의 USDC 0.005 송금이 그 경우다(SOL vault는 <a href="#q-receive">ATA 없는 지갑으로 받으면</a>에서 USDC를 받음).</li>
           <li>그 전에 SOL vault(SOL 0)에 수수료용 SOL 0.01을 넣었다.</li>
         </ul>
         </details>
       </div>
       <div class="vendor">
         <h3>Dfns</h3>
-        <p class="verdict">됨 · 받은 지갑에서 그대로 보냄(지갑에 SOL 있음)</p>
+        <p class="verdict">예 — 받은 지갑에서 보내기 성공(지갑에 SOL 있음)</p>
         <details class="more">
-          <summary>그림·값 보기</summary>
+          <summary>값 보기</summary>
+        <p class="meta">새 시험은 없다 — 위 절들의 송금 가운데 받은 토큰을 다시 보낸 것을 모았다</p>
         <p class="did">토큰별 wallet이 없어, 받은 USDC를 같은 지갑에서 보냈다.</p>
 
         <ul>
-          <li>성공 — <a href="#q-receive">ATA 없는 지갑으로 받으면</a>에서 USDC를 받은 지갑이 <a href="#q-send-no-ata">ATA 없는 주소로 보내면</a>(createDestinationAccount true)과 <a href="#q-send-ata">ATA 있는 주소로 보내면</a>에서 보냈다.</li>
+          <li>성공 — <a href="#q-receive">ATA 없는 지갑으로 받으면</a>에서 USDC를 받은 지갑이 <a href="#q-send-no-ata">받는 쪽에 ATA가 없을 때 보내면</a>(createDestinationAccount true)과 <a href="#q-send-ata">받는 쪽에 ATA가 있을 때 보내면</a>에서 보냈다.</li>
           <li>보낸 지갑의 SOL: 12-09 송금 때 50000000 <span class="tip" tabindex="0">lamports<span class="tip-text" role="tooltip">SOL의 가장 작은 단위, 1 SOL = 1,000,000,000 lamports.</span></span>(앞서 받은 SOL 0.05), 12-10 송금 때 48462941 lamports.</li>
-          <li>SOL 0인 지갑이 받은 USDC는 수수료 대납으로 보냈다(<a href="#q-fee">수수료 대납</a>).</li>
+          <li>SOL 0인 지갑이 받은 USDC는 수수료 대납으로 보냈다(<a href="#q-fee">SOL 없이 수수료 대납으로 보내면</a>).</li>
         </ul>
         </details>
       </div>
       </div>
     </section>
     <section id="q-fee">
-      <div class="sec-head"><h2>SOL 없는 지갑에서 수수료 대납으로 보낼 수 있나</h2>
-      <p class="meta">Fireblocks 2026-12-10 01:07~01:08 UTC · Dfns 2026-12-10 00:59~01:00 UTC. &quot;(조회)&quot;는 상태를 조회해 본 값이다(조회 간격 Fireblocks 약 2.6~2.9초 · Dfns 약 3.5~4.0초).</p></div>
+      <div class="sec-head"><h2>SOL 없이 수수료 대납으로 보내면</h2></div>
       <div class="vs">
       <div class="vendor">
         <h3>Fireblocks</h3>
-        <p class="verdict">됨 · workspace Gasless 설정(relay vault, 기본 켬)으로 relay가 수수료와 <span class="tip" tabindex="0">ATA<span class="tip-text" role="tooltip">Associated Token Account. 지갑 주소·토큰 프로그램·mint 조합마다 하나로 정해지는 토큰 계정입니다. 개인 키가 없는 주소(PDA)이고, ATA 프로그램이 계산합니다. 지갑 하나가 같은 토큰의 토큰 계정을 여럿 가질 수 있고, 보통 쓰는 것이 ATA입니다.</span></span> <span class="tip" tabindex="0">rent<span class="tip-text" role="tooltip">계정 크기에 따라 계정에 넣어 둬야 하는 최소 잔고(lamports). 계정을 만드는 쪽이 내고, 그 계정 안에 들어갑니다. 바이트당 값은 네트워크 설정이라 바뀝니다. 계정을 닫으면 돌려받습니다. 계정의 rent_epoch 칸은 더는 쓰지 않습니다.</span></span>를 냄 · 거래에서 대납을 끄면 수수료 SOL 부족으로 거부</p>
+        <p class="verdict">성공 — 콘솔에서 대납 지갑을 정해 두면 토큰 송금에 기본 적용 · 새 <span class="tip" tabindex="0">ATA<span class="tip-text" role="tooltip">Associated Token Account. 지갑 주소·토큰 프로그램·mint 조합마다 하나로 정해지는 토큰 계정입니다. 개인 키가 없는 주소(PDA)이고, ATA 프로그램이 계산합니다. 지갑 하나가 같은 토큰의 토큰 계정을 여럿 가질 수 있고, 보통 쓰는 것이 ATA입니다.</span></span> <span class="tip" tabindex="0">rent<span class="tip-text" role="tooltip">계정 크기에 따라 계정에 넣어 둬야 하는 최소 잔고(lamports). 계정을 만드는 쪽이 내고, 그 계정 안에 들어갑니다. 바이트당 값은 네트워크 설정이라 바뀝니다. 계정을 닫으면 돌려받습니다. 계정의 rent_epoch 칸은 더는 쓰지 않습니다.</span></span>는 대납 지갑</p>
         <details class="more">
           <summary>그림·값 보기</summary>
+        <p class="meta">2026-12-10 01:07~01:08 UTC</p>
         <p class="did">workspace 설정(콘솔): Solana gasless 켬, relay = 기존 vault(USDC 20을 받아 둔 vault), Usage <q>On by default</q>. 대납 시험 vault(12-10에 SOL 0으로 만든 새 vault)가 USDC를 <code>useGasless</code> 없이(기본) 두 번, <code>useGasless</code> false로 한 번 보냈다.</p>
       <div class="seq">
         <svg viewBox="0 0 530 716" style="--w:530px" role="img" aria-label="Fireblocks Solana Gasless: relay vault가 fee payer가 되고 ATA rent도 냄, useGasless false면 400">
@@ -664,9 +660,10 @@
       </div>
       <div class="vendor">
         <h3>Dfns</h3>
-        <p class="verdict">됨 · 송금에 fee sponsor를 지정하면 대납 지갑이 수수료와 ATA rent를 냄(ATA 없는 주소로는 ATA 만들기 옵션도 켬) · 지정하지 않으면 실패</p>
+        <p class="verdict">성공 — 대납 지갑을 등록하고 송금마다 지정, 지정하지 않으면 실패 · 새 ATA rent는 대납 지갑</p>
         <details class="more">
           <summary>그림·값 보기</summary>
+        <p class="meta">2026-12-10 00:59~01:00 UTC</p>
         <p class="did">대납 지갑 <code title="6PNYS8HTqtQXA2nM7Fzc2Q3uarJQXEvsvcQpZDaruzUg">6PNYS…ruzUg</code>(SOL 49238993 lamports)으로 SolanaDevnet fee sponsor를 만들고, SOL 0인 지갑 <code title="BfBp6ZemBCa1hrpKmSwxHfHH4uYzqAMmfXX8tDGmTGYG">BfBp6…mTGYG</code>(USDC 1000 — 최소 단위)이 <code>feeSponsorId</code>로 두 번, 없이 한 번 보냈다.</p>
       <div class="seq">
         <svg viewBox="0 0 530 716" style="--w:530px" role="img" aria-label="Dfns Fee Sponsor: 대납 지갑이 fee payer가 되고 ATA rent도 냄, sponsor 없는 송금은 txHash 없이 바로 Failed">
@@ -698,7 +695,7 @@
           <table>
             <thead><tr><th></th><th>ATA 있는 주소로 USDC 0.0005(amount 500)</th><th>ATA 없는 주소로 USDC 0.0001(amount 100, <code>createDestinationAccount</code> true)</th><th>ATA 있는 주소로 USDC 0.0001(amount 100), <code>feeSponsorId</code> 없이</th></tr></thead>
             <tbody>
-            <tr><th>결과</th><td><code>Broadcasted</code> → (조회) <code>Confirmed</code></td><td><code>Broadcasted</code> → (조회) <code>Confirmed</code></td><td>바로 <code>Failed</code>, <code>txHash</code> 없음(<code>reason</code>은 <a href="#q-send-no-ata">ATA 없는 주소로 보내면</a>의 실패 원문과 같음)</td></tr>
+            <tr><th>결과</th><td><code>Broadcasted</code> → (조회) <code>Confirmed</code></td><td><code>Broadcasted</code> → (조회) <code>Confirmed</code></td><td>바로 <code>Failed</code>, <code>txHash</code> 없음(<code>reason</code>은 <a href="#q-send-no-ata">받는 쪽에 ATA가 없을 때 보내면</a>의 실패 원문과 같음)</td></tr>
             <tr><th>hash · slot</th><td><code title="64bXUCzXDjg7EUXtANdDWdKXRyHoaArzLwT4K2PzYYevR2MVZLQH1JDuv1NuZV2ZvxnbHfGGpy9jVdYqDnNH3MGW">64bXU…H3MGW</code> · 531370841</td><td><code title="547wMVGhgJqG51FEyNgMsqfKeLWabkjVZWWpdQ4twJKf8d58TSqbZBtdcEaLoqys5CyvcwSdg9UFpG6SRGryQD9L">547wM…yQD9L</code> · 531370900</td><td>없음</td></tr>
             <tr><th>서명 · fee payer</th><td>서명 둘 — 첫째(fee payer) = 대납 지갑, 둘째 = 보내는 지갑</td><td>같음</td><td>없음</td></tr>
             <tr><th>최상위 instruction</th><td>compute budget 둘 → <code>transferChecked</code> 500</td><td>compute budget 둘 → <code>createIdempotent</code>(<code>source</code> = 대납 지갑) → <code>transferChecked</code> 100</td><td>없음</td></tr>
@@ -720,11 +717,11 @@
       </div>
     </section>
     <section id="simulation">
-      <div class="sec-head"><h2>직접 시뮬레이션 — ATA 없는 주소로 토큰을 보내면 체인에서 무슨 일이 나나</h2>
-      <p class="meta">2026-12-09 07:58 UTC, devnet RPC <code>simulateTransaction</code>(<code>sigVerify</code> false, <code>replaceRecentBlockhash</code> true)</p></div>
-      <p class="verdict">받는 <span class="tip" tabindex="0">ATA<span class="tip-text" role="tooltip">Associated Token Account. 지갑 주소·토큰 프로그램·mint 조합마다 하나로 정해지는 토큰 계정입니다. 개인 키가 없는 주소(PDA)이고, ATA 프로그램이 계산합니다. 지갑 하나가 같은 토큰의 토큰 계정을 여럿 가질 수 있고, 보통 쓰는 것이 ATA입니다.</span></span>가 없으면 토큰 송금 <span class="tip" tabindex="0">instruction<span class="tip-text" role="tooltip">프로그램 하나에 할 일 하나를 시키는 단위입니다(어느 프로그램·쓰는 계정·데이터). 거래 하나에 여러 instruction이 순서대로 들어갑니다.</span></span>만 담은 거래는 실패하고, 앞에 ATA 만들기 instruction을 넣으면 성공했다.</p>
+      <div class="sec-head"><h2>직접 시뮬레이션 — ATA 없는 주소로 토큰을 보내면 체인에서 무슨 일이 나나</h2></div>
+      <p class="verdict">시뮬레이션에서 받는 <span class="tip" tabindex="0">ATA<span class="tip-text" role="tooltip">Associated Token Account. 지갑 주소·토큰 프로그램·mint 조합마다 하나로 정해지는 토큰 계정입니다. 개인 키가 없는 주소(PDA)이고, ATA 프로그램이 계산합니다. 지갑 하나가 같은 토큰의 토큰 계정을 여럿 가질 수 있고, 보통 쓰는 것이 ATA입니다.</span></span>가 없으면 토큰 송금 <span class="tip" tabindex="0">instruction<span class="tip-text" role="tooltip">프로그램 하나에 할 일 하나를 시키는 단위입니다(어느 프로그램·쓰는 계정·데이터). 거래 하나에 여러 instruction이 순서대로 들어갑니다.</span></span>만 담은 거래는 실패로 나왔고, 앞에 ATA 만들기 instruction을 넣으면 성공으로 나왔다(거래는 보내지 않음).</p>
       <details class="more">
         <summary>값·로그 보기</summary>
+      <p class="meta">2026-12-09 07:58 UTC, devnet RPC <code>simulateTransaction</code>(<code>sigVerify</code> false, <code>replaceRecentBlockhash</code> true)</p>
       <div class="callout"><p>이 시뮬레이션은 우리가 직접 만든 거래(서명 없음, 보내지 않음)이고 Dfns가 만든 거래가 아니다.</p></div>
       <ul>
         <li>보내는 쪽: Dfns SolanaDevnet 지갑 <code title="6PNYS8HTqtQXA2nM7Fzc2Q3uarJQXEvsvcQpZDaruzUg">6PNYS…ruzUg</code>(USDC ATA <code title="FVYYaHmWgqXEUtpRZmfJ4V8JjYkzNP2VUiveqrFeYFLm">FVYYa…eYFLm</code>, 잔고 9000 — 07:58 UTC 상태: 받은 10000에서 1000을 보낸 뒤).</li>
