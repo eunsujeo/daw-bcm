@@ -56,6 +56,7 @@ DFNS_FEE = "https://docs.dfns.co/features/fee-sponsors"
 DFNS_TRON = "https://docs.dfns.co/networks/tron"
 FB_GAS = "https://developers.fireblocks.com/docs/gas-management"
 FB_GASLESS = "https://developers.fireblocks.com/docs/gasless-transactions"
+FB_GS = "https://developers.fireblocks.com/docs/work-with-gas-station"
 FB_ASSETS = "https://www.fireblocks.com/supported-assets"
 FB_ADD = "https://developers.fireblocks.com/reference/add-your-tokens"
 PECTRA = "https://blog.ethereum.org/2025/04/23/pectra-mainnet"
@@ -100,6 +101,15 @@ FULL = "\n".join([
     "RLUSD Ethereum     0x8292Bb45bf1Ee4d140127049757C2E0fF06317eD (프록시)",
     "RLUSD Sepolia      0xe101FB315a64cDa9944E570a7bFfaFE60b994b1D (프록시)",
     "RLUSD Base         0x8d58c0c60b8d6b88fa98b291a646db34d0f98258 (프록시)",
+    "구현 USDC Ethereum  0x43506849d7c04f9138d1a2050bbf3a0c054402dd",
+    "구현 USDC Base      0x2ce6311ddae708829bc0784c967b7d77d19fd779",
+    "구현 JPYC           0xafac17fc3936a29ca2d2787ced3c5d1c52007d2e",
+    "구현 RLUSD Ethereum 0x9747a0d261c2d56eb93f542068e5d1e23170fa9e",
+    "구현 RLUSD Base     0xc2cefa895842ebc468c154ba8da1ab83c3e053b7",
+    "USDC Solana freeze authority 7dGbd2QZcCKcTndnHcTL8q7SMVXAkp688NTQYwrRCrar",
+    "USDC Solana mint authority   BJE5MMbqXjVwjAF7oxwPYXnTXDyspzZyt4vwenNw5ruG",
+    "USDT Solana freeze·mint authority Q6XprfkF8RQQKoQVG33xT88H7wi8Uk1B1CC7YAs69Gi",
+    "Token 프로그램      TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
     f"EntryPoint v0.7    {EP_V07}",
     f"EntryPoint v0.8    {EP_V08}",
 ])
@@ -129,7 +139,7 @@ S.append(f"""  <section id="needs-test">
     <p class="meta">공개 문서가 답하지 않는 것 — 칸이 아니라 따로 둔다. 문서가 체인 단위로 답하는 수수료 대납 지원은 {ln('#vendors', '벤더 공개 문서')} 표에 있다.</p>
 {ul([
     "벤더가 그 토큰의 송금 거래를 어떻게 만드나(어떤 함수, 서명 몇 개, Tron energy를 어느 계정에서 쓰나) — Dfns·Fireblocks 각각.",
-    f"수수료 대납이 그 토큰으로 실제 되나, 대납하는 쪽이 무엇까지 내나(새 토큰 계정 rent 등). 이미 시험한 것: {ln('eip7702.html', 'EIP-7702')}(EVM), {ln('solana-ata.html', 'Solana 토큰 계정(ATA)')}(Solana USDC).",
+    f"수수료 대납이 그 토큰으로 실제 되나, 대납하는 쪽이 무엇까지 내나(새 토큰 계정 rent 등). 이미 시험한 것: {ln('eip7702.html', 'EIP-7702')}(Ethereum Sepolia USDC), {ln('solana-ata.html', 'Solana 토큰 계정(ATA)')}(Solana USDC).",
     f"EIP-712 서명({c('permit')}·{c('transferWithAuthorization')})을 벤더 지갑이 서명하고 벤더 정책으로 통제할 수 있나 — 시험한 것: {ln('eip712.html', 'EIP-712 서명 통제')}(USDC). JPYC·RLUSD로는 시험하지 않음.",
     "Fireblocks가 Tron에서 TRC-20 송금 energy를 어떻게 마련하나(Gas Station·위임·TRX 소각 가운데 무엇을 쓰나), Dfns 지갑에서 위임 받은 energy가 실제 쓰이나.",
     "JPYC·RLUSD를 벤더가 자산으로 받아 주나 — 두 벤더 공개 문서에 JPYC는 없고, RLUSD는 Fireblocks 목록의 Ethereum에만 있다.",
@@ -183,7 +193,7 @@ ROWS = [
      "아니오 — Tether 페이지에 Base도 테스트넷 주소도 없음"],
     ["USDT · Tron",
      f"{badge('예')} {a('TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t')} — Tether Supported Protocols",
-     f"TRC-20 — ABI에 {c('permit')}·{c('transferWithAuthorization')} 없음 · ABI의 {c('transfer')} 출력은 bool, 조회(잔고 0인 주소에서 0을 보내는 {c('triggerconstantcontract')}) 결과는 32바이트 0",
+     f"TRC-20 — ABI에 {c('permit')}·{c('transferWithAuthorization')} 없음 · ABI의 {c('transfer')} 출력은 bool, 0을 보내는 {c('triggerconstantcontract')} 조회는 revert 없이 끝나고 {c('Transfer')} 로그가 남음, 반환값은 32바이트 0(false)",
      f"옛 방식 {c('deprecate')}·{c('upgradedAddress')} · {c('addBlackList')}·{c('destroyBlackFunds')}·{c('pause')} 있음 · decimals 6 · {c('consume_user_resource_percent')} 30(호출자 30%, 배포자가 최대 70%)",
      f"Dfns: Tron Tier 1(TRC-20), TRON 문서에 USDT 이름 있음 · Fireblocks: 목록에 {c('TRX_USDT_S2UZ')}",
      "아니오 — Tether 페이지에 테스트넷 주소 없음"],
@@ -218,11 +228,11 @@ ROWS = [
 ]
 S.append(f"""  <section id="matrix">
     <h2>자산 × 체인 — 칸별 근거</h2>
-    <p class="meta">체인 조회 2026-12-10 04:54~05:01 UTC(Ethereum·Base·Sepolia·Base Sepolia·Solana 공개 RPC, TronGrid 공개 API), ABI는 Sourcify의 검증된 소스. 주소는 앞뒤 5자(전체는 마우스를 올리면).</p>
+    <p class="meta">체인 조회 2026-12-10 04:54~05:15 UTC(Ethereum·Base·Sepolia·Base Sepolia·Solana 공개 RPC, TronGrid 공개 API), ABI는 Sourcify의 검증된 소스. 주소는 앞뒤 5자 — 전체는 마우스를 올리거나 아래 발행사 출처의 주소 목록.</p>
 {table(["자산 · 체인", "발행사 직접 발행", "토큰 표준", "토큰 특이점", "벤더 공개 문서", "발행사 테스트넷 토큰"], ROWS)}
 {ul([
-    f"표준 열의 근거: EVM은 Sourcify 검증 소스의 ABI 함수 이름과 {c('eth_call')} 조회({c('DOMAIN_SEPARATOR()')}·{c('nonces')}·{c('authorizationState')}·{c('transfer(…, 0)')}), Solana는 mint 계정 {c('getAccountInfo')}, Tron은 TronGrid {c('getcontract')}의 ABI.",
-    f"{c('transfer')} 반환값: 잔고 0인 주소에서 0을 보내는 {c('eth_call')} 결과 — USDC·JPYC·RLUSD는 32바이트 true, USDT(Ethereum)는 빈 값.",
+    f"표준 열의 근거: EVM은 Sourcify 검증 소스의 ABI 함수 이름과 {c('eth_call')} 조회({c('DOMAIN_SEPARATOR()')}·{c('nonces')}·{c('authorizationState')}·{c('transfer(…, 0)')}), Solana는 mint 계정 {c('getAccountInfo')}, Tron은 TronGrid {c('getcontract')}의 ABI와 {c('triggerconstantcontract')} 조회.",
+    f"{c('transfer')} 반환값: 잔고 0인 주소에서 0을 보내는 {c('eth_call')} 결과 — USDC·JPYC·RLUSD는 32바이트 true, USDT(Ethereum)는 빈 값. USDT(Tron)는 TronGrid {c('triggerconstantcontract')}로 0을 보내는 조회 — 32바이트 0(false).",
     f"벤더 열: Dfns는 지원 네트워크 문서(Tier 1 표)와 문서 전체에서 토큰 이름을 찾은 결과, Fireblocks는 공개 지원 자산 페이지의 자산 목록(이 페이지 목록에 없으면 '없음' — API의 자산 목록은 보지 않음).",
 ])}
   </section>""")
@@ -255,14 +265,14 @@ S.append(f"""  <section id="vendors">
     ["Fireblocks 자산 목록", f"{c('USDC')}·{c('USDT_ERC20')}·{c('RLUSD_B6QT1TZK_1LW4')}", f"{c('SOL_USDC_PTHX')}·{c('SOL_USDT_EWAY')}",
      f"{c('USDC_BASECHAIN_ETH_5I5C')}", f"{c('TRX_USDT_S2UZ')}·{c('TRX_USDC_6NU3')}"],
     ["Dfns 수수료 대납", "Fee Sponsor 지원(EIP-7702 방식)", "Fee Sponsor 지원", "Fee Sponsor 지원(EIP-7702 방식)", "Fee Sponsor 없음 — 자원 위임"],
-    ["Fireblocks 수수료 대납", "Gasless(EIP-7702) · Gas Station", "Gasless(fee payer, SPL)", "Gasless(EIP-7702) · Gas Station", "Gas Station"],
+    ["Fireblocks 수수료 대납", "Gas Station · Gasless(EIP-7702)는 지원 EVM 체인 목록에 따름 — 그 목록은 확인 못 함", "Gasless(fee payer, SPL)", "Gas Station · Gasless(EIP-7702)는 지원 EVM 체인 목록에 따름 — 그 목록은 확인 못 함", "Gas Station"],
     ["Fireblocks 테스트넷 목록", f"Sepolia {c('USDC_ETH_TEST5_0GER')}", f"Devnet {c('SOL_USDC_JKVK')}", f"Base Sepolia {c('USDC_BASECHAIN_ETH_TEST5_8SH8')}", f"Shasta {c('TRX_USDC_SKL5')}"],
 ])}
 {ul([
     f"Dfns {ln(DFNS_NET, 'Supported Networks')}: <q>Tier-1 blockchain networks support all wallet features, including automatic detection of wallet asset and NFT balances</q>. 토큰은 종류로 보낸다 — <q>Use `kind: Erc20` with the token's `contract` address</q> · <q>Use `kind: Spl` with the token's mint address in `mint`</q> · <q>Use `kind: Trc20` with the token's `contract` address</q>.",
     f"Dfns 토큰 이름: {ln(DFNS_CHANGELOG, 'changelog')} <q>Launched indexing for ERC20s including USDT, USDC, MATIC, BNB</q>, {ln(DFNS_SUMSUB, 'Sumsub Travel Rule')}의 지원 자산 표(Travel Rule 연동 범위 — 지갑 지원 목록이 아님). 문서 전체에 JPYC·RLUSD는 0건.",
     f"Dfns 수수료 대납: {ln(DFNS_FEE, 'Fee Sponsors')}의 지원 네트워크 표에 {c('Ethereum')}·{c('Base')}(각주: EIP-7702 구현)·{c('Solana')}가 있고 <q>Not all networks support fee sponsorship. For TRON, you can achieve a similar result using native resource delegation</q>. {ln(DFNS_TRON, 'TRON')}: <q>The DFNS Fee Sponsor feature is not available for TRON due to its unique resource model.</q> · <q>TRC-20 token transfers (like USDT) require Energy. If you don't have staked TRX for Energy, the network burns TRX from your balance to cover the cost.</q>",
-    f"Fireblocks 수수료 대납: {ln(FB_GAS, 'Gas management')} 표 — Gasless <q>EVM (EIP-7702) and Solana (fee payer)</q>, Gas Station <q>EVM and TRON</q>, <q>Use Gas Station for chains gasless does not cover, such as TRON</q>. {ln(FB_GASLESS, 'Gasless transactions')}: EVM Gasless <q>Any ERC-20, ERC-721, or ERC-1155 token</q>, Solana Gasless <q>SPL tokens</q>.",
+    f"Fireblocks 수수료 대납: {ln(FB_GAS, 'Gas management')} 표 — Gasless <q>EVM (EIP-7702) and Solana (fee payer)</q>, Gas Station <q>EVM and TRON</q>, <q>Use Gas Station for chains gasless does not cover, such as TRON</q>. {ln(FB_GASLESS, 'Gasless transactions')}: EVM Gasless는 체인 칸이 <q>Supported EVM chains</q>(Help Center 글로 넘김 — 2026-12-10 403으로 읽지 못함)이고 토큰은 <q>Any ERC-20, ERC-721, or ERC-1155 token</q>, Solana Gasless <q>SPL tokens</q>. {ln(FB_GS, 'Work with Gas Station')}: <q>Ethereum, all EVM-based networks available in your Fireblocks workspace, and TRON are supported.</q>",
     f"Fireblocks {ln(FB_ASSETS, 'supported assets')} 페이지의 자산 목록에서 체인·기호로 찾은 값. JPYC는 0건. 토큰 직접 더하기: {ln(FB_ADD, 'Add Tokens')} <q>The blockchains supported for self-token addition via the API include</q> — EVM-based chains·Solana·TRON 등.",
 ])}
   </section>""")
@@ -276,7 +286,7 @@ S.append(f"""  <section id="sources">
     f"Ripple: {ln(RIPPLE_ADDR, 'Token addresses')} · {ln(RIPPLE_ETH, 'RLUSD on EVM blockchains')}(Sepolia 주소) · {ln(RIPPLE_CHAINS, 'Supported chains')} <q>It is issued natively on the XRP Ledger and as an ERC-20 token on several EVM-compatible blockchains.</q> · {ln(RIPPLE_NTT, 'L2 확장 글')}(2025-12-16) <q>Testing will begin on Optimism, Base, Ink, and Unichain</q>",
     f"ABI: {ln(SOURCIFY, 'Sourcify')} 검증 소스(USDC·USDT·JPYC·RLUSD 구현 컨트랙트).",
 ])}
-    <p class="meta">위 표의 주소 전체(복사용):</p>
+    <p class="meta">이 페이지 표의 주소 전체(복사용):</p>
     <pre><code>{FULL}</code></pre>
   </section>""")
 
