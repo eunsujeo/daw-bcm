@@ -524,7 +524,7 @@ Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA success</code></pre>
     </section>
     <section id="fee-sponsor">
       <div class="sec-head"><h2>수수료 대납 — Dfns Fee Sponsor · Fireblocks Solana Gasless</h2>
-      <p class="meta">2026-12-10 00:59~01:08 UTC. Dfns: 대납 지갑 = <a href="#dfns-send">보내기 — Dfns</a>의 보낸 지갑 <code title="6PNYS8HTqtQXA2nM7Fzc2Q3uarJQXEvsvcQpZDaruzUg">6PNYS…ruzUg</code>(SOL 49238993 <span class="tip" tabindex="0">lamports<span class="tip-text" role="tooltip">SOL의 가장 작은 단위, 1 SOL = 1,000,000,000 lamports.</span></span>), 보내는 지갑 = 그 절에서 받은 지갑 <code title="BfBp6ZemBCa1hrpKmSwxHfHH4uYzqAMmfXX8tDGmTGYG">BfBp6…mTGYG</code>(SOL 0, USDC 1000 — 최소 단위). Fireblocks: workspace 설정 Solana gasless 켬·relay = 기존 vault·Usage <q>On by default</q>(사용자 콘솔), 보내는 vault = 새로 만든 vault <code title="HbDahBfEz4UpUERt65crG63qtoZnyrH9fuAwzk4ayWnK">HbDah…ayWnK</code>(SOL 0, USDC 0.003을 기존 vault에서 받음)</p></div>
+      <p class="meta">2026-12-10 00:59~01:08 UTC. Dfns: 대납 지갑 = <a href="#dfns-send">보내기 — Dfns</a>의 보낸 지갑 <code title="6PNYS8HTqtQXA2nM7Fzc2Q3uarJQXEvsvcQpZDaruzUg">6PNYS…ruzUg</code>(SOL 49238993 <span class="tip" tabindex="0">lamports<span class="tip-text" role="tooltip">SOL의 가장 작은 단위, 1 SOL = 1,000,000,000 lamports.</span></span>), 보내는 지갑 = 그 절에서 받은 지갑 <code title="BfBp6ZemBCa1hrpKmSwxHfHH4uYzqAMmfXX8tDGmTGYG">BfBp6…mTGYG</code>(SOL 0, USDC 1000 — 최소 단위). Fireblocks: workspace 설정 Solana gasless 켬·relay = 기존 vault·Usage <q>On by default</q>(콘솔에서 설정), 보내는 vault = 새로 만든 vault <code title="HbDahBfEz4UpUERt65crG63qtoZnyrH9fuAwzk4ayWnK">HbDah…ayWnK</code>(SOL 0, USDC 0.003을 기존 vault에서 받음)</p></div>
       <div class="seq">
         <svg viewBox="0 0 530 716" style="--w:530px" role="img" aria-label="Dfns Fee Sponsor: SOL 0 지갑의 USDC를 ATA 없는 주소로 보낸 송금에서 대납 지갑이 fee payer가 되고 ATA rent도 냄, sponsor 없는 송금은 txHash 없이 바로 Failed">
           <g class="band"><rect x="4" y="4" width="257" height="708"/><text x="12" y="21">오프체인</text></g>
@@ -572,7 +572,7 @@ Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA success</code></pre>
           <g class="note"><rect x="275" y="364" width="240" height="174" rx="6"/><text x="287" y="386">fee payer = relay(기존 vault)</text><text x="287" y="406">최상위 instruction:</text><text x="287" y="426">advanceNonce</text><text x="287" y="446">createIdempotent</text><text x="287" y="466">  (payer = relay)</text><text x="287" y="486">transferChecked 1000</text><text x="287" y="506">  (authority = 보내는 vault)</text><text x="287" y="526">compute budget 둘</text></g>
           <g class="msg"><line x1="330" y1="566" x2="454" y2="566"/><polygon points="460,566 450,561 450,571"/><text x="287" y="558">ATA 생김(rent 754475) · USDC 0.001</text></g>
           <g class="msg back"><line x1="200" y1="606" x2="76" y2="606"/><polygon points="70,606 80,601 80,611"/><text x="76" y="598">(조회) COMPLETED/CONFIRMED</text></g>
-          <g class="msg"><line x1="70" y1="646" x2="194" y2="646"/><polygon points="200,646 190,641 190,651"/><text x="76" y="638">USDC 0.0005 · useGasless false</text></g>
+          <g class="msg"><line x1="70" y1="646" x2="194" y2="646"/><polygon points="200,646 190,641 190,651"/><text x="76" y="638">USDC 0.0005(ATA 있는 주소) · useGasless false</text></g>
           <g class="msg fail"><line x1="200" y1="686" x2="76" y2="686"/><polygon points="70,686 80,681 80,691"/><text x="76" y="678">400 · code 1402 · 거래 안 생김</text></g>
         </svg>
       </div>
@@ -601,7 +601,7 @@ Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA success</code></pre>
       <h3>Fireblocks Solana Gasless</h3>
       <div class="scroll">
         <table>
-          <thead><tr><th></th><th>ATA 있는 주소로 USDC 0.001(<code>useGasless</code> 없음)</th><th>ATA 없는 주소로 USDC 0.001(<code>useGasless</code> 없음)</th><th>USDC 0.0005, <code>useGasless</code> false</th></tr></thead>
+          <thead><tr><th></th><th>ATA 있는 주소로 USDC 0.001(<code>useGasless</code> 없음)</th><th>ATA 없는 주소로 USDC 0.001(<code>useGasless</code> 없음)</th><th>ATA 있는 주소로 USDC 0.0005, <code>useGasless</code> false</th></tr></thead>
           <tbody>
             <tr><th>결과(조회로 본 순서)</th><td><code>SUBMITTED</code> → <code>PENDING_SIGNATURE</code> → <code>BROADCASTING</code> → <code>COMPLETED</code>/<code>CONFIRMED</code></td><td><code>SUBMITTED</code> → <code>PENDING_SIGNATURE</code> → <code>COMPLETED</code>/<code>CONFIRMED</code></td><td>400 <code>{"message": "The source account does not have sufficient SOL_TEST to cover the network fee. The SOL_USDC_JKVK balance may still be sufficient.", "code": 1402}</code></td></tr>
             <tr><th><code>createdAt</code> → 완료 응답 <code>lastUpdated</code></th><td>01:07:47.598 → 01:07:54.831 UTC</td><td>01:08:02.412 → 01:08:08.086 UTC</td><td>거래 안 생김</td></tr>
@@ -611,12 +611,12 @@ Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA success</code></pre>
             <tr><th><code>meta.fee</code> · <code>networkFee</code></th><td>16400 lamports · 0.0000164 SOL</td><td>16400 lamports · 0.0000164 SOL(rent 미포함)</td><td>없음</td></tr>
             <tr><th><code>feeInfo</code> · <code>feePayerInfo</code></th><td colspan="2"><code>{networkFee "0.0000164", paidByRelay true, relayId "23", relayType "LOCAL"}</code> · <code>{feePayerAccountId "23"}</code>, <code>paidRent</code> 칸 없음</td><td>없음</td></tr>
             <tr><th>relay(기존 vault) SOL</th><td>−16400 lamports</td><td>−770875 lamports = 16400 + rent 754475</td><td>그대로</td></tr>
-            <tr><th>보내는 vault</th><td>SOL 0 그대로</td><td>SOL 0 그대로</td><td>SOL 0 그대로</td></tr>
+            <tr><th>보내는 vault</th><td>SOL 0 그대로 · USDC 0.003 → 0.002</td><td>SOL 0 그대로 · USDC 0.002 → 0.001</td><td>SOL 0 · USDC 0.001 그대로</td></tr>
           </tbody>
         </table>
       </div>
       <ul>
-        <li>콘솔 설정 창 문구(사용자 캡처, 2026-12-10): <q>Gasless will be available for SPL token transfers.</q> · <q>Gas fees will be covered by a vault account in this workspace.</q> · <q>This can be changed on a per-transaction basis.</q> 이 창에서 <q>Off by default</q>는 고를 수 없었다.</li>
+        <li>콘솔 설정 창 문구(콘솔 화면 캡처, 2026-12-10): <q>Gasless will be available for SPL token transfers.</q> · <q>Gas fees will be covered by a vault account in this workspace.</q> · <q>This can be changed on a per-transaction basis.</q> 이 창에서 <q>Off by default</q>는 고를 수 없었다.</li>
         <li>거래 단위 칸 <code>useGasless</code>(boolean) 문서 원문: <q>- Override the default gasless configuration by sending true&#92;false</q>.</li>
         <li>relay(기존 vault) SOL은 이 시험 동안 6938430777 → 6936878905 lamports(−1551872 = 보내는 vault로 USDC 0.003을 보낸 거래 764597 + 위 두 송금 16400·770875)였다.</li>
       </ul>

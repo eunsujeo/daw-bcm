@@ -314,7 +314,7 @@ S.append(seqsec(
 FB_GL_C = "HbDahBfEz4UpUERt65crG63qtoZnyrH9fuAwzk4ayWnK"
 S.append(seqsec(
     "fee-sponsor", "수수료 대납 — Dfns Fee Sponsor · Fireblocks Solana Gasless",
-    f"2026-12-10 00:59~01:08 UTC. Dfns: 대납 지갑 = {ln('dfns-send', '보내기 — Dfns')}의 보낸 지갑 {a(DFNS)}(SOL 49238993 lamports), 보내는 지갑 = 그 절에서 받은 지갑 {a(DFNS2)}(SOL 0, USDC 1000 — 최소 단위). Fireblocks: workspace 설정 Solana gasless 켬·relay = 기존 vault·Usage <q>On by default</q>(사용자 콘솔), 보내는 vault = 새로 만든 vault {a(FB_GL_C)}(SOL 0, USDC 0.003을 기존 vault에서 받음)",
+    f"2026-12-10 00:59~01:08 UTC. Dfns: 대납 지갑 = {ln('dfns-send', '보내기 — Dfns')}의 보낸 지갑 {a(DFNS)}(SOL 49238993 lamports), 보내는 지갑 = 그 절에서 받은 지갑 {a(DFNS2)}(SOL 0, USDC 1000 — 최소 단위). Fireblocks: workspace 설정 Solana gasless 켬·relay = 기존 vault·Usage <q>On by default</q>(콘솔에서 설정), 보내는 vault = 새로 만든 vault {a(FB_GL_C)}(SOL 0, USDC 0.003을 기존 vault에서 받음)",
     [
         (["앱", "Dfns", "Solana 체인", "받는 쪽"], [
             ("msg", "앱", "Dfns", "POST /fee-sponsors(walletId = 대납 지갑)"),
@@ -340,7 +340,7 @@ S.append(seqsec(
             ("note", "Solana 체인", "받는 쪽", ["fee payer = relay(기존 vault)", "최상위 instruction:", "advanceNonce", "createIdempotent", "  (payer = relay)", "transferChecked 1000", "  (authority = 보내는 vault)", "compute budget 둘"]),
             ("msg", "Solana 체인", "받는 쪽", "ATA 생김(rent 754475) · USDC 0.001"),
             ("back", "Fireblocks", "앱", "(조회) COMPLETED/CONFIRMED"),
-            ("msg", "앱", "Fireblocks", "USDC 0.0005 · useGasless false"),
+            ("msg", "앱", "Fireblocks", "USDC 0.0005(ATA 있는 주소) · useGasless false"),
             ("fail", "Fireblocks", "앱", "400 · code 1402 · 거래 안 생김"),
         ], "Fireblocks Solana Gasless: SOL 0 vault의 USDC를 ATA 없는 주소로 보낸 송금에서 relay vault가 fee payer가 되고 ATA rent도 냄, useGasless false면 400"),
     ],
@@ -369,7 +369,7 @@ S.append(seqsec(
       <h3>Fireblocks Solana Gasless</h3>
       <div class="scroll">
         <table>
-          <thead><tr><th></th><th>ATA 있는 주소로 USDC 0.001(<code>useGasless</code> 없음)</th><th>ATA 없는 주소로 USDC 0.001(<code>useGasless</code> 없음)</th><th>USDC 0.0005, <code>useGasless</code> false</th></tr></thead>
+          <thead><tr><th></th><th>ATA 있는 주소로 USDC 0.001(<code>useGasless</code> 없음)</th><th>ATA 없는 주소로 USDC 0.001(<code>useGasless</code> 없음)</th><th>ATA 있는 주소로 USDC 0.0005, <code>useGasless</code> false</th></tr></thead>
           <tbody>
             <tr><th>결과(조회로 본 순서)</th><td>{c("SUBMITTED")} → {c("PENDING_SIGNATURE")} → {c("BROADCASTING")} → {c("COMPLETED")}/{c("CONFIRMED")}</td><td>{c("SUBMITTED")} → {c("PENDING_SIGNATURE")} → {c("COMPLETED")}/{c("CONFIRMED")}</td><td>400 {c('{"message": "The source account does not have sufficient SOL_TEST to cover the network fee. The SOL_USDC_JKVK balance may still be sufficient.", "code": 1402}')}</td></tr>
             <tr><th>{c("createdAt")} → 완료 응답 {c("lastUpdated")}</th><td>01:07:47.598 → 01:07:54.831 UTC</td><td>01:08:02.412 → 01:08:08.086 UTC</td><td>거래 안 생김</td></tr>
@@ -379,12 +379,12 @@ S.append(seqsec(
             <tr><th>{c("meta.fee")} · {c("networkFee")}</th><td>16400 lamports · 0.0000164 SOL</td><td>16400 lamports · 0.0000164 SOL(rent 미포함)</td><td>없음</td></tr>
             <tr><th>{c("feeInfo")} · {c("feePayerInfo")}</th><td colspan="2">{c('{networkFee "0.0000164", paidByRelay true, relayId "23", relayType "LOCAL"}')} · {c('{feePayerAccountId "23"}')}, {c("paidRent")} 칸 없음</td><td>없음</td></tr>
             <tr><th>relay(기존 vault) SOL</th><td>−16400 lamports</td><td>−770875 lamports = 16400 + rent 754475</td><td>그대로</td></tr>
-            <tr><th>보내는 vault</th><td>SOL 0 그대로</td><td>SOL 0 그대로</td><td>SOL 0 그대로</td></tr>
+            <tr><th>보내는 vault</th><td>SOL 0 그대로 · USDC 0.003 → 0.002</td><td>SOL 0 그대로 · USDC 0.002 → 0.001</td><td>SOL 0 · USDC 0.001 그대로</td></tr>
           </tbody>
         </table>
       </div>
 {ul([
-    "콘솔 설정 창 문구(사용자 캡처, 2026-12-10): <q>Gasless will be available for SPL token transfers.</q> · <q>Gas fees will be covered by a vault account in this workspace.</q> · <q>This can be changed on a per-transaction basis.</q> 이 창에서 <q>Off by default</q>는 고를 수 없었다.",
+    "콘솔 설정 창 문구(콘솔 화면 캡처, 2026-12-10): <q>Gasless will be available for SPL token transfers.</q> · <q>Gas fees will be covered by a vault account in this workspace.</q> · <q>This can be changed on a per-transaction basis.</q> 이 창에서 <q>Off by default</q>는 고를 수 없었다.",
     f"거래 단위 칸 {c('useGasless')}(boolean) 문서 원문: <q>- Override the default gasless configuration by sending true&#92;false</q>.",
     "relay(기존 vault) SOL은 이 시험 동안 6938430777 → 6936878905 lamports(−1551872 = 보내는 vault로 USDC 0.003을 보낸 거래 764597 + 위 두 송금 16400·770875)였다.",
 ])}""",
