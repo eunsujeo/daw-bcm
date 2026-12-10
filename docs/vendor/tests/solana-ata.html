@@ -67,14 +67,14 @@
   <div class="part" id="part-explain" role="tabpanel" aria-labelledby="tab-part-explain">
     <p class="part-title">설명</p>
     <div class="part-lead">
-      <p>Solana에서 지갑 주소 하나가 SOL과 SPL 토큰을 받는 방식입니다. SOL은 지갑 주소에, 토큰은 토큰마다 따로 있는 토큰 계정(ATA)에 들어갑니다.</p>
+      <p>Solana에서 <span class="tip" tabindex="0">지갑 주소<span class="tip-text" role="tooltip">Ed25519 키 쌍의 공개키입니다. SOL 잔고가 이 주소의 계정에 있습니다.</span></span> 하나가 SOL과 <span class="tip" tabindex="0">SPL<span class="tip-text" role="tooltip">Solana Program Library. Solana에서는 토큰을 SPL 토큰이라 부릅니다. SPL 토큰은 토큰 프로그램(원래 Token 프로그램 또는 Token-2022)이 다룹니다. EVM에 견주면 ERC-20 토큰 자리입니다(비유).</span></span> 토큰을 받는 방식입니다. SOL은 지갑 주소에, 토큰은 토큰마다 따로 있는 토큰 계정(<span class="tip" tabindex="0">ATA<span class="tip-text" role="tooltip">Associated Token Account. 지갑 주소·토큰 프로그램·mint 조합마다 하나로 정해지는 토큰 계정입니다. 개인 키가 없는 주소(PDA)입니다.</span></span>)에 들어갑니다.</p>
     </div>
   <section id="wallet-ata">
     <div class="sec-head"><h2>지갑 주소와 토큰 계정(ATA)</h2></div>
     <ul>
-      <li>SOL 잔고는 지갑 주소 계정에 바로 있습니다.</li>
-      <li>SPL 토큰 잔고는 토큰 계정에 있습니다. 토큰 계정에는 주인(owner = 지갑 주소)과 어떤 토큰인지(<span class="tip" tabindex="0">mint<span class="tip-text" role="tooltip">토큰 하나를 정의하는 계정의 주소(토큰 id)입니다. '발행'이 아닙니다. EVM에 견주면 토큰 컨트랙트 주소 자리입니다(비유). decimals·총 발행량·발행 권한자가 이 계정에 있습니다.</span></span>)가 적혀 있습니다.</li>
-      <li>보통 쓰는 토큰 계정은 ATA입니다. 주소는 지갑 주소 + 토큰 프로그램 + <span class="tip" tabindex="0">mint<span class="tip-text" role="tooltip">토큰 하나를 정의하는 계정의 주소(토큰 id)입니다. '발행'이 아닙니다. EVM에 견주면 토큰 컨트랙트 주소 자리입니다(비유). decimals·총 발행량·발행 권한자가 이 계정에 있습니다.</span></span>로 계산합니다.</li>
+      <li>SOL 잔고는 <span class="tip" tabindex="0">지갑 주소<span class="tip-text" role="tooltip">Ed25519 키 쌍의 공개키입니다. SOL 잔고가 이 주소의 계정에 있습니다.</span></span> 계정에 바로 있습니다.</li>
+      <li><span class="tip" tabindex="0">SPL<span class="tip-text" role="tooltip">Solana Program Library. Solana에서는 토큰을 SPL 토큰이라 부릅니다. SPL 토큰은 토큰 프로그램(원래 Token 프로그램 또는 Token-2022)이 다룹니다. EVM에 견주면 ERC-20 토큰 자리입니다(비유).</span></span> 토큰 잔고는 토큰 계정에 있습니다. 토큰 계정에는 주인(<span class="tip" tabindex="0">owner<span class="tip-text" role="tooltip">두 뜻으로 씁니다. 계정의 owner: 그 계정을 바꿀 수 있는 프로그램입니다. 지갑 계정은 System Program, 토큰 계정·mint 계정은 토큰 프로그램입니다. 토큰 계정 안에 적힌 owner: 그 토큰을 옮길 수 있는 지갑 주소입니다.</span></span> = 지갑 주소)과 어떤 토큰인지(<span class="tip" tabindex="0">mint<span class="tip-text" role="tooltip">토큰 하나를 정의하는 계정의 주소(토큰 id)입니다. '발행'이 아닙니다. EVM에 견주면 토큰 컨트랙트 주소 자리입니다(비유). decimals·총 발행량·발행 권한자가 이 계정에 있습니다.</span></span>)가 적혀 있습니다.</li>
+      <li>보통 쓰는 토큰 계정은 <span class="tip" tabindex="0">ATA<span class="tip-text" role="tooltip">Associated Token Account. 지갑 주소·토큰 프로그램·mint 조합마다 하나로 정해지는 토큰 계정입니다. 개인 키가 없는 주소(PDA)입니다.</span></span>입니다. 주소는 지갑 주소 + <span class="tip" tabindex="0">토큰 프로그램<span class="tip-text" role="tooltip">토큰 계정·mint 계정을 다루는 프로그램입니다. 원래 Token 프로그램(SPL Token)과 Token-2022(Token Extension Program)가 있습니다.</span></span> + mint로 계산합니다.</li>
       <li>그래서 같은 지갑이라도 토큰마다 ATA가 다르고, 지갑 주소와도 다릅니다.</li>
     </ul>
     <div class="diagram">
@@ -88,6 +88,10 @@
       <div>
         <b><dfn>지갑 주소</dfn></b>
         <p>Ed25519 키 쌍의 공개키입니다. SOL 잔고가 이 주소의 계정에 있습니다.</p>
+      </div>
+      <div>
+        <b><dfn>SPL</dfn></b>
+        <p>Solana Program Library. Solana에서는 토큰을 SPL 토큰이라 부릅니다. SPL 토큰은 토큰 프로그램(원래 Token 프로그램 또는 Token-2022)이 다룹니다. EVM에 견주면 ERC-20 토큰 자리입니다(비유).</p>
       </div>
       <div>
         <b><dfn>mint</dfn></b>
@@ -146,12 +150,12 @@
     <div class="sec-head"><h2>주소가 생기는 방법 — 지갑 주소와 ATA</h2></div>
     <div class="scroll">
       <table>
-        <thead><tr><th></th><th>지갑 주소</th><th>ATA</th></tr></thead>
+        <thead><tr><th></th><th><span class="tip" tabindex="0">지갑 주소<span class="tip-text" role="tooltip">Ed25519 키 쌍의 공개키입니다. SOL 잔고가 이 주소의 계정에 있습니다.</span></span></th><th><span class="tip" tabindex="0">ATA<span class="tip-text" role="tooltip">Associated Token Account. 지갑 주소·토큰 프로그램·mint 조합마다 하나로 정해지는 토큰 계정입니다. 개인 키가 없는 주소(PDA)입니다.</span></span></th></tr></thead>
         <tbody>
-          <tr><th>어떻게 정해지나</th><td>Ed25519 키 쌍의 공개키</td><td>지갑 주소 + 토큰 프로그램 + <span class="tip" tabindex="0">mint<span class="tip-text" role="tooltip">토큰 하나를 정의하는 계정의 주소(토큰 id)입니다. '발행'이 아닙니다. EVM에 견주면 토큰 컨트랙트 주소 자리입니다(비유). decimals·총 발행량·발행 권한자가 이 계정에 있습니다.</span></span>로 계산(PDA)</td></tr>
+          <tr><th>어떻게 정해지나</th><td>Ed25519 키 쌍의 공개키</td><td>지갑 주소 + <span class="tip" tabindex="0">토큰 프로그램<span class="tip-text" role="tooltip">토큰 계정·mint 계정을 다루는 프로그램입니다. 원래 Token 프로그램(SPL Token)과 Token-2022(Token Extension Program)가 있습니다.</span></span> + <span class="tip" tabindex="0">mint<span class="tip-text" role="tooltip">토큰 하나를 정의하는 계정의 주소(토큰 id)입니다. '발행'이 아닙니다. EVM에 견주면 토큰 컨트랙트 주소 자리입니다(비유). decimals·총 발행량·발행 권한자가 이 계정에 있습니다.</span></span>로 계산(<span class="tip" tabindex="0">PDA<span class="tip-text" role="tooltip">Program Derived Address. 프로그램 id와 seed로 계산한 주소이고 개인 키가 없습니다. ATA가 PDA입니다.</span></span>)</td></tr>
           <tr><th>개인 키</th><td>있음</td><td>없음</td></tr>
-          <tr><th>체인에 생기는 때</th><td>그 주소로 SOL을 처음 보낼 때(계정 owner = System Program)</td><td>ATA 프로그램 <code>create</code>·<code>createIdempotent</code> instruction이 든 거래 때</td></tr>
-          <tr><th>비용</th><td>키 만들기는 없음. 계정은 최소 잔고(rent)를 가짐</td><td>rent — 그 instruction의 payer가 냄</td></tr>
+          <tr><th>체인에 생기는 때</th><td>그 주소로 SOL을 처음 보낼 때(계정 <span class="tip" tabindex="0">owner<span class="tip-text" role="tooltip">두 뜻으로 씁니다. 계정의 owner: 그 계정을 바꿀 수 있는 프로그램입니다. 지갑 계정은 System Program, 토큰 계정·mint 계정은 토큰 프로그램입니다. 토큰 계정 안에 적힌 owner: 그 토큰을 옮길 수 있는 지갑 주소입니다.</span></span> = System Program)</td><td>ATA 프로그램 <code>create</code>·<code>createIdempotent</code> <span class="tip" tabindex="0">instruction<span class="tip-text" role="tooltip">프로그램 하나에 할 일 하나를 시키는 단위입니다(어느 프로그램·쓰는 계정·데이터). 거래 하나에 여러 instruction이 순서대로 들어갑니다.</span></span>이 든 거래 때</td></tr>
+          <tr><th>비용</th><td>키 만들기는 없음. 계정은 최소 잔고(<span class="tip" tabindex="0">rent<span class="tip-text" role="tooltip">계정 크기에 따라 계정에 넣어 둬야 하는 최소 잔고(lamports). 계정을 만드는 쪽이 내고, 그 계정 안에 들어갑니다. 바이트당 값은 네트워크 설정이라 바뀝니다. 계정을 닫으면 돌려받습니다.</span></span>)를 가짐</td><td>rent — 그 instruction의 <span class="tip" tabindex="0">payer<span class="tip-text" role="tooltip">fee payer는 거래 수수료를 내는 계정이고, 거래의 첫 서명자입니다. payer는 ATA를 만드는 instruction에서 rent를 내는 계정입니다. fee payer와 달라도 됩니다. RPC가 보여 주는 createIdempotent의 source가 이 payer입니다.</span></span>가 냄</td></tr>
           <tr><th>옮기는 서명</th><td>그 개인 키</td><td>토큰 계정 owner(지갑 주소) 또는 승인된 delegate</td></tr>
         </tbody>
       </table>
@@ -166,13 +170,13 @@
   <section id="send-no-ata">
     <div class="sec-head"><h2>ATA 없는 주소로 보내면</h2></div>
     <ul>
-      <li>토큰을 보내는 instruction(SPL Token <code>transferChecked</code>)은 받는 토큰 계정을 대상으로 합니다.</li>
-      <li>받는 ATA가 체인에 없을 때 <code>transferChecked</code>만 담은 거래는 시뮬레이션에서 <code>InvalidAccountData</code>로 실패했습니다(<a href="#simulation">시험 탭 — 직접 시뮬레이션</a>).</li>
+      <li>토큰을 보내는 <span class="tip" tabindex="0">instruction<span class="tip-text" role="tooltip">프로그램 하나에 할 일 하나를 시키는 단위입니다(어느 프로그램·쓰는 계정·데이터). 거래 하나에 여러 instruction이 순서대로 들어갑니다.</span></span>(<span class="tip" tabindex="0">SPL<span class="tip-text" role="tooltip">Solana Program Library. Solana에서는 토큰을 SPL 토큰이라 부릅니다. SPL 토큰은 토큰 프로그램(원래 Token 프로그램 또는 Token-2022)이 다룹니다. EVM에 견주면 ERC-20 토큰 자리입니다(비유).</span></span> Token <code>transferChecked</code>)은 받는 토큰 계정을 대상으로 합니다.</li>
+      <li>받는 <span class="tip" tabindex="0">ATA<span class="tip-text" role="tooltip">Associated Token Account. 지갑 주소·토큰 프로그램·mint 조합마다 하나로 정해지는 토큰 계정입니다. 개인 키가 없는 주소(PDA)입니다.</span></span>가 체인에 없을 때 <code>transferChecked</code>만 담은 거래는 시뮬레이션에서 <code>InvalidAccountData</code>로 실패했습니다(<a href="#simulation">시험 탭 — 직접 시뮬레이션</a>).</li>
       <li>ATA 프로그램의 <code>createIdempotent</code>는 ATA가 이미 있어도 성공합니다. 시험에서 ATA 없는 주소로 보낸 거래 셋은 한 거래에 <code>createIdempotent</code> → <code>transferChecked</code> 순서로 담겨 있었습니다(<a href="#fb-send">보내기 — Fireblocks</a>·<a href="#dfns-send">보내기 — Dfns</a>).</li>
-      <li>rent 값은 RPC <code>getMinimumBalanceForRentExemption(165)</code>로 봅니다(SPL Token 프로그램 토큰 계정 165바이트, Token-2022 ATA는 170바이트부터 — 확장이 붙으면 더 큼).</li>
+      <li><span class="tip" tabindex="0">rent<span class="tip-text" role="tooltip">계정 크기에 따라 계정에 넣어 둬야 하는 최소 잔고(lamports). 계정을 만드는 쪽이 내고, 그 계정 안에 들어갑니다. 바이트당 값은 네트워크 설정이라 바뀝니다. 계정을 닫으면 돌려받습니다.</span></span> 값은 RPC <code>getMinimumBalanceForRentExemption(165)</code>로 봅니다(SPL Token 프로그램 토큰 계정 165바이트, Token-2022 ATA는 170바이트부터 — 확장이 붙으면 더 큼).</li>
     </ul>
   </section>
-<p class="small">출처: Solana 문서 <a href="https://solana.com/developers/docs/core/wallets">Wallets &amp; signatures</a> · <a href="https://solana.com/developers/docs/core/accounts/account-structure">Account structure</a> · <a href="https://solana.com/developers/docs/core/accounts/account-types">Account types</a> · <a href="https://solana.com/developers/docs/core/pda">Program Derived Address</a> · <a href="https://solana.com/developers/docs/core/rent">Rent</a> · <a href="https://solana.com/developers/docs/core/instructions">Instructions</a> · <a href="https://solana.com/developers/docs/core/transactions/transaction-structure">Transaction structure</a> · <a href="https://solana.com/developers/docs/core/transactions/durable-nonces">Durable nonces</a> · <a href="https://solana.com/developers/docs/core/fees/compute-budget">Compute budget</a> · <a href="https://solana.com/developers/docs/tokens/basics/create-token-account">Create token account</a> · <a href="https://solana.com/developers/docs/tokens/basics/transfer-tokens">Transfer tokens</a>(2026-12-10 확인)</p>
+<p class="small">출처: Solana 문서 <a href="https://solana.com/developers/docs/core/wallets">Wallets &amp; signatures</a> · <a href="https://solana.com/developers/docs/core/accounts/account-structure">Account structure</a> · <a href="https://solana.com/developers/docs/core/accounts/account-types">Account types</a> · <a href="https://solana.com/developers/docs/core/pda">Program Derived Address</a> · <a href="https://solana.com/developers/docs/core/rent">Rent</a> · <a href="https://solana.com/developers/docs/core/instructions">Instructions</a> · <a href="https://solana.com/developers/docs/core/transactions/transaction-structure">Transaction structure</a> · <a href="https://solana.com/developers/docs/core/transactions/durable-nonces">Durable nonces</a> · <a href="https://solana.com/developers/docs/core/fees/compute-budget">Compute budget</a> · <a href="https://solana.com/developers/docs/tokens">Tokens</a> · <a href="https://solana.com/developers/docs/tokens/basics/create-token-account">Create token account</a> · <a href="https://solana.com/developers/docs/tokens/basics/transfer-tokens">Transfer tokens</a>(2026-12-10 확인)</p>
   </div>
   <div class="part" id="part-test" role="tabpanel" aria-labelledby="tab-part-test">
     <p class="part-title">시험</p>
@@ -188,13 +192,13 @@
         <table>
           <thead><tr><th>본 것</th><th>Fireblocks</th><th>Dfns</th></tr></thead>
           <tbody>
-            <tr><th>토큰별 주소</th><td>SOL·USDC·시험 토큰 wallet 주소가 모두 같음(= 지갑 주소) — <a href="#addresses">주소</a></td><td>지갑 주소 하나, 토큰별 주소 칸 없음 — <a href="#addresses">주소</a></td></tr>
-            <tr><th>wallet을 만든 직후 ATA</th><td>체인에 없음 — <a href="#addresses">주소</a></td><td>받기 전 <code>assets</code>에 토큰 없음, ATA 체인에 없음 — <a href="#addresses">주소</a></td></tr>
-            <tr><th>ATA 없는 주소로 보내기</th><td>요청 그대로 성공 — 거래에 <code>createIdempotent</code>가 들어 있고 보내는 vault가 rent 754475 lamports를 냄 — <a href="#fb-send">보내기</a></td><td><code>createDestinationAccount</code> 없으면 바로 <code>Failed</code>(<code>txHash</code> 없음, 수수료 안 나감), true면 성공 — 보내는 지갑이 rent를 냄 — <a href="#dfns-send">보내기</a></td></tr>
+            <tr><th>토큰별 주소</th><td>SOL·USDC·시험 토큰 wallet 주소가 모두 같음(= <span class="tip" tabindex="0">지갑 주소<span class="tip-text" role="tooltip">Ed25519 키 쌍의 공개키입니다. SOL 잔고가 이 주소의 계정에 있습니다.</span></span>) — <a href="#addresses">주소</a></td><td>지갑 주소 하나, 토큰별 주소 칸 없음 — <a href="#addresses">주소</a></td></tr>
+            <tr><th>wallet을 만든 직후 <span class="tip" tabindex="0">ATA<span class="tip-text" role="tooltip">Associated Token Account. 지갑 주소·토큰 프로그램·mint 조합마다 하나로 정해지는 토큰 계정입니다. 개인 키가 없는 주소(PDA)입니다.</span></span></th><td>체인에 없음 — <a href="#addresses">주소</a></td><td>받기 전 <code>assets</code>에 토큰 없음, ATA 체인에 없음 — <a href="#addresses">주소</a></td></tr>
+            <tr><th>ATA 없는 주소로 보내기</th><td>요청 그대로 성공 — 거래에 <code>createIdempotent</code>가 들어 있고 보내는 vault가 <span class="tip" tabindex="0">rent<span class="tip-text" role="tooltip">계정 크기에 따라 계정에 넣어 둬야 하는 최소 잔고(lamports). 계정을 만드는 쪽이 내고, 그 계정 안에 들어갑니다. 바이트당 값은 네트워크 설정이라 바뀝니다. 계정을 닫으면 돌려받습니다.</span></span> 754475 <span class="tip" tabindex="0">lamports<span class="tip-text" role="tooltip">SOL의 가장 작은 단위, 1 SOL = 1,000,000,000 lamports.</span></span>를 냄 — <a href="#fb-send">보내기</a></td><td><code>createDestinationAccount</code> 없으면 바로 <code>Failed</code>(<code>txHash</code> 없음, 수수료 안 나감), true면 성공 — 보내는 지갑이 rent를 냄 — <a href="#dfns-send">보내기</a></td></tr>
             <tr><th>rent가 응답에 보이는 곳</th><td><code>networkFee</code>에 포함 + <code>paidRent</code> 칸 — <a href="#fb-send">보내기</a></td><td><code>fee</code>에 미포함(지갑 SOL 차감으로만 보임) — <a href="#dfns-send">보내기</a></td></tr>
-            <tr><th>거래 구성</th><td><code>advanceNonce</code>(durable nonce) 먼저, 서명 둘 — <a href="#fb-send">보내기</a></td><td>durable nonce 없음, compute budget 먼저, 서명 하나 — <a href="#dfns-send">보내기</a></td></tr>
+            <tr><th>거래 구성</th><td><code>advanceNonce</code>(<span class="tip" tabindex="0">durable nonce<span class="tip-text" role="tooltip">최근 blockhash 대신 nonce 계정에 저장한 값을 써서 거래의 유효 기간(150 slot)을 없애는 방식입니다. 거래의 첫 instruction이 AdvanceNonceAccount(RPC 표기 advanceNonce)이고, nonce 계정의 authority가 서명합니다.</span></span>) 먼저, 서명 둘 — <a href="#fb-send">보내기</a></td><td>durable nonce 없음, <span class="tip" tabindex="0">compute budget<span class="tip-text" role="tooltip">거래가 쓸 compute unit 한도·값을 정하는 ComputeBudget 프로그램 instruction(SetComputeUnitLimit·SetComputeUnitPrice)입니다.</span></span> 먼저, 서명 하나 — <a href="#dfns-send">보내기</a></td></tr>
             <tr><th>ATA 없던 쪽이 받은 뒤</th><td>받는 vault에 별도 거래(<code>source.type</code> <code>UNKNOWN</code>) + USDC wallet이 생김(주소 = SOL 주소) — <a href="#fb-receive">받기</a></td><td>history <code>SplTransfer</code> <code>In</code>(<code>to</code> = 지갑 주소) + <code>assets</code>에 <code>Spl</code> + 웹훅 한쪽 목록에 <code>wallet.blockchainevent.detected</code>(다른 쪽은 7.2초 뒤 조회 때 없음) — <a href="#dfns-receive">받기</a></td></tr>
-            <tr><th>자동으로 생긴 wallet에서 보내기</th><td>성공(create instruction 없음, <code>paidRent</code> 칸 없음) — <a href="#fb-from-auto">보내기</a></td><td>토큰별 wallet 없음(지갑 하나) — 받은 USDC를 같은 지갑에서 그대로 보냄 — <a href="#dfns-send">보내기</a></td></tr>
+            <tr><th>자동으로 생긴 wallet에서 보내기</th><td>성공(create <span class="tip" tabindex="0">instruction<span class="tip-text" role="tooltip">프로그램 하나에 할 일 하나를 시키는 단위입니다(어느 프로그램·쓰는 계정·데이터). 거래 하나에 여러 instruction이 순서대로 들어갑니다.</span></span> 없음, <code>paidRent</code> 칸 없음) — <a href="#fb-from-auto">보내기</a></td><td>토큰별 wallet 없음(지갑 하나) — 받은 USDC를 같은 지갑에서 그대로 보냄 — <a href="#dfns-send">보내기</a></td></tr>
             <tr><th>체인 동작(벤더와 무관)</th><td colspan="2">받는 ATA가 없으면 <code>transferChecked</code>만 담은 거래는 <code>InvalidAccountData</code>, 앞에 <code>createIdempotent</code>를 넣으면 성공 — <a href="#simulation">직접 시뮬레이션</a></td></tr>
           </tbody>
         </table>
@@ -205,9 +209,9 @@
       <p class="meta">2026-12-09 07:34 UTC, Fireblocks 주소 비교용 vault(새로 만듦) · Dfns SolanaDevnet 지갑 하나(잔고 0) · devnet RPC <code>getAccountInfo</code></p></div>
       <div class="scroll">
         <table>
-          <thead><tr><th>자산</th><th>Fireblocks 자산 id</th><th><span class="tip" tabindex="0">mint<span class="tip-text" role="tooltip">토큰 하나를 정의하는 계정의 주소(토큰 id)입니다. '발행'이 아닙니다. EVM에 견주면 토큰 컨트랙트 주소 자리입니다(비유). decimals·총 발행량·발행 권한자가 이 계정에 있습니다.</span></span></th><th>토큰 프로그램</th><th>decimals</th></tr></thead>
+          <thead><tr><th>자산</th><th>Fireblocks 자산 id</th><th><span class="tip" tabindex="0">mint<span class="tip-text" role="tooltip">토큰 하나를 정의하는 계정의 주소(토큰 id)입니다. '발행'이 아닙니다. EVM에 견주면 토큰 컨트랙트 주소 자리입니다(비유). decimals·총 발행량·발행 권한자가 이 계정에 있습니다.</span></span></th><th><span class="tip" tabindex="0">토큰 프로그램<span class="tip-text" role="tooltip">토큰 계정·mint 계정을 다루는 프로그램입니다. 원래 Token 프로그램(SPL Token)과 Token-2022(Token Extension Program)가 있습니다.</span></span></th><th>decimals</th></tr></thead>
           <tbody>
-            <tr><td>USDC(Solana devnet)</td><td><code>SOL_USDC_JKVK</code></td><td><code title="4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU">4zMMC…DncDU</code></td><td>SPL Token <code title="TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA">Token…VQ5DA</code></td><td>6</td></tr>
+            <tr><td>USDC(Solana devnet)</td><td><code>SOL_USDC_JKVK</code></td><td><code title="4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU">4zMMC…DncDU</code></td><td><span class="tip" tabindex="0">SPL<span class="tip-text" role="tooltip">Solana Program Library. Solana에서는 토큰을 SPL 토큰이라 부릅니다. SPL 토큰은 토큰 프로그램(원래 Token 프로그램 또는 Token-2022)이 다룹니다. EVM에 견주면 ERC-20 토큰 자리입니다(비유).</span></span> Token <code title="TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA">Token…VQ5DA</code></td><td>6</td></tr>
             <tr><td>시험 토큰(Solana Test Token)</td><td><code>SOL_TTOKEN_CHGU</code></td><td><code title="FYEEA9iZJpad1ZCkigi9BvkCNcW4QNun23hEPrAfELDA">FYEEA…fELDA</code></td><td>SPL Token <code title="TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA">Token…VQ5DA</code></td><td>9</td></tr>
           </tbody>
         </table>
@@ -215,9 +219,9 @@
       <p class="small">USDT는 쓰지 않았다. Fireblocks 지원 자산 목록에서 Solana devnet(<code>nativeAsset</code> <code>SOL_TEST</code>)에 딸린 자산은 <code>SOL_TEST</code>·<code>SOL_USDC_JKVK</code>·<code>SOL_TTOKEN_CHGU</code> 셋뿐이었고, USDT Solana는 메인넷 <code>SOL_USDT_EWAY</code>(<code>nativeAsset</code> <code>SOL</code>)만 있었다.</p>
       <div class="scroll">
         <table>
-          <thead><tr><th>자산</th><th>벤더가 보여 준 주소</th><th>ATA 주소(계산, 체인에 아직 없음)</th><th>같은가</th></tr></thead>
+          <thead><tr><th>자산</th><th>벤더가 보여 준 주소</th><th><span class="tip" tabindex="0">ATA<span class="tip-text" role="tooltip">Associated Token Account. 지갑 주소·토큰 프로그램·mint 조합마다 하나로 정해지는 토큰 계정입니다. 개인 키가 없는 주소(PDA)입니다.</span></span> 주소(계산, 체인에 아직 없음)</th><th>같은가</th></tr></thead>
           <tbody>
-            <tr><td>Fireblocks <code>SOL_TEST</code></td><td><code title="7dWNZXKKLvGbqKaZ4FTcE96by6u6dtnDH8Q2ToSDXBmG">7dWNZ…DXBmG</code></td><td>SOL은 ATA 없음 — 지갑 주소 그대로</td><td>기준 주소</td></tr>
+            <tr><td>Fireblocks <code>SOL_TEST</code></td><td><code title="7dWNZXKKLvGbqKaZ4FTcE96by6u6dtnDH8Q2ToSDXBmG">7dWNZ…DXBmG</code></td><td>SOL은 ATA 없음 — <span class="tip" tabindex="0">지갑 주소<span class="tip-text" role="tooltip">Ed25519 키 쌍의 공개키입니다. SOL 잔고가 이 주소의 계정에 있습니다.</span></span> 그대로</td><td>기준 주소</td></tr>
             <tr><td>Fireblocks <code>SOL_USDC_JKVK</code></td><td><code title="7dWNZXKKLvGbqKaZ4FTcE96by6u6dtnDH8Q2ToSDXBmG">7dWNZ…DXBmG</code></td><td><code title="Hm5nirMbR8dyGWVHwbcvfETLXjgfEwBhcKTSTZh8crEh">Hm5ni…8crEh</code></td><td>벤더 주소는 SOL과 같음, ATA는 다름</td></tr>
             <tr><td>Fireblocks <code>SOL_TTOKEN_CHGU</code></td><td><code title="7dWNZXKKLvGbqKaZ4FTcE96by6u6dtnDH8Q2ToSDXBmG">7dWNZ…DXBmG</code></td><td><code title="Bq3vZoRM63Nsd4aH1KGABeVMXkPXH7UNytAzh19waGzp">Bq3vZ…waGzp</code></td><td>벤더 주소는 SOL과 같음, ATA는 USDC ATA와도 다름</td></tr>
             <tr><td>Dfns SolanaDevnet 지갑 — SOL</td><td><code title="6PNYS8HTqtQXA2nM7Fzc2Q3uarJQXEvsvcQpZDaruzUg">6PNYS…ruzUg</code></td><td>SOL은 ATA 없음</td><td>기준 주소</td></tr>
@@ -231,9 +235,9 @@
         <li>세 wallet 생성은 SOL 잔고 0인 vault에서 모두 성공했고, 만든 뒤 vault 자산은 셋 모두 0이었다.</li>
         <li>기존 vault(USDC 20을 받아 둔 vault)에 <code>SOL_USDC_JKVK</code> wallet을 만들 때도 응답 주소가 그 vault의 <code>SOL_TEST</code> 주소 <code title="5w5hvujbh3mTJd3MtpVDaxx72cbtNAivnZyJxuSS1hFg">5w5hv…S1hFg</code>와 같았다.</li>
         <li>Dfns: SolanaDevnet 지갑 하나는 주소 하나이고, 받은 기록이 없을 때 <code>assets</code>에는 토큰이 없었다.</li>
-        <li>체인: 두 <span class="tip" tabindex="0">mint<span class="tip-text" role="tooltip">토큰 하나를 정의하는 계정의 주소(토큰 id)입니다. '발행'이 아닙니다. EVM에 견주면 토큰 컨트랙트 주소 자리입니다(비유). decimals·총 발행량·발행 권한자가 이 계정에 있습니다.</span></span> 주소의 계정은 계정 owner가 SPL Token 프로그램이고, RPC가 <code>type</code> <code>mint</code>로 보였다.</li>
+        <li>체인: 두 mint 주소의 계정은 계정 <span class="tip" tabindex="0">owner<span class="tip-text" role="tooltip">두 뜻으로 씁니다. 계정의 owner: 그 계정을 바꿀 수 있는 프로그램입니다. 지갑 계정은 System Program, 토큰 계정·mint 계정은 토큰 프로그램입니다. 토큰 계정 안에 적힌 owner: 그 토큰을 옮길 수 있는 지갑 주소입니다.</span></span>가 SPL Token 프로그램이고, RPC가 <code>type</code> <code>mint</code>로 보였다.</li>
         <li>계산한 ATA 넷은 서로 다르고 지갑 주소와도 달랐고, <code>getAccountInfo</code>가 모두 <code>null</code>(계정 없음)이었다. Fireblocks는 토큰 wallet을 만든 직후에도 ATA가 체인에 없었다.</li>
-        <li>ATA 계산 확인: USDC <span class="tip" tabindex="0">mint<span class="tip-text" role="tooltip">토큰 하나를 정의하는 계정의 주소(토큰 id)입니다. '발행'이 아닙니다. EVM에 견주면 토큰 컨트랙트 주소 자리입니다(비유). decimals·총 발행량·발행 권한자가 이 계정에 있습니다.</span></span>의 최근 거래 5건에 나온 토큰 계정 10개 모두 ATA 계산(owner, 토큰 프로그램, <span class="tip" tabindex="0">mint<span class="tip-text" role="tooltip">토큰 하나를 정의하는 계정의 주소(토큰 id)입니다. '발행'이 아닙니다. EVM에 견주면 토큰 컨트랙트 주소 자리입니다(비유). decimals·총 발행량·발행 권한자가 이 계정에 있습니다.</span></span>)으로 구한 값과 같았다(이 조회의 응답은 저장하지 않았다).</li>
+        <li>ATA 계산 확인: USDC mint의 최근 거래 5건에 나온 토큰 계정 10개 모두 ATA 계산(owner, 토큰 프로그램, mint)으로 구한 값과 같았다(이 조회의 응답은 저장하지 않았다).</li>
         <li>같은 계산으로 낸 다른 주소 셋의 USDC ATA(위 표의 Dfns USDC ATA 포함)는 아래 송금들에서 체인이 만든 주소와 같았다. 시험 토큰 ATA는 체인과 대조하지 않았다.</li>
       </ul>
     </section>
@@ -242,16 +246,16 @@
       <p class="meta">2026-12-09 07:58 UTC, devnet RPC <code>simulateTransaction</code>(<code>sigVerify</code> false, <code>replaceRecentBlockhash</code> true)</p></div>
       <div class="callout"><p>이 시뮬레이션은 우리가 직접 만든 거래(서명 없음, 보내지 않음)이고 Dfns가 만든 거래가 아니다.</p></div>
       <ul>
-        <li>보내는 쪽: Dfns SolanaDevnet 지갑 <code title="6PNYS8HTqtQXA2nM7Fzc2Q3uarJQXEvsvcQpZDaruzUg">6PNYS…ruzUg</code>(USDC ATA <code title="FVYYaHmWgqXEUtpRZmfJ4V8JjYkzNP2VUiveqrFeYFLm">FVYYa…eYFLm</code>, 잔고 9000 — 아래 송금들 뒤 07:58 UTC 상태: 받은 10000에서 1000을 보낸 뒤).</li>
+        <li>보내는 쪽: Dfns SolanaDevnet 지갑 <code title="6PNYS8HTqtQXA2nM7Fzc2Q3uarJQXEvsvcQpZDaruzUg">6PNYS…ruzUg</code>(USDC <span class="tip" tabindex="0">ATA<span class="tip-text" role="tooltip">Associated Token Account. 지갑 주소·토큰 프로그램·mint 조합마다 하나로 정해지는 토큰 계정입니다. 개인 키가 없는 주소(PDA)입니다.</span></span> <code title="FVYYaHmWgqXEUtpRZmfJ4V8JjYkzNP2VUiveqrFeYFLm">FVYYa…eYFLm</code>, 잔고 9000 — 아래 송금들 뒤 07:58 UTC 상태: 받은 10000에서 1000을 보낸 뒤).</li>
         <li>받는 쪽: 새 ed25519 키 주소 <code title="E1Zn8fKF1kCNAWE4bjAas2oaamTeS9yJVhNTFsTG2ro7">E1Zn8…G2ro7</code>(계정 없음). 그 USDC ATA <code title="JMw349BRNPdqAxKkr46kVxTfmREVk8kL9e97NNeCYKK">JMw34…eCYKK</code>도 없음(<code>getAccountInfo</code> null).</li>
       </ul>
       <div class="scroll">
         <table>
-          <thead><tr><th>경우</th><th>거래에 넣은 instruction</th><th><code>err</code></th><th><code>unitsConsumed</code></th></tr></thead>
+          <thead><tr><th>경우</th><th>거래에 넣은 <span class="tip" tabindex="0">instruction<span class="tip-text" role="tooltip">프로그램 하나에 할 일 하나를 시키는 단위입니다(어느 프로그램·쓰는 계정·데이터). 거래 하나에 여러 instruction이 순서대로 들어갑니다.</span></span></th><th><code>err</code></th><th><code>unitsConsumed</code></th></tr></thead>
           <tbody>
-            <tr><td>토큰 송금만</td><td>SPL Token <code>transferChecked</code>(1000, decimals 6, 대상 = 받는 쪽 ATA)</td><td><code>{"InstructionError": [0, "InvalidAccountData"]}</code></td><td>218</td></tr>
-            <tr><td>ATA 만들기 + 토큰 송금</td><td>ATA 프로그램 <code>createIdempotent</code>(payer = 보내는 쪽) → <code>transferChecked</code></td><td><code>null</code></td><td>13623</td></tr>
-            <tr><td>지갑 주소로 토큰 송금</td><td><code>transferChecked</code>(대상 = 받는 쪽 지갑 주소 자체 — 계정 없는 새 키 주소)</td><td><code>{"InstructionError": [0, "InvalidAccountData"]}</code><br>로그는 '토큰 송금만'과 같은 네 줄</td><td>218</td></tr>
+            <tr><td>토큰 송금만</td><td><span class="tip" tabindex="0">SPL<span class="tip-text" role="tooltip">Solana Program Library. Solana에서는 토큰을 SPL 토큰이라 부릅니다. SPL 토큰은 토큰 프로그램(원래 Token 프로그램 또는 Token-2022)이 다룹니다. EVM에 견주면 ERC-20 토큰 자리입니다(비유).</span></span> Token <code>transferChecked</code>(1000, decimals 6, 대상 = 받는 쪽 ATA)</td><td><code>{"InstructionError": [0, "InvalidAccountData"]}</code></td><td>218</td></tr>
+            <tr><td>ATA 만들기 + 토큰 송금</td><td>ATA 프로그램 <code>createIdempotent</code>(<span class="tip" tabindex="0">payer<span class="tip-text" role="tooltip">fee payer는 거래 수수료를 내는 계정이고, 거래의 첫 서명자입니다. payer는 ATA를 만드는 instruction에서 rent를 내는 계정입니다. fee payer와 달라도 됩니다. RPC가 보여 주는 createIdempotent의 source가 이 payer입니다.</span></span> = 보내는 쪽) → <code>transferChecked</code></td><td><code>null</code></td><td>13623</td></tr>
+            <tr><td><span class="tip" tabindex="0">지갑 주소<span class="tip-text" role="tooltip">Ed25519 키 쌍의 공개키입니다. SOL 잔고가 이 주소의 계정에 있습니다.</span></span>로 토큰 송금</td><td><code>transferChecked</code>(대상 = 받는 쪽 지갑 주소 자체 — 계정 없는 새 키 주소)</td><td><code>{"InstructionError": [0, "InvalidAccountData"]}</code><br>로그는 '토큰 송금만'과 같은 네 줄</td><td>218</td></tr>
           </tbody>
         </table>
       </div>
@@ -288,7 +292,7 @@ Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA success</code></pre>
     </section>
     <section id="fb-send">
       <div class="sec-head"><h2>보내기 — Fireblocks: ATA 없는 외부 주소로</h2>
-      <p class="meta">2026-12-09 07:45 UTC, 기존 vault(USDC 20) → Dfns SolanaDevnet 지갑 주소(USDC ATA 없음), USDC 0.01(<code>ONE_TIME_ADDRESS</code>)</p></div>
+      <p class="meta">2026-12-09 07:45 UTC, 기존 vault(USDC 20) → Dfns SolanaDevnet <span class="tip" tabindex="0">지갑 주소<span class="tip-text" role="tooltip">Ed25519 키 쌍의 공개키입니다. SOL 잔고가 이 주소의 계정에 있습니다.</span></span>(USDC <span class="tip" tabindex="0">ATA<span class="tip-text" role="tooltip">Associated Token Account. 지갑 주소·토큰 프로그램·mint 조합마다 하나로 정해지는 토큰 계정입니다. 개인 키가 없는 주소(PDA)입니다.</span></span> 없음), USDC 0.01(<code>ONE_TIME_ADDRESS</code>)</p></div>
       <div class="seq">
         <svg viewBox="0 0 530 396" style="--w:530px" role="img" aria-label="Fireblocks: ATA 없는 외부 주소로 보내면 보내는 vault가 ATA를 만들고 rent를 냄">
           <g class="band"><rect x="4" y="4" width="257" height="388"/><text x="12" y="21">오프체인</text></g>
@@ -312,9 +316,9 @@ Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA success</code></pre>
       <ul>
         <li>상태(조회로 본 순서): <code>SUBMITTED</code> → <code>PENDING_SIGNATURE</code> → <code>COMPLETED</code>/<code>CONFIRMED</code>. Fireblocks <code>createdAt</code> 07:45:08.251 UTC, 완료 응답의 <code>lastUpdated</code> 07:45:14.486 UTC.</li>
         <li>hash <code title="GA4CR9W468RDdLuWANTYro8gfmbRfNwrbbEKHm4ga8N3Uw2SYJR9LQ75HgTxfWM2zGJ1om4NheG4bp3hRpLbeTA">GA4CR…LbeTA</code>(slot 531112420).</li>
-        <li>최상위 instruction: <code>advanceNonce</code>(durable nonce) → ATA 프로그램 <code>createIdempotent</code>(<code>source</code>(= payer)·fee payer = 기존 vault 주소) → <code>transferChecked</code> 10000 → compute budget 둘.</li>
+        <li>최상위 <span class="tip" tabindex="0">instruction<span class="tip-text" role="tooltip">프로그램 하나에 할 일 하나를 시키는 단위입니다(어느 프로그램·쓰는 계정·데이터). 거래 하나에 여러 instruction이 순서대로 들어갑니다.</span></span>: <code>advanceNonce</code>(<span class="tip" tabindex="0">durable nonce<span class="tip-text" role="tooltip">최근 blockhash 대신 nonce 계정에 저장한 값을 써서 거래의 유효 기간(150 slot)을 없애는 방식입니다. 거래의 첫 instruction이 AdvanceNonceAccount(RPC 표기 advanceNonce)이고, nonce 계정의 authority가 서명합니다.</span></span>) → ATA 프로그램 <code>createIdempotent</code>(<code>source</code>(= <span class="tip" tabindex="0">payer<span class="tip-text" role="tooltip">fee payer는 거래 수수료를 내는 계정이고, 거래의 첫 서명자입니다. payer는 ATA를 만드는 instruction에서 rent를 내는 계정입니다. fee payer와 달라도 됩니다. RPC가 보여 주는 createIdempotent의 source가 이 payer입니다.</span></span>)·<span class="tip" tabindex="0">fee payer<span class="tip-text" role="tooltip">fee payer는 거래 수수료를 내는 계정이고, 거래의 첫 서명자입니다. payer는 ATA를 만드는 instruction에서 rent를 내는 계정입니다. fee payer와 달라도 됩니다. RPC가 보여 주는 createIdempotent의 source가 이 payer입니다.</span></span> = 기존 vault 주소) → <code>transferChecked</code> 10000 → <span class="tip" tabindex="0">compute budget<span class="tip-text" role="tooltip">거래가 쓸 compute unit 한도·값을 정하는 ComputeBudget 프로그램 instruction(SetComputeUnitLimit·SetComputeUnitPrice)입니다.</span></span> 둘.</li>
         <li>서명 둘: fee payer(기존 vault 주소)와 nonce authority <code title="EXGQ1oMJwuYD5ecXydAbeXYWBrMUbC84iiCwfw4WYNzS">EXGQ1…WYNzS</code>. 이 페이지의 Fireblocks USDC 송금 셋(이 절·받기·자동으로 생긴 wallet에서 보내기) 모두 같은 nonce authority였다.</li>
-        <li>새 ATA <code title="FVYYaHmWgqXEUtpRZmfJ4V8JjYkzNP2VUiveqrFeYFLm">FVYYa…eYFLm</code>(받는 Dfns 지갑의 USDC ATA)에 rent 754475 lamports.</li>
+        <li>새 ATA <code title="FVYYaHmWgqXEUtpRZmfJ4V8JjYkzNP2VUiveqrFeYFLm">FVYYa…eYFLm</code>(받는 Dfns 지갑의 USDC ATA)에 <span class="tip" tabindex="0">rent<span class="tip-text" role="tooltip">계정 크기에 따라 계정에 넣어 둬야 하는 최소 잔고(lamports). 계정을 만드는 쪽이 내고, 그 계정 안에 들어갑니다. 바이트당 값은 네트워크 설정이라 바뀝니다. 계정을 닫으면 돌려받습니다.</span></span> 754475 <span class="tip" tabindex="0">lamports<span class="tip-text" role="tooltip">SOL의 가장 작은 단위, 1 SOL = 1,000,000,000 lamports.</span></span>.</li>
         <li>체인 수수료 10122 lamports.</li>
         <li><code>networkFee</code> 0.000764597 SOL(<code>feeInfo.networkFee</code> 같음) = 764597 lamports = 10122 + 754475.</li>
         <li><code>paidRent</code> "0.000754475"(SOL).</li>
@@ -323,7 +327,7 @@ Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA success</code></pre>
     </section>
     <section id="dfns-send">
       <div class="sec-head"><h2>보내기 — Dfns: ATA 없는 주소로</h2>
-      <p class="meta">2026-12-09 07:45 UTC, Dfns 지갑 → USDC ATA 없는 다른 Dfns SolanaDevnet 지갑 주소 <code title="BfBp6ZemBCa1hrpKmSwxHfHH4uYzqAMmfXX8tDGmTGYG">BfBp6…mTGYG</code>(SOL 0), <code>POST /wallets/{id}/transfers</code> {kind <code>Spl</code>, amount <code>1000</code>, <span class="tip" tabindex="0">mint<span class="tip-text" role="tooltip">토큰 하나를 정의하는 계정의 주소(토큰 id)입니다. '발행'이 아닙니다. EVM에 견주면 토큰 컨트랙트 주소 자리입니다(비유). decimals·총 발행량·발행 권한자가 이 계정에 있습니다.</span></span> USDC}</p></div>
+      <p class="meta">2026-12-09 07:45 UTC, Dfns 지갑 → USDC <span class="tip" tabindex="0">ATA<span class="tip-text" role="tooltip">Associated Token Account. 지갑 주소·토큰 프로그램·mint 조합마다 하나로 정해지는 토큰 계정입니다. 개인 키가 없는 주소(PDA)입니다.</span></span> 없는 다른 Dfns SolanaDevnet <span class="tip" tabindex="0">지갑 주소<span class="tip-text" role="tooltip">Ed25519 키 쌍의 공개키입니다. SOL 잔고가 이 주소의 계정에 있습니다.</span></span> <code title="BfBp6ZemBCa1hrpKmSwxHfHH4uYzqAMmfXX8tDGmTGYG">BfBp6…mTGYG</code>(SOL 0), <code>POST /wallets/{id}/transfers</code> {kind <code>Spl</code>, amount <code>1000</code>, <span class="tip" tabindex="0">mint<span class="tip-text" role="tooltip">토큰 하나를 정의하는 계정의 주소(토큰 id)입니다. '발행'이 아닙니다. EVM에 견주면 토큰 컨트랙트 주소 자리입니다(비유). decimals·총 발행량·발행 권한자가 이 계정에 있습니다.</span></span> USDC}</p></div>
       <div class="seq">
         <svg viewBox="0 0 530 476" style="--w:530px" role="img" aria-label="Dfns: createDestinationAccount 없이는 바로 Failed, true면 보내는 지갑이 ATA를 만들고 rent를 냄">
           <g class="band"><rect x="4" y="4" width="257" height="468"/><text x="12" y="21">오프체인</text></g>
@@ -349,12 +353,12 @@ Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA success</code></pre>
       <ul>
         <li><code>createDestinationAccount</code> 없이: <code>POST</code> 200에 바로 <code>status</code> <code>Failed</code>, <code>txHash</code> 없음.</li>
         <li><code>reason</code> 원문 "Transaction failed when it was simulated in order to estimate the compute unit consumption. The compute unit estimate provided is for a transaction that failed when simulated and may not be representative of the compute units this transaction would consume if successful. Inspect the `cause` property of this error to learn more"(응답에 <code>cause</code> 칸 없음).</li>
-        <li>실패 뒤 보낸 지갑 SOL 50000000 lamports·USDC 10000 그대로(수수료 안 나감), 받는 ATA 없음 그대로.</li>
+        <li>실패 뒤 보낸 지갑 SOL 50000000 <span class="tip" tabindex="0">lamports<span class="tip-text" role="tooltip">SOL의 가장 작은 단위, 1 SOL = 1,000,000,000 lamports.</span></span>·USDC 10000 그대로(수수료 안 나감), 받는 ATA 없음 그대로.</li>
         <li><code>createDestinationAccount</code> true: <code>Broadcasted</code> → <code>Confirmed</code>.</li>
         <li>벤더 시각 <code>dateRequested</code> 07:45:47.951 UTC · <code>dateBroadcasted</code> 07:45:48.912 UTC · <code>dateConfirmed</code> 07:45:49.000 UTC.</li>
         <li>hash <code title="4bAagx81mEixPyfGmKd9j9BwYnjYCUM88x4dZst7VfgaPFQwBNzfvPpsVHUjnZ95A2bxtCeVTKpgszddjzqc3kAk">4bAag…c3kAk</code>(slot 531112570).</li>
-        <li>최상위 instruction: compute budget 둘 → <code>createIdempotent</code>(<code>source</code>(= payer)·fee payer = 보낸 Dfns 지갑) → <code>transferChecked</code> 1000. durable nonce 없음, 서명 하나.</li>
-        <li>새 ATA <code title="5RiRc3tU8k9N9QjCaxYycYomRDRn5iJG2hGLSPGknijg">5RiRc…knijg</code>에 rent 754475 lamports를 보낸 지갑이 냈다.</li>
+        <li>최상위 <span class="tip" tabindex="0">instruction<span class="tip-text" role="tooltip">프로그램 하나에 할 일 하나를 시키는 단위입니다(어느 프로그램·쓰는 계정·데이터). 거래 하나에 여러 instruction이 순서대로 들어갑니다.</span></span>: <span class="tip" tabindex="0">compute budget<span class="tip-text" role="tooltip">거래가 쓸 compute unit 한도·값을 정하는 ComputeBudget 프로그램 instruction(SetComputeUnitLimit·SetComputeUnitPrice)입니다.</span></span> 둘 → <code>createIdempotent</code>(<code>source</code>(= <span class="tip" tabindex="0">payer<span class="tip-text" role="tooltip">fee payer는 거래 수수료를 내는 계정이고, 거래의 첫 서명자입니다. payer는 ATA를 만드는 instruction에서 rent를 내는 계정입니다. fee payer와 달라도 됩니다. RPC가 보여 주는 createIdempotent의 source가 이 payer입니다.</span></span>)·<span class="tip" tabindex="0">fee payer<span class="tip-text" role="tooltip">fee payer는 거래 수수료를 내는 계정이고, 거래의 첫 서명자입니다. payer는 ATA를 만드는 instruction에서 rent를 내는 계정입니다. fee payer와 달라도 됩니다. RPC가 보여 주는 createIdempotent의 source가 이 payer입니다.</span></span> = 보낸 Dfns 지갑) → <code>transferChecked</code> 1000. <span class="tip" tabindex="0">durable nonce<span class="tip-text" role="tooltip">최근 blockhash 대신 nonce 계정에 저장한 값을 써서 거래의 유효 기간(150 slot)을 없애는 방식입니다. 거래의 첫 instruction이 AdvanceNonceAccount(RPC 표기 advanceNonce)이고, nonce 계정의 authority가 서명합니다.</span></span> 없음, 서명 하나.</li>
+        <li>새 ATA <code title="5RiRc3tU8k9N9QjCaxYycYomRDRn5iJG2hGLSPGknijg">5RiRc…knijg</code>에 <span class="tip" tabindex="0">rent<span class="tip-text" role="tooltip">계정 크기에 따라 계정에 넣어 둬야 하는 최소 잔고(lamports). 계정을 만드는 쪽이 내고, 그 계정 안에 들어갑니다. 바이트당 값은 네트워크 설정이라 바뀝니다. 계정을 닫으면 돌려받습니다.</span></span> 754475 lamports를 보낸 지갑이 냈다.</li>
         <li>Dfns <code>fee</code> 6532(lamports, 체인 <code>meta.fee</code>와 같음 — rent 미포함). 보낸 지갑 SOL 차감 761007 = 6532 + 754475.</li>
         <li>받은 지갑 <code>assets</code>에 USDC 1000이 나왔다.</li>
       </ul>
@@ -386,11 +390,11 @@ Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA success</code></pre>
         </svg>
       </div>
       <ul>
-        <li>보내기 전 SOL vault의 <code>SOL_USDC_JKVK</code> 조회는 404 <code>{"message": "Not found", "code": 1006}</code>. SOL vault의 USDC ATA <code title="GKj4jxk2Tb2mMczEFbQ9C4WVi9WrpisocVr9ebs2xKnx">GKj4j…2xKnx</code>는 체인에 없었다.</li>
+        <li>보내기 전 SOL vault의 <code>SOL_USDC_JKVK</code> 조회는 404 <code>{"message": "Not found", "code": 1006}</code>. SOL vault의 USDC <span class="tip" tabindex="0">ATA<span class="tip-text" role="tooltip">Associated Token Account. 지갑 주소·토큰 프로그램·mint 조합마다 하나로 정해지는 토큰 계정입니다. 개인 키가 없는 주소(PDA)입니다.</span></span> <code title="GKj4jxk2Tb2mMczEFbQ9C4WVi9WrpisocVr9ebs2xKnx">GKj4j…2xKnx</code>는 체인에 없었다.</li>
         <li>상태(조회로 본 순서): <code>SUBMITTED</code> → <code>PENDING_SIGNATURE</code> → <code>COMPLETED</code>/<code>CONFIRMED</code>. Fireblocks <code>createdAt</code> 07:44:09.758 UTC, 완료 응답의 <code>lastUpdated</code> 07:44:18.396 UTC.</li>
         <li>hash <code title="5BwELVErRwQ3G2Rv6MfYsAQjnEWbx3xFmHdeXzQ16r97TWoasZwarQLVnbJgjVPaAQjR9daH7ErxcfsBQayZ5gF3">5BwEL…Z5gF3</code>(slot 531112184).</li>
-        <li>최상위 instruction: <code>advanceNonce</code> → ATA 프로그램 <code>createIdempotent</code>(<code>source</code>(= payer)·fee payer = 기존 vault 주소, <code>wallet</code> = SOL vault의 SOL 주소) → <code>transferChecked</code> 10000 → compute budget 둘. 서명 둘(fee payer · nonce authority).</li>
-        <li>ATA는 기존 vault가 만들었고 rent 754475 lamports를 냈다. 체인 수수료 10122 lamports.</li>
+        <li>최상위 <span class="tip" tabindex="0">instruction<span class="tip-text" role="tooltip">프로그램 하나에 할 일 하나를 시키는 단위입니다(어느 프로그램·쓰는 계정·데이터). 거래 하나에 여러 instruction이 순서대로 들어갑니다.</span></span>: <code>advanceNonce</code> → ATA 프로그램 <code>createIdempotent</code>(<code>source</code>(= <span class="tip" tabindex="0">payer<span class="tip-text" role="tooltip">fee payer는 거래 수수료를 내는 계정이고, 거래의 첫 서명자입니다. payer는 ATA를 만드는 instruction에서 rent를 내는 계정입니다. fee payer와 달라도 됩니다. RPC가 보여 주는 createIdempotent의 source가 이 payer입니다.</span></span>)·<span class="tip" tabindex="0">fee payer<span class="tip-text" role="tooltip">fee payer는 거래 수수료를 내는 계정이고, 거래의 첫 서명자입니다. payer는 ATA를 만드는 instruction에서 rent를 내는 계정입니다. fee payer와 달라도 됩니다. RPC가 보여 주는 createIdempotent의 source가 이 payer입니다.</span></span> = 기존 vault 주소, <code>wallet</code> = SOL vault의 SOL 주소) → <code>transferChecked</code> 10000 → <span class="tip" tabindex="0">compute budget<span class="tip-text" role="tooltip">거래가 쓸 compute unit 한도·값을 정하는 ComputeBudget 프로그램 instruction(SetComputeUnitLimit·SetComputeUnitPrice)입니다.</span></span> 둘. 서명 둘(fee payer · nonce authority).</li>
+        <li>ATA는 기존 vault가 만들었고 <span class="tip" tabindex="0">rent<span class="tip-text" role="tooltip">계정 크기에 따라 계정에 넣어 둬야 하는 최소 잔고(lamports). 계정을 만드는 쪽이 내고, 그 계정 안에 들어갑니다. 바이트당 값은 네트워크 설정이라 바뀝니다. 계정을 닫으면 돌려받습니다.</span></span> 754475 <span class="tip" tabindex="0">lamports<span class="tip-text" role="tooltip">SOL의 가장 작은 단위, 1 SOL = 1,000,000,000 lamports.</span></span>를 냈다. 체인 수수료 10122 lamports.</li>
         <li><code>networkFee</code> 0.000764597 SOL = 764597 lamports = 10122 + 754475. 거래 응답(보낸 거래·SOL vault 쪽 거래 모두) <code>paidRent</code> "0.000754475"(SOL).</li>
         <li>SOL vault 쪽에는 별도 거래 하나(id가 보낸 거래와 다름, <code>source.type</code> <code>UNKNOWN</code>·name "External", <code>destination</code> SOL vault)가 있었다. <code>createdAt</code> 07:44:18.618 UTC, <code>lastUpdated</code> 07:44:18.932 UTC, 07:44:20.111 UTC 조회 때 <code>COMPLETED</code>.</li>
         <li>SOL vault에 <code>SOL_USDC_JKVK</code> wallet이 생겼다(07:44:20.633 UTC 조회에서 처음 봄). 잔고 0.01, 주소(<code>addresses_paginated</code>, type <code>Permanent</code>)는 SOL vault의 SOL 주소 <code title="HbFQjLFsFHpaeZFnsRHqSiSPvCCD8wP32T42SbC14zat">HbFQj…14zat</code>와 같았다.</li>
@@ -430,7 +434,7 @@ Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA success</code></pre>
             <tr><td><code>direction</code></td><td>In</td></tr>
             <tr><td><code>status</code></td><td>Confirmed</td></tr>
             <tr><td><code>from</code></td><td>기존 vault 주소</td></tr>
-            <tr><td><code>to</code></td><td>지갑 주소(ATA 아님)</td></tr>
+            <tr><td><code>to</code></td><td><span class="tip" tabindex="0">지갑 주소<span class="tip-text" role="tooltip">Ed25519 키 쌍의 공개키입니다. SOL 잔고가 이 주소의 계정에 있습니다.</span></span>(<span class="tip" tabindex="0">ATA<span class="tip-text" role="tooltip">Associated Token Account. 지갑 주소·토큰 프로그램·mint 조합마다 하나로 정해지는 토큰 계정입니다. 개인 키가 없는 주소(PDA)입니다.</span></span> 아님)</td></tr>
             <tr><td><code>mint</code></td><td>USDC <span class="tip" tabindex="0">mint<span class="tip-text" role="tooltip">토큰 하나를 정의하는 계정의 주소(토큰 id)입니다. '발행'이 아닙니다. EVM에 견주면 토큰 컨트랙트 주소 자리입니다(비유). decimals·총 발행량·발행 권한자가 이 계정에 있습니다.</span></span></td></tr>
             <tr><td><code>value</code></td><td>"10000"</td></tr>
             <tr><td><code>fee</code></td><td>"10122"</td></tr>
@@ -476,7 +480,7 @@ Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA success</code></pre>
         <li>이 SOL 송금은 SOL vault 쪽 목록에 보낸 거래와 같은 id로 나왔다(별도 거래 없음, <code>source.type</code> <code>VAULT_ACCOUNT</code>).</li>
         <li>USDC 0.005 송금 상태(조회로 본 순서): <code>SUBMITTED</code> → <code>PENDING_SIGNATURE</code> → <code>BROADCASTING</code> → <code>COMPLETED</code>/<code>CONFIRMED</code>. <code>createdAt</code> 07:44:44.006 UTC, 완료 응답의 <code>lastUpdated</code> 07:44:50.114 UTC.</li>
         <li>hash <code title="4pnsgfweBdR4EABd9PLcwYVyBcJVEo4WzwP4FWsxim3N2QUWdBzTN3M9T1V9K7QiTAANnVVQEb3GcuCXZXmQbzKm">4pnsg…QbzKm</code>.</li>
-        <li>fee payer는 SOL vault 주소(수수료 10023 lamports). 기존 vault의 ATA는 이미 있어 create instruction 없이 <code>advanceNonce</code> → <code>transferChecked</code> 5000 → compute budget 둘. 서명 둘(fee payer · nonce authority).</li>
+        <li><span class="tip" tabindex="0">fee payer<span class="tip-text" role="tooltip">fee payer는 거래 수수료를 내는 계정이고, 거래의 첫 서명자입니다. payer는 ATA를 만드는 instruction에서 rent를 내는 계정입니다. fee payer와 달라도 됩니다. RPC가 보여 주는 createIdempotent의 source가 이 payer입니다.</span></span>는 SOL vault 주소(수수료 10023 <span class="tip" tabindex="0">lamports<span class="tip-text" role="tooltip">SOL의 가장 작은 단위, 1 SOL = 1,000,000,000 lamports.</span></span>). 기존 vault의 <span class="tip" tabindex="0">ATA<span class="tip-text" role="tooltip">Associated Token Account. 지갑 주소·토큰 프로그램·mint 조합마다 하나로 정해지는 토큰 계정입니다. 개인 키가 없는 주소(PDA)입니다.</span></span>는 이미 있어 create <span class="tip" tabindex="0">instruction<span class="tip-text" role="tooltip">프로그램 하나에 할 일 하나를 시키는 단위입니다(어느 프로그램·쓰는 계정·데이터). 거래 하나에 여러 instruction이 순서대로 들어갑니다.</span></span> 없이 <code>advanceNonce</code> → <code>transferChecked</code> 5000 → <span class="tip" tabindex="0">compute budget<span class="tip-text" role="tooltip">거래가 쓸 compute unit 한도·값을 정하는 ComputeBudget 프로그램 instruction(SetComputeUnitLimit·SetComputeUnitPrice)입니다.</span></span> 둘. 서명 둘(fee payer · nonce authority).</li>
         <li>거래 응답에 <code>paidRent</code> 칸이 없었다.</li>
         <li>끝 잔고: SOL vault SOL 0.009989977·USDC 0.005.</li>
       </ul>
@@ -484,9 +488,9 @@ Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA success</code></pre>
     <section id="not-done">
       <div class="sec-head"><h2>하지 못한 것</h2></div>
       <ul>
-        <li>'USDC ATA는 있고 다른 SPL 토큰 ATA는 없는' 재현: 두 번째 토큰(<code>SOL_TTOKEN_CHGU</code>) 잔고가 없어 빼고, USDC만으로 'ATA 없음'을 봤다.</li>
-        <li>계정이 있는(SOL을 가진) 지갑 주소를 대상으로 한 시뮬레이션은 하지 않았다. 지갑 주소 대상 시뮬레이션은 계정 없는 새 키 주소로만 했다.</li>
-        <li>rent 754475 lamports는 devnet <code>getMinimumBalanceForRentExemption(165)</code> 응답 값(2026-12-09)이다. 메인넷 값은 조회하지 않았다.</li>
+        <li>'USDC <span class="tip" tabindex="0">ATA<span class="tip-text" role="tooltip">Associated Token Account. 지갑 주소·토큰 프로그램·mint 조합마다 하나로 정해지는 토큰 계정입니다. 개인 키가 없는 주소(PDA)입니다.</span></span>는 있고 다른 <span class="tip" tabindex="0">SPL<span class="tip-text" role="tooltip">Solana Program Library. Solana에서는 토큰을 SPL 토큰이라 부릅니다. SPL 토큰은 토큰 프로그램(원래 Token 프로그램 또는 Token-2022)이 다룹니다. EVM에 견주면 ERC-20 토큰 자리입니다(비유).</span></span> 토큰 ATA는 없는' 재현: 두 번째 토큰(<code>SOL_TTOKEN_CHGU</code>) 잔고가 없어 빼고, USDC만으로 'ATA 없음'을 봤다.</li>
+        <li>계정이 있는(SOL을 가진) <span class="tip" tabindex="0">지갑 주소<span class="tip-text" role="tooltip">Ed25519 키 쌍의 공개키입니다. SOL 잔고가 이 주소의 계정에 있습니다.</span></span>를 대상으로 한 시뮬레이션은 하지 않았다. 지갑 주소 대상 시뮬레이션은 계정 없는 새 키 주소로만 했다.</li>
+        <li><span class="tip" tabindex="0">rent<span class="tip-text" role="tooltip">계정 크기에 따라 계정에 넣어 둬야 하는 최소 잔고(lamports). 계정을 만드는 쪽이 내고, 그 계정 안에 들어갑니다. 바이트당 값은 네트워크 설정이라 바뀝니다. 계정을 닫으면 돌려받습니다.</span></span> 754475 <span class="tip" tabindex="0">lamports<span class="tip-text" role="tooltip">SOL의 가장 작은 단위, 1 SOL = 1,000,000,000 lamports.</span></span>는 devnet <code>getMinimumBalanceForRentExemption(165)</code> 응답 값(2026-12-09)이다. 메인넷 값은 조회하지 않았다.</li>
         <li>Solana 문서 Rent는 2026-10 기준 메인넷·devnet 바이트당 5,080 lamports(165바이트 1,488,440 lamports)로 적는다. 이 시험의 devnet 응답 값과 다르다.</li>
       </ul>
     </section>
