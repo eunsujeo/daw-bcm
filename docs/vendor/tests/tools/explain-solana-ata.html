@@ -44,7 +44,7 @@
       </div>
       <div>
         <b><dfn>instruction</dfn></b>
-        <p>프로그램 하나에 할 일 하나를 시키는 단위입니다(어느 프로그램·쓰는 계정·데이터). 거래 하나에 여러 instruction이 차례로 들어갑니다.</p>
+        <p>프로그램 하나에 할 일 하나를 시키는 단위입니다(어느 프로그램·쓰는 계정·데이터). 거래 하나에 여러 instruction이 순서대로 들어갑니다.</p>
       </div>
       <div>
         <b><dfn>fee payer · payer</dfn></b>
@@ -98,8 +98,8 @@
     <ul>
       <li>토큰을 보내는 instruction(SPL Token <code>transferChecked</code>)은 받는 토큰 계정을 대상으로 합니다.</li>
       <li>받는 ATA가 체인에 없을 때 <code>transferChecked</code>만 담은 거래는 시뮬레이션에서 <code>InvalidAccountData</code>로 실패했습니다(<a href="#simulation">시험 탭 — 직접 시뮬레이션</a>).</li>
-      <li>ATA 프로그램의 <code>createIdempotent</code>는 ATA가 이미 있어도 성공합니다. 시험에서 본 보내는 거래들은 한 거래에 <code>createIdempotent</code> → <code>transferChecked</code> 순서로 담겨 있었습니다.</li>
-      <li>rent 값은 RPC <code>getMinimumBalanceForRentExemption(165)</code>로 봅니다(SPL Token 프로그램 토큰 계정 165바이트, Token-2022 ATA는 170바이트).</li>
+      <li>ATA 프로그램의 <code>createIdempotent</code>는 ATA가 이미 있어도 성공합니다. 시험에서 ATA 없는 주소로 보낸 거래 셋은 한 거래에 <code>createIdempotent</code> → <code>transferChecked</code> 순서로 담겨 있었습니다(<a href="#fb-send">보내기 — Fireblocks</a>·<a href="#dfns-send">보내기 — Dfns</a>).</li>
+      <li>rent 값은 RPC <code>getMinimumBalanceForRentExemption(165)</code>로 봅니다(SPL Token 프로그램 토큰 계정 165바이트, Token-2022 ATA는 170바이트부터 — 확장이 붙으면 더 큼).</li>
     </ul>
   </section>
 <p class="small">출처: Solana 문서 <a href="https://solana.com/developers/docs/core/wallets">Wallets &amp; signatures</a> · <a href="https://solana.com/developers/docs/core/accounts/account-structure">Account structure</a> · <a href="https://solana.com/developers/docs/core/accounts/account-types">Account types</a> · <a href="https://solana.com/developers/docs/core/pda">Program Derived Address</a> · <a href="https://solana.com/developers/docs/core/rent">Rent</a> · <a href="https://solana.com/developers/docs/core/instructions">Instructions</a> · <a href="https://solana.com/developers/docs/core/transactions/transaction-structure">Transaction structure</a> · <a href="https://solana.com/developers/docs/core/transactions/durable-nonces">Durable nonces</a> · <a href="https://solana.com/developers/docs/core/fees/compute-budget">Compute budget</a> · <a href="https://solana.com/developers/docs/tokens/basics/create-token-account">Create token account</a> · <a href="https://solana.com/developers/docs/tokens/basics/transfer-tokens">Transfer tokens</a>(2026-12-10 확인)</p>

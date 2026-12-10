@@ -41,18 +41,18 @@ S = []
 # 0. 결과 요약
 S.append(f"""    <section id="summary">
       <h2>결과 요약</h2>
-      <p class="meta">칸마다 자세한 절로 이어진다</p>
+      <p class="meta">링크는 자세한 절로 이어진다</p>
       <div class="scroll">
         <table>
           <thead><tr><th>본 것</th><th>Fireblocks</th><th>Dfns</th></tr></thead>
           <tbody>
             <tr><th>토큰별 주소</th><td>SOL·USDC·시험 토큰 wallet 주소가 모두 같음(= 지갑 주소) — {ln("addresses", "주소")}</td><td>지갑 주소 하나, 토큰별 주소 칸 없음 — {ln("addresses", "주소")}</td></tr>
-            <tr><th>wallet을 만든 직후 ATA</th><td>체인에 없음</td><td>받기 전 {c("assets")}에 토큰 없음, ATA 체인에 없음</td></tr>
+            <tr><th>wallet을 만든 직후 ATA</th><td>체인에 없음 — {ln("addresses", "주소")}</td><td>받기 전 {c("assets")}에 토큰 없음, ATA 체인에 없음 — {ln("addresses", "주소")}</td></tr>
             <tr><th>ATA 없는 주소로 보내기</th><td>요청 그대로 성공 — 거래에 {c("createIdempotent")}가 들어 있고 보내는 vault가 rent 754475 lamports를 냄 — {ln("fb-send", "보내기")}</td><td>{c("createDestinationAccount")} 없으면 바로 {c("Failed")}({c("txHash")} 없음, 수수료 안 나감), true면 성공 — 보내는 지갑이 rent를 냄 — {ln("dfns-send", "보내기")}</td></tr>
-            <tr><th>rent가 응답에 보이는 곳</th><td>{c("networkFee")}에 포함 + {c("paidRent")} 칸</td><td>{c("fee")}에 미포함(지갑 SOL 차감으로만 보임)</td></tr>
-            <tr><th>거래 구성</th><td>{c("advanceNonce")}(durable nonce) 먼저, 서명 둘</td><td>durable nonce 없음, compute budget 먼저, 서명 하나</td></tr>
-            <tr><th>ATA 없던 쪽이 받은 뒤</th><td>받는 vault에 별도 거래({c("source.type")} {c("UNKNOWN")}) + USDC wallet이 생김(주소 = SOL 주소) — {ln("fb-receive", "받기")}</td><td>history {c("SplTransfer")} {c("In")}({c("to")} = 지갑 주소) + {c("assets")}에 {c("Spl")} + 웹훅 둘 중 하나에 {c("wallet.blockchainevent.detected")} — {ln("dfns-receive", "받기")}</td></tr>
-            <tr><th>자동으로 생긴 wallet에서 보내기</th><td>성공(create instruction 없음, {c("paidRent")} 칸 없음) — {ln("fb-from-auto", "보내기")}</td><td>지갑 하나라 토큰별 wallet이 없음</td></tr>
+            <tr><th>rent가 응답에 보이는 곳</th><td>{c("networkFee")}에 포함 + {c("paidRent")} 칸 — {ln("fb-send", "보내기")}</td><td>{c("fee")}에 미포함(지갑 SOL 차감으로만 보임) — {ln("dfns-send", "보내기")}</td></tr>
+            <tr><th>거래 구성</th><td>{c("advanceNonce")}(durable nonce) 먼저, 서명 둘 — {ln("fb-send", "보내기")}</td><td>durable nonce 없음, compute budget 먼저, 서명 하나 — {ln("dfns-send", "보내기")}</td></tr>
+            <tr><th>ATA 없던 쪽이 받은 뒤</th><td>받는 vault에 별도 거래({c("source.type")} {c("UNKNOWN")}) + USDC wallet이 생김(주소 = SOL 주소) — {ln("fb-receive", "받기")}</td><td>history {c("SplTransfer")} {c("In")}({c("to")} = 지갑 주소) + {c("assets")}에 {c("Spl")} + 웹훅 한쪽 목록에 {c("wallet.blockchainevent.detected")}(다른 쪽은 7.2초 뒤 조회 때 없음) — {ln("dfns-receive", "받기")}</td></tr>
+            <tr><th>자동으로 생긴 wallet에서 보내기</th><td>성공(create instruction 없음, {c("paidRent")} 칸 없음) — {ln("fb-from-auto", "보내기")}</td><td>토큰별 wallet 없음(지갑 하나) — 받은 USDC를 같은 지갑에서 그대로 보냄 — {ln("dfns-send", "보내기")}</td></tr>
             <tr><th>체인 동작(벤더와 무관)</th><td colspan="2">받는 ATA가 없으면 {c("transferChecked")}만 담은 거래는 {c("InvalidAccountData")}, 앞에 {c("createIdempotent")}를 넣으면 성공 — {ln("simulation", "직접 시뮬레이션")}</td></tr>
           </tbody>
         </table>
@@ -136,7 +136,7 @@ S.append(f"""    <section id="simulation">
       <p class="meta">2026-12-09 07:58 UTC, devnet RPC <code>simulateTransaction</code>(<code>sigVerify</code> false, <code>replaceRecentBlockhash</code> true)</p>
       <div class="callout"><p>이 시뮬레이션은 우리가 직접 만든 거래(서명 없음, 보내지 않음)이고 Dfns가 만든 거래가 아니다.</p></div>
 {ul([
-    f"보내는 쪽: Dfns SolanaDevnet 지갑 {a(DFNS)}(USDC ATA {a(DFNS_ATA)}, 잔고 9000).",
+    f"보내는 쪽: Dfns SolanaDevnet 지갑 {a(DFNS)}(USDC ATA {a(DFNS_ATA)}, 잔고 9000 — 아래 송금들 뒤 07:58 UTC 상태: 받은 10000에서 1000을 보낸 뒤).",
     f"받는 쪽: 새 ed25519 키 주소 {a(NEW_KEY)}(계정 없음). 그 USDC ATA {a('JMw349BRNPdqAxKkr46kVxTfmREVk8kL9e97NNeCYKK')}도 없음({c('getAccountInfo')} null).",
 ])}
       <div class="scroll">
@@ -168,10 +168,10 @@ S.append(section(
     ],
     "Fireblocks: ATA 없는 외부 주소로 보내면 보내는 vault가 ATA를 만들고 rent를 냄",
     [
-        f"상태(조회로 본 차례): {c('SUBMITTED')} → {c('PENDING_SIGNATURE')} → {c('COMPLETED')}/{c('CONFIRMED')}. Fireblocks {c('createdAt')} 07:45:08.251 UTC, 완료 응답의 {c('lastUpdated')} 07:45:14.486 UTC.",
+        f"상태(조회로 본 순서): {c('SUBMITTED')} → {c('PENDING_SIGNATURE')} → {c('COMPLETED')}/{c('CONFIRMED')}. Fireblocks {c('createdAt')} 07:45:08.251 UTC, 완료 응답의 {c('lastUpdated')} 07:45:14.486 UTC.",
         f"hash {a('GA4CR9W468RDdLuWANTYro8gfmbRfNwrbbEKHm4ga8N3Uw2SYJR9LQ75HgTxfWM2zGJ1om4NheG4bp3hRpLbeTA')}(slot 531112420).",
         f"최상위 instruction: {c('advanceNonce')}(durable nonce) → ATA 프로그램 {c('createIdempotent')}({c('source')}(= payer)·fee payer = 기존 vault 주소) → {c('transferChecked')} 10000 → compute budget 둘.",
-        f"서명 둘: fee payer(기존 vault 주소)와 nonce authority {a(NONCE_AUTH)}. Fireblocks 거래 셋 모두 같은 nonce authority였다.",
+        f"서명 둘: fee payer(기존 vault 주소)와 nonce authority {a(NONCE_AUTH)}. 이 페이지의 Fireblocks USDC 송금 셋(이 절·받기·자동으로 생긴 wallet에서 보내기) 모두 같은 nonce authority였다.",
         f"새 ATA {a(DFNS_ATA)}(받는 Dfns 지갑의 USDC ATA)에 rent 754475 lamports.",
         "체인 수수료 10122 lamports.",
         f"{c('networkFee')} 0.000764597 SOL({c('feeInfo.networkFee')} 같음) = 764597 lamports = 10122 + 754475.",
@@ -229,7 +229,7 @@ S.append(section(
     "Fireblocks: 토큰 wallet 없는 vault의 SOL 주소로 USDC를 보내면 보내는 쪽이 ATA를 만들고, 받는 vault에 USDC wallet이 생김",
     [
         f"보내기 전 SOL vault의 {c('SOL_USDC_JKVK')} 조회는 404 {c(NF404)}. SOL vault의 USDC ATA {a('GKj4jxk2Tb2mMczEFbQ9C4WVi9WrpisocVr9ebs2xKnx')}는 체인에 없었다.",
-        f"상태(조회로 본 차례): {c('SUBMITTED')} → {c('PENDING_SIGNATURE')} → {c('COMPLETED')}/{c('CONFIRMED')}. Fireblocks {c('createdAt')} 07:44:09.758 UTC, 완료 응답의 {c('lastUpdated')} 07:44:18.396 UTC.",
+        f"상태(조회로 본 순서): {c('SUBMITTED')} → {c('PENDING_SIGNATURE')} → {c('COMPLETED')}/{c('CONFIRMED')}. Fireblocks {c('createdAt')} 07:44:09.758 UTC, 완료 응답의 {c('lastUpdated')} 07:44:18.396 UTC.",
         f"hash {a('5BwELVErRwQ3G2Rv6MfYsAQjnEWbx3xFmHdeXzQ16r97TWoasZwarQLVnbJgjVPaAQjR9daH7ErxcfsBQayZ5gF3')}(slot 531112184).",
         f"최상위 instruction: {c('advanceNonce')} → ATA 프로그램 {c('createIdempotent')}({c('source')}(= payer)·fee payer = 기존 vault 주소, {c('wallet')} = SOL vault의 SOL 주소) → {c('transferChecked')} 10000 → compute budget 둘. 서명 둘(fee payer · nonce authority).",
         "ATA는 기존 vault가 만들었고 rent 754475 lamports를 냈다. 체인 수수료 10122 lamports.",
@@ -271,7 +271,7 @@ S.append(section(
         f"{c('assets')}에 {c(SPL_ASSET)}가 새로 나왔다(같은 지갑의 {c('testSOL')}도 verified false).",
         f"웹훅 한쪽의 events 응답에 {c('wallet.blockchainevent.detected')}(history 줄과 같은 본문, {c('date')} 07:45:16.939 UTC)와 {c('wallet.balance.updated')}({c('date')} 07:45:16.917 UTC)가 있었다. 둘 다 {c('status')} \"200\"·{c('deliveryFailed')} false.",
         f"다른 쪽 웹훅의 events 응답({c('limit=20')}, 요청 07:45:24.116 UTC 1회 — 이벤트 {c('date')} 약 7.2초 뒤)은 4건뿐이었고, 이 거래는 없었다.",
-        f"그 4건은 모두 앞선 SOL 입금(07:40:58 UTC) 두 이벤트의 전달 시도({c('deliveryAttempt')} 1·2)였다: {c('status')} {c('ECONNABORTED')}, {c('error')} \"timeout of 20000ms exceeded\", {c('deliveryFailed')} true.",
+        f"그 4건은 모두 앞선 SOL 입금 두 이벤트({c('date')} 07:40:58 UTC)의 전달 시도({c('deliveryAttempt')} 1·2)였다: {c('status')} {c('ECONNABORTED')}, {c('error')} \"timeout of 20000ms exceeded\", {c('deliveryFailed')} true.",
     ],
 ))
 
@@ -294,7 +294,7 @@ S.append(section(
     [
         f"SOL vault로 SOL 0.01: {c('COMPLETED')}, {c('createdAt')} 07:44:33.891 UTC → {c('lastUpdated')} 07:44:40.489 UTC, hash {a('2r2XWYUUYrn7EVQDzSZ2KNm36WStLbje6b5gUY37koMtPnkr8ELaAd6AExh7gztdLpbVFMq2PkZk6PjYFVLqqJUY')}.",
         f"이 SOL 송금은 SOL vault 쪽 목록에 보낸 거래와 같은 id로 나왔다(별도 거래 없음, {c('source.type')} {c('VAULT_ACCOUNT')}).",
-        f"USDC 0.005 송금 상태(조회로 본 차례): {c('SUBMITTED')} → {c('PENDING_SIGNATURE')} → {c('BROADCASTING')} → {c('COMPLETED')}/{c('CONFIRMED')}. {c('createdAt')} 07:44:44.006 UTC, 완료 응답의 {c('lastUpdated')} 07:44:50.114 UTC.",
+        f"USDC 0.005 송금 상태(조회로 본 순서): {c('SUBMITTED')} → {c('PENDING_SIGNATURE')} → {c('BROADCASTING')} → {c('COMPLETED')}/{c('CONFIRMED')}. {c('createdAt')} 07:44:44.006 UTC, 완료 응답의 {c('lastUpdated')} 07:44:50.114 UTC.",
         f"hash {a('4pnsgfweBdR4EABd9PLcwYVyBcJVEo4WzwP4FWsxim3N2QUWdBzTN3M9T1V9K7QiTAANnVVQEb3GcuCXZXmQbzKm')}.",
         f"fee payer는 SOL vault 주소(수수료 10023 lamports). 기존 vault의 ATA는 이미 있어 create instruction 없이 {c('advanceNonce')} → {c('transferChecked')} 5000 → compute budget 둘. 서명 둘(fee payer · nonce authority).",
         f"거래 응답에 {c('paidRent')} 칸이 없었다.",
