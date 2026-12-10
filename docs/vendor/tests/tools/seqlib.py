@@ -129,15 +129,20 @@ def section(id_, title, meta, actors, steps, label, results):
 S = []
 
 
-# 문서 하나 = 머리(nav·h1) + "설명" 묶음(explain 조각) + "시험" 묶음, 왼쪽 사이드바에 두 묶음 절 목록.
-# 설명 조각 explain-<문서>.html(lead 한 줄 + section들)이 원본이고, 같은 폴더에 둔다.
-# 툴팁이 보일 때 본문 칸·표 스크롤 상자 밖으로 나가면 안으로 민다(좁은 화면은 CSS가 아래 띠로 고정) — solana-ata·asset-chain 함께 씀
+# 툴팁이 보일 때 본문 칸·표 스크롤 상자 밖으로 나가면 안으로 민다(가로), 스크롤 상자 아래로 넘치면 칸 위로 편다
+# (좁은 화면은 CSS가 아래 띠로 고정) — solana-ata·asset-chain 함께 씀
 TIP_FIT_JS = """document.querySelectorAll(".tip").forEach(function (t) {
   function fit() {
     var x = t.querySelector(".tip-text");
     x.style.transform = "";
+    t.classList.remove("up");
     if (getComputedStyle(x).position === "fixed") return;
-    var r = x.getBoundingClientRect(), b = (t.closest(".scroll") || t.closest("main")).getBoundingClientRect();
+    var box = t.closest(".scroll"), b = (box || t.closest("main")).getBoundingClientRect();
+    var r = x.getBoundingClientRect();
+    if (box && r.bottom > b.bottom && r.height + 4 <= t.getBoundingClientRect().top - b.top) {
+      t.classList.add("up");
+      r = x.getBoundingClientRect();
+    }
     var vw = document.documentElement.clientWidth;
     var lo = Math.max(b.left, 0), hi = Math.min(b.right, vw);
     var d = r.right > hi ? hi - r.right : 0;
@@ -148,6 +153,10 @@ TIP_FIT_JS = """document.querySelectorAll(".tip").forEach(function (t) {
   t.addEventListener("focus", fit);
 });
 """
+
+
+# 문서 하나 = 머리(nav·h1) + "설명" 묶음(explain 조각) + "시험" 묶음, 왼쪽 사이드바에 두 묶음 절 목록.
+# 설명 조각 explain-<문서>.html(lead 한 줄 + section들)이 원본이고, 같은 폴더에 둔다.
 
 DOCS = [("asset-chain.html", "자산 × 체인"), ("aa.html", "AA 기초"), ("eip7702.html", "EIP-7702"), ("erc4337.html", "ERC-4337"),
         ("erc3009.html", "ERC-3009"), ("erc2612.html", "ERC-2612"), ("token-collection.html", "토큰 서명 방식"),

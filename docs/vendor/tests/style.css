@@ -304,6 +304,7 @@ main:has(> .group) { gap: 32px; }
 }
 .tip:hover .tip-text, .tip:focus .tip-text { display: block; }
 .scroll .tip-text { left: auto; right: 0; } /* 표 안은 가로 스크롤 상자에 잘리지 않게 왼쪽으로 편다 */
+.tip.up .tip-text { top: auto; bottom: calc(100% + 4px); } /* 스크롤 상자 아래로 넘치면 칸 위로(맞춤 스크립트가 붙임) */
 /* 좁은 화면은 낱말 위치와 상관없이 화면 아래 띠로 */
 @media (max-width: 760px) { .tip .tip-text { position: fixed; left: 16px; right: 16px; top: auto; bottom: 16px; width: auto; max-width: none; z-index: 60; } }
 

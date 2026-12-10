@@ -110,10 +110,10 @@ CHAIN = {
     "Ethereum": {"7702": (Y, "Pectra 2025-05-07 10:05:11 UTC(epoch 364032) 활성. Sepolia 2025-03-05 07:29 UTC(epoch 222464)"),
                  "4337": (Y, f"EntryPoint v0.7 {a(EP_V07)}·v0.8 {a(EP_V08)} 코드 있음(메인넷·Sepolia {c('eth_getCode')} 16035·21738바이트, 2026-12-10 04:53 UTC)")},
     "Base": {"7702": (Y, "Isthmus 2025-05-09 16:00:01 UTC 활성. Base Sepolia 2025-04-17 16:00:00 UTC"),
-             "4337": (Y, "EntryPoint v0.7·v0.8 코드 있음(메인넷·Base Sepolia, 같은 바이트 수, 2026-12-10 04:53 UTC)")},
+             "4337": (Y, f"EntryPoint v0.7 {a(EP_V07)}·v0.8 {a(EP_V08)} 코드 있음(메인넷·Base Sepolia {c('eth_getCode')} 16035·21738바이트, 2026-12-10 04:53 UTC)")},
     "Solana": {"7702": EVM_ONLY, "4337": EVM_ONLY},
     "Tron": {"7702": (U, "받아 둔 Tron 개발자 문서 네 쪽(아래 출처)에 언급 없음"),
-             "4337": (U, "같은 네 쪽에 EntryPoint 언급 없음. EIP-4337은 이더리움 설계와 견주는 문장에만 나옴: <q>If your existing Ethereum design uses a relayer (GSN) or paymaster (EIP-4337) to subsidize users, consume_user_resource_percent = 0 provides a contract-level subsidy on TRON.</q>")},
+             "4337": (U, "받아 둔 Tron 개발자 문서 네 쪽에 EntryPoint 언급 없음. EIP-4337은 이더리움 설계와 견주는 문장에만 나옴: <q>If your existing Ethereum design uses a relayer (GSN) or paymaster (EIP-4337) to subsidize users, consume_user_resource_percent = 0 provides a contract-level subsidy on TRON.</q>")},
 }
 
 
@@ -136,7 +136,7 @@ SOL_STD = f"SPL Token {badge(Y)} mint 계정 owner = Token 프로그램 {a('Toke
 row("USDC", "Ethereum", (Y, f"{a('0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48')} — Circle 주소 표"),
     (Y, f"{c('transferWithAuthorization')}·{c('receiveWithAuthorization')}(v·r·s와 bytes 서명 두 꼴)·{c('authorizationState')} 있음(ABI·조회)"),
     (Y, f"{c('permit')}(두 꼴)·{c('nonces')}·{c('DOMAIN_SEPARATOR()')} 있음(ABI·조회)"),
-    f"{c('transfer')} 반환 {badge(Y)} 32바이트 true(0을 보내는 {c('eth_call')})",
+    f"{c('transfer')}가 true를 돌려줌 {badge(Y)} 32바이트 true(0을 보내는 {c('eth_call')})",
     f"업그레이드 {badge(Y)} 프록시(ZeppelinOS 슬롯) 구현 {a('0x43506849d7c04f9138d1a2050bbf3a0c054402dd')} {c('FiatTokenV2_2')} · 동결 {badge(Y)} {c('blacklist')} · 멈춤 {badge(Y)} {c('pause')} · decimals 6",
     f"Dfns {badge(Y)} Ethereum Tier 1, 문서에 USDC 이름 · Fireblocks {badge(Y)} 목록에 {c('USDC')}",
     (Y, f"Ethereum Sepolia {a('0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238')} — Circle 테스트넷 표"))
@@ -148,7 +148,7 @@ row("USDC", "Solana", (Y, f"{a('EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v')} 
 row("USDC", "Base", (Y, f"{a('0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913')} — Circle 주소 표. 브리지 USDbC는 Circle 발행이 아님(Circle 글)"),
     (Y, f"{c('transferWithAuthorization')}·{c('receiveWithAuthorization')}(두 꼴)·{c('authorizationState')} 있음(ABI·조회)"),
     (Y, f"{c('permit')}(두 꼴)·{c('nonces')}·{c('DOMAIN_SEPARATOR()')} 있음(ABI·조회)"),
-    f"{c('transfer')} 반환 {badge(Y)} 32바이트 true",
+    f"{c('transfer')}가 true를 돌려줌 {badge(Y)} 32바이트 true",
     f"업그레이드 {badge(Y)} 프록시(ZeppelinOS 슬롯) 구현 {a('0x2ce6311ddae708829bc0784c967b7d77d19fd779')} {c('FiatTokenV2_2')} · 동결 {badge(Y)} {c('blacklist')} · 멈춤 {badge(Y)} {c('pause')} · decimals 6",
     f"Dfns {badge(Y)} Base Tier 1, Travel Rule 표 Base에 USDC · Fireblocks {badge(Y)} 목록에 {c('USDC_BASECHAIN_ETH_5I5C')}",
     (Y, f"Base Sepolia {a('0x036CbD53842c5426634e7929541eC2318f3dCF7e')} — Circle 테스트넷 표"))
@@ -158,7 +158,7 @@ row("USDC", "Tron", (N, "Circle이 2024-02-21부터 Tron에서 새로 발행하�
 row("USDT", "Ethereum", (Y, f"{a('0xdac17f958d2ee523a2206206994597c13d831ec7')} — Tether Supported Protocols"),
     (N, f"ABI에 {c('transferWithAuthorization')} 없음, {c('authorizationState')} 조회 revert"),
     (N, f"ABI에 {c('permit')}·{c('nonces')}·{c('DOMAIN_SEPARATOR')} 없음, 조회 revert"),
-    f"{c('transfer')} 반환 {badge(N)} 값을 돌려주지 않음(0을 보내는 {c('eth_call')} 결과 빈 값 {c('0x')})",
+    f"{c('transfer')}가 true를 돌려줌 {badge(N)} 값을 돌려주지 않음(0을 보내는 {c('eth_call')} 결과 빈 값 {c('0x')})",
     f"프록시 {badge(N)} 프록시 슬롯 비어 있음, {c('deprecate(upgradedAddress)')} 함수 있음(조회: {c('deprecated')} false) · 동결 {badge(Y)} {c('addBlackList')}·{c('destroyBlackFunds')} · 멈춤 {badge(Y)} {c('pause')} · decimals 6",
     f"Dfns {badge(Y)} 문서에 USDT 이름(changelog·Travel Rule 표) · Fireblocks {badge(Y)} 목록에 {c('USDT_ERC20')}",
     (N, "Tether 페이지에 테스트넷 주소 없음"))
@@ -173,29 +173,29 @@ row("USDT", "Base", (N, "Tether Supported Protocols의 USD₮ 체인 목록에 B
 row("USDT", "Tron", (Y, f"{a('TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t')} — Tether Supported Protocols"),
     (N, f"TronGrid ABI에 {c('transferWithAuthorization')} 없음"),
     (N, f"TronGrid ABI에 {c('permit')}·{c('nonces')} 없음"),
-    f"TRC-20 {badge(Y)} ABI에 {c('transfer')}·{c('transferFrom')}·{c('approve')}·{c('balanceOf')}·{c('allowance')} · {c('transfer')} 반환 {badge(N)} ABI 출력은 bool이지만 0을 보내는 {c('triggerconstantcontract')} 조회는 revert 없이 끝나고 {c('Transfer')} 로그가 남은 채 32바이트 0(false)",
-    f"프록시 {badge(N)} {c('deprecate')}·{c('upgradedAddress')} 함수 있음 · 동결 {badge(Y)} {c('addBlackList')}·{c('destroyBlackFunds')} · 멈춤 {badge(Y)} {c('pause')} · decimals 6 · {c('consume_user_resource_percent')} 30(호출자 30%, 배포자가 최대 70%)",
+    f"TRC-20 {badge(Y)} ABI에 {c('transfer')}·{c('transferFrom')}·{c('approve')}·{c('balanceOf')}·{c('allowance')} · {c('transfer')}가 true를 돌려줌 {badge(N)} ABI 출력은 bool이지만 0을 보내는 {c('triggerconstantcontract')} 조회는 revert 없이 끝나고 {c('Transfer')} 로그가 남은 채 32바이트 0(false)",
+    f"프록시 {badge(U)} 프록시 슬롯을 조회하지 않음(TronGrid {c('getcontract')}: 그 주소의 컨트랙트 이름 {c('TetherToken')}), {c('deprecate')}·{c('upgradedAddress')} 함수 있음 · 동결 {badge(Y)} {c('addBlackList')}·{c('destroyBlackFunds')} · 멈춤 {badge(Y)} {c('pause')} · decimals 6 · {c('consume_user_resource_percent')} 30(호출자 30%, 배포자가 최대 70%)",
     f"Dfns {badge(Y)} Tron Tier 1(TRC-20), TRON 문서에 USDT 이름 · Fireblocks {badge(Y)} 목록에 {c('TRX_USDT_S2UZ')}",
     (N, "Tether 페이지에 테스트넷 주소 없음"))
 row("JPYC", "Ethereum", (Y, f"{a('0xE7C3D8C9a439feDe00D2600032D5dB0Be71C3c29')} — JPYC 공식 GitHub(資金移動業 JPYC). 옛 선불식 JPYC와 다른 주소"),
     (Y, f"{c('transferWithAuthorization')}·{c('receiveWithAuthorization')}·{c('cancelAuthorization')}(v·r·s 꼴만)·{c('authorizationState')} 있음(ABI·조회)"),
     (N, f"규격의 {c('DOMAIN_SEPARATOR()')} 없음(조회 revert, ABI에는 {c('_domainSeparatorV4')}) — {c('permit')}(v·r·s)·{c('nonces')}는 있음"),
-    f"{c('transfer')} 반환 {badge(Y)} 32바이트 true",
+    f"{c('transfer')}가 true를 돌려줌 {badge(Y)} 32바이트 true",
     f"업그레이드 {badge(Y)} 프록시 EIP-1967(UUPS — {c('upgradeTo')}·{c('upgradeToAndCall')}) 구현 {a('0xafac17fc3936a29ca2d2787ced3c5d1c52007d2e')} {c('FiatTokenV1')} · 동결 {badge(Y)} {c('blocklist')} · 멈춤 {badge(Y)} {c('pause')} · decimals 18",
     f"Dfns {badge(N)} 문서에 JPYC 0건 · Fireblocks {badge(N)} 목록에 없음",
     (Y, "Ethereum Sepolia 메인넷과 같은 주소 — JPYC Faucet(테스트넷 JPYC를 나눠 주는 도구) 설정, Sepolia 조회로 JPY Coin 확인"))
 JPYC_V = f"Dfns {badge(N)} 문서에 JPYC 0건 · Fireblocks {badge(N)} 목록에 없음"
 row("JPYC", "Solana", (N, "JPYC 발행 체인은 Avalanche·Ethereum·Polygon·Kaia(JPYC 발표 2026-05-15)"), vendor=JPYC_V,
     testnet=(N, "JPYC Faucet(테스트넷 JPYC를 나눠 주는 도구)에 Solana 없음"))
-row("JPYC", "Base", (N, "위 발행 체인 목록에 Base 없음. 같은 주소의 Base 조회: 코드 없음"), vendor=JPYC_V,
+row("JPYC", "Base", (N, "JPYC 발행 체인 목록(Avalanche·Ethereum·Polygon·Kaia, JPYC 발표 2026-05-15)에 Base 없음. Ethereum과 같은 주소의 Base 조회: 코드 없음"), vendor=JPYC_V,
     testnet=(N, "JPYC Faucet(테스트넷 JPYC를 나눠 주는 도구)에 Base Sepolia 없음"))
-row("JPYC", "Tron", (N, "위 발행 체인 목록에 Tron 없음"), vendor=JPYC_V,
+row("JPYC", "Tron", (N, "JPYC 발행 체인 목록(Avalanche·Ethereum·Polygon·Kaia, JPYC 발표 2026-05-15)에 Tron 없음"), vendor=JPYC_V,
     testnet=(N, "JPYC Faucet(테스트넷 JPYC를 나눠 주는 도구)에 Tron 없음"))
 RL_SPECIAL = f"동결(계정 멈춤) {badge(Y)} {c('pauseAccounts')} · 회수 {badge(Y)} {c('clawback')} · 멈춤 {badge(Y)} {c('pause')} · decimals 18"
 row("RLUSD", "Ethereum", (Y, f"프록시 {a('0x8292Bb45bf1Ee4d140127049757C2E0fF06317eD')} — Ripple 주소 문서(ERC-20 주소로 적힌 {a('0x9747a0d261c2d56eb93f542068e5d1e23170fa9e')}는 그 프록시의 구현)"),
     (N, f"ABI에 {c('transferWithAuthorization')} 없음, {c('authorizationState')} 조회 revert"),
     (Y, f"{c('permit')}·{c('nonces')}·{c('DOMAIN_SEPARATOR()')} 있음(ABI·조회)"),
-    f"{c('transfer')} 반환 {badge(Y)} 32바이트 true",
+    f"{c('transfer')}가 true를 돌려줌 {badge(Y)} 32바이트 true",
     f"업그레이드 {badge(Y)} 프록시 EIP-1967(UUPS — {c('upgradeToAndCall')}, {c('UPGRADER_ROLE')}) 구현 {c('StablecoinUpgradeableV2')} · " + RL_SPECIAL,
     f"Dfns {badge(N)} 문서에 RLUSD 0건 · Fireblocks {badge(Y)} 목록에 {c('RLUSD_B6QT1TZK_1LW4')}",
     (Y, f"Ethereum Sepolia 프록시 {a('0xe101FB315a64cDa9944E570a7bFfaFE60b994b1D')} — Ripple 문서"))
@@ -204,7 +204,7 @@ row("RLUSD", "Solana", (N, "Ripple 지원 체인 문서에 Solana 없음"), vend
 row("RLUSD", "Base", (Y, f"프록시 {a('0x8d58c0c60b8d6b88fa98b291a646db34d0f98258')} — Ripple 주소 문서(INK·Optimism 등과 같은 주소). 발행 방식은 Ripple 글: Wormhole NTT로 <q>maintain native issuance and control of RLUSD</q>"),
     (N, f"ABI에 {c('transferWithAuthorization')} 없음, {c('authorizationState')} 조회 revert"),
     (Y, f"{c('permit')}·{c('nonces')}·{c('DOMAIN_SEPARATOR()')} 있음(ABI·조회)"),
-    f"{c('transfer')} 반환 {badge(Y)} 32바이트 true",
+    f"{c('transfer')}가 true를 돌려줌 {badge(Y)} 32바이트 true",
     f"업그레이드 {badge(Y)} 프록시 EIP-1967(UUPS) 구현 {a('0xc2cefa895842ebc468c154ba8da1ab83c3e053b7')} {c('StablecoinUpgradeableV2')} · " + RL_SPECIAL,
     f"Dfns {badge(N)} 문서에 RLUSD 0건 · Fireblocks {badge(N)} 목록의 Base에 없음",
     (U, "Ripple 문서는 <q>On each supported blockchain, RLUSD is available on both a Mainnet and a Testnet</q>라고 적지만 Base 테스트넷 주소는 문서에 없음. 메인넷과 같은 주소의 Base Sepolia 조회: 코드 없음"))
@@ -279,7 +279,7 @@ S.append(f"""  <section id="matrix">
     <p class="meta">체인 조회 2026-12-10 04:54~05:15 UTC(Ethereum·Base·Sepolia·Base Sepolia·Solana 공개 RPC, TronGrid 공개 API), ABI는 Sourcify의 검증된 소스. 주소는 앞뒤 5자 — 전체는 마우스를 올리거나 아래 발행사 출처의 주소 목록.</p>
     <div class="scroll">
       <table>
-        <thead><tr><th>자산 · 체인</th><th>발행사 직접 발행</th><th>토큰 표준</th><th>토큰 특이점</th><th>벤더 공개 문서</th><th>발행사 테스트넷 토큰</th></tr></thead>
+        <thead><tr><th>자산 · 체인</th><th>발행사 직접 발행</th><th>토큰 표준</th><th>토큰 특이점</th><th>벤더 공개 문서에 그 토큰 이름</th><th>발행사 테스트넷 토큰</th></tr></thead>
         <tbody>
 {chr(10).join(det)}
         </tbody>
@@ -288,7 +288,7 @@ S.append(f"""  <section id="matrix">
 {ul([
     f"표준 열의 근거: EVM은 Sourcify 검증 소스의 ABI 함수 이름과 {c('eth_call')} 조회({c('DOMAIN_SEPARATOR()')}·{c('nonces')}·{c('authorizationState')}·{c('transfer(…, 0)')}), Solana는 mint 계정 {c('getAccountInfo')}, Tron은 TronGrid {c('getcontract')}의 ABI와 {c('triggerconstantcontract')} 조회.",
     f"{c('transfer')} 반환값: 0을 보내는 {c('eth_call')} 결과 — USDC·JPYC·RLUSD는 32바이트 true, USDT(Ethereum)는 빈 값. USDT(Tron)는 TronGrid {c('triggerconstantcontract')}로 0을 보내는 조회 — 32바이트 0(false).",
-    f"벤더 열: Dfns는 지원 네트워크 문서(Tier 1 표)와 문서 전체에서 토큰 이름을 찾은 결과, Fireblocks는 공개 지원 자산 페이지의 자산 목록(이 페이지 목록에 없으면 아니오 — API의 자산 목록은 보지 않음).",
+    f"벤더 열: 예 = 공개 문서·목록에 그 체인의 그 토큰 이름이 있음, 아니오 = 이름이 없음 — 벤더가 그 토큰을 지원하는지는 시험해야 아는 것. Dfns는 문서 전체({c('llms-full.txt')})에서 토큰 이름을 찾은 결과(Dfns는 토큰을 종류와 컨트랙트·mint 주소로 보낸다 — 아래 벤더 표), Fireblocks는 공개 지원 자산 페이지의 자산 목록(API의 자산 목록은 보지 않음).",
 ])}
   </section>""")
 
@@ -311,16 +311,17 @@ S.append(f"""  <section id="chains">
 
 S.append(f"""  <section id="vendors">
     <h2>벤더 공개 문서</h2>
-    <p class="meta">공개 문서·페이지만(2026-12-10). 벤더 API·sandbox는 부르지 않았다.</p>
+    <p class="meta">공개 문서·페이지만(2026-12-10). 벤더 API·sandbox는 부르지 않았다. 칸의 예·아니오는 문서·목록에 그 내용이 적혀 있나이고, 벤더가 실제로 되는지는 시험해야 아는 것이다.</p>
 {table(["", "Ethereum", "Solana", "Base", "Tron"], [
     ["Dfns 체인", f"{badge(Y)} Tier 1 · ERC-20", f"{badge(Y)} Tier 1 · SPL, SPL2022", f"{badge(Y)} Tier 1 · ERC-20", f"{badge(Y)} Tier 1 · TRC-10, TRC-20"],
-    ["Dfns 토큰 이름", f"{badge(Y)} USDC·USDT(Travel Rule 표)", f"{badge(Y)} USDC·USDT(Travel Rule 표)", f"{badge(Y)} USDC·USDT(Travel Rule 표)", f"{badge(Y)} USDT(TRON 문서) — Travel Rule 표는 TRX만"],
-    ["Fireblocks 자산 목록", f"{badge(Y)} {c('USDC')}·{c('USDT_ERC20')}·{c('RLUSD_B6QT1TZK_1LW4')}", f"{badge(Y)} {c('SOL_USDC_PTHX')}·{c('SOL_USDT_EWAY')}",
+    ["Dfns 문서에 토큰 이름", f"{badge(Y)} USDC·USDT(Travel Rule 표)", f"{badge(Y)} USDC·USDT(Travel Rule 표)", f"{badge(Y)} USDC·USDT(Travel Rule 표)", f"{badge(Y)} USDT(TRON 문서) — Travel Rule 표는 TRX만"],
+    ["Fireblocks 자산 목록에 토큰", f"{badge(Y)} {c('USDC')}·{c('USDT_ERC20')}·{c('RLUSD_B6QT1TZK_1LW4')}", f"{badge(Y)} {c('SOL_USDC_PTHX')}·{c('SOL_USDT_EWAY')}",
      f"{badge(Y)} {c('USDC_BASECHAIN_ETH_5I5C')}", f"{badge(Y)} {c('TRX_USDT_S2UZ')}·{c('TRX_USDC_6NU3')}"],
     ["Dfns 수수료 대납", f"{badge(Y)} Fee Sponsor(EIP-7702 방식)", f"{badge(Y)} Fee Sponsor", f"{badge(Y)} Fee Sponsor(EIP-7702 방식)", f"{badge(N)} Fee Sponsor 없음 — 문서는 자원 위임을 안내"],
-    ["Fireblocks 수수료 대납", f"{badge(Y)} Gas Station(인용에 Ethereum). Gasless(EIP-7702)의 지원 EVM 체인 목록은 확인 못 함",
-     f"{badge(Y)} Gasless(fee payer, SPL)",
-     f"{badge(U)} Gas Station·Gasless 모두 체인 목록이 Help Center 글(403으로 읽지 못함)", f"{badge(Y)} Gas Station(인용에 TRON)"],
+    ["Fireblocks Gas Station", f"{badge(Y)} 문서 인용에 Ethereum", f"{badge(N)} 문서 표의 Gas Station 체인은 EVM and TRON",
+     f"{badge(U)} 문서는 workspace의 EVM 네트워크라고만 적고 전체 목록은 Help Center 글(403으로 읽지 못함)", f"{badge(Y)} 문서 인용에 TRON"],
+    ["Fireblocks Gasless", f"{badge(U)} EVM Gasless(EIP-7702)의 지원 EVM 체인 목록은 Help Center 글(403으로 읽지 못함)", f"{badge(Y)} Solana Gasless(fee payer, SPL)",
+     f"{badge(U)} EVM Gasless(EIP-7702)의 지원 EVM 체인 목록은 Help Center 글(403으로 읽지 못함)", f"{badge(N)} 문서: Gasless가 다루지 않는 TRON은 Gas Station"],
     ["Fireblocks 테스트넷 목록", f"{badge(Y)} Sepolia {c('USDC_ETH_TEST5_0GER')}", f"{badge(Y)} Devnet {c('SOL_USDC_JKVK')}", f"{badge(Y)} Base Sepolia {c('USDC_BASECHAIN_ETH_TEST5_8SH8')}", f"{badge(Y)} Shasta {c('TRX_USDC_SKL5')}"],
 ])}
 {ul([
