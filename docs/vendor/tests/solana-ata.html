@@ -45,6 +45,7 @@
       <li><a href="#structure">Solana 지갑 구조</a></li>
       <li><a href="#terms">용어</a></li>
       <li><a href="#how-created">주소가 생기는 방법 — 지갑 주소와 ATA</a></li>
+      <li><a href="#token-create">토큰은 어떻게 만들어지나</a></li>
       <li><a href="#send-no-ata">ATA 없는 주소로 보내면</a></li>
     </ul>
     </div>
@@ -166,6 +167,18 @@
         <p>거래가 쓸 compute unit 한도·값을 정하는 ComputeBudget 프로그램 instruction(<code>SetComputeUnitLimit</code>·<code>SetComputeUnitPrice</code>)입니다.</p>
       </div>
       <div>
+        <b><dfn>mint authority</dfn></b>
+        <p>mint 계정에 적힌, 새 토큰을 발행(MintTo)할 수 있는 계정입니다. 없으면 supply가 고정됩니다.</p>
+      </div>
+      <div>
+        <b><dfn>freeze authority</dfn></b>
+        <p>mint 계정에 적힌, 그 토큰의 토큰 계정을 얼릴 수 있는 계정입니다(선택).</p>
+      </div>
+      <div>
+        <b><dfn>upgrade authority</dfn></b>
+        <p>BPF Loader Upgradeable로 올린 프로그램을 업그레이드할 수 있는 계정입니다. None이면 그 프로그램은 바꿀 수 없습니다.</p>
+      </div>
+      <div>
         <b><dfn>lamports</dfn></b>
         <p>SOL의 가장 작은 단위, 1 SOL = 1,000,000,000 lamports.</p>
       </div>
@@ -198,6 +211,78 @@
     </ul>
   </section>
 
+  <section id="token-create">
+    <div class="sec-head"><h2>토큰은 어떻게 만들어지나</h2></div>
+    <ul>
+      <li>토큰 하나를 만드는 것은 <span class="tip" tabindex="0">mint<span class="tip-text" role="tooltip">토큰 하나를 정의하는 계정의 주소(토큰 id)입니다. '발행'이 아닙니다. EVM에 견주면 토큰 컨트랙트 주소 자리입니다(비유). decimals·supply(총량)·mint authority(새 토큰을 찍어 낼 수 있는 계정)가 이 계정에 있습니다.</span></span> 계정 하나를 만드는 것입니다. 코드를 배포하지 않고, 이미 있는 <span class="tip" tabindex="0">토큰 프로그램<span class="tip-text" role="tooltip">토큰 계정·mint 계정을 다루는 프로그램입니다. 원래 Token 프로그램(SPL Token)과 Token-2022(Token Extension Program)가 있습니다.</span></span>을 씁니다.</li>
+      <li>한 거래에 <span class="tip" tabindex="0">System Program<span class="tip-text" role="tooltip">새 계정을 만들 수 있는 유일한 프로그램입니다. 새 계정은 처음에 모두 System Program이 owner이고, 지갑 계정은 계속 System Program이 owner입니다(system account).</span></span> <code>CreateAccount</code>(새 계정, <span class="tip" tabindex="0">owner<span class="tip-text" role="tooltip">두 뜻으로 씁니다. 계정의 owner: 그 계정을 바꿀 수 있는 프로그램입니다. 지갑 계정은 System Program, 토큰 계정·mint 계정은 토큰 프로그램입니다. 토큰 계정 안에 적힌 owner: 그 토큰을 옮길 수 있는 지갑 주소입니다.</span></span> = 토큰 프로그램, <span class="tip" tabindex="0">rent<span class="tip-text" role="tooltip">계정 크기에 따라 계정에 넣어 둬야 하는 최소 잔고(lamports). 계정을 만드는 쪽이 내고, 그 계정 안에 들어갑니다. 바이트당 값은 네트워크 설정이라 바뀝니다. 계정을 닫으면 돌려받습니다.</span></span>)와 토큰 프로그램 <code>InitializeMint</code>(또는 <code>InitializeMint2</code>)를 함께 넣습니다. 토큰 프로그램이 decimals·<span class="tip" tabindex="0">mint authority<span class="tip-text" role="tooltip">mint 계정에 적힌, 새 토큰을 발행(MintTo)할 수 있는 계정입니다. 없으면 supply가 고정됩니다.</span></span>·<span class="tip" tabindex="0">freeze authority<span class="tip-text" role="tooltip">mint 계정에 적힌, 그 토큰의 토큰 계정을 얼릴 수 있는 계정입니다(선택).</span></span>를 씁니다.</li>
+      <li>발행(동사 mint)은 <code>MintTo</code>(또는 <code>MintToChecked</code>)이고 mint authority만 할 수 있습니다. 받을 토큰 계정이 먼저 있어야 합니다. mint authority가 없으면 supply가 고정됩니다.</li>
+      <li>이름·심볼·로고는 mint 계정에 없습니다. Metaplex의 metadata로 붙이거나, Token-2022의 <code>TokenMetadata</code> 확장으로 mint에 name·symbol·uri를 둡니다.</li>
+      <li>토큰 프로그램은 둘입니다: 원래 Token 프로그램(<q>Immutable and widely used</q>)과 Token-2022(<q>Adds features through "extensions"</q>). 어느 쪽인지는 mint 계정의 owner로 봅니다.</li>
+      <li>누구나 만들 수 있습니다(CLI <code>spl-token create-token</code>). 비용은 mint 계정 rent와 거래 수수료입니다. 이름·심볼은 누구나 같게 붙일 수 있어, 토큰은 mint 주소로 구분합니다.</li>
+    </ul>
+      <div class="seq">
+        <svg viewBox="0 0 530 496" style="--w:530px" role="img" aria-label="토큰 만들기: CreateAccount와 InitializeMint를 한 거래에, 발행은 mint authority가 MintTo로">
+          <g class="band"><rect x="4" y="4" width="127" height="488"/><text x="12" y="21">오프체인</text></g>
+          <g class="band"><rect x="139" y="4" width="387" height="488"/><text x="147" y="21">온체인</text></g>
+          <g class="actor"><rect x="15" y="34" width="110" height="32" rx="6"/><text x="70" y="55">앱</text></g>
+          <g class="actor"><rect x="145" y="34" width="110" height="32" rx="6"/><text x="200" y="55">토큰 프로그램</text></g>
+          <g class="actor"><rect x="275" y="34" width="110" height="32" rx="6"/><text x="330" y="55">mint 계정</text></g>
+          <g class="actor"><rect x="405" y="34" width="110" height="32" rx="6"/><text x="460" y="55">토큰 계정</text></g>
+          <line class="life" x1="70" y1="66" x2="70" y2="486"/>
+          <line class="life" x1="200" y1="66" x2="200" y2="486"/>
+          <line class="life" x1="330" y1="66" x2="330" y2="486"/>
+          <line class="life" x1="460" y1="66" x2="460" y2="486"/>
+          <g class="note"><rect x="15" y="84" width="240" height="54" rx="6"/><text x="27" y="106">거래 1 · 서명:</text><text x="27" y="126">payer 키 + 새 mint 계정 키</text></g>
+          <g class="msg"><line x1="70" y1="166" x2="324" y2="166"/><polygon points="330,166 320,161 320,171"/><text x="76" y="158">CreateAccount(System Program)</text></g>
+          <g class="note"><rect x="145" y="184" width="240" height="54" rx="6"/><text x="157" y="206">82바이트 · owner = 토큰 프로그램</text><text x="157" y="226">rent(최소 잔고)를 payer가 냄</text></g>
+          <g class="msg"><line x1="70" y1="266" x2="194" y2="266"/><polygon points="200,266 190,261 190,271"/><text x="76" y="258">InitializeMint2(decimals, mint·freeze authority)</text></g>
+          <g class="msg"><line x1="200" y1="306" x2="324" y2="306"/><polygon points="330,306 320,301 320,311"/><text x="206" y="298">decimals · authority 기록, supply 0</text></g>
+          <g class="note"><rect x="15" y="324" width="240" height="34" rx="6"/><text x="27" y="346">거래 2 · 서명: mint authority 키</text></g>
+          <g class="msg"><line x1="70" y1="386" x2="194" y2="386"/><polygon points="200,386 190,381 190,391"/><text x="76" y="378">MintToChecked(금액)</text></g>
+          <g class="msg"><line x1="200" y1="426" x2="324" y2="426"/><polygon points="330,426 320,421 320,431"/><text x="206" y="418">supply 늘림</text></g>
+          <g class="msg"><line x1="200" y1="466" x2="454" y2="466"/><polygon points="460,466 450,461 450,471"/><text x="206" y="458">잔고 늘림(이미 있는 토큰 계정)</text></g>
+        </svg>
+      </div>
+    <div class="scroll">
+      <table>
+        <thead><tr><th></th><th>Solana</th><th>EVM</th></tr></thead>
+        <tbody>
+          <tr><th>토큰 하나 만들기</th><td>공용 토큰 프로그램으로 mint 계정 만들기(코드 배포 없음)</td><td>ERC-20 컨트랙트 배포</td></tr>
+          <tr><th>토큰 동작 코드</th><td>모든 토큰이 같은 토큰 프로그램(Token 또는 Token-2022)</td><td>컨트랙트마다</td></tr>
+          <tr><th>토큰 id</th><td>mint 주소</td><td>컨트랙트 주소</td></tr>
+          <tr><th>잔고 장부</th><td>토큰 계정</td><td>컨트랙트 저장소</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>체인 조회(2026-12-10 01:12 UTC, 공개 RPC <code>getAccountInfo</code>·<code>getMinimumBalanceForRentExemption</code>):</p>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>mint</th><th>owner</th><th>decimals</th><th>supply(최소 단위)</th><th>mint authority</th><th>freeze authority</th><th>space</th></tr></thead>
+        <tbody>
+          <tr><td>USDC(mainnet) <code title="EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v">EPjFW…TDt1v</code></td><td>Token <code title="TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA">Token…VQ5DA</code></td><td>6</td><td>8748625618631433</td><td><code title="BJE5MMbqXjVwjAF7oxwPYXnTXDyspzZyt4vwenNw5ruG">BJE5M…w5ruG</code></td><td><code title="7dGbd2QZcCKcTndnHcTL8q7SMVXAkp688NTQYwrRCrar">7dGbd…RCrar</code></td><td>82</td></tr>
+          <tr><td>USDT(mainnet) <code title="Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB">Es9vM…nwNYB</code></td><td>Token <code title="TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA">Token…VQ5DA</code></td><td>6</td><td>3839902555631039</td><td><code title="Q6XprfkF8RQQKoQVG33xT88H7wi8Uk1B1CC7YAs69Gi">Q6Xpr…s69Gi</code></td><td><code title="Q6XprfkF8RQQKoQVG33xT88H7wi8Uk1B1CC7YAs69Gi">Q6Xpr…s69Gi</code>(mint authority와 같음)</td><td>82</td></tr>
+          <tr><td>USDC(devnet, 시험에 쓴 것) <code title="4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU">4zMMC…DncDU</code></td><td>Token <code title="TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA">Token…VQ5DA</code></td><td>6</td><td>18287918796200540202</td><td><code title="GrNg1XM2ctzeE2mXxXCfhcTUbejM8Z4z4wNVTy2FjMEz">GrNg1…FjMEz</code></td><td><code title="CJtyoKSLrktozQzjERTiK3btQtiTK3nN4QrqGHLidyCT">CJtyo…idyCT</code></td><td>82</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>프로그램(mainnet)</th><th>계정 owner(loader)</th><th>programData의 <span class="tip" tabindex="0">upgrade authority<span class="tip-text" role="tooltip">BPF Loader Upgradeable로 올린 프로그램을 업그레이드할 수 있는 계정입니다. None이면 그 프로그램은 바꿀 수 없습니다.</span></span></th></tr></thead>
+        <tbody>
+          <tr><td>Token <code title="TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA">Token…VQ5DA</code></td><td>BPF Loader Upgradeable</td><td>없음(null)</td></tr>
+          <tr><td>Token-2022 <code title="TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb">Token…PxuEb</code></td><td>BPF Loader Upgradeable</td><td><code title="AeLmXCbPaQHGWRLr2saFsEVfmMNuKnxRAbWCT9P5twgz">AeLmX…5twgz</code></td></tr>
+          <tr><td><span class="tip" tabindex="0">ATA<span class="tip-text" role="tooltip">Associated Token Account. 지갑 주소·토큰 프로그램·mint 조합마다 하나로 정해지는 토큰 계정입니다. 개인 키가 없는 주소(PDA)입니다.</span></span> 프로그램 <code title="ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL">AToke…A8knL</code></td><td>BPF Loader(v2) <code>BPFLoader2111111111111111111111111111111111</code></td><td>programData 없음 — 문서의 loader 표: BPF Loader(v2) <q>No (loader management disabled)</q></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <ul>
+      <li>rent: mint 계정(82바이트) 540750 <span class="tip" tabindex="0">lamports<span class="tip-text" role="tooltip">SOL의 가장 작은 단위, 1 SOL = 1,000,000,000 lamports.</span></span>, 토큰 계정(165바이트) 754475 lamports — mainnet·devnet 응답이 같았습니다.</li>
+      <li>문서: loader-v3(BPF Loader Upgradeable) 프로그램은 upgrade authority가 있으면 업그레이드할 수 있고, authority를 <code>None</code>으로 하면 바꿀 수 없게 됩니다.</li>
+      <li>소스 저장소: GitHub <code>solana-program</code> 조직의 <a href="https://github.com/solana-program/token">token</a>·<a href="https://github.com/solana-program/token-2022">token-2022</a>·<a href="https://github.com/solana-program/associated-token-account">associated-token-account</a>(Solana 문서가 링크하는 저장소).</li>
+    </ul>
+  </section>
+
   <section id="send-no-ata">
     <div class="sec-head"><h2>ATA 없는 주소로 보내면</h2></div>
     <ul>
@@ -207,7 +292,7 @@
       <li><span class="tip" tabindex="0">rent<span class="tip-text" role="tooltip">계정 크기에 따라 계정에 넣어 둬야 하는 최소 잔고(lamports). 계정을 만드는 쪽이 내고, 그 계정 안에 들어갑니다. 바이트당 값은 네트워크 설정이라 바뀝니다. 계정을 닫으면 돌려받습니다.</span></span> 값은 RPC <code>getMinimumBalanceForRentExemption(165)</code>로 봅니다(SPL Token 프로그램 토큰 계정 165바이트, Token-2022 ATA는 170바이트부터 — 확장이 붙으면 더 큼).</li>
     </ul>
   </section>
-<p class="small">출처: Solana 문서 <a href="https://solana.com/developers/docs/core/wallets">Wallets &amp; signatures</a> · <a href="https://solana.com/developers/docs/core/accounts/account-structure">Account structure</a> · <a href="https://solana.com/developers/docs/core/accounts/account-types">Account types</a> · <a href="https://solana.com/developers/docs/core/accounts/modification-rules">Modification rules</a> · <a href="https://solana.com/developers/docs/core/programs/builtin-programs">Core programs</a> · <a href="https://solana.com/developers/docs/core/pda">Program Derived Address</a> · <a href="https://solana.com/developers/docs/core/rent">Rent</a> · <a href="https://solana.com/developers/docs/core/instructions">Instructions</a> · <a href="https://solana.com/developers/docs/core/transactions/transaction-structure">Transaction structure</a> · <a href="https://solana.com/developers/docs/core/transactions/durable-nonces">Durable nonces</a> · <a href="https://solana.com/developers/docs/core/fees/compute-budget">Compute budget</a> · <a href="https://solana.com/developers/docs/tokens">Tokens</a> · <a href="https://solana.com/developers/docs/tokens/basics/create-token-account">Create token account</a> · <a href="https://solana.com/developers/docs/tokens/basics/transfer-tokens">Transfer tokens</a>(2026-12-10 확인)</p>
+<p class="small">출처: Solana 문서 <a href="https://solana.com/developers/docs/core/wallets">Wallets &amp; signatures</a> · <a href="https://solana.com/developers/docs/core/accounts/account-structure">Account structure</a> · <a href="https://solana.com/developers/docs/core/accounts/account-types">Account types</a> · <a href="https://solana.com/developers/docs/core/accounts/modification-rules">Modification rules</a> · <a href="https://solana.com/developers/docs/core/programs/builtin-programs">Core programs</a> · <a href="https://solana.com/developers/docs/core/pda">Program Derived Address</a> · <a href="https://solana.com/developers/docs/core/rent">Rent</a> · <a href="https://solana.com/developers/docs/core/instructions">Instructions</a> · <a href="https://solana.com/developers/docs/core/transactions/transaction-structure">Transaction structure</a> · <a href="https://solana.com/developers/docs/core/transactions/durable-nonces">Durable nonces</a> · <a href="https://solana.com/developers/docs/core/fees/compute-budget">Compute budget</a> · <a href="https://solana.com/developers/docs/tokens">Tokens</a> · <a href="https://solana.com/developers/docs/tokens/basics/create-mint">Create mint</a> · <a href="https://solana.com/developers/docs/tokens/basics/mint-tokens">Mint tokens</a> · <a href="https://solana.com/developers/docs/tokens/extensions/metadata">Metadata pointer &amp; token metadata</a> · <a href="https://solana.com/developers/docs/tokens/quickstart">Token quickstart</a> · <a href="https://solana.com/developers/docs/core/programs/program-deployment">Program deployment</a> · <a href="https://solana.com/developers/docs/tokens/basics/create-token-account">Create token account</a> · <a href="https://solana.com/developers/docs/tokens/basics/transfer-tokens">Transfer tokens</a>(2026-12-10 확인)</p>
   </div>
   <div class="part" id="part-test" role="tabpanel" aria-labelledby="tab-part-test">
     <p class="part-title">시험</p>
