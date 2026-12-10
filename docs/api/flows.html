@@ -286,12 +286,12 @@ figure.sq figcaption { font-size: 13.5px; font-weight: 600; color: var(--ink); m
 <div class="sq-legend"><span><svg width="28" height="8" aria-hidden="true"><line class="sq-key sq-msg" x1="0" y1="4" x2="28" y2="4"/></svg>요청</span><span><svg width="28" height="8" aria-hidden="true"><line class="sq-key sq-back" x1="0" y1="4" x2="28" y2="4"/></svg>응답</span><span><svg width="28" height="8" aria-hidden="true"><line class="sq-key sq-fail" x1="0" y1="4" x2="28" y2="4"/></svg>오류 응답·실패</span></div>
 <figure class="sq">
 <figcaption>정상 흐름</figcaption>
-<div class="sq-box"><svg viewBox="0 0 689 903" style="--w:689px" role="img" aria-label="계정 만들기부터 자산 목록·주소 발급·주소 조회·매핑 빼기까지">
-<g class="sq-band"><rect x="4" y="4" width="681" height="895" rx="6"/><text x="12" y="19">오프체인</text></g>
+<div class="sq-box"><svg viewBox="0 0 689 938" style="--w:689px" role="img" aria-label="계정 만들기부터 자산 목록·주소 발급·주소 조회·매핑 빼기까지">
+<g class="sq-band"><rect x="4" y="4" width="681" height="930" rx="6"/><text x="12" y="19">오프체인</text></g>
 <g class="sq-actor"><rect x="10" y="28" width="120" height="30" rx="6"/><text x="70" y="48">DAW-CORE</text></g>
-<line class="sq-life" x1="70" y1="58" x2="70" y2="893"/>
+<line class="sq-life" x1="70" y1="58" x2="70" y2="928"/>
 <g class="sq-actor"><rect x="559" y="28" width="120" height="30" rx="6"/><text x="619" y="48">BCM</text></g>
-<line class="sq-life" x1="619" y1="58" x2="619" y2="893"/>
+<line class="sq-life" x1="619" y1="58" x2="619" y2="928"/>
 <g class="sq-part"><rect x="6" y="91" width="677" height="22" rx="4"/><text x="14" y="107">① 계정 만들기</text></g>
 <g class="sq-msg"><line x1="70" y1="152" x2="612" y2="152"/><polygon points="619,152 610,148 610,156"/><text x="78" y="145"><a href="index.html#op-createAccount"><tspan class="sq-api">POST /accounts</tspan></a> {externalAccountId}</text></g>
 <g class="sq-back"><line x1="619" y1="192" x2="77" y2="192"/><polygon points="70,192 79,188 79,196"/><text x="78" y="185">201 data {accountId, externalAccountId} — 새로 만듦</text></g>
@@ -312,16 +312,17 @@ figure.sq figcaption { font-size: 13.5px; font-weight: 600; color: var(--ink); m
 <g class="sq-msg"><line x1="70" y1="802" x2="612" y2="802"/><polygon points="619,802 610,798 610,806"/><text x="78" y="795"><a href="index.html#op-removeAddressMappings"><tspan class="sq-api">POST /accounts/{accountId}/addresses/remove</tspan></a> {assets[{network, symbol}]}</text></g>
 <g class="sq-back"><line x1="619" y1="842" x2="77" y2="842"/><polygon points="70,842 79,838 79,846"/><text x="78" y="835">200 data.items</text></g>
 <g class="sq-note"><rect x="8" y="856" width="673" height="29" rx="5"/><text x="18" y="875">남은 매핑마다 {network, symbol, address}, 주소는 그대로</text></g>
+<g class="sq-note"><rect x="8" y="891" width="673" height="29" rx="5"/><text x="18" y="910">뺀 조합은 이 계정에 다시 더할 수 없습니다(되돌릴 수 없음).</text></g>
 </svg></div>
 </figure>
 <figure class="sq">
 <figcaption>예외</figcaption>
-<div class="sq-box"><svg viewBox="0 0 636 789" style="--w:636px" role="img" aria-label="같은 요청 다시 보냄, 주소가 아직 준비되지 않음, 받지 않는 요청">
-<g class="sq-band"><rect x="4" y="4" width="628" height="781" rx="6"/><text x="12" y="19">오프체인</text></g>
+<div class="sq-box"><svg viewBox="0 0 636 864" style="--w:636px" role="img" aria-label="같은 요청 다시 보냄, 주소가 아직 준비되지 않음, 받지 않는 요청">
+<g class="sq-band"><rect x="4" y="4" width="628" height="856" rx="6"/><text x="12" y="19">오프체인</text></g>
 <g class="sq-actor"><rect x="20" y="28" width="120" height="30" rx="6"/><text x="80" y="48">DAW-CORE</text></g>
-<line class="sq-life" x1="80" y1="58" x2="80" y2="779"/>
+<line class="sq-life" x1="80" y1="58" x2="80" y2="854"/>
 <g class="sq-actor"><rect x="496" y="28" width="120" height="30" rx="6"/><text x="556" y="48">BCM</text></g>
-<line class="sq-life" x1="556" y1="58" x2="556" y2="779"/>
+<line class="sq-life" x1="556" y1="58" x2="556" y2="854"/>
 <g class="sq-part"><rect x="6" y="91" width="624" height="22" rx="4"/><text x="14" y="107">① 같은 요청을 다시 보내면</text></g>
 <g class="sq-msg"><line x1="80" y1="152" x2="549" y2="152"/><polygon points="556,152 547,148 547,156"/><text x="88" y="145"><a href="index.html#op-createAccount"><tspan class="sq-api">POST /accounts</tspan></a> (같은 externalAccountId)</text></g>
 <g class="sq-back"><line x1="556" y1="192" x2="87" y2="192"/><polygon points="80,192 89,188 89,196"/><text x="88" y="185">200 기존 계정</text></g>
@@ -336,10 +337,12 @@ figure.sq figcaption { font-size: 13.5px; font-weight: 600; color: var(--ink); m
 <g class="sq-note"><rect x="18" y="517" width="600" height="29" rx="5"/><text x="28" y="536">externalAccountId 길이·공백, 발급·매핑 빼기 본문이 없거나 assets가 비었음</text></g>
 <g class="sq-fail"><line x1="556" y1="578" x2="87" y2="578"/><polygon points="80,578 89,574 89,582"/><text x="88" y="571">400 ASSET_NOT_SUPPORTED</text></g>
 <g class="sq-note"><rect x="18" y="592" width="600" height="29" rx="5"/><text x="28" y="611">발급 요청의 조합이 자산 목록에 없음, 아무것도 바꾸지 않음</text></g>
-<g class="sq-fail"><line x1="556" y1="653" x2="87" y2="653"/><polygon points="80,653 89,649 89,657"/><text x="88" y="646">404 ACCOUNT_NOT_FOUND</text></g>
-<g class="sq-note"><rect x="18" y="667" width="600" height="29" rx="5"/><text x="28" y="686">고객 계정이 없음(형식이 틀린 id, 은행 계정의 id 포함)</text></g>
-<g class="sq-fail"><line x1="556" y1="728" x2="87" y2="728"/><polygon points="80,728 89,724 89,732"/><text x="88" y="721">409 CONFLICT(PURPOSE_MISMATCH)</text></g>
-<g class="sq-note"><rect x="7" y="742" width="622" height="29" rx="5"/><text x="17" y="761">은행 계정이 이미 쓰는 externalAccountId로 보낸 <a href="index.html#op-createAccount"><tspan class="sq-api">POST /accounts</tspan></a> 요청, 아무것도 바꾸지 않음</text></g>
+<g class="sq-fail"><line x1="556" y1="653" x2="87" y2="653"/><polygon points="80,653 89,649 89,657"/><text x="88" y="646">409 CONFLICT(MAPPING_REMOVED)</text></g>
+<g class="sq-note"><rect x="18" y="667" width="600" height="29" rx="5"/><text x="28" y="686">발급 요청에 이 계정에서 뺀 조합이 있음, 아무것도 바꾸지 않음</text></g>
+<g class="sq-fail"><line x1="556" y1="728" x2="87" y2="728"/><polygon points="80,728 89,724 89,732"/><text x="88" y="721">404 ACCOUNT_NOT_FOUND</text></g>
+<g class="sq-note"><rect x="18" y="742" width="600" height="29" rx="5"/><text x="28" y="761">고객 계정이 없음(형식이 틀린 id, 은행 계정의 id 포함)</text></g>
+<g class="sq-fail"><line x1="556" y1="803" x2="87" y2="803"/><polygon points="80,803 89,799 89,807"/><text x="88" y="796">409 CONFLICT(PURPOSE_MISMATCH)</text></g>
+<g class="sq-note"><rect x="7" y="817" width="622" height="29" rx="5"/><text x="17" y="836">은행 계정이 이미 쓰는 externalAccountId로 보낸 <a href="index.html#op-createAccount"><tspan class="sq-api">POST /accounts</tspan></a> 요청, 아무것도 바꾸지 않음</text></g>
 </svg></div>
 </figure>
 <p>BCM 안쪽(앱·DB)까지 그린 설계 시퀀스는 <a href="../design/sequences/account.md">계정·주소 시퀀스</a>에 있습니다.</p></section>

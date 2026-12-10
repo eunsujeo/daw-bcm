@@ -132,6 +132,7 @@ tags:
         - [part, '매핑 빼기']
         - [msg, DAW-CORE, BCM, 'POST /accounts/{accountId}/addresses/remove {assets[{network, symbol}]}']
         - [back, BCM, DAW-CORE, '200 data.items — 남은 매핑마다 {network, symbol, address}, 주소는 그대로']
+        - [note, DAW-CORE, BCM, ['뺀 조합은 이 계정에 다시 더할 수 없습니다(되돌릴 수 없음).']]
     - title: 예외
       label: 같은 요청 다시 보냄, 주소가 아직 준비되지 않음, 받지 않는 요청
       steps:
@@ -147,6 +148,7 @@ tags:
         - [part, '받지 않는 요청']
         - [fail, BCM, DAW-CORE, '400 VALIDATION_FAILED — externalAccountId 길이·공백, 발급·매핑 빼기 본문이 없거나 assets가 비었음']
         - [fail, BCM, DAW-CORE, '400 ASSET_NOT_SUPPORTED — 발급 요청의 조합이 자산 목록에 없음, 아무것도 바꾸지 않음']
+        - [fail, BCM, DAW-CORE, '409 CONFLICT(MAPPING_REMOVED) — 발급 요청에 이 계정에서 뺀 조합이 있음, 아무것도 바꾸지 않음']
         - [fail, BCM, DAW-CORE, '404 ACCOUNT_NOT_FOUND — 고객 계정이 없음(형식이 틀린 id, 은행 계정의 id 포함)']
         - [fail, BCM, DAW-CORE, '409 CONFLICT(PURPOSE_MISMATCH) — 은행 계정이 이미 쓰는 externalAccountId로 보낸 POST /accounts 요청, 아무것도 바꾸지 않음']
   내부 이동:

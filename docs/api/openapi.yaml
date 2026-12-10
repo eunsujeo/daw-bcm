@@ -165,8 +165,8 @@ x-errorCodes:
       meaning: '주소 발급에 줄 주소가 준비되지 않음 — 아무것도 바꾸지 않습니다. `Retry-After`(초) 뒤에 같은 요청을 다시 보냅니다'
     - code: CONFLICT
       status: 409
-      meaning: '같은 키·같은 자리와 부딪히거나 그 사이 바뀜 — <!-- feature: account -->같은 `externalAccountId`에 다른 용도(고객·은행 계정 통틀어)<!-- /feature --><!-- feature: account+transfer -->, <!-- /feature --><!-- feature: transfer -->송금 비상 정지의 버전 불일치<!-- /feature -->'
-      details: '<!-- feature: account -->`PURPOSE_MISMATCH`<!-- /feature --><!-- feature: account+transfer --> · <!-- /feature --><!-- feature: transfer -->`HALT_VERSION_CHANGED`<!-- /feature -->'
+      meaning: '같은 키·같은 자리와 부딪히거나 그 사이 바뀜 — <!-- feature: account -->같은 `externalAccountId`에 다른 용도(고객·은행 계정 통틀어), 주소 발급에 이 계정에서 뺀 (네트워크, 자산)<!-- /feature --><!-- feature: account+transfer -->, <!-- /feature --><!-- feature: transfer -->송금 비상 정지의 버전 불일치<!-- /feature -->'
+      details: '<!-- feature: account -->`PURPOSE_MISMATCH` · `MAPPING_REMOVED`(`indexes`에 뺀 조합의 `assets` 번째(0부터) 전부)<!-- /feature --><!-- feature: account+transfer --> · <!-- /feature --><!-- feature: transfer -->`HALT_VERSION_CHANGED`<!-- /feature -->'
     - code: INTERNAL
       status: 500
       meaning: 예상하지 못한 오류
@@ -1163,7 +1163,7 @@ paths:
       description: |
         - 고객 계정 발급(`POST /accounts/{accountId}/addresses`)과 같은 방식입니다. 요청한 (네트워크, 자산)을 이 계정에 매핑하고, 이 계정에 매핑된 조합마다 한 줄씩 돌려줍니다.
         - 계정 용도별로 쓸 자산(예: 출금용 계정은 USDC만)도 이 요청으로 정합니다.
-        - 순서·멱등·오류는 고객 계정 발급과 같습니다.
+        - 순서·멱등·오류는 고객 계정 발급과 같습니다. 이 계정에서 뺀 조합은 다시 더할 수 없습니다(409 `CONFLICT`(`MAPPING_REMOVED`)).
         - 자산 목록에서 빠진 조합은 응답에서도 빠집니다.
         - 미리 만든 주소를 연결합니다. 준비되지 않았으면 503 `ADDRESS_STOCK_UNAVAILABLE`입니다.
         - 받은 주소는 `GET /admin/accounts/{accountId}/addresses`로 봅니다. 공개 경로는 은행 계정에 404입니다.
@@ -1192,6 +1192,9 @@ paths:
           when: '경로의 은행 계정이 없음(형식이 틀린 id, 고객 계정의 id 포함)'
         - code: ASSET_NOT_SUPPORTED
           when: '요청한 조합 가운데 자산 목록(`GET /assets`)에 없는 것이 있음 — `details`에 목록에 없는 조합의 `assets` 번째(0부터) 전부(같은 조합이 여러 번이면 그 번째 모두), 아무것도 바꾸지 않습니다'
+        - code: CONFLICT
+          reason: 'MAPPING_REMOVED'
+          when: '요청한 조합 가운데 이 계정에서 뺀 것이 있음 — `details.indexes`에 그 조합의 `assets` 번째(0부터) 전부(같은 조합이 여러 번이면 그 번째 모두), 아무것도 바꾸지 않습니다. 자산 목록 확인(`ASSET_NOT_SUPPORTED`) 다음에 봅니다'
         - code: ADDRESS_STOCK_UNAVAILABLE
           when: '주소가 아직 준비되지 않음 — 아무것도 바꾸지 않습니다. `Retry-After`(초) 뒤 같은 요청을 다시 보냅니다'
       responses:
@@ -1223,6 +1226,8 @@ paths:
           $ref: '#/components/responses/IssueRequestInvalid'
         '404':
           $ref: '#/components/responses/AccountNotFound'
+        '409':
+          $ref: '#/components/responses/MappingRemoved'
         '415':
           $ref: '#/components/responses/UnsupportedMediaType'
         '500':
@@ -1301,7 +1306,7 @@ paths:
       summary: 은행 계정 매핑 빼기 (동기, 멱등)
       description: |
         - 고객 계정 매핑 빼기(`POST /accounts/{accountId}/addresses/remove`)와 같은 방식입니다.
-        - 출금용 계정에서 뺀 조합은 다시 매핑하기 전에는 출금 주소로 고르지 않습니다.
+        - 뺀 조합은 이 계정에 다시 더할 수 없습니다(되돌릴 수 없음). 출금용 계정에서 뺀 조합은 출금 주소로 고르지 않습니다.
         - 공개 경로는 은행 계정에 404입니다.
       parameters:
         - $ref: '#/components/parameters/AccountId'
@@ -1734,6 +1739,7 @@ paths:
         - 같은 계정·네트워크의 여러 자산이 같은 주소일 수 있습니다. 조합을 더해도 이미 받은 주소는 바뀌지 않습니다.
         - 발급은 동기입니다. 주소를 응답에 바로 싣고, 결과 이벤트는 없습니다.
         - 조합을 더하려면 이 API를 새 조합으로 다시 부릅니다. 이미 매핑된 조합은 그대로입니다(조합 단위로 멱등). 요청 안에 같은 조합이 두 번 있으면 한 번으로 봅니다.
+        - 뺀 조합은 다시 더할 수 없습니다. 요청에 이 계정에서 뺀 조합(`POST /accounts/{accountId}/addresses/remove`로 뺀 것)이 하나라도 있으면 409 `CONFLICT`(`MAPPING_REMOVED`)이고 요청 전체를 바꾸지 않습니다. 이 계정에 처음 더하는 조합은 그대로 더합니다.
         - 자산 목록에 새 조합이 열려도 계정에 저절로 매핑되지 않습니다. 쓰려면 이 API로 더합니다. 매핑을 빼는 것은 `POST /accounts/{accountId}/addresses/remove`입니다.
         - 매핑하지 않은 조합으로 이 주소에 들어온 입금은 입금 이벤트가 없고, 뒤에 매핑을 더해도 저절로 입금으로 처리되지 않습니다.
         - 자산 목록이 비어 있는 동안(배포 뒤 준비 전)에는 어떤 조합이든 400 `ASSET_NOT_SUPPORTED`입니다. `GET /assets`에 조합이 생긴 뒤 보냅니다.
@@ -1762,6 +1768,9 @@ paths:
           when: '경로의 고객 계정이 없음(형식이 틀린 id, 은행 계정의 id 포함)'
         - code: ASSET_NOT_SUPPORTED
           when: '요청한 조합 가운데 자산 목록(`GET /assets`)에 없는 것이 있음 — `details`에 목록에 없는 조합의 `assets` 번째(0부터) 전부(같은 조합이 여러 번이면 그 번째 모두), 아무것도 바꾸지 않습니다'
+        - code: CONFLICT
+          reason: 'MAPPING_REMOVED'
+          when: '요청한 조합 가운데 이 계정에서 뺀 것이 있음 — `details.indexes`에 그 조합의 `assets` 번째(0부터) 전부(같은 조합이 여러 번이면 그 번째 모두), 아무것도 바꾸지 않습니다. 자산 목록 확인(`ASSET_NOT_SUPPORTED`) 다음에 봅니다'
         - code: ADDRESS_STOCK_UNAVAILABLE
           when: '주소가 아직 준비되지 않음 — 아무것도 바꾸지 않습니다. `Retry-After`(초) 뒤 같은 요청을 다시 보냅니다'
       responses:
@@ -1813,6 +1822,8 @@ paths:
           $ref: '#/components/responses/IssueRequestInvalid'
         '404':
           $ref: '#/components/responses/AccountNotFound'
+        '409':
+          $ref: '#/components/responses/MappingRemoved'
         '415':
           $ref: '#/components/responses/UnsupportedMediaType'
         '500':
@@ -1908,10 +1919,10 @@ paths:
         - 이 계정에 매핑한 (네트워크, 자산)을 뺍니다. 주소는 그대로이고, 매핑만 뺍니다.
         - 응답은 이 계정에 남은 매핑 전부이고, 조합마다 한 줄입니다. 순서는 주소 조회와 같습니다(`network`, `symbol` 오름차순).
         - 매핑이 없는 조합(처음부터 없거나 이미 뺀 것)은 그대로 둡니다(조합 단위로 멱등). 자산 목록에 없는 조합도 받습니다. 자산 목록에서 빠진 조합은 응답에서도 빠집니다(발급과 같음).
-        - 잔고가 남아 있어도 뺍니다(잔고는 BCM이 막지 않습니다). 이 계정은 뺀 조합으로는 다시 매핑하기 전까지 내부 이동의 출발 계정도 받는 계정도 될 수 없습니다.
+        - 잔고가 남아 있어도 뺍니다(잔고는 BCM이 막지 않습니다). 이 계정은 뺀 조합으로는 내부 이동의 출발 계정도 받는 계정도 될 수 없습니다.
         - 이미 접수한 송금은 매핑을 빼도 끝까지 진행됩니다. 빼기 전에 BCM이 받은 입금도 끝까지 진행되고, 그 이벤트는 빼기 응답 뒤에 올 수 있습니다.
         - 뺀 뒤 그 조합으로 이 주소에 들어온 입금은 입금 이벤트가 없습니다.
-        - 다시 매핑하려면 발급(`POST /accounts/{accountId}/addresses`)을 그 조합으로 부릅니다.
+        - 뺀 조합은 이 계정에 다시 더할 수 없습니다(되돌릴 수 없음) — 발급(`POST /accounts/{accountId}/addresses`)에 그 조합이 있으면 409 `CONFLICT`(`MAPPING_REMOVED`)입니다.
         - 동기이고, 결과 이벤트는 없습니다.
       parameters:
         - $ref: '#/components/parameters/AccountId'
@@ -2254,6 +2265,27 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/ConflictBody'
+    MappingRemoved:
+      description: '`CONFLICT`'
+      headers:
+        X-Request-Id:
+          $ref: '#/components/headers/RequestId'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/MappingRemovedBody'
+          examples:
+            removed:
+              summary: '`assets`가 Base KRWK · Ethereum KRWK · Base KRWK — 이 계정에서 뺀 Base KRWK가 0·2번째(Ethereum KRWK는 처음 더하는 조합이지만 요청 전체를 바꾸지 않음)'
+              value:
+                error:
+                  code: CONFLICT
+                  message: a requested asset was removed from this account and cannot be added again
+                  details:
+                    reason: MAPPING_REMOVED
+                    indexes: [0, 2]
+                meta:
+                  requestId: req-20261210-0001
     AccountNotFound:
       description: '`ACCOUNT_NOT_FOUND`'
       headers:
@@ -2819,6 +2851,38 @@ components:
                 reason:
                   type: string
                   enum: [PURPOSE_MISMATCH, HALT_VERSION_CHANGED]
+        meta:
+          $ref: '#/components/schemas/Meta'
+    MappingRemovedBody:
+      description: 주소 발급 요청에 이 계정에서 뺀 (네트워크, 자산)이 있다 — 요청 전체를 바꾸지 않는다
+      type: object
+      required: [error, meta]
+      additionalProperties: false
+      properties:
+        error:
+          type: object
+          required: [code, message, details]
+          additionalProperties: false
+          properties:
+            code:
+              const: CONFLICT
+            message:
+              $ref: '#/components/schemas/ErrorMessage'
+            details:
+              type: object
+              required: [reason, indexes]
+              additionalProperties: false
+              properties:
+                reason:
+                  type: string
+                  enum: [MAPPING_REMOVED]
+                indexes:
+                  description: 이 계정에서 뺀 조합의 `assets` 번째(0부터) 전부 — 같은 조합이 여러 번이면 그 번째 모두
+                  type: array
+                  minItems: 1
+                  items:
+                    type: integer
+                    minimum: 0
         meta:
           $ref: '#/components/schemas/Meta'
     InternalErrorBody:
