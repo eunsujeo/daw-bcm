@@ -206,6 +206,7 @@ leader·impl이 새로 시작할 때 먼저 읽는다. 결정 내용은 여기 �
 - 2026-12-03 로컬 벤더를 세 번째 provider `local`로(사용자 결정 — 개발 전용·별도 저장소·BCM과 의존 없음, 각 provider 모듈 안 로컬 어댑터, 테스트넷 코드 그대로, `local`·`mainnet`이면 기동 거절, 다시 올리면 BCM 멈춤·설정에 새 인스턴스 id·기동 대조로 거절·개발 DB 비움, `fake` 대신 — architecture.md 1절·account.md 5.10절·5.12절 28번·common.md 1절).
 - 2026-12-09 라운드 표 `bcm_stck_rnd_m` 더함(사용자 결정 — 재고·bulk 요청이 FK 없는 같은 `rnd_no`로 이어진 N:N을 FK 1:N 둘로, 시퀀스 `bcm_stck_rnd_sq` 없앰, 표 15개 — account.md 5.2절·5.12절 45번).
 - 2026-12-09 라운드 크기 상한 설정 '라운드 최대 수' 더함(사용자 결정 — 넣는 수 = min(목표 수 − `READY` 재고 수, 라운드 최대 수), 직전 라운드의 재고 행 수가 라운드 최대 수 이상이면 목표까지 이어 채움, bulk 상한 기동 검사는 목표 수에서 라운드 최대 수로, 첫 값은 속도 측정 뒤 — account.md 3.1절·5.12절 47번).
+- 2026-12-10: Solana durable nonce 직접 시험(기록 `questions/solana-durable-nonce-direct-test-2026-12-10.md`, 근거 등록 전).
 
 ## 다음 할 일
 1. API 문서 송금 부분 사용자 리뷰 계속(openapi 출금·내부 이동·송금 조회·송금 운영, asyncapi WITHDRAWAL·INTERNAL_TRANSFER) → 수정은 모아서 한 브랜치.
