@@ -115,8 +115,8 @@
     <h2>ATA 없는 주소로 보내면</h2>
     <ul>
       <li>토큰을 보내는 instruction(SPL Token <code>transferChecked</code>)은 받는 토큰 계정을 대상으로 합니다.</li>
-      <li>받는 ATA가 체인에 없을 때 <code>transferChecked</code>만 담은 거래는 시뮬레이션에서 <code>InvalidAccountData</code>로 실패했습니다(<a href="#simulation">시험 탭 — 직접 시뮬레이션</a>).</li>
-      <li>ATA 프로그램의 <code>createIdempotent</code>는 ATA가 이미 있어도 성공합니다. 시험에서 ATA 없는 주소로 보낸 거래 셋은 한 거래에 <code>createIdempotent</code> → <code>transferChecked</code> 순서로 담겨 있었습니다(<a href="#q-send-no-ata">ATA 없는 주소로 보내면 누가 ATA를 만드나</a>).</li>
+      <li>받는 ATA가 체인에 없을 때 <code>transferChecked</code>만 담은 거래는 시뮬레이션에서 <code>InvalidAccountData</code>로 실패했습니다(<a href="#simulation">시험 자세히 탭 — 직접 시뮬레이션</a>).</li>
+      <li>ATA 프로그램의 <code>createIdempotent</code>는 ATA가 이미 있어도 성공합니다. 시험에서 ATA 없는 주소로 보낸 거래 셋은 한 거래에 <code>createIdempotent</code> → <code>transferChecked</code> 순서로 담겨 있었습니다(<a href="#q-send-no-ata">받는 쪽에 ATA가 없을 때 보내면</a>).</li>
       <li>rent 값은 RPC <code>getMinimumBalanceForRentExemption(165)</code>로 봅니다(SPL Token 프로그램 토큰 계정 165바이트, Token-2022 ATA는 170바이트부터 — 확장이 붙으면 더 큼).</li>
     </ul>
   </section>

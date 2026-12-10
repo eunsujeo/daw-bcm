@@ -92,7 +92,7 @@ def fold(inner, label="그림·값 보기"):
         </details>"""
 
 
-def qsec(sid, title, metas, fb, df, after=""):
+def qsec(sid, metas, fb, df, after=""):
     title = QTITLE[sid]  # 절 제목은 결과 표 질문과 같게(결론 줄이 그 질문의 답)
     # 절 맨 위는 벤더별 결론(결과 탭 칸과 같은 말)만. 시각·금액 등 meta(벤더별)와 한 일·그림·값은 접어 둔다
     v = dict(zip(("Fireblocks", "Dfns"), VERDICT[sid]))
@@ -139,9 +139,9 @@ RES = [
      "보통 요청으로 성공 — 보내는 쪽이 ATA를 만들고 rent를 냄",
      "Dfns 송금 요청에 <code>createDestinationAccount: true</code>(받는 쪽 ATA를 만들라는 Dfns 요청 칸)를 넣어야 성공 — 보내는 쪽이 ATA를 만들고 rent를 냄. 없으면 바로 실패", ""),
     ("q-fee", "다름", "SOL 없이 수수료 대납으로 보내면",
-     "성공 — 콘솔에서 대납 지갑을 정해 두면 토큰 송금에 기본 적용",
+     "성공 — 콘솔에서 대납 지갑을 정해 두면 토큰 송금에 기본 적용, 송금에서 끄면 SOL 부족으로 거부",
      "성공 — 대납 지갑을 등록하고 송금마다 지정, 지정하지 않으면 실패", ""),
-    ("q-fee", "같음", "대납 때 새 ATA rent는 누가 내나", "대납 지갑", "대납 지갑", "새 ATA rent는 "),
+    ("q-fee", "같음", "대납 때 새 ATA rent는 누가 내나", "대납 지갑", "대납 지갑(ATA 만들기 요청 칸도 함께 넣음)", "새 ATA rent는 "),
     ("q-address", "같음", "USDC를 받을 주소는 SOL 주소와 같은가",
      "예 — 자산마다 조회해도 같은 SOL 주소, ATA 주소는 주지 않음",
      "예 — 지갑 주소 하나뿐, ATA 주소는 주지 않음", ""),
@@ -155,7 +155,7 @@ RES = [
      "예 — 받은 지갑에서 보내기 성공(수수료용 SOL을 먼저 넣음)",
      "예 — 받은 지갑에서 보내기 성공(지갑에 SOL 있음)", ""),
     ("q-notify", "같음", "입금 알림 기록이 남나(벤더 알림 기록으로 봄)",
-     "예 — 웹훅마다 받는 쪽 거래 알림",
+     "예 — 웹훅마다 받는 쪽 거래 알림(멈춰 둔 웹훅 둘은 알림 status <code>ON_HOLD</code>)",
      "예 — 웹훅 둘 중 한쪽에 입금 이벤트(다른 쪽은 전달 실패 중이던 웹훅, 직후 조회 때 없음)", ""),
     ("q-new-wallet", "같음", "지갑을 새로 만들면 ATA가 체인에 생기나",
      "아니오 — 토큰을 더해도 ATA는 체인에 없음",
@@ -192,7 +192,7 @@ DETAIL_LEAD = """<p class="meta">한 번 해 본 결과이며 벤더가 보장�
 
 # 1. 지갑을 새로 만들면
 S.append(qsec(
-    "q-new-wallet", "지갑을 새로 만들면 체인에 무엇이 생기나",
+    "q-new-wallet",
     ("2026-12-09 07:34 UTC, 체인 읽기 devnet RPC <code>getAccountInfo</code>", "2026-12-10 01:07 UTC, 체인 읽기 devnet RPC <code>getAccountInfo</code>"),
     col("Fireblocks", "새 vault(주소 비교용 vault)를 만들고 SOL·USDC·시험 토큰 wallet을 차례로 만든 뒤 두 토큰의 ATA를 체인에서 조회했다.",
         [(["앱", "Fireblocks", "Solana 체인"], [
@@ -228,7 +228,7 @@ S.append(qsec(
 
 # 2. USDC를 받을 주소
 S.append(qsec(
-    "q-address", "USDC를 받을 주소는 SOL 주소와 같은가",
+    "q-address",
     ("2026-12-09 UTC. 그림은 <a href=\"#q-new-wallet\">지갑을 새로 만들면 ATA가 체인에 생기나</a>", "2026-12-09 UTC", "2026-12-09 — 주소 표 07:34 UTC, 아래 항목은 07:40~07:45 UTC. 같은 계산(ATA = 지갑 주소 + 토큰 프로그램 + mint)으로 ATA 주소를 냈다."),
     col("Fireblocks", "주소 비교용 vault(wallet 셋을 만든 새 vault)의 wallet 셋 생성 응답·주소 조회에서 주소를 읽었다.", [],
         lst([
@@ -275,7 +275,7 @@ HIST = [("kind", "SplTransfer"), ("direction", "In"), ("status", "Confirmed"), (
         ("to", "지갑 주소(ATA 아님)"), ("mint", "USDC mint"), ("value", '"10000"'), ("fee", '"10122"'),
         ("index", '"3"'), ("blockNumber", "531112420"), ("metadata.asset", "{symbol USDC, decimals 6}")]
 S.append(qsec(
-    "q-receive", "ATA 없는 지갑으로 받으면 무엇이 생기나",
+    "q-receive",
     ("보내는 쪽은 Fireblocks 기존 vault(USDC 20을 받아 둔 vault). 2026-12-09 07:44 UTC(같은 꼴 2026-12-10 01:07 UTC 한 번 더)", "보내는 쪽은 Fireblocks 기존 vault(USDC 20을 받아 둔 vault). 2026-12-09 07:45 UTC"),
     col("Fireblocks", "12-09에 SOL wallet만 만든 새 vault(SOL vault, SOL 0)의 SOL 주소로 USDC 0.01을 <code>ONE_TIME_ADDRESS</code>로 보내고, 받는 vault 쪽 거래 목록과 USDC wallet을 조회했다.",
         [(["앱", "Fireblocks", "Solana 체인", "받는 vault"], [
@@ -308,7 +308,7 @@ S.append(qsec(
 
 # 4. 입금 알림
 S.append(qsec(
-    "q-notify", "입금 알림이 오나",
+    "q-notify",
     ("웹훅 받는 서버 쪽 본문은 보지 않았고, 벤더의 알림 목록 API로 봤다. 2026-12-10 01:07 UTC(<a href=\"#q-receive\">ATA 없는 지갑으로 받으면</a>의 '한 번 더' 입금, <code>useGasless</code> false — 대납 없음)", "웹훅 받는 서버 쪽 본문은 보지 않았고, 벤더의 알림 목록 API로 봤다. 2026-12-09 07:45 UTC(<a href=\"#q-receive\">ATA 없는 지갑으로 받으면</a>의 Dfns 입금)"),
     col("Fireblocks", "workspace에 있던 웹훅 넷(ENABLED 둘·SUSPENDED 둘)마다 받는 쪽 거래 id로 알림 목록을 조회했다(01:07:43~01:07:45 UTC, 알림 <code>createdAt</code> 약 4~6초 뒤).",
         [(["앱", "Fireblocks"], [
@@ -334,7 +334,7 @@ S.append(qsec(
 
 # 5. ATA 없는 주소로 보내면
 S.append(qsec(
-    "q-send-no-ata", "ATA 없는 주소로 보내면 누가 ATA를 만드나",
+    "q-send-no-ata",
     ("2026-12-09 07:44~07:45 UTC(USDC 0.01씩 두 번: SOL vault(SOL wallet만 만든 새 vault)의 SOL 주소, Dfns 지갑 주소)", "2026-12-09 07:45 UTC(받은 USDC를 USDC ATA 없는 다른 Dfns 지갑 주소로)"),
     col("Fireblocks", "<code>POST /v1/transactions</code>(ONE_TIME_ADDRESS)로 보냈다. 받는 주소의 ATA를 따로 만들라는 칸은 넣지 않았다.",
         [(["앱", "Fireblocks", "Solana 체인", "받는 쪽"], [
@@ -379,7 +379,7 @@ S.append(qsec(
 
 # 6. ATA 있는 주소로 보내면
 S.append(qsec(
-    "q-send-ata", "ATA 있는 주소로 보내면 무엇이 다른가",
+    "q-send-ata",
     ("2026-12-09 07:44 UTC(SOL vault(SOL wallet만 만든 새 vault) → 기존 vault(USDC 20을 받아 둔 vault), USDC 0.005)", "2026-12-10 01:08 UTC(SOL 있는 지갑 → 기존 vault 주소, USDC 0.001, 대납 없음)"),
     col("Fireblocks", "받을 때 USDC wallet이 저절로 생긴 SOL vault에 수수료용 SOL 0.01을 넣고, USDC 0.005를 기존 vault로(<code>VAULT_ACCOUNT</code>) 보냈다.",
         [(["앱", "Fireblocks", "Solana 체인", "받는 쪽"], [
@@ -418,7 +418,7 @@ S.append(qsec(
 
 # 7. 받은 토큰을 다시 보낼 수 있나
 S.append(qsec(
-    "q-resend", "받은 토큰을 다시 보낼 수 있나",
+    "q-resend",
     ("새 시험은 없다 — 위 절들의 송금 가운데 받은 토큰을 다시 보낸 것을 모았다", "새 시험은 없다 — 위 절들의 송금 가운데 받은 토큰을 다시 보낸 것을 모았다"),
     col("Fireblocks", "받을 때 저절로 생긴 USDC wallet(SOL vault — SOL wallet만 만든 새 vault)에서 보냈다.", [],
         lst([
@@ -435,7 +435,7 @@ S.append(qsec(
 
 # 8. 수수료 대납
 S.append(qsec(
-    "q-fee", "SOL 없는 지갑에서 수수료 대납으로 보낼 수 있나",
+    "q-fee",
     ("2026-12-10 01:07~01:08 UTC", "2026-12-10 00:59~01:00 UTC"),
     col("Fireblocks", "workspace 설정(콘솔): Solana gasless 켬, relay = 기존 vault(USDC 20을 받아 둔 vault), Usage <q>On by default</q>. 대납 시험 vault(12-10에 SOL 0으로 만든 새 vault)가 USDC를 <code>useGasless</code> 없이(기본) 두 번, <code>useGasless</code> false로 한 번 보냈다.",
         [(["앱", "Fireblocks", "Solana 체인", "받는 쪽"], [
