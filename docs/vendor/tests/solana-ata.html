@@ -1273,8 +1273,14 @@ document.querySelectorAll(".tip").forEach(function (t) {
   function fit() {
     var x = t.querySelector(".tip-text");
     x.style.transform = "";
+    t.classList.remove("up");
     if (getComputedStyle(x).position === "fixed") return;
-    var r = x.getBoundingClientRect(), b = (t.closest(".scroll") || t.closest("main")).getBoundingClientRect();
+    var box = t.closest(".scroll"), b = (box || t.closest("main")).getBoundingClientRect();
+    var r = x.getBoundingClientRect();
+    if (box && r.bottom > b.bottom && r.height + 4 <= t.getBoundingClientRect().top - Math.max(b.top, 0)) {
+      t.classList.add("up");
+      r = x.getBoundingClientRect();
+    }
     var vw = document.documentElement.clientWidth;
     var lo = Math.max(b.left, 0), hi = Math.min(b.right, vw);
     var d = r.right > hi ? hi - r.right : 0;

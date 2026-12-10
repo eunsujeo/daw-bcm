@@ -304,6 +304,7 @@ main:has(> .group) { gap: 32px; }
 }
 .tip:hover .tip-text, .tip:focus .tip-text { display: block; }
 .scroll .tip-text { left: auto; right: 0; } /* 표 안은 가로 스크롤 상자에 잘리지 않게 왼쪽으로 편다 */
+.tip.up .tip-text { top: auto; bottom: calc(100% + 4px); } /* 스크롤 상자 아래로 넘치면 칸 위로(맞춤 스크립트가 붙임) */
 /* 좁은 화면은 낱말 위치와 상관없이 화면 아래 띠로 */
 @media (max-width: 760px) { .tip .tip-text { position: fixed; left: 16px; right: 16px; top: auto; bottom: 16px; width: auto; max-width: none; z-index: 60; } }
 
@@ -316,9 +317,9 @@ main:has(> .group) { gap: 32px; }
 .verdict { font-weight: 500; }
 .badge { display: inline-block; font-size: 12px; font-weight: 600; line-height: 1.4; padding: 1px 8px; border-radius: 10px; border: 1px solid; color: var(--ink); white-space: nowrap; }
 .badge.diff { background: var(--mark-soft); border-color: var(--mark); }
-/* 자산 × 체인: 칸의 표준·기능 꼬리표 */
-.tag { display: inline-block; font-family: var(--font-mono); font-size: 11.5px; line-height: 1.4; padding: 0 6px; margin: 2px 2px 0 0; border: 1px solid var(--line); border-radius: 4px; color: var(--ink-2); background: var(--soft); white-space: nowrap; }
-table.grid td { white-space: normal; }
+/* 자산 × 체인: 확인 못 함 배지, 요약 칸(배지 + 근거 툴팁, 누르면 근거 행으로) */
+.badge.unk { background: var(--soft); border-color: var(--ink-3); }
+table.summary a.tip { border-bottom: 0; text-decoration: none; color: inherit; cursor: pointer; }
 .badge.same { background: var(--accent-soft); border-color: var(--accent); }
 details.more > summary { cursor: pointer; color: var(--accent); font-size: 14px; }
 details.more[open] > summary { margin-bottom: 10px; }
