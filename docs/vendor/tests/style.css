@@ -290,15 +290,8 @@ main:has(> .group) { gap: 32px; }
 /* 좁은 화면은 낱말 위치와 상관없이 화면 아래 띠로 */
 @media (max-width: 760px) { .tip .tip-text { position: fixed; left: 16px; right: 16px; top: auto; bottom: 16px; width: auto; max-width: none; z-index: 60; } }
 
-/* 질문 절: 두 벤더 나란히(넓은 화면 두 칸, 좁은 화면 위아래) */
+/* 질문 절: 두 벤더 위아래(Fireblocks → Dfns) */
 .vs { display: grid; grid-template-columns: 1fr; gap: 20px; }
-/* 두 칸은 넓은 화면(1600px 이상)에서만 — 시험 탭일 때 본문을 넓혀 칸마다 670px 안팎, 칸 밖 글은 880px */
-@media (min-width: 1600px) {
-  .page:has(> .side):has(.vs):not([data-tab="part-explain"]) { max-width: 1644px; grid-template-columns: 252px minmax(0, 1360px); }
-  .page:has(.vs) > header, .page:has(.vs) #part-test > .part-lead,
-  .page:has(.vs) #part-test section > ul, .page:has(.vs) #part-test section > .callout { max-width: 880px; }
-  .vs { grid-template-columns: 1fr 1fr; }
-}
 .vs > .vendor { display: grid; gap: 10px; align-content: start; min-width: 0; padding: 12px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; }
 .vs > .vendor > h3 { margin: 0; }
 .vs .did { color: var(--ink-2); font-size: 14px; }
