@@ -5,6 +5,7 @@
 > 환경: Fireblocks **테스트넷 workspace**(Solana devnet) · Dfns **SaaS sandbox**(SolanaDevnet) · 체인 읽기는 `https://api.devnet.solana.com`.
 > 관찰은 이 workspace·org·시점의 1회 실행이며 벤더 보장이 아니다(questions/README "직접 시험 먼저").
 > 원 기록: `~/Workspace/nonce-test/runs/20261209T07*-ata-*`(실행마다 폴더).
+> "+n초"는 조회로 그 값을 처음 본 시각이다. R6과 R7의 받는 쪽 조회(+12.6·+13.2초)·R10(+15.7초)은 송금 POST를 보내기 직전부터, R7~R9·R11의 송금 상태는 송금 생성 POST 응답을 받은 뒤부터 잰 값이다.
 > T13·R12의 시뮬레이션은 우리가 직접 만든 거래(서명 없음, 보내지 않음)이고 Dfns가 만든 거래가 아니다. 저장소 밖이라 커밋하지 않는다. 비밀 값은 기록하지 않았다. 테스트넷 주소는 확인용으로 옮겼다.
 > 근거: FB-VAULT-25(R3, 보조 R5·R6)·FB-TX-49(R7, 보조 R9·R8)·FB-VAULT-24(R7, 보조 R8)·DFNS-HIST-09(R10)·DFNS-TX-26(R11)로 등록(kind direct-test — 운영 코드 인용·환경별 자산 근거 사용 불가, 자동화 근거 아님).
 

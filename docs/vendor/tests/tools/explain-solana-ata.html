@@ -4,34 +4,61 @@
     <ul>
       <li>SOL 잔고는 지갑 주소 계정에 바로 있습니다.</li>
       <li>SPL 토큰 잔고는 토큰 계정에 있습니다. 토큰 계정에는 주인(owner = 지갑 주소)과 어떤 토큰인지(mint)가 적혀 있습니다.</li>
-      <li>보통 쓰는 토큰 계정은 ATA입니다. 주소는 지갑 주소와 mint로 계산합니다.</li>
+      <li>보통 쓰는 토큰 계정은 ATA입니다. 주소는 지갑 주소 + 토큰 프로그램 + mint로 계산합니다.</li>
       <li>그래서 같은 지갑이라도 토큰마다 ATA가 다르고, 지갑 주소와도 다릅니다.</li>
     </ul>
     <div class="diagram">
-<svg viewBox="0 0 640 222" role="img" aria-label="지갑 주소 하나에서 토큰마다 다른 ATA 주소가 계산된다"><defs><marker id="ah-ata" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" class="ahd"/></marker></defs><rect class="pt" x="16" y="90" width="150" height="40" rx="6"/><text class="t-pt" x="91" y="115" text-anchor="middle">지갑 주소</text><text class="t-grp" x="91" y="148" text-anchor="middle">SOL 잔고</text><rect class="pt" x="460" y="30" width="164" height="40" rx="6"/><text class="t-pt" x="542" y="55" text-anchor="middle">USDC ATA</text><text class="t-grp" x="542" y="88" text-anchor="middle">USDC 잔고 · owner = 지갑 주소</text><rect class="pt" x="460" y="150" width="164" height="40" rx="6"/><text class="t-pt" x="542" y="175" text-anchor="middle">다른 토큰 ATA</text><text class="t-grp" x="542" y="208" text-anchor="middle">그 토큰 잔고 · owner = 지갑 주소</text><path class="msg" d="M168,102 H250 V50 H456" marker-end="url(#ah-ata)"/><path class="msg" d="M168,118 H250 V170 H456" marker-end="url(#ah-ata)"/><text class="t-md" x="356" y="42" text-anchor="middle">지갑 주소 + USDC mint</text><text class="t-md" x="356" y="162" text-anchor="middle">지갑 주소 + 다른 토큰 mint</text></svg>
+<svg viewBox="0 0 640 230" role="img" aria-label="지갑 주소 하나에서 토큰마다 다른 ATA 주소가 계산된다"><defs><marker id="ah-ata" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" class="ahd"/></marker></defs><rect class="pt" x="16" y="94" width="150" height="40" rx="6"/><text class="t-pt" x="91" y="119" text-anchor="middle">지갑 주소</text><text class="t-grp" x="91" y="152" text-anchor="middle">SOL 잔고</text><rect class="pt" x="460" y="38" width="164" height="40" rx="6"/><text class="t-pt" x="542" y="63" text-anchor="middle">USDC ATA</text><text class="t-grp" x="542" y="96" text-anchor="middle">USDC 잔고 · owner = 지갑 주소</text><rect class="pt" x="460" y="158" width="164" height="40" rx="6"/><text class="t-pt" x="542" y="183" text-anchor="middle">다른 토큰 ATA</text><text class="t-grp" x="542" y="216" text-anchor="middle">그 토큰 잔고 · owner = 지갑 주소</text><path class="msg" d="M168,106 H250 V58 H456" marker-end="url(#ah-ata)"/><path class="msg" d="M168,122 H250 V178 H456" marker-end="url(#ah-ata)"/><text class="t-md" x="356" y="34" text-anchor="middle">지갑 주소 + 토큰 프로그램</text><text class="t-md" x="356" y="50" text-anchor="middle">+ USDC mint</text><text class="t-md" x="356" y="154" text-anchor="middle">지갑 주소 + 토큰 프로그램</text><text class="t-md" x="356" y="170" text-anchor="middle">+ 다른 토큰 mint</text></svg>
     </div>
-    <h3>용어</h3>
+  </section>
+
+  <section id="terms">
+    <h2>용어</h2>
     <div class="analogy">
       <div>
         <b><dfn>지갑 주소</dfn></b>
-        <p>키 하나의 공개키입니다. SOL 잔고가 이 주소의 계정에 있습니다.</p>
+        <p>Ed25519 키 쌍의 공개키입니다. SOL 잔고가 이 주소의 계정에 있습니다.</p>
       </div>
       <div>
         <b><dfn>mint</dfn></b>
-        <p>토큰 하나를 정의하는 계정의 주소(토큰 id)입니다. '발행'이 아닙니다 — EVM의 토큰 컨트랙트 주소에 해당합니다.</p>
+        <p>토큰 하나를 정의하는 계정의 주소(토큰 id)입니다. '발행'이 아닙니다. EVM에 견주면 토큰 컨트랙트 주소 자리입니다(비유).</p>
         <p>decimals·총 발행량·발행 권한자가 이 계정에 있습니다.</p>
       </div>
       <div>
         <b><dfn>owner</dfn></b>
-        <p>토큰 계정의 주인으로 적힌 지갑 주소입니다.</p>
+        <p>두 뜻으로 씁니다.</p>
+        <p>계정의 owner: 그 계정을 바꿀 수 있는 프로그램입니다. 지갑 계정은 System Program, 토큰 계정·mint 계정은 토큰 프로그램입니다.</p>
+        <p>토큰 계정 안에 적힌 owner: 그 토큰을 옮길 수 있는 지갑 주소입니다.</p>
+      </div>
+      <div>
+        <b><dfn>토큰 프로그램</dfn></b>
+        <p>토큰 계정·mint 계정을 다루는 프로그램입니다. 원래 Token 프로그램(SPL Token)과 Token-2022(Token Extension Program)가 있습니다.</p>
       </div>
       <div>
         <b><dfn>ATA</dfn></b>
-        <p>Associated Token Account. 지갑·토큰마다 하나로 정해지는 토큰 계정입니다. 주소는 지갑 주소 + 토큰 프로그램 + mint로 계산하고, 개인 키가 없는 주소입니다.</p>
+        <p>Associated Token Account. 지갑 주소·토큰 프로그램·mint 조합마다 하나로 정해지는 토큰 계정입니다. 개인 키가 없는 주소(PDA)입니다.</p>
       </div>
       <div>
         <b><dfn>PDA</dfn></b>
         <p>Program Derived Address. 프로그램 id와 seed로 계산한 주소이고 개인 키가 없습니다. ATA가 PDA입니다.</p>
+      </div>
+      <div>
+        <b><dfn>instruction</dfn></b>
+        <p>프로그램 하나에 할 일 하나를 시키는 단위입니다(어느 프로그램·쓰는 계정·데이터). 거래 하나에 여러 instruction이 차례로 들어갑니다.</p>
+      </div>
+      <div>
+        <b><dfn>fee payer · payer</dfn></b>
+        <p>fee payer는 거래 수수료를 내는 계정이고, 거래의 첫 서명자입니다.</p>
+        <p>payer는 ATA를 만드는 instruction에서 rent를 내는 계정입니다. fee payer와 달라도 됩니다. RPC가 보여 주는 <code>createIdempotent</code>의 <code>source</code>가 이 payer입니다.</p>
+      </div>
+      <div>
+        <b><dfn>durable nonce</dfn></b>
+        <p>최근 blockhash 대신 nonce 계정에 저장한 값을 써서 거래의 유효 기간(150 slot)을 없애는 방식입니다.</p>
+        <p>거래의 첫 instruction이 <code>AdvanceNonceAccount</code>(RPC 표기 <code>advanceNonce</code>)이고, nonce 계정의 authority가 서명합니다.</p>
+      </div>
+      <div>
+        <b><dfn>compute budget</dfn></b>
+        <p>거래가 쓸 compute unit 한도·값을 정하는 ComputeBudget 프로그램 instruction(<code>SetComputeUnitLimit</code>·<code>SetComputeUnitPrice</code>)입니다.</p>
       </div>
       <div>
         <b><dfn>lamports</dfn></b>
@@ -40,49 +67,39 @@
       <div>
         <b><dfn>rent</dfn></b>
         <p>계정 크기에 따라 계정에 넣어 둬야 하는 최소 잔고(lamports). 계정을 만드는 쪽이 내고, 그 계정 안에 들어갑니다.</p>
+        <p>바이트당 값은 네트워크 설정이라 바뀝니다. 계정을 닫으면 돌려받습니다.</p>
       </div>
     </div>
   </section>
 
   <section id="how-created">
     <h2>주소가 생기는 방법 — 지갑 주소와 ATA</h2>
-    <ul>
-      <li>지갑 주소: Ed25519 키 쌍을 만들면 공개키가 곧 주소입니다. 거래 서명은 그 개인 키로 합니다.</li>
-      <li>키 쌍은 체인 밖에서 만듭니다. 만들기만 해서는 체인에 아무것도 생기지 않습니다. 체인의 계정은 그 주소로 SOL을 처음 보낼 때 생깁니다(System Program이 owner인 계정).</li>
-      <li>ATA: 키를 만들지 않습니다. 지갑 주소 + 토큰 프로그램 + mint로 계산한 주소(PDA)이고, 이 조합마다 ATA 주소는 하나입니다.</li>
-      <li>계산은 주소만 냅니다. 체인의 계정은 ATA 프로그램의 <code>create</code>·<code>createIdempotent</code> 명령이 든 거래가 있어야 생기고, 그 명령의 payer가 rent를 냅니다. payer는 지갑 주인이 아니어도 됩니다.</li>
-      <li>ATA의 토큰을 옮기려면 owner(지갑 주소) 또는 승인된 delegate의 서명이 필요합니다.</li>
-      <li>그래서 지갑을 만들어도 ATA는 없습니다. ATA 주소는 미리 계산할 수 있지만, 누군가 만들기 전까지 체인에는 없습니다(1절 그림의 ATA 둘도 같습니다).</li>
-    </ul>
     <div class="scroll">
       <table>
         <thead><tr><th></th><th>지갑 주소</th><th>ATA</th></tr></thead>
         <tbody>
           <tr><th>어떻게 정해지나</th><td>Ed25519 키 쌍의 공개키</td><td>지갑 주소 + 토큰 프로그램 + mint로 계산(PDA)</td></tr>
           <tr><th>개인 키</th><td>있음</td><td>없음</td></tr>
-          <tr><th>체인에 생기는 때</th><td>그 주소로 SOL을 처음 보낼 때</td><td>ATA 프로그램 <code>create</code>·<code>createIdempotent</code> 명령이 든 거래 때</td></tr>
-          <tr><th>비용</th><td>키 만들기는 없음. 계정은 다른 계정처럼 크기에 따른 최소 잔고(rent)를 가짐</td><td>rent — 만드는 명령의 payer가 냄</td></tr>
-          <tr><th>옮기는 서명</th><td>그 개인 키</td><td>owner(지갑 주소) 또는 승인된 delegate</td></tr>
+          <tr><th>체인에 생기는 때</th><td>그 주소로 SOL을 처음 보낼 때(계정 owner = System Program)</td><td>ATA 프로그램 <code>create</code>·<code>createIdempotent</code> instruction이 든 거래 때</td></tr>
+          <tr><th>비용</th><td>키 만들기는 없음. 계정은 최소 잔고(rent)를 가짐</td><td>rent — 그 instruction의 payer가 냄</td></tr>
+          <tr><th>옮기는 서명</th><td>그 개인 키</td><td>토큰 계정 owner(지갑 주소) 또는 승인된 delegate</td></tr>
         </tbody>
       </table>
     </div>
-    <p class="small">출처: Solana 문서 <a href="https://solana.com/developers/docs/core/accounts/account-structure">Account structure</a> · <a href="https://solana.com/developers/docs/core/accounts/account-types">Account types</a> · <a href="https://solana.com/developers/docs/core/pda">Program Derived Address</a> · <a href="https://solana.com/developers/docs/core/rent">Rent</a> · <a href="https://solana.com/developers/docs/tokens/basics/create-token-account">Create token account</a> · <a href="https://solana.com/developers/docs/tokens/basics/transfer-tokens">Transfer tokens</a>(2026-12-10 확인)</p>
-  </section>
-
-  <section id="no-account">
-    <h2>토큰 계정이 없으면</h2>
     <ul>
-      <li>토큰을 보내는 명령(SPL Token 프로그램 <code>transferChecked</code>)은 받는 토큰 계정을 대상으로 합니다. 그 계정이 체인에 없으면 명령이 실패합니다.</li>
-      <li>지갑 주소가 있어도, 그 토큰(mint)의 토큰 계정이 체인에 있어야 받을 수 있습니다.</li>
-      <li>ATA는 처음 받기 전까지 체인에 없을 수 있습니다. 주소는 계산으로 미리 알 수 있습니다.</li>
+      <li>키 쌍은 체인 밖에서 만들고 비용이 없습니다. 만들기만 해서는 체인에 아무것도 생기지 않습니다.</li>
+      <li>ATA를 만드는 instruction의 payer는 지갑 주인이 아니어도 됩니다.</li>
+      <li>그래서 지갑을 만들어도 ATA는 없습니다. ATA 주소는 미리 계산할 수 있지만, 누군가 만들기 전까지 체인에는 없습니다.</li>
     </ul>
   </section>
 
-  <section id="create-with-send">
-    <h2>보내는 거래가 같이 만들기</h2>
+  <section id="send-no-ata">
+    <h2>ATA 없는 주소로 보내면</h2>
     <ul>
-      <li>ATA는 누구나 만들 수 있습니다. ATA 프로그램의 <code>create</code>·<code>createIdempotent</code> 명령에 돈 낼 주소(payer)·지갑 주소·mint를 넣습니다. 지갑 주인의 서명은 필요 없습니다.</li>
-      <li><code>createIdempotent</code>는 ATA가 이미 있으면 아무것도 바꾸지 않고 성공합니다. 그래서 보내는 거래 하나에 <code>createIdempotent</code> → <code>transferChecked</code> 순서로 담을 수 있습니다.</li>
-      <li>만드는 쪽(payer)이 rent를 냅니다. 토큰 계정(165바이트)의 값은 RPC <code>getMinimumBalanceForRentExemption(165)</code>로 봅니다.</li>
+      <li>토큰을 보내는 instruction(SPL Token <code>transferChecked</code>)은 받는 토큰 계정을 대상으로 합니다.</li>
+      <li>받는 ATA가 체인에 없을 때 <code>transferChecked</code>만 담은 거래는 시뮬레이션에서 <code>InvalidAccountData</code>로 실패했습니다(<a href="#simulation">시험 탭 — 직접 시뮬레이션</a>).</li>
+      <li>ATA 프로그램의 <code>createIdempotent</code>는 ATA가 이미 있어도 성공합니다. 시험에서 본 보내는 거래들은 한 거래에 <code>createIdempotent</code> → <code>transferChecked</code> 순서로 담겨 있었습니다.</li>
+      <li>rent 값은 RPC <code>getMinimumBalanceForRentExemption(165)</code>로 봅니다(SPL Token 프로그램 토큰 계정 165바이트, Token-2022 ATA는 170바이트).</li>
     </ul>
   </section>
+<p class="small">출처: Solana 문서 <a href="https://solana.com/developers/docs/core/wallets">Wallets &amp; signatures</a> · <a href="https://solana.com/developers/docs/core/accounts/account-structure">Account structure</a> · <a href="https://solana.com/developers/docs/core/accounts/account-types">Account types</a> · <a href="https://solana.com/developers/docs/core/pda">Program Derived Address</a> · <a href="https://solana.com/developers/docs/core/rent">Rent</a> · <a href="https://solana.com/developers/docs/core/instructions">Instructions</a> · <a href="https://solana.com/developers/docs/core/transactions/transaction-structure">Transaction structure</a> · <a href="https://solana.com/developers/docs/core/transactions/durable-nonces">Durable nonces</a> · <a href="https://solana.com/developers/docs/core/fees/compute-budget">Compute budget</a> · <a href="https://solana.com/developers/docs/tokens/basics/create-token-account">Create token account</a> · <a href="https://solana.com/developers/docs/tokens/basics/transfer-tokens">Transfer tokens</a>(2026-12-10 확인)</p>
