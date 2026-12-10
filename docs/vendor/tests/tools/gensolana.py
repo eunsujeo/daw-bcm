@@ -71,20 +71,19 @@ def seqsec(sid, title, meta, diagrams, body):
 
 
 S.append(seqsec(
-    "addresses", "지갑 만들기 — 벤더 주소와 ATA",
+    "addresses", "지갑 주소와 ATA — Fireblocks 만들기 · Dfns 기존 지갑 조회",
     "2026-12-09 07:34 UTC, Fireblocks 주소 비교용 vault(새로 만듦) · Dfns SolanaDevnet 지갑 하나(기존 지갑, 잔고 0) · devnet RPC <code>getAccountInfo</code>",
     [
         (["앱", "Fireblocks", "Solana 체인"], [
             ("msg", "앱", "Fireblocks", "POST /v1/vault/accounts(새 vault)"),
             ("back", "Fireblocks", "앱", "vault id"),
-            ("msg", "앱", "Fireblocks", "POST …/{assetId} × 3"),
-            ("note", "앱", "Fireblocks", ["SOL_TEST · SOL_USDC_JKVK", "· SOL_TTOKEN_CHGU"]),
-            ("back", "Fireblocks", "앱", "wallet 셋 — 주소 셋 모두 같음"),
-            ("msg", "앱", "Fireblocks", "GET …/addresses_paginated"),
+            ("msg", "앱", "Fireblocks", "POST …/{assetId}(wallet 만들기)"),
+            ("back", "Fireblocks", "앱", "wallet 주소"),
+            ("msg", "앱", "Fireblocks", "GET …/{assetId}/addresses_paginated"),
             ("back", "Fireblocks", "앱", "같은 주소 · legacyAddress·tag 빈 값"),
+            ("note", "앱", "Fireblocks", ["위 두 호출을 자산마다 × 3", "SOL_TEST · SOL_USDC_JKVK", "· SOL_TTOKEN_CHGU", "— 주소 셋 모두 같음"]),
             ("msg", "앱", "Solana 체인", "getAccountInfo(USDC·시험 토큰 ATA)"),
-            ("back", "Solana 체인", "앱", "null — 계정 없음"),
-            ("note", "Fireblocks", "Solana 체인", ["체인에는 아무것도 생기지 않음", "(ATA 없음)"]),
+            ("back", "Solana 체인", "앱", "null — ATA 둘 모두 계정 없음"),
         ], "Fireblocks 지갑 만들기: vault와 토큰 wallet 셋, 주소는 모두 같고 체인에는 ATA 없음"),
         (["앱", "Dfns", "Solana 체인"], [
             ("msg", "앱", "Dfns", "GET /wallets/{id}(기존 SolanaDevnet 지갑)"),
@@ -191,59 +190,60 @@ S.append(seqsec(
         (["앱", "Fireblocks", "Solana 체인", "받는 쪽"], [
             ("msg", "앱", "Fireblocks", "POST /v1/transactions(USDC 0.01)"),
             ("back", "Fireblocks", "앱", "SUBMITTED"),
+            ("back", "Fireblocks", "앱", "(조회) PENDING_SIGNATURE · txHash 빈 값"),
             ("sig", "Fireblocks", [FB_SIG]),
             ("msg", "Fireblocks", "Solana 체인", "거래 하나 제출"),
-            ("note", "Solana 체인", "받는 쪽", ["advanceNonce", "createIdempotent", "  (payer = 기존 vault)", "transferChecked 10000", "compute budget 둘"]),
+            ("note", "Solana 체인", "받는 쪽", ["최상위 instruction:", "advanceNonce", "createIdempotent", "  (payer = 기존 vault,", "   wallet = 받는 주소)", "transferChecked 10000", "compute budget 둘"]),
             ("msg", "Solana 체인", "받는 쪽", "ATA 생김(rent 754475) · USDC 0.01"),
-            ("back", "Fireblocks", "앱", "PENDING_SIGNATURE → COMPLETED/CONFIRMED"),
-            ("note", "Fireblocks", "받는 쪽", ["받는 쪽이 같은 workspace의 vault면:", "그 vault에 별도 거래(source.type UNKNOWN)", "+ USDC wallet이 저절로 생김(주소 = SOL 주소)"]),
+            ("back", "Fireblocks", "앱", "(조회) COMPLETED/CONFIRMED"),
+            ("note", "Fireblocks", "받는 쪽", ["SOL vault로 보낸 송금에서:", "그 vault에 별도 거래(source.type UNKNOWN)", "+ USDC wallet이 생김(주소 = SOL 주소)"]),
         ], "Fireblocks: ATA 없는 주소로 보내면 한 거래에서 보내는 vault가 ATA를 만들고 rent를 냄"),
     ],
     f"""      <div class="scroll">
         <table>
-          <thead><tr><th></th><th>Dfns 지갑 주소로</th><th>SOL vault로</th></tr></thead>
+          <thead><tr><th></th><th>SOL vault로</th><th>Dfns 지갑 주소로</th></tr></thead>
           <tbody>
-            <tr><th>보내기 전</th><td>받는 USDC ATA {a(DFNS_ATA)} 없음</td><td>SOL vault의 {c("SOL_USDC_JKVK")} 조회 404 {c(NF404)}, USDC ATA {a("GKj4jxk2Tb2mMczEFbQ9C4WVi9WrpisocVr9ebs2xKnx")} 없음</td></tr>
-            <tr><th>{c("createdAt")} → 완료 응답 {c("lastUpdated")}</th><td>07:45:08.251 → 07:45:14.486 UTC</td><td>07:44:09.758 → 07:44:18.396 UTC</td></tr>
-            <tr><th>hash · slot</th><td>{a("GA4CR9W468RDdLuWANTYro8gfmbRfNwrbbEKHm4ga8N3Uw2SYJR9LQ75HgTxfWM2zGJ1om4NheG4bp3hRpLbeTA")} · 531112420</td><td>{a("5BwELVErRwQ3G2Rv6MfYsAQjnEWbx3xFmHdeXzQ16r97TWoasZwarQLVnbJgjVPaAQjR9daH7ErxcfsBQayZ5gF3")} · 531112184</td></tr>
+            <tr><th>보내기 전</th><td>SOL vault의 {c("SOL_USDC_JKVK")} 조회 404 {c(NF404)}, USDC ATA {a("GKj4jxk2Tb2mMczEFbQ9C4WVi9WrpisocVr9ebs2xKnx")} 없음</td><td>받는 USDC ATA {a(DFNS_ATA)} 없음</td></tr>
+            <tr><th>{c("createdAt")} → 완료 응답 {c("lastUpdated")}</th><td>07:44:09.758 → 07:44:18.396 UTC</td><td>07:45:08.251 → 07:45:14.486 UTC</td></tr>
+            <tr><th>hash · slot</th><td>{a("5BwELVErRwQ3G2Rv6MfYsAQjnEWbx3xFmHdeXzQ16r97TWoasZwarQLVnbJgjVPaAQjR9daH7ErxcfsBQayZ5gF3")} · 531112184</td><td>{a("GA4CR9W468RDdLuWANTYro8gfmbRfNwrbbEKHm4ga8N3Uw2SYJR9LQ75HgTxfWM2zGJ1om4NheG4bp3hRpLbeTA")} · 531112420</td></tr>
             <tr><th>체인 수수료 · rent</th><td colspan="2">10122 lamports · 754475 lamports(둘 다 기존 vault가 냄)</td></tr>
-            <tr><th>{c("networkFee")}</th><td colspan="2">0.000764597 SOL = 764597 lamports = 10122 + 754475</td></tr>
+            <tr><th>{c("networkFee")}</th><td colspan="2">0.000764597 SOL = 764597 lamports = 10122 + 754475({c("feeInfo.networkFee")} 같음)</td></tr>
             <tr><th>{c("paidRent")}</th><td colspan="2">"0.000754475"(SOL) — 보낸 거래와, SOL vault 쪽 거래에도</td></tr>
           </tbody>
         </table>
       </div>
 {ul([
     f"서명 둘: fee payer(기존 vault 주소)와 nonce authority {a(NONCE_AUTH)}. 이 페이지의 Fireblocks USDC 송금 셋 모두 같은 nonce authority였다.",
-    f"SOL vault 쪽 별도 거래: id가 보낸 거래와 다름, {c('source.type')} {c('UNKNOWN')}·name &quot;External&quot;, {c('createdAt')} 07:44:18.618 UTC, {c('lastUpdated')} 07:44:18.932 UTC, 07:44:20.111 UTC 조회 때 {c('COMPLETED')}.",
+    f"SOL vault 쪽 별도 거래: id가 보낸 거래와 다름, {c('source.type')} {c('UNKNOWN')}·name &quot;External&quot;, {c('destination')} {c('VAULT_ACCOUNT')}(SOL vault — 보낸 거래의 {c('destination.type')}은 {c('ONE_TIME_ADDRESS')}), {c('createdAt')} 07:44:18.618 UTC, {c('lastUpdated')} 07:44:18.932 UTC, 07:44:20.111 UTC 조회 때 {c('COMPLETED')}.",
     f"SOL vault에 생긴 {c('SOL_USDC_JKVK')} wallet(07:44:20.633 UTC 조회에서 처음 봄): 잔고 0.01, 주소({c('addresses_paginated')}, type {c('Permanent')}) = SOL vault의 SOL 주소 {a(FB_SOL)}.",
     f"Dfns 쪽에서 보인 것은 {ln('dfns-receive', '받기 — Dfns')}.",
 ])}""",
 ))
 
-# 4. 보내기 — Dfns
+# 6. 자동으로 생긴 wallet에서 보내기 — Fireblocks
 S.append(seqsec(
-    "dfns-send", "보내기 — Dfns: ATA 없는 주소로",
-    f"2026-12-09 07:45 UTC, Dfns 지갑 → USDC ATA 없는 다른 Dfns SolanaDevnet 지갑 주소 {a(DFNS2)}(SOL 0), <code>POST /wallets/{{id}}/transfers</code> {{kind <code>Spl</code>, amount <code>1000</code>, mint USDC}}",
+    "fb-from-auto", "자동으로 생긴 토큰 wallet에서 보내기 — Fireblocks",
+    f"2026-12-09 07:44 UTC, {ln('fb-send', '보내기 — Fireblocks')}에서 USDC wallet이 생긴 SOL vault → 기존 vault(ATA 있음), USDC 0.005(<code>VAULT_ACCOUNT</code>)",
     [
-        (["앱", "Dfns", "Solana 체인", "받는 쪽"], [
-            ("msg", "앱", "Dfns", "Spl 1000(createDestinationAccount 없음)"),
-            ("fail", "Dfns", "앱", "200 · Failed(시뮬레이션 실패) · txHash 없음"),
-            ("msg", "앱", "Dfns", "같은 요청 + createDestinationAccount true"),
-            ("back", "Dfns", "앱", "200 · Broadcasted"),
-            ("sig", "Dfns", ["보내는 지갑 키: 거래"]),
-            ("msg", "Dfns", "Solana 체인", "거래 하나 제출"),
-            ("note", "Solana 체인", "받는 쪽", ["compute budget 둘", "createIdempotent", "  (payer = 보낸 지갑)", "transferChecked 1000", "(durable nonce 없음)"]),
-            ("msg", "Solana 체인", "받는 쪽", "ATA 생김(rent 754475) · USDC 0.001"),
-            ("back", "Dfns", "앱", "Confirmed"),
-        ], "Dfns: createDestinationAccount 없이는 체인에 가지 않고 Failed, true면 한 거래에서 보내는 지갑이 ATA를 만들고 rent를 냄"),
+        (["앱", "Fireblocks", "Solana 체인", "받는 쪽"], [
+            ("msg", "앱", "Fireblocks", "SOL 0.01 → SOL vault(수수료용)"),
+            ("back", "Fireblocks", "앱", "COMPLETED"),
+            ("msg", "앱", "Fireblocks", "POST /v1/transactions(SOL vault USDC 0.005)"),
+            ("back", "Fireblocks", "앱", "SUBMITTED"),
+            ("back", "Fireblocks", "앱", "(조회) PENDING_SIGNATURE · txHash 빈 값"),
+            ("sig", "Fireblocks", [FB_SIG]),
+            ("msg", "Fireblocks", "Solana 체인", "거래 하나 제출"),
+            ("back", "Fireblocks", "앱", "(조회) BROADCASTING · txHash 있음"),
+            ("note", "Solana 체인", "받는 쪽", ["최상위 instruction:", "advanceNonce", "transferChecked 5000", "compute budget 둘", "(create instruction 없음)"]),
+            ("msg", "Solana 체인", "받는 쪽", "USDC 0.005"),
+            ("back", "Fireblocks", "앱", "(조회) COMPLETED/CONFIRMED"),
+        ], "Fireblocks: 자동으로 생긴 USDC wallet에서 보내기 성공, 받는 ATA가 이미 있어 create instruction 없음"),
     ],
     ul([
-        f"실패 {c('reason')} 원문: \"Transaction failed when it was simulated in order to estimate the compute unit consumption. The compute unit estimate provided is for a transaction that failed when simulated and may not be representative of the compute units this transaction would consume if successful. Inspect the `cause` property of this error to learn more\"(응답에 {c('cause')} 칸 없음).",
-        "실패 뒤 보낸 지갑 SOL 50000000 lamports·USDC 10000 그대로(수수료 안 나감), 받는 ATA 없음 그대로.",
-        f"성공 쪽 벤더 시각: {c('dateRequested')} 07:45:47.951 · {c('dateBroadcasted')} 07:45:48.912 · {c('dateConfirmed')} 07:45:49.000 UTC.",
-        f"hash {a('4bAagx81mEixPyfGmKd9j9BwYnjYCUM88x4dZst7VfgaPFQwBNzfvPpsVHUjnZ95A2bxtCeVTKpgszddjzqc3kAk')}(slot 531112570), 서명 하나, 새 ATA {a('5RiRc3tU8k9N9QjCaxYycYomRDRn5iJG2hGLSPGknijg')}.",
-        f"Dfns {c('fee')} 6532(lamports, 체인 {c('meta.fee')}와 같음 — rent 미포함). 보낸 지갑 SOL 차감 761007 = 6532 + 754475.",
-        f"받은 지갑 {c('assets')}에 USDC 1000이 나왔다.",
+        f"SOL 0.01: {c('createdAt')} 07:44:33.891 → {c('lastUpdated')} 07:44:40.489 UTC, hash {a('2r2XWYUUYrn7EVQDzSZ2KNm36WStLbje6b5gUY37koMtPnkr8ELaAd6AExh7gztdLpbVFMq2PkZk6PjYFVLqqJUY')}. SOL vault 쪽 목록에 보낸 거래와 같은 id로 나왔다(별도 거래 없음, {c('source.type')} {c('VAULT_ACCOUNT')}).",
+        f"USDC 0.005: {c('createdAt')} 07:44:44.006 → 완료 응답 {c('lastUpdated')} 07:44:50.114 UTC, {c('COMPLETED')}/{c('CONFIRMED')}, hash {a('4pnsgfweBdR4EABd9PLcwYVyBcJVEo4WzwP4FWsxim3N2QUWdBzTN3M9T1V9K7QiTAANnVVQEb3GcuCXZXmQbzKm')}.",
+        f"fee payer는 SOL vault 주소(수수료 10023 lamports), 서명 둘(fee payer · nonce authority). 거래 응답에 {c('paidRent')} 칸이 없었다.",
+        "끝 잔고: SOL vault SOL 0.009989977·USDC 0.005.",
     ]),
 ))
 
@@ -282,28 +282,30 @@ S.append(seqsec(
 ])}""",
 ))
 
-# 6. 자동으로 생긴 wallet에서 보내기 — Fireblocks
+# 4. 보내기 — Dfns
 S.append(seqsec(
-    "fb-from-auto", "자동으로 생긴 토큰 wallet에서 보내기 — Fireblocks",
-    f"2026-12-09 07:44 UTC, {ln('fb-send', '보내기 — Fireblocks')}에서 USDC wallet이 생긴 SOL vault → 기존 vault(ATA 있음), USDC 0.005(<code>VAULT_ACCOUNT</code>)",
+    "dfns-send", "보내기 — Dfns: ATA 없는 주소로",
+    f"2026-12-09 07:45 UTC, Dfns 지갑 → USDC ATA 없는 다른 Dfns SolanaDevnet 지갑 주소 {a(DFNS2)}(SOL 0), <code>POST /wallets/{{id}}/transfers</code> {{kind <code>Spl</code>, amount <code>1000</code>, mint USDC}}",
     [
-        (["앱", "Fireblocks", "Solana 체인", "받는 쪽"], [
-            ("msg", "앱", "Fireblocks", "SOL 0.01 → SOL vault(수수료용)"),
-            ("back", "Fireblocks", "앱", "COMPLETED"),
-            ("msg", "앱", "Fireblocks", "POST /v1/transactions(SOL vault USDC 0.005)"),
-            ("back", "Fireblocks", "앱", "SUBMITTED"),
-            ("sig", "Fireblocks", [FB_SIG]),
-            ("msg", "Fireblocks", "Solana 체인", "거래 하나 제출"),
-            ("note", "Solana 체인", "받는 쪽", ["advanceNonce", "transferChecked 5000", "compute budget 둘", "(create instruction 없음)"]),
-            ("msg", "Solana 체인", "받는 쪽", "USDC 0.005"),
-            ("back", "Fireblocks", "앱", "PENDING_SIGNATURE → BROADCASTING → COMPLETED"),
-        ], "Fireblocks: 자동으로 생긴 USDC wallet에서 보내기 성공, 받는 ATA가 이미 있어 create instruction 없음"),
+        (["앱", "Dfns", "Solana 체인", "받는 쪽"], [
+            ("msg", "앱", "Dfns", "Spl 1000(createDestinationAccount 없음)"),
+            ("fail", "Dfns", "앱", "200 · Failed(시뮬레이션 실패) · txHash 없음"),
+            ("msg", "앱", "Dfns", "같은 요청 + createDestinationAccount true"),
+            ("sig", "Dfns", ["보내는 지갑 키: 거래"]),
+            ("msg", "Dfns", "Solana 체인", "거래 하나 제출"),
+            ("note", "Solana 체인", "받는 쪽", ["최상위 instruction:", "compute budget 둘", "createIdempotent", "  (payer = 보낸 지갑,", "   wallet = 받는 주소)", "transferChecked 1000", "(durable nonce 없음)"]),
+            ("msg", "Solana 체인", "받는 쪽", "ATA 생김(rent 754475) · USDC 0.001"),
+            ("back", "Dfns", "앱", "200 · Broadcasted · txHash 있음"),
+            ("back", "Dfns", "앱", "(조회) Confirmed"),
+        ], "Dfns: createDestinationAccount 없이는 txHash 없이 바로 Failed, true면 한 거래에서 보내는 지갑이 ATA를 만들고 rent를 냄"),
     ],
     ul([
-        f"SOL 0.01: {c('createdAt')} 07:44:33.891 → {c('lastUpdated')} 07:44:40.489 UTC, hash {a('2r2XWYUUYrn7EVQDzSZ2KNm36WStLbje6b5gUY37koMtPnkr8ELaAd6AExh7gztdLpbVFMq2PkZk6PjYFVLqqJUY')}. SOL vault 쪽 목록에 보낸 거래와 같은 id로 나왔다(별도 거래 없음, {c('source.type')} {c('VAULT_ACCOUNT')}).",
-        f"USDC 0.005: {c('createdAt')} 07:44:44.006 → 완료 응답 {c('lastUpdated')} 07:44:50.114 UTC, {c('COMPLETED')}/{c('CONFIRMED')}, hash {a('4pnsgfweBdR4EABd9PLcwYVyBcJVEo4WzwP4FWsxim3N2QUWdBzTN3M9T1V9K7QiTAANnVVQEb3GcuCXZXmQbzKm')}.",
-        f"fee payer는 SOL vault 주소(수수료 10023 lamports), 서명 둘(fee payer · nonce authority). 거래 응답에 {c('paidRent')} 칸이 없었다.",
-        "끝 잔고: SOL vault SOL 0.009989977·USDC 0.005.",
+        f"실패 {c('reason')} 원문: \"Transaction failed when it was simulated in order to estimate the compute unit consumption. The compute unit estimate provided is for a transaction that failed when simulated and may not be representative of the compute units this transaction would consume if successful. Inspect the `cause` property of this error to learn more\"(응답에 {c('cause')} 칸 없음).",
+        "실패 뒤 보낸 지갑 SOL 50000000 lamports·USDC 10000 그대로(수수료 안 나감), 받는 ATA 없음 그대로.",
+        f"성공 쪽 벤더 시각: {c('dateRequested')} 07:45:47.951 · {c('dateBroadcasted')} 07:45:48.912 · {c('dateConfirmed')} 07:45:49.000 UTC.",
+        f"hash {a('4bAagx81mEixPyfGmKd9j9BwYnjYCUM88x4dZst7VfgaPFQwBNzfvPpsVHUjnZ95A2bxtCeVTKpgszddjzqc3kAk')}(slot 531112570), 서명 하나, 새 ATA {a('5RiRc3tU8k9N9QjCaxYycYomRDRn5iJG2hGLSPGknijg')}.",
+        f"Dfns {c('fee')} 6532(lamports, 체인 {c('meta.fee')}와 같음 — rent 미포함). 보낸 지갑 SOL 차감 761007 = 6532 + 754475.",
+        f"받은 지갑 {c('assets')}에 USDC 1000이 나왔다.",
     ]),
 ))
 
@@ -333,6 +335,7 @@ PAGE = f"""<!doctype html>
     <h1>Solana 토큰 계정(ATA)</h1>
     <p class="meta">2026-12-09 07:30~07:46 UTC(시뮬레이션 07:58 UTC), Fireblocks 테스트넷 workspace(Solana devnet) · Dfns SaaS sandbox(SolanaDevnet) · 체인 읽기 devnet 공개 RPC</p>
     <p class="meta">이 workspace·org·시점의 1회 관찰이며 벤더 보장이 아니다. 시각은 UTC — 벤더 응답 칸의 시각(<code>createdAt</code>·<code>lastUpdated</code>·<code>date…</code>)과 우리가 조회한 때를 나눠 적었다.</p>
+    <p class="meta">그림의 앱 = 벤더 API와 devnet RPC를 부른 쪽(이 시험 코드). "(조회)"는 상태를 조회해 본 값(약 2.6초 간격)이다.</p>
     <p class="meta">vault 이름: 기존 vault = USDC 20을 받아 둔 보내는 vault · 주소 비교용 vault = 토큰 wallet 셋을 만든 새 vault · SOL vault = SOL wallet만 만든 새 vault.</p>
   </header>
   <main>
