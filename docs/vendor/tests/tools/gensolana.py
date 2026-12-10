@@ -624,22 +624,7 @@ function openAt(id) {
 window.addEventListener("hashchange", function () { openAt(location.hash.slice(1)); });
 openAt(location.hash.slice(1));
 document.addEventListener("click", function (e) { var a = e.target.closest('a[href^="#"]'); if (a) openAt(a.getAttribute("href").slice(1)); });
-document.querySelectorAll(".tip").forEach(function (t) {
-  function fit() {
-    var x = t.querySelector(".tip-text");
-    x.style.transform = "";
-    if (getComputedStyle(x).position === "fixed") return;
-    var r = x.getBoundingClientRect(), b = (t.closest(".scroll") || t.closest("main")).getBoundingClientRect();
-    var vw = document.documentElement.clientWidth;
-    var lo = Math.max(b.left, 0), hi = Math.min(b.right, vw);
-    var d = r.right > hi ? hi - r.right : 0;
-    if (r.left + d < lo) d = lo - r.left;
-    if (d) x.style.transform = "translateX(" + Math.round(d) + "px)";
-  }
-  t.addEventListener("mouseenter", fit);
-  t.addEventListener("focus", fit);
-});
-</script>"""
+""" + TIP_FIT_JS + """</script>"""
 
 page, n = term_tips(add_nav(PAGE, "solana-ata.html", "explain-solana-ata.html", (RESULT, DETAIL_LEAD)))
 if page.count("</body>") != 1:
