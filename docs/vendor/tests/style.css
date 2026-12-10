@@ -160,6 +160,8 @@ td code { overflow-wrap: anywhere; }
 .diagram .life { stroke: var(--g-line); stroke-width: 1.2; stroke-dasharray: 4 4; }
 .diagram .msg { stroke: var(--panel-ink); stroke-width: 1.4; fill: none; }
 .diagram .msg.dash { stroke-dasharray: 5 4; }
+.diagram .msg.dot { stroke-dasharray: 2 3; }
+.diagram .msg.calc { stroke-dasharray: 9 3 2 3; }
 .diagram .msg.bad { stroke: var(--g-bad); stroke-dasharray: 5 4; }
 .diagram .ahd { fill: var(--panel-ink); }
 .diagram .axd { stroke: var(--g-bad); stroke-width: 2; fill: none; }
