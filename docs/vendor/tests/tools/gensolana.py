@@ -136,7 +136,7 @@ def lst(items):
 # (sid, 같음/다름, 질문, Fireblocks, Dfns, 결론 줄 앞말 — 한 절에 행이 둘이면 둘째 행 앞에 붙임)
 RES = [
     ("q-send-no-ata", "다름", "받는 쪽에 ATA가 없을 때 보내면",
-     "보통 요청으로 성공 — 보내는 쪽이 ATA를 만들고 rent를 냄",
+     "ATA 관련 칸 없이 보낸 Fireblocks 송금 요청으로 성공 — Fireblocks가 거래에 ATA 만들기를 넣고 보내는 쪽이 rent를 냄",
      "Dfns 송금 요청에 <code>createDestinationAccount: true</code>(받는 쪽 ATA를 만들라는 Dfns 요청 칸)를 넣어야 성공 — 보내는 쪽이 ATA를 만들고 rent를 냄. 없으면 바로 실패", ""),
     ("q-fee", "다름", "SOL 없이 수수료 대납으로 보내면",
      "성공 — 콘솔에서 대납 지갑을 정해 두면 토큰 송금에 기본 적용, 송금에서 끄면 SOL 부족으로 거부",
