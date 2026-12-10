@@ -340,32 +340,51 @@ PAGE = f"""<!doctype html>
 
 
 
-def mint_card_text():
-    # 툴팁 문구 = 용어 상자 mint 카드(explain-solana-ata.html)의 설명 그대로. 원본은 카드 하나.
+def term_cards():
+    # 용어 상자(explain-solana-ata.html) 카드마다 {낱말: 설명 줄}. 툴팁 문구의 원본은 카드 하나.
     import re
     frag = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "explain-solana-ata.html")).read()
-    card = re.search(r'<b><dfn>mint</dfn></b>(.*?)</div>', frag, re.S)
-    if not card:
-        sys.exit("용어 상자 mint 카드 없음")
-    return " ".join(re.sub(r"<[^>]+>", "", x).strip() for x in re.findall(r"<p>(.*?)</p>", card.group(1), re.S))
+    cards = {}
+    for name, body in re.findall(r"<b><dfn>(.*?)</dfn></b>(.*?)</div>", frag, re.S):
+        text = " ".join(re.sub(r"<[^>]+>", "", x).strip() for x in re.findall(r"<p>(.*?)</p>", body, re.S))
+        for word in name.split(" · "):  # "fee payer · payer"는 두 낱말이 같은 카드
+            cards[word] = text
+    if "mint" not in cards or "SPL" not in cards:
+        sys.exit("용어 상자 카드 없음")
+    return cards
 
 
-TIP = mint_card_text()
+TERMS = term_cards()
 
 
-def mint_tips(page):
-    # 본문 낱말 mint에 툴팁. 태그 안·pre·svg·script·style·dfn·code·용어 상자(.analogy)는 건드리지 않는다.
+def term_tips(page):
+    # 용어 상자 낱말에 툴팁 — 절마다 처음 나온 곳 하나. 태그 안·pre·svg·script·style·dfn·title·code·a·summary·
+    # h1~h3·용어 상자(.analogy)는 건드리지 않는다. 긴 낱말 먼저(fee payer > payer).
     import re
-    skip = re.compile(r"(<div class=\"analogy\">.*?\n    </div>\n|<(pre|svg|script|style|dfn|title|code)\b.*?</\2>|<[^>]+>)", re.S)
-    out, n, pos = [], 0, 0
+    skip = re.compile(r"(<div class=\"analogy\">.*?\n    </div>\n|<(pre|svg|script|style|dfn|title|code|a|summary|h1|h2|h3)\b.*?</\2>|<[^>]+>)", re.S)
+    words = sorted(TERMS, key=len, reverse=True)
+    def pat(w):
+        if re.match(r"[A-Za-z]", w):
+            return rf"(?<![A-Za-z0-9_]){re.escape(w)}(?![A-Za-z0-9_])"
+        return rf"(?<![가-힣]){re.escape(w)}"  # 한글 낱말은 뒤 조사를 허용
+    word_re = re.compile("|".join(f"(?P<w{i}>{pat(w)})" for i, w in enumerate(words)))
+    out, count, pos, seen = [], {}, 0, set()
+
+    def wrap(m):
+        w = words[int(m.lastgroup[1:])]
+        if w in seen:
+            return m.group(0)
+        seen.add(w)
+        count[w] = count.get(w, 0) + 1
+        return f'<span class="tip" tabindex="0">{m.group(0)}<span class="tip-text" role="tooltip">{TERMS[w]}</span></span>'
+
     for m in skip.finditer(page):
-        text = page[pos:m.start()]
-        text, k = re.subn(r"(?<![A-Za-z0-9_])mint(?![A-Za-z0-9_])", f'<span class="tip" tabindex="0">mint<span class="tip-text" role="tooltip">{TIP}</span></span>', text)
-        out += [text, m.group(0)]
-        n += k
+        out += [word_re.sub(wrap, page[pos:m.start()]), m.group(0)]
+        if m.group(0).startswith("<section "):
+            seen = set()  # 절이 바뀌면 다시 첫 번째부터
         pos = m.end()
-    out.append(page[pos:])
-    return "".join(out), n
+    out.append(word_re.sub(wrap, page[pos:]))
+    return "".join(out), count
 
 
 # 툴팁이 보일 때 본문 칸·표 스크롤 상자 밖으로 나가면 안으로 민다(좁은 화면은 CSS가 아래 띠로 고정)
@@ -387,9 +406,9 @@ document.querySelectorAll(".tip").forEach(function (t) {
 });
 </script>"""
 
-page, n = mint_tips(add_nav(PAGE, "solana-ata.html", "explain-solana-ata.html"))
+page, n = term_tips(add_nav(PAGE, "solana-ata.html", "explain-solana-ata.html"))
 if page.count("</body>") != 1:
     sys.exit("자리 없음: </body>")
 page = page.replace("</body>", TIP_JS + "\n</body>")
-print(f"mint 툴팁 {n}곳")
+print("툴팁", sum(n.values()), "곳:", " · ".join(f"{w} {k}" for w, k in sorted(n.items(), key=lambda x: -x[1])))
 open(sys.argv[1], "w").write(page)
