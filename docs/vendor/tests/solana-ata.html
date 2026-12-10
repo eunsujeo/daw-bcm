@@ -295,10 +295,10 @@
   <div class="part" id="part-test" role="tabpanel" aria-labelledby="tab-part-test">
     <p class="part-title">시험</p>
     <div class="part-lead">
-      <p class="meta">2026-12-09 07:30~07:46 UTC(시뮬레이션 07:58 UTC) · 수수료 대납 2026-12-10 00:59~01:08 UTC, Fireblocks 테스트넷 workspace(Solana devnet) · Dfns SaaS sandbox(SolanaDevnet) · 체인 읽기 devnet 공개 RPC</p>
+      <p class="meta">2026-12-09 07:30~07:46 UTC(시뮬레이션 07:58 UTC) · 2026-12-10 00:59~01:12 UTC(수수료 대납·지갑 만들기·입금 알림·ATA 있는 주소로 보내기·rent 조회), Fireblocks 테스트넷 workspace(Solana devnet) · Dfns SaaS sandbox(SolanaDevnet) · 체인 읽기 devnet 공개 RPC</p>
       <p class="meta">이 workspace·org·시점의 1회 관찰이며 벤더 보장이 아니다. 시각은 UTC — 벤더 응답 칸의 시각(<code>createdAt</code>·<code>lastUpdated</code>·<code>date…</code>)과 우리가 조회한 때를 나눠 적었다.</p>
       <p class="meta">그림의 앱 = 벤더 API와 devnet RPC를 부른 쪽(이 시험 코드). "(조회)"는 상태를 조회해 본 값이다(조회 간격 Fireblocks 약 2.6~2.9초 · Dfns 약 3.5~4.0초).</p>
-      <p class="meta">vault 이름: 기존 vault = USDC 20을 받아 둔 보내는 vault · 주소 비교용 vault = 토큰 wallet 셋을 만든 새 vault · SOL vault = SOL wallet만 만든 새 vault.</p>
+      <p class="meta">vault 이름: 기존 vault = USDC 20을 받아 둔 보내는 vault · 주소 비교용 vault = wallet 셋(SOL·USDC·시험 토큰)을 만든 새 vault · SOL vault = SOL wallet만 만든 새 vault(12-09) · 대납 시험 vault = SOL 0으로 만든 새 vault(12-10).</p>
     </div>
     <section id="summary">
       <div class="sec-head"><h2>질문 × 벤더</h2>
@@ -307,7 +307,7 @@
         <table>
           <thead><tr><th>질문</th><th>Fireblocks</th><th>Dfns</th></tr></thead>
           <tbody>
-            <tr><th><a href="#q-new-wallet">지갑을 새로 만들면 체인에 무엇이 생기나</a></th><td>vault·토큰 wallet 셋을 만든 뒤 두 토큰의 <span class="tip" tabindex="0">ATA<span class="tip-text" role="tooltip">Associated Token Account. 지갑 주소·토큰 프로그램·mint 조합마다 하나로 정해지는 토큰 계정입니다. 개인 키가 없는 주소(PDA)입니다.</span></span>는 체인에 없음</td><td>지갑을 만든 직후 <span class="tip" tabindex="0">지갑 주소<span class="tip-text" role="tooltip">Ed25519 키 쌍의 공개키입니다. SOL 잔고가 이 주소의 계정에 있습니다.</span></span> 계정도 USDC ATA도 체인에 없음</td></tr>
+            <tr><th><a href="#q-new-wallet">지갑을 새로 만들면 체인에 무엇이 생기나</a></th><td>vault와 wallet 셋(SOL·USDC·시험 토큰)을 만든 뒤 두 토큰의 <span class="tip" tabindex="0">ATA<span class="tip-text" role="tooltip">Associated Token Account. 지갑 주소·토큰 프로그램·mint 조합마다 하나로 정해지는 토큰 계정입니다. 개인 키가 없는 주소(PDA)입니다.</span></span>는 체인에 없음</td><td>지갑을 만든 직후 <span class="tip" tabindex="0">지갑 주소<span class="tip-text" role="tooltip">Ed25519 키 쌍의 공개키입니다. SOL 잔고가 이 주소의 계정에 있습니다.</span></span> 계정도 USDC ATA도 체인에 없음</td></tr>
             <tr><th><a href="#q-address">SOL 주소와 토큰 주소가 같은가</a></th><td>토큰 wallet 주소가 모두 SOL 주소와 같음(ATA 주소가 아님)</td><td>지갑 주소 하나, 토큰별 주소 칸 없음</td></tr>
             <tr><th><a href="#q-receive">ATA 없는 지갑으로 받으면 무엇이 생기나</a></th><td>보내는 쪽이 ATA를 만듦, 받는 vault에 별도 거래(<code>source.type</code> UNKNOWN)와 USDC wallet이 생김</td><td>보내는 쪽(Fireblocks)이 ATA를 만듦, history에 <code>SplTransfer</code> <code>In</code>(<code>to</code> = 지갑 주소), <code>assets</code>에 USDC</td></tr>
             <tr><th><a href="#q-notify">입금 알림이 오나</a></th><td>받는 쪽 거래에 웹훅 알림 <code>transaction.created</code>·<code>transaction.status.updated</code>(알림 목록 API로 봄)</td><td>웹훅 둘 중 한쪽 목록에 <code>wallet.blockchainevent.detected</code>, 다른 쪽은 7.2초 뒤 조회 때 없음</td></tr>
@@ -328,7 +328,7 @@
         <h3>Fireblocks</h3>
         <p class="did">새 vault(주소 비교용 vault)를 만들고 SOL·USDC·시험 토큰 wallet을 차례로 만든 뒤 두 토큰의 <span class="tip" tabindex="0">ATA<span class="tip-text" role="tooltip">Associated Token Account. 지갑 주소·토큰 프로그램·mint 조합마다 하나로 정해지는 토큰 계정입니다. 개인 키가 없는 주소(PDA)입니다.</span></span>를 체인에서 조회했다.</p>
       <div class="seq">
-        <svg viewBox="0 0 400 496" style="--w:400px" role="img" aria-label="Fireblocks 지갑 만들기: vault와 토큰 wallet 셋, 체인에는 ATA 없음">
+        <svg viewBox="0 0 400 496" style="--w:400px" role="img" aria-label="Fireblocks 지갑 만들기: vault와 wallet 셋(SOL·USDC·시험 토큰), 체인에는 ATA 없음">
           <g class="band"><rect x="4" y="4" width="257" height="488"/><text x="12" y="21">오프체인</text></g>
           <g class="band"><rect x="269" y="4" width="127" height="488"/><text x="277" y="21">온체인</text></g>
           <g class="actor"><rect x="15" y="34" width="110" height="32" rx="6"/><text x="70" y="55">앱</text></g>
@@ -385,7 +385,7 @@
     </section>
     <section id="q-address">
       <div class="sec-head"><h2>SOL 주소와 토큰 주소가 같은가</h2>
-      <p class="meta">2026-12-09 07:34 UTC, 같은 계산(<span class="tip" tabindex="0">ATA<span class="tip-text" role="tooltip">Associated Token Account. 지갑 주소·토큰 프로그램·mint 조합마다 하나로 정해지는 토큰 계정입니다. 개인 키가 없는 주소(PDA)입니다.</span></span> = <span class="tip" tabindex="0">지갑 주소<span class="tip-text" role="tooltip">Ed25519 키 쌍의 공개키입니다. SOL 잔고가 이 주소의 계정에 있습니다.</span></span> + <span class="tip" tabindex="0">토큰 프로그램<span class="tip-text" role="tooltip">토큰 계정·mint 계정을 다루는 프로그램입니다. 원래 Token 프로그램(SPL Token)과 Token-2022(Token Extension Program)가 있습니다.</span></span> + <span class="tip" tabindex="0">mint<span class="tip-text" role="tooltip">토큰 하나를 정의하는 계정의 주소(토큰 id)입니다. '발행'이 아닙니다. EVM에 견주면 토큰 컨트랙트 주소 자리입니다(비유). decimals·supply(총량)·mint authority·freeze authority가 이 계정에 있습니다.</span></span>)으로 ATA 주소를 냈다. 그림은 <a href="#q-new-wallet">지갑을 새로 만들면</a></p></div>
+      <p class="meta">2026-12-09 — 주소 표 07:34 UTC, 아래 항목은 07:40~07:45 UTC. 같은 계산(<span class="tip" tabindex="0">ATA<span class="tip-text" role="tooltip">Associated Token Account. 지갑 주소·토큰 프로그램·mint 조합마다 하나로 정해지는 토큰 계정입니다. 개인 키가 없는 주소(PDA)입니다.</span></span> = <span class="tip" tabindex="0">지갑 주소<span class="tip-text" role="tooltip">Ed25519 키 쌍의 공개키입니다. SOL 잔고가 이 주소의 계정에 있습니다.</span></span> + <span class="tip" tabindex="0">토큰 프로그램<span class="tip-text" role="tooltip">토큰 계정·mint 계정을 다루는 프로그램입니다. 원래 Token 프로그램(SPL Token)과 Token-2022(Token Extension Program)가 있습니다.</span></span> + <span class="tip" tabindex="0">mint<span class="tip-text" role="tooltip">토큰 하나를 정의하는 계정의 주소(토큰 id)입니다. '발행'이 아닙니다. EVM에 견주면 토큰 컨트랙트 주소 자리입니다(비유). decimals·supply(총량)·mint authority·freeze authority가 이 계정에 있습니다.</span></span>)으로 ATA 주소를 냈다. 그림은 <a href="#q-new-wallet">지갑을 새로 만들면</a></p></div>
       <div class="vs">
       <div class="vendor">
         <h3>Fireblocks</h3>
@@ -403,7 +403,7 @@
 
         <ul>
           <li>지갑 하나에 주소 하나 <code title="6PNYS8HTqtQXA2nM7Fzc2Q3uarJQXEvsvcQpZDaruzUg">6PNYS…ruzUg</code>, 토큰별 주소 칸은 없다.</li>
-          <li>USDC를 받은 뒤 history 줄의 <code>to</code>도 지갑 주소였다(ATA 아님).</li>
+          <li>받기 전 <code>assets</code>는 <code>Native</code> <code>testSOL</code> 하나(토큰 없음), USDC를 받은 뒤 history 줄의 <code>to</code>도 지갑 주소였다(ATA 아님).</li>
         </ul>
       </div>
       </div>
@@ -441,7 +441,7 @@
       <div class="vs">
       <div class="vendor">
         <h3>Fireblocks</h3>
-        <p class="did">SOL wallet만 있는 새 vault(SOL vault)의 SOL 주소로 USDC 0.01을 <code>ONE_TIME_ADDRESS</code>로 보내고, 받는 vault 쪽 거래 목록과 USDC wallet을 조회했다.</p>
+        <p class="did">SOL wallet만 있는 새 vault(SOL vault, SOL 0)의 SOL 주소로 USDC 0.01을 <code>ONE_TIME_ADDRESS</code>로 보내고, 받는 vault 쪽 거래 목록과 USDC wallet을 조회했다.</p>
       <div class="seq">
         <svg viewBox="0 0 530 416" style="--w:530px" role="img" aria-label="Fireblocks: 토큰 wallet 없는 vault로 받으면 받는 쪽 별도 거래와 USDC wallet이 생김">
           <g class="band"><rect x="4" y="4" width="257" height="408"/><text x="12" y="21">오프체인</text></g>
@@ -469,9 +469,9 @@
             <thead><tr><th></th><th>값</th></tr></thead>
             <tbody>
             <tr><th>보내기 전</th><td>USDC wallet 조회 404 <code>{"message": "Not found", "code": 1006}</code>, USDC <span class="tip" tabindex="0">ATA<span class="tip-text" role="tooltip">Associated Token Account. 지갑 주소·토큰 프로그램·mint 조합마다 하나로 정해지는 토큰 계정입니다. 개인 키가 없는 주소(PDA)입니다.</span></span> <code title="GKj4jxk2Tb2mMczEFbQ9C4WVi9WrpisocVr9ebs2xKnx">GKj4j…2xKnx</code> 없음</td></tr>
-            <tr><th>받는 쪽 거래</th><td>id가 보낸 거래와 다름, <code>source.type</code> <code>UNKNOWN</code>·name &quot;External&quot;, <code>destination.type</code> <code>VAULT_ACCOUNT</code>(보낸 거래는 <code>ONE_TIME_ADDRESS</code>), <code>createdAt</code> 07:44:18.618 · <code>lastUpdated</code> 07:44:18.932 UTC, <code>paidRent</code> &quot;0.000754475&quot;</td></tr>
+            <tr><th>받는 쪽 거래</th><td>id가 보낸 거래와 다름, <code>source.type</code> <code>UNKNOWN</code>·name &quot;External&quot;, <code>destination.type</code> <code>VAULT_ACCOUNT</code>(보낸 거래는 <code>ONE_TIME_ADDRESS</code>), <code>createdAt</code> 07:44:18.618 · <code>lastUpdated</code> 07:44:18.932 UTC, 07:44:20.111 UTC 첫 조회 때 이미 <code>COMPLETED</code>, <code>paidRent</code> &quot;0.000754475&quot;</td></tr>
             <tr><th>생긴 USDC wallet</th><td>07:44:20.633 UTC 조회에서 처음 봄, 잔고 0.01, 주소(type <code>Permanent</code>) = SOL 주소 <code title="HbFQjLFsFHpaeZFnsRHqSiSPvCCD8wP32T42SbC14zat">HbFQj…14zat</code></td></tr>
-            <tr><th>한 번 더(12-10)</th><td>새 vault <code title="HbDahBfEz4UpUERt65crG63qtoZnyrH9fuAwzk4ayWnK">HbDah…ayWnK</code>로 USDC 0.003 — 받는 쪽 거래 <code>source.type</code> <code>UNKNOWN</code>·<code>destination.type</code> <code>VAULT_ACCOUNT</code>, <code>createdAt</code> 01:07:39.037 UTC, 새 ATA <span class="tip" tabindex="0">rent<span class="tip-text" role="tooltip">계정 크기에 따라 계정에 넣어 둬야 하는 최소 잔고(lamports). 계정을 만드는 쪽이 내고, 그 계정 안에 들어갑니다. 바이트당 값은 네트워크 설정이라 바뀝니다. 계정을 닫으면 돌려받습니다.</span></span> 754475는 보낸 vault</td></tr>
+            <tr><th>한 번 더(12-10)</th><td>대납 시험 vault <code title="HbDahBfEz4UpUERt65crG63qtoZnyrH9fuAwzk4ayWnK">HbDah…ayWnK</code>(SOL 0)로 USDC 0.003, <code>useGasless</code> false(대납 없음) — 받는 쪽 거래 <code>source.type</code> <code>UNKNOWN</code>·<code>destination.type</code> <code>VAULT_ACCOUNT</code>, <code>COMPLETED</code>/<code>CONFIRMED</code>, <code>createdAt</code> 01:07:39.037 UTC, 새 ATA <span class="tip" tabindex="0">rent<span class="tip-text" role="tooltip">계정 크기에 따라 계정에 넣어 둬야 하는 최소 잔고(lamports). 계정을 만드는 쪽이 내고, 그 계정 안에 들어갑니다. 바이트당 값은 네트워크 설정이라 바뀝니다. 계정을 닫으면 돌려받습니다.</span></span> 754475는 보낸 vault</td></tr>
             </tbody>
           </table>
         </div>
@@ -523,11 +523,11 @@
     </section>
     <section id="q-notify">
       <div class="sec-head"><h2>입금 알림이 오나</h2>
-      <p class="meta">웹훅 받는 서버 쪽 본문은 보지 않았고, 벤더의 알림 목록 API로 봤다. Fireblocks 2026-12-10 01:07 UTC(위의 '한 번 더' 입금) · Dfns 2026-12-09 07:45 UTC(위 Dfns 입금)</p></div>
+      <p class="meta">웹훅 받는 서버 쪽 본문은 보지 않았고, 벤더의 알림 목록 API로 봤다. Fireblocks 2026-12-10 01:07 UTC(위의 '한 번 더' 입금, <code>useGasless</code> false — 대납 없음) · Dfns 2026-12-09 07:45 UTC(위 Dfns 입금)</p></div>
       <div class="vs">
       <div class="vendor">
         <h3>Fireblocks</h3>
-        <p class="did">workspace에 있던 웹훅 넷(ENABLED 둘·SUSPENDED 둘)마다 받는 쪽 거래 id로 알림 목록을 조회했다.</p>
+        <p class="did">workspace에 있던 웹훅 넷(ENABLED 둘·SUSPENDED 둘)마다 받는 쪽 거래 id로 알림 목록을 조회했다(01:07:43~01:07:45 UTC, 알림 createdAt 약 4초 뒤).</p>
       <div class="seq">
         <svg viewBox="0 0 270 256" style="--w:270px" role="img" aria-label="Fireblocks: 받는 쪽 거래에 알림 둘">
           <g class="band"><rect x="4" y="4" width="262" height="248"/><text x="12" y="21">오프체인</text></g>
@@ -618,7 +618,7 @@
         <ul>
           <li>두 송금 모두 체인 수수료 10122 <span class="tip" tabindex="0">lamports<span class="tip-text" role="tooltip">SOL의 가장 작은 단위, 1 SOL = 1,000,000,000 lamports.</span></span> + <span class="tip" tabindex="0">rent<span class="tip-text" role="tooltip">계정 크기에 따라 계정에 넣어 둬야 하는 최소 잔고(lamports). 계정을 만드는 쪽이 내고, 그 계정 안에 들어갑니다. 바이트당 값은 네트워크 설정이라 바뀝니다. 계정을 닫으면 돌려받습니다.</span></span> 754475 lamports를 보낸 vault가 냈다.</li>
           <li><code>networkFee</code> 0.000764597 SOL = 764597 lamports = 10122 + 754475(<code>feeInfo.networkFee</code> 같음), <code>paidRent</code> &quot;0.000754475&quot;(SOL).</li>
-          <li>서명 둘: <span class="tip" tabindex="0">fee payer<span class="tip-text" role="tooltip">fee payer는 거래 수수료를 내는 계정이고, 거래의 첫 서명자입니다. payer는 ATA를 만드는 instruction에서 rent를 내는 계정입니다. fee payer와 달라도 됩니다. RPC가 보여 주는 createIdempotent의 source가 이 payer입니다.</span></span>(보낸 vault)와 nonce authority <code title="EXGQ1oMJwuYD5ecXydAbeXYWBrMUbC84iiCwfw4WYNzS">EXGQ1…WYNzS</code>.</li>
+          <li>서명 둘: <span class="tip" tabindex="0">fee payer<span class="tip-text" role="tooltip">fee payer는 거래 수수료를 내는 계정이고, 거래의 첫 서명자입니다. payer는 ATA를 만드는 instruction에서 rent를 내는 계정입니다. fee payer와 달라도 됩니다. RPC가 보여 주는 createIdempotent의 source가 이 payer입니다.</span></span>(보낸 vault)와 nonce authority <code title="EXGQ1oMJwuYD5ecXydAbeXYWBrMUbC84iiCwfw4WYNzS">EXGQ1…WYNzS</code>. 이 페이지의 Fireblocks 송금(12-09·12-10) 모두 같은 nonce authority였다.</li>
         </ul>
       </div>
       <div class="vendor">
@@ -648,7 +648,7 @@
         </svg>
       </div>
         <ul>
-          <li>실패 <code>reason</code> 원문: &quot;Transaction failed when it was simulated in order to estimate the compute unit consumption. The compute unit estimate provided is for a transaction that failed when simulated and may not be representative of the compute units this transaction would consume if successful. Inspect the `cause` property of this error to learn more&quot;(응답에 <code>cause</code> 칸 없음). 잔고 그대로(수수료 안 나감).</li>
+          <li>실패 <code>reason</code> 원문: &quot;Transaction failed when it was simulated in order to estimate the compute unit consumption. The compute unit estimate provided is for a transaction that failed when simulated and may not be representative of the compute units this transaction would consume if successful. Inspect the `cause` property of this error to learn more&quot;(응답에 <code>cause</code> 칸 없음). 실패 뒤 보낸 지갑 SOL 50000000 lamports·USDC 10000 그대로(수수료 안 나감), 받는 ATA 없음 그대로.</li>
           <li>성공: <code>dateRequested</code> 07:45:47.951 · <code>dateBroadcasted</code> 07:45:48.912 · <code>dateConfirmed</code> 07:45:49.000 UTC, hash <code title="4bAagx81mEixPyfGmKd9j9BwYnjYCUM88x4dZst7VfgaPFQwBNzfvPpsVHUjnZ95A2bxtCeVTKpgszddjzqc3kAk">4bAag…c3kAk</code>(slot 531112570), 서명 하나, 새 ATA <code title="5RiRc3tU8k9N9QjCaxYycYomRDRn5iJG2hGLSPGknijg">5RiRc…knijg</code>.</li>
           <li>Dfns <code>fee</code> 6532(lamports, 체인 <code>meta.fee</code>와 같음 — rent 미포함). 보낸 지갑 SOL 차감 761007 = 6532 + 754475.</li>
           <li>받는 주소 <code title="BfBp6ZemBCa1hrpKmSwxHfHH4uYzqAMmfXX8tDGmTGYG">BfBp6…mTGYG</code>(SOL 0)의 <code>assets</code>에 USDC 1000이 나왔다.</li>
@@ -691,7 +691,7 @@
       </div>
         <ul>
           <li>USDC 0.005: <code>createdAt</code> 07:44:44.006 → 완료 <code>lastUpdated</code> 07:44:50.114 UTC, hash <code title="4pnsgfweBdR4EABd9PLcwYVyBcJVEo4WzwP4FWsxim3N2QUWdBzTN3M9T1V9K7QiTAANnVVQEb3GcuCXZXmQbzKm">4pnsg…QbzKm</code>.</li>
-          <li><span class="tip" tabindex="0">fee payer<span class="tip-text" role="tooltip">fee payer는 거래 수수료를 내는 계정이고, 거래의 첫 서명자입니다. payer는 ATA를 만드는 instruction에서 rent를 내는 계정입니다. fee payer와 달라도 됩니다. RPC가 보여 주는 createIdempotent의 source가 이 payer입니다.</span></span>는 SOL vault 주소(수수료 10023 <span class="tip" tabindex="0">lamports<span class="tip-text" role="tooltip">SOL의 가장 작은 단위, 1 SOL = 1,000,000,000 lamports.</span></span>), 서명 둘(fee payer · nonce authority). 거래 응답에 <code>paidRent</code> 칸이 없었다.</li>
+          <li><span class="tip" tabindex="0">fee payer<span class="tip-text" role="tooltip">fee payer는 거래 수수료를 내는 계정이고, 거래의 첫 서명자입니다. payer는 ATA를 만드는 instruction에서 rent를 내는 계정입니다. fee payer와 달라도 됩니다. RPC가 보여 주는 createIdempotent의 source가 이 payer입니다.</span></span>는 SOL vault 주소(수수료 10023 <span class="tip" tabindex="0">lamports<span class="tip-text" role="tooltip">SOL의 가장 작은 단위, 1 SOL = 1,000,000,000 lamports.</span></span>), 서명 둘(fee payer · nonce authority). 거래 응답에 <code>paidRent</code> 칸이 없었다. 끝 잔고 SOL vault SOL 0.009989977·USDC 0.005.</li>
           <li>SOL 0.01: <code>createdAt</code> 07:44:33.891 → <code>lastUpdated</code> 07:44:40.489 UTC, hash <code title="2r2XWYUUYrn7EVQDzSZ2KNm36WStLbje6b5gUY37koMtPnkr8ELaAd6AExh7gztdLpbVFMq2PkZk6PjYFVLqqJUY">2r2XW…qqJUY</code>. SOL vault 쪽 목록에 보낸 거래와 같은 id로 나왔다(별도 거래 없음, <code>source.type</code> <code>VAULT_ACCOUNT</code>).</li>
         </ul>
       </div>
@@ -720,7 +720,7 @@
         </svg>
       </div>
         <ul>
-          <li><code>dateRequested</code> 01:08:20.510 · <code>dateBroadcasted</code> 01:08:21.283 · <code>dateConfirmed</code> 01:08:21.000 UTC, hash <code title="3RQhcnzXAiKuwFfKg8XcX9B3jENCmh1QdcrT2gYMR95r4BPUrbe2gNucusPJchAhhYRs3KM889QCmSNdgmrXWScJ">3RQhc…XWScJ</code>(slot 531372904).</li>
+          <li><code>dateRequested</code> 01:08:20.510 · <code>dateBroadcasted</code> 01:08:21.283 · <code>dateConfirmed</code> 01:08:21.000 UTC(값 그대로 — <code>dateBroadcasted</code>보다 앞, 체인 <code>blockTime</code> 01:08:21 UTC), hash <code title="3RQhcnzXAiKuwFfKg8XcX9B3jENCmh1QdcrT2gYMR95r4BPUrbe2gNucusPJchAhhYRs3KM889QCmSNdgmrXWScJ">3RQhc…XWScJ</code>(slot 531372904).</li>
           <li>서명 하나(보낸 지갑), <code>meta.fee</code>·Dfns <code>fee</code> 5045, 보낸 지갑 SOL −5045.</li>
         </ul>
       </div>
@@ -737,7 +737,7 @@
 
         <ul>
           <li>성공 — <a href="#q-send-ata">ATA 있는 주소로 보내면</a>의 USDC 0.005 송금이 그 경우다(SOL vault는 <a href="#q-receive">ATA 없는 지갑으로 받으면</a>에서 USDC를 받음).</li>
-          <li>그 전에 SOL vault에 수수료용 SOL 0.01을 넣었다.</li>
+          <li>그 전에 SOL vault(SOL 0)에 수수료용 SOL 0.01을 넣었다.</li>
         </ul>
       </div>
       <div class="vendor">
@@ -746,6 +746,7 @@
 
         <ul>
           <li>성공 — <a href="#q-receive">ATA 없는 지갑으로 받으면</a>에서 USDC를 받은 지갑이 <a href="#q-send-no-ata">ATA 없는 주소로 보내면</a>(createDestinationAccount true)과 <a href="#q-send-ata">ATA 있는 주소로 보내면</a>에서 보냈다.</li>
+          <li>보낸 지갑에는 앞서 받은 SOL 0.05(50000000 <span class="tip" tabindex="0">lamports<span class="tip-text" role="tooltip">SOL의 가장 작은 단위, 1 SOL = 1,000,000,000 lamports.</span></span>)가 있었다.</li>
           <li>SOL 0인 지갑이 받은 USDC는 수수료 대납으로 보냈다(<a href="#q-fee">수수료 대납</a>).</li>
         </ul>
       </div>
@@ -754,11 +755,11 @@
     </section>
     <section id="q-fee">
       <div class="sec-head"><h2>SOL 없는 지갑에서 수수료 대납으로 보낼 수 있나</h2>
-      <p class="meta">2026-12-10 00:59~01:08 UTC</p></div>
+      <p class="meta">Fireblocks 2026-12-10 01:07~01:08 UTC · Dfns 2026-12-10 00:59~01:00 UTC</p></div>
       <div class="vs">
       <div class="vendor">
         <h3>Fireblocks</h3>
-        <p class="did">workspace 설정(콘솔): Solana gasless 켬, relay = 기존 vault, Usage <q>On by default</q>. SOL 0인 새 vault가 USDC를 <code>useGasless</code> 없이(기본) 두 번, <code>useGasless</code> false로 한 번 보냈다.</p>
+        <p class="did">workspace 설정(콘솔): Solana gasless 켬, relay = 기존 vault, Usage <q>On by default</q>. 대납 시험 vault(SOL 0)가 USDC를 <code>useGasless</code> 없이(기본) 두 번, <code>useGasless</code> false로 한 번 보냈다.</p>
       <div class="seq">
         <svg viewBox="0 0 530 716" style="--w:530px" role="img" aria-label="Fireblocks Solana Gasless: relay vault가 fee payer가 되고 ATA rent도 냄, useGasless false면 400">
           <g class="band"><rect x="4" y="4" width="257" height="708"/><text x="12" y="21">오프체인</text></g>
@@ -791,7 +792,8 @@
             <tr><th>결과(조회로 본 순서)</th><td><code>SUBMITTED</code> → <code>PENDING_SIGNATURE</code> → <code>BROADCASTING</code> → <code>COMPLETED</code>/<code>CONFIRMED</code></td><td><code>SUBMITTED</code> → <code>PENDING_SIGNATURE</code> → <code>COMPLETED</code>/<code>CONFIRMED</code></td><td>400 <code>{"message": "The source account does not have sufficient SOL_TEST to cover the network fee. The SOL_USDC_JKVK balance may still be sufficient.", "code": 1402}</code></td></tr>
             <tr><th><code>createdAt</code> → 완료 <code>lastUpdated</code></th><td>01:07:47.598 → 01:07:54.831 UTC</td><td>01:08:02.412 → 01:08:08.086 UTC</td><td>거래 안 생김</td></tr>
             <tr><th>hash · slot</th><td><code title="4vXctBM7ahmDntNBHQtfsYMi1hwjnA4A1644eUXGqSBRGkhdwgZJEr7CAhKhbaTJEDsU14cGAjUxig7pCxW15Fcc">4vXct…15Fcc</code> · 531372783</td><td><code title="5RGdwBVCavGeMX521FuprATvh2Fnh7BPn7U7q52McaiuyYTGtPnkmv1cZyi1fBGdbLkD2L3zcPGwLiQESuKTjuyS">5RGdw…TjuyS</code> · 531372844</td><td>없음</td></tr>
-            <tr><th>서명 · <span class="tip" tabindex="0">fee payer<span class="tip-text" role="tooltip">fee payer는 거래 수수료를 내는 계정이고, 거래의 첫 서명자입니다. payer는 ATA를 만드는 instruction에서 rent를 내는 계정입니다. fee payer와 달라도 됩니다. RPC가 보여 주는 createIdempotent의 source가 이 payer입니다.</span></span></th><td>서명 셋 — 첫째(fee payer) = relay, 보내는 vault, nonce authority</td><td>같음</td><td>없음</td></tr>
+            <tr><th>서명 · <span class="tip" tabindex="0">fee payer<span class="tip-text" role="tooltip">fee payer는 거래 수수료를 내는 계정이고, 거래의 첫 서명자입니다. payer는 ATA를 만드는 instruction에서 rent를 내는 계정입니다. fee payer와 달라도 됩니다. RPC가 보여 주는 createIdempotent의 source가 이 payer입니다.</span></span></th><td>서명 셋 — 첫째(fee payer) = relay, 보내는 vault, nonce authority <code title="EXGQ1oMJwuYD5ecXydAbeXYWBrMUbC84iiCwfw4WYNzS">EXGQ1…WYNzS</code></td><td>같음</td><td>없음</td></tr>
+            <tr><th>최상위 <span class="tip" tabindex="0">instruction<span class="tip-text" role="tooltip">프로그램 하나에 할 일 하나를 시키는 단위입니다(어느 프로그램·쓰는 계정·데이터). 거래 하나에 여러 instruction이 순서대로 들어갑니다.</span></span></th><td><code>advanceNonce</code> → <code>transferChecked</code> → <span class="tip" tabindex="0">compute budget<span class="tip-text" role="tooltip">거래가 쓸 compute unit 한도·값을 정하는 ComputeBudget 프로그램 instruction(SetComputeUnitLimit·SetComputeUnitPrice)입니다.</span></span> 둘</td><td><code>advanceNonce</code> → <code>createIdempotent</code>(<code>source</code> = relay) → <code>transferChecked</code> → compute budget 둘</td><td>없음</td></tr>
             <tr><th><code>meta.fee</code> · <code>networkFee</code></th><td>16400 <span class="tip" tabindex="0">lamports<span class="tip-text" role="tooltip">SOL의 가장 작은 단위, 1 SOL = 1,000,000,000 lamports.</span></span> · 0.0000164 SOL</td><td>16400 lamports · 0.0000164 SOL(<span class="tip" tabindex="0">rent<span class="tip-text" role="tooltip">계정 크기에 따라 계정에 넣어 둬야 하는 최소 잔고(lamports). 계정을 만드는 쪽이 내고, 그 계정 안에 들어갑니다. 바이트당 값은 네트워크 설정이라 바뀝니다. 계정을 닫으면 돌려받습니다.</span></span> 미포함)</td><td>없음</td></tr>
             <tr><th><code>feeInfo</code> · <code>feePayerInfo</code></th><td><code>{networkFee "0.0000164", paidByRelay true, relayId "23", relayType "LOCAL"}</code> · <code>{feePayerAccountId "23"}</code>, <code>paidRent</code> 칸 없음</td><td>같음</td><td>없음</td></tr>
             <tr><th>relay SOL</th><td>−16400 lamports</td><td>−770875 lamports = 16400 + rent 754475</td><td>그대로</td></tr>
@@ -841,7 +843,7 @@
             <tr><th>결과</th><td><code>Broadcasted</code> → (조회) <code>Confirmed</code></td><td><code>Broadcasted</code> → (조회) <code>Confirmed</code></td><td>바로 <code>Failed</code>, <code>txHash</code> 없음(<code>reason</code>은 <a href="#q-send-no-ata">ATA 없는 주소로 보내면</a>의 실패 원문과 같음)</td></tr>
             <tr><th>hash · slot</th><td><code title="64bXUCzXDjg7EUXtANdDWdKXRyHoaArzLwT4K2PzYYevR2MVZLQH1JDuv1NuZV2ZvxnbHfGGpy9jVdYqDnNH3MGW">64bXU…H3MGW</code> · 531370841</td><td><code title="547wMVGhgJqG51FEyNgMsqfKeLWabkjVZWWpdQ4twJKf8d58TSqbZBtdcEaLoqys5CyvcwSdg9UFpG6SRGryQD9L">547wM…yQD9L</code> · 531370900</td><td>없음</td></tr>
             <tr><th>서명 · fee payer</th><td>서명 둘 — 첫째(fee payer) = 대납 지갑, 둘째 = 보내는 지갑</td><td>같음</td><td>없음</td></tr>
-            <tr><th>최상위 <span class="tip" tabindex="0">instruction<span class="tip-text" role="tooltip">프로그램 하나에 할 일 하나를 시키는 단위입니다(어느 프로그램·쓰는 계정·데이터). 거래 하나에 여러 instruction이 순서대로 들어갑니다.</span></span></th><td><span class="tip" tabindex="0">compute budget<span class="tip-text" role="tooltip">거래가 쓸 compute unit 한도·값을 정하는 ComputeBudget 프로그램 instruction(SetComputeUnitLimit·SetComputeUnitPrice)입니다.</span></span> 둘 → <code>transferChecked</code> 500</td><td>compute budget 둘 → <code>createIdempotent</code>(<code>source</code> = 대납 지갑) → <code>transferChecked</code> 100</td><td>없음</td></tr>
+            <tr><th>최상위 instruction</th><td>compute budget 둘 → <code>transferChecked</code> 500</td><td>compute budget 둘 → <code>createIdempotent</code>(<code>source</code> = 대납 지갑) → <code>transferChecked</code> 100</td><td>없음</td></tr>
             <tr><th><code>meta.fee</code> · Dfns <code>fee</code></th><td>10045 · &quot;10045&quot;</td><td>11532 · &quot;11532&quot;</td><td>없음</td></tr>
             <tr><th>대납 지갑 SOL</th><td>−10045 lamports</td><td>−766007 lamports = 11532 + rent 754475</td><td>그대로</td></tr>
             <tr><th>보내는 지갑(USDC 최소 단위)</th><td>SOL 0 그대로 · USDC 1000 → 500</td><td>SOL 0 그대로 · USDC 500 → 400</td><td>SOL 0 · USDC 400 그대로</td></tr>
@@ -850,7 +852,7 @@
           </table>
         </div>
         <ul>
-          <li>ATA 없는 주소로 보낸 거래의 안쪽 instruction은 차례로 Token <code>getAccountDataSize</code>(<code>extensionTypes</code> immutableOwner) → System <code>createAccount</code>(<code>source</code> 대납 지갑, <code>lamports</code> 754475, <code>space</code> 165) → <code>initializeImmutableOwner</code> → <code>initializeAccount3</code>(<code>owner</code> = 받는 주소).</li>
+          <li>ATA 없는 주소로 보낸 거래의 안쪽 instruction은 차례로 Token <code>getAccountDataSize</code>(<code>extensionTypes</code> immutableOwner) → System <code>createAccount</code>(<code>source</code> 대납 지갑, <code>lamports</code> 754475, <code>space</code> 165, <code>owner</code> Token 프로그램) → <code>initializeImmutableOwner</code> → <code>initializeAccount3</code>(<code>owner</code> = 받는 주소).</li>
           <li><code>GET /fee-sponsors/{id}/fees</code> 항목 둘: <code>fee</code> &quot;11532&quot;·&quot;10045&quot;, <code>sponsoreeId</code> = 보내는 지갑. rent 754475는 항목에 없었다.</li>
           <li>Dfns 응답의 <code>dateConfirmed</code>가 같은 응답의 <code>dateBroadcasted</code>보다 앞이다(값 그대로). 체인 <code>blockTime</code>은 01:00:06·01:00:20 UTC로 <code>dateConfirmed</code>와 같은 초다.</li>
           <li>시험 전 이 org의 fee sponsor는 둘 모두 EthereumSepolia였고, 이번에 SolanaDevnet sponsor 하나를 만들어 Active로 두었다.</li>
@@ -913,7 +915,8 @@ Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA success</code></pre>
       <ul>
         <li>'USDC <span class="tip" tabindex="0">ATA<span class="tip-text" role="tooltip">Associated Token Account. 지갑 주소·토큰 프로그램·mint 조합마다 하나로 정해지는 토큰 계정입니다. 개인 키가 없는 주소(PDA)입니다.</span></span>는 있고 다른 <span class="tip" tabindex="0">SPL<span class="tip-text" role="tooltip">Solana Program Library. Solana에서는 토큰을 SPL 토큰이라 부릅니다. SPL 토큰은 토큰 프로그램(원래 Token 프로그램 또는 Token-2022)이 다룹니다. EVM에 견주면 ERC-20 토큰 자리입니다(비유).</span></span> 토큰 ATA는 없는' 재현: 두 번째 토큰(<code>SOL_TTOKEN_CHGU</code>) 잔고가 없어 빼고, USDC만으로 'ATA 없음'을 봤다.</li>
         <li>수수료 대납: Dfns는 대납 지갑에 정책(<code>Wallets:Sign</code> 막기·승인 대기)이 걸렸을 때, <code>Spl2022</code> 토큰, <code>useDurableNonce</code>와 함께 쓰기를 보지 않았다. Fireblocks는 Usage <q>Off by default</q>를 콘솔에서 고를 수 없어 기본 끔 + 거래 단위 켬(<code>useGasless</code> true)을 보지 않았다.</li>
-        <li>입금 알림: 두 벤더 모두 웹훅 받는 서버 쪽 본문은 보지 않았다. Fireblocks <span class="tip" tabindex="0">지갑 주소<span class="tip-text" role="tooltip">Ed25519 키 쌍의 공개키입니다. SOL 잔고가 이 주소의 계정에 있습니다.</span></span>(SOL 주소) 계정은 만든 직후 조회하지 않았다.</li>
+        <li>입금 알림: 두 벤더 모두 웹훅 받는 서버 쪽 본문은 보지 않았다.</li>
+        <li>지갑 만들기: Fireblocks <span class="tip" tabindex="0">지갑 주소<span class="tip-text" role="tooltip">Ed25519 키 쌍의 공개키입니다. SOL 잔고가 이 주소의 계정에 있습니다.</span></span>(SOL 주소) 계정은 만든 직후 조회하지 않았다.</li>
         <li>계정이 있는(SOL을 가진) 지갑 주소를 대상으로 한 시뮬레이션은 하지 않았다. 지갑 주소 대상 시뮬레이션은 계정 없는 새 키 주소로만 했다.</li>
         <li>메인넷에서 실제 거래로 <span class="tip" tabindex="0">rent<span class="tip-text" role="tooltip">계정 크기에 따라 계정에 넣어 둬야 하는 최소 잔고(lamports). 계정을 만드는 쪽이 내고, 그 계정 안에 들어갑니다. 바이트당 값은 네트워크 설정이라 바뀝니다. 계정을 닫으면 돌려받습니다.</span></span>를 보지는 않았다. 조회(<code>getMinimumBalanceForRentExemption(165)</code>, 2026-12-10 01:12 UTC)로는 mainnet·devnet 모두 754475 <span class="tip" tabindex="0">lamports<span class="tip-text" role="tooltip">SOL의 가장 작은 단위, 1 SOL = 1,000,000,000 lamports.</span></span>였다. Solana 문서 Rent는 2026-10 기준 165바이트 1,488,440 lamports(바이트당 5,080)로 적는다.</li>
       </ul>

@@ -292,7 +292,12 @@ main:has(> .group) { gap: 32px; }
 
 /* 질문 절: 두 벤더 나란히(넓은 화면 두 칸, 좁은 화면 위아래) */
 .vs { display: grid; grid-template-columns: 1fr; gap: 20px; }
-@media (min-width: 1200px) { .vs { grid-template-columns: 1fr 1fr; } }
+/* 두 칸은 넓은 화면(1600px 이상)에서만 — 이 페이지는 본문을 넓혀 칸마다 670px 안팎, 설명 묶음은 880px 그대로 */
+@media (min-width: 1600px) {
+  .page:has(> .side):has(.vs) { max-width: 1644px; grid-template-columns: 252px minmax(0, 1360px); }
+  .page:has(.vs) #part-explain, .page:has(.vs) > header { max-width: 880px; }
+  .vs { grid-template-columns: 1fr 1fr; }
+}
 .vs > .vendor { display: grid; gap: 10px; align-content: start; min-width: 0; padding: 12px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; }
 .vs > .vendor > h3 { margin: 0; }
 .vs .did { color: var(--ink-2); font-size: 14px; }
