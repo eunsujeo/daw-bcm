@@ -289,3 +289,10 @@ main:has(> .group) { gap: 32px; }
 .scroll .tip-text { left: auto; right: 0; } /* 표 안은 가로 스크롤 상자에 잘리지 않게 왼쪽으로 편다 */
 /* 좁은 화면은 낱말 위치와 상관없이 화면 아래 띠로 */
 @media (max-width: 760px) { .tip .tip-text { position: fixed; left: 16px; right: 16px; top: auto; bottom: 16px; width: auto; max-width: none; z-index: 60; } }
+
+/* 질문 절: 두 벤더 나란히(넓은 화면 두 칸, 좁은 화면 위아래) */
+.vs { display: grid; grid-template-columns: 1fr; gap: 20px; }
+@media (min-width: 1200px) { .vs { grid-template-columns: 1fr 1fr; } }
+.vs > .vendor { display: grid; gap: 10px; align-content: start; min-width: 0; padding: 12px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; }
+.vs > .vendor > h3 { margin: 0; }
+.vs .did { color: var(--ink-2); font-size: 14px; }
