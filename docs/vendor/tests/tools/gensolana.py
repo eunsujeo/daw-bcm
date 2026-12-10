@@ -53,6 +53,7 @@ S.append(f"""    <section id="summary">
             <tr><th>거래 구성</th><td>{c("advanceNonce")}(durable nonce) 먼저, 서명 둘 — {ln("fb-send", "보내기")}</td><td>durable nonce 없음, compute budget 먼저, 서명 하나 — {ln("dfns-send", "보내기")}</td></tr>
             <tr><th>ATA 없던 쪽이 받은 뒤</th><td>받는 vault에 별도 거래({c("source.type")} {c("UNKNOWN")}) + USDC wallet이 생김(주소 = SOL 주소) — {ln("fb-send", "보내기")}</td><td>history {c("SplTransfer")} {c("In")}({c("to")} = 지갑 주소) + {c("assets")}에 {c("Spl")} + 웹훅 한쪽 목록에 {c("wallet.blockchainevent.detected")}(다른 쪽은 7.2초 뒤 조회 때 없음) — {ln("dfns-receive", "받기")}</td></tr>
             <tr><th>자동으로 생긴 wallet에서 보내기</th><td>성공(create instruction 없음, {c("paidRent")} 칸 없음) — {ln("fb-from-auto", "보내기")}</td><td>토큰별 wallet 없음(지갑 하나) — 받은 USDC를 같은 지갑에서 그대로 보냄 — {ln("dfns-send", "보내기")}</td></tr>
+            <tr><th>SOL 0 지갑의 토큰 송금 대납</th><td>Solana Gasless는 콘솔 설정이 필요해 시험하지 않음 — {ln("not-done", "하지 못한 것")}</td><td>fee sponsor 지정 시 대납 지갑이 fee payer, ATA rent도 대납 지갑 — sponsor 없으면 {c("Failed")} — {ln("fee-sponsor", "수수료 대납")}</td></tr>
             <tr><th>체인 동작(벤더와 무관)</th><td colspan="2">받는 ATA가 없으면 {c("transferChecked")}만 담은 거래는 {c("InvalidAccountData")}, 앞에 {c("createIdempotent")}를 넣으면 성공 — {ln("simulation", "직접 시뮬레이션")}</td></tr>
           </tbody>
         </table>
@@ -309,11 +310,55 @@ S.append(seqsec(
     ]),
 ))
 
+# 6-1. 수수료 대납 — Dfns Fee Sponsor
+SP = "6PNYS8HTqtQXA2nM7Fzc2Q3uarJQXEvsvcQpZDaruzUg"
+S.append(seqsec(
+    "fee-sponsor", "수수료 대납 — Dfns Fee Sponsor",
+    f"2026-12-10 00:59~01:00 UTC, 대납 지갑 = Dfns 지갑 {a(SP)}(SOL 있음) · 보내는 지갑 = {a(DFNS2)}(SOL 0, USDC 1000)",
+    [
+        (["앱", "Dfns", "Solana 체인", "받는 쪽"], [
+            ("msg", "앱", "Dfns", "POST /fee-sponsors(walletId = 대납 지갑)"),
+            ("back", "Dfns", "앱", "fs-… · SolanaDevnet · Active"),
+            ("msg", "앱", "Dfns", "Spl 100 · feeSponsorId · createDestinationAccount true"),
+            ("sig", "Dfns", ["대납 지갑 키 + 보내는 지갑 키: 거래"]),
+            ("msg", "Dfns", "Solana 체인", "거래 하나 제출"),
+            ("note", "Solana 체인", "받는 쪽", ["fee payer = 대납 지갑", "최상위 instruction:", "compute budget 둘", "createIdempotent", "  (payer = 대납 지갑)", "transferChecked 100", "  (authority = 보내는 지갑)"]),
+            ("msg", "Solana 체인", "받는 쪽", "ATA 생김(rent 754475) · USDC 0.0001"),
+            ("back", "Dfns", "앱", "200 · Broadcasted · txHash 있음"),
+            ("back", "Dfns", "앱", "(조회) Confirmed · fee 11532"),
+            ("msg", "앱", "Dfns", "feeSponsorId 없이 같은 꼴 요청"),
+            ("fail", "Dfns", "앱", "200 · Failed(시뮬레이션 실패) · txHash 없음"),
+        ], "Dfns Fee Sponsor: SOL 0 지갑의 USDC 송금에서 대납 지갑이 fee payer가 되고 ATA rent도 냄, sponsor 없으면 txHash 없이 바로 Failed"),
+    ],
+    f"""      <div class="scroll">
+        <table>
+          <thead><tr><th></th><th>ATA 있는 주소로 USDC 0.0005</th><th>ATA 없는 주소로 USDC 0.0001(<code>createDestinationAccount</code> true)</th><th><code>feeSponsorId</code> 없이 USDC 0.0001</th></tr></thead>
+          <tbody>
+            <tr><th>결과</th><td>{c("Broadcasted")} → (조회) {c("Confirmed")}</td><td>{c("Broadcasted")} → (조회) {c("Confirmed")}</td><td>바로 {c("Failed")}, {c("txHash")} 없음(<code>reason</code>은 <a href="#dfns-send">보내기 — Dfns</a>의 실패 원문과 같음)</td></tr>
+            <tr><th>hash · slot</th><td>{a("64bXUCzXDjg7EUXtANdDWdKXRyHoaArzLwT4K2PzYYevR2MVZLQH1JDuv1NuZV2ZvxnbHfGGpy9jVdYqDnNH3MGW")} · 531370841</td><td>{a("547wMVGhgJqG51FEyNgMsqfKeLWabkjVZWWpdQ4twJKf8d58TSqbZBtdcEaLoqys5CyvcwSdg9UFpG6SRGryQD9L")} · 531370900</td><td>없음</td></tr>
+            <tr><th>서명 · fee payer</th><td colspan="2">서명 둘 — 첫째(fee payer) = 대납 지갑, 둘째 = 보내는 지갑</td><td>없음</td></tr>
+            <tr><th>최상위 instruction</th><td>compute budget 둘 → {c("transferChecked")} 500</td><td>compute budget 둘 → {c("createIdempotent")}({c("source")} = 대납 지갑) → {c("transferChecked")} 100</td><td>없음</td></tr>
+            <tr><th>{c("meta.fee")} · Dfns {c("fee")}</th><td>10045 · "10045"</td><td>11532 · "11532"</td><td>없음</td></tr>
+            <tr><th>대납 지갑 SOL</th><td>−10045 lamports</td><td>−766007 lamports = 11532 + rent 754475</td><td>그대로</td></tr>
+            <tr><th>보내는 지갑</th><td>SOL 0 그대로 · USDC 1000 → 500</td><td>SOL 0 그대로 · USDC 500 → 400</td><td>SOL 0 · USDC 400 그대로</td></tr>
+            <tr><th>벤더 시각</th><td>{c("dateRequested")} 01:00:04.806 · {c("dateBroadcasted")} 01:00:06.599 · {c("dateConfirmed")} 01:00:06.000 UTC</td><td>{c("dateRequested")} 01:00:19.110 · {c("dateBroadcasted")} 01:00:20.879 · {c("dateConfirmed")} 01:00:20.000 UTC</td><td>{c("dateRequested")} 01:00:33.903 UTC</td></tr>
+          </tbody>
+        </table>
+      </div>
+{ul([
+    f"ATA 없는 주소로 보낸 거래의 안쪽 instruction: System {c('createAccount')}({c('source')} 대납 지갑, {c('lamports')} 754475, {c('space')} 165, {c('owner')} Token 프로그램) · {c('initializeImmutableOwner')} · {c('initializeAccount3')}({c('owner')} = 받는 주소).",
+    f"{c('GET /fee-sponsors/{id}/fees')} 항목 둘: {c('fee')} &quot;11532&quot;·&quot;10045&quot;, {c('sponsoreeId')} = 보내는 지갑. rent 754475는 항목에 없었다.",
+    f"Dfns 응답의 {c('dateConfirmed')}가 같은 응답의 {c('dateBroadcasted')}보다 앞이다(값 그대로).",
+    "시험 전 이 org의 fee sponsor는 둘 모두 EthereumSepolia였고, 이번에 SolanaDevnet sponsor 하나를 만들어 Active로 두었다.",
+])}""",
+))
+
 # 7. 하지 못한 것
 S.append(f"""    <section id="not-done">
       <h2>하지 못한 것</h2>
 {ul([
     f"'USDC ATA는 있고 다른 SPL 토큰 ATA는 없는' 재현: 두 번째 토큰({c('SOL_TTOKEN_CHGU')}) 잔고가 없어 빼고, USDC만으로 'ATA 없음'을 봤다.",
+    "Fireblocks Solana Gasless(local relay vault가 SOL 수수료를 내는 기능)는 workspace 콘솔에서 Solana를 켜고 local relay vault를 골라야 해 시험하지 않았다. 헬프센터 원문: 'A Fee Payer-sponsored transaction is signed by two vault accounts: the local relay and the token owner.'",
     "계정이 있는(SOL을 가진) 지갑 주소를 대상으로 한 시뮬레이션은 하지 않았다. 지갑 주소 대상 시뮬레이션은 계정 없는 새 키 주소로만 했다.",
     f"rent 754475 lamports는 devnet {c('getMinimumBalanceForRentExemption(165)')} 응답 값(2026-12-09)이다. 메인넷 값은 조회하지 않았다.",
     "Solana 문서 Rent는 2026-10 기준 메인넷·devnet 바이트당 5,080 lamports(165바이트 1,488,440 lamports)로 적는다. 이 시험의 devnet 응답 값과 다르다.",
@@ -333,7 +378,7 @@ PAGE = f"""<!doctype html>
   <header>
     <p><a href="index.html">목차</a></p>
     <h1>Solana 토큰 계정(ATA)</h1>
-    <p class="meta">2026-12-09 07:30~07:46 UTC(시뮬레이션 07:58 UTC), Fireblocks 테스트넷 workspace(Solana devnet) · Dfns SaaS sandbox(SolanaDevnet) · 체인 읽기 devnet 공개 RPC</p>
+    <p class="meta">2026-12-09 07:30~07:46 UTC(시뮬레이션 07:58 UTC) · 수수료 대납 2026-12-10 00:59~01:00 UTC, Fireblocks 테스트넷 workspace(Solana devnet) · Dfns SaaS sandbox(SolanaDevnet) · 체인 읽기 devnet 공개 RPC</p>
     <p class="meta">이 workspace·org·시점의 1회 관찰이며 벤더 보장이 아니다. 시각은 UTC — 벤더 응답 칸의 시각(<code>createdAt</code>·<code>lastUpdated</code>·<code>date…</code>)과 우리가 조회한 때를 나눠 적었다.</p>
     <p class="meta">그림의 앱 = 벤더 API와 devnet RPC를 부른 쪽(이 시험 코드). "(조회)"는 상태를 조회해 본 값이다(조회 간격 Fireblocks 약 2.6~2.9초 · Dfns 약 3.5초).</p>
     <p class="meta">vault 이름: 기존 vault = USDC 20을 받아 둔 보내는 vault · 주소 비교용 vault = 토큰 wallet 셋을 만든 새 vault · SOL vault = SOL wallet만 만든 새 vault.</p>
