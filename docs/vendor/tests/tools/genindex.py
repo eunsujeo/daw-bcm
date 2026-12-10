@@ -48,7 +48,7 @@ PAGE = f"""<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>표준별 설명·시험</title>
+<title>체인 기술 검토</title>
 {UI_HEAD}
 <link rel="stylesheet" href="style.css">
 </head>
@@ -60,8 +60,9 @@ PAGE = f"""<!doctype html>
     <nav class="nav" aria-label="문서">{links}
     </nav>
     </div>
-    <div class="eyebrow">daw-bcm · 표준별 설명·시험</div>
-    <h1>표준별 설명·시험</h1>
+    <div class="eyebrow">daw-bcm · 체인 기술 검토</div>
+    <h1>체인 기술 검토</h1>
+    <p class="meta">표준 설명, Dfns·Fireblocks 직접 시험, 자산·체인 가능 여부</p>
     <p class="meta">Dfns·Fireblocks 직접 시험, 2026-11-02 ~ 12-09, 테스트넷</p>
   </header>
   <main>

@@ -1,4 +1,4 @@
-/* 표준별 설명·시험(docs/vendor/tests/*.html)이 함께 쓰는 스타일.
+/* 체인 기술 검토(docs/vendor/tests/*.html)이 함께 쓰는 스타일.
    색 토큰은 bank-service 다이어그램 문서와 같다. 기본은 라이트, 머리 토글로 다크(이 브라우저에 기억). */
 :root {
   --bg: #F5F7FA; --surface: #FFFFFF; --ink: #1B2430; --ink-2: #4B5563; --ink-3: #6B7280; --line: #D9DEE6;
