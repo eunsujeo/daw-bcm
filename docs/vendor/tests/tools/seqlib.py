@@ -137,7 +137,7 @@ DOCS = [("aa.html", "AA 기초"), ("eip7702.html", "EIP-7702"), ("erc4337.html",
         ("solana-ata.html", "Solana ATA")]
 
 
-def add_nav(page, current, explain=None):
+def add_nav(page, current, explain=None, result=None):
     import os
     import re
 
@@ -167,13 +167,17 @@ def add_nav(page, current, explain=None):
         frag = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), explain)).read()
         lead = one(r'^<p class="lead">(.*?)</p>\n', frag, "lead")
         parts.append(("설명", "part-explain", f"<p>{lead.group(1)}</p>", frag[lead.end():]))
-    if tests.strip():
+    if result:
+        # result = (결과 묶음 본문, 시험 자세히 머리): 머리 문단은 결과 묶음 위로, 순서는 결과 · 시험 자세히 · 설명
+        body, detail_lead = result
+        parts = [("결과", "part-result", test_lead, body), ("시험 자세히", "part-test", detail_lead, tests)] + parts
+    elif tests.strip():
         parts.append(("시험", "part-test", test_lead, tests))
     main = ""
     for label, pid, lead_html, body in parts:
         lead_html = "\n      ".join(x.strip() for x in lead_html.split("\n"))
         lead_div = f'    <div class="part-lead">\n      {lead_html}\n    </div>\n' if lead_html.strip() not in ("", "<p></p>") else ""
-        tab = f' role="tabpanel" aria-labelledby="tab-{pid}"' if len(parts) == 2 else ""
+        tab = f' role="tabpanel" aria-labelledby="tab-{pid}"' if len(parts) > 1 else ""
         main += f'  <div class="part" id="{pid}"{tab}>\n    <p class="part-title">{label}</p>\n{lead_div}{body}  </div>\n'
     page = page[:m.start()] + m.group(1) + main + m.group(3) + page[m.end():]
 
@@ -196,12 +200,13 @@ def add_nav(page, current, explain=None):
                   '<span><i class="line-swatch back"></i>응답·결과</span>'
                   '<span><i class="line-swatch fail"></i>실패</span></div>')
         page = page.replace(h1, h1 + legend, 1)
-    if len(parts) == 2:
-        # 설명|시험 탭: 스크립트가 켜질 때만 보이고(.has-tabs), 꺼지면 두 묶음 다 보인다
+    if len(parts) > 1:
+        # 탭: 스크립트가 켜질 때만 보이고(.has-tabs), 꺼지면 모든 묶음이 보인다. 첫 탭이 처음 열림
         h1 = one(r"<h1>.*?</h1>", page, "h1").group(0)
-        tabs = ('\n    <div class="tabs" role="tablist" aria-label="설명·시험">'
-                '<button type="button" role="tab" id="tab-part-explain" aria-controls="part-explain" aria-selected="true">설명</button>'
-                '<button type="button" role="tab" id="tab-part-test" aria-controls="part-test" aria-selected="false" tabindex="-1">시험</button></div>')
+        btns = "".join(f'<button type="button" role="tab" id="tab-{pid}" aria-controls="{pid}" '
+                       + ('aria-selected="true">' if i == 0 else 'aria-selected="false" tabindex="-1">') + f"{label}</button>"
+                       for i, (label, pid, _, _) in enumerate(parts))
+        tabs = f'\n    <div class="tabs" role="tablist" aria-label="{"·".join(p[0] for p in parts)}">{btns}</div>'
         page = page.replace(h1, h1 + tabs, 1)
     # 절 머리: h2(와 바로 뒤 p.meta)를 sec-head로 묶는다
     page = re.sub(r'(<section id="[^"]+">\n)(\s*)(<h2>.*?</h2>)(\n\s*<p class="meta">.*?</p>)?',

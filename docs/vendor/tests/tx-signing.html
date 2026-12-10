@@ -337,9 +337,10 @@
     });
     relayout = function () { list.forEach(function (v) { if (v.vp.offsetParent) v.layout(); }); };
     window.addEventListener("resize", relayout);
+    document.addEventListener("toggle", function () { relayout(); }, true); // 접힌 곳 안 그림은 펼칠 때 다시 잰다
   }
   var relayout = function () {};
-  // 설명|시험 탭: 한 번에 한쪽, 주소 hash로 기억(#test·#explain 또는 절 id)
+  // 탭: 한 번에 한 묶음, 주소 hash로 기억(#묶음 이름 또는 절 id), 처음은 첫 탭
   function tabs() {
     var bar = document.querySelector(".tabs"), page = document.querySelector(".page");
     var go = function (id) { var g = id && document.getElementById(id); if (g) g.scrollIntoView(); };
@@ -355,9 +356,9 @@
       relayout(); spy();
     }
     function fromHash() {
-      var h = location.hash.slice(1), part = "part-explain", target = null;
-      if (h === "test") part = "part-test";
-      else if (h && h !== "explain") {
+      var h = location.hash.slice(1), part = btns[0].getAttribute("aria-controls"), target = null;
+      if (h && document.getElementById("part-" + h)) part = "part-" + h;
+      else if (h) {
         target = document.getElementById(h);
         var p = target && target.closest(".part");
         if (p) part = p.id;
@@ -371,7 +372,7 @@
       b.addEventListener("click", function () {
         var part = b.getAttribute("aria-controls");
         select(part, false);
-        history.replaceState(null, "", part === "part-test" ? "#test" : "#explain");
+        history.replaceState(null, "", "#" + part.slice(5));
       });
       b.addEventListener("keydown", function (e) {
         var j = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: btns.length - 1 }[e.key];
@@ -379,7 +380,7 @@
         e.preventDefault();
         var n = btns[(j + btns.length) % btns.length];
         select(n.getAttribute("aria-controls"), true);
-        history.replaceState(null, "", n.getAttribute("aria-controls") === "part-test" ? "#test" : "#explain");
+        history.replaceState(null, "", "#" + n.getAttribute("aria-controls").slice(5));
       });
     });
     window.addEventListener("hashchange", fromHash);

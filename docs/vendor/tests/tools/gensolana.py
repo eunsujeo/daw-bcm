@@ -80,23 +80,37 @@ DFNS_NEW = "6ZHpjhM9yir9TvSG54w7J5sFxQ5evpT8TCHPJSQJEgBw"   # Dfns 새 지갑(20
 
 def col(name, did, figs, body):
     f = "\n".join(seq(actors, steps, label) for actors, steps, label in figs)
-    return f"""      <div class="vendor">
-        <h3>{name}</h3>
-        <p class="did">{did}</p>
+    return name, f"""        <p class="did">{did}</p>
 {f}
-{body}
-      </div>"""
+{body}""", bool(figs)
 
 
-def qsec(sid, title, meta, fb, df, after=""):
+def fold(inner, label="그림·값 보기"):
+    return f"""        <details class="more">
+          <summary>{label}</summary>
+{inner}
+        </details>"""
+
+
+def qsec(sid, metas, fb, df, after=""):
+    title = QTITLE[sid]  # 절 제목은 결과 표 질문과 같게(결론 줄이 그 질문의 답)
+    # 절 맨 위는 벤더별 결론(결과 탭 칸과 같은 말)만. 시각·금액 등 meta(벤더별)와 한 일·그림·값은 접어 둔다
+    v = dict(zip(("Fireblocks", "Dfns"), VERDICT[sid]))
+    m = dict(zip(("Fireblocks", "Dfns", "after"), metas))
+    boxes = "\n".join(f"""      <div class="vendor">
+        <h3>{name}</h3>
+        <p class="verdict">{v[name]}</p>
+{fold(f'        <p class="meta">{m[name]}</p>' + chr(10) + inner, "그림·값 보기" if hasfig else "값 보기")}
+      </div>""" for name, inner, hasfig in (fb, df))
+    more = ""
+    if after:
+        top = f'        <p class="meta">{m["after"]}</p>' + chr(10) if m.get("after") else ""
+        more = chr(10) + fold(top + after, "두 벤더 주소 표·자산 표 보기")
     return f"""    <section id="{sid}">
       <h2>{esc(title)}</h2>
-      <p class="meta">{meta}</p>
       <div class="vs">
-{fb}
-{df}
-      </div>
-{after}
+{boxes}
+      </div>{more}
     </section>"""
 
 
@@ -117,53 +131,69 @@ def lst(items):
     return ul(items, "        ")
 
 
-# 0. 질문 × 벤더 표
-MX = [
-    ("q-new-wallet", "지갑을 새로 만들면 체인에 무엇이 생기나",
-     "vault와 wallet 셋(SOL·USDC·시험 토큰)을 만든 뒤 두 토큰의 ATA는 체인에 없음",
-     "지갑을 만든 직후 지갑 주소 계정도 USDC ATA도 체인에 없음"),
-    ("q-address", "SOL 주소와 토큰 주소가 같은가",
-     "토큰 wallet 주소가 모두 SOL 주소와 같음(ATA 주소가 아님)",
-     "지갑 주소 하나, 토큰별 주소 칸 없음"),
-    ("q-receive", "ATA 없는 지갑으로 받으면 무엇이 생기나",
-     "보내는 쪽이 ATA를 만듦, 받는 vault에 별도 거래(<code>source.type</code> UNKNOWN)와 USDC wallet이 생김",
-     "보내는 쪽(Fireblocks)이 ATA를 만듦, history에 <code>SplTransfer</code> <code>In</code>(<code>to</code> = 지갑 주소), <code>assets</code>에 USDC"),
-    ("q-notify", "입금 알림이 오나",
-     "받는 쪽 거래에 웹훅 알림 <code>transaction.created</code>·<code>transaction.status.updated</code>(알림 목록 API로 봄)",
-     "웹훅 둘 중 한쪽 목록에 <code>wallet.blockchainevent.detected</code>, 다른 쪽은 7.2초 뒤 조회 때 없음"),
-    ("q-send-no-ata", "ATA 없는 주소로 보내면 누가 ATA를 만드나",
-     "요청 그대로 성공 — 보내는 vault가 같은 거래에서 ATA를 만들고 rent를 냄",
-     "<code>createDestinationAccount</code> 없으면 바로 Failed, true면 보내는 지갑이 ATA를 만들고 rent를 냄"),
-    ("q-send-ata", "ATA 있는 주소로 보내면 무엇이 다른가",
-     "create instruction 없음, <code>paidRent</code> 칸 없음",
-     "create instruction 없음, fee 5045(서명 하나)"),
-    ("q-resend", "받은 토큰을 다시 보낼 수 있나",
-     "받을 때 저절로 생긴 USDC wallet에서 보내기 성공",
-     "토큰별 wallet 없음 — 받은 USDC를 같은 지갑에서 보내기 성공"),
-    ("q-fee", "SOL 없는 지갑에서 수수료 대납으로 보낼 수 있나",
-     "Solana Gasless(relay vault, 콘솔에서 기본 켬)면 성공 — relay가 fee payer, ATA rent도 relay. <code>useGasless</code> false면 400(1402)",
-     "fee sponsor 지정 시 성공 — 대납 지갑이 fee payer, ATA rent도 대납 지갑. 지정하지 않으면 Failed"),
+# 결과 탭: 질문 표 하나. 맨 앞은 두 벤더 같음/다름(다른 행이 위), 칸은 짧은 구(결과 → 누가 → 조건 한 마디),
+# 질문에 바로 답하고 벤더 내부 단위·API 칸 이름 대신 읽는 사람 말로. 시험 자세히 탭 절 맨 위 결론 줄은 같은 sid 행의 칸 그대로
+# (sid, 같음/다름, 질문, Fireblocks, Dfns, 결론 줄 앞말 — 한 절에 행이 둘이면 둘째 행 앞에 붙임)
+RES = [
+    ("q-send-no-ata", "다름", "받는 쪽에 ATA가 없을 때 보내면",
+     "보통 요청으로 성공 — 보내는 쪽이 ATA를 만들고 rent를 냄",
+     "Dfns 송금 요청에 <code>createDestinationAccount: true</code>(받는 쪽 ATA를 만들라는 Dfns 요청 칸)를 넣어야 성공 — 보내는 쪽이 ATA를 만들고 rent를 냄. 없으면 바로 실패", ""),
+    ("q-fee", "다름", "SOL 없이 수수료 대납으로 보내면",
+     "성공 — 콘솔에서 대납 지갑을 정해 두면 토큰 송금에 기본 적용, 송금에서 끄면 SOL 부족으로 거부",
+     "성공 — 대납 지갑을 등록하고 송금마다 지정, 지정하지 않으면 실패", ""),
+    ("q-fee", "같음", "대납 때 새 ATA rent는 누가 내나", "대납 지갑", "대납 지갑(ATA 만들기 요청 칸도 함께 넣음)", "새 ATA rent는 "),
+    ("q-address", "같음", "USDC를 받을 주소는 SOL 주소와 같은가",
+     "예 — 자산마다 조회해도 같은 SOL 주소, ATA 주소는 주지 않음",
+     "예 — 지갑 주소 하나뿐, ATA 주소는 주지 않음", ""),
+    ("q-receive", "같음", "ATA 없는 지갑으로 받으면(Fireblocks에서 보냄)",
+     "보내는 쪽이 ATA를 만들고, 받은 USDC가 잔고에 나옴",
+     "보내는 쪽이 ATA를 만들고, 받은 USDC가 잔고에 나옴", ""),
+    ("q-send-ata", "같음", "받는 쪽에 ATA가 있을 때 보내면",
+     "성공 — ATA 만들기 없이 수수료만(같은 Fireblocks 안의 다른 지갑으로)",
+     "성공 — ATA 만들기 없이 수수료만(Fireblocks 지갑 주소로)", ""),
+    ("q-resend", "같음", "받은 토큰을 다시 보낼 수 있나",
+     "예 — 받은 지갑에서 보내기 성공(수수료용 SOL을 먼저 넣음)",
+     "예 — 받은 지갑에서 보내기 성공(지갑에 SOL 있음)", ""),
+    ("q-notify", "같음", "입금 알림 기록이 남나(벤더 알림 기록으로 봄)",
+     "예 — 웹훅마다 받는 쪽 거래 알림(멈춰 둔 웹훅 둘은 알림 status <code>ON_HOLD</code>)",
+     "예 — 웹훅 둘 중 한쪽에 입금 이벤트(다른 쪽은 전달 실패 중이던 웹훅, 직후 조회 때 없음)", ""),
+    ("q-new-wallet", "같음", "지갑을 새로 만들면 ATA가 체인에 생기나",
+     "아니오 — 토큰을 더해도 ATA는 체인에 없음",
+     "아니오 — 지갑 주소 계정도 USDC ATA도 체인에 없음", ""),
 ]
-rows = "\n".join(f'            <tr><th><a href="#{sid}">{q}</a></th><td>{fb}</td><td>{df}</td></tr>' for sid, q, fb, df in MX)
-S.append(f"""    <section id="summary">
-      <h2>질문 × 벤더</h2>
-      <p class="meta">질문을 누르면 그 절로 간다. 아래 절마다 Fireblocks, Dfns 순서로 적는다.</p>
-      <p class="meta">그림의 앱 = 벤더 API와 devnet RPC를 부른 쪽(이 시험 코드). 시각은 UTC — 벤더 응답 칸의 시각(<code>createdAt</code>·<code>lastUpdated</code>·<code>date…</code>)과 우리가 조회한 때를 나눠 적었다.</p>
+QTITLE = {}
+for sid, _, q, *_ in RES:
+    QTITLE.setdefault(sid, q)
+VERDICT = {}
+for sid, _, _, fb, df, pre in RES:
+    if sid in VERDICT:
+        VERDICT[sid] = tuple(f"{v} · {pre}{x}" for v, x in zip(VERDICT[sid], (fb, df)))
+    else:
+        VERDICT[sid] = (fb, df)
+SIM_VERDICT = "시뮬레이션에서 받는 ATA가 없으면 토큰 송금 instruction만 담은 거래는 실패로 나왔고, 앞에 ATA 만들기 instruction을 넣으면 성공으로 나왔다(거래는 보내지 않음)."
+BADGE = {"다름": "diff", "같음": "same"}
+rows = "\n".join(f'            <tr><td><span class="badge {BADGE[b]}">{b}</span></td><th>{q} <a href="#{sid}" aria-label="{q} — 자세히">자세히</a></th><td>{fb}</td><td>{df}</td></tr>'
+                 for sid, b, q, fb, df, _ in RES)
+RESULT = f"""    <section id="results">
+      <h2>질문별 결과</h2>
       <div class="scroll">
         <table>
-          <thead><tr><th>질문</th><th>Fireblocks</th><th>Dfns</th></tr></thead>
+          <thead><tr><th>두 벤더</th><th>질문</th><th>Fireblocks</th><th>Dfns</th></tr></thead>
           <tbody>
 {rows}
-            <tr><th><a href="#simulation">체인 동작(벤더 없음)</a></th><td colspan="2">받는 ATA가 없으면 {c("transferChecked")}만 담은 거래는 {c("InvalidAccountData")}, 앞에 {c("createIdempotent")}를 넣으면 성공</td></tr>
           </tbody>
         </table>
       </div>
-    </section>""")
+      <p>체인 동작(벤더 없이 devnet 시뮬레이션): {SIM_VERDICT} <a href="#simulation" aria-label="직접 시뮬레이션 — 자세히">자세히</a></p>
+    </section>
+"""
+DETAIL_LEAD = """<p class="meta">한 번 해 본 결과이며 벤더가 보장하는 동작이 아니다. 절마다 맨 위 줄이 벤더별 결론이고, 시각·금액·한 일·그림·값은 접힌 곳을 펼치면 보인다.</p>
+<p class="meta">그림 읽는 법: 앱 = 벤더 API와 devnet RPC를 부른 쪽(이 시험 코드) · &quot;(조회)&quot; = 상태를 조회해 본 값(조회 간격 Fireblocks 약 2.6~2.9초 · Dfns 약 3.5~4.0초) · 시각은 UTC, 벤더 응답 칸의 시각(<code>createdAt</code>·<code>lastUpdated</code>·<code>date…</code>)과 우리가 조회한 때를 나눠 적음.</p>"""
 
 # 1. 지갑을 새로 만들면
 S.append(qsec(
-    "q-new-wallet", "지갑을 새로 만들면 체인에 무엇이 생기나",
-    "Fireblocks 2026-12-09 07:34 UTC · Dfns 2026-12-10 01:07 UTC, 체인 읽기 devnet RPC <code>getAccountInfo</code>",
+    "q-new-wallet",
+    ("2026-12-09 07:34 UTC, 체인 읽기 devnet RPC <code>getAccountInfo</code>", "2026-12-10 01:07 UTC, 체인 읽기 devnet RPC <code>getAccountInfo</code>"),
     col("Fireblocks", "새 vault(주소 비교용 vault)를 만들고 SOL·USDC·시험 토큰 wallet을 차례로 만든 뒤 두 토큰의 ATA를 체인에서 조회했다.",
         [(["앱", "Fireblocks", "Solana 체인"], [
             ("msg", "앱", "Fireblocks", "POST /v1/vault/accounts(새 vault)"),
@@ -196,10 +226,10 @@ S.append(qsec(
         ])),
 ))
 
-# 2. SOL 주소와 토큰 주소
+# 2. USDC를 받을 주소
 S.append(qsec(
-    "q-address", "SOL 주소와 토큰 주소가 같은가",
-    "2026-12-09 — 주소 표 07:34 UTC, 아래 항목은 07:40~07:45 UTC. 같은 계산(ATA = 지갑 주소 + 토큰 프로그램 + mint)으로 ATA 주소를 냈다. 그림은 <a href=\"#q-new-wallet\">지갑을 새로 만들면</a>",
+    "q-address",
+    ("2026-12-09 UTC. 그림은 <a href=\"#q-new-wallet\">지갑을 새로 만들면 ATA가 체인에 생기나</a>", "2026-12-09 UTC", "2026-12-09 — 주소 표 07:34 UTC, 아래 항목은 07:40~07:45 UTC. 같은 계산(ATA = 지갑 주소 + 토큰 프로그램 + mint)으로 ATA 주소를 냈다."),
     col("Fireblocks", "주소 비교용 vault(wallet 셋을 만든 새 vault)의 wallet 셋 생성 응답·주소 조회에서 주소를 읽었다.", [],
         lst([
             f"{c('SOL_TEST')}·{c('SOL_USDC_JKVK')}·{c('SOL_TTOKEN_CHGU')} 모두 같은 주소 {a(FB_CMP)}(= SOL 주소, ATA 아님).",
@@ -245,8 +275,8 @@ HIST = [("kind", "SplTransfer"), ("direction", "In"), ("status", "Confirmed"), (
         ("to", "지갑 주소(ATA 아님)"), ("mint", "USDC mint"), ("value", '"10000"'), ("fee", '"10122"'),
         ("index", '"3"'), ("blockNumber", "531112420"), ("metadata.asset", "{symbol USDC, decimals 6}")]
 S.append(qsec(
-    "q-receive", "ATA 없는 지갑으로 받으면 무엇이 생기나",
-    "보내는 쪽은 두 경우 모두 Fireblocks 기존 vault(USDC 20을 받아 둔 vault). Fireblocks 받는 쪽 2026-12-09 07:44 UTC(같은 꼴 2026-12-10 01:07 UTC 한 번 더) · Dfns 받는 쪽 2026-12-09 07:45 UTC",
+    "q-receive",
+    ("보내는 쪽은 Fireblocks 기존 vault(USDC 20을 받아 둔 vault). 2026-12-09 07:44 UTC(같은 꼴 2026-12-10 01:07 UTC 한 번 더)", "보내는 쪽은 Fireblocks 기존 vault(USDC 20을 받아 둔 vault). 2026-12-09 07:45 UTC"),
     col("Fireblocks", "12-09에 SOL wallet만 만든 새 vault(SOL vault, SOL 0)의 SOL 주소로 USDC 0.01을 <code>ONE_TIME_ADDRESS</code>로 보내고, 받는 vault 쪽 거래 목록과 USDC wallet을 조회했다.",
         [(["앱", "Fireblocks", "Solana 체인", "받는 vault"], [
             ("msg", "앱", "Fireblocks", "받는 vault의 USDC wallet 조회"),
@@ -278,8 +308,8 @@ S.append(qsec(
 
 # 4. 입금 알림
 S.append(qsec(
-    "q-notify", "입금 알림이 오나",
-    "웹훅 받는 서버 쪽 본문은 보지 않았고, 벤더의 알림 목록 API로 봤다. Fireblocks 2026-12-10 01:07 UTC(위의 '한 번 더' 입금, <code>useGasless</code> false — 대납 없음) · Dfns 2026-12-09 07:45 UTC(위 Dfns 입금)",
+    "q-notify",
+    ("웹훅 받는 서버 쪽 본문은 보지 않았고, 벤더의 알림 목록 API로 봤다. 2026-12-10 01:07 UTC(<a href=\"#q-receive\">ATA 없는 지갑으로 받으면</a>의 '한 번 더' 입금, <code>useGasless</code> false — 대납 없음)", "웹훅 받는 서버 쪽 본문은 보지 않았고, 벤더의 알림 목록 API로 봤다. 2026-12-09 07:45 UTC(<a href=\"#q-receive\">ATA 없는 지갑으로 받으면</a>의 Dfns 입금)"),
     col("Fireblocks", "workspace에 있던 웹훅 넷(ENABLED 둘·SUSPENDED 둘)마다 받는 쪽 거래 id로 알림 목록을 조회했다(01:07:43~01:07:45 UTC, 알림 <code>createdAt</code> 약 4~6초 뒤).",
         [(["앱", "Fireblocks"], [
             ("msg", "앱", "Fireblocks", "GET /v1/webhooks"),
@@ -304,8 +334,8 @@ S.append(qsec(
 
 # 5. ATA 없는 주소로 보내면
 S.append(qsec(
-    "q-send-no-ata", "ATA 없는 주소로 보내면 누가 ATA를 만드나",
-    "Fireblocks 2026-12-09 07:44~07:45 UTC(USDC 0.01씩 두 번: SOL vault(SOL wallet만 만든 새 vault)의 SOL 주소, Dfns 지갑 주소) · Dfns 2026-12-09 07:45 UTC(받은 USDC를 USDC ATA 없는 다른 Dfns 지갑 주소로). &quot;(조회)&quot;는 상태를 조회해 본 값이다(조회 간격 Fireblocks 약 2.6~2.9초 · Dfns 약 3.5~4.0초).",
+    "q-send-no-ata",
+    ("2026-12-09 07:44~07:45 UTC(USDC 0.01씩 두 번: SOL vault(SOL wallet만 만든 새 vault)의 SOL 주소, Dfns 지갑 주소)", "2026-12-09 07:45 UTC(받은 USDC를 USDC ATA 없는 다른 Dfns 지갑 주소로)"),
     col("Fireblocks", "<code>POST /v1/transactions</code>(ONE_TIME_ADDRESS)로 보냈다. 받는 주소의 ATA를 따로 만들라는 칸은 넣지 않았다.",
         [(["앱", "Fireblocks", "Solana 체인", "받는 쪽"], [
             ("msg", "앱", "Fireblocks", "POST /v1/transactions(USDC 0.01)"),
@@ -341,6 +371,7 @@ S.append(qsec(
         lst([
             f"실패 {c('reason')} 원문: &quot;Transaction failed when it was simulated in order to estimate the compute unit consumption. The compute unit estimate provided is for a transaction that failed when simulated and may not be representative of the compute units this transaction would consume if successful. Inspect the `cause` property of this error to learn more&quot;(응답에 {c('cause')} 칸 없음). 실패 뒤 보낸 지갑 SOL 50000000 lamports·USDC 10000 그대로(수수료 안 나감), 받는 ATA 없음 그대로.",
             f"성공: {c('dateRequested')} 07:45:47.951 · {c('dateBroadcasted')} 07:45:48.912 · {c('dateConfirmed')} 07:45:49.000 UTC, hash {a('4bAagx81mEixPyfGmKd9j9BwYnjYCUM88x4dZst7VfgaPFQwBNzfvPpsVHUjnZ95A2bxtCeVTKpgszddjzqc3kAk')}(slot 531112570), 서명 하나, 새 ATA {a('5RiRc3tU8k9N9QjCaxYycYomRDRn5iJG2hGLSPGknijg')}.",
+            f"체인 거래에는 {c('createDestinationAccount')}라는 이름이 나오지 않는다. 최상위 instruction은 compute budget 둘 → ATA 프로그램의 {c('createIdempotent')}({c('source')}·fee payer = 보낸 지갑) → {c('transferChecked')} 1000이었다.",
             f"Dfns {c('fee')} 6532(lamports, 체인 {c('meta.fee')}와 같음 — rent 미포함). 보낸 지갑 SOL 차감 761007 = 6532 + 754475.",
             f"받는 주소 {a(DFNS2)}(SOL 0)의 {c('assets')}에 USDC 1000이 나왔다.",
         ])),
@@ -348,8 +379,8 @@ S.append(qsec(
 
 # 6. ATA 있는 주소로 보내면
 S.append(qsec(
-    "q-send-ata", "ATA 있는 주소로 보내면 무엇이 다른가",
-    "Fireblocks 2026-12-09 07:44 UTC(SOL vault(SOL wallet만 만든 새 vault) → 기존 vault(USDC 20을 받아 둔 vault), USDC 0.005) · Dfns 2026-12-10 01:08 UTC(SOL 있는 지갑 → 기존 vault 주소, USDC 0.001, 대납 없음). &quot;(조회)&quot;는 상태를 조회해 본 값이다(조회 간격 Fireblocks 약 2.6~2.9초 · Dfns 약 3.5~4.0초).",
+    "q-send-ata",
+    ("2026-12-09 07:44 UTC(SOL vault(SOL wallet만 만든 새 vault) → 기존 vault(USDC 20을 받아 둔 vault), USDC 0.005)", "2026-12-10 01:08 UTC(SOL 있는 지갑 → 기존 vault 주소, USDC 0.001, 대납 없음)"),
     col("Fireblocks", "받을 때 USDC wallet이 저절로 생긴 SOL vault에 수수료용 SOL 0.01을 넣고, USDC 0.005를 기존 vault로(<code>VAULT_ACCOUNT</code>) 보냈다.",
         [(["앱", "Fireblocks", "Solana 체인", "받는 쪽"], [
             ("msg", "앱", "Fireblocks", "SOL 0.01 → SOL vault(수수료용)"),
@@ -387,25 +418,25 @@ S.append(qsec(
 
 # 7. 받은 토큰을 다시 보낼 수 있나
 S.append(qsec(
-    "q-resend", "받은 토큰을 다시 보낼 수 있나",
-    "새 시험은 없다 — 위 절들의 송금 가운데 받은 토큰을 다시 보낸 것을 모았다",
+    "q-resend",
+    ("새 시험은 없다 — 위 절들의 송금 가운데 받은 토큰을 다시 보낸 것을 모았다", "새 시험은 없다 — 위 절들의 송금 가운데 받은 토큰을 다시 보낸 것을 모았다"),
     col("Fireblocks", "받을 때 저절로 생긴 USDC wallet(SOL vault — SOL wallet만 만든 새 vault)에서 보냈다.", [],
         lst([
-            f"성공 — {ln('q-send-ata', 'ATA 있는 주소로 보내면')}의 USDC 0.005 송금이 그 경우다(SOL vault는 {ln('q-receive', 'ATA 없는 지갑으로 받으면')}에서 USDC를 받음).",
+            f"성공 — {ln('q-send-ata', '받는 쪽에 ATA가 있을 때 보내면')}의 USDC 0.005 송금이 그 경우다(SOL vault는 {ln('q-receive', 'ATA 없는 지갑으로 받으면')}에서 USDC를 받음).",
             "그 전에 SOL vault(SOL 0)에 수수료용 SOL 0.01을 넣었다.",
         ])),
     col("Dfns", "토큰별 wallet이 없어, 받은 USDC를 같은 지갑에서 보냈다.", [],
         lst([
-            f"성공 — {ln('q-receive', 'ATA 없는 지갑으로 받으면')}에서 USDC를 받은 지갑이 {ln('q-send-no-ata', 'ATA 없는 주소로 보내면')}(createDestinationAccount true)과 {ln('q-send-ata', 'ATA 있는 주소로 보내면')}에서 보냈다.",
+            f"성공 — {ln('q-receive', 'ATA 없는 지갑으로 받으면')}에서 USDC를 받은 지갑이 {ln('q-send-no-ata', '받는 쪽에 ATA가 없을 때 보내면')}(createDestinationAccount true)과 {ln('q-send-ata', '받는 쪽에 ATA가 있을 때 보내면')}에서 보냈다.",
             "보낸 지갑의 SOL: 12-09 송금 때 50000000 lamports(앞서 받은 SOL 0.05), 12-10 송금 때 48462941 lamports.",
-            f"SOL 0인 지갑이 받은 USDC는 수수료 대납으로 보냈다({ln('q-fee', '수수료 대납')}).",
+            f"SOL 0인 지갑이 받은 USDC는 수수료 대납으로 보냈다({ln('q-fee', 'SOL 없이 수수료 대납으로 보내면')}).",
         ])),
 ))
 
 # 8. 수수료 대납
 S.append(qsec(
-    "q-fee", "SOL 없는 지갑에서 수수료 대납으로 보낼 수 있나",
-    "Fireblocks 2026-12-10 01:07~01:08 UTC · Dfns 2026-12-10 00:59~01:00 UTC. &quot;(조회)&quot;는 상태를 조회해 본 값이다(조회 간격 Fireblocks 약 2.6~2.9초 · Dfns 약 3.5~4.0초).",
+    "q-fee",
+    ("2026-12-10 01:07~01:08 UTC", "2026-12-10 00:59~01:00 UTC"),
     col("Fireblocks", "workspace 설정(콘솔): Solana gasless 켬, relay = 기존 vault(USDC 20을 받아 둔 vault), Usage <q>On by default</q>. 대납 시험 vault(12-10에 SOL 0으로 만든 새 vault)가 USDC를 <code>useGasless</code> 없이(기본) 두 번, <code>useGasless</code> false로 한 번 보냈다.",
         [(["앱", "Fireblocks", "Solana 체인", "받는 쪽"], [
             ("note", "앱", "Fireblocks", ["앞서 ATA 있는 주소로 0.001 —", "아래 표"]),
@@ -451,7 +482,7 @@ S.append(qsec(
             ("fail", "Dfns", "앱", "200 · Failed(시뮬레이션 실패) · txHash 없음"),
         ], "Dfns Fee Sponsor: 대납 지갑이 fee payer가 되고 ATA rent도 냄, sponsor 없는 송금은 txHash 없이 바로 Failed")],
         table(["", "ATA 있는 주소로 USDC 0.0005(amount 500)", "ATA 없는 주소로 USDC 0.0001(amount 100, <code>createDestinationAccount</code> true)", "ATA 있는 주소로 USDC 0.0001(amount 100), <code>feeSponsorId</code> 없이"], [
-            ["결과", f"{c('Broadcasted')} → (조회) {c('Confirmed')}", f"{c('Broadcasted')} → (조회) {c('Confirmed')}", f"바로 {c('Failed')}, {c('txHash')} 없음(<code>reason</code>은 <a href=\"#q-send-no-ata\">ATA 없는 주소로 보내면</a>의 실패 원문과 같음)"],
+            ["결과", f"{c('Broadcasted')} → (조회) {c('Confirmed')}", f"{c('Broadcasted')} → (조회) {c('Confirmed')}", f"바로 {c('Failed')}, {c('txHash')} 없음(<code>reason</code>은 <a href=\"#q-send-no-ata\">받는 쪽에 ATA가 없을 때 보내면</a>의 실패 원문과 같음)"],
             ["hash · slot", f"{a('64bXUCzXDjg7EUXtANdDWdKXRyHoaArzLwT4K2PzYYevR2MVZLQH1JDuv1NuZV2ZvxnbHfGGpy9jVdYqDnNH3MGW')} · 531370841", f"{a('547wMVGhgJqG51FEyNgMsqfKeLWabkjVZWWpdQ4twJKf8d58TSqbZBtdcEaLoqys5CyvcwSdg9UFpG6SRGryQD9L')} · 531370900", "없음"],
             ["서명 · fee payer", "서명 둘 — 첫째(fee payer) = 대납 지갑, 둘째 = 보내는 지갑", "같음", "없음"],
             ["최상위 instruction", f"compute budget 둘 → {c('transferChecked')} 500", f"compute budget 둘 → {c('createIdempotent')}({c('source')} = 대납 지갑) → {c('transferChecked')} 100", "없음"],
@@ -470,6 +501,9 @@ S.append(qsec(
 # 9. 직접 시뮬레이션(벤더 없음)
 S.append(f"""    <section id="simulation">
       <h2>직접 시뮬레이션 — ATA 없는 주소로 토큰을 보내면 체인에서 무슨 일이 나나</h2>
+      <p class="verdict">{SIM_VERDICT}</p>
+      <details class="more">
+        <summary>값·로그 보기</summary>
       <p class="meta">2026-12-09 07:58 UTC, devnet RPC <code>simulateTransaction</code>(<code>sigVerify</code> false, <code>replaceRecentBlockhash</code> true)</p>
       <div class="callout"><p>이 시뮬레이션은 우리가 직접 만든 거래(서명 없음, 보내지 않음)이고 Dfns가 만든 거래가 아니다.</p></div>
 {ul([
@@ -488,6 +522,7 @@ S.append(f"""    <section id="simulation">
       </div>
 {log("토큰 송금만 — 로그", LOG1, True)}
 {log("ATA 만들기 + 토큰 송금 — 로그", LOG2)}
+      </details>
     </section>""")
 
 # 10. 하지 못한 것
@@ -572,8 +607,8 @@ def term_tips(page):
 
     for m in skip.finditer(page):
         out += [word_re.sub(wrap, page[pos:m.start()]), m.group(0)]
-        if m.group(0).startswith("<section "):
-            seen = set()  # 절이 바뀌면 다시 첫 번째부터
+        if m.group(0).startswith(("<section ", '<div class="part"')):
+            seen = set()  # 절이나 탭 묶음이 바뀌면 다시 첫 번째부터
         pos = m.end()
     out.append(word_re.sub(wrap, page[pos:]))
     return "".join(out), count
@@ -581,10 +616,14 @@ def term_tips(page):
 
 # 툴팁이 보일 때 본문 칸·표 스크롤 상자 밖으로 나가면 안으로 민다(좁은 화면은 CSS가 아래 띠로 고정)
 TIP_JS = """<script>
-// 용어 상자는 접혀 있다 — #terms로 오면 펼친다
-function openTerms() { if (location.hash === "#terms") document.querySelector("details.terms").open = true; }
-window.addEventListener("hashchange", openTerms); openTerms();
-document.querySelectorAll('a[href="#terms"]').forEach(function (a) { a.addEventListener("click", function () { document.querySelector("details.terms").open = true; }); });
+// 용어 상자·시험 자세히의 그림·값은 접혀 있다 — 그 절로 오면(주소 #id·링크) 그 절의 접힌 곳을 펼친다
+function openAt(id) {
+  var t = id && document.getElementById(id), sec = t && (t.closest("section") || t);
+  if (sec && sec.tagName === "SECTION") sec.querySelectorAll("details.more, details.terms").forEach(function (d) { d.open = true; });
+}
+window.addEventListener("hashchange", function () { openAt(location.hash.slice(1)); });
+openAt(location.hash.slice(1));
+document.addEventListener("click", function (e) { var a = e.target.closest('a[href^="#"]'); if (a) openAt(a.getAttribute("href").slice(1)); });
 document.querySelectorAll(".tip").forEach(function (t) {
   function fit() {
     var x = t.querySelector(".tip-text");
@@ -602,7 +641,7 @@ document.querySelectorAll(".tip").forEach(function (t) {
 });
 </script>"""
 
-page, n = term_tips(add_nav(PAGE, "solana-ata.html", "explain-solana-ata.html"))
+page, n = term_tips(add_nav(PAGE, "solana-ata.html", "explain-solana-ata.html", (RESULT, DETAIL_LEAD)))
 if page.count("</body>") != 1:
     sys.exit("자리 없음: </body>")
 page = page.replace("</body>", TIP_JS + "\n</body>")
