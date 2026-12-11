@@ -496,6 +496,20 @@ class StockFillTest(@Autowired private val runner: StockFillRunner, @Autowired p
     }
 
     @Test
+    fun `job id 없는 bulk 시작 — 응답 기록에서 job id를 읽지 못하면(실패 응답) 이어 쓰지 않고 다시 보내지도 않는다`() {
+        WALLETS.startReplies += { loseLease(VendorReply.Failed(VendorResponse(500, "oops".toByteArray()), "HTTP 500")) }
+        runner.run()
+        Db.owner("UPDATE bcm_prvd_bndg_m SET lease_tkn = NULL, lease_expr_dttm = NULL")
+
+        runner.run()
+
+        // 둘째 실행: EVM은 job id 없음 — 다시 보내지 않음, Solana는 처음 보냄
+        assertThat(WALLETS.starts.map { it.job.kind }).containsExactly("EVM", "SOLANA")
+        assertThat(Db.strings("SELECT coalesce(vndr_job_id, '-') FROM bcm_stck_bat_m ORDER BY bat_id"))
+            .containsExactly("-", "job-1")
+    }
+
+    @Test
     fun `결과 없는 CREATE — 저장된 응답이 완료 검사를 통과하면 다시 보내지 않고 DONE으로 닫는다`() {
         WALLETS.createReplies += { loseLease(null) }
         runner.run() // bulk 시작
@@ -580,9 +594,10 @@ class StockFillTest(@Autowired private val runner: StockFillRunner, @Autowired p
         private val go = CountDownLatch(1)
         private lateinit var run: CompletableFuture<Void>
 
+        // 시험이 중간에 실패해도 앞 실행이 남아 뒤 시험에 끼어들지 않게 기한을 둔다
         fun pause() {
             inCall.countDown()
-            go.await()
+            go.await(10, TimeUnit.SECONDS)
         }
 
         fun start(block: () -> Unit) {

@@ -218,12 +218,13 @@ internal class FillStore(private val jdbc: JdbcClient) {
         .optional()
         .orElse(null)
 
-    /** 그 호출의 응답 기록(받은 순서). */
-    fun responses(callId: Long): List<VendorResponse> = jdbc
-        .sql("SELECT http_status, rsp_body FROM bcm_vndr_rsp_l WHERE call_id = :callId ORDER BY rsp_id")
+    /** 그 호출의 마지막 응답 기록 — 지금 벤더는 호출 하나를 한 번만 보내 많아야 하나. */
+    fun lastResponse(callId: Long): VendorResponse? = jdbc
+        .sql("SELECT http_status, rsp_body FROM bcm_vndr_rsp_l WHERE call_id = :callId ORDER BY rsp_id DESC LIMIT 1")
         .param("callId", callId)
         .query { rs, _ -> VendorResponse(rs.getInt("http_status"), rs.getBytes("rsp_body") ?: ByteArray(0)) }
-        .list()
+        .optional()
+        .orElse(null)
 
     fun insertResponse(callId: Long, status: Int, body: ByteArray, leaseToken: String) {
         jdbc

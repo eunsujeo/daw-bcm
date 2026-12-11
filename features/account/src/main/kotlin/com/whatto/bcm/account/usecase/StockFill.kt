@@ -138,14 +138,12 @@ class StockFill internal constructor(
 
         // 같은 호출의 응답 기록에 job id가 있으면 이어 쓴다 — lease를 잃은 실행자가 받은 응답 등(account.md 3.1절 예외 표)
         private fun resumeJob(round: Long, batch: FillStore.BatchRow, job: BulkJob, startCallId: Long) {
-            val jobIds = store.responses(startCallId)
-                .mapNotNull { (wallets.readBulkStart(it) as? VendorReply.Done)?.value }
-                .distinct()
-            if (jobIds.size != 1) {
+            val stored = store.lastResponse(startCallId)
+            val jobId = (stored?.let(wallets::readBulkStart) as? VendorReply.Done)?.value
+            if (jobId == null) {
                 // 보냈는지 모름 — 다시 보내지 않고 운영자 처리(account.md 3.1절 예외 표, vendor-differences.md 2.3절)
-                return alert("BULK_START_UNKNOWN", "round=$round batch=${batch.batchId} jobIds=${jobIds.size}")
+                return alert("BULK_START_UNKNOWN", "round=$round batch=${batch.batchId} stored=${stored?.httpStatus}")
             }
-            val jobId = jobIds.single()
             if (!write { store.setJobId(batch.batchId, jobId) }) return
             log.info("job id from stored response batch={} call={} job={}", batch.batchId, startCallId, jobId)
             collect(round, batch, job, jobId, startCallId)
@@ -258,16 +256,11 @@ class StockFill internal constructor(
                 val key = keys.getValue(job.keyKind)
                 val target = CreateTarget(key.ref, network)
                 // 앞서 lease를 잡았을 때의 결과 없는 call 기록은 새로 보내지 않고 먼저 닫는다(account.md 3.2절)
-                val open = store.openCreate(stock.stockNo, network)
-                val made = if (open !=
-                    null
-                ) {
-                    closeOpen(stock.stockNo, open, target, key)
-                } else {
-                    create(stock.stockNo, target, key)
-                }
+                val pending =
+                    store.openCreate(stock.stockNo, network)?.let { closeOpen(stock.stockNo, it, target, key) }
+                        ?: create(stock.stockNo, target, key)
                 // 버린 재고의 남은 네트워크는 보내지 않는다
-                if (!made) return
+                if (!pending) return
             }
         }
 
@@ -276,7 +269,7 @@ class StockFill internal constructor(
          * 그대로·60초 대기, 응답이 없거나 그 밖이면 `FAILED`·버림. 재고가 아직 `PENDING`이면 true.
          */
         private fun closeOpen(stockNo: Long, callId: Long, target: CreateTarget, key: FillStore.KeyRow): Boolean {
-            val stored = store.responses(callId).lastOrNull()
+            val stored = store.lastResponse(callId)
             log.info("closing CREATE without result call={} stock={} stored={}", callId, stockNo, stored?.httpStatus)
             return when (val reply = stored?.let { wallets.readCreate(target, it) }) {
                 is VendorReply.Done -> {
