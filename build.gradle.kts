@@ -45,3 +45,17 @@ subprojects {
         useJUnitPlatform()
     }
 }
+
+// 시험 DB(common testFixtures의 TestDatabase)를 쓰는 앱 — compose.yaml의 이미지 태그로 띄우고 sql/ddl을 적용한다, 바뀌면 다시 돈다
+listOf(":bcm-api", ":bcm-scheduler").forEach { path ->
+    project(path) {
+        tasks.withType<Test> {
+            inputs.files(rootProject.files("compose.yaml", "sql/ddl")).withPathSensitivity(PathSensitivity.RELATIVE)
+            jvmArgumentProviders.add(RepoRoot(rootDir.absolutePath))
+        }
+    }
+}
+
+class RepoRoot(@get:Internal val root: String) : CommandLineArgumentProvider {
+    override fun asArguments() = listOf("-Dbcm.repoRoot=$root")
+}

@@ -219,6 +219,7 @@ leader·impl이 새로 시작할 때 먼저 읽는다. 결정 내용은 여기 �
    - 단계 목록 12단계는 사용자 승인(2026-12-11). 의존성은 1단계에서 목록을 사용자가 승인한 뒤 따로 커밋한다.
    - DB에 붙는 단계(3단계부터): 로컬·시험 연결은 표 소유자(`bcm`)가 아니라 앱 역할(`sql/ddl/00_roles.sql`)로 붙어 GRANT가 실제로 쓰이게 한다(2단계 리뷰 Minor) — 앱 연결 때 `SET TIME ZONE 'UTC'; SET ROLE <앱 역할>`(hikari `connection-init-sql`, 3단계).
    - 6단계(scheduler 뼈대) 기동 시험에 "연결 환경 행 기록·다르면 거절"을 넣는다 — 기동 검사 빈은 앱마다 있어 빠뜨리면 검사 없이 뜬다(3단계 리뷰 Minor).
+   - 기동 검사 단계로 넘긴 것(6단계 리뷰 Minor): 재고 목표 수·라운드 최대 수·벤더 호출 timeout과 함께 채우기 확인 간격(`bcm.fill-check-interval`)이 0·음수일 때 기동 거절할지. 429 `Retry-After` 값의 범위(0·음수·아주 큰 값)를 provider가 돌려줄 때 거를지 lease 대기에서 거를지는 429를 부르는 단계에서 정한다.
    - 표 리뷰: 재고 채우기 표 검토 끝(사용자 2026-12-11 승인). 남은 것: ③ 마무리·backfill·자산 목록 조회.
    - 1단계 결정(사용자 2026-12-11): ① 먼저 올리기 — Spring Boot 4.2.0·Kotlin 2.5.0과 ktlint 플러그인·Gradle·이미지 태그 최신으로. ② Spring Boot BOM이 관리하는 의존성은 BOM 버전을 따르고 카탈로그에 `# pin: Spring Boot BOM 관리 버전` — Kotlin은 예외(BOM 2.4.21보다 앞선 2.5.0, 사용자 승인). Dfns 어댑터 단계에서 SDK 의존을 붙일 때 submodule이 비었으면 "`git submodule update --init` 먼저"로 실패시킨다. ③ Dfns는 공식 Java SDK — Maven Central 등록 전이라 git submodule(`vendor-sdk/dfns-sdk-java`, 태그 고정) + composite build로 소스 빌드, 등록되면 Central 좌표로 바꿈.
    - F1b(F1 바로 다음, 첫 배포 전): backfill — 설정 composition에 조합을 더할 때(account.md 3.3·3.5절), ASSIGNED 재고 계정 주소 더하기, 연결·backfill 경합 시험. 테스트넷에서 재고를 만든 뒤 구성에 조합 더하기로 시험(사용자 2026-12-02). 표 설계는 backfill을 받을 수 있게 그대로(account.md 5절).

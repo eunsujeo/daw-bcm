@@ -2,10 +2,17 @@
 plugins {
     id("org.jetbrains.kotlin.plugin.spring")
     id("org.jetbrains.kotlin.plugin.jpa")
+    // DB를 쓰는 앱들이 같은 시험 DB(TestDatabase)를 쓴다
+    `java-test-fixtures`
 }
 
 dependencies {
     // DB 코드(CommonConfiguration)를 쓰는 앱이 JPA starter를 갖는다 — 아직 DB를 쓰지 않는 앱은 common을 써도 DB 없이 뜬다
     "compileOnly"(libs.spring.boot.starter.data.jpa)
     "implementation"(libs.jackson.module.kotlin)
+    "testFixturesImplementation"(platform(libs.spring.boot.bom))
+    "testFixturesApi"("org.springframework.boot:spring-boot-starter-test")
+    "testFixturesApi"(libs.spring.boot.testcontainers)
+    "testFixturesApi"(libs.testcontainers.postgresql)
+    "testFixturesRuntimeOnly"(libs.postgresql)
 }

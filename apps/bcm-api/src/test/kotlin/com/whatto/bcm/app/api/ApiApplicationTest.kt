@@ -1,5 +1,6 @@
 package com.whatto.bcm.app.api
 
+import com.whatto.bcm.common.testing.TestDatabase
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
