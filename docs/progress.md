@@ -219,7 +219,7 @@ leader·impl이 새로 시작할 때 먼저 읽는다. 결정 내용은 여기 �
    - 단계 목록 12단계는 사용자 승인(2026-12-11). 의존성은 1단계에서 목록을 사용자가 승인한 뒤 따로 커밋한다.
    - DB에 붙는 단계(3단계부터): 로컬·시험 연결은 표 소유자(`bcm`)가 아니라 앱 역할(`sql/ddl/00_roles.sql`)로 붙어 GRANT가 실제로 쓰이게 한다(2단계 리뷰 Minor) — 앱 연결 때 `SET TIME ZONE 'UTC'; SET ROLE <앱 역할>`(hikari `connection-init-sql`, 3단계).
    - 6단계(scheduler 뼈대) 기동 시험에 "연결 환경 행 기록·다르면 거절"을 넣는다 — 기동 검사 빈은 앱마다 있어 빠뜨리면 검사 없이 뜬다(3단계 리뷰 Minor).
-   - 채우기 기동 검사(10단계, `FillStartupCheck` — `bcm-scheduler`만): 확인 간격 0보다 큼, 목표 수 1 이상, 라운드 최대 수 1~`WalletPort.bulkMaxCount`, 시작 비율 10~30%, 벤더 호출 timeout 0보다 크고 1분 미만, 설정 composition 네트워크가 주소 형식 묶음(`WalletAddress`)에 있음 — 벗어나면 기동 거절.
+   - 채우기 기동 검사(10단계, `FillStartupCheck` — `bcm-scheduler`만): 확인 간격 0보다 큼, 목표 수 1 이상, 라운드 최대 수 1~`WalletPort.bulkMaxCount`, 시작 비율 10~30%, 벤더 호출 timeout 0보다 크고 1분 미만, 설정 composition 네트워크가 주소 형식 묶음(`WalletAddress`)에 있음, 설정 composition 네트워크를 벤더 어댑터가 앎(`WalletPort.bulkJobs` — F1 완료 리뷰 Minor) — 벗어나면 기동 거절.
    - 429 `Retry-After` 범위(7단계): provider는 읽은 초를 그대로(0 포함) 돌려주고, 음수·읽지 못한 값은 null(60초). 1시간을 넘으면 1시간(10단계, `FillLease.retryWait` — lease 대기·'보내지 않음' 인증 단계 429 대기 모두).
    - 포트의 `NotSent`(7단계 리뷰 Major) — 정함(사용자 2026-12-11, account.md 3.1절 '보내지 않음' 규칙·5.12절 49번): 같은 실행에서 같은 call 기록으로 한 번 더 보내고, 끝내 못 보내면 경보(`call_id`)·남은 벤더 호출 멈춤. `CREATE`는 결과 `FAILED`·재고 그대로로 닫아 다음 lease 때 새 요청. bulk 시작은 결과 없는 call 기록으로 남아 다음 실행이 3.1절 job id 없음 줄대로 — 재전송이 안 되는 벤더(Dfns·로컬)는 'bulk 시작 응답 유실'로 사람이 처리(5.11절, 사용자 결정 안 ①). 표에 '보내지 않음' 값을 더하지 않는다.
    - 다른 벤더 어댑터를 더할 때 `WalletPort`에서 바뀔 곳(7단계 리뷰 Minor): bulk 네트워크 여럿(`BulkJob.network`), `CreateTarget`의 자산(토큰 wallet), 멱등 키·같은 요청 재전송 기한, '이미 있음' 뒤 조회(`EXIST_FIND`), `VendorWallet.ref`가 늘 있음(Fireblocks 네트워크 자원 `vndr_ref`는 NULL — vendor-differences.md 2.10절), job 상태(`bulkStatus` — 기록 안 함)와 지갑 목록 페이지(`bulkWalletsPage` — `BULK_FIND` 기록)를 나눔(Fireblocks는 job 종결 결과 응답이 `BULK_FIND` 기록 — 2.2절)(F1 완료 리뷰 Minor).
@@ -247,6 +247,7 @@ leader·impl이 새로 시작할 때 먼저 읽는다. 결정 내용은 여기 �
 9. 집금(sweep) 흐름 설계 — 집금은 BCM 안에서 정기적으로 일어나는 자산 이동(입금 주소 → 옴니버스), 재고 채우기처럼 `bcm-scheduler`가 주기마다 대상을 고름(사용자 2026-12-11). 송금 표 설계 전에 한다(계정·주소 구현은 막지 않음, 사용자 2026-12-11). 단계 순서: 계정·주소 → 재고 보강 → 원장 → 송금 → 입금 → 집금 → 운영 → 첫 배포(집금은 첫 배포 전에 필요). 앱: 집금 대상(어느 주소에서 얼마) 고르기는 `bcm-scheduler`, 서명·제출·추적은 `bcm-executor`(서명 권한은 `bcm-executor`만). DAW-CORE에 알리지 않음(사용자 2026-10-13). 설계 때 정할 것: 방식(주소마다 일반 송금 + 가스 채우기 / 3009·permit + relayer / 컨트랙트 묶음 / 수수료 대납), 언제 모으나(금액 기준·주기), 옴니버스가 여럿일 때 어디로, Solana 수수료·rent, 주소별 잔고 반영.
 
 ## 기다리는 것·정할 것
+- Dfns로 기동(환경별 자산 검사) — 언제 만들지 사용자 결정 대기(F1 완료 리뷰 Major, 2026-12-11). 내용은 다음 할 일 4번의 '남은 것 — Dfns로 기동'. 4번을 끝난 것으로 옮길 때 이 '남은 것' 줄은 다음 할 일에 남긴다.
 - 주소 발급 매핑(339·340) 사용자 확인 — 정함(사용자 2026-12-08 '추천대로'): 잔고가 남은 조합도 빼기를 막지 않음, 매핑 밖·매핑 전 입금은 관찰 기록+경보, 매핑 뒤 처음 관찰한 입금은 입금, 내부 이동 출발 매핑 거절에 `details.index`, 이력 번호 `hist_no`, `req_id` 둠(account.md 5.12절 40번). 남은 것: CORE에 요약 전달(daw-core-agreements 'CORE에 전할 요약').
 - AA 채택 범위 — 정함(11-05): 고객 입금 주소는 AA로 만들지 않음, EIP-7702 먼저, 4337은 나중 시험 때. 나머지(출금 Pool·옴니버스·운영 자금, 시기)는 결정 초안 [aa-decision-draft.md](design/aa-decision-draft.md). 지금 할 일 없음.
 - vendor-tx-policy 결과 대기: 질문 안 DQ-46·FQ-32·FQ-33 등록 여부(보고서 `report-vendor-tx-policy.md`), FQ-33 안은 콘솔 관찰(SafeOp도 Verifying Contract뿐)에 맞게 좁힘.

@@ -18,7 +18,7 @@ class StartupCheck internal constructor(
 ) {
     fun run() {
         val s = settings
-        // 환경별 자산을 읽는 벤더(Dfns 등)는 환경별 자산 검사를 더할 때까지 받지 않는다(progress.md 4번 남은 것)
+        // 환경별 자산을 읽는 벤더(Dfns 등)는 환경별 자산 검사를 더할 때까지 받지 않는다(progress.md '남은 것 — Dfns로 기동')
         refuseIf(s.provider !in SUPPORTED_PROVIDERS) { "모르는 provider '${s.provider}' — 받는 값: $SUPPORTED_PROVIDERS" }
         refuseIf(s.networkMode !in NETWORK_MODES) { "모르는 네트워크 모드 '${s.networkMode}' — 받는 값: $NETWORK_MODES" }
         // 연결 환경을 기록하기 전에 거절한다
