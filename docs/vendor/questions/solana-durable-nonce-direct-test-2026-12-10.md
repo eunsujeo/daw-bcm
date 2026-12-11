@@ -102,7 +102,7 @@ R17의 건별 값(남은 블록 = `lastValidBlockHeight` − `getBlockHeight`(co
 | −20 | false | `Failed` 같은 `reason` | −30 | `Failed`, `txHash` 없음(R16) |
 
 - Dfns 응답의 `dateConfirmed`는 초 단위 값이고 같은 응답의 `dateBroadcasted`보다 앞인 건이 있다(값 그대로 옮김).
-- Dfns `POST` 응답은 blockhash·durable nonce 송금 모두 받자마자 `Broadcasted` 또는 `Failed`였다. `Pending`·`Executing` 응답은 이번에 보지 못했다.
+- Dfns `POST` 응답은 blockhash·durable nonce 송금 모두 받자마자 `Broadcasted` 또는 `Failed`였다. `Pending`·`Executing` 응답은 이번(2026-12-10 시험)에 보지 못했다.
 
 ## 하지 못한 시험
 
@@ -110,7 +110,7 @@ R17의 건별 값(남은 블록 = `lastValidBlockHeight` − `getBlockHeight`(co
 - `Broadcasted`(Fireblocks `BROADCASTING`)로 나간 뒤 체인에 들어가지 못한 거래: API로 만들 방법을 찾지 못했다(R17에서 나오지 않음).
 - Fireblocks에서 blockhash 거래(`PROGRAM_CALL` + `useDurableNonce` false)와 그 만료: `BLOCKED`/`BLOCKED_BY_POLICY`로 끝났다(R18). 정책 규칙은 조회하지 않았다.
 - Fireblocks "parallel processing" 설정을 켜고 끈 차이: 설정 위치를 문서에서 찾지 못했고 workspace 설정을 바꾸지 않았다. 이번 값은 지금 설정 그대로의 관찰이다.
-- Dfns abort가 받아들여지는 경우(`Executing`)와 그때 nonce 계정이 풀리는지: `POST` 응답이 늘 `Broadcasted`여서 `Executing`인 송금을 얻지 못했다.
+- Dfns abort가 받아들여지는 경우(`Executing`)와 그때 nonce 계정이 풀리는지: `POST` 응답이 늘 `Broadcasted`여서 `Executing`인 송금을 얻지 못했다(2026-12-10 시험).
 - Fireblocks에서 블록에 들어가기 전인 것이 확인된 Solana 거래에 `replaceTxByHash`: R19는 요청과 첫 거래의 `blockTime`이 같은 초라 가를 수 없었다.
 - Fireblocks 취소 뒤 nonce 계정 상태: 취소된 거래에 체인 hash가 없고 응답에 nonce 계정 칸이 없어 보지 못했다(R6).
 - Dfns durable nonce 송금에 abort·cancel·speed-up: blockhash 송금에만 했다(R15).
@@ -119,7 +119,7 @@ R17의 건별 값(남은 블록 = `lastValidBlockHeight` − `getBlockHeight`(co
 ## 만든 벤더 자원·끝 잔고
 
 - Dfns 지갑 `wa-7n8se-tdcek-6d1argutfjv1duk9`의 nonce 계정 둘: `GVX6RajBfQwPojWqwZ3XGisquNTA5k1HrgdZrpcpt8TU`·`6TdhEL5KJnQq3PFZMHfjhu7AVovszZYiMMGSwvRrA5PS`(각 535600 lamports, 그대로 둠).
-- 새 지갑·vault·정책은 만들지 않았다. Fireblocks workspace 설정은 바꾸지 않았다.
+- 새 지갑·vault·정책은 만들지 않았다(2026-12-10 시험). Fireblocks workspace 설정은 바꾸지 않았다.
 - 끝 잔고는 R20.
 
 ## 승인 정책으로 서명을 묶은 시험(2026-12-11)
