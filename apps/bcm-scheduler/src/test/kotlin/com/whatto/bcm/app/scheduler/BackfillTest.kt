@@ -403,23 +403,20 @@ class BackfillTest(@Autowired private val runner: StockFillRunner) {
     }
 
     @Test
-    fun `CREATE를 보낸 뒤 반영 전에 연결된 READY 재고 — 지갑을 넣지 않고 FAILED만, 버리지 않음`() {
+    fun `CREATE를 보낸 뒤 반영 전에 연결된 READY 재고 — 지갑과 함께 그 계정의 계정 주소도 넣음`() {
         Db.forget("BASE_SEPOLIA", null, "1")
         WALLETS.createReplies += {
-            Db.owner("UPDATE bcm_stck_m SET stck_stcd = 'ASSIGNED' WHERE stck_no = 1")
+            assign(1)
             null
         }
-        val before = Db.count("SELECT max(call_id) FROM bcm_vndr_call_l")
+        val before = lastCall()
 
         runner.run()
 
-        assertThat(
-            Db.strings("SELECT rslt_dvcd FROM bcm_vndr_call_l WHERE call_id > $before"),
-        ).containsExactly("FAILED")
+        assertThat(calls(before)).containsExactly("CREATE 1 BASE_SEPOLIA - DONE 1")
         assertThat(Db.strings("SELECT stck_stcd FROM bcm_stck_m WHERE stck_no = 1")).containsExactly("ASSIGNED")
-        assertThat(
-            Db.count("SELECT count(*) FROM bcm_ntwk_rsrc_m WHERE stck_no = 1 AND ntwk_cd = 'BASE_SEPOLIA'"),
-        ).isZero()
+        assertThat(accountAddresses("acc_1").map { it!!.substringBefore(' ') })
+            .containsExactly("BASE_SEPOLIA", "ETHEREUM_SEPOLIA", "SOLANA_DEVNET")
     }
 
     @Test
