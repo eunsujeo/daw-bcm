@@ -112,10 +112,15 @@ class LocalWalletPort(baseUrl: String, private val callTimeout: Duration) : Wall
     override fun readCreate(target: CreateTarget, response: VendorResponse): VendorReply<VendorWallet> =
         createReply(target, stored(response))
 
-    // 지갑 전체 목록(로컬 벤더 README) — 거르는 것은 부르는 쪽
-    override fun existFindRequest(target: CreateTarget): ByteArray = "GET $WALLETS_PATH".toByteArray(Charsets.UTF_8)
+    // 409에 지갑 id가 없어 지갑 전체 목록(로컬 벤더 README) — 거르는 것은 부르는 쪽
+    override fun existFindRequest(target: CreateTarget, alreadyExists: VendorResponse): ByteArray =
+        "GET $WALLETS_PATH".toByteArray(Charsets.UTF_8)
 
-    override fun existFindPage(target: CreateTarget, pageToken: String?): VendorReply<WalletPage> {
+    override fun existFindPage(
+        target: CreateTarget,
+        alreadyExists: VendorResponse,
+        pageToken: String?,
+    ): VendorReply<WalletPage> {
         val query = pageToken?.let { "?pageToken=" + URLEncoder.encode(it, Charsets.UTF_8) } ?: ""
         return reply(send("GET", WALLETS_PATH + query, null)) { body ->
             val items = body.get("items")?.takeIf { it.isArray } ?: bad("items 없음")

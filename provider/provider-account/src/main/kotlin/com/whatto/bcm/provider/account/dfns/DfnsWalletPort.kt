@@ -70,7 +70,7 @@ class DfnsWalletPort internal constructor(private val http: DfnsHttp) : WalletPo
 
     private fun bulkStartReply(outcome: Outcome): VendorReply<String> = reply(outcome) { body ->
         val id = body.text("id") ?: bad("job id 없음")
-        if (!JOB_ID.matches(id)) bad("job id 모양: $id")
+        if (!PATH_ID.matches(id)) bad("job id 모양: $id")
         id
     }
 
@@ -123,16 +123,21 @@ class DfnsWalletPort internal constructor(private val http: DfnsHttp) : WalletPo
     override fun readCreate(target: CreateTarget, response: VendorResponse): VendorReply<VendorWallet> =
         createReply(target, stored(response))
 
-    // DFNS-WALLET-03: 지갑 목록은 limit·paginationToken·owner로만 — org 전체를 읽고 거르는 것은 부르는 쪽
-    override fun existFindRequest(target: CreateTarget): ByteArray = "GET $WALLETS_PATH".toByteArray(Charsets.UTF_8)
+    // 지갑 하나 조회 GET /wallets/{walletId}(DFNS-WALLET-31, 서명 없음) — 지갑 id는 '이미 있음' 본문(walletIdOf)
+    override fun existFindRequest(target: CreateTarget, alreadyExists: VendorResponse): ByteArray =
+        "GET $WALLETS_PATH/${walletIdOf(alreadyExists) ?: ""}".toByteArray(Charsets.UTF_8)
 
-    override fun existFindPage(target: CreateTarget, pageToken: String?): VendorReply<WalletPage> {
-        val query = pageToken?.let { "?paginationToken=" + URLEncoder.encode(it, Charsets.UTF_8) } ?: ""
-        return reply(http.get(WALLETS_PATH + query)) { body ->
-            val items = body.get("items")?.takeIf { it.isArray } ?: bad("items 없음")
-            // org의 다른 네트워크 지갑은 대상이 아니다 — 아는 네트워크의 지갑만 읽는다(vendor-differences.md 2.6절)
-            val ours = items.values().filter { it.text("network")?.let(DfnsNetwork::ofDfnsName) != null }
-            WalletPage(ours.map { wallet(it) ?: bad("지갑 항목을 읽지 못함") }, body.nextPageToken())
+    // 한 쪽뿐 — 모르는 네트워크 지갑이면 후보 없음(vendor-differences.md 2.6절)
+    override fun existFindPage(
+        target: CreateTarget,
+        alreadyExists: VendorResponse,
+        pageToken: String?,
+    ): VendorReply<WalletPage> {
+        require(pageToken == null) { "지갑 하나 조회에는 다음 쪽이 없다" }
+        val id = walletIdOf(alreadyExists) ?: return VendorReply.Failed(null, "'이미 있음' 본문에 walletId 없음")
+        return reply(http.get("$WALLETS_PATH/$id")) { body ->
+            val known = body.text("network")?.let(DfnsNetwork::ofDfnsName) != null
+            WalletPage(if (known) listOf(wallet(body) ?: bad("지갑을 읽지 못함")) else emptyList(), null)
         }
     }
 
@@ -205,6 +210,10 @@ class DfnsWalletPort internal constructor(private val http: DfnsHttp) : WalletPo
             details.text("network") == DfnsNetwork.ofCode(target.network).dfnsName
     }
 
+    // 관찰 DFNS-WALLET-29 — 같은 본문 details.walletId가 먼저 만든 지갑. 경로에 넣을 수 있는 모양만
+    private fun walletIdOf(alreadyExists: VendorResponse): String? =
+        tree(alreadyExists.body)?.get("error")?.get("details")?.text("walletId")?.takeIf { PATH_ID.matches(it) }
+
     private fun tree(bytes: ByteArray): JsonNode? = try {
         mapper.readTree(bytes)
     } catch (_: JacksonException) {
@@ -228,7 +237,7 @@ class DfnsWalletPort internal constructor(private val http: DfnsHttp) : WalletPo
     private fun requireSame(request: ByteArray, expected: ByteArray) =
         require(request.contentEquals(expected)) { "다른 대상을 위해 준비한 요청" }
 
-    private fun requireJobId(jobId: String) = require(JOB_ID.matches(jobId)) { "job id 모양: $jobId" }
+    private fun requireJobId(jobId: String) = require(PATH_ID.matches(jobId)) { "job id 모양: $jobId" }
 
     private fun walletsPath(jobId: String) = "$BULK_PATH/$jobId/wallets"
 
@@ -257,6 +266,6 @@ class DfnsWalletPort internal constructor(private val http: DfnsHttp) : WalletPo
         private const val KEY_USED = "key already used for network"
 
         // 경로에 넣으므로 경로를 바꿀 글자는 받지 않는다. 길이는 bcm_stck_bat_m.vndr_job_id
-        private val JOB_ID = Regex("^[A-Za-z0-9_-]{1,128}$")
+        private val PATH_ID = Regex("^[A-Za-z0-9_-]{1,128}$")
     }
 }

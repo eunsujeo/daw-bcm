@@ -399,7 +399,7 @@ class StockFill internal constructor(
         // 버리지 않고 이어 쓰는 것은 `ASSIGNED` 재고뿐이다
         private fun alreadyExists(make: Make, callId: Long, response: VendorResponse): Boolean {
             val alive = failCreate(make, callId, response, "already exists")
-            if (alive) existFind(make, callId)
+            if (alive) existFind(make, callId, response)
             return alive
         }
 
@@ -407,15 +407,16 @@ class StockFill internal constructor(
          * '이미 있음' 뒤 조회(account.md 3.3절) — 끝까지 읽은 뒤에만 한 트랜잭션에 `EXIST_FIND` 호출 행·페이지마다 응답 행과,
          * 저장하는 조건을 통과하면 자원을 넣는다. 못 찾으면 경보만 — 다음 lease 때 만들기부터.
          */
-        private fun existFind(make: Make, createCallId: Long) {
+        private fun existFind(make: Make, createCallId: Long, alreadyExists: VendorResponse) {
             val network = make.target.network
             val what = "stock=${make.stockNo} network=$network"
-            val pages = readAllPages("EXIST_FIND", what) { wallets.existFindPage(make.target, it) } ?: return
+            val pages =
+                readAllPages("EXIST_FIND", what) { wallets.existFindPage(make.target, alreadyExists, it) } ?: return
             val candidates = pages
                 .flatMap { it.second }
                 .filter { it.keyRef == make.target.keyRef && it.network == network }
                 .distinctBy { it.ref }
-            val request = wallets.existFindRequest(make.target)
+            val request = wallets.existFindRequest(make.target, alreadyExists)
             val problem = write {
                 val callId = store.insertFindCall(make.stockNo, network, createCallId, request)
                 pages.forEach { (response, _) ->

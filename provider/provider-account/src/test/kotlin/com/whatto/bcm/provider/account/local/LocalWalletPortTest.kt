@@ -164,10 +164,12 @@ class LocalWalletPortTest {
             Reply(200, page(listOf(wallet("wa_2", "BASE_SEPOLIA", "key_evm101", null)), null)),
         )
 
-        val first = port.existFindPage(createTarget, null) as VendorReply.Done
-        val second = port.existFindPage(createTarget, first.value.nextPageToken) as VendorReply.Done
+        val exists =
+            VendorResponse(409, """{"error":"WalletExists","message":"the key already has a wallet"}""".toByteArray())
+        val first = port.existFindPage(createTarget, exists, null) as VendorReply.Done
+        val second = port.existFindPage(createTarget, exists, first.value.nextPageToken) as VendorReply.Done
 
-        assertThat(String(port.existFindRequest(createTarget))).isEqualTo("GET /wallets")
+        assertThat(String(port.existFindRequest(createTarget, exists))).isEqualTo("GET /wallets")
         assertThat(first.value.wallets.map { it.ref }).containsExactly("wa_1")
         assertThat(second.value).isEqualTo(
             WalletPage(listOf(VendorWallet("wa_2", "key_evm101", "BASE_SEPOLIA", ADDRESS, null)), null),

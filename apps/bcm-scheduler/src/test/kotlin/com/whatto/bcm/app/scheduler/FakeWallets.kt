@@ -133,9 +133,14 @@ class FakeWallets : WalletPort {
             else -> VendorReply.Failed(response, "HTTP ${response.httpStatus}")
         }
 
-    override fun existFindRequest(target: CreateTarget): ByteArray = "GET /wallets".toByteArray()
+    override fun existFindRequest(target: CreateTarget, alreadyExists: VendorResponse): ByteArray =
+        "GET /wallets".toByteArray()
 
-    override fun existFindPage(target: CreateTarget, pageToken: String?): VendorReply<WalletPage> {
+    override fun existFindPage(
+        target: CreateTarget,
+        alreadyExists: VendorResponse,
+        pageToken: String?,
+    ): VendorReply<WalletPage> {
         finds += target
         findReplies.poll()?.invoke(target, pageToken)?.let { return it }
         val from = pageToken?.toInt() ?: 0

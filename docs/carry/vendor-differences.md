@@ -103,8 +103,8 @@ sequenceDiagram
 
 ### 2.6 '이미 있음' 뒤 조회와 저장 조건
 
-- 공통 흐름의 자리: `ASSIGNED` 재고 backfill에서 '이미 있음'일 때만 한 번 조회, 목록은 account.md 5.7절 규칙대로 첫 페이지부터 끝까지, 후보가 딱 하나이고 주소가 그 재고의 기존 주소와 같을 때만 저장 — 새 네트워크 지갑이면 같은 형식의 다른 네트워크 자원 주소와 같음, 비면 경보·다음 lease 때 만들기부터(account.md 3.3절). 벤더 칸은 더 보는 것만.
-- Dfns: 지갑 목록(`GET /wallets` — org 전체, 키·네트워크로 거를 수 없음)을 끝까지 읽어 그 재고의 키(`signingKey.id`)·대상 네트워크의 지갑(DFNS-WALLET-03·DFNS-WALLET-10). 더 보는 것 — 지갑 id가 있어야 함. 대상은 새 네트워크 지갑뿐(기존 네트워크의 토큰은 2.7 — 벤더 호출 없음).
+- 공통 흐름의 자리: `ASSIGNED` 재고 backfill에서 '이미 있음'일 때만 한 번 조회, 조회가 목록이면 account.md 5.7절 규칙대로 첫 페이지부터 끝까지, 후보가 딱 하나이고 주소가 그 재고의 기존 주소와 같을 때만 저장 — 새 네트워크 지갑이면 같은 형식의 다른 네트워크 자원 주소와 같음, 비면 경보·다음 lease 때 만들기부터(account.md 3.3절). 벤더 칸은 더 보는 것만.
+- Dfns: '이미 있음' 본문의 `error.details.walletId`(DFNS-WALLET-29 — 위험 수용, carry-decisions.md 9절)로 지갑 하나 조회(`GET /wallets/{walletId}`, 서명 없음 — DFNS-WALLET-31), 쪽은 하나. 그 지갑이 그 재고의 키(`signingKey.id`)·대상 네트워크여야 후보(DFNS-WALLET-10). walletId가 없거나 경로에 넣을 수 없는 모양이면 벤더를 부르지 않고 조회 실패(경보). 더 보는 것 — 지갑 id가 있어야 함. 대상은 새 네트워크 지갑뿐(기존 네트워크의 토큰은 2.7 — 벤더 호출 없음).
 - Fireblocks: 그 재고의 vault id와 요청 바이트의 asset id로 자산 wallet 주소 목록을 마지막 페이지까지(FB-VAULT-04). 더 보는 것 — 조회 응답의 주소 항목 `assetId`가 요청한 asset id와 같아야 함(FB-SDK-04 — 같은 네트워크 다른 토큰도 같은 주소를 씀, FB-VAULT-20·FB-VAULT-21). 토큰 wallet이면 주소가 같은 네트워크 기본 주소와도 같아야 함. 요청 asset id가 저장하는 때의 환경별 자산 대응과 같을 때만 저장(2.4). 토큰 wallet이면 주소는 대조에만 쓰고 자산 행에는 주소가 없음. 대상은 기본 자산 wallet과 토큰 wallet.
 
 ### 2.7 backfill(새 체인·자산 더하기)
@@ -146,7 +146,7 @@ sequenceDiagram
 | 서명 경로(account.md 5.9절) | 계정 주소 `stck_no` → 키 자원·네트워크 자원(Dfns 지갑 id) | 계정 주소 `stck_no` → vault, asset id는 환경별 자산 대응 |
 
 로컬 벤더: `vndr_tnnt_id`는 로컬 벤더 인스턴스 id(account.md 5.10절). `bat_knd_cd`·`rsrc_knd_cd`는 Dfns와 같은 값(`EVM`·`SOLANA`, `EVM_KEY`·`SOLANA_KEY`) — 벤더는 재고 행의 `prvd_cd`와 연결 환경이 알려 줌.
-`api_env`는 로컬 벤더 주소(URL). 2.2~2.6절의 자리에서는 Dfns와 같이 다룬다 — bulk 시작은 멱등이 아니고, 같은 키·네트워크 지갑은 하나라 이미 있으면 409 `WalletExists`('이미 있음', 그 뒤 조회는 지갑 전체 목록 `GET /wallets`를 끝까지 읽어 키·네트워크로 거름), bulk 상한 1,000, 429는 60초 창·`Retry-After` 1~60초, 인증 단계가 없어 '보내지 않음'을 내지 않는다(API 정본은 로컬 벤더 저장소 README).
+`api_env`는 로컬 벤더 주소(URL). 2.2~2.6절의 자리에서는 Dfns와 같이 다룬다 — bulk 시작은 멱등이 아니고, 같은 키·네트워크 지갑은 하나라 이미 있으면 409 `WalletExists`('이미 있음' — 본문에 지갑 id가 없어 그 뒤 조회는 지갑 전체 목록 `GET /wallets`를 끝까지 읽어 키·네트워크로 거름), bulk 상한 1,000, 429는 60초 창·`Retry-After` 1~60초, 인증 단계가 없어 '보내지 않음'을 내지 않는다(API 정본은 로컬 벤더 저장소 README).
 
 ### 2.11 예외 처리 체크리스트·공통 계약 시험에서 옮긴 것
 

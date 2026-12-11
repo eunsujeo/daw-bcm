@@ -8,6 +8,7 @@ import com.whatto.bcm.account.port.CreateTarget
 import com.whatto.bcm.account.port.VendorReply
 import com.whatto.bcm.account.port.VendorResponse
 import com.whatto.bcm.account.port.VendorWallet
+import com.whatto.bcm.account.port.WalletPage
 import com.whatto.bcm.provider.account.FakeVendor
 import com.whatto.bcm.provider.account.FakeVendor.Reply
 import org.assertj.core.api.Assertions.assertThat
@@ -241,36 +242,50 @@ class DfnsWalletPortTest {
     }
 
     @Test
-    fun `exist find reads the whole org wallet list without signing and skips wallets on networks it does not know`() {
+    fun `exist find reads the one wallet named by walletId in the already-exists body, without signing`() {
         dfns.on(
             "GET",
-            "/wallets",
-            Reply(
-                200,
-                page(
-                    listOf(
-                        wallet("wa-t", "key-t", "Tron", "T1", null),
-                        wallet("wa-0", "key-evm-101", "EthereumSepolia", "0xa0", "bcm-r1-evm-0"),
-                    ),
-                    "next 1",
-                ),
-            ),
-            Reply(200, page(listOf(wallet("wa-1", "key-evm-101", "BaseSepolia", "0xa0", null)), null)),
-            Reply(200, page(listOf(wallet("wa-2", null, "BaseSepolia", "0xa0", null)), null)),
+            "/wallets/wa-1",
+            Reply(200, wallet("wa-1", "key-evm-101", "BaseSepolia", "0xa0", null)),
+            Reply(200, wallet("wa-1", "key-evm-101", "Tron", "T1", null)),
+            Reply(200, wallet("wa-1", null, "BaseSepolia", "0xa0", null)),
+            Reply(404, """{"error":{"message":"not found"}}"""),
         )
+        val exists = alreadyExists("wa-1")
 
-        val first = (port.existFindPage(createTarget, null) as VendorReply.Done).value
-        val second = (port.existFindPage(createTarget, first.nextPageToken) as VendorReply.Done).value
+        val found = (port.existFindPage(createTarget, exists, null) as VendorReply.Done).value
+        val otherNetwork = (port.existFindPage(createTarget, exists, null) as VendorReply.Done).value
 
-        assertThat(String(port.existFindRequest(createTarget))).isEqualTo("GET /wallets")
-        assertThat(first.wallets)
-            .containsExactly(VendorWallet("wa-0", "key-evm-101", "ETHEREUM_SEPOLIA", "0xa0", "bcm-r1-evm-0"))
-        assertThat(second.wallets).containsExactly(VendorWallet("wa-1", "key-evm-101", "BASE_SEPOLIA", "0xa0", null))
-        assertThat(second.nextPageToken).isNull()
-        // 아는 네트워크인데 읽지 못하는 지갑은 그 페이지 실패
-        assertThat(port.existFindPage(createTarget, null)).isInstanceOf(VendorReply.Failed::class.java)
-        assertThat(dfns.seen.map { "${it.method} ${it.path} ${it.query}" })
-            .containsExactly("GET /wallets null", "GET /wallets paginationToken=next+1", "GET /wallets null")
+        assertThat(String(port.existFindRequest(createTarget, exists))).isEqualTo("GET /wallets/wa-1")
+        assertThat(found).isEqualTo(
+            WalletPage(listOf(VendorWallet("wa-1", "key-evm-101", "BASE_SEPOLIA", "0xa0", null)), null),
+        )
+        assertThat(otherNetwork).isEqualTo(WalletPage(emptyList(), null))
+        // 아는 네트워크인데 읽지 못하는 지갑·404는 실패
+        repeat(2) {
+            assertThat(port.existFindPage(createTarget, exists, null)).isInstanceOf(VendorReply.Failed::class.java)
+        }
+        assertThat(dfns.seen.map { "${it.method} ${it.path} ${it.query}" }).containsOnly("GET /wallets/wa-1 null")
+    }
+
+    @Test
+    fun `exist find without a usable walletId fails before reaching the vendor`() {
+        listOf(alreadyExists(null), alreadyExists("../keys"), VendorResponse(400, "not json".toByteArray())).forEach {
+            assertThat(
+                port.existFindPage(createTarget, it, null),
+            ).isInstanceOfSatisfying(VendorReply.Failed::class.java) {
+                assertThat(it.response).isNull()
+            }
+        }
+        assertThat(dfns.seen).isEmpty()
+    }
+
+    // 관찰 모양(DFNS-WALLET-29)의 '이미 있음' 본문
+    private fun alreadyExists(walletId: String?): VendorResponse {
+        val id = walletId?.let { ""","walletId":"$it"""" } ?: ""
+        val body = """{"error":{"message":"key already used for network",""" +
+            """"details":{"keyId":"key-evm-101","network":"BaseSepolia"$id}}}"""
+        return VendorResponse(400, body.toByteArray())
     }
 
     @Test
