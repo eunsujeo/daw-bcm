@@ -10,6 +10,7 @@ import org.springframework.context.annotation.Import
 import org.springframework.test.context.DynamicPropertyRegistry
 import org.springframework.test.context.DynamicPropertySource
 import java.sql.Connection
+import java.util.Base64
 import java.util.UUID
 import java.util.concurrent.Callable
 import java.util.concurrent.CountDownLatch
@@ -392,6 +393,131 @@ class AddressApiTest(@Value("\${local.server.port}") port: Int) {
         assertThat(mappingRows(account)).contains("BASE_SEPOLIA KRWK MAPPED")
     }
 
+    @Test
+    fun `주소 조회 — 발급하지 않고, 매핑된 조합만 (network, symbol) 순으로 페이지를 넘기며, 마지막 페이지 커서는 null`() {
+        val stock = seedStock()
+        val account = customer()
+        val empty = http.get("/accounts/$account/addresses", "req-list-0001")
+        issue(
+            account,
+            """[{"network": "SOLANA_DEVNET", "symbol": "USDC"}, {"network": "ETHEREUM_SEPOLIA", "symbol": "USDC"}]""",
+        )
+        // 목록 밖 조합(Base KRWK)의 매핑 — 맨 앞에 오는 조합이라 자르기 전에 걸러야 첫 페이지가 비지 않는다
+        TestDatabase.owner().use { c ->
+            c.createStatement().execute(
+                "INSERT INTO bcm_acnt_ast_m (acnt_id, ntwk_cd, tkn_smbl, map_stcd) " +
+                    "VALUES ('$account', 'BASE_SEPOLIA', 'KRWK', 'MAPPED')",
+            )
+        }
+        val eth = """{"network": "ETHEREUM_SEPOLIA", "symbol": "USDC", "address": "${stock.evm}"}"""
+        val sol = """{"network": "SOLANA_DEVNET", "symbol": "USDC", "address": "${stock.solana}"}"""
+
+        val first = list(account, "limit=1", "req-list-0002")
+        val last = list(account, "limit=1&cursor=${first.cursor()}")
+        val descFirst = list(account, "limit=1&order=desc")
+        val descLast = list(account, "limit=1&order=desc&cursor=${descFirst.cursor()}")
+
+        assertThat(empty.status).isEqualTo(200)
+        assertThat(empty.body).isEqualTo(
+            http.tree(
+                """{"data": [], "pagination": {"nextCursor": null, "hasMore": false},
+                    "meta": {"requestId": "req-list-0001"}}""",
+            ),
+        )
+        assertThat(first.status).isEqualTo(200)
+        assertThat(first.body["data"]).isEqualTo(http.tree("[$eth]"))
+        assertThat(first.body["pagination"]["hasMore"].asBoolean()).isTrue()
+        assertThat(first.body["meta"]).isEqualTo(http.tree("""{"requestId": "req-list-0002"}"""))
+        assertThat(last.body).isEqualTo(page("[$sol]", last.requestId))
+        assertThat(descFirst.body["data"]).isEqualTo(http.tree("[$sol]"))
+        assertThat(descLast.body).isEqualTo(page("[$eth]", descLast.requestId))
+        assertThat(list(account, "").body["data"]).isEqualTo(http.tree("[$eth, $sol]"))
+        assertThat(list(account, "limit=2").body["pagination"]["hasMore"].asBoolean()).isFalse()
+        assertThat(list(account, "network=SOLANA_DEVNET").body["data"]).isEqualTo(http.tree("[$sol]"))
+        assertThat(list(account, "symbol=USDC&order=desc").body["data"]).isEqualTo(http.tree("[$sol, $eth]"))
+        assertThat(list(account, "network=BASE_SEPOLIA").body["data"]).isEqualTo(http.tree("[]"))
+
+        remove(account, """[{"network": "ETHEREUM_SEPOLIA", "symbol": "USDC"}]""")
+        assertThat(list(account, "").body["data"]).isEqualTo(http.tree("[$sol]"))
+        // 이어 받던 커서도 뺀 조합을 건너뛴다
+        assertThat(
+            list(account, "limit=1&cursor=${descFirst.cursor()}&order=desc").body["data"],
+        ).isEqualTo(http.tree("[]"))
+    }
+
+    @Test
+    fun `은행 주소 조회는 운영 경로로만 — 경로와 계정 종류가 다르거나 형식이 틀린 id·없는 id는 404`() {
+        val stock = seedStock()
+        val bank = bankAccount()
+        val customer = customer()
+        http.post(
+            "/admin/accounts/$bank/addresses",
+            """{"assets": [{"network": "ETHEREUM_SEPOLIA", "symbol": "USDC"}]}""",
+        )
+
+        val found = http.get("/admin/accounts/$bank/addresses?limit=1")
+        val notFound = listOf(
+            http.get("/accounts/$bank/addresses"),
+            http.get("/admin/accounts/$customer/addresses"),
+            http.get("/accounts/acc_not-an-id/addresses"),
+            http.get("/admin/accounts/acc_01k71t2ysefh6sn2sz5regrjtt/addresses"),
+        )
+
+        assertThat(found.body).isEqualTo(
+            page("""[{"network": "ETHEREUM_SEPOLIA", "symbol": "USDC", "address": "${stock.evm}"}]""", found.requestId),
+        )
+        notFound.forEach {
+            assertThat(it.status).isEqualTo(404)
+            assertThat(it.body["error"]["code"].asString()).isEqualTo("ACCOUNT_NOT_FOUND")
+        }
+    }
+
+    @Test
+    fun `조회 쿼리 형식은 모아서 400 — 계정 확인보다 먼저, 커서는 같은 경로·계정·조건·방향에서만`() {
+        seedStock()
+        val account = customer()
+        val other = customer()
+        issue(
+            account,
+            """[{"network": "SOLANA_DEVNET", "symbol": "USDC"}, {"network": "ETHEREUM_SEPOLIA", "symbol": "USDC"}]""",
+        )
+        issue(other, """[{"network": "SOLANA_DEVNET", "symbol": "USDC"}]""")
+        val cursor = list(account, "limit=1").cursor()
+        val rule = "must be nextCursor of a previous response with the same path, filters and order"
+
+        val all = http.get(
+            "/accounts/acc_01k71t2ysefh6sn2sz5regrjtt/addresses?network=eth&symbol=usdc&limit=0&order=up&cursor=x",
+        )
+        assertThat(all.status).isEqualTo(400)
+        assertThat(all.body["error"]).isEqualTo(
+            http.tree(
+                """{"code": "VALIDATION_FAILED", "message": "the request is invalid", "details": [
+                    {"field": "network", "reason": "must match ^[A-Z][A-Z0-9_]{1,63}${'$'}"},
+                    {"field": "symbol", "reason": "must match ^[A-Z][A-Z0-9]{1,15}${'$'}"},
+                    {"field": "limit", "reason": "must be an integer from 1 to 500"},
+                    {"field": "order", "reason": "must be asc or desc"},
+                    {"field": "cursor", "reason": "$rule"}]}""",
+            ),
+        )
+        listOf("limit=501", "limit=abc", "limit=", "limit=1&limit=2").forEach {
+            assertThat(fields(list(account, it))).describedAs(it).containsExactly("limit")
+        }
+        assertThat(list(account, "limit=500").status).isEqualTo(200)
+        assertThat(list(account, "order=asc&cursor=$cursor").status).isEqualTo(200)
+        val broken = listOf(
+            "/accounts/$account/addresses?cursor=not*base64",
+            "/accounts/$account/addresses?cursor=" + encode("1\nsomething else"),
+            "/accounts/$account/addresses?cursor=${cursor}AA",
+            "/accounts/$account/addresses?cursor=$cursor&order=desc",
+            "/accounts/$account/addresses?cursor=$cursor&network=SOLANA_DEVNET",
+            "/accounts/$account/addresses?cursor=$cursor&limit=1&cursor=$cursor",
+            "/accounts/$other/addresses?cursor=$cursor",
+            // 다른 경로 — 계정 확인(404)보다 먼저 커서가 맞지 않는다
+            "/admin/accounts/$account/addresses?cursor=$cursor",
+        )
+        broken.forEach { assertThat(fields(http.get(it))).describedAs(it).containsExactly("cursor") }
+    }
+
     // --- 도우미
 
     data class Stock(val no: Long, val evm: String, val solana: String)
@@ -448,6 +574,24 @@ class AddressApiTest(@Value("\${local.server.port}") port: Int) {
 
     private fun remove(account: String, assets: String, requestId: String? = null) =
         http.post("/accounts/$account/addresses/remove", """{"assets": $assets}""", requestId = requestId)
+
+    private fun list(account: String, query: String, requestId: String? = null) =
+        http.get("/accounts/$account/addresses?$query", requestId)
+
+    private fun TestHttp.Reply.cursor(): String = body["pagination"]["nextCursor"].asString()
+
+    /** 400이어야 하고, 문제 칸 이름들. */
+    private fun fields(reply: TestHttp.Reply): List<String> {
+        assertThat(reply.status).isEqualTo(400)
+        return reply.body["error"]["details"].items().map { it["field"].asString() }
+    }
+
+    /** 마지막 페이지 응답 전체. */
+    private fun page(data: String, requestId: String?) = http.tree(
+        """{"data": $data, "pagination": {"nextCursor": null, "hasMore": false}, "meta": {"requestId": "$requestId"}}""",
+    )
+
+    private fun encode(text: String) = Base64.getUrlEncoder().withoutPadding().encodeToString(text.toByteArray())
 
     /** [calls]를 스레드마다 하나씩 함께 출발시킨다. */
     private fun <T> concurrently(calls: List<() -> T>): List<T> {
