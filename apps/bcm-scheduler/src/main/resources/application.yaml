@@ -1,0 +1,14 @@
+spring:
+  application:
+    name: bcm-scheduler
+  datasource:
+    hikari:
+      # DB 세션 시간대 UTC(account.md 5절), 표 권한은 앱 역할로(sql/ddl/00_roles.sql)
+      connection-init-sql: "SET TIME ZONE 'UTC'; SET ROLE bcm_scheduler"
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+bcm:
+  # 재고 채우기 확인 간격(account.md 3.1절 설정)
+  fill-check-interval: PT30S

@@ -20,7 +20,7 @@ rootProject.name = "daw-bcm"
 
 // 폴더 없이 이름으로 부른다(:common:test)
 mapOf(
-    "apps" to listOf("bcm-api", "bcm-webhook", "bcm-executor", "bcm-relay"),
+    "apps" to listOf("bcm-api", "bcm-webhook", "bcm-executor", "bcm-relay", "bcm-scheduler"),
     // 기능 모듈은 기능 단계마다 더한다(docs/design/architecture.md)
     "features" to listOf("common", "account"),
 ).forEach { (dir, modules) ->

@@ -1,5 +1,6 @@
 package com.whatto.bcm.app.api
 
+import com.whatto.bcm.common.testing.TestDatabase
 import com.whatto.bcm.common.usecase.StartupRefusedException
 import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.Test

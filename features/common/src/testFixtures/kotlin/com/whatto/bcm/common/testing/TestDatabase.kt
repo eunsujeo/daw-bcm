@@ -1,4 +1,4 @@
-package com.whatto.bcm.app.api
+package com.whatto.bcm.common.testing
 
 import org.springframework.boot.test.context.TestConfiguration
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection
@@ -11,7 +11,7 @@ import java.nio.file.Path
 import java.sql.Connection
 import java.sql.DriverManager
 
-/** 시험 DB — compose.yaml의 이미지 태그로 띄우고 sql/ddl을 initdb로 적용한다. 앱은 표 소유자로 붙은 뒤 `SET ROLE bcm_api`. */
+/** 시험 DB — compose.yaml의 이미지 태그로 띄우고 sql/ddl을 initdb로 적용한다. 앱은 표 소유자로 붙은 뒤 앱 역할로(`SET ROLE`). */
 @TestConfiguration(proxyBeanMethods = false)
 class TestDatabase {
     @Bean
