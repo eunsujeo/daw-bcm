@@ -39,6 +39,7 @@ body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--f
 .home:hover { text-decoration: underline; }
 header { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 4px; }
 h1 { font-size: 26px; margin: 0; letter-spacing: .01em; }
+.ver { font-size: 13px; font-weight: 600; color: var(--accent); background: var(--accent-soft); border-radius: 6px; padding: 2px 8px; vertical-align: middle; }
 .lead { color: var(--muted); margin: 4px 0 28px; }
 h2 { font-size: 19px; margin: 36px 0 12px; }
 section > p, section > ul, section > ol { margin: 0 0 12px; }
@@ -82,10 +83,10 @@ tbody th { font-weight: 600; white-space: nowrap; }
 <div class="wrap">
   <a class="home" href="index.html">← DAW-BCM 문서</a>
   <header>
-    <h1>전체 그림</h1>
+    <h1>전체 그림 <span class="ver">v1</span></h1>
     <div class="theme-seg" role="group" aria-label="화면 테마"><button type="button" data-theme-pick="auto" aria-pressed="false">자동</button><button type="button" data-theme-pick="light" aria-pressed="true">라이트</button><button type="button" data-theme-pick="dark" aria-pressed="false">다크</button></div>
   </header>
-  <p class="lead">BCM은 수탁 지갑의 온체인 자산 이동 창구입니다. DAW-CORE가 API로 부르고, 결과는 이벤트로 알립니다. 기준 날짜 2026-12-11.</p>
+  <p class="lead">BCM은 수탁 지갑의 온체인 자산 이동 창구입니다. DAW-CORE가 API로 부르고, 결과는 이벤트로 알립니다.</p>
 
   <section id="system">
     <h2>1. 시스템 구조</h2>
@@ -201,7 +202,7 @@ tbody th { font-weight: 600; white-space: nowrap; }
   </section>
 
   <section id="status">
-    <h2>4. 지금 어디까지 (2026-12-11)</h2>
+    <h2>4. 지금 어디까지</h2>
     <div class="scroll">
       <table>
         <thead><tr><th>단계</th><th>흐름 설계</th><th>표 설계</th><th>코드</th></tr></thead>
@@ -233,6 +234,14 @@ tbody th { font-weight: 600; white-space: nowrap; }
       <li>온체인 대사</li>
       <li>일일 마감</li>
       <li>콜드(콜드 계정·주소 등록·송금) — 이번 작업 범위 밖</li>
+    </ul>
+  </section>
+
+  <section id="changes">
+    <h2>바뀐 내용</h2>
+    <!-- 규칙: 내용이 바뀌면 제목 옆 버전을 v2, v3…로 올리고 이 목록에 버전마다 한 줄(날짜 없이)을 더한다. -->
+    <ul>
+      <li>v1 — 처음 만듦</li>
     </ul>
   </section>
 </div>
