@@ -221,7 +221,7 @@ leader·impl이 새로 시작할 때 먼저 읽는다. 결정 내용은 여기 �
    - 6단계(scheduler 뼈대) 기동 시험에 "연결 환경 행 기록·다르면 거절"을 넣는다 — 기동 검사 빈은 앱마다 있어 빠뜨리면 검사 없이 뜬다(3단계 리뷰 Minor).
    - 기동 검사 단계로 넘긴 것(6단계 리뷰 Minor): 재고 목표 수·라운드 최대 수·벤더 호출 timeout과 함께 채우기 확인 간격(`bcm.fill-check-interval`)이 0·음수일 때 기동 거절할지. 라운드 최대 수의 벤더 상한은 `WalletPort.bulkMaxCount`(7단계).
    - 429 `Retry-After` 범위(7단계): provider는 읽은 초를 그대로(0 포함) 돌려주고, 음수·읽지 못한 값은 null(60초). 아주 큰 값의 상한은 9단계 lease 대기에서 정한다.
-   - 포트의 `NotSent`(7단계 리뷰 Major) — 정함(사용자 2026-12-11, account.md 3.1절 '보내지 않음' 규칙): 같은 실행에서 같은 call 기록으로 한 번 더 보내고, 끝내 못 보내면 경보·남은 벤더 호출 멈춤. `CREATE`는 결과 `FAILED`·재고 그대로로 닫아 다음 lease 때 새 요청. bulk 시작은 결과 칸이 없어 다음 실행이 보냈을 수 있다고 본다(운영자 처리) — 실행을 넘어 같은 call 기록으로 이어 가려면 표를 바꿔야 해 사용자 확인.
+   - 포트의 `NotSent`(7단계 리뷰 Major) — 정함(사용자 2026-12-11, account.md 3.1절 '보내지 않음' 규칙·5.12절 49번): 같은 실행에서 같은 call 기록으로 한 번 더 보내고, 끝내 못 보내면 경보(`call_id`)·남은 벤더 호출 멈춤. `CREATE`는 결과 `FAILED`·재고 그대로로 닫아 다음 lease 때 새 요청. bulk 시작은 결과 없는 call 기록으로 남아 다음 실행이 3.1절 job id 없음 줄대로 — 재전송이 안 되는 벤더(Dfns·로컬)는 'bulk 시작 응답 유실'로 사람이 처리(5.11절, 사용자 결정 안 ①). 표에 '보내지 않음' 값을 더하지 않는다.
    - 다른 벤더 어댑터를 더할 때 `WalletPort`에서 바뀔 곳(7단계 리뷰 Minor): bulk 네트워크 여럿(`BulkJob.network`), `CreateTarget`의 자산(토큰 wallet), 멱등 키·같은 요청 재전송 기한, '이미 있음' 뒤 조회(`EXIST_FIND`).
    - 8단계 로컬 벤더(저장소 `~/Workspace/daw-bcm-local-vendor`, origin 없음, API 정본은 그 README): bulk 시작은 멱등 아님(Dfns와 같이 응답을 잃으면 다시 보내지 않음), 키 하나에 네트워크마다 지갑 하나(이미 있으면 409 `WalletExists`), 429는 처리하지 않은 요청 + `Retry-After`(60초 창, `--rate-limit`로 켬). BCM 어댑터 `LocalWalletPort`(주소 `bcm.api-env`, 호출 timeout `bcm.vendor-call-timeout`). `bcm.provider`로 어댑터를 고르는 빈은 9단계에서 `bcm-scheduler` 설정에 둔다(provider 모듈은 Spring에 의존하지 않음).
    - 11단계 실호출로만 확인할 것(7단계 Dfns 어댑터 — 가짜 서버 시험으로는 알 수 없음):
