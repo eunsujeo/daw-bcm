@@ -70,6 +70,7 @@ sequenceDiagram
   - bulk 시작 429도 보내지 않은 것으로 보지 않는다 — 다시 보내지 않고 `PENDING` 재고·경보. bulk 시작에 멱등 키가 없고 다시 보내면 새 master key로 지갑들이 또 생긴다(DFNS-WALLET-06).
   - job PartiallyCompleted·Failed: 만들어진 지갑만 맞춰 저장, 나머지는 `PENDING` 재고 그대로·경보(운영자가 남은 재고 번호의 지갑이 없는지 보고 버림).
   - job 지갑 목록을 한 lease 동안에 끝까지 읽지 못하면(만료 1분 전 규칙으로 반복) 경보. 운영자가 라운드 최대 수를 줄인 뒤 그 job의 재고를 버림.
+  - '보내지 않음'(account.md 3.1절)이 되는 경우: 사용자 액션 서명 단계(`/auth/action/init`·`/auth/action`)의 거절·429·응답 없음·서명 실패, 보내기 전 호출 timeout — 2단계 `CREATE`도 같다. 서명은 요청 바이트(`userActionPayload`)에 묶여 call 기록 커밋 전에 한다.
 - Fireblocks
   - job id가 없으면 첫 전송 뒤 24시간 안에는 저장한 요청을 같은 Idempotency-Key로 다시 보내고 받은 job id를 저장(FB-IDEMP-01·FB-VAULT-08). 첫 응답이 오류면 같은 오류가 돌아올 수 있다. 24시간이 지나도 id가 없으면 다시 보내지 않고 `PENDING` 재고·경보(사용자 2026-12-02, 이름 조회 복구 뺌). 운영자는 벤더에 그 bulk job(vault 이름 `접두어-재고 번호`)이 생겼는지 보고 job id를 넣거나 재고를 버림(뒤에 생긴 vault는 연결하지 않음).
   - bulk 시작 429도 24시간 안 같은 Idempotency-Key로 다시 보냄(첫 응답 429가 저장돼 다시 돌아오는지는 확인 못 함).

@@ -48,12 +48,11 @@ class CreateAccount internal constructor(private val store: AccountStore) {
     }
 
     private fun externalAccountIdProblems(value: String): List<FieldProblem> {
-        // NUL은 PostgreSQL이 거절하고 짝 없는 surrogate는 드라이버가 '?'로 바꿔 저장한다 — 둘 다 400으로
-        val unstorable = value.codePoints().anyMatch {
-            it == 0 ||
-                it in Character.MIN_SURROGATE.code..Character.MAX_SURROGATE.code
+        // 제어 문자(C0·DEL·C1)는 어느 자리든, 짝 없는 surrogate(드라이버가 '?'로 바꿔 저장)도 400 — 폭 없는 글자는 그대로
+        val badCharacter = value.codePoints().anyMatch {
+            Character.isISOControl(it) || it in Character.MIN_SURROGATE.code..Character.MAX_SURROGATE.code
         }
-        if (unstorable) return listOf(FieldProblem(EXTERNAL_ACCOUNT_ID, UNSTORABLE_RULE))
+        if (badCharacter) return listOf(FieldProblem(EXTERNAL_ACCOUNT_ID, CHARACTER_RULE))
         val length = value.codePointCount(0, value.length)
         val ok = length in 1..MAX_EXTERNAL_ACCOUNT_ID && value == value.trim()
         return if (ok) emptyList() else listOf(FieldProblem(EXTERNAL_ACCOUNT_ID, EXTERNAL_ACCOUNT_ID_RULE))
@@ -63,7 +62,7 @@ class CreateAccount internal constructor(private val store: AccountStore) {
         const val MAX_EXTERNAL_ACCOUNT_ID = 128
         const val EXTERNAL_ACCOUNT_ID = "externalAccountId"
         const val EXTERNAL_ACCOUNT_ID_RULE = "must be 1..128 characters without leading or trailing whitespace"
-        const val UNSTORABLE_RULE = "must not contain NUL or unpaired surrogate characters"
+        const val CHARACTER_RULE = "must not contain control characters or unpaired surrogates"
     }
 }
 
