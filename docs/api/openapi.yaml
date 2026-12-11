@@ -103,7 +103,7 @@ tags:
       BCM 원장(확정된 입금·송금·내부 이동만)의 풀 잔고를 읽습니다.
       - 원장은 이벤트의 `FINALIZED`에서만 바뀝니다. 바뀌는 양은 그 이벤트 레그의 `amount`(들어옴 +, 나감 −)입니다.
       - 가스비(네트워크의 가스 자산 — EVM은 ETH, Solana는 SOL)·관리하지 않는 자산은 원장 밖입니다.
-# 읽기 화면(docs/api/index.html) 왼쪽 목차의 묶음과 순서(Redoc 관례). 태그마다 정확히 한 묶음에 넣는다 — OpenApiSpecTest·생성기가 검사한다.
+# 읽기 화면(docs/api/index.html) 왼쪽 목차의 묶음과 순서(Redoc 관례). 태그마다 정확히 한 묶음에 넣는다 — 생성기가 검사한다.
 # 운영 묶음은 DAW-CORE가 운영자 대신 부르는 API다. 공통 절(info.description)은 태그가 아니라 묶음 밖 맨 위에 둔다
 x-tagGroups:
   - name: 계정·주소
@@ -1833,7 +1833,7 @@ paths:
     get:
       tags: [주소 조회]
       operationId: listAddresses
-      # 정렬·커서 기준(응답 항목의 필드, 앞이 먼저) — 코드의 ListOrders와 같아야 한다(OpenApiSpecTest). 화면이 이것으로 한 줄을 만든다
+      # 정렬·커서 기준(응답 항목의 필드, 앞이 먼저) — 코드 정렬과 같게 둔다(대조 시험은 아직 없음 — progress.md 8번). 화면이 이것으로 한 줄을 만든다
       x-pagination:
         order: [network, symbol]
       summary: 주소 목록
@@ -1900,7 +1900,7 @@ paths:
                         symbol: USDC
                         address: '0x3c5e7a9b1d2f4a6c8e0b2d4f6a8c0e1b3d5f7a9c'
                     pagination:
-                      nextCursor: 'MQphZGRyZXNzZXN8YWNjXzAxazcxdDJ5c2VmaDZzbjJzejVyZWdyanR0fHx8YXNjCkJBU0VfU0VQT0xJQQpVU0RD'
+                      nextCursor: 'MQphZGRyZXNzZXN8Q1VTVE9NRVJ8YWNjXzAxazcxdDJ5c2VmaDZzbjJzejVyZWdyanR0fHx8YXNjCkJBU0VfU0VQT0xJQQpVU0RD'
                       hasMore: true
                     meta:
                       requestId: req-20260930-0005

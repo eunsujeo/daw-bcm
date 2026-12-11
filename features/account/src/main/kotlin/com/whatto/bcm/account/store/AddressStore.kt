@@ -5,7 +5,7 @@ import com.whatto.bcm.common.usecase.AssetKey
 import org.springframework.jdbc.core.simple.JdbcClient
 
 /**
- * 계정 주소·계정 매핑·매핑 이력(account.md 5.9절)과 재고 연결(3.4절). 모두 발급·빼기 트랜잭션 안에서 부른다.
+ * 계정 주소·계정 매핑·매핑 이력(account.md 5.9절)과 재고 연결(3.4절). 조회 말고는 발급·빼기 트랜잭션 안에서 부른다.
  * 조합 목록 인자는 비어 있지 않아야 한다(`IN ()`·`VALUES` 빈 목록은 SQL 오류).
  */
 internal class AddressStore(private val jdbc: JdbcClient) {
@@ -17,6 +17,15 @@ internal class AddressStore(private val jdbc: JdbcClient) {
         .query(String::class.java)
         .optional()
         .isPresent
+
+    /** 잠그지 않고 본다 — 조회용. */
+    fun accountExists(accountId: String, accountType: String): Boolean = jdbc
+        .sql(
+            "SELECT EXISTS (SELECT 1 FROM bcm_acnt_m WHERE acnt_id = :accountId AND acnt_typ_cd = :accountType) AS found",
+        ).param("accountId", accountId)
+        .param("accountType", accountType)
+        .query(Boolean::class.java)
+        .single()
 
     /** [keys] 가운데 이 계정에서 뺀(`UNMAPPED`) 조합. */
     fun unmapped(accountId: String, keys: Collection<AssetKey>): Set<AssetKey> = jdbc
