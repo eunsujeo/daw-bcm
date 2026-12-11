@@ -191,7 +191,7 @@ Dfns와 나란히 놓는 것은 송금 설계 때 한다. 지금은 옮겨 온 F
 
 ## 5. 집금 (sweep.md)
 
-집금 흐름은 초안이다([sweep.md](../design/sequences/sweep.md)).
+집금 흐름은 [sweep.md](../design/sequences/sweep.md)다(정한 것·남은 것은 그 문서 9절).
 - 이 절의 직접 시험 근거는 자동 판단의 근거로 쓰지 않는다. 자동 판단은 [vendor-error-handling.md](vendor-error-handling.md)의 해석만 쓴다.
 - 근거 등록 전인 기록은 링크만 둔다.
 
@@ -213,20 +213,24 @@ Dfns와 나란히 놓는 것은 송금 설계 때 한다. 지금은 옮겨 온 F
   - 같은 지갑에서 동시에 보낸 송금 3건은 nonce를 빈칸 없이 이어 받았고, 생성 응답 순서와 nonce 순서는 달랐다(DFNS-TX-20).
 - Fireblocks
   - vault 생성 요청에 `autoFuel` 칸이 있다(FB-VAULT-02).
-  - Gas Station 자동 충전의 직접 시험 기록은 [sweep-policy-gasstation-direct-test-2026-11-06.md](../vendor/questions/sweep-policy-gasstation-direct-test-2026-11-06.md)다(근거 등록 전).
+  - `autoFuel` true로 만든 vault에 토큰을 넣자 Gas Station 탱크 vault에서 그 vault로 가는 가스 자산 충전 거래(`createdBy` "gas-station")가 생겼다(FB-TX-56).
+  - 충전 거래를 통과시키는 정책 규칙이 없을 때는 `BLOCKED`·`BLOCKED_BY_POLICY`였고 다시 시도되지 않았다. 규칙이 게시된 뒤의 충전 거래는 `COMPLETED`였고, 충전 뒤 그 vault의 USDC 송금이 됐다(FB-TX-56).
+  - `autoFuel` 없이 만든 vault에는 충전 거래가 없었다(FB-TX-56).
   - 자동 충전을 쓸지, BCM이 가스 송금을 만들지는 6절에 둔다.
   - 같은 vault에서 동시에 만든 거래 3건은 nonce를 빈칸 없이 이어 받았고, 생성 응답 순서와 nonce 순서는 달랐다(FB-TX-41).
 
 ### 5.3 벤더 수수료 대납
 
-- 공통 흐름의 자리: 입금 주소가 벤더 송금 API로 보내고 수수료는 벤더 대납 지갑이 낸다(sweep.md 3절 표, 9절 정할 것 2).
+- 공통 흐름의 자리: 나중 목록이다(sweep.md 3·10절). 입금 주소가 벤더 송금 API로 보내고 수수료는 벤더 대납 지갑이 낸다.
 - Dfns
   - Fee Sponsor는 Solana(SOL·SPL)와 EVM(ERC-20 포함)을 지원한다(DFNS-FEE-01 — 공개 글).
   - 송금 조회 응답에 `feeSponsorId` 칸이 있다(DFNS-TX-16).
   - 온프렘에서 Fee Sponsor를 쓸 수 있는지는 확인된 것이 없다(질문 DQ-11 — 보내지 않음).
-  - 입금 지갑이 대납 송금을 직접 한 시험 기록: EVM [dfns-fee-sponsor-7702-direct-test-2026-11-04.md](../vendor/questions/dfns-fee-sponsor-7702-direct-test-2026-11-04.md), Solana [solana-fee-sponsor-direct-test-2026-12-10.md](../vendor/questions/solana-fee-sponsor-direct-test-2026-12-10.md)(둘 다 근거 등록 전).
+  - EVM: ETH 0 지갑이 송금 API에 `feeSponsorId`를 넣어 USDC를 보냈다. 첫 거래에서 지갑이 EIP-7702로 위임됐고 주소는 그대로였다. 수수료는 대납 지갑이 냈다. `feeSponsorId`를 빼면 생성 응답부터 `Failed`였다(DFNS-FEE-04).
+  - Solana: SOL 0 지갑이 `feeSponsorId`를 넣어 USDC를 보냈다. 수수료는 대납 지갑이 냈고, `createDestinationAccount` true면 받는 쪽 ATA rent도 대납 지갑이 냈다. `feeSponsorId`를 빼면 생성 응답부터 `Failed`였다(DFNS-FEE-05).
 - Fireblocks
-  - 입금 vault가 Gasless 송금을 직접 한 시험 기록: EVM [fireblocks-gasless-7702-direct-test-2026-11-05.md](../vendor/questions/fireblocks-gasless-7702-direct-test-2026-11-05.md), Solana는 위 Solana 기록(둘 다 근거 등록 전).
+  - EVM: Gasless 설정의 usage가 None이면 `useGasless` 요청이 400(code 1455)이었다. usage를 바꾼 뒤 ETH 0 vault가 `useGasless` true로 USDC를 보냈다. 첫 거래에서 vault가 EIP-7702로 위임됐고 주소는 그대로였다. 수수료는 relay vault가 냈고, relay vault에 `CONTRACT_CALL` 거래가 송금마다 하나 더 생겼다. `useGasless` false면 `FAILED` + `INSUFFICIENT_FUNDS_FOR_FEE`였다(FB-TX-55).
+  - Solana: Solana Gasless를 켠 workspace(usage "On by default")에서 SOL 0 vault가 USDC를 보냈다. 수수료는 relay vault가 냈고, 받는 쪽 ATA가 없으면 rent도 relay vault가 냈다. `useGasless` false면 400(code 1402)으로 거래가 만들어지지 않았다(FB-TX-57).
 
 ### 5.4 서명 + relayer (ERC-3009·ERC-2612)
 
@@ -252,7 +256,7 @@ Dfns와 나란히 놓는 것은 송금 설계 때 한다. 지금은 옮겨 온 F
 
 ### 5.5 Solana
 
-- 공통 흐름의 자리: 입금 주소의 토큰 계정에서 옴니버스 주소로 보낸다. 수수료·rent를 누가 내는지는 sweep.md 9절 정할 것 2·9.
+- 공통 흐름의 자리: 입금 주소의 토큰 계정에서 옴니버스 주소로 보낸다. 수수료는 입금 주소가 채워 받은 SOL로 내고, 옴니버스 주소의 토큰 계정은 집금 전에 만들어 둔다(sweep.md 3절).
 - Dfns
   - 받는 주소에 그 토큰의 ATA가 없으면 `createDestinationAccount` 없이는 생성 응답부터 `Failed`였다. `true`면 보낸 지갑이 ATA를 만들고 rent 754475 lamports와 수수료를 냈다(DFNS-TX-26).
   - 받는 지갑 이력에는 `SplTransfer` `In` 한 줄이었다(DFNS-HIST-09).
@@ -260,7 +264,7 @@ Dfns와 나란히 놓는 것은 송금 설계 때 한다. 지금은 옮겨 온 F
   - 받는 주소에 ATA가 없으면 보낸 vault가 ATA를 만들고 rent 754475 lamports와 수수료를 냈다. 응답에 `paidRent`가 있었다(FB-TX-49).
   - 토큰 wallet 주소는 그 vault의 SOL 주소와 같고, 만든 직후 ATA는 체인에 없었다(FB-VAULT-25).
   - SOL을 넣은 vault의 토큰 송금은 그 vault가 수수료를 냈다(FB-VAULT-24).
-- SOL이 없는 주소의 토큰 송금과 수수료 대납의 직접 시험 기록은 5.3절의 Solana 기록이다(근거 등록 전).
+- SOL이 없는 주소의 토큰 송금과 수수료 대납은 5.3절이다(DFNS-FEE-05, FB-TX-57).
 
 ## 6. Fireblocks로 정해지면 정할 것
 
