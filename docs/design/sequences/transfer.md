@@ -154,7 +154,7 @@ sequenceDiagram
 - `tid`는 멱등 키가 아니다(출금과 같다).
 - 모든 이동이 함께 끝난다. 실패하면 모두 실패하고, CORE가 새 `externalTxId`로 요청 전체를 다시 보낸다.
 - 이동이 둘 이상이면 한 체인 거래로 묶어 보낸다(컨트랙트 묶음 실행 — 설계 전, 보내는 계정이 같아야 함).
-- 집금(sweep)은 DAW-CORE로 가는 이벤트가 없다(architecture.md 1절).
+- 집금(sweep)은 DAW-CORE에 알리지 않는다(architecture.md 1절).
 
 ## 3. 송금 처리 순서 — bcm-executor
 
