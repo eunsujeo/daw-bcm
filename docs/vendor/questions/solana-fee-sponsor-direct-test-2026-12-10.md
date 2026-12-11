@@ -6,7 +6,7 @@
 > Fireblocks workspace 설정(사용자가 콘솔에서 함, 시험이 바꾸지 않음): Gasless transactions의 Solana를 켬, Relay = vault `MOB_TEST`(vault 23), Usage = "On by default". 시험 동안 켜 둔 채로 둠.
 > 관찰은 이 org·workspace·시점의 1회 실행이며 벤더 보장이 아니다(questions/README "직접 시험 먼저").
 > 원 기록: `~/Workspace/nonce-test/runs/20261210T005957Z-fs-387`·`20261210T010721Z-fg-387`. 저장소 밖이라 커밋하지 않는다. 비밀 값은 기록하지 않았다(웹훅 받는 주소도 옮기지 않음). 테스트넷 주소는 확인용으로 옮겼다.
-> 근거 ID는 아직 없다. 등록 전에는 이 기록을 설계의 확정 근거로 쓰지 않는다.
+> 근거: DFNS-FEE-05(R3, 보조 R2·R4·R5·R6)·FB-TX-57(R11, 보조 R12·R13)로 등록(kind direct-test — 운영 코드 인용·환경별 자산 근거 사용 불가, 자동화 근거 아님). 나머지 행은 등록 전이다.
 
 ## 조사(호출 전)
 
