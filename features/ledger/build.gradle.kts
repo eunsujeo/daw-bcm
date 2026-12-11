@@ -1,7 +1,6 @@
 // 주소별 잔고·원장 내역(확정만), 풀 잔고
 plugins {
     id("org.jetbrains.kotlin.plugin.spring")
-    id("org.jetbrains.kotlin.plugin.jpa")
     // 원장 표를 쓰는 앱 시험이 같은 시험 자료(계정 주소)를 쓴다
     `java-test-fixtures`
 }

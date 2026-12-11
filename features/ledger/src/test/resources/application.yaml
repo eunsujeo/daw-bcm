@@ -1,0 +1,5 @@
+spring:
+  datasource:
+    hikari:
+      # 원장 시험은 확정 기능(bcm-executor)의 역할로 붙는다 — 앱들의 application.yaml과 같다
+      connection-init-sql: "SET TIME ZONE 'UTC'; SET ROLE bcm_executor"
