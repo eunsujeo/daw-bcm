@@ -260,6 +260,11 @@ leader·impl이 새로 시작할 때 먼저 읽는다. 결정 내용은 여기 �
    - 2026-12-12: 2단계 원장 쓰기·주소 잔고 읽기 — `PostLedger`(확정 트랜잭션 안에서만, 사유·부호 검사, 키마다 합쳐 키 순서로 한 문장씩 더하기, 내역 넣기, PK 겹침은 경보 `LEDGER_DUPLICATE` 뒤 던짐, 음수 잔고는 커밋 뒤 경보 `LEDGER_NEGATIVE_BALANCE`)·`AddressBalances`(없으면 0), 시험 `PostLedgerTest`(확정 흉내 트랜잭션). 앱 연결은 쓰는 기능 단계에서(풀 잔고는 3단계 `bcm-api`). 금액 자릿수 검사는 원장에서 다시 하지 않는다 — 송금 접수·입금 해석의 검사·시험이 그 단계 완료 조건.
    - 2026-12-12: 3단계 풀 잔고 API — `GET /ledger/pool-balances`(`bcm-api`, `PoolBalances`: 한 SQL로 계정 용도·네트워크·자산별 합 → 용도 → 풀(`AccountPurposes.poolOf`)로 다시 합침, (풀, 네트워크, 자산) 순, 금액은 끝 0·지수 표기 없이), 시험 `LedgerApiTest`(풀 값·정규화·openapi pattern·빈 목록).
    - 2026-12-12: 4단계 동시성 시험 `LedgerConcurrencyTest`(실제 DB) — 8개 스레드 × 30 확정(레그 셋 입금 입력과 반대 키 순서의 집금·레그 둘 내부 이동, 한 줄 입금)이 오류·데드락 없이 끝나고 잔고 = 내역 합, 다른 확정이 앞 키를 잡으면 원장이 뒤 키를 잡지 않고 기다림, 다른 확정이 같은 새 잔고 행을 넣는 중이면 기다렸다가 더함(키 정렬을 빼면 앞 두 시험이 데드락으로 실패함을 변이로 세 번 확인). 데드락 뒤 다음 주기 재시도는 확정 기능 단계 몫.
+   - 남은 것(그 기능 단계 몫 — F2 완료 표시는 사용자):
+     - 확정 자리 연결: 송금(출금·내부 이동 확정 — `bcm-executor`), 입금(확정 — `bcm-relay`, 입력 하나의 확정 줄을 모아 한 번), 집금(확정 — `bcm-executor`)이 `PostLedger.post`를 자기 트랜잭션 끝에 부름. `bcm-executor`·`bcm-relay`에 `LedgerConfiguration`·DB 연결은 그때 더함.
+     - 확정 기능 쪽: `LedgerDuplicateException`·데드락(40P01)으로 되돌려진 확정은 다음 주기에 다시, 연속이면 경보(ledger.md 1절). 금액 자릿수 검사는 송금 접수·입금 해석의 시험으로.
+     - 송금 단계: 출금 주소 고르기·제출 전 확인이 `AddressBalances.of`를 씀.
+     - 입금 단계: 0원 입금 확정 여부(지금 원장 쓰기는 0을 거절 — ledger.md 4.5절), `bcm-relay` 역할로 원장 쓰기 시험.
    - 표 설계 때 미룬 것: ledger.md 4.5절(집금 고르기 인덱스·`bcm-scheduler` 잔고 SELECT 권한, 운영 중 잔고 = 내역 합 대조, 내역 FK 인덱스 등).
 
 ## 기다리는 것·정할 것
