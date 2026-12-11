@@ -129,7 +129,7 @@ R17의 건별 값(남은 블록 = `lastValidBlockHeight` − `getBlockHeight`(co
 > 지갑: Dfns `wa-7n8se-tdcek-6d1argutfjv1duk9`(주소 `6PNYS8HTqtQXA2nM7Fzc2Q3uarJQXEvsvcQpZDaruzUg`), nonce 계정은 위 R11의 둘. 받는 주소는 위 시험과 같은 Dfns 지갑 주소 `6ZHpjhM9yir9TvSG54w7J5sFxQ5evpT8TCHPJSQJEgBw`(USDC ATA 있음). 금액은 USDC 최소 단위.
 > 관찰은 이 org·시점의 1회 실행이며 벤더 보장이 아니다(questions/README "직접 시험 먼저").
 > 원 기록: `~/Workspace/nonce-test/runs/20261211T010341Z-nonce-pol-0-pre` ~ `20261211T012328Z-nonce-pol-clean`(이름에 `nonce-pol-`이 든 8개). 저장소 밖이라 커밋하지 않는다.
-> 근거 ID는 아직 없다. 등록 전에는 이 절을 설계의 확정 근거로 쓰지 않는다.
+> 근거: DFNS-TX-33(R24, 보조 R23·R30)·DFNS-TX-34(R26, 보조 R25)·DFNS-TX-35(R29, 보조 R32)·DFNS-TX-36(R27, 보조 R28·R32)로 등록(kind direct-test — 운영 코드 인용·환경별 자산 근거 사용 불가, 자동화 근거 아님).
 
 ### 조사(호출 전)
 
