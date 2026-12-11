@@ -1,5 +1,6 @@
 package com.whatto.bcm.app.scheduler
 
+import com.whatto.bcm.account.port.WalletPort
 import com.whatto.bcm.common.testing.TestDatabase
 import com.whatto.bcm.common.usecase.FillLease
 import org.assertj.core.api.Assertions.assertThat
@@ -7,24 +8,33 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
+import org.springframework.boot.test.context.TestConfiguration
+import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Import
+import org.springframework.context.annotation.Primary
 import org.springframework.test.context.DynamicPropertyRegistry
 import org.springframework.test.context.DynamicPropertySource
 import org.springframework.transaction.support.TransactionTemplate
 import javax.sql.DataSource
 
 @SpringBootTest
-@Import(TestDatabase::class)
+@Import(TestDatabase::class, SchedulerApplicationTest.Vendor::class)
 class SchedulerApplicationTest(
     @Autowired private val dataSource: DataSource,
     @Autowired private val lease: FillLease,
     @Autowired private val runner: StockFillRunner,
     @Autowired private val tx: TransactionTemplate,
 ) {
-    @BeforeEach
-    fun emptyLease() {
-        owner("UPDATE bcm_prvd_bndg_m SET lease_tkn = NULL, lease_expr_dttm = NULL")
+    // 채우기 한 주기가 로컬 벤더 주소로 나가지 않게
+    @TestConfiguration(proxyBeanMethods = false)
+    class Vendor {
+        @Bean
+        @Primary
+        fun fakeWalletPort(): WalletPort = FakeWallets()
     }
+
+    @BeforeEach
+    fun empty() = Db.emptyFill()
 
     @Test
     fun `뜨면 연결 환경을 기록하고, 앱 연결은 bcm_scheduler 역할·UTC다`() {
@@ -135,11 +145,7 @@ class SchedulerApplicationTest(
         @JvmStatic
         @DynamicPropertySource
         fun settings(registry: DynamicPropertyRegistry) {
-            TestDatabase.SETTINGS.forEach { (k, v) -> registry.add(k) { v } }
-            // 시험 중에는 예약 실행이 돌지 않게
-            registry.add("bcm.fill-check-interval") { "PT1H" }
-            // 이 시험은 lease만 본다 — 채우기는 StockFillTest
-            registry.add("bcm.fill-target-count") { "0" }
+            Db.fillSettings(registry)
         }
     }
 }

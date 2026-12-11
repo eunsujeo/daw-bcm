@@ -63,11 +63,15 @@ class DfnsWalletPort internal constructor(private val http: DfnsHttp) : WalletPo
     override fun startBulk(target: BulkStartTarget, request: ByteArray): VendorReply<String> {
         requireSame(request, bulkStartRequest(target))
         // 시작 응답 코드는 200·202가 기록마다 엇갈려(DFNS-WALLET-06 note·DFNS-ANS-01) 2xx를 모두 받는다
-        return reply(http.postSigned(BULK_PATH, request)) { body ->
-            val id = body.text("id") ?: bad("job id 없음")
-            if (!JOB_ID.matches(id)) bad("job id 모양: $id")
-            id
-        }
+        return bulkStartReply(http.postSigned(BULK_PATH, request))
+    }
+
+    override fun readBulkStart(response: VendorResponse): VendorReply<String> = bulkStartReply(stored(response))
+
+    private fun bulkStartReply(outcome: Outcome): VendorReply<String> = reply(outcome) { body ->
+        val id = body.text("id") ?: bad("job id 없음")
+        if (!JOB_ID.matches(id)) bad("job id 모양: $id")
+        id
     }
 
     override fun bulkStatus(jobId: String): VendorReply<BulkStatus> {
@@ -113,7 +117,13 @@ class DfnsWalletPort internal constructor(private val http: DfnsHttp) : WalletPo
 
     override fun create(target: CreateTarget, request: ByteArray): VendorReply<VendorWallet> {
         requireSame(request, createRequest(target))
-        val outcome = http.postSigned(WALLETS_PATH, request)
+        return createReply(target, http.postSigned(WALLETS_PATH, request))
+    }
+
+    override fun readCreate(target: CreateTarget, response: VendorResponse): VendorReply<VendorWallet> =
+        createReply(target, stored(response))
+
+    private fun createReply(target: CreateTarget, outcome: Outcome): VendorReply<VendorWallet> {
         // 키 하나에 네트워크마다 지갑 하나(DFNS-WALLET-07) — 오류 코드 없는 400을 '이미 있음'으로(vendor-differences.md 2.5절)
         if (outcome is Outcome.Received && outcome.status == 400 && errorCode(outcome.body) == null) {
             return VendorReply.AlreadyExists(VendorResponse(outcome.status, outcome.body))
@@ -155,6 +165,9 @@ class DfnsWalletPort internal constructor(private val http: DfnsHttp) : WalletPo
             }
         }
     }
+
+    // 응답 기록에는 헤더가 없다
+    private fun stored(response: VendorResponse) = Outcome.Received(response.httpStatus, response.body, null)
 
     private fun rateLimited(received: Outcome.Received) =
         VendorReply.RateLimited(VendorResponse(received.status, received.body), retryAfterSeconds(received))

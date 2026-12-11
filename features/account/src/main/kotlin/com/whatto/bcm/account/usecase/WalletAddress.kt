@@ -13,6 +13,9 @@ internal object WalletAddress {
         null -> null
     }
 
+    /** 주소 형식을 아는 네트워크인지 — 설정 composition 기동 검사. */
+    fun supports(network: String): Boolean = family(network) != null
+
     private enum class Family { EVM, SOLANA }
 
     private fun family(network: String): Family? = when {

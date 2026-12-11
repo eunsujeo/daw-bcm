@@ -31,15 +31,23 @@ class FillLease internal constructor(
         /** 일반 해제. takeover됐으면 아무것도 바꾸지 않고 false. */
         fun release(): Boolean = store.release(token)
 
-        /** 한도 초과(429) — 놓지 않고 [retryAfterSeconds](모르면 60초) 뒤까지 아무도 잡지 못하게. */
+        /** 한도 초과(429) — 놓지 않고 [retryWait] 뒤까지 아무도 잡지 못하게. */
         fun holdForRetryAfter(retryAfterSeconds: Long?): Boolean =
-            store.holdFor(token, retryAfterSeconds ?: DEFAULT_RETRY_AFTER_SECONDS)
+            store.holdFor(token, retryWait(retryAfterSeconds).seconds)
     }
 
-    private companion object {
-        val VENDOR_CALL_WINDOW: Duration = Duration.ofMinutes(4)
+    companion object {
+        private val VENDOR_CALL_WINDOW: Duration = Duration.ofMinutes(4)
 
         // 벤더 문서의 한도 창(account.md 3.2절)
-        const val DEFAULT_RETRY_AFTER_SECONDS = 60L
+        private const val DEFAULT_RETRY_AFTER_SECONDS = 60L
+
+        // 벤더가 준 값이 아주 커도 채우기가 오래 멈추지 않게(account.md 3.2절)
+        private const val MAX_RETRY_AFTER_SECONDS = 3600L
+
+        /** 한도 초과 대기 — `Retry-After` 초, 모르면 60초, 1시간을 넘으면 1시간(account.md 3.2절). */
+        fun retryWait(retryAfterSeconds: Long?): Duration = Duration.ofSeconds(
+            (retryAfterSeconds ?: DEFAULT_RETRY_AFTER_SECONDS).coerceIn(0, MAX_RETRY_AFTER_SECONDS),
+        )
     }
 }

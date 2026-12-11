@@ -6,6 +6,7 @@ import com.whatto.bcm.account.port.BulkState
 import com.whatto.bcm.account.port.BulkStatus
 import com.whatto.bcm.account.port.CreateTarget
 import com.whatto.bcm.account.port.VendorReply
+import com.whatto.bcm.account.port.VendorResponse
 import com.whatto.bcm.account.port.VendorWallet
 import com.whatto.bcm.account.port.WalletPage
 import com.whatto.bcm.provider.account.FakeVendor
@@ -181,6 +182,34 @@ class LocalWalletPortTest {
         assertThat(replies[5]).isInstanceOf(VendorReply.Failed::class.java)
         assertThat(replies[6]).isInstanceOf(VendorReply.Failed::class.java)
         assertThat(vendor.calls("POST", "/wallets").map { it.body.toList() }).allMatch { it == request.toList() }
+    }
+
+    @Test
+    fun `저장된 응답 기록은 보낸 응답과 같이 읽는다 — 벤더를 부르지 않고, 헤더가 없어 429는 Retry-After null`() {
+        fun stored(status: Int, body: String) = VendorResponse(status, body.toByteArray())
+
+        val starts = listOf(
+            stored(200, """{"id":"lb_7","status":"Completed"}"""),
+            stored(200, """{"status":"Completed"}"""),
+            stored(429, """{"error":"RateLimited"}"""),
+        ).map(port::readBulkStart)
+        val creates = listOf(
+            stored(200, wallet("wa_9", "BASE_SEPOLIA", "key_evm101", null)),
+            stored(200, wallet("wa_9", "BASE_SEPOLIA", "key_other", null)),
+            stored(409, """{"error":"WalletExists"}"""),
+            stored(429, """{"error":"RateLimited"}"""),
+            stored(500, "oops"),
+        ).map { port.readCreate(createTarget, it) }
+
+        assertThat((starts[0] as VendorReply.Done).value).isEqualTo("lb_7")
+        assertThat(starts[1]).isInstanceOf(VendorReply.Failed::class.java)
+        assertThat((starts[2] as VendorReply.RateLimited).retryAfterSeconds).isNull()
+        assertThat((creates[0] as VendorReply.Done).value.ref).isEqualTo("wa_9")
+        assertThat((creates[1] as VendorReply.Failed).reason).isEqualTo("signingKey.id가 요청과 다름: key_other")
+        assertThat(creates[2]).isInstanceOf(VendorReply.AlreadyExists::class.java)
+        assertThat((creates[3] as VendorReply.RateLimited).retryAfterSeconds).isNull()
+        assertThat((creates[4] as VendorReply.Failed).response!!.httpStatus).isEqualTo(500)
+        assertThat(vendor.seen).isEmpty()
     }
 
     @Test

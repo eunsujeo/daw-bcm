@@ -2,6 +2,7 @@ package com.whatto.bcm.app.scheduler
 
 import com.whatto.bcm.account.port.BulkStartTarget
 import com.whatto.bcm.account.port.CreateTarget
+import com.whatto.bcm.account.port.VendorResponse
 import com.whatto.bcm.account.port.WalletPort
 import com.whatto.bcm.common.testing.TestDatabase
 import com.whatto.bcm.provider.account.FakeVendor
@@ -191,7 +192,8 @@ class SwitchPort : WalletPort {
     var target: WalletPort? = null
     private val port get() = target!!
 
-    override val bulkMaxCount get() = port.bulkMaxCount
+    // 기동 검사가 어댑터를 끼우기 전에 읽는다 — 두 어댑터 상한(1,000·1,000,000)의 작은 쪽
+    override val bulkMaxCount = 1000
 
     override fun bulkJobs(networks: Set<String>) = port.bulkJobs(networks)
 
@@ -208,4 +210,8 @@ class SwitchPort : WalletPort {
     override fun createRequest(target: CreateTarget) = port.createRequest(target)
 
     override fun create(target: CreateTarget, request: ByteArray) = port.create(target, request)
+
+    override fun readBulkStart(response: VendorResponse) = port.readBulkStart(response)
+
+    override fun readCreate(target: CreateTarget, response: VendorResponse) = port.readCreate(target, response)
 }

@@ -1,5 +1,6 @@
 package com.whatto.bcm.account.store
 
+import com.whatto.bcm.account.port.VendorResponse
 import com.whatto.bcm.common.usecase.AssetKey
 import org.springframework.jdbc.core.simple.JdbcClient
 
@@ -202,18 +203,28 @@ internal class FillStore(private val jdbc: JdbcClient) {
         .query(Long::class.java)
         .single()
 
-    /** 그 대상의 결과 없는 `CREATE`가 있는지. */
-    fun hasOpenCreate(stockNo: Long, network: String): Boolean = jdbc
+    /** 그 대상의 결과 없는 `CREATE` 호출 번호 — 결과는 바로 닫으므로 많아야 하나. */
+    fun openCreate(stockNo: Long, network: String): Long? = jdbc
         .sql(
             """
-                SELECT EXISTS (SELECT 1 FROM bcm_vndr_call_l
-                    WHERE stck_no = :stockNo AND ntwk_cd = :network AND tkn_smbl IS NULL
-                      AND call_knd_cd = 'CREATE' AND rslt_dvcd IS NULL) AS found
+                SELECT call_id FROM bcm_vndr_call_l
+                WHERE stck_no = :stockNo AND ntwk_cd = :network AND tkn_smbl IS NULL
+                  AND call_knd_cd = 'CREATE' AND rslt_dvcd IS NULL
+                ORDER BY call_id LIMIT 1
             """.trimIndent(),
         ).param("stockNo", stockNo)
         .param("network", network)
-        .query(Boolean::class.java)
-        .single()
+        .query(Long::class.java)
+        .optional()
+        .orElse(null)
+
+    /** 그 호출의 마지막 응답 기록 — 지금 벤더는 호출 하나를 한 번만 보내 많아야 하나. */
+    fun lastResponse(callId: Long): VendorResponse? = jdbc
+        .sql("SELECT http_status, rsp_body FROM bcm_vndr_rsp_l WHERE call_id = :callId ORDER BY rsp_id DESC LIMIT 1")
+        .param("callId", callId)
+        .query { rs, _ -> VendorResponse(rs.getInt("http_status"), rs.getBytes("rsp_body") ?: ByteArray(0)) }
+        .optional()
+        .orElse(null)
 
     fun insertResponse(callId: Long, status: Int, body: ByteArray, leaseToken: String) {
         jdbc

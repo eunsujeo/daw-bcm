@@ -115,7 +115,7 @@ sequenceDiagram
 
 ### 2.8 한도 초과(429) 대기
 
-- 공통 흐름의 자리: lease 만료 = now() + `Retry-After`, 모르면 60초(account.md 3.2절).
+- 공통 흐름의 자리: lease 만료 = now() + `Retry-After`, 모르면 60초, 1시간 상한(account.md 3.2절).
 - Dfns: 60초 창([Dfns Rate Limits](https://docs.dfns.co/api-reference/rate-limits)).
 - Fireblocks: 분 단위([Fireblocks Rate Limiting](https://developers.fireblocks.com/reference/rate-limiting)), 한도는 workspace 전체가 같이 씀(FB-ANS-05).
 

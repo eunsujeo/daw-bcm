@@ -67,6 +67,16 @@ class FakeWallets : WalletPort {
         return VendorReply.Done(ok("""{"id":"$id"}"""), id)
     }
 
+    override fun readBulkStart(response: VendorResponse): VendorReply<String> {
+        if (response.httpStatus == 429) return VendorReply.RateLimited(response, null)
+        val id = Regex(""""id":"([^"]+)"""").find(String(response.body))?.groupValues?.get(1)
+        return if (response.httpStatus == 200 && id != null) {
+            VendorReply.Done(response, id)
+        } else {
+            VendorReply.Failed(response, "job id 없음")
+        }
+    }
+
     override fun bulkStatus(jobId: String): VendorReply<BulkStatus> {
         statusReplies.poll()?.invoke(jobId)?.let { return it }
         return VendorReply.Done(
@@ -107,6 +117,14 @@ class FakeWallets : WalletPort {
         createReplies.poll()?.invoke(target)?.let { return it }
         return VendorReply.Done(ok("""{"id":"wa-${target.keyRef}-${target.network}"}"""), wallet(target))
     }
+
+    /** 저장된 응답 — 200이면 [wallet](주소는 키마다 정해짐), 429면 한도 초과, 그 밖은 실패. */
+    override fun readCreate(target: CreateTarget, response: VendorResponse): VendorReply<VendorWallet> =
+        when (response.httpStatus) {
+            200 -> VendorReply.Done(response, wallet(target))
+            429 -> VendorReply.RateLimited(response, null)
+            else -> VendorReply.Failed(response, "HTTP ${response.httpStatus}")
+        }
 
     fun wallet(target: CreateTarget, address: String? = address(target.network, target.keyRef)) =
         VendorWallet("wa-${target.keyRef}-${target.network}", target.keyRef, target.network, address, null)

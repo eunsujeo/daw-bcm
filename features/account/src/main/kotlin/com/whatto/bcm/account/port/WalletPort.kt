@@ -17,6 +17,12 @@ interface WalletPort {
     /** 저장한 요청을 보낸다. 값은 job id. 다른 대상을 위해 준비한 요청이면 보내지 않고 예외. */
     fun startBulk(target: BulkStartTarget, request: ByteArray): VendorReply<String>
 
+    /**
+     * 저장된 `BULK_START` 응답 기록을 [startBulk]와 같이 읽는다(account.md 3.1절 — lease를 잃은 실행자가 받은 job id).
+     * 응답 기록에는 `Retry-After`가 없어 429면 null.
+     */
+    fun readBulkStart(response: VendorResponse): VendorReply<String>
+
     /** job 상태(기록하지 않는 조회). */
     fun bulkStatus(jobId: String): VendorReply<BulkStatus>
 
@@ -31,6 +37,9 @@ interface WalletPort {
 
     /** 저장한 요청을 보낸다. 완료 검사의 벤더 몫까지 본 값만 [VendorReply.Done]. 다른 대상의 요청이면 보내지 않고 예외. */
     fun create(target: CreateTarget, request: ByteArray): VendorReply<VendorWallet>
+
+    /** 저장된 `CREATE` 응답 기록을 [create]와 같이 읽는다(account.md 3.2절 결과 없는 call 기록). 429면 `Retry-After` null. */
+    fun readCreate(target: CreateTarget, response: VendorResponse): VendorReply<VendorWallet>
 }
 
 /**
