@@ -128,10 +128,20 @@
     </ul>
   </section>
 
+  <section id="blockhash-nonce">
+    <h2>recent blockhash와 durable nonce</h2>
+    <ul>
+      <li>거래에는 recent blockhash가 들어가고, 150블록이 지나면 그 거래는 처리되지 않습니다. Solana 문서 <a href="https://github.com/solana-foundation/solana-com/blob/f713c5b7853b308d0f34592174b2fe20513f44e1/apps/docs/content/docs/en/core/transactions/transaction-structure.mdx?plain=1#L237-L239">Recent blockhash</a>: <q>A blockhash expires after 150 blocks, about 30 seconds at 200ms slots. If the blockhash is no longer valid when the transaction arrives, it is rejected with `BlockhashNotFound`</q>. Dfns 문서 <a href="https://docs.dfns.co/networks/solana">Solana</a>는 <q>about 150 blocks (roughly 90 seconds)</q>로 적습니다.</li>
+      <li>durable nonce 거래는 blockhash 대신 nonce 계정에 저장한 값을 써서 이 만료가 없습니다. Solana 문서 <a href="https://github.com/solana-foundation/solana-com/blob/f713c5b7853b308d0f34592174b2fe20513f44e1/apps/docs/content/docs/en/core/transactions/durable-nonces.mdx?plain=1#L35-L37">Durable nonces</a>: <q>A durable nonce transaction replaces the recent blockhash with a stored nonce value, removing the 150 slot expiry window.</q></li>
+      <li>nonce 계정은 System Program 소유 계정이고, nonce를 넘길 수 있는 authority와 저장된 nonce 값을 가집니다. <code>CreateAccount</code> + <code>InitializeNonceAccount</code>로 만듭니다(<a href="https://github.com/solana-foundation/solana-com/blob/f713c5b7853b308d0f34592174b2fe20513f44e1/apps/docs/content/docs/en/core/transactions/durable-nonces.mdx?plain=1#L41-L50">같은 문서</a>: <q>an <strong>authority</strong> pubkey (who can advance the nonce)</q>).</li>
+      <li>durable nonce 거래의 첫 instruction은 <code>AdvanceNonceAccount</code>(RPC 표기 <code>advanceNonce</code>)이고 authority가 서명합니다. 거래가 처리되면 nonce 값이 바뀌어, 앞 값으로 서명한 거래는 다시 낼 수 없습니다(<a href="https://github.com/solana-foundation/solana-com/blob/f713c5b7853b308d0f34592174b2fe20513f44e1/apps/docs/content/docs/en/core/transactions/durable-nonces.mdx?plain=1#L69-L71">같은 문서</a>: <q>a transaction signed with the previous nonce cannot be submitted again.</q>). 두 벤더가 어떻게 쓰는지는 <a href="#q-nonce-use">송금에 durable nonce를 쓰나</a>부터.</li>
+    </ul>
+  </section>
+
   <section id="terms">
     <h2>용어</h2>
     <details class="terms">
-      <summary>용어 18개 — 본문에 밑줄 친 낱말<span class="hover-word">에 마우스를 올려도</span><span class="touch-word">을 눌러도</span> 보입니다</summary>
+      <summary>용어 20개 — 본문에 밑줄 친 낱말<span class="hover-word">에 마우스를 올려도</span><span class="touch-word">을 눌러도</span> 보입니다</summary>
       <dl class="terms">
         <dt><dfn>지갑 주소</dfn></dt>
         <dd>
@@ -199,6 +209,14 @@
         <dd>
           <p>최근 blockhash 대신 nonce 계정에 저장한 값을 써서 거래의 유효 기간(150 slot)을 없애는 방식입니다.</p>
           <p>거래의 첫 instruction이 <code>AdvanceNonceAccount</code>(RPC 표기 <code>advanceNonce</code>)이고, nonce 계정의 authority가 서명합니다.</p>
+        </dd>
+        <dt><dfn>recent blockhash</dfn></dt>
+        <dd>
+          <p>거래에 넣는 최근 블록의 hash입니다. 거래가 최근에 만들어졌다는 표시이자 같은 거래가 두 번 처리되지 않게 하는 값이고, 150블록이 지나면 만료되어 그 거래는 처리되지 않습니다.</p>
+        </dd>
+        <dt><dfn>nonce 계정</dfn></dt>
+        <dd>
+          <p>durable nonce 값을 저장해 두는 System Program 소유 계정입니다. nonce를 넘길 수 있는 authority와 저장된 nonce 값을 가집니다. 이 시험에서 본 nonce 계정은 모두 data 80바이트였습니다.</p>
         </dd>
         <dt><dfn>compute budget</dfn></dt>
         <dd>

@@ -58,6 +58,11 @@
       <li><a href="#q-send-ata">받는 쪽에 ATA가 있을 때 보내면</a></li>
       <li><a href="#q-resend">받은 토큰을 다시 보낼 수 있나</a></li>
       <li><a href="#q-fee">SOL 없이 수수료 대납으로 보내면</a></li>
+      <li><a href="#q-nonce-use">송금에 durable nonce를 쓰나</a></li>
+      <li><a href="#q-nonce-account">nonce 계정은 누가 만들고 비용을 내나</a></li>
+      <li><a href="#q-nonce-parallel">한 지갑에서 동시에 여러 건 보낼 수 있나</a></li>
+      <li><a href="#q-nonce-cancel">보낸 송금을 취소하거나 바꿀 수 있나</a></li>
+      <li><a href="#q-nonce-expire">blockhash가 만료되면 어떻게 끝나나</a></li>
       <li><a href="#simulation">직접 시뮬레이션 — ATA 없는 주소로 토큰을 보내면 체인에서 무슨 일이 나나</a></li>
       <li><a href="#not-done">하지 못한 것</a></li>
     </ul>
@@ -69,6 +74,7 @@
       <li><a href="#how-created">주소가 생기는 방법 — 지갑 주소와 ATA</a></li>
       <li><a href="#token-create">토큰은 어떻게 만들어지나</a></li>
       <li><a href="#send-no-ata">ATA 없는 주소로 보내면</a></li>
+      <li><a href="#blockhash-nonce">recent blockhash와 durable nonce</a></li>
       <li><a href="#terms">용어</a></li>
     </ul>
     </div>
@@ -77,7 +83,7 @@
   <div class="part" id="part-result" role="tabpanel" aria-labelledby="tab-part-result">
     <p class="part-title">결과</p>
     <div class="part-lead">
-      <p class="meta">2026-12-09 07:30~07:46 · 12-10 00:59~01:12 UTC, Solana devnet에서 Fireblocks 테스트넷 workspace와 Dfns SaaS sandbox(SolanaDevnet)로 시험했다(체인 값은 devnet 공개 RPC로 읽음).</p>
+      <p class="meta">2026-12-09 07:30~07:46 · 12-10 00:59~01:12 · 05:11~05:29 UTC, Solana devnet에서 Fireblocks 테스트넷 workspace와 Dfns SaaS sandbox(SolanaDevnet)로 시험했다(체인 값은 devnet 공개 RPC로 읽음).</p>
       <p class="meta">한 번 해 본 결과이며 벤더가 보장하는 동작이 아니다.</p>
     </div>
     <section id="results">
@@ -88,6 +94,10 @@
           <tbody>
             <tr><td><span class="badge diff">다름</span></td><th>받는 쪽에 <span class="tip" tabindex="0">ATA<span class="tip-text" role="tooltip">Associated Token Account. 지갑 주소·토큰 프로그램·mint 조합마다 하나로 정해지는 토큰 계정입니다. 개인 키가 없는 주소(PDA)이고, ATA 프로그램이 계산합니다. 지갑 하나가 같은 토큰의 토큰 계정을 여럿 가질 수 있고, 보통 쓰는 것이 ATA입니다.</span></span>가 없을 때 보내면 <a href="#q-send-no-ata" aria-label="받는 쪽에 ATA가 없을 때 보내면 — 자세히">자세히</a></th><td>ATA 관련 칸 없이 보낸 Fireblocks 송금 요청으로 성공 — Fireblocks가 거래에 ATA 만들기를 넣고 보내는 쪽이 <span class="tip" tabindex="0">rent<span class="tip-text" role="tooltip">계정 크기(data 칸의 바이트 수)에 따라 계정에 넣어 둬야 하는 최소 잔고(lamports). 계정을 만드는 쪽이 내고, 그 계정 안에 들어갑니다. 최소 잔고 = (data 바이트 수 + 128) × 바이트당 값. 128바이트는 모든 계정에 붙는 기본 정보 몫입니다. 예(2026-12-10 조회값, mainnet·devnet 같음): 지갑 주소(data 0바이트) 329,600 · mint 82바이트 540,750 · 토큰 계정 165바이트 754,475 lamports — 바이트당 2,575 lamports로 맞습니다. Solana 문서 Rent(2026-10 기준)가 적은 바이트당 5,080 lamports와는 다릅니다. 문서는 바이트당 값이 Rent sysvar의 네트워크 값이고 SIMD-0437이 단계로 낮춘다고 적고, SIMD-0437은 6,960에서 696까지 다섯 단계(6,333 · 5,080 · 2,575 · 1,322 · 696)를 적습니다. 바이트당 값은 네트워크 설정이라 바뀝니다. 계정을 닫으면 돌려받습니다. 계정의 rent_epoch 칸은 더는 쓰지 않습니다.</span></span>를 냄</td><td>Dfns 송금 요청에 <code>createDestinationAccount: true</code>(받는 쪽 ATA를 만들라는 Dfns 요청 칸)를 넣어야 성공 — 보내는 쪽이 ATA를 만들고 rent를 냄. 없으면 바로 실패</td></tr>
             <tr><td><span class="badge diff">다름</span></td><th>SOL 없이 수수료 대납으로 보내면 <a href="#q-fee" aria-label="SOL 없이 수수료 대납으로 보내면 — 자세히">자세히</a></th><td>성공 — 콘솔에서 대납 지갑을 정해 두면 토큰 송금에 기본 적용, 송금에서 끄면 SOL 부족으로 거부</td><td>성공 — 대납 지갑을 등록하고 송금마다 지정, 지정하지 않으면 실패</td></tr>
+            <tr><td><span class="badge diff">다름</span></td><th>송금에 <span class="tip" tabindex="0">durable nonce<span class="tip-text" role="tooltip">최근 blockhash 대신 nonce 계정에 저장한 값을 써서 거래의 유효 기간(150 slot)을 없애는 방식입니다. 거래의 첫 instruction이 AdvanceNonceAccount(RPC 표기 advanceNonce)이고, nonce 계정의 authority가 서명합니다.</span></span>를 쓰나 <a href="#q-nonce-use" aria-label="송금에 durable nonce를 쓰나 — 자세히">자세히</a></th><td>예 — 송금마다 씀. 송금 요청에 <code>useDurableNonce: false</code>를 넣어도 그대로 씀</td><td>기본은 쓰지 않음(<span class="tip" tabindex="0">recent blockhash<span class="tip-text" role="tooltip">거래에 넣는 최근 블록의 hash입니다. 거래가 최근에 만들어졌다는 표시이자 같은 거래가 두 번 처리되지 않게 하는 값이고, 150블록이 지나면 만료되어 그 거래는 처리되지 않습니다.</span></span>) — 송금 요청에 <code>useDurableNonce: true</code>를 넣으면 씀(<span class="tip" tabindex="0">nonce 계정<span class="tip-text" role="tooltip">durable nonce 값을 저장해 두는 System Program 소유 계정입니다. nonce를 넘길 수 있는 authority와 저장된 nonce 값을 가집니다. 이 시험에서 본 nonce 계정은 모두 data 80바이트였습니다.</span></span>이 먼저 있어야 함)</td></tr>
+            <tr><td><span class="badge diff">다름</span></td><th>nonce 계정은 누가 만들고 비용을 내나 <a href="#q-nonce-account" aria-label="nonce 계정은 누가 만들고 비용을 내나 — 자세히">자세히</a></th><td>보내는 vault가 아닌 주소 하나(모든 송금에 함께 서명하는 nonce authority)가 만들고 rent를 냄 — 송금마다 다른 계정</td><td>보내는 지갑 — Dfns 요청(<code>CreateSolanaNonceAccounts</code>)으로 만들고 계정마다 rent 535,600 <span class="tip" tabindex="0">lamports<span class="tip-text" role="tooltip">SOL의 가장 작은 단위, 1 SOL = 1,000,000,000 lamports.</span></span>를 냄</td></tr>
+            <tr><td><span class="badge diff">다름</span></td><th>한 지갑에서 동시에 여러 건 보낼 수 있나 <a href="#q-nonce-parallel" aria-label="한 지갑에서 동시에 여러 건 보낼 수 있나 — 자세히">자세히</a></th><td>예 — 3건·6건 동시 모두 성공, 체인에 들어간 순서는 요청 순서와 다름</td><td>blockhash 송금은 3건·6건 동시 모두 성공. durable nonce 송금은 nonce 계정 수만큼 — 계정 2개에 4건이면 2건 성공·2건 바로 실패</td></tr>
+            <tr><td><span class="badge diff">다름</span></td><th>보낸 송금을 취소하거나 바꿀 수 있나 <a href="#q-nonce-cancel" aria-label="보낸 송금을 취소하거나 바꿀 수 있나 — 자세히">자세히</a></th><td>취소는 <code>PENDING_SIGNATURE</code>까지 됨, <code>BROADCASTING</code>부터 거부. drop은 거부, <code>replaceTxByHash</code>는 끝난 거래면 거부·<code>BROADCASTING</code>일 때 넣으면 같은 금액이 한 번 더 나감</td><td>안 됨 — 취소·speed-up은 SolanaDevnet에서 거부, abort는 <code>Executing</code>일 때만인데 요청 응답이 이미 <code>Broadcasted</code></td></tr>
             <tr><td><span class="badge same">같음</span></td><th>대납 때 새 ATA rent는 누가 내나 <a href="#q-fee" aria-label="대납 때 새 ATA rent는 누가 내나 — 자세히">자세히</a></th><td>대납 지갑</td><td>대납 지갑(ATA 만들기 요청 칸도 함께 넣음)</td></tr>
             <tr><td><span class="badge same">같음</span></td><th>USDC를 받을 주소는 SOL 주소와 같은가 <a href="#q-address" aria-label="USDC를 받을 주소는 SOL 주소와 같은가 — 자세히">자세히</a></th><td>예 — 자산마다 조회해도 같은 SOL 주소, ATA 주소는 주지 않음</td><td>예 — <span class="tip" tabindex="0">지갑 주소<span class="tip-text" role="tooltip">Ed25519 키 쌍의 공개키입니다. SOL 잔고가 이 주소의 계정에 있습니다. 이 계정은 data 없이 SOL(lamports)만 가집니다.</span></span> 하나뿐, ATA 주소는 주지 않음</td></tr>
             <tr><td><span class="badge same">같음</span></td><th>ATA 없는 지갑으로 받으면(Fireblocks에서 보냄) <a href="#q-receive" aria-label="ATA 없는 지갑으로 받으면(Fireblocks에서 보냄) — 자세히">자세히</a></th><td>보내는 쪽이 ATA를 만들고, 받은 USDC가 잔고에 나옴</td><td>보내는 쪽이 ATA를 만들고, 받은 USDC가 잔고에 나옴</td></tr>
@@ -95,6 +105,7 @@
             <tr><td><span class="badge same">같음</span></td><th>받은 토큰을 다시 보낼 수 있나 <a href="#q-resend" aria-label="받은 토큰을 다시 보낼 수 있나 — 자세히">자세히</a></th><td>예 — 받은 지갑에서 보내기 성공(수수료용 SOL을 먼저 넣음)</td><td>예 — 받은 지갑에서 보내기 성공(지갑에 SOL 있음)</td></tr>
             <tr><td><span class="badge same">같음</span></td><th>입금 알림 기록이 남나(벤더 알림 기록으로 봄) <a href="#q-notify" aria-label="입금 알림 기록이 남나(벤더 알림 기록으로 봄) — 자세히">자세히</a></th><td>예 — 웹훅마다 받는 쪽 거래 알림(멈춰 둔 웹훅 둘은 알림 status <code>ON_HOLD</code>)</td><td>예 — 웹훅 둘 중 한쪽에 입금 이벤트(다른 쪽은 전달 실패 중이던 웹훅, 직후 조회 때 없음)</td></tr>
             <tr><td><span class="badge same">같음</span></td><th>지갑을 새로 만들면 ATA가 체인에 생기나 <a href="#q-new-wallet" aria-label="지갑을 새로 만들면 ATA가 체인에 생기나 — 자세히">자세히</a></th><td>아니오 — 토큰을 더해도 ATA는 체인에 없음</td><td>아니오 — 지갑 주소 계정도 USDC ATA도 체인에 없음</td></tr>
+            <tr><td><span class="badge unk">확인 못 함</span></td><th>blockhash가 만료되면 어떻게 끝나나 <a href="#q-nonce-expire" aria-label="blockhash가 만료되면 어떻게 끝나나 — 자세히">자세히</a></th><td>보지 못함 — blockhash로 보내는 거래 요청(<code>PROGRAM_CALL</code>)이 workspace 정책에 막힘</td><td>제출 직전 남은 블록이 13 이하인 거래는 요청 응답에서 바로 <code>Failed</code> — 체인에 안 나가고 수수료 없음. 18 이상은 성공</td></tr>
           </tbody>
         </table>
       </div>
@@ -116,7 +127,7 @@
         <details class="more">
           <summary>그림·값 보기</summary>
         <p class="meta">2026-12-09 07:34 UTC, 체인 읽기 devnet RPC <code>getAccountInfo</code></p>
-        <p class="did">새 vault(주소 비교용 vault)를 만들고 SOL·USDC·시험 토큰 wallet을 차례로 만든 뒤 두 토큰의 ATA를 체인에서 조회했다.</p>
+        <p class="did">새 vault(주소 비교용 vault)를 만들고 SOL·USDC·시험 토큰 wallet을 하나씩 만든 뒤 두 토큰의 ATA를 체인에서 조회했다.</p>
       <div class="seq">
         <svg viewBox="0 0 400 496" style="--w:400px" role="img" aria-label="Fireblocks 지갑 만들기: vault와 wallet 셋(SOL·USDC·시험 토큰), 체인에는 ATA 없음">
           <g class="band"><rect x="4" y="4" width="257" height="488"/><text x="12" y="21">오프체인</text></g>
@@ -709,10 +720,440 @@
           </table>
         </div>
         <ul>
-          <li>ATA 없는 주소로 보낸 거래의 안쪽 instruction은 차례로 Token <code>getAccountDataSize</code>(<code>extensionTypes</code> immutableOwner) → System <code>createAccount</code>(<code>source</code> 대납 지갑, <code>lamports</code> 754475, <code>space</code> 165, <code>owner</code> Token 프로그램) → <code>initializeImmutableOwner</code> → <code>initializeAccount3</code>(<code>owner</code> = 받는 주소).</li>
+          <li>ATA 없는 주소로 보낸 거래의 안쪽 instruction은 순서대로 Token <code>getAccountDataSize</code>(<code>extensionTypes</code> immutableOwner) → System <code>createAccount</code>(<code>source</code> 대납 지갑, <code>lamports</code> 754475, <code>space</code> 165, <code>owner</code> Token 프로그램) → <code>initializeImmutableOwner</code> → <code>initializeAccount3</code>(<code>owner</code> = 받는 주소).</li>
           <li><code>GET /fee-sponsors/{id}/fees</code> 항목 둘: <code>fee</code> &quot;11532&quot;·&quot;10045&quot;, <code>sponsoreeId</code> = 보내는 지갑. rent 754475는 항목에 없었다.</li>
           <li>Dfns 응답의 <code>dateConfirmed</code>가 같은 응답의 <code>dateBroadcasted</code>보다 앞이다(값 그대로). 체인 <code>blockTime</code>은 01:00:06·01:00:20 UTC로 <code>dateConfirmed</code>와 같은 초다.</li>
           <li>시험 전 이 org의 fee sponsor는 둘 모두 EthereumSepolia였고, 이번에 SolanaDevnet sponsor 하나를 만들어 Active로 두었다.</li>
+        </ul>
+        </details>
+      </div>
+      </div>
+    </section>
+    <section id="q-nonce-use">
+      <div class="sec-head"><h2>송금에 durable nonce를 쓰나</h2></div>
+      <div class="vs">
+      <div class="vendor">
+        <h3>Fireblocks</h3>
+        <p class="verdict">예 — 송금마다 씀. 송금 요청에 <code>useDurableNonce: false</code>를 넣어도 그대로 씀</p>
+        <details class="more">
+          <summary>그림·값 보기</summary>
+        <p class="meta">2026-12-10 UTC, 기존 vault(USDC 20을 받아 둔 vault)에서 Dfns <span class="tip" tabindex="0">지갑 주소<span class="tip-text" role="tooltip">Ed25519 키 쌍의 공개키입니다. SOL 잔고가 이 주소의 계정에 있습니다. 이 계정은 data 없이 SOL(lamports)만 가집니다.</span></span>로 USDC. workspace 설정(Solana 대납 켜짐 · relay = 기존 vault)은 바꾸지 않았고 송금은 모두 기존 vault가 보냈다. 체인 조회 05:11~05:13 UTC(12-09·12-10에 Fireblocks가 낸 거래 8건), 송금 05:15~05:27 UTC.</p>
+        <p class="did">Fireblocks가 낸 Solana 거래를 체인에서 읽었고, 송금 하나에는 <code>extraParameters</code> {<code>useDurableNonce</code>: false}를 넣어 보냈다.</p>
+      <div class="seq">
+        <svg viewBox="0 0 400 396" style="--w:400px" role="img" aria-label="Fireblocks: useDurableNonce false를 넣은 송금도 체인 거래는 advanceNonce로 시작">
+          <g class="band"><rect x="4" y="4" width="257" height="388"/><text x="12" y="21">오프체인</text></g>
+          <g class="band"><rect x="269" y="4" width="127" height="388"/><text x="277" y="21">온체인</text></g>
+          <g class="actor"><rect x="15" y="34" width="110" height="32" rx="6"/><text x="70" y="55">앱</text></g>
+          <g class="actor"><rect x="145" y="34" width="110" height="32" rx="6"/><text x="200" y="55">Fireblocks</text></g>
+          <g class="actor"><rect x="275" y="34" width="110" height="32" rx="6"/><text x="330" y="55">Solana 체인</text></g>
+          <line class="life" x1="70" y1="66" x2="70" y2="386"/>
+          <line class="life" x1="200" y1="66" x2="200" y2="386"/>
+          <line class="life" x1="330" y1="66" x2="330" y2="386"/>
+          <g class="msg"><line x1="70" y1="106" x2="194" y2="106"/><polygon points="200,106 190,101 190,111"/><text x="46" y="98">POST /v1/transactions(USDC, useDurableNonce false)</text></g>
+          <g class="msg back"><line x1="200" y1="146" x2="76" y2="146"/><polygon points="70,146 80,141 80,151"/><text x="76" y="138">SUBMITTED</text></g>
+          <g class="note"><rect x="24" y="164" width="231" height="34" rx="6"/><text x="36" y="186">vault·nonce authority 키: 거래</text></g>
+          <g class="msg"><line x1="200" y1="226" x2="324" y2="226"/><polygon points="330,226 320,221 320,231"/><text x="206" y="218">거래 하나 제출</text></g>
+          <g class="note"><rect x="145" y="244" width="240" height="94" rx="6"/><text x="157" y="266">첫 instruction: advanceNonce</text><text x="157" y="286">  (nonce 계정은 거래마다 다름)</text><text x="157" y="306">transferChecked</text><text x="157" y="326">compute budget 둘</text></g>
+          <g class="msg back"><line x1="200" y1="366" x2="76" y2="366"/><polygon points="70,366 80,361 80,371"/><text x="46" y="358">(조회) COMPLETED/CONFIRMED · useDurableNonce false</text></g>
+        </svg>
+      </div>
+        <ul>
+          <li>체인에서 읽은 Fireblocks 거래 22건(12-09·12-10 8건 — SOL 송금 2건 포함, 이번 송금 14건) 모두 첫 <span class="tip" tabindex="0">instruction<span class="tip-text" role="tooltip">프로그램 하나에 할 일 하나를 시키는 단위입니다(어느 프로그램·쓰는 계정·데이터). 거래 하나에 여러 instruction이 순서대로 들어갑니다.</span></span>이 <code>advanceNonce</code>였고 <span class="tip" tabindex="0">nonce 계정<span class="tip-text" role="tooltip">durable nonce 값을 저장해 두는 System Program 소유 계정입니다. nonce를 넘길 수 있는 authority와 저장된 nonce 값을 가집니다. 이 시험에서 본 nonce 계정은 모두 data 80바이트였습니다.</span></span>은 22개가 모두 달랐다.</li>
+          <li><code>useDurableNonce</code> false 송금: 200, 조회 응답 <code>extraParameters</code> <code>{"useDurableNonce": false}</code>. 체인 거래 <code title="2RzxatXU8w4Xkg8vS8QZsyd4wtbcaz5X2ugd6phMLWjJNnY1gnemR8xZPRsFHKsmBzs6M1smZthSGD5htbCrj8xG">2Rzxa…rj8xG</code>(slot 531434620)의 첫 instruction은 <code>advanceNonce</code>(nonce 계정 <code title="CCfa4z5HMztrxs97KgmeKb4VVXFPcieUivLmFes21gbm">CCfa4…21gbm</code>)였다.</li>
+          <li>Fireblocks 거래 조회 응답에는 nonce 계정을 알려 주는 칸이 없었다(<code>blockInfo</code>는 <code>blockHeight</code>·<code>blockHash</code>). nonce 계정은 체인 거래에서만 읽었다.</li>
+          <li>Fireblocks 문서 <a href="https://developers.fireblocks.com/transactions/solana-program-calls">Interact with Solana Programs</a>: <q>By default, Fireblocks includes a durable nonce in your transaction by adding an <code>AdvanceNonce</code> instruction.</q> · <q><strong>useDurableNonce</strong> is only used with Solana Program Calls. Other transactions do not use this field and will ignore its value.</q></li>
+        </ul>
+        </details>
+      </div>
+      <div class="vendor">
+        <h3>Dfns</h3>
+        <p class="verdict">기본은 쓰지 않음(<span class="tip" tabindex="0">recent blockhash<span class="tip-text" role="tooltip">거래에 넣는 최근 블록의 hash입니다. 거래가 최근에 만들어졌다는 표시이자 같은 거래가 두 번 처리되지 않게 하는 값이고, 150블록이 지나면 만료되어 그 거래는 처리되지 않습니다.</span></span>) — 송금 요청에 <code>useDurableNonce: true</code>를 넣으면 씀(nonce 계정이 먼저 있어야 함)</p>
+        <details class="more">
+          <summary>그림·값 보기</summary>
+        <p class="meta">2026-12-10 UTC, SOL·USDC가 있는 Dfns 지갑에서 다른 Dfns 지갑으로 USDC(최소 단위). 05:17~05:19 UTC.</p>
+        <p class="did">같은 지갑에서 <code>useDurableNonce</code> 없이 보낸 송금과 true로 보낸 송금의 체인 거래를 읽었다.</p>
+      <div class="seq">
+        <svg viewBox="0 0 400 616" style="--w:400px" role="img" aria-label="Dfns: 기본은 recent blockhash, useDurableNonce true면 advanceNonce">
+          <g class="band"><rect x="4" y="4" width="257" height="608"/><text x="12" y="21">오프체인</text></g>
+          <g class="band"><rect x="269" y="4" width="127" height="608"/><text x="277" y="21">온체인</text></g>
+          <g class="actor"><rect x="15" y="34" width="110" height="32" rx="6"/><text x="70" y="55">앱</text></g>
+          <g class="actor"><rect x="145" y="34" width="110" height="32" rx="6"/><text x="200" y="55">Dfns</text></g>
+          <g class="actor"><rect x="275" y="34" width="110" height="32" rx="6"/><text x="330" y="55">Solana 체인</text></g>
+          <line class="life" x1="70" y1="66" x2="70" y2="606"/>
+          <line class="life" x1="200" y1="66" x2="200" y2="606"/>
+          <line class="life" x1="330" y1="66" x2="330" y2="606"/>
+          <g class="msg"><line x1="70" y1="106" x2="194" y2="106"/><polygon points="200,106 190,101 190,111"/><text x="76" y="98">Spl 송금(useDurableNonce 없음)</text></g>
+          <g class="note"><rect x="107" y="124" width="148" height="34" rx="6"/><text x="119" y="146">보내는 지갑 키: 거래</text></g>
+          <g class="msg"><line x1="200" y1="186" x2="324" y2="186"/><polygon points="330,186 320,181 320,191"/><text x="206" y="178">거래 하나 제출</text></g>
+          <g class="note"><rect x="145" y="204" width="240" height="94" rx="6"/><text x="157" y="226">recent blockhash</text><text x="157" y="246">compute budget 둘</text><text x="157" y="266">transferChecked</text><text x="157" y="286">(advanceNonce 없음)</text></g>
+          <g class="msg back"><line x1="200" y1="326" x2="76" y2="326"/><polygon points="70,326 80,321 80,331"/><text x="76" y="318">200 · Broadcasted</text></g>
+          <g class="msg"><line x1="70" y1="366" x2="194" y2="366"/><polygon points="200,366 190,361 190,371"/><text x="76" y="358">Spl 송금 · useDurableNonce true</text></g>
+          <g class="note"><rect x="107" y="384" width="148" height="34" rx="6"/><text x="119" y="406">보내는 지갑 키: 거래</text></g>
+          <g class="msg"><line x1="200" y1="446" x2="324" y2="446"/><polygon points="330,446 320,441 320,451"/><text x="206" y="438">거래 하나 제출</text></g>
+          <g class="note"><rect x="145" y="464" width="240" height="94" rx="6"/><text x="157" y="486">advanceNonce</text><text x="157" y="506">  (authority = 보내는 지갑)</text><text x="157" y="526">compute budget 둘</text><text x="157" y="546">transferChecked</text></g>
+          <g class="msg back"><line x1="200" y1="586" x2="76" y2="586"/><polygon points="70,586 80,581 80,591"/><text x="76" y="578">200 · Broadcasted</text></g>
+        </svg>
+      </div>
+        <ul>
+          <li><code>useDurableNonce</code> 없음: 서명 하나(보낸 지갑), <span class="tip" tabindex="0">compute budget<span class="tip-text" role="tooltip">거래가 쓸 compute unit 한도·값을 정하는 ComputeBudget 프로그램 instruction(SetComputeUnitLimit·SetComputeUnitPrice)입니다.</span></span> 둘 → <code>transferChecked</code>, <code>advanceNonce</code> 없음, Dfns <code>fee</code> &quot;5045&quot;.</li>
+          <li><code>useDurableNonce</code> true: <code>advanceNonce</code>(<code>nonceAuthority</code> = 보낸 지갑 주소) → compute budget 둘 → <code>transferChecked</code>, 서명 하나, <code>fee</code> &quot;5061&quot;. 조회 응답 <code>details.lifetime</code> <code>{"nonce": "5ntAPNxesNG8D1S6vS2hHT2XVV8Rzzzt7ENKGXQDGjqn"}</code>, <code>details.instructions</code> 첫 줄에 <code>advanceNonce</code>의 <code>nonceAccount</code>.</li>
+          <li>true로 보내려면 nonce 계정이 먼저 있어야 했다(<a href="#q-nonce-account">nonce 계정은 누가 만들고 비용을 내나</a>).</li>
+          <li>Dfns 문서 <a href="https://docs.dfns.co/networks/solana">Solana</a>: <q>Solana transactions require a <strong>recent blockhash</strong>, which stays valid for about 150 blocks (roughly 90 seconds).</q></li>
+        </ul>
+        </details>
+      </div>
+      </div>
+    </section>
+    <section id="q-nonce-account">
+      <div class="sec-head"><h2>nonce 계정은 누가 만들고 비용을 내나</h2></div>
+      <div class="vs">
+      <div class="vendor">
+        <h3>Fireblocks</h3>
+        <p class="verdict">보내는 vault가 아닌 주소 하나(모든 송금에 함께 서명하는 nonce authority)가 만들고 <span class="tip" tabindex="0">rent<span class="tip-text" role="tooltip">계정 크기(data 칸의 바이트 수)에 따라 계정에 넣어 둬야 하는 최소 잔고(lamports). 계정을 만드는 쪽이 내고, 그 계정 안에 들어갑니다. 최소 잔고 = (data 바이트 수 + 128) × 바이트당 값. 128바이트는 모든 계정에 붙는 기본 정보 몫입니다. 예(2026-12-10 조회값, mainnet·devnet 같음): 지갑 주소(data 0바이트) 329,600 · mint 82바이트 540,750 · 토큰 계정 165바이트 754,475 lamports — 바이트당 2,575 lamports로 맞습니다. Solana 문서 Rent(2026-10 기준)가 적은 바이트당 5,080 lamports와는 다릅니다. 문서는 바이트당 값이 Rent sysvar의 네트워크 값이고 SIMD-0437이 단계로 낮춘다고 적고, SIMD-0437은 6,960에서 696까지 다섯 단계(6,333 · 5,080 · 2,575 · 1,322 · 696)를 적습니다. 바이트당 값은 네트워크 설정이라 바뀝니다. 계정을 닫으면 돌려받습니다. 계정의 rent_epoch 칸은 더는 쓰지 않습니다.</span></span>를 냄 — 송금마다 다른 계정</p>
+        <details class="more">
+          <summary>그림·값 보기</summary>
+        <p class="meta">2026-12-10 05:11~05:13 UTC, 체인 조회만(벤더 호출 아님) — Fireblocks가 12-09·12-10에 낸 거래 8건(이 페이지의 vault 셋이 보낸 USDC 송금 6건, 기존 vault의 SOL 송금 2건)의 <span class="tip" tabindex="0">nonce 계정<span class="tip-text" role="tooltip">durable nonce 값을 저장해 두는 System Program 소유 계정입니다. nonce를 넘길 수 있는 authority와 저장된 nonce 값을 가집니다. 이 시험에서 본 nonce 계정은 모두 data 80바이트였습니다.</span></span>.</p>
+        <p class="did">Fireblocks 거래에 쓰인 nonce 계정을 체인에서 조회했다(계정 정보, 가장 오래된 거래까지의 거래 목록, 두 계정의 최근 25건).</p>
+      <div class="seq">
+        <svg viewBox="0 0 270 336" style="--w:270px" role="img" aria-label="Fireblocks: nonce 계정은 보내는 vault가 아닌 nonce authority 주소가 만들고 rent를 냄">
+          <g class="band"><rect x="4" y="4" width="127" height="328"/><text x="12" y="21">오프체인</text></g>
+          <g class="band"><rect x="139" y="4" width="127" height="328"/><text x="147" y="21">온체인</text></g>
+          <g class="actor"><rect x="15" y="34" width="110" height="32" rx="6"/><text x="70" y="55">앱</text></g>
+          <g class="actor"><rect x="145" y="34" width="110" height="32" rx="6"/><text x="200" y="55">Solana 체인</text></g>
+          <line class="life" x1="70" y1="66" x2="70" y2="326"/>
+          <line class="life" x1="200" y1="66" x2="200" y2="326"/>
+          <g class="msg"><line x1="70" y1="106" x2="194" y2="106"/><polygon points="200,106 190,101 190,111"/><text x="26" y="98">getTransaction(Fireblocks 거래 8건)</text></g>
+          <g class="msg back"><line x1="200" y1="146" x2="76" y2="146"/><polygon points="70,146 80,141 80,151"/><text x="64" y="138">advanceNonce · nonce 계정 8개</text></g>
+          <g class="msg"><line x1="70" y1="186" x2="194" y2="186"/><polygon points="200,186 190,181 190,191"/><text x="61" y="178">getAccountInfo(nonce 계정 8개)</text></g>
+          <g class="msg back"><line x1="200" y1="226" x2="76" y2="226"/><polygon points="70,226 80,221 80,231"/><text x="10" y="218">System 소유 · 80바이트 · 약 1,500,000</text></g>
+          <g class="msg"><line x1="70" y1="266" x2="194" y2="266"/><polygon points="200,266 190,261 190,271"/><text x="54" y="258">getSignaturesForAddress(끝까지)</text></g>
+          <g class="msg back"><line x1="200" y1="306" x2="76" y2="306"/><polygon points="70,306 80,301 80,311"/><text x="25" y="298">2025-01-19 만든 거래(authority가 냄)</text></g>
+        </svg>
+      </div>
+        <div class="scroll">
+          <table>
+            <thead><tr><th></th><th>값</th></tr></thead>
+            <tbody>
+            <tr><th>nonce authority</th><td><code title="EXGQ1oMJwuYD5ecXydAbeXYWBrMUbC84iiCwfw4WYNzS">EXGQ1…WYNzS</code> — 거래 22건 모두 같음, 보내는 vault·relay vault 주소가 아님. 거래 서명자는 보내는 vault 주소 + 이 주소(대납 거래는 relay vault 주소도)</td></tr>
+            <tr><th>nonce 계정</th><td>거래마다 다름 — 12-09·12-10 거래 8건에 8개, 이번 송금 14건에 14개, 서로 겹치지 않음</td></tr>
+            <tr><th>계정(8개 조회)</th><td><span class="tip" tabindex="0">owner<span class="tip-text" role="tooltip">두 뜻으로 씁니다. 계정의 owner: 그 계정의 data를 바꾸거나 lamports를 뺄 수 있는 프로그램입니다. 지갑 계정은 System Program, 토큰 계정·mint 계정은 토큰 프로그램입니다. 토큰 계정 안에 적힌 owner: 그 토큰을 옮길 수 있는 지갑 주소입니다.</span></span> <span class="tip" tabindex="0">System Program<span class="tip-text" role="tooltip">새 계정을 만들 수 있는 유일한 프로그램입니다. 새 계정은 처음에 모두 System Program이 owner이고, 지갑 계정은 계속 System Program이 owner입니다(system account).</span></span>, data 80바이트, authority = 위 주소, 잔고 1,500,000~1,500,021 <span class="tip" tabindex="0">lamports<span class="tip-text" role="tooltip">SOL의 가장 작은 단위, 1 SOL = 1,000,000,000 lamports.</span></span>(조회 때 80바이트 최소 잔고 <code>getMinimumBalanceForRentExemption(80)</code>은 535,600)</td></tr>
+            <tr><th>계정을 만든 거래</th><td>2025-01-19 10:00:30~10:08:27 UTC, 위 주소가 수수료를 낸 <code>createAccount</code>(lamports 1,500,000, space 80, <code>source</code> = 위 주소) + <code>initializeNonce</code> — 위 주소 −1,510,000 = 1,500,000 + 수수료 10,000</td></tr>
+            <tr><th>계정마다 거래 수</th><td>326~376건</td></tr>
+            <tr><th>두 계정의 최근 25건</th><td>nonce authority는 모두 위 주소, 수수료 낸 주소는 18가지·17가지(기존 vault는 각 1건)</td></tr>
+            <tr><th>nonce authority 주소</th><td>System Program 소유, 잔고 15,760,748,023 lamports</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <ul>
+          <li>Fireblocks WalletConnect 거래 안내 <a href="https://www.fireblocks.com/solana-institutional-access-program">Solana Institutional Access Program: Protocol Onboarding Kit</a>: <q>Who creates and funds the nonce accounts? Fireblocks. Allocation, funding (rent-exemption), locking, advancing, recycling, and starvation prevention are all owned by Fireblocks.</q> 일반 송금의 nonce 계정을 누가 두는지는 개발자 문서에서 찾지 못했다.</li>
+        </ul>
+        </details>
+      </div>
+      <div class="vendor">
+        <h3>Dfns</h3>
+        <p class="verdict">보내는 지갑 — Dfns 요청(<code>CreateSolanaNonceAccounts</code>)으로 만들고 계정마다 rent 535,600 lamports를 냄</p>
+        <details class="more">
+          <summary>그림·값 보기</summary>
+        <p class="meta">2026-12-10 UTC, SOL·USDC가 있는 Dfns 지갑에서 다른 Dfns 지갑으로 USDC(최소 단위). 05:17 UTC.</p>
+        <p class="did">nonce 계정이 없는 지갑에서 <code>useDurableNonce</code> true 송금을 보내 보고, <code>POST /wallets/{id}/transactions</code> {kind <code>CreateSolanaNonceAccounts</code>, count 2}로 계정 둘을 만들었다.</p>
+      <div class="seq">
+        <svg viewBox="0 0 400 496" style="--w:400px" role="img" aria-label="Dfns: 보내는 지갑이 nonce 계정 둘을 만들고 rent를 냄">
+          <g class="band"><rect x="4" y="4" width="257" height="488"/><text x="12" y="21">오프체인</text></g>
+          <g class="band"><rect x="269" y="4" width="127" height="488"/><text x="277" y="21">온체인</text></g>
+          <g class="actor"><rect x="15" y="34" width="110" height="32" rx="6"/><text x="70" y="55">앱</text></g>
+          <g class="actor"><rect x="145" y="34" width="110" height="32" rx="6"/><text x="200" y="55">Dfns</text></g>
+          <g class="actor"><rect x="275" y="34" width="110" height="32" rx="6"/><text x="330" y="55">Solana 체인</text></g>
+          <line class="life" x1="70" y1="66" x2="70" y2="486"/>
+          <line class="life" x1="200" y1="66" x2="200" y2="486"/>
+          <line class="life" x1="330" y1="66" x2="330" y2="486"/>
+          <g class="msg"><line x1="70" y1="106" x2="194" y2="106"/><polygon points="200,106 190,101 190,111"/><text x="76" y="98">Spl · useDurableNonce true(nonce 계정 없음)</text></g>
+          <g class="msg fail"><line x1="200" y1="146" x2="76" y2="146"/><polygon points="70,146 80,141 80,151"/><text x="76" y="138">200 · Failed · txHash 없음</text></g>
+          <g class="msg"><line x1="70" y1="186" x2="194" y2="186"/><polygon points="200,186 190,181 190,191"/><text x="76" y="178">CreateSolanaNonceAccounts · count 2</text></g>
+          <g class="note"><rect x="107" y="204" width="148" height="34" rx="6"/><text x="119" y="226">보내는 지갑 키: 거래</text></g>
+          <g class="msg"><line x1="200" y1="266" x2="324" y2="266"/><polygon points="330,266 320,261 320,271"/><text x="206" y="258">거래 하나 제출</text></g>
+          <g class="note"><rect x="145" y="284" width="240" height="114" rx="6"/><text x="157" y="306">compute budget 둘</text><text x="157" y="326">createAccountWithSeed nonce/0</text><text x="157" y="346">initializeNonce</text><text x="157" y="366">createAccountWithSeed nonce/1</text><text x="157" y="386">initializeNonce</text></g>
+          <g class="msg back"><line x1="200" y1="426" x2="76" y2="426"/><polygon points="70,426 80,421 80,431"/><text x="76" y="418">200 · Broadcasted</text></g>
+          <g class="msg back"><line x1="200" y1="466" x2="76" y2="466"/><polygon points="70,466 80,461 80,471"/><text x="76" y="458">(조회) Confirmed · fee 5099</text></g>
+        </svg>
+      </div>
+        <ul>
+          <li>nonce 계정 없이 보낸 송금: 200, <code>status</code> <code>Failed</code>, <code>txHash</code> 없음, <code>reason</code> &quot;no nonce account available for wallet 6PNYS8HTqtQXA2nM7Fzc2Q3uarJQXEvsvcQpZDaruzUg — create one with kind: 'CreateSolanaNonceAccounts' first&quot;.</li>
+          <li>만들기 거래 <code title="449jf2Z57A8RtjwXJw9yHsF9rPffgBVzmKwvRBUdarSPjYCq6Vknfgq1dbc5Erp7P5aBNtAnPHbWTRe3rRDHbFpR">449jf…HbFpR</code>(slot 531435099): 서명 하나(지갑), <code>createAccountWithSeed</code>(<code>base</code>·<code>source</code> = <span class="tip" tabindex="0">지갑 주소<span class="tip-text" role="tooltip">Ed25519 키 쌍의 공개키입니다. SOL 잔고가 이 주소의 계정에 있습니다. 이 계정은 data 없이 SOL(lamports)만 가집니다.</span></span>, <code>seed</code> &quot;nonce/0&quot;·&quot;nonce/1&quot;, space 80, lamports 535,600, owner System Program) → <code>initializeNonce</code>(<code>nonceAuthority</code> = 지갑 주소). <code>dateRequested</code> 05:17:43.259 · <code>dateBroadcasted</code> 05:17:44.309 · <code>dateConfirmed</code> 05:17:46.000 UTC.</li>
+          <li>새 계정 <code title="GVX6RajBfQwPojWqwZ3XGisquNTA5k1HrgdZrpcpt8TU">GVX6R…pt8TU</code>·<code title="6TdhEL5KJnQq3PFZMHfjhu7AVovszZYiMMGSwvRrA5PS">6TdhE…rA5PS</code>: 각 535,600 lamports(그때 <code>getMinimumBalanceForRentExemption(80)</code> 응답과 같음), authority = 지갑 주소.</li>
+          <li>지갑 SOL 48,412,491 → 47,336,192 lamports(−1,076,299 = 535,600 × 2 + 수수료 5,099). 시험 끝에도 두 계정은 535,600 lamports·authority 그대로였다.</li>
+          <li>Dfns 문서 <a href="https://docs.dfns.co/guides/solana-durable-nonces">Use Solana durable nonces</a>: <q>DFNS manages a pool of nonce accounts per wallet.</q> · <q>Each account locks a small rent-exempt SOL deposit, paid by the paying wallet.</q> · <q>Neither the dashboard nor the API lists a wallet's nonce accounts</q></li>
+        </ul>
+        </details>
+      </div>
+      </div>
+    </section>
+    <section id="q-nonce-parallel">
+      <div class="sec-head"><h2>한 지갑에서 동시에 여러 건 보낼 수 있나</h2></div>
+      <div class="vs">
+      <div class="vendor">
+        <h3>Fireblocks</h3>
+        <p class="verdict">예 — 3건·6건 동시 모두 성공, 체인에 들어간 순서는 요청 순서와 다름</p>
+        <details class="more">
+          <summary>그림·값 보기</summary>
+        <p class="meta">2026-12-10 UTC, 기존 vault(USDC 20을 받아 둔 vault)에서 Dfns <span class="tip" tabindex="0">지갑 주소<span class="tip-text" role="tooltip">Ed25519 키 쌍의 공개키입니다. SOL 잔고가 이 주소의 계정에 있습니다. 이 계정은 data 없이 SOL(lamports)만 가집니다.</span></span>로 USDC. workspace 설정(Solana 대납 켜짐 · relay = 기존 vault)은 바꾸지 않았고 송금은 모두 기존 vault가 보냈다. 05:15 UTC, 3건(USDC 0.001001~0.001003) · 6건(0.001001~0.001006). 조회 사이 0.7초 쉼.</p>
+        <p class="did">기존 vault에서 USDC 송금 3건을, 이어 6건을 같은 순간에 보냈다(금액만 다름).</p>
+      <div class="seq">
+        <svg viewBox="0 0 400 416" style="--w:400px" role="img" aria-label="Fireblocks: 한 vault에서 6건 동시, 모두 성공">
+          <g class="band"><rect x="4" y="4" width="257" height="408"/><text x="12" y="21">오프체인</text></g>
+          <g class="band"><rect x="269" y="4" width="127" height="408"/><text x="277" y="21">온체인</text></g>
+          <g class="actor"><rect x="15" y="34" width="110" height="32" rx="6"/><text x="70" y="55">앱</text></g>
+          <g class="actor"><rect x="145" y="34" width="110" height="32" rx="6"/><text x="200" y="55">Fireblocks</text></g>
+          <g class="actor"><rect x="275" y="34" width="110" height="32" rx="6"/><text x="330" y="55">Solana 체인</text></g>
+          <line class="life" x1="70" y1="66" x2="70" y2="406"/>
+          <line class="life" x1="200" y1="66" x2="200" y2="406"/>
+          <line class="life" x1="330" y1="66" x2="330" y2="406"/>
+          <g class="msg"><line x1="70" y1="106" x2="194" y2="106"/><polygon points="200,106 190,101 190,111"/><text x="76" y="98">POST /v1/transactions × 6(같은 순간)</text></g>
+          <g class="msg back"><line x1="200" y1="146" x2="76" y2="146"/><polygon points="70,146 80,141 80,151"/><text x="76" y="138">200 · SUBMITTED × 6</text></g>
+          <g class="msg back"><line x1="200" y1="186" x2="76" y2="186"/><polygon points="70,186 80,181 80,191"/><text x="76" y="178">(조회) QUEUED · PENDING_SIGNATURE …</text></g>
+          <g class="note"><rect x="24" y="204" width="231" height="34" rx="6"/><text x="36" y="226">vault·nonce authority 키: 거래</text></g>
+          <g class="msg"><line x1="200" y1="266" x2="324" y2="266"/><polygon points="330,266 320,261 320,271"/><text x="206" y="258">거래 6개 제출</text></g>
+          <g class="note"><rect x="145" y="284" width="240" height="74" rx="6"/><text x="157" y="306">건마다 다른 nonce 계정</text><text x="157" y="326">체인에 들어간 순서:</text><text x="157" y="346">요청 5·3·4·2·6·1</text></g>
+          <g class="msg back"><line x1="200" y1="386" x2="76" y2="386"/><polygon points="70,386 80,381 80,391"/><text x="76" y="378">(조회) COMPLETED/CONFIRMED × 6</text></g>
+        </svg>
+      </div>
+        <div class="scroll">
+          <table>
+            <thead><tr><th></th><th>3건 동시</th><th>6건 동시</th></tr></thead>
+            <tbody>
+            <tr><th>결과</th><td>3건 모두 <code>COMPLETED</code>/<code>CONFIRMED</code>, 실패·거절 없음</td><td>6건 모두 <code>COMPLETED</code>/<code>CONFIRMED</code>, 실패·거절 없음</td></tr>
+            <tr><th>조회로 본 상태</th><td>3건이 같은 때 <code>PENDING_SIGNATURE</code>였고, 그 앞의 <code>QUEUED</code>는 1건에서 봄</td><td><code>QUEUED</code>는 4건(요청 5·3·6·1)에서 봄 — 0.7초 간격 조회라 건마다 본 상태가 다름</td></tr>
+            <tr><th><code>createdAt</code></th><td>05:15:18.013~18.017 UTC</td><td>05:15:33.681~34.091 UTC</td></tr>
+            <tr><th>끝 <code>lastUpdated</code></th><td>05:15:25.045~25.665 UTC</td><td>05:15:38.653~43.868 UTC</td></tr>
+            <tr><th>체인 slot</th><td>531434505 · 531434507 · 531434508</td><td>531434564~531434584, 들어간 순서 요청 5·3·4·2·6·1</td></tr>
+            <tr><th>수수료 · <span class="tip" tabindex="0">nonce 계정<span class="tip-text" role="tooltip">durable nonce 값을 저장해 두는 System Program 소유 계정입니다. nonce를 넘길 수 있는 authority와 저장된 nonce 값을 가집니다. 이 시험에서 본 nonce 계정은 모두 data 80바이트였습니다.</span></span></th><td>10,026씩 · 3개 모두 다름</td><td>10,018씩 · 6개 모두 다름</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <ul>
+          <li>Fireblocks 문서 <a href="https://developers.fireblocks.com/docs/manage-withdrawals-at-scale">Manage withdrawals at scale</a>: <q>On Solana, Fireblocks supports parallel transaction serialization per wallet using durable nonces, with up to 1,000 concurrent transactions in non-finalized states.</q> · <q>For wallets that support parallel processing (specifically Solana and Tron), enable parallel processing for up to five concurrent transactions.</q>(켜는 방법은 이 문서에 없다) <a href="https://developers.fireblocks.com/reference/statuses">Statuses</a>의 Queued: <q>Fireblocks can only process a single transaction per blockchain standard per vault account.</q></li>
+          <li>parallel processing 설정은 켜는 곳을 문서에서 찾지 못했고 바꾸지 않았다 — 이번 값은 지금 설정 그대로의 관찰이다.</li>
+        </ul>
+        </details>
+      </div>
+      <div class="vendor">
+        <h3>Dfns</h3>
+        <p class="verdict">blockhash 송금은 3건·6건 동시 모두 성공. <span class="tip" tabindex="0">durable nonce<span class="tip-text" role="tooltip">최근 blockhash 대신 nonce 계정에 저장한 값을 써서 거래의 유효 기간(150 slot)을 없애는 방식입니다. 거래의 첫 instruction이 AdvanceNonceAccount(RPC 표기 advanceNonce)이고, nonce 계정의 authority가 서명합니다.</span></span> 송금은 nonce 계정 수만큼 — 계정 2개에 4건이면 2건 성공·2건 바로 실패</p>
+        <details class="more">
+          <summary>그림·값 보기</summary>
+        <p class="meta">2026-12-10 UTC, SOL·USDC가 있는 Dfns 지갑에서 다른 Dfns 지갑으로 USDC(최소 단위). 05:17~05:18 UTC.</p>
+        <p class="did">같은 지갑에서 blockhash 송금 3건·6건을 같은 순간에 보냈고, nonce 계정 2개를 만든 뒤 durable nonce 송금 4건을 같은 순간에 보냈다. 이어 nonce 계정이 다시 쓰이는 때를 봤다.</p>
+      <div class="seq">
+        <svg viewBox="0 0 400 336" style="--w:400px" role="img" aria-label="Dfns: nonce 계정 2개에 durable nonce 송금 4건 동시 — 2건 성공, 2건 바로 실패">
+          <g class="band"><rect x="4" y="4" width="257" height="328"/><text x="12" y="21">오프체인</text></g>
+          <g class="band"><rect x="269" y="4" width="127" height="328"/><text x="277" y="21">온체인</text></g>
+          <g class="actor"><rect x="15" y="34" width="110" height="32" rx="6"/><text x="70" y="55">앱</text></g>
+          <g class="actor"><rect x="145" y="34" width="110" height="32" rx="6"/><text x="200" y="55">Dfns</text></g>
+          <g class="actor"><rect x="275" y="34" width="110" height="32" rx="6"/><text x="330" y="55">Solana 체인</text></g>
+          <line class="life" x1="70" y1="66" x2="70" y2="326"/>
+          <line class="life" x1="200" y1="66" x2="200" y2="326"/>
+          <line class="life" x1="330" y1="66" x2="330" y2="326"/>
+          <g class="msg"><line x1="70" y1="106" x2="194" y2="106"/><polygon points="200,106 190,101 190,111"/><text x="76" y="98">Spl × 4 · useDurableNonce true(같은 순간)</text></g>
+          <g class="msg back"><line x1="200" y1="146" x2="76" y2="146"/><polygon points="70,146 80,141 80,151"/><text x="76" y="138">200 · Broadcasted × 2</text></g>
+          <g class="msg fail"><line x1="200" y1="186" x2="76" y2="186"/><polygon points="70,186 80,181 80,191"/><text x="59" y="178">200 · Failed × 2(계정 모두 사용 중) · txHash 없음</text></g>
+          <g class="note"><rect x="81" y="204" width="174" height="34" rx="6"/><text x="93" y="226">보내는 지갑 키: 거래 2개</text></g>
+          <g class="msg"><line x1="200" y1="266" x2="324" y2="266"/><polygon points="330,266 320,261 320,271"/><text x="190" y="258">거래 2개 제출(nonce 계정 하나씩)</text></g>
+          <g class="msg back"><line x1="200" y1="306" x2="76" y2="306"/><polygon points="70,306 80,301 80,311"/><text x="76" y="298">(조회) Confirmed × 2</text></g>
+        </svg>
+      </div>
+        <div class="scroll">
+          <table>
+            <thead><tr><th></th><th>blockhash 3건</th><th>blockhash 6건</th><th>durable nonce 4건(nonce 계정 2개)</th></tr></thead>
+            <tbody>
+            <tr><th><code>POST</code> 응답</th><td>200 <code>Broadcasted</code> × 3</td><td>200 <code>Broadcasted</code> × 6</td><td>200 <code>Broadcasted</code> × 2 · 200 <code>Failed</code> × 2(<code>txHash</code> 없음)</td></tr>
+            <tr><th>끝 상태</th><td><code>Confirmed</code> × 3</td><td><code>Confirmed</code> × 6</td><td><code>Confirmed</code> × 2 · <code>Failed</code> × 2</td></tr>
+            <tr><th>체인</th><td>slot 531434919 · 531434920 · 531434919, recentBlockhash 두 가지</td><td>slot 531434989(둘) · 531434990(셋) · 531434991(하나), recentBlockhash 세 가지</td><td>slot 531435168 · 531435165, nonce 계정 <code title="6TdhEL5KJnQq3PFZMHfjhu7AVovszZYiMMGSwvRrA5PS">6TdhE…rA5PS</code> · <code title="GVX6RajBfQwPojWqwZ3XGisquNTA5k1HrgdZrpcpt8TU">GVX6R…pt8TU</code></td></tr>
+            <tr><th>Dfns <code>fee</code></th><td>&quot;5045&quot;</td><td>&quot;5045&quot;</td><td>&quot;5061&quot;</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <ul>
+          <li>실패 <code>reason</code> 원문: &quot;all nonce accounts for wallet 6PNYS8HTqtQXA2nM7Fzc2Q3uarJQXEvsvcQpZDaruzUg are currently reserved — wait for one to be released or create more&quot;.</li>
+          <li>끝난 뒤 durable nonce 송금 2건을 같은 순간에: 2건 모두 성공, nonce 계정을 하나씩 썼다.</li>
+          <li>다시 쓰이는 때: 송금 2건을 같은 순간에 보내 둘 다 <code>Broadcasted</code>(05:18:36 UTC) 응답을 받은 직후 보낸 송금은 <code>Failed</code>(같은 <code>reason</code>) — 그 직후 조회한 그 2건은 둘 다 <code>Broadcasted</code>였다. 그 2건이 <code>Confirmed</code>인 것을 본 직후(05:18:40.966 UTC) 보낸 송금은 <code>Broadcasted</code> → <code>Confirmed</code>(nonce 계정 <code title="GVX6RajBfQwPojWqwZ3XGisquNTA5k1HrgdZrpcpt8TU">GVX6R…pt8TU</code>). <code>Failed</code>였던 송금은 나중에 다시 조회해도 <code>Failed</code>·<code>txHash</code> 없음.</li>
+          <li>Dfns 문서 <a href="https://docs.dfns.co/guides/solana-durable-nonces">Use Solana durable nonces</a>: <q>each durable-nonce transfer then reserves one free account from the pool automatically and releases it once the transaction confirms</q> · <q>Each nonce account serves one in-flight transaction at a time, so create as many as you need to sign in parallel (1–8 per request).</q></li>
+        </ul>
+        </details>
+      </div>
+      </div>
+    </section>
+    <section id="q-nonce-cancel">
+      <div class="sec-head"><h2>보낸 송금을 취소하거나 바꿀 수 있나</h2></div>
+      <div class="vs">
+      <div class="vendor">
+        <h3>Fireblocks</h3>
+        <p class="verdict">취소는 <code>PENDING_SIGNATURE</code>까지 됨, <code>BROADCASTING</code>부터 거부. drop은 거부, <code>replaceTxByHash</code>는 끝난 거래면 거부·<code>BROADCASTING</code>일 때 넣으면 같은 금액이 한 번 더 나감</p>
+        <details class="more">
+          <summary>그림·값 보기</summary>
+        <p class="meta">2026-12-10 UTC, 기존 vault(USDC 20을 받아 둔 vault)에서 Dfns <span class="tip" tabindex="0">지갑 주소<span class="tip-text" role="tooltip">Ed25519 키 쌍의 공개키입니다. SOL 잔고가 이 주소의 계정에 있습니다. 이 계정은 data 없이 SOL(lamports)만 가집니다.</span></span>로 USDC. workspace 설정(Solana 대납 켜짐 · relay = 기존 vault)은 바꾸지 않았고 송금은 모두 기존 vault가 보냈다. 05:16~05:27 UTC, USDC 0.002001~0.002004 · 0.004001.</p>
+        <p class="did">송금 4건을 하나씩 만들고 서로 다른 때에 <code>POST …/cancel</code>을 보냈다. 끝난 송금에는 drop과 <code>replaceTxByHash</code>(새 송금 요청에 바꿀 거래의 hash를 넣는 칸)를, 체인에 보내는 중(<code>BROADCASTING</code>)으로 보인 송금의 hash로도 <code>replaceTxByHash</code>를 보냈다.</p>
+      <div class="seq">
+        <svg viewBox="0 0 400 496" style="--w:400px" role="img" aria-label="Fireblocks: 취소는 서명 전까지, replaceTxByHash는 같은 금액을 한 번 더 보냄">
+          <g class="band"><rect x="4" y="4" width="257" height="488"/><text x="12" y="21">오프체인</text></g>
+          <g class="band"><rect x="269" y="4" width="127" height="488"/><text x="277" y="21">온체인</text></g>
+          <g class="actor"><rect x="15" y="34" width="110" height="32" rx="6"/><text x="70" y="55">앱</text></g>
+          <g class="actor"><rect x="145" y="34" width="110" height="32" rx="6"/><text x="200" y="55">Fireblocks</text></g>
+          <g class="actor"><rect x="275" y="34" width="110" height="32" rx="6"/><text x="330" y="55">Solana 체인</text></g>
+          <line class="life" x1="70" y1="66" x2="70" y2="486"/>
+          <line class="life" x1="200" y1="66" x2="200" y2="486"/>
+          <line class="life" x1="330" y1="66" x2="330" y2="486"/>
+          <g class="msg"><line x1="70" y1="106" x2="194" y2="106"/><polygon points="200,106 190,101 190,111"/><text x="76" y="98">cancel(SUBMITTED · PENDING_SIGNATURE 때)</text></g>
+          <g class="msg back"><line x1="200" y1="146" x2="76" y2="146"/><polygon points="70,146 80,141 80,151"/><text x="76" y="138">200 → CANCELLED · txHash 없음</text></g>
+          <g class="msg"><line x1="70" y1="186" x2="194" y2="186"/><polygon points="200,186 190,181 190,191"/><text x="76" y="178">cancel(BROADCASTING · COMPLETED 때)</text></g>
+          <g class="msg fail"><line x1="200" y1="226" x2="76" y2="226"/><polygon points="70,226 80,221 80,231"/><text x="76" y="218">400 · code 1406</text></g>
+          <g class="msg"><line x1="70" y1="266" x2="194" y2="266"/><polygon points="200,266 190,261 190,271"/><text x="76" y="258">drop · replaceTxByHash(끝난 거래)</text></g>
+          <g class="msg fail"><line x1="200" y1="306" x2="76" y2="306"/><polygon points="70,306 80,301 80,311"/><text x="76" y="298">400 · code 1440 · 1443</text></g>
+          <g class="msg"><line x1="70" y1="346" x2="194" y2="346"/><polygon points="200,346 190,341 190,351"/><text x="76" y="338">replaceTxByHash(BROADCASTING 거래 hash)</text></g>
+          <g class="msg back"><line x1="200" y1="386" x2="76" y2="386"/><polygon points="70,386 80,381 80,391"/><text x="76" y="378">200 · SUBMITTED(새 송금)</text></g>
+          <g class="msg"><line x1="200" y1="426" x2="324" y2="426"/><polygon points="330,426 320,421 320,431"/><text x="206" y="418">거래 둘(다른 nonce 계정)</text></g>
+          <g class="msg back"><line x1="200" y1="466" x2="76" y2="466"/><polygon points="70,466 80,461 80,471"/><text x="76" y="458">(조회) 둘 다 COMPLETED/CONFIRMED</text></g>
+        </svg>
+      </div>
+        <div class="scroll">
+          <table>
+            <thead><tr><th>cancel을 보낸 때</th><th>응답</th><th>끝 상태</th></tr></thead>
+            <tbody>
+            <tr><th>만든 직후(<code>SUBMITTED</code>)</th><td>200 <code>{"success": true}</code></td><td><code>CANCELLED</code>/<code>CANCELLED_BY_USER</code>, <code>txHash</code> 빈 값</td></tr>
+            <tr><th><code>PENDING_SIGNATURE</code>를 본 직후</th><td>200 <code>{"success": true}</code></td><td><code>CANCELLED</code>/<code>CANCELLED_BY_USER</code>, <code>txHash</code> 빈 값</td></tr>
+            <tr><th><code>BROADCASTING</code>/<code>QUEUED_FOR_BROADCAST</code>를 본 직후</th><td>400 <code>{"message": "Canceling the transaction failed", "code": 1406}</code></td><td><code>COMPLETED</code>/<code>CONFIRMED</code>(slot 531434757). cancel은 05:16:25.797 UTC에 보냈고 체인 <code>blockTime</code>은 05:16:25 UTC — 초 단위라 앞뒤를 가를 수 없다</td></tr>
+            <tr><th><code>COMPLETED</code> 뒤</th><td>400 같은 본문</td><td><code>COMPLETED</code>/<code>CONFIRMED</code>(slot 531434802)</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <ul>
+          <li>끝난 송금에 drop: 400 <code>{"message": "Unsupported asset: SOL_USDC_JKVK", "code": 1440}</code>. 그 hash를 <code>replaceTxByHash</code>에 넣은 새 송금: 400 <code>{"message": "RBF transaction already mined", "code": 1443}</code>, 거래 안 생김.</li>
+          <li><code>BROADCASTING</code>으로 보인 송금(USDC 0.004001)의 hash <code title="g1sxLYSB5BV4mzg6c3pYy47EC2C3FWawDsqpfF2fBCavGYu5BAfXsAJiEEijjhg8QSK7gm5B2L6JKRxAP5Yr7A9">g1sxL…Yr7A9</code>를 <code>replaceTxByHash</code>에 넣은 같은 송금: 200 <code>SUBMITTED</code>(응답 <code>replacedTxHash</code> = 첫 hash). 둘 다 <code>COMPLETED</code>/<code>CONFIRMED</code> — 첫 송금 slot 531437530, 둘째 <code title="4oBvWtcSxPCd2BMP2rhGEsQS3kP6BbGymkcNMh6LmdgvYkzXosarqiRWKJJ2pjqHZXdCXaDszYoJJLC2eqiSrfBE">4oBvW…SrfBE</code> slot 531437552, <span class="tip" tabindex="0">nonce 계정<span class="tip-text" role="tooltip">durable nonce 값을 저장해 두는 System Program 소유 계정입니다. nonce를 넘길 수 있는 authority와 저장된 nonce 값을 가집니다. 이 시험에서 본 nonce 계정은 모두 data 80바이트였습니다.</span></span>이 달랐다. USDC 0.004001이 두 번 나갔다.</li>
+          <li>그 앞뒤 시각: 첫 거래 체인 <code>blockTime</code> 05:27:31 UTC, 둘째 요청을 보낸 때 05:27:31.393 UTC(응답 05:27:32.350), 첫 송금 <code>COMPLETED</code> <code>lastUpdated</code> 05:27:32.357 UTC — 같은 초라 요청 때 첫 거래가 블록에 들어가 있었는지는 가를 수 없다.</li>
+          <li>취소된 두 건은 체인 hash가 없어 어느 nonce 계정이 잡혔는지 볼 수 없었다.</li>
+          <li>Fireblocks 문서 <a href="https://developers.fireblocks.com/api-reference/transactions/cancel-a-transaction">Cancel a transaction</a>: <q>Can be used only for transactions that did not get to the BROADCASTING state.</q> <a href="https://developers.fireblocks.com/docs/boost-transactions">Boost Transactions</a>에는 Solana 항목이 없다.</li>
+        </ul>
+        </details>
+      </div>
+      <div class="vendor">
+        <h3>Dfns</h3>
+        <p class="verdict">안 됨 — 취소·speed-up은 SolanaDevnet에서 거부, abort는 <code>Executing</code>일 때만인데 요청 응답이 이미 <code>Broadcasted</code></p>
+        <details class="more">
+          <summary>그림·값 보기</summary>
+        <p class="meta">2026-12-10 UTC, SOL·USDC가 있는 Dfns 지갑에서 다른 Dfns 지갑으로 USDC(최소 단위). 05:19 UTC, blockhash 송금 1건(amount <code>702</code>).</p>
+        <p class="did">blockhash 송금 1건을 만들고 abort·cancel·speed-up을 요청 응답 직후와 <code>Confirmed</code> 뒤에 한 번씩 보냈다.</p>
+      <div class="seq">
+        <svg viewBox="0 0 270 436" style="--w:270px" role="img" aria-label="Dfns: Solana 송금의 abort·cancel·speed-up 모두 400">
+          <g class="band"><rect x="4" y="4" width="262" height="428"/><text x="12" y="21">오프체인</text></g>
+          <g class="actor"><rect x="15" y="34" width="110" height="32" rx="6"/><text x="70" y="55">앱</text></g>
+          <g class="actor"><rect x="145" y="34" width="110" height="32" rx="6"/><text x="200" y="55">Dfns</text></g>
+          <line class="life" x1="70" y1="66" x2="70" y2="426"/>
+          <line class="life" x1="200" y1="66" x2="200" y2="426"/>
+          <g class="msg"><line x1="70" y1="106" x2="194" y2="106"/><polygon points="200,106 190,101 190,111"/><text x="76" y="98">Spl 송금</text></g>
+          <g class="msg back"><line x1="200" y1="146" x2="76" y2="146"/><polygon points="70,146 80,141 80,151"/><text x="76" y="138">200 · Broadcasted</text></g>
+          <g class="msg"><line x1="70" y1="186" x2="194" y2="186"/><polygon points="200,186 190,181 190,191"/><text x="76" y="178">PUT …/abort</text></g>
+          <g class="msg fail"><line x1="200" y1="226" x2="76" y2="226"/><polygon points="70,226 80,221 80,231"/><text x="76" y="218">400 · Executing일 때만</text></g>
+          <g class="msg"><line x1="70" y1="266" x2="194" y2="266"/><polygon points="200,266 190,261 190,271"/><text x="44" y="258">POST …/cancel · POST …/speed-up</text></g>
+          <g class="msg fail"><line x1="200" y1="306" x2="76" y2="306"/><polygon points="70,306 80,301 80,311"/><text x="66" y="298">400 · SolanaDevnet 지원 안 함</text></g>
+          <g class="msg back"><line x1="200" y1="346" x2="76" y2="346"/><polygon points="70,346 80,341 80,351"/><text x="76" y="338">(조회) Confirmed</text></g>
+          <g class="note"><rect x="15" y="364" width="240" height="54" rx="6"/><text x="27" y="386">Confirmed 뒤 세 요청 다시 —</text><text x="27" y="406">같은 400</text></g>
+        </svg>
+      </div>
+        <div class="scroll">
+          <table>
+            <thead><tr><th>요청</th><th>응답(두 번 모두 400)</th></tr></thead>
+            <tbody>
+            <tr><th><code>PUT /wallets/{id}/transfers/{id}/abort</code></th><td>&quot;Transfer can only be aborted when in 'Executing' status. Current status: Broadcasted&quot;(<code>Confirmed</code> 뒤에는 &quot;… Current status: Confirmed&quot;)</td></tr>
+            <tr><th><code>POST …/cancel</code></th><td>&quot;SolanaDevnet does not support transfer cancellation&quot;</td></tr>
+            <tr><th><code>POST …/speed-up</code></th><td>&quot;SolanaDevnet does not support transfer speed up&quot;</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <ul>
+          <li>송금은 <code>Confirmed</code>(<code title="31ScoHfccjAdtPbsS9HfbBTg3yx8DMR584mSxsQaduXgui9LNts86bBCpJDmeoKuoVkU3UUu3zkR8oo7u8QUBhgz">31Sco…UBhgz</code>).</li>
+          <li>이번 Dfns 송금의 <code>POST</code> 응답은 모두 받자마자 <code>Broadcasted</code> 또는 <code>Failed</code>였고 <code>Executing</code> 응답은 보지 못했다.</li>
+          <li>Dfns 문서 <a href="https://docs.dfns.co/api-reference/wallets/cancel-transfer">Cancel Transfer</a>: <q>This endpoint works for:</q> 첫 항목 <q>EVM-compatible networks (Ethereum, Polygon, BSC, etc.)</q> · <a href="https://docs.dfns.co/api-reference/wallets/abort-transfer">Abort Transfer</a>: <q>Aborts a transfer that is currently in 'Executing' status and has not yet been signed.</q></li>
+        </ul>
+        </details>
+      </div>
+      </div>
+    </section>
+    <section id="q-nonce-expire">
+      <div class="sec-head"><h2>blockhash가 만료되면 어떻게 끝나나</h2></div>
+      <div class="vs">
+      <div class="vendor">
+        <h3>Fireblocks</h3>
+        <p class="verdict">보지 못함 — blockhash로 보내는 거래 요청(<code>PROGRAM_CALL</code>)이 workspace 정책에 막힘</p>
+        <details class="more">
+          <summary>그림·값 보기</summary>
+        <p class="meta">2026-12-10 UTC, 기존 vault(USDC 20을 받아 둔 vault)에서 Dfns <span class="tip" tabindex="0">지갑 주소<span class="tip-text" role="tooltip">Ed25519 키 쌍의 공개키입니다. SOL 잔고가 이 주소의 계정에 있습니다. 이 계정은 data 없이 SOL(lamports)만 가집니다.</span></span>로 USDC. workspace 설정(Solana 대납 켜짐 · relay = 기존 vault)은 바꾸지 않았고 송금은 모두 기존 vault가 보냈다. 05:26 UTC.</p>
+        <p class="did">blockhash로 보내는 거래를 내려고 <code>POST /v1/transactions</code> {operation <code>PROGRAM_CALL</code>, <code>extraParameters</code> {<code>programCallData</code> = 기존 vault가 자기에게 SOL 1 lamport를 보내는 서명 전 거래(유효한 blockhash), <code>useDurableNonce</code>: false}}를 보냈다.</p>
+      <div class="seq">
+        <svg viewBox="0 0 270 256" style="--w:270px" role="img" aria-label="Fireblocks: blockhash 거래 요청이 정책에 막힘">
+          <g class="band"><rect x="4" y="4" width="262" height="248"/><text x="12" y="21">오프체인</text></g>
+          <g class="actor"><rect x="15" y="34" width="110" height="32" rx="6"/><text x="70" y="55">앱</text></g>
+          <g class="actor"><rect x="145" y="34" width="110" height="32" rx="6"/><text x="200" y="55">Fireblocks</text></g>
+          <line class="life" x1="70" y1="66" x2="70" y2="246"/>
+          <line class="life" x1="200" y1="66" x2="200" y2="246"/>
+          <g class="msg"><line x1="70" y1="106" x2="194" y2="106"/><polygon points="200,106 190,101 190,111"/><text x="20" y="98">POST /v1/transactions(PROGRAM_CALL)</text></g>
+          <g class="msg back"><line x1="200" y1="146" x2="76" y2="146"/><polygon points="70,146 80,141 80,151"/><text x="76" y="138">200 · SUBMITTED</text></g>
+          <g class="msg back"><line x1="200" y1="186" x2="76" y2="186"/><polygon points="70,186 80,181 80,191"/><text x="76" y="178">(조회) PENDING_ENRICHMENT</text></g>
+          <g class="msg fail"><line x1="200" y1="226" x2="76" y2="226"/><polygon points="70,226 80,221 80,231"/><text x="-4" y="218">(조회) BLOCKED_BY_POLICY · txHash 빈 값</text></g>
+        </svg>
+      </div>
+        <ul>
+          <li>workspace의 정책 규칙은 조회하지 않았고, 만료된 blockhash는 넣어 보지 않았다.</li>
+          <li>Fireblocks 문서 <a href="https://developers.fireblocks.com/reference/sub-statuses">Sub-Statuses</a>는 <code>TIMEOUT</code>·<code>LOCKING_NONCE_ACCOUNT_TIMEOUT</code>·<code>NONCE_ALLOCATION_FAILED</code>·<code>DROPPED_BY_BLOCKCHAIN</code>을 적지만 Solana에서 어느 것이 나오는지는 적지 않는다.</li>
+        </ul>
+        </details>
+      </div>
+      <div class="vendor">
+        <h3>Dfns</h3>
+        <p class="verdict">제출 직전 남은 블록이 13 이하인 거래는 요청 응답에서 바로 <code>Failed</code> — 체인에 안 나가고 수수료 없음. 18 이상은 성공</p>
+        <details class="more">
+          <summary>그림·값 보기</summary>
+        <p class="meta">2026-12-10 05:20~05:26 UTC, SOL이 있는 Dfns 지갑(위 절들과 같은 지갑)이 자기에게 SOL 몇 lamport — 10건.</p>
+        <p class="did"><code>POST /wallets/{id}/transactions</code> {kind <code>Transaction</code>}에 지갑이 자기에게 SOL 몇 lamport를 보내는 서명 전 거래를 넣었다. devnet에서 받은 blockhash가 유효 높이(<code>lastValidBlockHeight</code>)에 가까워지거나 지난 뒤에 냈다.</p>
+      <div class="seq">
+        <svg viewBox="0 0 400 416" style="--w:400px" role="img" aria-label="Dfns: 만료가 가까운 blockhash 거래는 요청 응답에서 바로 Failed">
+          <g class="band"><rect x="4" y="4" width="257" height="408"/><text x="12" y="21">오프체인</text></g>
+          <g class="band"><rect x="269" y="4" width="127" height="408"/><text x="277" y="21">온체인</text></g>
+          <g class="actor"><rect x="15" y="34" width="110" height="32" rx="6"/><text x="70" y="55">앱</text></g>
+          <g class="actor"><rect x="145" y="34" width="110" height="32" rx="6"/><text x="200" y="55">Dfns</text></g>
+          <g class="actor"><rect x="275" y="34" width="110" height="32" rx="6"/><text x="330" y="55">Solana 체인</text></g>
+          <line class="life" x1="70" y1="66" x2="70" y2="406"/>
+          <line class="life" x1="200" y1="66" x2="200" y2="406"/>
+          <line class="life" x1="330" y1="66" x2="330" y2="406"/>
+          <g class="msg"><line x1="70" y1="106" x2="324" y2="106"/><polygon points="330,106 320,101 320,111"/><text x="76" y="98">getLatestBlockhash</text></g>
+          <g class="msg back"><line x1="330" y1="146" x2="76" y2="146"/><polygon points="70,146 80,141 80,151"/><text x="76" y="138">blockhash · lastValidBlockHeight</text></g>
+          <g class="note"><rect x="15" y="164" width="370" height="34" rx="6"/><text x="27" y="186">남은 블록이 줄 때까지 기다림</text></g>
+          <g class="msg"><line x1="70" y1="226" x2="194" y2="226"/><polygon points="200,226 190,221 190,231"/><text x="76" y="218">kind Transaction(그 blockhash)</text></g>
+          <g class="msg fail"><line x1="200" y1="266" x2="76" y2="266"/><polygon points="70,266 80,261 80,271"/><text x="76" y="258">남은 블록 13 이하: 200 · Failed · txHash 없음</text></g>
+          <g class="msg back"><line x1="200" y1="306" x2="76" y2="306"/><polygon points="70,306 80,301 80,311"/><text x="76" y="298">18 이상: 200 · Broadcasted</text></g>
+          <g class="msg"><line x1="200" y1="346" x2="324" y2="346"/><polygon points="330,346 320,341 320,351"/><text x="206" y="338">거래 제출</text></g>
+          <g class="msg back"><line x1="200" y1="386" x2="76" y2="386"/><polygon points="70,386 80,381 80,391"/><text x="76" y="378">(조회) Confirmed</text></g>
+        </svg>
+      </div>
+        <div class="scroll">
+          <table>
+            <thead><tr><th>제출 직전 남은 블록</th><th><code>isBlockhashValid</code></th><th><code>POST</code> 응답</th><th>응답 뒤 남은 블록</th><th>끝 상태</th></tr></thead>
+            <tbody>
+            <tr><th>120</th><td><code>true</code></td><td><code>Broadcasted</code></td><td>110</td><td><code>Confirmed</code> <code title="wEaqokqbhNYuN2LK593rPmWkWgBDzLeEtSeftufFMjC98aHmTLHCxX1UUiew4ZwpYPodXytnFkaUg4rWMx9kKe9">wEaqo…9kKe9</code>(slot 531435927)</td></tr>
+            <tr><th>28</th><td><code>true</code></td><td><code>Broadcasted</code></td><td>18</td><td><code>Confirmed</code> <code title="1BZfh1nt4VKenM3BWGbsCpvHp5PkQpn5CYA2RbtAKu9trStGbUvQBwSUTMa3dg3XZLzyyfv44YBMrC6NaT2puUk">1BZfh…2puUk</code>(slot 531436956)</td></tr>
+            <tr><th>22</th><td><code>true</code></td><td><code>Broadcasted</code></td><td>13</td><td><code>Confirmed</code> <code title="4mdG7Ss7seXU4jiJXDseFvnenSgE9xLpsTsuk7sg46su66yoQFCLMk61kt913paV6j5fGRD6p2MFqf6P2GsmsjYF">4mdG7…msjYF</code>(slot 531437118)</td></tr>
+            <tr><th>18</th><td><code>true</code></td><td><code>Broadcasted</code></td><td>10</td><td><code>Confirmed</code> <code title="4JX3vXR3zY2A5PnZEQgp3TsRvorc8doJcjfmeiwtLUdueV7UqFd2FwsHiWSYuAL6DB41ZKNoFbhbxHS1Sp5VLwgf">4JX3v…VLwgf</code>(slot 531437288)</td></tr>
+            <tr><th>13</th><td><code>true</code></td><td><code>Failed</code> &quot;Transaction simulation failed&quot;</td><td>2</td><td><code>Failed</code>, <code>txHash</code> 없음</td></tr>
+            <tr><th>9</th><td><code>true</code></td><td><code>Failed</code> &quot;Transaction simulation failed&quot;</td><td>1</td><td><code>Failed</code>, <code>txHash</code> 없음</td></tr>
+            <tr><th>6</th><td><code>true</code></td><td><code>Failed</code> &quot;Transaction simulation failed&quot;</td><td>−2</td><td><code>Failed</code>, <code>txHash</code> 없음</td></tr>
+            <tr><th>2</th><td><code>false</code></td><td><code>Failed</code> &quot;Transaction simulation failed&quot;</td><td>−6</td><td><code>Failed</code>, <code>txHash</code> 없음</td></tr>
+            <tr><th>0</th><td><code>false</code></td><td><code>Failed</code> &quot;Transaction simulation failed&quot;</td><td>−7</td><td><code>Failed</code>, <code>txHash</code> 없음</td></tr>
+            <tr><th>−20</th><td><code>false</code></td><td><code>Failed</code> &quot;Transaction simulation failed&quot;</td><td>−30</td><td><code>Failed</code>, <code>txHash</code> 없음</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <ul>
+          <li>남은 블록 = <code>lastValidBlockHeight</code> − <code>getBlockHeight</code>(confirmed), <code>isBlockhashValid</code>는 processed 기준. blockhash를 받은 때부터 제출 직전까지 7.9~41.0초에 devnet 블록 높이는 28~170 올랐다.</li>
+          <li><code>Failed</code> 6건은 <code>txHash</code>·<code>dateBroadcasted</code>가 없었고 나중에 다시 조회해도 <code>Failed</code>였다(유효 높이를 20블록 지난 건은 8분 뒤에도 같음). 지갑 SOL은 들어간 4건의 수수료(5,000씩)만 줄었다.</li>
+          <li><code>Broadcasted</code>로 나간 뒤 체인에 안 들어간 건은 나오지 않았다.</li>
+          <li>Dfns 문서 <a href="https://docs.dfns.co/networks/solana">Solana</a>: <q>If the blockhash expires before broadcast, the transaction will fail.</q></li>
         </ul>
         </details>
       </div>
@@ -779,6 +1220,11 @@ Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA success</code></pre>
         <li>입금 알림: 두 벤더 모두 웹훅 받는 서버 쪽 본문은 보지 않았다.</li>
         <li>지갑 만들기: Fireblocks <span class="tip" tabindex="0">지갑 주소<span class="tip-text" role="tooltip">Ed25519 키 쌍의 공개키입니다. SOL 잔고가 이 주소의 계정에 있습니다. 이 계정은 data 없이 SOL(lamports)만 가집니다.</span></span>(SOL 주소) 계정은 만든 직후 조회하지 않았다.</li>
         <li>계정이 있는(SOL을 가진) 지갑 주소를 대상으로 한 시뮬레이션은 하지 않았다. 지갑 주소 대상 시뮬레이션은 계정 없는 새 키 주소로만 했다.</li>
+        <li><span class="tip" tabindex="0">durable nonce<span class="tip-text" role="tooltip">최근 blockhash 대신 nonce 계정에 저장한 값을 써서 거래의 유효 기간(150 slot)을 없애는 방식입니다. 거래의 첫 instruction이 AdvanceNonceAccount(RPC 표기 advanceNonce)이고, nonce 계정의 authority가 서명합니다.</span></span> — 서명을 90초 넘게 묶어 둔 뒤 내보내기(승인 정책으로 서명을 묶는 시험): 따로 시험하고 있어, 끝나면 이 페이지에 더한다.</li>
+        <li>durable nonce — Fireblocks parallel processing 설정: 켜는 곳을 문서에서 찾지 못했고 설정을 바꾸지 않음 — 이번 값은 지금 설정 그대로의 관찰.</li>
+        <li>durable nonce — Fireblocks에서 blockhash로 보내는 거래와 그 만료: 거래 요청이 workspace 정책에 막혔다(<code>BLOCKED_BY_POLICY</code>). 정책 규칙은 조회하지 않았다.</li>
+        <li>durable nonce — 체인에 보낸 상태(Dfns <code>Broadcasted</code>, Fireblocks <code>BROADCASTING</code>)로 나간 뒤 체인에 들어가지 못한 거래는 만들 방법을 찾지 못했다. Dfns abort가 받아들여지는 경우(<code>Executing</code>)는 요청 응답이 늘 <code>Broadcasted</code>여서 보지 못했다.</li>
+        <li>durable nonce — Fireblocks: 블록에 들어가기 전인 것이 확인된 거래에 <code>replaceTxByHash</code>, 취소 뒤 <span class="tip" tabindex="0">nonce 계정<span class="tip-text" role="tooltip">durable nonce 값을 저장해 두는 System Program 소유 계정입니다. nonce를 넘길 수 있는 authority와 저장된 nonce 값을 가집니다. 이 시험에서 본 nonce 계정은 모두 data 80바이트였습니다.</span></span> 상태는 보지 못했다. Dfns: durable nonce 송금에 abort·cancel·speed-up, <code>nonceAuthority</code>를 다른 지갑으로 준 nonce 계정, 수수료 대납과 함께 쓰기는 보지 않았다. 두 벤더 모두 동시 7건 이상·메인넷은 보지 않았다.</li>
         <li>메인넷에서 실제 거래로 <span class="tip" tabindex="0">rent<span class="tip-text" role="tooltip">계정 크기(data 칸의 바이트 수)에 따라 계정에 넣어 둬야 하는 최소 잔고(lamports). 계정을 만드는 쪽이 내고, 그 계정 안에 들어갑니다. 최소 잔고 = (data 바이트 수 + 128) × 바이트당 값. 128바이트는 모든 계정에 붙는 기본 정보 몫입니다. 예(2026-12-10 조회값, mainnet·devnet 같음): 지갑 주소(data 0바이트) 329,600 · mint 82바이트 540,750 · 토큰 계정 165바이트 754,475 lamports — 바이트당 2,575 lamports로 맞습니다. Solana 문서 Rent(2026-10 기준)가 적은 바이트당 5,080 lamports와는 다릅니다. 문서는 바이트당 값이 Rent sysvar의 네트워크 값이고 SIMD-0437이 단계로 낮춘다고 적고, SIMD-0437은 6,960에서 696까지 다섯 단계(6,333 · 5,080 · 2,575 · 1,322 · 696)를 적습니다. 바이트당 값은 네트워크 설정이라 바뀝니다. 계정을 닫으면 돌려받습니다. 계정의 rent_epoch 칸은 더는 쓰지 않습니다.</span></span>를 보지는 않았다. 조회(<code>getMinimumBalanceForRentExemption(165)</code>, 2026-12-10 01:12 UTC)로는 mainnet·devnet 모두 754475 <span class="tip" tabindex="0">lamports<span class="tip-text" role="tooltip">SOL의 가장 작은 단위, 1 SOL = 1,000,000,000 lamports.</span></span>였다. Solana 문서 Rent는 2026-10 기준 165바이트 1,488,440 lamports(바이트당 5,080)로 적는다.</li>
       </ul>
     </section>
@@ -917,10 +1363,20 @@ Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA success</code></pre>
     </ul>
   </section>
 
+  <section id="blockhash-nonce">
+    <div class="sec-head"><h2>recent blockhash와 durable nonce</h2></div>
+    <ul>
+      <li>거래에는 <span class="tip" tabindex="0">recent blockhash<span class="tip-text" role="tooltip">거래에 넣는 최근 블록의 hash입니다. 거래가 최근에 만들어졌다는 표시이자 같은 거래가 두 번 처리되지 않게 하는 값이고, 150블록이 지나면 만료되어 그 거래는 처리되지 않습니다.</span></span>가 들어가고, 150블록이 지나면 그 거래는 처리되지 않습니다. Solana 문서 <a href="https://github.com/solana-foundation/solana-com/blob/f713c5b7853b308d0f34592174b2fe20513f44e1/apps/docs/content/docs/en/core/transactions/transaction-structure.mdx?plain=1#L237-L239">Recent blockhash</a>: <q>A blockhash expires after 150 blocks, about 30 seconds at 200ms slots. If the blockhash is no longer valid when the transaction arrives, it is rejected with `BlockhashNotFound`</q>. Dfns 문서 <a href="https://docs.dfns.co/networks/solana">Solana</a>는 <q>about 150 blocks (roughly 90 seconds)</q>로 적습니다.</li>
+      <li><span class="tip" tabindex="0">durable nonce<span class="tip-text" role="tooltip">최근 blockhash 대신 nonce 계정에 저장한 값을 써서 거래의 유효 기간(150 slot)을 없애는 방식입니다. 거래의 첫 instruction이 AdvanceNonceAccount(RPC 표기 advanceNonce)이고, nonce 계정의 authority가 서명합니다.</span></span> 거래는 blockhash 대신 <span class="tip" tabindex="0">nonce 계정<span class="tip-text" role="tooltip">durable nonce 값을 저장해 두는 System Program 소유 계정입니다. nonce를 넘길 수 있는 authority와 저장된 nonce 값을 가집니다. 이 시험에서 본 nonce 계정은 모두 data 80바이트였습니다.</span></span>에 저장한 값을 써서 이 만료가 없습니다. Solana 문서 <a href="https://github.com/solana-foundation/solana-com/blob/f713c5b7853b308d0f34592174b2fe20513f44e1/apps/docs/content/docs/en/core/transactions/durable-nonces.mdx?plain=1#L35-L37">Durable nonces</a>: <q>A durable nonce transaction replaces the recent blockhash with a stored nonce value, removing the 150 slot expiry window.</q></li>
+      <li>nonce 계정은 <span class="tip" tabindex="0">System Program<span class="tip-text" role="tooltip">새 계정을 만들 수 있는 유일한 프로그램입니다. 새 계정은 처음에 모두 System Program이 owner이고, 지갑 계정은 계속 System Program이 owner입니다(system account).</span></span> 소유 계정이고, nonce를 넘길 수 있는 authority와 저장된 nonce 값을 가집니다. <code>CreateAccount</code> + <code>InitializeNonceAccount</code>로 만듭니다(<a href="https://github.com/solana-foundation/solana-com/blob/f713c5b7853b308d0f34592174b2fe20513f44e1/apps/docs/content/docs/en/core/transactions/durable-nonces.mdx?plain=1#L41-L50">같은 문서</a>: <q>an <strong>authority</strong> pubkey (who can advance the nonce)</q>).</li>
+      <li>durable nonce 거래의 첫 <span class="tip" tabindex="0">instruction<span class="tip-text" role="tooltip">프로그램 하나에 할 일 하나를 시키는 단위입니다(어느 프로그램·쓰는 계정·데이터). 거래 하나에 여러 instruction이 순서대로 들어갑니다.</span></span>은 <code>AdvanceNonceAccount</code>(RPC 표기 <code>advanceNonce</code>)이고 authority가 서명합니다. 거래가 처리되면 nonce 값이 바뀌어, 앞 값으로 서명한 거래는 다시 낼 수 없습니다(<a href="https://github.com/solana-foundation/solana-com/blob/f713c5b7853b308d0f34592174b2fe20513f44e1/apps/docs/content/docs/en/core/transactions/durable-nonces.mdx?plain=1#L69-L71">같은 문서</a>: <q>a transaction signed with the previous nonce cannot be submitted again.</q>). 두 벤더가 어떻게 쓰는지는 <a href="#q-nonce-use">송금에 durable nonce를 쓰나</a>부터.</li>
+    </ul>
+  </section>
+
   <section id="terms">
     <div class="sec-head"><h2>용어</h2></div>
     <details class="terms">
-      <summary>용어 18개 — 본문에 밑줄 친 낱말<span class="hover-word">에 마우스를 올려도</span><span class="touch-word">을 눌러도</span> 보입니다</summary>
+      <summary>용어 20개 — 본문에 밑줄 친 낱말<span class="hover-word">에 마우스를 올려도</span><span class="touch-word">을 눌러도</span> 보입니다</summary>
       <dl class="terms">
         <dt><dfn>지갑 주소</dfn></dt>
         <dd>
@@ -988,6 +1444,14 @@ Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA success</code></pre>
         <dd>
           <p>최근 blockhash 대신 nonce 계정에 저장한 값을 써서 거래의 유효 기간(150 slot)을 없애는 방식입니다.</p>
           <p>거래의 첫 instruction이 <code>AdvanceNonceAccount</code>(RPC 표기 <code>advanceNonce</code>)이고, nonce 계정의 authority가 서명합니다.</p>
+        </dd>
+        <dt><dfn>recent blockhash</dfn></dt>
+        <dd>
+          <p>거래에 넣는 최근 블록의 hash입니다. 거래가 최근에 만들어졌다는 표시이자 같은 거래가 두 번 처리되지 않게 하는 값이고, 150블록이 지나면 만료되어 그 거래는 처리되지 않습니다.</p>
+        </dd>
+        <dt><dfn>nonce 계정</dfn></dt>
+        <dd>
+          <p>durable nonce 값을 저장해 두는 System Program 소유 계정입니다. nonce를 넘길 수 있는 authority와 저장된 nonce 값을 가집니다. 이 시험에서 본 nonce 계정은 모두 data 80바이트였습니다.</p>
         </dd>
         <dt><dfn>compute budget</dfn></dt>
         <dd>

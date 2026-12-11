@@ -1,5 +1,5 @@
-# solana-ata.html: 설명(explain-solana-ata.html) + 시험(Solana ATA 직접 시험, 2026-12-09).
-# 값은 questions/solana-ata-direct-test-2026-12-09.md와 그 원 기록 그대로. 주소·hash는 앞뒤 5자, 전체는 title.
+# solana-ata.html: 설명(explain-solana-ata.html) + 시험(Solana ATA 직접 시험 2026-12-09, durable nonce 직접 시험 2026-12-10).
+# 값은 questions/solana-ata-direct-test-2026-12-09.md·solana-durable-nonce-direct-test-2026-12-10.md와 그 원 기록 그대로. 주소·hash는 앞뒤 5자, 전체는 title.
 import os, sys
 exec(open(os.path.dirname(os.path.abspath(__file__)) + "/seqlib.py").read())
 
@@ -131,7 +131,7 @@ def lst(items):
     return ul(items, "        ")
 
 
-# 결과 탭: 질문 표 하나. 맨 앞은 두 벤더 같음/다름(다른 행이 위), 칸은 짧은 구(결과 → 누가 → 조건 한 마디),
+# 결과 탭: 질문 표 하나. 맨 앞은 두 벤더 같음/다름/확인 못 함(다른 행이 위, 한쪽을 보지 못한 행은 맨 아래), 칸은 짧은 구(결과 → 누가 → 조건 한 마디),
 # 질문에 바로 답하고 벤더 내부 단위·API 칸 이름 대신 읽는 사람 말로. 시험 자세히 탭 절 맨 위 결론 줄은 같은 sid 행의 칸 그대로
 # (sid, 같음/다름, 질문, Fireblocks, Dfns, 결론 줄 앞말 — 한 절에 행이 둘이면 둘째 행 앞에 붙임)
 RES = [
@@ -141,6 +141,18 @@ RES = [
     ("q-fee", "다름", "SOL 없이 수수료 대납으로 보내면",
      "성공 — 콘솔에서 대납 지갑을 정해 두면 토큰 송금에 기본 적용, 송금에서 끄면 SOL 부족으로 거부",
      "성공 — 대납 지갑을 등록하고 송금마다 지정, 지정하지 않으면 실패", ""),
+    ("q-nonce-use", "다름", "송금에 durable nonce를 쓰나",
+     "예 — 송금마다 씀. 송금 요청에 <code>useDurableNonce: false</code>를 넣어도 그대로 씀",
+     "기본은 쓰지 않음(recent blockhash) — 송금 요청에 <code>useDurableNonce: true</code>를 넣으면 씀(nonce 계정이 먼저 있어야 함)", ""),
+    ("q-nonce-account", "다름", "nonce 계정은 누가 만들고 비용을 내나",
+     "보내는 vault가 아닌 주소 하나(모든 송금에 함께 서명하는 nonce authority)가 만들고 rent를 냄 — 송금마다 다른 계정",
+     "보내는 지갑 — Dfns 요청(<code>CreateSolanaNonceAccounts</code>)으로 만들고 계정마다 rent 535,600 lamports를 냄", ""),
+    ("q-nonce-parallel", "다름", "한 지갑에서 동시에 여러 건 보낼 수 있나",
+     "예 — 3건·6건 동시 모두 성공, 체인에 들어간 순서는 요청 순서와 다름",
+     "blockhash 송금은 3건·6건 동시 모두 성공. durable nonce 송금은 nonce 계정 수만큼 — 계정 2개에 4건이면 2건 성공·2건 바로 실패", ""),
+    ("q-nonce-cancel", "다름", "보낸 송금을 취소하거나 바꿀 수 있나",
+     "취소는 <code>PENDING_SIGNATURE</code>까지 됨, <code>BROADCASTING</code>부터 거부. drop은 거부, <code>replaceTxByHash</code>는 끝난 거래면 거부·<code>BROADCASTING</code>일 때 넣으면 같은 금액이 한 번 더 나감",
+     "안 됨 — 취소·speed-up은 SolanaDevnet에서 거부, abort는 <code>Executing</code>일 때만인데 요청 응답이 이미 <code>Broadcasted</code>", ""),
     ("q-fee", "같음", "대납 때 새 ATA rent는 누가 내나", "대납 지갑", "대납 지갑(ATA 만들기 요청 칸도 함께 넣음)", "새 ATA rent는 "),
     ("q-address", "같음", "USDC를 받을 주소는 SOL 주소와 같은가",
      "예 — 자산마다 조회해도 같은 SOL 주소, ATA 주소는 주지 않음",
@@ -160,6 +172,9 @@ RES = [
     ("q-new-wallet", "같음", "지갑을 새로 만들면 ATA가 체인에 생기나",
      "아니오 — 토큰을 더해도 ATA는 체인에 없음",
      "아니오 — 지갑 주소 계정도 USDC ATA도 체인에 없음", ""),
+    ("q-nonce-expire", "확인 못 함", "blockhash가 만료되면 어떻게 끝나나",
+     "보지 못함 — blockhash로 보내는 거래 요청(<code>PROGRAM_CALL</code>)이 workspace 정책에 막힘",
+     "제출 직전 남은 블록이 13 이하인 거래는 요청 응답에서 바로 <code>Failed</code> — 체인에 안 나가고 수수료 없음. 18 이상은 성공", ""),
 ]
 QTITLE = {}
 for sid, _, q, *_ in RES:
@@ -171,7 +186,7 @@ for sid, _, _, fb, df, pre in RES:
     else:
         VERDICT[sid] = (fb, df)
 SIM_VERDICT = "시뮬레이션에서 받는 ATA가 없으면 토큰 송금 instruction만 담은 거래는 실패로 나왔고, 앞에 ATA 만들기 instruction을 넣으면 성공으로 나왔다(거래는 보내지 않음)."
-BADGE = {"다름": "diff", "같음": "same"}
+BADGE = {"다름": "diff", "같음": "same", "확인 못 함": "unk"}
 rows = "\n".join(f'            <tr><td><span class="badge {BADGE[b]}">{b}</span></td><th>{q} <a href="#{sid}" aria-label="{q} — 자세히">자세히</a></th><td>{fb}</td><td>{df}</td></tr>'
                  for sid, b, q, fb, df, _ in RES)
 RESULT = f"""    <section id="results">
@@ -194,7 +209,7 @@ DETAIL_LEAD = """<p class="meta">한 번 해 본 결과이며 벤더가 보장�
 S.append(qsec(
     "q-new-wallet",
     ("2026-12-09 07:34 UTC, 체인 읽기 devnet RPC <code>getAccountInfo</code>", "2026-12-10 01:07 UTC, 체인 읽기 devnet RPC <code>getAccountInfo</code>"),
-    col("Fireblocks", "새 vault(주소 비교용 vault)를 만들고 SOL·USDC·시험 토큰 wallet을 차례로 만든 뒤 두 토큰의 ATA를 체인에서 조회했다.",
+    col("Fireblocks", "새 vault(주소 비교용 vault)를 만들고 SOL·USDC·시험 토큰 wallet을 하나씩 만든 뒤 두 토큰의 ATA를 체인에서 조회했다.",
         [(["앱", "Fireblocks", "Solana 체인"], [
             ("msg", "앱", "Fireblocks", "POST /v1/vault/accounts(새 vault)"),
             ("back", "Fireblocks", "앱", "vault id"),
@@ -491,14 +506,253 @@ S.append(qsec(
             ["보내는 지갑(USDC 최소 단위)", "SOL 0 그대로 · USDC 1000 → 500", "SOL 0 그대로 · USDC 500 → 400", "SOL 0 · USDC 400 그대로"],
             ["벤더 시각(UTC)", f"{c('dateRequested')} 01:00:04.806 · {c('dateBroadcasted')} 01:00:06.599 · {c('dateConfirmed')} 01:00:06.000", f"{c('dateRequested')} 01:00:19.110 · {c('dateBroadcasted')} 01:00:20.879 · {c('dateConfirmed')} 01:00:20.000", f"{c('dateRequested')} 01:00:33.903"],
         ]) + "\n" + lst([
-            f"ATA 없는 주소로 보낸 거래의 안쪽 instruction은 차례로 Token {c('getAccountDataSize')}({c('extensionTypes')} immutableOwner) → System {c('createAccount')}({c('source')} 대납 지갑, {c('lamports')} 754475, {c('space')} 165, {c('owner')} Token 프로그램) → {c('initializeImmutableOwner')} → {c('initializeAccount3')}({c('owner')} = 받는 주소).",
+            f"ATA 없는 주소로 보낸 거래의 안쪽 instruction은 순서대로 Token {c('getAccountDataSize')}({c('extensionTypes')} immutableOwner) → System {c('createAccount')}({c('source')} 대납 지갑, {c('lamports')} 754475, {c('space')} 165, {c('owner')} Token 프로그램) → {c('initializeImmutableOwner')} → {c('initializeAccount3')}({c('owner')} = 받는 주소).",
             f"{c('GET /fee-sponsors/{id}/fees')} 항목 둘: {c('fee')} &quot;11532&quot;·&quot;10045&quot;, {c('sponsoreeId')} = 보내는 지갑. rent 754475는 항목에 없었다.",
             f"Dfns 응답의 {c('dateConfirmed')}가 같은 응답의 {c('dateBroadcasted')}보다 앞이다(값 그대로). 체인 {c('blockTime')}은 01:00:06·01:00:20 UTC로 {c('dateConfirmed')}와 같은 초다.",
             "시험 전 이 org의 fee sponsor는 둘 모두 EthereumSepolia였고, 이번에 SolanaDevnet sponsor 하나를 만들어 Active로 두었다.",
         ])),
 ))
 
-# 9. 직접 시뮬레이션(벤더 없음)
+# 9~13. durable nonce(2026-12-10 시험) — 값은 questions/solana-durable-nonce-direct-test-2026-12-10.md 그대로
+DN_ACC1 = "GVX6RajBfQwPojWqwZ3XGisquNTA5k1HrgdZrpcpt8TU"
+DN_ACC2 = "6TdhEL5KJnQq3PFZMHfjhu7AVovszZYiMMGSwvRrA5PS"
+DFNS_RES = "all nonce accounts for wallet 6PNYS8HTqtQXA2nM7Fzc2Q3uarJQXEvsvcQpZDaruzUg are currently reserved — wait for one to be released or create more"
+DFNS_NONE = "no nonce account available for wallet 6PNYS8HTqtQXA2nM7Fzc2Q3uarJQXEvsvcQpZDaruzUg — create one with kind: 'CreateSolanaNonceAccounts' first"
+J_UDN = '{"useDurableNonce": false}'
+J_LIFE = '{"nonce": "5ntAPNxesNG8D1S6vS2hHT2XVV8Rzzzt7ENKGXQDGjqn"}'
+J_OK = '{"success": true}'
+J_1440 = '{"message": "Unsupported asset: SOL_USDC_JKVK", "code": 1440}'
+J_1443 = '{"message": "RBF transaction already mined", "code": 1443}'
+FB1406 = '{"message": "Canceling the transaction failed", "code": 1406}'
+FB_NONCE_META = "2026-12-10 UTC, 기존 vault(USDC 20을 받아 둔 vault)에서 Dfns 지갑 주소로 USDC. workspace 설정(Solana 대납 켜짐 · relay = 기존 vault)은 바꾸지 않았고 송금은 모두 기존 vault가 보냈다."
+DF_NONCE_META = "2026-12-10 UTC, SOL·USDC가 있는 Dfns 지갑에서 다른 Dfns 지갑으로 USDC(최소 단위)."
+
+S.append(qsec(
+    "q-nonce-use",
+    (f"{FB_NONCE_META} 체인 조회 05:11~05:13 UTC(12-09·12-10에 Fireblocks가 낸 거래 8건), 송금 05:15~05:27 UTC.", f"{DF_NONCE_META} 05:17~05:19 UTC."),
+    col("Fireblocks", "Fireblocks가 낸 Solana 거래를 체인에서 읽었고, 송금 하나에는 <code>extraParameters</code> {<code>useDurableNonce</code>: false}를 넣어 보냈다.",
+        [(["앱", "Fireblocks", "Solana 체인"], [
+            ("msg", "앱", "Fireblocks", "POST /v1/transactions(USDC, useDurableNonce false)"),
+            ("back", "Fireblocks", "앱", "SUBMITTED"),
+            ("sig", "Fireblocks", [FB_SIG]),
+            ("msg", "Fireblocks", "Solana 체인", "거래 하나 제출"),
+            ("note", "Fireblocks", "Solana 체인", ["첫 instruction: advanceNonce", "  (nonce 계정은 거래마다 다름)", "transferChecked", "compute budget 둘"]),
+            ("back", "Fireblocks", "앱", "(조회) COMPLETED/CONFIRMED · useDurableNonce false"),
+        ], "Fireblocks: useDurableNonce false를 넣은 송금도 체인 거래는 advanceNonce로 시작")],
+        lst([
+            "체인에서 읽은 Fireblocks 거래 22건(12-09·12-10 8건 — SOL 송금 2건 포함, 이번 송금 14건) 모두 첫 instruction이 <code>advanceNonce</code>였고 nonce 계정은 22개가 모두 달랐다.",
+            f"<code>useDurableNonce</code> false 송금: 200, 조회 응답 {c('extraParameters')} {c(J_UDN)}. 체인 거래 {a('2RzxatXU8w4Xkg8vS8QZsyd4wtbcaz5X2ugd6phMLWjJNnY1gnemR8xZPRsFHKsmBzs6M1smZthSGD5htbCrj8xG')}(slot 531434620)의 첫 instruction은 {c('advanceNonce')}(nonce 계정 {a('CCfa4z5HMztrxs97KgmeKb4VVXFPcieUivLmFes21gbm')})였다.",
+            f"Fireblocks 거래 조회 응답에는 nonce 계정을 알려 주는 칸이 없었다({c('blockInfo')}는 {c('blockHeight')}·{c('blockHash')}). nonce 계정은 체인 거래에서만 읽었다.",
+            "Fireblocks 문서 <a href=\"https://developers.fireblocks.com/transactions/solana-program-calls\">Interact with Solana Programs</a>: <q>By default, Fireblocks includes a durable nonce in your transaction by adding an <code>AdvanceNonce</code> instruction.</q> · <q><strong>useDurableNonce</strong> is only used with Solana Program Calls. Other transactions do not use this field and will ignore its value.</q>",
+        ])),
+    col("Dfns", "같은 지갑에서 <code>useDurableNonce</code> 없이 보낸 송금과 true로 보낸 송금의 체인 거래를 읽었다.",
+        [(["앱", "Dfns", "Solana 체인"], [
+            ("msg", "앱", "Dfns", "Spl 송금(useDurableNonce 없음)"),
+            ("sig", "Dfns", ["보내는 지갑 키: 거래"]),
+            ("msg", "Dfns", "Solana 체인", "거래 하나 제출"),
+            ("note", "Dfns", "Solana 체인", ["recent blockhash", "compute budget 둘", "transferChecked", "(advanceNonce 없음)"]),
+            ("back", "Dfns", "앱", "200 · Broadcasted"),
+            ("msg", "앱", "Dfns", "Spl 송금 · useDurableNonce true"),
+            ("sig", "Dfns", ["보내는 지갑 키: 거래"]),
+            ("msg", "Dfns", "Solana 체인", "거래 하나 제출"),
+            ("note", "Dfns", "Solana 체인", ["advanceNonce", "  (authority = 보내는 지갑)", "compute budget 둘", "transferChecked"]),
+            ("back", "Dfns", "앱", "200 · Broadcasted"),
+        ], "Dfns: 기본은 recent blockhash, useDurableNonce true면 advanceNonce")],
+        lst([
+            f"<code>useDurableNonce</code> 없음: 서명 하나(보낸 지갑), compute budget 둘 → {c('transferChecked')}, {c('advanceNonce')} 없음, Dfns {c('fee')} &quot;5045&quot;.",
+            f"<code>useDurableNonce</code> true: {c('advanceNonce')}({c('nonceAuthority')} = 보낸 지갑 주소) → compute budget 둘 → {c('transferChecked')}, 서명 하나, {c('fee')} &quot;5061&quot;. 조회 응답 {c('details.lifetime')} {c(J_LIFE)}, {c('details.instructions')} 첫 줄에 {c('advanceNonce')}의 {c('nonceAccount')}.",
+            f"true로 보내려면 nonce 계정이 먼저 있어야 했다({ln('q-nonce-account', 'nonce 계정은 누가 만들고 비용을 내나')}).",
+            "Dfns 문서 <a href=\"https://docs.dfns.co/networks/solana\">Solana</a>: <q>Solana transactions require a <strong>recent blockhash</strong>, which stays valid for about 150 blocks (roughly 90 seconds).</q>",
+        ])),
+))
+
+S.append(qsec(
+    "q-nonce-account",
+    ("2026-12-10 05:11~05:13 UTC, 체인 조회만(벤더 호출 아님) — Fireblocks가 12-09·12-10에 낸 거래 8건(이 페이지의 vault 셋이 보낸 USDC 송금 6건, 기존 vault의 SOL 송금 2건)의 nonce 계정.", f"{DF_NONCE_META} 05:17 UTC."),
+    col("Fireblocks", "Fireblocks 거래에 쓰인 nonce 계정을 체인에서 조회했다(계정 정보, 가장 오래된 거래까지의 거래 목록, 두 계정의 최근 25건).",
+        [(["앱", "Solana 체인"], [
+            ("msg", "앱", "Solana 체인", "getTransaction(Fireblocks 거래 8건)"),
+            ("back", "Solana 체인", "앱", "advanceNonce · nonce 계정 8개"),
+            ("msg", "앱", "Solana 체인", "getAccountInfo(nonce 계정 8개)"),
+            ("back", "Solana 체인", "앱", "System 소유 · 80바이트 · 약 1,500,000"),
+            ("msg", "앱", "Solana 체인", "getSignaturesForAddress(끝까지)"),
+            ("back", "Solana 체인", "앱", "2025-01-19 만든 거래(authority가 냄)"),
+        ], "Fireblocks: nonce 계정은 보내는 vault가 아닌 nonce authority 주소가 만들고 rent를 냄")],
+        table(["", "값"], [
+            ["nonce authority", f"{a(NONCE_AUTH)} — 거래 22건 모두 같음, 보내는 vault·relay vault 주소가 아님. 거래 서명자는 보내는 vault 주소 + 이 주소(대납 거래는 relay vault 주소도)"],
+            ["nonce 계정", "거래마다 다름 — 12-09·12-10 거래 8건에 8개, 이번 송금 14건에 14개, 서로 겹치지 않음"],
+            ["계정(8개 조회)", f"owner System Program, data 80바이트, authority = 위 주소, 잔고 1,500,000~1,500,021 lamports(조회 때 80바이트 최소 잔고 {c('getMinimumBalanceForRentExemption(80)')}은 535,600)"],
+            ["계정을 만든 거래", f"2025-01-19 10:00:30~10:08:27 UTC, 위 주소가 수수료를 낸 {c('createAccount')}(lamports 1,500,000, space 80, {c('source')} = 위 주소) + {c('initializeNonce')} — 위 주소 −1,510,000 = 1,500,000 + 수수료 10,000"],
+            ["계정마다 거래 수", "326~376건"],
+            ["두 계정의 최근 25건", "nonce authority는 모두 위 주소, 수수료 낸 주소는 18가지·17가지(기존 vault는 각 1건)"],
+            ["nonce authority 주소", "System Program 소유, 잔고 15,760,748,023 lamports"],
+        ]) + "\n" + lst([
+            "Fireblocks WalletConnect 거래 안내 <a href=\"https://www.fireblocks.com/solana-institutional-access-program\">Solana Institutional Access Program: Protocol Onboarding Kit</a>: <q>Who creates and funds the nonce accounts? Fireblocks. Allocation, funding (rent-exemption), locking, advancing, recycling, and starvation prevention are all owned by Fireblocks.</q> 일반 송금의 nonce 계정을 누가 두는지는 개발자 문서에서 찾지 못했다.",
+        ])),
+    col("Dfns", "nonce 계정이 없는 지갑에서 <code>useDurableNonce</code> true 송금을 보내 보고, <code>POST /wallets/{id}/transactions</code> {kind <code>CreateSolanaNonceAccounts</code>, count 2}로 계정 둘을 만들었다.",
+        [(["앱", "Dfns", "Solana 체인"], [
+            ("msg", "앱", "Dfns", "Spl · useDurableNonce true(nonce 계정 없음)"),
+            ("fail", "Dfns", "앱", "200 · Failed · txHash 없음"),
+            ("msg", "앱", "Dfns", "CreateSolanaNonceAccounts · count 2"),
+            ("sig", "Dfns", ["보내는 지갑 키: 거래"]),
+            ("msg", "Dfns", "Solana 체인", "거래 하나 제출"),
+            ("note", "Dfns", "Solana 체인", ["compute budget 둘", "createAccountWithSeed nonce/0", "initializeNonce", "createAccountWithSeed nonce/1", "initializeNonce"]),
+            ("back", "Dfns", "앱", "200 · Broadcasted"),
+            ("back", "Dfns", "앱", "(조회) Confirmed · fee 5099"),
+        ], "Dfns: 보내는 지갑이 nonce 계정 둘을 만들고 rent를 냄")],
+        lst([
+            f"nonce 계정 없이 보낸 송금: 200, {c('status')} {c('Failed')}, {c('txHash')} 없음, {c('reason')} &quot;{DFNS_NONE}&quot;.",
+            f"만들기 거래 {a('449jf2Z57A8RtjwXJw9yHsF9rPffgBVzmKwvRBUdarSPjYCq6Vknfgq1dbc5Erp7P5aBNtAnPHbWTRe3rRDHbFpR')}(slot 531435099): 서명 하나(지갑), {c('createAccountWithSeed')}({c('base')}·{c('source')} = 지갑 주소, {c('seed')} &quot;nonce/0&quot;·&quot;nonce/1&quot;, space 80, lamports 535,600, owner System Program) → {c('initializeNonce')}({c('nonceAuthority')} = 지갑 주소). {c('dateRequested')} 05:17:43.259 · {c('dateBroadcasted')} 05:17:44.309 · {c('dateConfirmed')} 05:17:46.000 UTC.",
+            f"새 계정 {a(DN_ACC1)}·{a(DN_ACC2)}: 각 535,600 lamports(그때 {c('getMinimumBalanceForRentExemption(80)')} 응답과 같음), authority = 지갑 주소.",
+            "지갑 SOL 48,412,491 → 47,336,192 lamports(−1,076,299 = 535,600 × 2 + 수수료 5,099). 시험 끝에도 두 계정은 535,600 lamports·authority 그대로였다.",
+            "Dfns 문서 <a href=\"https://docs.dfns.co/guides/solana-durable-nonces\">Use Solana durable nonces</a>: <q>DFNS manages a pool of nonce accounts per wallet.</q> · <q>Each account locks a small rent-exempt SOL deposit, paid by the paying wallet.</q> · <q>Neither the dashboard nor the API lists a wallet's nonce accounts</q>",
+        ])),
+))
+
+S.append(qsec(
+    "q-nonce-parallel",
+    (f"{FB_NONCE_META} 05:15 UTC, 3건(USDC 0.001001~0.001003) · 6건(0.001001~0.001006). 조회 사이 0.7초 쉼.", f"{DF_NONCE_META} 05:17~05:18 UTC."),
+    col("Fireblocks", "기존 vault에서 USDC 송금 3건을, 이어 6건을 같은 순간에 보냈다(금액만 다름).",
+        [(["앱", "Fireblocks", "Solana 체인"], [
+            ("msg", "앱", "Fireblocks", "POST /v1/transactions × 6(같은 순간)"),
+            ("back", "Fireblocks", "앱", "200 · SUBMITTED × 6"),
+            ("back", "Fireblocks", "앱", "(조회) QUEUED · PENDING_SIGNATURE …"),
+            ("sig", "Fireblocks", [FB_SIG]),
+            ("msg", "Fireblocks", "Solana 체인", "거래 6개 제출"),
+            ("note", "Fireblocks", "Solana 체인", ["건마다 다른 nonce 계정", "체인에 들어간 순서:", "요청 5·3·4·2·6·1"]),
+            ("back", "Fireblocks", "앱", "(조회) COMPLETED/CONFIRMED × 6"),
+        ], "Fireblocks: 한 vault에서 6건 동시, 모두 성공")],
+        table(["", "3건 동시", "6건 동시"], [
+            ["결과", f"3건 모두 {c('COMPLETED')}/{c('CONFIRMED')}, 실패·거절 없음", f"6건 모두 {c('COMPLETED')}/{c('CONFIRMED')}, 실패·거절 없음"],
+            ["조회로 본 상태", f"3건이 같은 때 {c('PENDING_SIGNATURE')}였고, 그 앞의 {c('QUEUED')}는 1건에서 봄", f"{c('QUEUED')}는 4건(요청 5·3·6·1)에서 봄 — 0.7초 간격 조회라 건마다 본 상태가 다름"],
+            [f"{c('createdAt')}", "05:15:18.013~18.017 UTC", "05:15:33.681~34.091 UTC"],
+            [f"끝 {c('lastUpdated')}", "05:15:25.045~25.665 UTC", "05:15:38.653~43.868 UTC"],
+            ["체인 slot", "531434505 · 531434507 · 531434508", "531434564~531434584, 들어간 순서 요청 5·3·4·2·6·1"],
+            ["수수료 · nonce 계정", "10,026씩 · 3개 모두 다름", "10,018씩 · 6개 모두 다름"],
+        ]) + "\n" + lst([
+            "Fireblocks 문서 <a href=\"https://developers.fireblocks.com/docs/manage-withdrawals-at-scale\">Manage withdrawals at scale</a>: <q>On Solana, Fireblocks supports parallel transaction serialization per wallet using durable nonces, with up to 1,000 concurrent transactions in non-finalized states.</q> · <q>For wallets that support parallel processing (specifically Solana and Tron), enable parallel processing for up to five concurrent transactions.</q>(켜는 방법은 이 문서에 없다) <a href=\"https://developers.fireblocks.com/reference/statuses\">Statuses</a>의 Queued: <q>Fireblocks can only process a single transaction per blockchain standard per vault account.</q>",
+            "parallel processing 설정은 켜는 곳을 문서에서 찾지 못했고 바꾸지 않았다 — 이번 값은 지금 설정 그대로의 관찰이다.",
+        ])),
+    col("Dfns", "같은 지갑에서 blockhash 송금 3건·6건을 같은 순간에 보냈고, nonce 계정 2개를 만든 뒤 durable nonce 송금 4건을 같은 순간에 보냈다. 이어 nonce 계정이 다시 쓰이는 때를 봤다.",
+        [(["앱", "Dfns", "Solana 체인"], [
+            ("msg", "앱", "Dfns", "Spl × 4 · useDurableNonce true(같은 순간)"),
+            ("back", "Dfns", "앱", "200 · Broadcasted × 2"),
+            ("fail", "Dfns", "앱", "200 · Failed × 2(계정 모두 사용 중) · txHash 없음"),
+            ("sig", "Dfns", ["보내는 지갑 키: 거래 2개"]),
+            ("msg", "Dfns", "Solana 체인", "거래 2개 제출(nonce 계정 하나씩)"),
+            ("back", "Dfns", "앱", "(조회) Confirmed × 2"),
+        ], "Dfns: nonce 계정 2개에 durable nonce 송금 4건 동시 — 2건 성공, 2건 바로 실패")],
+        table(["", "blockhash 3건", "blockhash 6건", "durable nonce 4건(nonce 계정 2개)"], [
+            [f"{c('POST')} 응답", f"200 {c('Broadcasted')} × 3", f"200 {c('Broadcasted')} × 6", f"200 {c('Broadcasted')} × 2 · 200 {c('Failed')} × 2({c('txHash')} 없음)"],
+            ["끝 상태", f"{c('Confirmed')} × 3", f"{c('Confirmed')} × 6", f"{c('Confirmed')} × 2 · {c('Failed')} × 2"],
+            ["체인", "slot 531434919 · 531434920 · 531434919, recentBlockhash 두 가지", "slot 531434989(둘) · 531434990(셋) · 531434991(하나), recentBlockhash 세 가지", f"slot 531435168 · 531435165, nonce 계정 {a(DN_ACC2)} · {a(DN_ACC1)}"],
+            [f"Dfns {c('fee')}", "&quot;5045&quot;", "&quot;5045&quot;", "&quot;5061&quot;"],
+        ]) + "\n" + lst([
+            f"실패 {c('reason')} 원문: &quot;{DFNS_RES}&quot;.",
+            "끝난 뒤 durable nonce 송금 2건을 같은 순간에: 2건 모두 성공, nonce 계정을 하나씩 썼다.",
+            f"다시 쓰이는 때: 송금 2건을 같은 순간에 보내 둘 다 {c('Broadcasted')}(05:18:36 UTC) 응답을 받은 직후 보낸 송금은 {c('Failed')}(같은 {c('reason')}) — 그 직후 조회한 그 2건은 둘 다 {c('Broadcasted')}였다. 그 2건이 {c('Confirmed')}인 것을 본 직후(05:18:40.966 UTC) 보낸 송금은 {c('Broadcasted')} → {c('Confirmed')}(nonce 계정 {a(DN_ACC1)}). {c('Failed')}였던 송금은 나중에 다시 조회해도 {c('Failed')}·{c('txHash')} 없음.",
+            "Dfns 문서 <a href=\"https://docs.dfns.co/guides/solana-durable-nonces\">Use Solana durable nonces</a>: <q>each durable-nonce transfer then reserves one free account from the pool automatically and releases it once the transaction confirms</q> · <q>Each nonce account serves one in-flight transaction at a time, so create as many as you need to sign in parallel (1–8 per request).</q>",
+        ])),
+))
+
+S.append(qsec(
+    "q-nonce-cancel",
+    (f"{FB_NONCE_META} 05:16~05:27 UTC, USDC 0.002001~0.002004 · 0.004001.", f"{DF_NONCE_META} 05:19 UTC, blockhash 송금 1건(amount <code>702</code>)."),
+    col("Fireblocks", "송금 4건을 하나씩 만들고 서로 다른 때에 <code>POST …/cancel</code>을 보냈다. 끝난 송금에는 drop과 <code>replaceTxByHash</code>(새 송금 요청에 바꿀 거래의 hash를 넣는 칸)를, 체인에 보내는 중(<code>BROADCASTING</code>)으로 보인 송금의 hash로도 <code>replaceTxByHash</code>를 보냈다.",
+        [(["앱", "Fireblocks", "Solana 체인"], [
+            ("msg", "앱", "Fireblocks", "cancel(SUBMITTED · PENDING_SIGNATURE 때)"),
+            ("back", "Fireblocks", "앱", "200 → CANCELLED · txHash 없음"),
+            ("msg", "앱", "Fireblocks", "cancel(BROADCASTING · COMPLETED 때)"),
+            ("fail", "Fireblocks", "앱", "400 · code 1406"),
+            ("msg", "앱", "Fireblocks", "drop · replaceTxByHash(끝난 거래)"),
+            ("fail", "Fireblocks", "앱", "400 · code 1440 · 1443"),
+            ("msg", "앱", "Fireblocks", "replaceTxByHash(BROADCASTING 거래 hash)"),
+            ("back", "Fireblocks", "앱", "200 · SUBMITTED(새 송금)"),
+            ("msg", "Fireblocks", "Solana 체인", "거래 둘(다른 nonce 계정)"),
+            ("back", "Fireblocks", "앱", "(조회) 둘 다 COMPLETED/CONFIRMED"),
+        ], "Fireblocks: 취소는 서명 전까지, replaceTxByHash는 같은 금액을 한 번 더 보냄")],
+        table(["cancel을 보낸 때", "응답", "끝 상태"], [
+            [f"만든 직후({c('SUBMITTED')})", f"200 {c(J_OK)}", f"{c('CANCELLED')}/{c('CANCELLED_BY_USER')}, {c('txHash')} 빈 값"],
+            [f"{c('PENDING_SIGNATURE')}를 본 직후", f"200 {c(J_OK)}", f"{c('CANCELLED')}/{c('CANCELLED_BY_USER')}, {c('txHash')} 빈 값"],
+            [f"{c('BROADCASTING')}/{c('QUEUED_FOR_BROADCAST')}를 본 직후", f"400 {c(FB1406)}", f"{c('COMPLETED')}/{c('CONFIRMED')}(slot 531434757). cancel은 05:16:25.797 UTC에 보냈고 체인 {c('blockTime')}은 05:16:25 UTC — 초 단위라 앞뒤를 가를 수 없다"],
+            [f"{c('COMPLETED')} 뒤", f"400 같은 본문", f"{c('COMPLETED')}/{c('CONFIRMED')}(slot 531434802)"],
+        ]) + "\n" + lst([
+            f"끝난 송금에 drop: 400 {c(J_1440)}. 그 hash를 {c('replaceTxByHash')}에 넣은 새 송금: 400 {c(J_1443)}, 거래 안 생김.",
+            f"{c('BROADCASTING')}으로 보인 송금(USDC 0.004001)의 hash {a('g1sxLYSB5BV4mzg6c3pYy47EC2C3FWawDsqpfF2fBCavGYu5BAfXsAJiEEijjhg8QSK7gm5B2L6JKRxAP5Yr7A9')}를 {c('replaceTxByHash')}에 넣은 같은 송금: 200 {c('SUBMITTED')}(응답 {c('replacedTxHash')} = 첫 hash). 둘 다 {c('COMPLETED')}/{c('CONFIRMED')} — 첫 송금 slot 531437530, 둘째 {a('4oBvWtcSxPCd2BMP2rhGEsQS3kP6BbGymkcNMh6LmdgvYkzXosarqiRWKJJ2pjqHZXdCXaDszYoJJLC2eqiSrfBE')} slot 531437552, nonce 계정이 달랐다. USDC 0.004001이 두 번 나갔다.",
+            f"그 앞뒤 시각: 첫 거래 체인 {c('blockTime')} 05:27:31 UTC, 둘째 요청을 보낸 때 05:27:31.393 UTC(응답 05:27:32.350), 첫 송금 {c('COMPLETED')} {c('lastUpdated')} 05:27:32.357 UTC — 같은 초라 요청 때 첫 거래가 블록에 들어가 있었는지는 가를 수 없다.",
+            "취소된 두 건은 체인 hash가 없어 어느 nonce 계정이 잡혔는지 볼 수 없었다.",
+            "Fireblocks 문서 <a href=\"https://developers.fireblocks.com/api-reference/transactions/cancel-a-transaction\">Cancel a transaction</a>: <q>Can be used only for transactions that did not get to the BROADCASTING state.</q> <a href=\"https://developers.fireblocks.com/docs/boost-transactions\">Boost Transactions</a>에는 Solana 항목이 없다.",
+        ])),
+    col("Dfns", "blockhash 송금 1건을 만들고 abort·cancel·speed-up을 요청 응답 직후와 <code>Confirmed</code> 뒤에 한 번씩 보냈다.",
+        [(["앱", "Dfns"], [
+            ("msg", "앱", "Dfns", "Spl 송금"),
+            ("back", "Dfns", "앱", "200 · Broadcasted"),
+            ("msg", "앱", "Dfns", "PUT …/abort"),
+            ("fail", "Dfns", "앱", "400 · Executing일 때만"),
+            ("msg", "앱", "Dfns", "POST …/cancel · POST …/speed-up"),
+            ("fail", "Dfns", "앱", "400 · SolanaDevnet 지원 안 함"),
+            ("back", "Dfns", "앱", "(조회) Confirmed"),
+            ("note", "앱", "Dfns", ["Confirmed 뒤 세 요청 다시 —", "같은 400"]),
+        ], "Dfns: Solana 송금의 abort·cancel·speed-up 모두 400")],
+        table(["요청", "응답(두 번 모두 400)"], [
+            [c("PUT /wallets/{id}/transfers/{id}/abort"), f"&quot;Transfer can only be aborted when in 'Executing' status. Current status: Broadcasted&quot;({c('Confirmed')} 뒤에는 &quot;… Current status: Confirmed&quot;)"],
+            [c("POST …/cancel"), "&quot;SolanaDevnet does not support transfer cancellation&quot;"],
+            [c("POST …/speed-up"), "&quot;SolanaDevnet does not support transfer speed up&quot;"],
+        ]) + "\n" + lst([
+            f"송금은 {c('Confirmed')}({a('31ScoHfccjAdtPbsS9HfbBTg3yx8DMR584mSxsQaduXgui9LNts86bBCpJDmeoKuoVkU3UUu3zkR8oo7u8QUBhgz')}).",
+            f"이번 Dfns 송금의 {c('POST')} 응답은 모두 받자마자 {c('Broadcasted')} 또는 {c('Failed')}였고 {c('Executing')} 응답은 보지 못했다.",
+            "Dfns 문서 <a href=\"https://docs.dfns.co/api-reference/wallets/cancel-transfer\">Cancel Transfer</a>: <q>This endpoint works for:</q> 첫 항목 <q>EVM-compatible networks (Ethereum, Polygon, BSC, etc.)</q> · <a href=\"https://docs.dfns.co/api-reference/wallets/abort-transfer\">Abort Transfer</a>: <q>Aborts a transfer that is currently in 'Executing' status and has not yet been signed.</q>",
+        ])),
+))
+
+EXP = [
+    ("120", "true", "Broadcasted", "110", "Confirmed", "wEaqokqbhNYuN2LK593rPmWkWgBDzLeEtSeftufFMjC98aHmTLHCxX1UUiew4ZwpYPodXytnFkaUg4rWMx9kKe9", "531435927"),
+    ("28", "true", "Broadcasted", "18", "Confirmed", "1BZfh1nt4VKenM3BWGbsCpvHp5PkQpn5CYA2RbtAKu9trStGbUvQBwSUTMa3dg3XZLzyyfv44YBMrC6NaT2puUk", "531436956"),
+    ("22", "true", "Broadcasted", "13", "Confirmed", "4mdG7Ss7seXU4jiJXDseFvnenSgE9xLpsTsuk7sg46su66yoQFCLMk61kt913paV6j5fGRD6p2MFqf6P2GsmsjYF", "531437118"),
+    ("18", "true", "Broadcasted", "10", "Confirmed", "4JX3vXR3zY2A5PnZEQgp3TsRvorc8doJcjfmeiwtLUdueV7UqFd2FwsHiWSYuAL6DB41ZKNoFbhbxHS1Sp5VLwgf", "531437288"),
+    ("13", "true", "Failed", "2", "Failed", "", ""),
+    ("9", "true", "Failed", "1", "Failed", "", ""),
+    ("6", "true", "Failed", "−2", "Failed", "", ""),
+    ("2", "false", "Failed", "−6", "Failed", "", ""),
+    ("0", "false", "Failed", "−7", "Failed", "", ""),
+    ("−20", "false", "Failed", "−30", "Failed", "", ""),
+]
+S.append(qsec(
+    "q-nonce-expire",
+    (f"{FB_NONCE_META} 05:26 UTC.", "2026-12-10 05:20~05:26 UTC, SOL이 있는 Dfns 지갑(위 절들과 같은 지갑)이 자기에게 SOL 몇 lamport — 10건."),
+    col("Fireblocks", "blockhash로 보내는 거래를 내려고 <code>POST /v1/transactions</code> {operation <code>PROGRAM_CALL</code>, <code>extraParameters</code> {<code>programCallData</code> = 기존 vault가 자기에게 SOL 1 lamport를 보내는 서명 전 거래(유효한 blockhash), <code>useDurableNonce</code>: false}}를 보냈다.",
+        [(["앱", "Fireblocks"], [
+            ("msg", "앱", "Fireblocks", "POST /v1/transactions(PROGRAM_CALL)"),
+            ("back", "Fireblocks", "앱", "200 · SUBMITTED"),
+            ("back", "Fireblocks", "앱", "(조회) PENDING_ENRICHMENT"),
+            ("fail", "Fireblocks", "앱", "(조회) BLOCKED_BY_POLICY · txHash 빈 값"),
+        ], "Fireblocks: blockhash 거래 요청이 정책에 막힘")],
+        lst([
+            "workspace의 정책 규칙은 조회하지 않았고, 만료된 blockhash는 넣어 보지 않았다.",
+            "Fireblocks 문서 <a href=\"https://developers.fireblocks.com/reference/sub-statuses\">Sub-Statuses</a>는 <code>TIMEOUT</code>·<code>LOCKING_NONCE_ACCOUNT_TIMEOUT</code>·<code>NONCE_ALLOCATION_FAILED</code>·<code>DROPPED_BY_BLOCKCHAIN</code>을 적지만 Solana에서 어느 것이 나오는지는 적지 않는다.",
+        ])),
+    col("Dfns", "<code>POST /wallets/{id}/transactions</code> {kind <code>Transaction</code>}에 지갑이 자기에게 SOL 몇 lamport를 보내는 서명 전 거래를 넣었다. devnet에서 받은 blockhash가 유효 높이(<code>lastValidBlockHeight</code>)에 가까워지거나 지난 뒤에 냈다.",
+        [(["앱", "Dfns", "Solana 체인"], [
+            ("msg", "앱", "Solana 체인", "getLatestBlockhash"),
+            ("back", "Solana 체인", "앱", "blockhash · lastValidBlockHeight"),
+            ("note", "앱", "Solana 체인", ["남은 블록이 줄 때까지 기다림"]),
+            ("msg", "앱", "Dfns", "kind Transaction(그 blockhash)"),
+            ("fail", "Dfns", "앱", "남은 블록 13 이하: 200 · Failed · txHash 없음"),
+            ("back", "Dfns", "앱", "18 이상: 200 · Broadcasted"),
+            ("msg", "Dfns", "Solana 체인", "거래 제출"),
+            ("back", "Dfns", "앱", "(조회) Confirmed"),
+        ], "Dfns: 만료가 가까운 blockhash 거래는 요청 응답에서 바로 Failed")],
+        table(["제출 직전 남은 블록", c("isBlockhashValid"), f"{c('POST')} 응답", "응답 뒤 남은 블록", "끝 상태"],
+              [[r, c(v), c(p) + ("" if p == "Broadcasted" else " &quot;Transaction simulation failed&quot;"), af,
+                (f"{c(e)} {a(h)}(slot {s})" if h else f"{c(e)}, {c('txHash')} 없음")] for r, v, p, af, e, h, s in EXP]) + "\n" + lst([
+            f"남은 블록 = {c('lastValidBlockHeight')} − {c('getBlockHeight')}(confirmed), {c('isBlockhashValid')}는 processed 기준. blockhash를 받은 때부터 제출 직전까지 7.9~41.0초에 devnet 블록 높이는 28~170 올랐다.",
+            f"{c('Failed')} 6건은 {c('txHash')}·{c('dateBroadcasted')}가 없었고 나중에 다시 조회해도 {c('Failed')}였다(유효 높이를 20블록 지난 건은 8분 뒤에도 같음). 지갑 SOL은 들어간 4건의 수수료(5,000씩)만 줄었다.",
+            f"{c('Broadcasted')}로 나간 뒤 체인에 안 들어간 건은 나오지 않았다.",
+            "Dfns 문서 <a href=\"https://docs.dfns.co/networks/solana\">Solana</a>: <q>If the blockhash expires before broadcast, the transaction will fail.</q>",
+        ])),
+))
+
+# 직접 시뮬레이션(벤더 없음)
 S.append(f"""    <section id="simulation">
       <h2>직접 시뮬레이션 — ATA 없는 주소로 토큰을 보내면 체인에서 무슨 일이 나나</h2>
       <p class="verdict">{SIM_VERDICT}</p>
@@ -525,7 +779,7 @@ S.append(f"""    <section id="simulation">
       </details>
     </section>""")
 
-# 10. 하지 못한 것
+# 하지 못한 것
 S.append(f"""    <section id="not-done">
       <h2>하지 못한 것</h2>
 {ul([
@@ -534,6 +788,11 @@ S.append(f"""    <section id="not-done">
     "입금 알림: 두 벤더 모두 웹훅 받는 서버 쪽 본문은 보지 않았다.",
     "지갑 만들기: Fireblocks 지갑 주소(SOL 주소) 계정은 만든 직후 조회하지 않았다.",
     "계정이 있는(SOL을 가진) 지갑 주소를 대상으로 한 시뮬레이션은 하지 않았다. 지갑 주소 대상 시뮬레이션은 계정 없는 새 키 주소로만 했다.",
+    "durable nonce — 서명을 90초 넘게 묶어 둔 뒤 내보내기(승인 정책으로 서명을 묶는 시험): 따로 시험하고 있어, 끝나면 이 페이지에 더한다.",
+    "durable nonce — Fireblocks parallel processing 설정: 켜는 곳을 문서에서 찾지 못했고 설정을 바꾸지 않음 — 이번 값은 지금 설정 그대로의 관찰.",
+    "durable nonce — Fireblocks에서 blockhash로 보내는 거래와 그 만료: 거래 요청이 workspace 정책에 막혔다(<code>BLOCKED_BY_POLICY</code>). 정책 규칙은 조회하지 않았다.",
+    "durable nonce — 체인에 보낸 상태(Dfns <code>Broadcasted</code>, Fireblocks <code>BROADCASTING</code>)로 나간 뒤 체인에 들어가지 못한 거래는 만들 방법을 찾지 못했다. Dfns abort가 받아들여지는 경우(<code>Executing</code>)는 요청 응답이 늘 <code>Broadcasted</code>여서 보지 못했다.",
+    "durable nonce — Fireblocks: 블록에 들어가기 전인 것이 확인된 거래에 <code>replaceTxByHash</code>, 취소 뒤 nonce 계정 상태는 보지 못했다. Dfns: durable nonce 송금에 abort·cancel·speed-up, <code>nonceAuthority</code>를 다른 지갑으로 준 nonce 계정, 수수료 대납과 함께 쓰기는 보지 않았다. 두 벤더 모두 동시 7건 이상·메인넷은 보지 않았다.",
     f"메인넷에서 실제 거래로 rent를 보지는 않았다. 조회({c('getMinimumBalanceForRentExemption(165)')}, 2026-12-10 01:12 UTC)로는 mainnet·devnet 모두 754475 lamports였다. Solana 문서 Rent는 2026-10 기준 165바이트 1,488,440 lamports(바이트당 5,080)로 적는다.",
 ])}
     </section>""")
@@ -551,7 +810,7 @@ PAGE = f"""<!doctype html>
   <header>
     <p><a href="index.html">목차</a></p>
     <h1>Solana 토큰 계정(ATA)</h1>
-    <p class="meta">2026-12-09 07:30~07:46 · 12-10 00:59~01:12 UTC, Solana devnet에서 Fireblocks 테스트넷 workspace와 Dfns SaaS sandbox(SolanaDevnet)로 시험했다(체인 값은 devnet 공개 RPC로 읽음).</p>
+    <p class="meta">2026-12-09 07:30~07:46 · 12-10 00:59~01:12 · 05:11~05:29 UTC, Solana devnet에서 Fireblocks 테스트넷 workspace와 Dfns SaaS sandbox(SolanaDevnet)로 시험했다(체인 값은 devnet 공개 RPC로 읽음).</p>
     <p class="meta">한 번 해 본 결과이며 벤더가 보장하는 동작이 아니다.</p>
   </header>
   <main>
@@ -614,7 +873,7 @@ def term_tips(page):
     return "".join(out), count
 
 
-# 툴팁이 보일 때 본문 칸·표 스크롤 상자 밖으로 나가면 안으로 민다(좁은 화면은 CSS가 아래 띠로 고정)
+# 툴팁 위치는 seqlib TIP_FIT_JS(화면 기준, 좁은 화면은 CSS가 아래 띠로 고정)
 TIP_JS = """<script>
 // 용어 상자·시험 자세히의 그림·값은 접혀 있다 — 그 절로 오면(주소 #id·링크) 그 절의 접힌 곳을 펼친다
 function openAt(id) {
