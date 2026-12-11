@@ -93,7 +93,7 @@ sequenceDiagram
 
 - 공통 흐름의 자리: 429를 버리지 않는 근거는 같은 대상에 자원이 둘 생기지 않는 벤더 장치다. '이미 있음' 거절은 `FAILED` — 연결 전 재고는 버리고, `ASSIGNED` 재고만 한 번 조회(account.md 3.2·3.3절).
 - Dfns
-  - 같은 기존 `signingKey.id`·네트워크의 지갑은 하나(DFNS-WALLET-07)라 이미 있으면 400(DFNS-WALLET-11). 원 본문은 `error.message` "key already used for network"·`error.details`의 keyId·network·walletId([직접 시험 2026-12-11](../vendor/questions/dfns-f1-fill-direct-test-2026-12-11.md) R6) — 이 message이고 details의 keyId·network가 요청과 같은 400만 '이미 있음', 다른 400은 실패. `ASSIGNED` 재고 backfill `CREATE`가 '이미 있음'이면 조회(사용자 2026-11-30 규칙).
+  - 같은 기존 `signingKey.id`·네트워크의 지갑은 하나(DFNS-WALLET-07)라 이미 있으면 400(DFNS-WALLET-11). 원 본문은 `error.message` "key already used for network"·`error.details`의 keyId·network·walletId([직접 시험 2026-12-11](../vendor/questions/dfns-f1-fill-direct-test-2026-12-11.md) R6) — 이 message이고 details의 keyId·network가 요청과 같은 400만 '이미 있음', 다른 400은 실패(SaaS sandbox 1회 관찰, 온프렘 미확인). `ASSIGNED` 재고 backfill `CREATE`가 '이미 있음'이면 조회(사용자 2026-11-30 규칙).
   - 지갑 하나를 지우면 키와 그 키의 모든 지갑이 지워진다 → BCM은 지우지 않음(DFNS-WALLET-07).
   - 429 뒤 재전송이 200이었던 직접 시험(DFNS-WALLET-26)은 참고만.
   - 새 키 만들기·HD 파생은 이 범위 밖(account.md 5.14절).

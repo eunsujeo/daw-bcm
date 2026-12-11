@@ -15,5 +15,4 @@ dependencies {
     "testImplementation"("org.springframework.boot:spring-boot-starter-test")
     "testImplementation"(testFixtures(project(":common")))
     "testImplementation"(testFixtures(project(":provider-account")))
-    "testImplementation"("co.dfns:dfns-sdk-java")
 }

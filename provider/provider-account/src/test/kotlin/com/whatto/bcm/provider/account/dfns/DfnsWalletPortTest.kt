@@ -249,19 +249,21 @@ class DfnsWalletPortTest {
             Reply(400, keyUsed("key-evm-101", "BaseSepolia")),
             Reply(400, keyUsed("key-other", "BaseSepolia")),
             Reply(400, keyUsed("key-evm-101", "EthereumSepolia")),
+            Reply(400, keyUsed("key-evm-101", "BaseSepolia").replace("key already used", "key not usable")),
             Reply(400, VALIDATION_400),
+            Reply(400, """{"error":"BadRequest","message":"key already used for network"}"""),
             Reply(400, ""),
             Reply(500, "boom"),
         )
         val request = port.createRequest(createTarget)
 
-        val replies = List(6) { port.create(createTarget, request) }
+        val replies = List(8) { port.create(createTarget, request) }
 
         assertThat(replies[0]).isInstanceOf(VendorReply.AlreadyExists::class.java)
-        replies.drop(1).take(4).forEach {
+        replies.drop(1).take(6).forEach {
             assertThat((it as VendorReply.Failed).response!!.httpStatus).isEqualTo(400)
         }
-        assertThat(String((replies[5] as VendorReply.Failed).response!!.body)).isEqualTo("boom")
+        assertThat(String((replies[7] as VendorReply.Failed).response!!.body)).isEqualTo("boom")
     }
 
     @Test

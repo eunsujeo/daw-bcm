@@ -1,9 +1,8 @@
 package com.whatto.bcm.app.scheduler
 
-import co.dfns.sdk.auth.KeySigner
 import com.whatto.bcm.account.port.WalletPort
 import com.whatto.bcm.common.testing.TestDatabase
-import com.whatto.bcm.provider.account.dfns.DfnsWalletPort
+import com.whatto.bcm.provider.account.dfnsLivePort
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable
@@ -18,11 +17,10 @@ import org.springframework.test.context.DynamicPropertySource
 import java.nio.file.Files
 import java.nio.file.Path
 import java.time.Duration
-import java.util.Base64
 
 /**
  * Dfns sandbox 실호출로 한 라운드(재고 2)를 `READY`까지 — 사용자 지시 때만 돈다(`BCM_DFNS_LIVE_OUT`).
- * Dfns 기동은 아직 거절이라 설정은 `local`로 띄우고 어댑터만 바꿔 끼운다. 비밀 값은 환경 변수로만 받는다.
+ * Dfns 기동은 아직 거절이라 설정은 `local`로 띄우고 어댑터만 바꿔 끼운다(표의 provider 값은 `local`). 비밀 값은 환경 변수로만 받는다.
  */
 @SpringBootTest
 @Import(TestDatabase::class, DfnsLiveFillTest.Vendor::class)
@@ -34,14 +32,11 @@ class DfnsLiveFillTest(@Autowired private val runner: StockFillRunner) {
         @Primary
         fun liveWalletPort(): WalletPort {
             val env = System.getenv()
-            val pem = Files.readString(Path.of(env.getValue("BCM_DFNS_LIVE_KEY_PATH")))
-            val der = Base64.getMimeDecoder().decode(pem.lines().filterNot { it.startsWith("-----") }.joinToString(""))
-            // sandbox 서비스 계정 자격 증명은 RSA(PKCS#8)
-            val signer = KeySigner.fromRsaPrivateKey(env.getValue("BCM_DFNS_LIVE_CREDENTIAL_ID"), der)
-            return DfnsWalletPort(
+            return dfnsLivePort(
                 env.getValue("BCM_DFNS_LIVE_BASE_URL"),
                 env.getValue("BCM_DFNS_LIVE_AUTH_TOKEN"),
-                signer,
+                env.getValue("BCM_DFNS_LIVE_CREDENTIAL_ID"),
+                Path.of(env.getValue("BCM_DFNS_LIVE_KEY_PATH")),
                 Duration.ofSeconds(30),
             )
         }
@@ -51,16 +46,20 @@ class DfnsLiveFillTest(@Autowired private val runner: StockFillRunner) {
     fun `Dfns sandbox — bulk 둘·목록·Base 만들기로 READY`() {
         Db.emptyFill()
         val deadline = System.nanoTime() + Duration.ofMinutes(10).toNanos()
-        do {
-            runner.run()
-            if (Db.count("SELECT count(*) FROM bcm_stck_m WHERE stck_stcd <> 'READY'") == 0L &&
-                Db.count("SELECT count(*) FROM bcm_stck_m") > 0
-            ) {
-                break
-            }
-            Thread.sleep(5_000)
-        } while (System.nanoTime() < deadline)
-        dump(Path.of(System.getenv("BCM_DFNS_LIVE_OUT")))
+        // 중간에 멈춰도 만든 벤더 자원의 기록은 남긴다
+        try {
+            do {
+                runner.run()
+                if (Db.count("SELECT count(*) FROM bcm_stck_m WHERE stck_stcd <> 'READY'") == 0L &&
+                    Db.count("SELECT count(*) FROM bcm_stck_m") > 0
+                ) {
+                    break
+                }
+                Thread.sleep(5_000)
+            } while (System.nanoTime() < deadline)
+        } finally {
+            dump(Path.of(System.getenv("BCM_DFNS_LIVE_OUT")))
+        }
         assertThat(Db.strings("SELECT stck_stcd FROM bcm_stck_m")).containsOnly("READY").hasSize(2)
     }
 

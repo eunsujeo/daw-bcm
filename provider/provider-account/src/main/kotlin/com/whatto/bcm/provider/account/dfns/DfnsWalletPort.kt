@@ -46,8 +46,8 @@ class DfnsWalletPort internal constructor(private val http: DfnsHttp) : WalletPo
             }
     }
 
-    // DFNS-WALLET-06: count·name(이름 접두어, 94자까지), 멱등 키 없음. 네트워크는 networks 목록에 하나 —
-    // sandbox는 network 하나를 서명 요청에서 거절한다(2026-12-11 실호출, SDK 모델과 같음)
+    // count·name(이름 접두어, 94자까지)·멱등 키 없음은 DFNS-WALLET-06. 네트워크를 networks 목록에 넣는 것은 근거 등록 전 —
+    // 2026-12-11 sandbox 직접 시험(questions/dfns-f1-fill-direct-test-2026-12-11.md R1, SDK 모델과 같음)
     override fun bulkStartRequest(target: BulkStartTarget): ByteArray {
         require(target.count in 1..bulkMaxCount) { "bulk count 범위 밖: ${target.count}" }
         require(target.namePrefix.length in 1..NAME_PREFIX_MAX) { "이름 접두어 길이 범위 밖: ${target.namePrefix}" }
@@ -183,7 +183,7 @@ class DfnsWalletPort internal constructor(private val http: DfnsHttp) : WalletPo
         return VendorWallet(id, keyRef, network.code, node.text("address"), node.text("name"))
     }
 
-    // sandbox 실호출(2026-12-11): {"error":{"message":"key already used for network","details":{"keyId","network",…}}}
+    // 근거 등록 전 — 2026-12-11 sandbox 직접 시험 R6: {"error":{"message":"key already used for network","details":{…}}}
     private fun keyUsed(target: CreateTarget, body: ByteArray): Boolean {
         val error = tree(body)?.get("error") ?: return false
         val details = error.get("details") ?: return false

@@ -228,9 +228,9 @@ leader·impl이 새로 시작할 때 먼저 읽는다. 결정 내용은 여기 �
    - 10단계 lease 인계(2026-12-11): 결과 없는 앞 `CREATE`는 다시 보내지 않고 저장된 응답 기록으로 닫는다(account.md 3.2절 — 완료 검사 통과면 `DONE`, 429면 `FAILED`·재고 그대로·60초 대기, 응답 없음·그 밖은 `FAILED`·버림). job id가 `BULK_START` 응답 기록에만 있으면 이어 쓴다(마지막 응답 기록에서 job id를 읽지 못하면 `BULK_START_UNKNOWN`). 저장된 응답은 마지막 응답 기록 하나를 어댑터가 보낸 응답과 같이 읽는다(`WalletPort.readBulkStart`·`readCreate` — 응답 기록에 헤더가 없어 429의 `Retry-After`는 모름).
    - 다른 벤더 어댑터 때 함께 볼 곳(9단계): 결과 이름 꼴(지금 `접두어 + rnd_seq`를 account.usecase가 만듦 — Fireblocks는 `접두어-stck_no`), 주소 형식 네트워크 묶음(`WalletAddress` — Ethereum·Base·Solana).
    - 11단계 실호출(2026-12-11, Dfns SaaS sandbox — [직접 시험 기록](vendor/questions/dfns-f1-fill-direct-test-2026-12-11.md), 근거 ID 등록 전): BCM 채우기(`DfnsLiveFillTest` — `BCM_DFNS_LIVE_OUT` 등 환경 변수가 있을 때만 돎)가 재고 2개를 `READY`·public asset 셋까지 끝냄.
-     - bulk 시작 본문 — `networks` 목록(네트워크 하나를 문자열로 주면 서명 요청에서 400 "path not found") → 어댑터를 `networks: [하나]`로 고침. job 상태 응답도 `networks` 목록.
+     - bulk 시작 본문 — `networks` 목록(네트워크 하나를 문자열로 주면 서명 요청에서 400 "path not found") → 어댑터를 `networks: [하나]`로 고침. job 상태 응답도 `networks` 목록. 2026-10-28 직접 시험(DFNS-WALLET-22)과 공개 문서(DFNS-WALLET-06)는 `network` 문자열이라 엇갈림 — 온프렘이 받는 모양은 알 수 없음.
      - 서명 흐름 — `/auth/action/init` → `/auth/action` → `X-DFNS-USERACTION` 그대로 동작. sandbox 서비스 계정 자격 증명 키는 RSA 3072(PKCS#8) — `fromSecrets`는 Ed25519 32바이트만 받아 시험은 SDK `KeySigner.fromRsaPrivateKey`로 끼움. 운영 키 종류·온프렘 API host는 알 수 없음.
-     - '이미 있음' 원 본문 — 400 `{"error":{"message":"key already used for network","details":{keyId,network,walletId}}}`, 다른 400도 `error`가 객체 → 어댑터는 이 message이고 details의 keyId·network가 요청과 같은 400만 '이미 있음'으로 고침(전에는 `error` 문자열 없는 400 전부).
+     - '이미 있음' 원 본문 — 400 `{"error":{"message":"key already used for network","details":{keyId,network,walletId}}}`, 다른 400도 `error`가 객체 → 어댑터는 이 message이고 details의 keyId·network가 요청과 같은 400만 '이미 있음'으로 고침(전에는 `error` 문자열 없는 400 전부). 이 판정의 근거는 SaaS sandbox 직접 시험 1회뿐(온프렘 미확인, 근거 ID 등록 전)이라 자동 판단(연결된 재고의 조회)에 쓰려면 위험 수용 결정과 근거 등록이 필요하다 — 연결 전 재고는 '이미 있음'·그 밖 실패가 같은 처리(버림)라 F1에서는 결과가 같다. 근거가 등록되면 `DfnsWalletPort`의 bulk 본문·'이미 있음' 주석을 그 ID로 바꾼다.
      - job 지갑 목록 — limit 없이 2개가 한 쪽(기본 크기는 알 수 없음), limit 최대 2000, `nextPageToken`은 문자열·마지막 쪽에는 칸 없음, `paginationToken`으로 다음 쪽 — 어댑터와 같음.
      - 서명 단계 429 — 관찰 없음(한도를 넘기지 않음).
      - bulk 시작 응답 코드 — 200 `Pending`(두 job 모두).
