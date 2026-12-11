@@ -111,8 +111,8 @@ class BackfillRaceTest(@Autowired private val runner: StockFillRunner) {
 
         runner.run()
 
-        assertThat(released.get(10, TimeUnit.SECONDS)).isNull()
         assertThat(issued.get(10, TimeUnit.SECONDS)).isInstanceOf(AddressResult.Done::class.java)
+        assertThat(released.get(10, TimeUnit.SECONDS)).isNull()
         assertThat(statuses()).containsExactly("1 ASSIGNED", "2 READY", "3 READY")
         assertThat(accountAddresses()).containsExactly(
             "BASE_SEPOLIA ${address(1, "BASE_SEPOLIA")} 1",
