@@ -1,4 +1,4 @@
-# 이벤트 시퀀스 — 발행·처리 확인 (F3)
+# 이벤트 시퀀스 — 발행·처리 확인
 
 계약은 [docs/api/asyncapi.yaml](../../api/asyncapi.yaml)(BCTX 이벤트)과 [openapi.yaml](../../api/openapi.yaml)의 `POST /events/{eventId}/ack`.
 아웃박스 표는 `common`이 가진다. 표 이름은 F3 표 설계 때 정한다.

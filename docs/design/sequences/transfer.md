@@ -1,4 +1,4 @@
-# 송금 시퀀스 (F3)
+# 송금 시퀀스
 
 계약은 [docs/api/openapi.yaml](../../api/openapi.yaml)(출금·내부 이동·송금 조회·송금 운영)과 [asyncapi.yaml](../../api/asyncapi.yaml)(`WITHDRAWAL`·`INTERNAL_TRANSFER`), 예외 목록은 [carry-edge-cases.md](../../carry/carry-edge-cases.md) 5절, 벤더별 응답 해석은 [vendor-error-handling.md](../../carry/vendor-error-handling.md).
 콜드는 이번 작업 범위 밖이다.
