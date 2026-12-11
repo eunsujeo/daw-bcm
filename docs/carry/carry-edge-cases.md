@@ -108,7 +108,7 @@
 | ☐ | 같은 (BCTX id, 레그, 사유) 두 번 반영 안 됨(내부 이동·집금은 같은 레그에 OUT·IN 두 줄) | (0053) | **제약** PK |
 | ☐ | 내역은 쌓기만(원장 번호는 11-27에 없앰 — CORE 이어 읽기 없음) | 옛 `bcm_fn_addr_bal_l_guard`·`_m_guard` | **권한**(내역 UPDATE·DELETE 없음) |
 | ☐ | 음수 잔고 → 막지 않고 경보 | (0053) | 앱+시험 |
-| ☐ | 금액 변환이 한 곳만 빠져도 CORE가 10^n배로 읽음 → 칸마다 값 단언 | (0057) · `AsyncApiSpecTest`, `RelayIntegrationTest` | 앱+시험(옛 DB 변환 대조 대신) |
+| ☐ | 응답·이벤트 금액은 끝 0·지수 표기 없는 소수 문자열(`NUMERIC`은 넣은 소수 자리를 그대로 둠 — `11.00` → `"11"`) → 칸마다 값 단언 | (0057) · `AsyncApiSpecTest`, `RelayIntegrationTest` | 앱+시험 |
 
 ## 7. 운영
 
