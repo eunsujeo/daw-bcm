@@ -24,7 +24,8 @@ provider/  provider-account · provider-transfer · provider-deposit  벤더 어
 | F2 원장 | `ledger` | 원장 쓰기(확정한 기능이 같은 트랜잭션에 부름)·풀 잔고 조회 API |
 | F3 송금 | `transfer` · `provider-transfer` | 접수·제출·추적·닫기·정지, 입금이 부를 포트 둘(송금 재확인 요청·내부 이동 도착 확인), 아웃박스(`common`)와 Kafka 릴레이(`bcm-relay`) — BCTX 이벤트 |
 | F4 입금 | `deposit` · `provider-deposit` · `provider-webhook` | 웹훅 수신·해석·입금 판단·주기 조회(이벤트 발행 장치는 F3에서 만든 것을 씀) |
-| F5 운영 | (기능 모듈 안) | 보류 목록 등 첫 배포 운영 API 중 앞 단계에 없는 것 |
+| F5 집금 | (집금 설계 때 정함) | 입금 주소에 들어온 자산을 옴니버스로 모으기 — 대상 고르기 `bcm-scheduler`, 서명·제출·추적 `bcm-executor`, DAW-CORE 이벤트 없음, 첫 배포 전(사용자 2026-12-11) |
+| F6 운영 | (기능 모듈 안) | 보류 목록 등 첫 배포 운영 API 중 앞 단계에 없는 것 |
 
 벤더 공통 코드(SDK 클라이언트·설정)는 처음엔 `provider-account`에 두고, 다른 provider 모듈과 실제로 겹칠 때 뗄지 정한다.
 
@@ -82,7 +83,7 @@ transfer/
 | 온체인 대사 | 새 기능 모듈 `reconcile`(맨 위) + 새 앱 |
 | 콜드(콜드 계정·콜드 주소 등록·콜드 송금) — 이번 작업 범위 밖(사용자 2026-10-27) | 그때 정함 |
 | 가스 대납(paymaster) | `transfer` 예정 — 송금 판정·원장에 닿을 수 있어 F3 설계 때 다시 확인 |
-| 집금(sweep, 입금 다음·운영 앞, 첫 배포 전 — 사용자 2026-12-11) | 집금 대상 고르기 `bcm-scheduler`, 서명·제출·추적 `bcm-executor`, 기능 모듈은 집금 설계 때 |
+| 집금(sweep — 1절 단계 표 F5) | 집금 대상 고르기 `bcm-scheduler`, 서명·제출·추적 `bcm-executor`, 기능 모듈은 집금 설계 때 |
 | 집금 묶음 송금(컨트랙트) | 집금 설계 때 |
 
 ## 3. 유스케이스별 참조
