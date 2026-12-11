@@ -12,7 +12,7 @@ provider/  provider-account · provider-transfer · provider-deposit  벤더 어
 - 앱 다섯 — 나누는 기준: 누가 부르나 / 무엇을 쥐고 있나. 앱끼리는 DB로만 잇는다.
 - 앱 이름은 하는 일로, 기능 모듈 이름은 업무 용어로 짓는다 — 앱 `bcm-executor`(송금 제출)와 기능 `transfer`(송금 전체)를 헷갈리지 않게.
 - 벤더에 무언가를 만드는 일은 둘로 나뉜다: 송금 제출은 `bcm-executor`, 재고 채우기(vault·키·네트워크 지갑·토큰 wallet 미리 만들기)는 `bcm-scheduler`. `bcm-api`는 벤더를 부르지 않는다.
-- 집금(사용자 2026-12-11): 집금 대상(어느 주소에서 얼마) 고르기는 `bcm-scheduler`, 서명·제출·추적은 `bcm-executor`(서명 권한은 `bcm-executor`만). DAW-CORE로 가는 이벤트는 없다(사용자 2026-10-13). 기능 모듈은 집금 설계 때 정한다.
+- 집금(사용자 2026-12-11): BCM 안에서 정기적으로 일어나는 자산 이동(입금 주소 → 옴니버스)이다. 재고 채우기처럼 `bcm-scheduler`가 주기마다 대상(어느 주소에서 얼마)을 고르고, 서명·제출·추적은 `bcm-executor`(서명 권한은 `bcm-executor`만). DAW-CORE에 알리지 않는다(사용자 2026-10-13). 기능 모듈은 집금 설계 때 정한다.
 - 백그라운드 앱(`bcm-executor`·`bcm-relay`·`bcm-scheduler`)은 일 종류마다 작업자와 스레드 수(설정)를 따로 둔다. 스레드는 한 번에 일 하나만 선점한다.
 - 기능 모듈은 기능 단계마다 더한다. 지금은 `common`만 있다.
 - 기능 순서는 의존 방향(아래부터)을 따른다 — 단계마다 그 기능이 쓰는 모듈이 이미 있어서, 완료한 기능을 뒤 단계에서 다시 열지 않는다.
@@ -24,7 +24,7 @@ provider/  provider-account · provider-transfer · provider-deposit  벤더 어
 | F2 원장 | `ledger` | 원장 쓰기(확정한 기능이 같은 트랜잭션에 부름)·풀 잔고 조회 API |
 | F3 송금 | `transfer` · `provider-transfer` | 접수·제출·추적·닫기·정지, 입금이 부를 포트 둘(송금 재확인 요청·내부 이동 도착 확인), 아웃박스(`common`)와 Kafka 릴레이(`bcm-relay`) — BCTX 이벤트 |
 | F4 입금 | `deposit` · `provider-deposit` · `provider-webhook` | 웹훅 수신·해석·입금 판단·주기 조회(이벤트 발행 장치는 F3에서 만든 것을 씀) |
-| F5 집금 | (집금 설계 때 정함) | 입금 주소에 들어온 자산을 옴니버스로 모으기 — 대상 고르기 `bcm-scheduler`, 서명·제출·추적 `bcm-executor`, DAW-CORE 이벤트 없음, 첫 배포 전(사용자 2026-12-11) |
+| F5 집금 | (집금 설계 때 정함) | BCM 안 정기 자산 이동(입금 주소 → 옴니버스) — 재고 채우기처럼 `bcm-scheduler`가 주기마다 대상 고르기, 서명·제출·추적 `bcm-executor`, DAW-CORE에 알리지 않음, 첫 배포 전(사용자 2026-12-11) |
 | F6 운영 | (기능 모듈 안) | 보류 목록 등 첫 배포 운영 API 중 앞 단계에 없는 것 |
 
 벤더 공통 코드(SDK 클라이언트·설정)는 처음엔 `provider-account`에 두고, 다른 provider 모듈과 실제로 겹칠 때 뗄지 정한다.
