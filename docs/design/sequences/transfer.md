@@ -433,12 +433,13 @@ sequenceDiagram
     end
   else 둘 다 없음
     rect rgba(218, 54, 51, 0.18)
-    U->>D: 보류 INTERNAL_RECEIPT
+    U-->>W: 없음 — 입금 처리가 입금 쪽 보류 INTERNAL_RECEIPT(deposit.md 3.6절)
     end
   end
 ```
 
 - 입금은 만들지 않는다. 블록·레그·금액은 대조하지 않고 도착 관찰도 저장하지 않는다.
+- transfer는 입금 표에 쓰지 않는다. 보류 `INTERNAL_RECEIPT`는 '없음'을 받은 입금 처리가 남긴다.
 - 확정은 보내는 쪽 벤더 상태 기준이다(출금과 같음). 받은 쪽 원장 줄은 확정 때 함께 쓴다(5절).
 - 열린 내부 이동은 종결되지 않은 것이다. 송금 재확인 요청은 위와 같다(선점 중이면 그대로).
 
@@ -485,3 +486,610 @@ sequenceDiagram
 | `GET /admin/transfer-halt` | 정지 행 | 정지 켜기·끄기 전에 `version` 읽기(8절) |
 
 - `GET /admin/transactions`의 커서는 `bcTxId` 순이다. `bcTxId` 순서와 커밋 순서가 다를 수 있어, 커서로 이어 받으면 늦게 커밋된 송금이나 뒤늦게 조건에 맞게 된 송금이 지나간 커서 앞에 생길 수 있다. 빠짐없이 보려면 같은 조건으로 처음부터 다시 읽는다.
+
+## 10. 표 설계 (초안 — 사용자 확정 전)
+
+범위: 송금 표 일곱(송금·이동·시도·벤더 응답·상태 기록·정지·정지 이력)과 출금 주소 배정 표 하나(account가 가짐). 아웃박스·발행 작업 표는 common이 가진다(events.md 5절).
+
+- 이름·길이·코드 값·권한·시간대 규칙은 account.md 5절 머리와 같다 — 전신식 약어(`_m` 지금 값, `_l` 쌓이는 기록), 감사 칼럼 없음, 함수·트리거 없음, 값이 늘 수 있는 코드는 CHECK 없이 앱이 검사, DB 세션 시간대 UTC.
+- 금액 칼럼(`amt`)은 `NUMERIC`(정밀도·자릿수 지정 없음)이고 실제 값(예 `12.75`)이다(ledger.md 4절과 같음). 자릿수는 접수 때 카탈로그 자릿수로 검사한다.
+- 이 절의 표는 행을 지우지 않는다. FK는 모두 `ON DELETE RESTRICT`, FK 칼럼에는 인덱스(PK·UNIQUE의 왼쪽이면 따로 두지 않음). 예외: 송금의 보내는 주소 FK에는 열린 송금만 담는 부분 인덱스(10.10절 결정 9).
+- 종결 상태는 `FINALIZED`·`FAILED`·`DROPPED` 셋이고 늘지 않는다. 이 셋은 CHECK·부분 인덱스 조건에 쓴다. '열린 송금' = 종결이 아닌 송금(보류 포함).
+- 칼럼 표의 "없으면" 칸 = 그 칼럼이 없으면 지금 무엇이 잘못되나.
+- 집금·가스 송금은 이 표들을 같이 쓴다(sweep.md 9절 10번). 집금에만 필요한 칸·표는 집금을 만들 때 더한다 — 모양은 10.9절.
+- 예 값은 account.md 5절 예와 이어진다. 출금 Pool 계정 `acc_01k71v3zt0fh6sn2sz5regrjtt`와 그 주소 둘(`0x5a5a…`·`5Hq3…`)은 이 절 예에서 더한 값이다. id·해시·벤더 id는 모양만 맞춘 가짜 값이다.
+
+```mermaid
+erDiagram
+  bcm_acnt_addr_m ||--o{ bcm_trf_m : "보내는 주소의 송금"
+  bcm_trf_m ||--|{ bcm_trf_leg_l : "송금의 이동"
+  bcm_trf_m ||--o{ bcm_trf_atmp_m : "송금의 벤더 시도"
+  bcm_trf_atmp_m ||--o{ bcm_trf_rsp_l : "시도의 벤더 응답"
+  bcm_trf_m ||--o{ bcm_trf_trns_l : "송금의 상태 기록"
+  bcm_acnt_addr_m ||--o| bcm_addr_asgn_m : "출금 Pool 주소의 마지막 배정"
+```
+
+- 계정 주소(`bcm_acnt_addr_m`)는 account 표다(account.md 5.9절). 정지 행·정지 이력(`bcm_trf_hlt_m`·`bcm_trf_hlt_l`)은 다른 표와 잇지 않는다.
+
+시퀀스: 이름 붙은 시퀀스 없음 — identity는 응답 번호(`bcm_trf_rsp_l.rsp_id`) 하나.
+
+기능별 표 — 그 기능이 읽거나 쓰는 표
+
+| 기능 | 표 |
+|---|---|
+| 출금 접수 | `bcm_trf_m`<br>`bcm_trf_leg_l`<br>`bcm_trf_hlt_m`<br>`bcm_addr_asgn_m`<br>`bcm_acnt_m`<br>`bcm_acnt_ast_m`<br>`bcm_acnt_addr_m`<br>`bcm_ntwk_rsrc_m`<br>`bcm_addr_bal_m` |
+| 내부 이동 접수 | `bcm_trf_m`<br>`bcm_trf_leg_l`<br>`bcm_trf_hlt_m`<br>`bcm_acnt_m`<br>`bcm_acnt_ast_m`<br>`bcm_acnt_addr_m`<br>`bcm_ntwk_rsrc_m` |
+| 송금 선점 | `bcm_trf_m`<br>`bcm_trf_hlt_m` |
+| 제출 | `bcm_trf_m`<br>`bcm_trf_leg_l`<br>`bcm_addr_bal_m`<br>`bcm_acnt_addr_m`<br>`bcm_ntwk_rsrc_m`<br>`bcm_trf_atmp_m`<br>`bcm_trf_hlt_m`<br>`bcm_trf_rsp_l`<br>`bcm_trf_trns_l`<br>`bcm_evnt_otbx_l` |
+| 상태 확인 | `bcm_trf_atmp_m`<br>`bcm_trf_rsp_l`<br>`bcm_trf_m`<br>`bcm_trf_trns_l`<br>`bcm_evnt_otbx_l`<br>`bcm_trf_leg_l`<br>`bcm_addr_bal_m`<br>`bcm_addr_bal_l` |
+| 벤더 송금 조회 | `bcm_trf_atmp_m`<br>`bcm_trf_rsp_l`<br>`bcm_trf_leg_l`<br>`bcm_trf_m`<br>`bcm_trf_trns_l` |
+| 송금 재확인 요청 | `bcm_trf_atmp_m`<br>`bcm_trf_m` |
+| 내부 이동 도착 확인 | `bcm_trf_atmp_m`<br>`bcm_trf_m`<br>`bcm_trf_leg_l` |
+| 비상 정지 | `bcm_trf_hlt_m`<br>`bcm_trf_hlt_l` |
+| 송금 조회(DAW-CORE) | `bcm_trf_m`<br>`bcm_trf_leg_l`<br>`bcm_trf_atmp_m`<br>`bcm_acnt_addr_m`<br>`bcm_acnt_m` |
+
+흐름 — 기능마다 무엇·왜와 덩어리. 동작 줄의 꼴은 account.md 5절 '흐름'과 같다. 아웃박스 쓰기의 순번 규칙은 events.md 5절, 원장 쓰기는 ledger.md 4절.
+
+출금 접수 — `bcm-api`, DAW-CORE가 요청할 때
+- 무엇: 출금 요청을 받아 출금 Pool에서 보내는 주소를 고르고 송금 한 건(`REQUESTED`)을 남기는 일
+- 왜: 같은 요청이 두 번 와도 송금이 하나만 생기고, 막히지 않고 잔고 되는 Pool 주소를 돌아가며 쓰게
+
+① 같은 키 확인 — 1절
+- **같은 키 읽기:** 요청의 `externalTxId`로 이미 받은 송금을 읽어 내용을 비교한다
+  - 조회 `bcm_trf_m` — ext_tx_id(UNIQUE) → 송금 행(없으면 새 키)
+  - 조회 `bcm_trf_leg_l` — 그 송금의 이동 → 자산·금액·받는 주소(같은 내용이면 202 기존 bcTxId, 다르면 409)
+
+② 보내는 주소 고르기·받는 곳 확인 — 1절
+- **후보 주소 읽기:** 그 (네트워크, 자산)이 매핑된 출금용 계정의 그 네트워크 주소와 벤더 지갑을 읽는다
+  - 조회 `bcm_acnt_m` — 용도 `BANK_WITHDRAWAL_POOL` → 출금용 계정 id
+  - 조회 `bcm_acnt_ast_m` — (계정, 네트워크, 자산)의 map_stcd = MAPPED → 매핑된 계정
+  - 조회 `bcm_acnt_addr_m` — (계정, 네트워크) → 주소·출처 재고
+  - 조회 `bcm_ntwk_rsrc_m` — (재고, 네트워크) → 벤더 지갑(없으면 후보 아님 — 후보가 없으면 400 SOURCE_NOT_ALLOWED)
+- **막힌 주소·잔고 거르기:** 후보 주소마다 열린 송금과 원장 잔고를 본다(잠그지 않음)
+  - 조회 `bcm_trf_m` — 그 네트워크·후보 주소의 열린 송금(부분 인덱스) → 막힌 주소(벤더에 생겼는지 모름·보류·막힘 기준 넘음)
+  - 조회 `bcm_addr_bal_m` — (네트워크, 주소, 자산) → 잔고(행이 없으면 0)
+- **배정:** 남은 주소 중 마지막 배정 시각이 가장 오래된 하나를 조건부로 배정한다(배정 이력 없음이 먼저, 남은 주소가 없으면 Pool 주소 전체에서 고르고 경보)
+  - 조회 `bcm_addr_asgn_m` — 후보 주소들의 last_asgn_dttm → 맨 앞 하나와 그 값(행 없음 = 이력 없음)
+  - 저장 `bcm_addr_asgn_m` — 이력 없음이면 INSERT … ON CONFLICT DO NOTHING, 있으면 last_asgn_dttm = now() WHERE last_asgn_dttm = 읽은 값 → 1행(배정) / 0행(그사이 다른 접수가 배정 — 배정부터 다시)
+- **받는 곳 확인:** 받는 주소가 그 네트워크의 BCM 주소인지 본다
+  - 조회 `bcm_acnt_addr_m` — (네트워크, 받는 주소) UNIQUE → 있으면 400 DESTINATION_NOT_ALLOWED
+  - 조회 `bcm_ntwk_rsrc_m` — (네트워크, 받는 주소) UNIQUE(재고 기본 주소, 버린 재고 포함) → 있으면 400 DESTINATION_NOT_ALLOWED
+
+③ 저장 — 1절
+- **송금 저장:** 정지가 아닐 때만 송금 행과 이동 행을 넣는다(배정과 한 트랜잭션)
+  - 저장 `bcm_trf_m` — INSERT … SELECT … WHERE 정지 아님 ON CONFLICT (ext_tx_id) DO NOTHING — trf_stcd REQUESTED, next_run_dttm now(), frst_reg_dttm·stts_chng_dttm now() → 1행(저장) / 0행
+  - 조회 `bcm_trf_hlt_m` — 같은 문장에서 정지 행을 FOR SHARE로 → 정지 중이면 0행
+  - 저장 `bcm_trf_leg_l` — 1행일 때 (trf_id, 0, 자산, 금액, 받는 주소)
+  - 커밋 — 0행이면 되돌림(배정도 취소), 새 트랜잭션에서 같은 키를 다시 읽어 202·409, 없으면 503
+
+내부 이동 접수 — `bcm-api`, DAW-CORE가 요청할 때
+- 무엇: 내부 이동 요청 하나를 송금 한 건(`REQUESTED`)과 이동들로 남기는 일
+- 왜: 요청 하나 = 송금 한 건 = `bcTxId` 하나로, 같은 요청이 두 번 와도 하나만 생기게
+
+① 같은 키 확인 — 2절
+- **같은 키 읽기:** 출금 접수와 같다
+  - 조회 `bcm_trf_m` — ext_tx_id(UNIQUE) → 송금 행(없으면 새 키)
+  - 조회 `bcm_trf_leg_l` — 그 송금의 이동들(leg_no 순) → 내용 비교(받는 계정은 받는 주소의 계정으로)
+
+② 계정·주소 확인 — 2절
+- **보내는·받는 계정 읽기:** 보내는 계정과 이동마다 받는 계정의 그 네트워크 주소·매핑을 읽는다
+  - 조회 `bcm_acnt_m` — 계정 있음 → 없으면 400
+  - 조회 `bcm_acnt_addr_m` — (계정, 네트워크) → 주소·출처 재고(없으면 400)
+  - 조회 `bcm_acnt_ast_m` — 이동마다 (계정, 네트워크, 자산)의 MAPPED → 아니면 400
+  - 조회 `bcm_ntwk_rsrc_m` — 보내는 주소의 (재고, 네트워크) → 벤더 지갑(없으면 400 SOURCE_NOT_ALLOWED)
+
+③ 저장 — 2절
+- **송금 저장:** 출금 접수와 같고 이동을 요청의 legs 순서대로 넣는다
+  - 저장 `bcm_trf_m` — 출금 접수와 같은 문장(보내는 주소 = 보내는 계정의 그 네트워크 주소) → 1행 / 0행
+  - 조회 `bcm_trf_hlt_m` — 같은 문장에서 FOR SHARE → 정지 중이면 0행
+  - 저장 `bcm_trf_leg_l` — 이동마다 (trf_id, legs 위치, 자산, 금액, 받는 계정의 그 네트워크 주소)
+  - 커밋 — 0행이면 되돌림, 새 트랜잭션에서 다시 읽어 202·409, 없으면 503
+
+송금 선점 — `bcm-executor`, 주기마다
+- 무엇: 다음 실행 시각이 지난 열린 송금 하나에 내 토큰을 쓰고, 처리 뒤 토큰을 비우는 일
+- 왜: 여러 executor가 같은 송금을 함께 처리해 두 번 보내지 않게
+
+① 선점 — 3절
+- **하나 고르기:** 다음 실행 시각이 지난 열린 송금 중 가장 이른 하나에 내 토큰을 쓴다
+  - 조회 `bcm_trf_hlt_m` — 정지 값 → 정지 중이면 제출 기록 없는 REQUESTED는 빼고 고름
+  - 저장 `bcm_trf_m` — lease_tkn = 새 값, next_run_dttm = now() + 5분 WHERE trf_id = (열림 AND next_run_dttm ≤ now() ORDER BY next_run_dttm LIMIT 1 FOR UPDATE SKIP LOCKED) → 선점한 행(없으면 끝)
+  - 커밋
+
+② 해제 — 3절
+- **해제·다음 실행:** 처리 뒤 내 토큰일 때만 토큰을 비우고 다음 실행 시각을 정한다
+  - 저장 `bcm_trf_m` — lease_tkn = NULL, next_run_dttm = 다음 실행(종결이면 그대로 NULL) WHERE lease_tkn = 내 토큰 → 0행이면 아무것도 안 함
+  - 커밋
+
+제출 — `bcm-executor`, 선점한 새 `REQUESTED`
+- 무엇: 시도와 제출 기록을 커밋한 뒤 벤더에 송금을 만들고 결과를 반영하는 일
+- 왜: 제출 기록 하나로 한 executor만 보내고, 보낸 요청을 그대로 남겨 벤더에 생겼는지 모를 때 같은 요청으로 찾게
+
+① 잔고 확인 — 4절
+- **출금 잔고 확인:** 출금이면 보내는 주소의 그 자산 원장 잔고를 본다(내부 이동은 보지 않음)
+  - 조회 `bcm_trf_leg_l` — 이동 → 자산·금액·받는 주소
+  - 조회 `bcm_addr_bal_m` — (네트워크, 보내는 주소, 자산) → 잔고 < 금액이면 보내지 않음(REQUESTED 그대로·경보, 잔고 확인 간격 뒤 다시)
+
+② 시도·제출 기록 — 4절
+- **서명 경로 읽기:** 보내는 주소에서 벤더 지갑을 찾는다
+  - 조회 `bcm_acnt_addr_m` — (네트워크, 보내는 주소) → 출처 재고
+  - 조회 `bcm_ntwk_rsrc_m` — (재고, 네트워크) → 벤더 지갑 id
+- **시도·제출 기록:** 시도 행과 제출 기록을 한 트랜잭션에 커밋한다
+  - 저장 `bcm_trf_m` — sbmt_dttm = now() WHERE lease_tkn = 내 토큰 AND trf_stcd = REQUESTED AND sbmt_dttm IS NULL AND 정지 아님 → 0행이면 되돌림(보내지 않음)
+  - 조회 `bcm_trf_hlt_m` — 같은 문장에서 FOR SHARE → 정지 중이면 0행
+  - 저장 `bcm_trf_atmp_m` — (trf_id, 1, 보낼 요청 본문 — 벤더 요청 키 trf_id-a1 포함, now())
+  - 커밋
+
+③ 보내기·반영 — 4절
+- **보내기·응답 기록:** 저장한 요청 본문 그대로 벤더에 송금을 만들고(트랜잭션 밖) 받은 응답을 그대로 남긴다(선점과 상관없이)
+  - 벤더 — 송금 생성 → 만들어짐 / 실패(근거 있음) / 거절(근거 없음) / 응답 없음
+  - 저장 `bcm_trf_rsp_l` — (trf_id, 1, SUBMIT, HTTP 상태, 원문, now()) — 응답이 없으면 행 없음
+  - 커밋
+- **결과 반영:** 내 토큰일 때만 한 트랜잭션에 반영한다
+  - 저장 `bcm_trf_m` — 만들어짐 SUBMITTED / 실패 FAILED·fail_rsn_cd·stts_chng_dttm·next_run_dttm NULL / 묶음의 모름 hold_rsn_cd UNKNOWN_OUTCOME·held_dttm WHERE lease_tkn = 내 토큰 → 0행이면 되돌림(아무것도 안 바꿈). 레그 하나의 모름은 바꾸지 않음
+  - 저장 `bcm_trf_atmp_m` — 만들어짐이면 vndr_trf_id·vndr_stcd
+  - 저장 `bcm_trf_trns_l` — 바뀌었으면 바뀐 뒤 상태·보류 한 줄
+  - 저장 `bcm_evnt_otbx_l` — FAILED면 이벤트 한 행(순번은 events.md 5절)
+  - 커밋
+
+상태 확인 — `bcm-executor`, 선점한 제출됨·체인에 나감·보류
+- 무엇: 벤더 송금 상태를 읽어 송금 상태·이벤트·원장에 반영하는 일
+- 왜: 벤더 종결로만 송금이 끝나고, 확정 금액만 원장에 들어가게
+
+① 조회 — 5절
+- **벤더 조회:** 시도의 벤더 id로 송금을 읽는다
+  - 조회 `bcm_trf_atmp_m` — 시도의 vndr_trf_id·vndr_stcd·tx_hash
+  - 벤더 — 벤더 id로 송금 조회 → 벤더 상태(진행 중·전파됨·블록 포함·확정·실패·빠짐·다시 확인·판단 불가)
+- **응답 기록:** 벤더 상태나 판단이 앞 응답과 다를 때만 남긴다
+  - 저장 `bcm_trf_rsp_l` — (trf_id, 시도, STATUS, HTTP 상태, 원문, now()) — 벤더 상태·판단이 같으면 넣지 않음
+  - 커밋
+
+② 반영 — 5절
+- **상태 바꾸기:** 내 토큰일 때만 한 트랜잭션에 송금·시도·기록·이벤트·원장을 함께 바꾼다
+  - 저장 `bcm_trf_m` — 새 trf_stcd·stts_chng_dttm(조회 status가 바뀔 때)·보류 풀기(hold_rsn_cd·held_dttm NULL) 또는 보류, 종결이면 fail_rsn_cd·next_run_dttm NULL WHERE lease_tkn = 내 토큰 AND 열림 → 0행이면 되돌림
+  - 저장 `bcm_trf_atmp_m` — vndr_stcd, 처음 본 tx_hash(앞서 본 해시와 다르면 바꾸지 않고 보류 TX_HASH_CHANGED)
+  - 저장 `bcm_trf_trns_l` — 바뀐 뒤 상태·보류 한 줄
+  - 저장 `bcm_evnt_otbx_l` — 못 본 앞 단계부터 순번대로(BROADCAST·CONFIRMED·FINALIZED 등)
+  - 조회 `bcm_trf_leg_l` — 확정이면 이동 → 원장 줄(출금 보낸 주소 −, 내부 이동은 이동마다 보낸 주소 −·받은 주소 +)
+  - 저장 `bcm_addr_bal_m` — 확정이면 원장 쓰기(ledger, 트랜잭션 끝에 한 번)
+  - 저장 `bcm_addr_bal_l` — 확정이면 원장 줄
+  - 커밋
+
+벤더 송금 조회 — `bcm-executor`, 선점한 벤더에 생겼는지 모르는 송금(레그 하나)
+- 무엇: 제출 응답이 없거나 근거 없이 거절된 송금을 같은 벤더 요청 키로 찾는 일
+- 왜: 벤더에 생겼는지 모를 때 새로 만들지 않고 찾아서, 돈이 두 번 나가지 않게
+
+① 조회 — 6절
+- **벤더에서 찾기:** 저장한 시도로 벤더 송금을 찾는다
+  - 조회 `bcm_trf_atmp_m` — 시도 번호(벤더 요청 키 trf_id-a1)·req_body
+  - 벤더 — Fireblocks는 벤더 요청 키로 조회, Dfns는 저장한 요청을 같은 키로 다시 보냄 → 조회됨 / 없음 / 잠시 불가
+- **응답 기록:** 받은 응답을 남긴다
+  - 저장 `bcm_trf_rsp_l` — (trf_id, 1, FIND, HTTP 상태, 원문, now())
+  - 커밋
+
+② 반영 — 6절
+- **채택·보류:** 응답 칸을 시도와 대조해 반영한다(내 토큰일 때만)
+  - 조회 `bcm_trf_leg_l` — 자산·금액·받는 주소(응답 칸 대조)
+  - 저장 `bcm_trf_m` — 조회됨 SUBMITTED / 없음·5분 넘음 hold_rsn_cd UNKNOWN_OUTCOME·held_dttm WHERE lease_tkn = 내 토큰 → 0행이면 되돌림. 잠시 불가는 바꾸지 않음(해제 때 백오프)
+  - 저장 `bcm_trf_atmp_m` — 조회됨이면 vndr_trf_id·vndr_stcd
+  - 저장 `bcm_trf_trns_l` — 바뀐 뒤 상태·보류 한 줄
+  - 커밋
+
+송금 재확인 요청 — `bcm-relay`, 입금 처리가 웹훅에서 송금 관련 알림을 만났을 때
+- 무엇: 그 벤더 id 송금의 다음 실행 시각을 지금으로 당기는 일
+- 왜: 웹훅을 받으면 상태 확인 간격을 기다리지 않고 곧 확인하게(웹훅 본문으로는 판정하지 않음)
+
+① 당기기 — 7절
+- **다음 실행 당기기:** 선점 중이 아니고 열린 송금만 바꾼다
+  - 조회 `bcm_trf_atmp_m` — vndr_trf_id(부분 UNIQUE) → trf_id(없으면 끝)
+  - 저장 `bcm_trf_m` — next_run_dttm = now() WHERE trf_id AND 열림 AND lease_tkn IS NULL → 0행이면 아무것도 안 함
+
+내부 이동 도착 확인 — `bcm-relay`, 입금 처리가 보낸·받는 주소가 모두 BCM인 이동을 만났을 때
+- 무엇: 그 이동이 BCM이 낸 내부 이동인지 찾아 송금 재확인 요청을 하거나 '없음'을 돌려주는 일
+- 왜: BCM 주소 사이 이동이 기록 없이 지나가지 않게
+
+① 찾기 — 7절
+- **txHash로 찾기:** 그 txHash의 내부 이동이 있으면 끝
+  - 조회 `bcm_trf_atmp_m` — tx_hash(인덱스) → trf_id들
+  - 조회 `bcm_trf_m` — 그 송금이 그 네트워크의 내부 이동인지 → 있으면 아무것도 안 함
+- **열린 내부 이동 찾기:** 같은 보낸 주소·받는 주소·자산의 열린 내부 이동에 송금 재확인 요청
+  - 조회 `bcm_trf_m` — (네트워크, 보낸 주소)의 열린 내부 이동(부분 인덱스)
+  - 조회 `bcm_trf_leg_l` — 그 송금들의 (받는 주소, 자산) 이동 → 있으면 그 송금, 없으면 '없음'(입금 처리가 보류 INTERNAL_RECEIPT — deposit.md 3.6절)
+  - 저장 `bcm_trf_m` — 찾은 송금에 송금 재확인 요청과 같은 조건부 UPDATE
+
+비상 정지 — `bcm-api`, DAW-CORE가 요청할 때
+- 무엇: 정지 값을 버전 비교로 바꾸고 이력을 남기는 일
+- 왜: 새 송금 접수와 제출을 멈추고, 누가 언제 왜 바꿨는지 남게
+
+① 읽기 — 8절
+- **정지 읽기:** 지금 값과 최근 이력
+  - 조회 `bcm_trf_hlt_m` — 지금 값·버전
+  - 조회 `bcm_trf_hlt_l` — 최근 20개(ver_no 내림차순)
+
+② 바꾸기 — 8절
+- **정지 바꾸기:** 읽은 버전이 그대로이고 값이 다를 때만 바꾼다
+  - 저장 `bcm_trf_hlt_m` — hlt_yn = 새 값, ver_no = ver_no + 1 WHERE ver_no = 요청 version AND hlt_yn <> 새 값 → 1행 / 0행(다시 읽어 버전이 다르면 409, 같으면 이미 그 값 200)
+  - 저장 `bcm_trf_hlt_l` — 1행일 때 (새 버전, 새 값, operator, reason, now())
+  - 커밋
+
+송금 조회(DAW-CORE) — `bcm-api`, DAW-CORE가 요청할 때
+- 무엇: `externalTxId`나 `tid`로 출금·내부 이동을 읽어 돌려주는 일
+- 왜: CORE가 송금 상태와 요청 응답을 못 받은 송금을 확인하게(9절)
+
+① 읽기 — 9절
+- **송금 읽기:** 출금·내부 이동만(집금·가스 송금은 빼고)
+  - 조회 `bcm_trf_m` — ext_tx_id(UNIQUE) 또는 tid(인덱스, trf_id 순) AND trf_typ_cd IN (WITHDRAWAL, INTERNAL_TRANSFER)
+  - 조회 `bcm_trf_leg_l` — 이동(leg_no 순)
+  - 조회 `bcm_trf_atmp_m` — 시도의 tx_hash → txHash(대체된 해시는 가속을 만들 때)
+  - 조회 `bcm_acnt_addr_m` — 보내는·받는 주소의 계정 id(받는 주소가 BCM 주소가 아니면 null)
+  - 조회 `bcm_acnt_m` — 계정 용도 → 풀(fromPool·toPool)
+
+### 10.1 송금 — `bcm_trf_m`
+
+목적: 송금 한 건의 지금 상태. 한 행 = 송금 하나(출금·내부 이동 요청 하나 = 체인 거래 하나 = `bcTxId` 하나).
+이 표가 없으면: 같은 요청을 두 번 받아 돈이 두 번 나가는 것을 막지 못하고, 선점·제출 기록·상태를 둘 곳이 없다.
+
+| 칼럼 | 타입 | NULL | 뜻 | 없으면 |
+|---|---|---|---|---|
+| `trf_id` | `VARCHAR(64)` | NOT NULL | 송금 id(`trf_` + 26자, 응답·이벤트의 `bcTxId`) — PK | CORE와 원장 내역이 송금을 가리킬 id가 없다 |
+| `trf_typ_cd` | `VARCHAR(64)` | NOT NULL | 송금 종류 — 아래 표, 앱이 검사(DB CHECK 없음) | 응답·이벤트의 `type`·`kind`와 원장 사유를 가르지 못한다 |
+| `ext_tx_id` | `VARCHAR(128)` | NOT NULL | DAW-CORE 멱등 키(`externalTxId`, 출금·내부 이동이 한 이름 공간) — UNIQUE | 같은 요청을 다시 받으면 송금이 하나 더 생겨 돈이 두 번 나간다 |
+| `tid` | `VARCHAR(64)` | NOT NULL | DAW-CORE 거래 id(`tid`, 멱등 키 아님) | `GET /transactions?tid=`와 이벤트에 실을 값이 없다 |
+| `ntwk_cd` | `VARCHAR(64)` | NOT NULL | 네트워크 코드 — FK `bcm_acnt_addr_m` | 어느 체인의 송금인지 모른다 |
+| `src_addr` | `VARCHAR(128)` | NOT NULL | 보내는 주소 — FK `bcm_acnt_addr_m`, 정규형(EVM 소문자) | 서명할 지갑·원장에서 뺄 주소·막힌 주소를 모른다 |
+| `trf_stcd` | `VARCHAR(64)` | NOT NULL | 내부 상태 — 아래 표, 앱이 검사(DB CHECK 없음) | 다음에 할 일(제출·상태 확인·끝)과 조회 `status`를 모른다 |
+| `fail_rsn_cd` | `VARCHAR(64)` | NULL | 실패 사유(`failureReason`) — `FAILED`·`DROPPED`일 때만, 앱이 검사 | CORE가 실패 원인을 받지 못한다 |
+| `hold_rsn_cd` | `VARCHAR(64)` | NULL | 보류 사유(`holdReason`) — 보류 중일 때만, 값은 vendor-error-handling.md, 앱이 검사 | 판단할 수 없어 멈춘 송금을 운영이 찾지 못하고, 막힌 주소를 가리지 못한다 |
+| `held_dttm` | `TIMESTAMPTZ` | NULL | 보류된 시각(UTC, `heldAt`) | 오래된 보류를 고르지 못한다 |
+| `sbmt_dttm` | `TIMESTAMPTZ` | NULL | 제출 기록 시각(UTC) — 값이 있으면 제출 기록 있음 | 한 executor만 보내게 막지 못하고, 정지 중에 이어 갈 송금·다시 보내면 안 되는 송금·벤더에 생겼는지 모름 5분의 기준을 모른다 |
+| `lease_tkn` | `VARCHAR(64)` | NULL | 선점 토큰(처리 중인 executor) | 두 executor가 같은 송금을 함께 바꾼다 |
+| `next_run_dttm` | `TIMESTAMPTZ` | NULL | 다음 실행 시각(UTC) — 종결이면 NULL, 선점 중이면 선점 만료 | 무엇을 언제 다시 볼지, 선점이 언제 풀리는지 모른다 |
+| `frst_reg_dttm` | `TIMESTAMPTZ` | NOT NULL | 접수 시각(UTC, `createdAt`) | 막힘 기준(접수 뒤 경과)과 `createdAt`을 모른다 |
+| `stts_chng_dttm` | `TIMESTAMPTZ` | NOT NULL | 조회 `status`가 지금 값이 된 시각(UTC, `statusChangedAt` — 보류로는 바뀌지 않음) | 응답의 `statusChangedAt`을 채우지 못한다 |
+
+송금 종류(`trf_typ_cd`):
+
+| 값 | 뜻 |
+|---|---|
+| `WITHDRAWAL` | 출금 — 이동 하나, 받는 주소는 바깥 주소 |
+| `INTERNAL_TRANSFER` | 내부 이동 — 이동 1~10개, 받는 주소는 계정 주소 |
+
+내부 상태(`trf_stcd`):
+
+| 값 | 뜻 |
+|---|---|
+| `REQUESTED` | 접수 — 제출 기록 없음, 또는 제출 기록 뒤 벤더에 생겼는지 모름 |
+| `SUBMITTED` | 벤더 접수 |
+| `BROADCAST` | 전파됨(블록 전) |
+| `INCLUDED` | 블록 포함 |
+| `FINALIZED` | 확정 — 종결 |
+| `FAILED` | 근거 있는 실패 — 종결 |
+| `DROPPED` | 체인에 기록 없이 빠짐 — 종결 |
+
+- PK `trf_id`.
+- UNIQUE `(ext_tx_id)` — 같은 키 접수는 하나(`ON CONFLICT (ext_tx_id) DO NOTHING`).
+- FK `(ntwk_cd, src_addr)` → `bcm_acnt_addr_m` UNIQUE `(ntwk_cd, wllt_addr)` — BCM 계정 주소에서만 보낸다. 인덱스는 아래 열린 송금 부분 인덱스(결정 9).
+- CHECK `(trf_stcd IN ('FINALIZED', 'FAILED', 'DROPPED')) = (next_run_dttm IS NULL)` — 종결이면 다음 실행 없음, 열려 있으면(보류 포함) 늘 있음.
+- CHECK `(fail_rsn_cd IS NOT NULL) = (trf_stcd IN ('FAILED', 'DROPPED'))` — 실패 사유는 실패·빠짐에만, 늘 있음.
+- CHECK `(hold_rsn_cd IS NULL) = (held_dttm IS NULL)` — 보류 사유와 시각은 함께.
+- CHECK `hold_rsn_cd IS NULL OR trf_stcd NOT IN ('FINALIZED', 'FAILED', 'DROPPED')` — 종결된 송금은 보류가 없다.
+- CHECK `trf_stcd = 'REQUESTED' OR sbmt_dttm IS NOT NULL` — `REQUESTED` 밖은 제출 기록이 있다.
+- 인덱스 `(tid, trf_id)` — `GET /transactions?tid=`(`bcTxId` 순).
+- 부분 인덱스 `(ntwk_cd, src_addr) WHERE trf_stcd NOT IN ('FINALIZED', 'FAILED', 'DROPPED')` — 막힌 주소·열린 내부 이동 찾기.
+- 부분 인덱스 `(next_run_dttm) WHERE trf_stcd NOT IN ('FINALIZED', 'FAILED', 'DROPPED')` — 선점.
+- 권한: `bcm-api`에 SELECT·INSERT. `bcm-executor`에 SELECT와 `trf_stcd`·`fail_rsn_cd`·`hold_rsn_cd`·`held_dttm`·`sbmt_dttm`·`lease_tkn`·`next_run_dttm`·`stts_chng_dttm` UPDATE. `bcm-relay`에 SELECT와 `next_run_dttm` UPDATE(송금 재확인 요청). DELETE 없음.
+- 쓰기 `bcm-api`·`bcm-executor`·`bcm-relay`. 읽기 같음.
+
+예(출금 확정 하나, 내부 이동 전파됨 하나, 벤더에 생겼는지 모름으로 보류된 Solana 출금 하나)
+
+| trf_id | trf_typ_cd | ext_tx_id | tid | ntwk_cd | src_addr | trf_stcd | fail_rsn_cd | hold_rsn_cd | held_dttm | sbmt_dttm | lease_tkn | next_run_dttm | frst_reg_dttm | stts_chng_dttm |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| `trf_01k7m1a2b3fh6sn2sz5regrjtt` | `WITHDRAWAL` | `wd-20261215-0001` | `tid-20261215-0001` | `ETHEREUM_SEPOLIA` | `0x5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a` | `FINALIZED` | NULL | NULL | NULL | 2026-12-15 01:00:05Z | NULL | NULL | 2026-12-15 01:00:01Z | 2026-12-15 01:03:10Z |
+| `trf_01k7m3c4d5fh6sn2sz5regrjtt` | `INTERNAL_TRANSFER` | `it-20261215-0002` | `tid-20261215-0002` | `ETHEREUM_SEPOLIA` | `0x8b1e3d5f7a9c0e2b4d6f8a0c1e3b5d7f9a1c3e5b` | `BROADCAST` | NULL | NULL | NULL | 2026-12-15 02:00:04Z | NULL | 2026-12-15 02:01:30Z | 2026-12-15 02:00:02Z | 2026-12-15 02:00:30Z |
+| `trf_01k7m5e6f7fh6sn2sz5regrjtt` | `WITHDRAWAL` | `wd-20261215-0003` | `tid-20261215-0003` | `SOLANA_DEVNET` | `5Hq3n8vJYxT7aB2cD4eF6gH8jK1mN3pQ5rS7tU9vW2xZ` | `REQUESTED` | NULL | `UNKNOWN_OUTCOME` | 2026-12-15 03:05:06Z | 2026-12-15 03:00:06Z | NULL | 2026-12-15 03:20:06Z | 2026-12-15 03:00:02Z | 2026-12-15 03:00:02Z |
+
+- `0x5a5a…`·`5Hq3…`는 출금 Pool 계정의 Ethereum·Solana 주소, `0x8b1e…`는 옴니버스 계정의 주소다. 셋째 줄은 제출 응답이 없어 5분 동안 벤더 송금 조회를 하다 보류됐고, 보류 확인 간격(예 15분)마다 다시 조회한다.
+
+이 표를 쓰는 규칙:
+
+- 상태·보류·제출 기록·선점 해제는 모두 조건부 UPDATE 한 문장이고 바뀐 행 수로 판단한다(0행이면 그 트랜잭션을 되돌리거나 아무것도 하지 않음). 조건은 흐름의 동작 줄대로 — 선점 뒤 바꾸기는 `lease_tkn = 내 토큰`, 종결 쪽 바꾸기는 열림, 제출 기록은 `REQUESTED`·제출 기록 없음·정지 아님.
+- 선점 만료는 `next_run_dttm`이다(선점 때 now() + 5분). 멈춘 executor의 송금은 그 시각이 지나면 다른 executor가 선점한다. `lease_tkn`은 그대로 남아 송금 재확인 요청이 건드리지 않는다.
+- 종결은 바뀌지 않는다 — 종결 쪽으로 바꾸는 문장은 모두 '열림'을 조건에 둔다.
+- 벤더에 생겼는지 모름 = `REQUESTED`이고 `sbmt_dttm`이 있는 송금(그 시도에 벤더 id 없음). 막힌 주소는 이것과 보류, 그리고 `SUBMITTED`·`BROADCAST`(블록 포함 전)·제출 기록 전 `REQUESTED` 중 `frst_reg_dttm`이 막힘 기준보다 오래된 송금이 있는 주소다.
+- 접수는 송금 행·이동 행·배정 갱신을 한 트랜잭션에 넣는다. 정지 확인은 송금 INSERT 문장 안에서 정지 행을 `FOR SHARE`로 읽는다.
+
+### 10.2 송금 이동 — `bcm_trf_leg_l`
+
+목적: 송금의 이동들(이벤트·응답의 `legs`). 한 행 = 이동 하나.
+이 표가 없으면: 내부 이동 묶음의 이동 1~10개를 둘 곳이 없고, 확정 때 원장 줄을 만들지 못한다.
+
+| 칼럼 | 타입 | NULL | 뜻 | 없으면 |
+|---|---|---|---|---|
+| `trf_id` | `VARCHAR(64)` | NOT NULL | 송금 id — PK(1), FK `bcm_trf_m` | 어느 송금의 이동인지 모른다 |
+| `leg_no` | `INTEGER` | NOT NULL | 이동 위치(0부터, 요청·이벤트 `legs` 순서, 원장 내역의 `leg_no`) — PK(2) | 이동 순서와 원장 줄을 가르지 못한다 |
+| `tkn_smbl` | `VARCHAR(32)` | NOT NULL | 자산 기호 | 무엇을 보내는지 모른다 |
+| `amt` | `NUMERIC` | NOT NULL | 금액 — 실제 값(끝자리 0을 뗀 값) | 얼마를 보내는지 모른다 |
+| `rcv_addr` | `VARCHAR(128)` | NOT NULL | 받는 주소 — 정규형(EVM 소문자, Solana 받은 그대로). 내부 이동은 받는 계정의 그 네트워크 주소 | 어디로 보내는지, 도착 확인이 어느 이동인지 모른다 |
+
+- PK `(trf_id, leg_no)`.
+- FK `trf_id` → `bcm_trf_m`. PK 왼쪽이라 인덱스 따로 없음.
+- CHECK `leg_no BETWEEN 0 AND 9` — 이동은 1~10개.
+- CHECK `amt > 0`.
+- CHECK `rcv_addr !~ '\s'` — 주소에 공백 없음.
+- 받는 계정 칼럼은 없다 — 내부 이동의 받는 계정은 `rcv_addr`의 계정 주소(account.md 5.9절 UNIQUE `(ntwk_cd, wllt_addr)`)로 찾는다(결정 4).
+- 쌓기만 — 송금 행과 같은 트랜잭션에 넣고 바꾸지 않는다.
+- 권한: `bcm-api`에 SELECT·INSERT, `bcm-executor`·`bcm-relay`에 SELECT.
+- 쓰기 `bcm-api`. 읽기 `bcm-api`·`bcm-executor`·`bcm-relay`.
+
+예(위 송금 셋의 이동)
+
+| trf_id | leg_no | tkn_smbl | amt | rcv_addr |
+|---|---|---|---|---|
+| `trf_01k7m1a2b3fh6sn2sz5regrjtt` | 0 | `USDC` | `250` | `0x8ba1f109551bd432803012645ac136ddd64dba72` |
+| `trf_01k7m3c4d5fh6sn2sz5regrjtt` | 0 | `USDC` | `40` | `0x5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a` |
+| `trf_01k7m5e6f7fh6sn2sz5regrjtt` | 0 | `USDC` | `12.75` | `3vZ8kQ2mN5pR7tW9xY1aB4cD6eF8gH2jK4mN6pQ8rS1T` |
+
+- 내부 이동은 옴니버스에서 출금 Pool 주소로 USDC 40을 채운다(이동 하나). 받는 계정은 `0x5a5a…`의 계정 주소에서 찾는다.
+
+### 10.3 송금 시도 — `bcm_trf_atmp_m`
+
+목적: 벤더에 보낸(보낼) 요청과 벤더 쪽 송금. 한 행 = 시도 하나(지금은 송금마다 시도 1).
+이 표가 없으면: 벤더에 생겼는지 모를 때 같은 요청·같은 벤더 요청 키로 찾지 못하고, 벤더 id·txHash를 둘 곳이 없다.
+
+| 칼럼 | 타입 | NULL | 뜻 | 없으면 |
+|---|---|---|---|---|
+| `trf_id` | `VARCHAR(64)` | NOT NULL | 송금 id — PK(1), FK `bcm_trf_m` | 어느 송금의 시도인지 모른다 |
+| `atmp_no` | `INTEGER` | NOT NULL | 시도 번호(1부터, 벤더 요청 키 `<trf_id>-a<n>`의 n) — PK(2) | 벤더 요청 키를 만들지 못한다 |
+| `req_body` | `BYTEA` | NOT NULL | 보낸(보낼) 요청 바이트 — 벤더 요청 키 포함, 다시 보내기·대조는 이것만 | 벤더에 생겼는지 모를 때 같은 요청으로 찾지 못하고, 저장한 요청과 다른 요청을 보내도 모른다 |
+| `vndr_trf_id` | `VARCHAR(128)` | NULL | 벤더가 준 송금 id(Dfns 전송 id·Fireblocks 거래 id) | 상태 확인과 송금 재확인 요청이 벤더 송금을 찾지 못한다 |
+| `vndr_stcd` | `VARCHAR(64)` | NULL | 벤더가 준 마지막 상태 값(그대로) | 상태 확인 응답을 바뀔 때만 남길 기준이 없다 |
+| `tx_hash` | `VARCHAR(128)` | NULL | 체인 거래 해시(벤더 응답에서, 처음 본 값) | 이벤트·응답의 `txHash`, 내부 이동 도착 확인, 해시 바뀜 판단을 못 한다 |
+| `frst_reg_dttm` | `TIMESTAMPTZ` | NOT NULL | 시도를 기록한 시각(UTC, 제출 기록과 같은 트랜잭션) | 시도가 언제 생겼는지 모른다 |
+
+- PK `(trf_id, atmp_no)`.
+- FK `trf_id` → `bcm_trf_m`. PK 왼쪽이라 인덱스 따로 없음.
+- CHECK `atmp_no >= 1`.
+- 부분 UNIQUE `(vndr_trf_id) WHERE vndr_trf_id IS NOT NULL` — 벤더 송금 하나는 시도 하나에만(송금 재확인 요청도 이 인덱스).
+- 부분 인덱스 `(tx_hash) WHERE tx_hash IS NOT NULL` — 내부 이동 도착 확인. UNIQUE 아님 — 송금끼리 txHash가 같아도 된다.
+- 벤더 요청 키 칼럼은 없다 — `trf_id`와 `atmp_no`로 만든다(결정 5).
+- 권한: `bcm-executor`에 SELECT·INSERT와 `vndr_trf_id`·`vndr_stcd`·`tx_hash` UPDATE. `bcm-api`·`bcm-relay`에 SELECT.
+- 쓰기 `bcm-executor`. 읽기 `bcm-executor`·`bcm-api`·`bcm-relay`.
+
+예(위 송금 셋의 시도 — Dfns, 요청 본문은 줄임)
+
+| trf_id | atmp_no | req_body | vndr_trf_id | vndr_stcd | tx_hash | frst_reg_dttm |
+|---|---|---|---|---|---|---|
+| `trf_01k7m1a2b3fh6sn2sz5regrjtt` | 1 | `{"kind":"Erc20","contract":"0x1c7d4b196cb0c7b01d743fbc6116a902379c7238","to":"0x8ba1f109551bd432803012645ac136ddd64dba72","amount":"250000000","externalId":"trf_01k7m1a2b3fh6sn2sz5regrjtt-a1"}` | `xfr-01kx2-a0001-e000000000000001` | `Confirmed` | `0x3d5f7a9c1e3b5d7f9a1c3e5b7d9f1a3c5e7b9d1f3a5c7e9b1d3f5a7c9e1b3d5f` | 2026-12-15 01:00:05Z |
+| `trf_01k7m3c4d5fh6sn2sz5regrjtt` | 1 | `{"kind":"Erc20","contract":"0x1c7d4b196cb0c7b01d743fbc6116a902379c7238","to":"0x5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a","amount":"40000000","externalId":"trf_01k7m3c4d5fh6sn2sz5regrjtt-a1"}` | `xfr-01kx2-a0002-e000000000000002` | `Broadcasted` | `0x9a1c3e5b7d9f1a3c5e7b9d1f3a5c7e9b1d3f5a7c9e1b3d5f7a9c1e3b5d7f9a1c` | 2026-12-15 02:00:04Z |
+| `trf_01k7m5e6f7fh6sn2sz5regrjtt` | 1 | `{"kind":"Spl","mint":"4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU","to":"3vZ8kQ2mN5pR7tW9xY1aB4cD6eF8gH2jK4mN6pQ8rS1T","amount":"12750000","externalId":"trf_01k7m5e6f7fh6sn2sz5regrjtt-a1"}` | NULL | NULL | NULL | 2026-12-15 03:00:06Z |
+
+이 표를 쓰는 규칙:
+
+- 시도 행은 제출 기록(`bcm_trf_m.sbmt_dttm`)과 같은 트랜잭션에 넣는다. 시도 행이 있으면 제출 기록이 있다.
+- `req_body`는 바꾸지 않는다(UPDATE 권한 없음). Dfns 벤더 송금 조회는 이 바이트를 그대로 다시 보낸다.
+- `tx_hash`는 처음 본 값만 쓴다(`WHERE tx_hash IS NULL`). 다른 해시를 보면 바꾸지 않고 송금을 보류(`TX_HASH_CHANGED`)한다.
+
+### 10.4 송금 벤더 응답 — `bcm_trf_rsp_l`
+
+목적: 송금 판단에 쓴 벤더 응답 원문. 한 행 = 응답 하나.
+이 표가 없으면: 실패·보류·채택 판단의 근거가 된 벤더 원문을 다시 볼 수 없어, 보류를 조사하거나 판단을 되짚을 수 없다.
+
+| 칼럼 | 타입 | NULL | 뜻 | 없으면 |
+|---|---|---|---|---|
+| `rsp_id` | `BIGINT` identity | NOT NULL | 응답 번호 — PK | 응답 행을 가리킬 키가 없다 |
+| `trf_id` | `VARCHAR(64)` | NOT NULL | 송금 id — FK `bcm_trf_atmp_m` | 어느 송금의 응답인지 모른다 |
+| `atmp_no` | `INTEGER` | NOT NULL | 시도 번호 — FK `bcm_trf_atmp_m` | 어느 시도의 응답인지 모른다 |
+| `rsp_knd_cd` | `VARCHAR(64)` | NOT NULL | 응답 종류 — 아래 표, 앱이 검사(DB CHECK 없음) | 제출·찾기·상태 확인 중 어느 호출의 응답인지 모른다 |
+| `http_status` | `INTEGER` | NOT NULL | 받은 응답의 HTTP 상태(응답이 없으면 행 없음) | 거절·성공을 원문만으로 가려야 한다 |
+| `rsp_body` | `BYTEA` | NULL | 받은 원문(본문이 없으면 NULL) | 판단 근거를 다시 볼 수 없다 |
+| `rcv_dttm` | `TIMESTAMPTZ` | NOT NULL | DB에 넣은 시각(UTC, DB가 찍음) | 어떤 응답이 먼저였는지 모른다 |
+
+응답 종류(`rsp_knd_cd`):
+
+| 값 | 뜻 |
+|---|---|
+| `SUBMIT` | 제출 응답 — 늘 넣음 |
+| `FIND` | 벤더 송금 조회 응답 — 늘 넣음 |
+| `STATUS` | 상태 확인 응답 — 벤더 상태나 판단이 앞과 다를 때만 넣음 |
+
+- PK `rsp_id`.
+- FK `(trf_id, atmp_no)` → `bcm_trf_atmp_m`. 인덱스 `(trf_id, atmp_no, rsp_id)`.
+- 쌓기만 — `bcm-executor`에 INSERT만(같은 문장에서 쓰는 RETURNING 없음).
+- 원문은 그대로 넣는다(가리는 칸 없음 — 벤더 응답 본문에 BCM 비밀 값이 없음, 결정 7).
+- 쓰기 `bcm-executor`. 지금 읽는 앱은 없다(운영 조회는 나중).
+
+예(위 출금 확정의 응답 둘, 내부 이동의 응답 하나 — 원문은 줄임)
+
+| rsp_id | trf_id | atmp_no | rsp_knd_cd | http_status | rsp_body | rcv_dttm |
+|---|---|---|---|---|---|---|
+| 1 | `trf_01k7m1a2b3fh6sn2sz5regrjtt` | 1 | `SUBMIT` | 200 | `{"id":"xfr-01kx2-a0001-e000000000000001","status":"Pending",…}` | 2026-12-15 01:00:06Z |
+| 2 | `trf_01k7m1a2b3fh6sn2sz5regrjtt` | 1 | `STATUS` | 200 | `{"id":"xfr-01kx2-a0001-e000000000000001","status":"Confirmed","txHash":"0x3d5f…",…}` | 2026-12-15 01:03:10Z |
+| 3 | `trf_01k7m3c4d5fh6sn2sz5regrjtt` | 1 | `SUBMIT` | 200 | `{"id":"xfr-01kx2-a0002-e000000000000002","status":"Broadcasted","txHash":"0x9a1c…",…}` | 2026-12-15 02:00:05Z |
+
+- 셋째 Solana 출금은 제출 응답이 없었고(행 없음) 벤더 송금 조회가 5분 동안 잠시 불가(응답 없음)여서 행이 없다.
+
+### 10.5 송금 상태 기록 — `bcm_trf_trns_l`
+
+목적: 송금 상태·보류가 바뀔 때마다 바뀐 뒤 값을 쌓는 줄. 한 행 = 바뀜 하나.
+이 표가 없으면: 이벤트로 나가지 않는 바뀜(`SUBMITTED`·보류·보류 풀림)이 언제 있었는지 남지 않아, 송금이 어떤 길로 지금 상태가 됐는지 되짚을 수 없다.
+
+| 칼럼 | 타입 | NULL | 뜻 | 없으면 |
+|---|---|---|---|---|
+| `trf_id` | `VARCHAR(64)` | NOT NULL | 송금 id — PK(1), FK `bcm_trf_m` | 어느 송금의 기록인지 모른다 |
+| `trns_no` | `INTEGER` | NOT NULL | 그 송금 안 번호(1부터) — PK(2) | 같은 시각의 바뀜 순서를 모른다 |
+| `trf_stcd` | `VARCHAR(64)` | NOT NULL | 바뀐 뒤 내부 상태 | 무엇으로 바뀌었는지 모른다 |
+| `hold_rsn_cd` | `VARCHAR(64)` | NULL | 바뀐 뒤 보류 사유(NULL이면 보류 아님) | 보류·보류 풀림을 남기지 못한다 |
+| `trns_dttm` | `TIMESTAMPTZ` | NOT NULL | 바뀐 시각(UTC, 그 트랜잭션의 now()) | 언제 바뀌었는지 모른다 |
+
+- PK `(trf_id, trns_no)` — 번호는 송금 행을 바꾼 트랜잭션 안에서 그 송금의 마지막 번호 + 1(송금 행이 잠겨 있어 겹치지 않음, 겹치면 오류로 되돌림).
+- FK `trf_id` → `bcm_trf_m`. PK 왼쪽이라 인덱스 따로 없음.
+- 쌓기만 — `bcm-executor`에 INSERT·SELECT(마지막 번호 읽기).
+- 접수(`REQUESTED`)는 줄이 없다 — 송금 행의 `frst_reg_dttm`. 송금 재확인 요청(다음 실행 당기기)·선점·해제도 줄이 없다.
+- 쓰기 `bcm-executor`. 읽기 `bcm-executor`(운영 조회는 나중).
+
+예(위 출금 확정과 보류된 Solana 출금)
+
+| trf_id | trns_no | trf_stcd | hold_rsn_cd | trns_dttm |
+|---|---|---|---|---|
+| `trf_01k7m1a2b3fh6sn2sz5regrjtt` | 1 | `SUBMITTED` | NULL | 2026-12-15 01:00:06Z |
+| `trf_01k7m1a2b3fh6sn2sz5regrjtt` | 2 | `FINALIZED` | NULL | 2026-12-15 01:03:10Z |
+| `trf_01k7m5e6f7fh6sn2sz5regrjtt` | 1 | `REQUESTED` | `UNKNOWN_OUTCOME` | 2026-12-15 03:05:06Z |
+
+- 출금 확정은 Dfns가 블록 포함을 따로 알리지 않아 `SUBMITTED` 다음 바로 `FINALIZED`다(아웃박스에는 `BROADCAST`·`CONFIRMED`·`FINALIZED` 세 행 — events.md 5절 예).
+
+### 10.6 비상 정지 — `bcm_trf_hlt_m`, 정지 이력 — `bcm_trf_hlt_l`
+
+`bcm_trf_hlt_m`
+
+목적: 송금 비상 정지의 지금 값. 행은 하나뿐.
+이 표가 없으면: 접수와 제출이 정지를 같은 순서로 보지 못해, 정지가 커밋된 뒤에도 새 송금이 제출될 수 있다.
+
+| 칼럼 | 타입 | NULL | 뜻 | 없으면 |
+|---|---|---|---|---|
+| `hlt_no` | `SMALLINT` | NOT NULL | 행 번호 — PK, 늘 1 | 행이 둘 생길 수 있다 |
+| `hlt_yn` | `BOOLEAN` | NOT NULL | 정지 중인가(`halted`) | 정지 값을 둘 곳이 없다 |
+| `ver_no` | `BIGINT` | NOT NULL | 지금 버전(`version`, 처음 1, 바꿀 때마다 1씩) | 두 운영자가 동시에 바꿀 때 앞 변경을 덮어쓴다 |
+
+- PK `hlt_no`, CHECK `hlt_no = 1` — 행은 하나.
+- CHECK `ver_no >= 1`.
+- 행은 DDL이 넣는다(`(1, false, 1)`).
+- 권한: `bcm-api`에 SELECT와 `hlt_yn`·`ver_no` UPDATE. `bcm-executor`에 SELECT와 `hlt_no` UPDATE(`FOR SHARE` 잠금에 필요 — CHECK로 값은 바뀌지 않음). INSERT·DELETE 없음.
+- 쓰기 `bcm-api`. 읽기 `bcm-api`·`bcm-executor`.
+
+예(정지했다가 푼 뒤 — 아래 이력 예와 이어짐)
+
+| hlt_no | hlt_yn | ver_no |
+|---|---|---|
+| 1 | false | 3 |
+
+`bcm_trf_hlt_l`
+
+목적: 정지 값이 바뀔 때마다 쌓는 이력(`history`·`lastChange`). 한 행 = 바뀜 하나.
+이 표가 없으면: 누가 언제 왜 정지했는지 남지 않는다.
+
+| 칼럼 | 타입 | NULL | 뜻 | 없으면 |
+|---|---|---|---|---|
+| `ver_no` | `BIGINT` | NOT NULL | 바뀐 뒤 버전 — PK | 이력 순서와 `lastChange`를 모른다 |
+| `hlt_yn` | `BOOLEAN` | NOT NULL | 바뀐 뒤 값 | 켰는지 풀었는지 모른다 |
+| `oprt_id` | `VARCHAR(64)` | NOT NULL | 바꾼 운영자(`operator`, 공백 없는 1~64자) | 누가 바꿨는지 모른다 |
+| `chng_rsn` | `VARCHAR(500)` | NOT NULL | 사유(`reason`, 1~500자) | 왜 바꿨는지 모른다 |
+| `chng_dttm` | `TIMESTAMPTZ` | NOT NULL | 바뀐 시각(UTC, `changedAt`) | 언제 바꿨는지 모른다 |
+
+- PK `ver_no`. CHECK `ver_no >= 2` — 처음 상태(버전 1)는 이력이 없다.
+- 정지 행 UPDATE와 같은 트랜잭션에 넣는다. 버전은 정지 행 UPDATE의 결과 값이라 겹치지 않는다.
+- 쌓기만 — `bcm-api`에 INSERT·SELECT.
+- 쓰기·읽기 `bcm-api`.
+
+예
+
+| ver_no | hlt_yn | oprt_id | chng_rsn | chng_dttm |
+|---|---|---|---|---|
+| 2 | true | `ops-01` | 벤더 장애 공지 — 송금 중지 | 2026-12-14 09:00Z |
+| 3 | false | `ops-01` | 벤더 복구 확인 — 송금 재개 | 2026-12-14 11:30Z |
+
+### 10.7 출금 주소 배정 — `bcm_addr_asgn_m`
+
+목적: 출금 Pool 주소마다 마지막으로 출금에 배정된 시각(account가 가짐 — account.md 2.1절 출금 Pool). 한 행 = 한 번이라도 배정된 Pool 주소 하나.
+이 표가 없으면: 출금 접수가 Pool 주소를 돌아가며 고르지 못하고, 동시 접수 둘이 같은 주소를 고른다.
+
+| 칼럼 | 타입 | NULL | 뜻 | 없으면 |
+|---|---|---|---|---|
+| `ntwk_cd` | `VARCHAR(64)` | NOT NULL | 네트워크 코드 — PK(1), FK `bcm_acnt_addr_m` | 네트워크가 다른 같은 주소 문자열(Ethereum·Base)의 배정이 섞인다 |
+| `wllt_addr` | `VARCHAR(128)` | NOT NULL | 출금 Pool 주소 — PK(2), FK `bcm_acnt_addr_m`, 정규형 | 어느 주소의 배정인지 모른다 |
+| `last_asgn_dttm` | `TIMESTAMPTZ` | NOT NULL | 마지막 배정 시각(UTC) | 가장 오래 쉰 주소를 고르지 못하고, 동시 배정을 조건부 UPDATE로 가리지 못한다 |
+
+- PK `(ntwk_cd, wllt_addr)`.
+- FK `(ntwk_cd, wllt_addr)` → `bcm_acnt_addr_m` UNIQUE `(ntwk_cd, wllt_addr)`. PK라 인덱스 따로 없음.
+- 행이 없으면 배정 이력 없음 — 고를 때 가장 먼저다. 처음 배정은 INSERT … ON CONFLICT DO NOTHING(0행이면 그사이 다른 접수가 배정).
+- 계정 주소 표(account.md 5.9절)에 칼럼으로 두지 않는다 — 그 표는 쌓기만이다.
+- DDL은 account 파일(`02_account.sql`)에 둔다.
+- 권한: `bcm-api`에 SELECT·INSERT·`last_asgn_dttm` UPDATE. DELETE 없음.
+- 쓰기·읽기 `bcm-api`.
+
+예(위 출금 둘을 배정한 뒤)
+
+| ntwk_cd | wllt_addr | last_asgn_dttm |
+|---|---|---|
+| `ETHEREUM_SEPOLIA` | `0x5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a` | 2026-12-15 01:00:01Z |
+| `SOLANA_DEVNET` | `5Hq3n8vJYxT7aB2cD4eF6gH8jK1mN3pQ5rS7tU9vW2xZ` | 2026-12-15 03:00:02Z |
+
+### 10.8 동시성
+
+- 선점: 선점 문장 하나가 `FOR UPDATE SKIP LOCKED`로 열린 송금 하나를 골라 `lease_tkn`·`next_run_dttm`을 쓴다. 선점 뒤 모든 바꾸기는 `lease_tkn = 내 토큰` 조건부 UPDATE다. 선점을 잃은 executor는 0행을 보고 아무것도 바꾸지 않는다.
+- 제출 기록: 조건부 UPDATE 한 문장(내 토큰·`REQUESTED`·제출 기록 없음·정지 행 `FOR SHARE`에서 정지 아님). 정지 켜기(정지 행 UPDATE)와 순서가 정해진다 — 정지가 먼저 커밋되면 0행.
+- 접수: 송금 INSERT 문장 하나가 정지 행을 `FOR SHARE`로 읽고 `ON CONFLICT (ext_tx_id) DO NOTHING`. 같은 키 동시 접수는 뒤 문장이 앞 트랜잭션 끝까지 기다렸다가 0행.
+- 배정: 잠금 없이 읽고 조건부 UPDATE(읽은 값과 같을 때만)·INSERT … ON CONFLICT DO NOTHING, 0행이면 다시 고른다.
+- 상태 반영 트랜잭션의 잠금 순서: 송금 행(조건부 UPDATE) → 시도 행 → 상태 기록·아웃박스(INSERT) → 원장 잔고(키 순서, 마지막 — ledger.md 4.1절). 같은 송금은 선점으로 한 executor만 바꾼다.
+- 송금 재확인 요청: 조건부 UPDATE(열림·`lease_tkn IS NULL`) 하나. 선점 중인 송금은 바꾸지 않는다.
+- 데드락·직렬화 실패로 되돌려진 반영은 다음 선점에서 다시 한다(벤더를 다시 읽음).
+- 트랜잭션 격리는 `READ COMMITTED`.
+
+### 10.9 집금이 이 표를 쓰는 길
+
+집금·가스 송금은 송금 표를 같이 쓴다(sweep.md 9절 10번). 아래 칸·표는 집금을 만들 때 더한다(결정 10). 지금 표는 이것을 막지 않는다.
+
+| sweep.md 8절에 적은 것 | 집금을 만들 때 |
+|---|---|
+| 종류에 집금·가스 송금 값 | `trf_typ_cd`에 `SWEEP`·`GAS_FILL`(앱 검사라 DDL 바뀜 없음) |
+| DAW-CORE 키 없이 저장 | `ext_tx_id`·`tid`를 NULL 허용으로 바꾸고 CHECK `(ext_tx_id IS NULL) = (tid IS NULL)`, 종류와의 짝은 앱 검사. UNIQUE `(ext_tx_id)`는 NULL끼리 부딪히지 않는다 |
+| 집금과 가스 송금을 잇는 값 | `bcm_trf_m`에 `gas_trf_id`(가스 송금 id, 자기 표 FK, 부분 UNIQUE) |
+| 보내는·받는 계정·주소·자산·금액 | 지금 칸 그대로 — `src_addr`, 이동 하나(`rcv_addr`·`tkn_smbl`·`amt`) |
+| 열린 집금이 (네트워크, 보내는 주소, 자산)마다 하나, 연속 실패 횟수와 한도 뒤 다시 만들기 | 집금 상태 표 하나 — (네트워크, 주소, 자산) PK, 열린 집금 송금 id(조건부 UPDATE로 비어 있을 때만 채움), 연속 실패 횟수. 한도 뒤 다시 만들기는 운영이 횟수를 0으로 바꾸는 길(운영 설계 때) |
+| 가스 자산(자산 목록 밖) | 이동의 `tkn_smbl`은 CHECK 없음 — 가스 자산 기호를 그대로 받는다 |
+| 집금 작업자가 종류로 선점 | 선점 부분 인덱스를 `(trf_typ_cd, next_run_dttm)`으로 |
+| 가스 송금 상태 읽기·그 주소·자산의 미종결 송금 찾기 | `gas_trf_id`로 읽기, 열린 송금 부분 인덱스 `(ntwk_cd, src_addr)` + 이동 |
+| 이벤트 없이 끝남 | 아웃박스를 쓰지 않는다(표 바뀜 없음) |
+| DAW-CORE 조회가 집금·가스를 뺌 | 조회 조건 `trf_typ_cd IN ('WITHDRAWAL', 'INTERNAL_TRANSFER')`(지금 흐름에 이미 있음) |
+| 권한 | `bcm-scheduler`에 송금·이동 INSERT, 정지 행 SELECT |
+
+### 10.10 결정
+
+| n | 결정 | 확정 |
+|---|---|---|
+| 1 | 송금 표는 일곱(송금·이동·시도·벤더 응답·상태 기록·정지·정지 이력)이고, 출금 주소 배정 표 하나는 account가 가진다. 아웃박스·발행 작업 표는 common(events.md 5절) | 추천 — 흐름(1~8절)이 쓰는 것만, 앞선 결정(배정 시각은 account, 아웃박스는 common)대로 |
+| 2 | 송금 보류는 송금 행의 칸(`hold_rsn_cd`·`held_dttm`)이다. 따로 보류 표를 두지 않는다(`/admin/holds`의 열린 보류는 입금 쪽 보류) | 추천 — 송금 보류는 송금마다 하나이고 계약 `AdminTransfer.holdReason·heldAt`과 같은 모양 |
+| 3 | 송금 보류를 푸는 길은 벤더 재조회뿐이다(사람이 푸는 API 없음) | 추천 — 사람 닫기 없음(사용자 2026-10-30)과 같다 |
+| 4 | 이동 표에 받는 계정 칼럼을 두지 않고, 송금 표에 보내는 계정 칼럼을 두지 않는다. 계정은 주소의 계정 주소(UNIQUE `(ntwk_cd, wllt_addr)`)로 찾는다 | 추천 — 계정 주소는 바뀌지 않아 JOIN으로 같은 값이 나오고, 원장 표도 같은 방식(ledger.md 4.3절 결정 3) |
+| 5 | 시도 표는 지금 둔다(지금은 송금마다 시도 1). 벤더 요청 키 칼럼은 두지 않는다(`trf_id`·`atmp_no`로 만듦) | 추천 — 가속이 오면 시도 행만 더하면 되고(표가 막지 않음), 키는 늘 계산되는 값 |
+| 6 | 운영 조회 전용 칸(시도 종류·엔티티 모양·벤더 문구·정책 결정)은 지금 두지 않는다 | 추천 — 운영 조회 API는 운영 단계에서 만들고 그 전엔 읽는 곳이 없다. 원문은 응답 기록에 있다 |
+| 7 | 벤더 응답은 원문 전체를 넣고 가리는 칸이 없다. 상태 확인 응답은 벤더 상태·판단이 바뀔 때만 넣는다. 지우지 않는다(보관 기간·지우기는 운영 전에 DBA와) | 추천 — 응답 본문에 BCM 비밀 값이 없고, 바뀔 때만 넣으면 확인 간격마다 늘지 않는다 |
+| 8 | 상태 기록 표(바뀐 뒤 상태·보류)를 둔다. 근거 응답 번호는 싣지 않는다 | 추천 — 이벤트에 없는 바뀜(`SUBMITTED`·보류)을 남기는 곳이 따로 없다. 응답과는 시각으로 맞춘다 |
+| 9 | 송금의 보내는 주소 FK `(ntwk_cd, src_addr)`에는 전체 인덱스 대신 열린 송금 부분 인덱스만 둔다(account.md 5절 머리 'FK 칼럼에는 인덱스'의 예외) | 추천 — 계정 주소는 지우지도 키를 바꾸지도 않아 FK 검사에 쓰이지 않고, 읽는 곳(막힌 주소·열린 내부 이동)은 열린 송금만 본다 |
+| 10 | 집금 칸·표(`gas_trf_id`, 집금 상태 표, `ext_tx_id`·`tid` NULL 허용)는 집금을 만들 때 더한다. 모양은 10.9절 | 추천 — 지금 필요한 것만, 배포 전이라 DDL을 제자리에서 고친다 |
+| 11 | 정지 행은 DDL이 넣는다. `bcm-executor`의 `FOR SHARE`를 위해 `hlt_no` UPDATE 권한을 준다(CHECK `hlt_no = 1`이라 값은 못 바꿈) | 추천 — 기동 때 넣는 코드가 없어도 되고, 권한으로 정지 값을 못 바꾸게 |
+| 12 | `tid` 조회 인덱스는 `(tid, trf_id)`다 | 추천 — `GET /transactions?tid=`가 `bcTxId` 순으로 모두 돌려준다 |
+| 13 | 내부 이동 도착 확인에서 송금이 없으면 transfer는 '없음'만 돌려주고, 보류 `INTERNAL_RECEIPT`는 입금 처리가 입금 쪽 보류로 남긴다(7절 그림 고침) | 추천 — 모듈 의존 방향(deposit → transfer)상 transfer가 입금 표에 쓰지 않는다. 앞선 7절 그림(transfer가 보류를 씀)을 바꾼다 |
+| 14 | 상태 확인 간격(웹훅이 앞당김)·잔고 확인 간격·보류 확인 간격·막힘 기준은 `bcm-executor` 설정 값이고 첫 배포 전에 정한다 | 추천 — 표 모양과 상관없는 값, 웹훅이 있으니 확인 간격은 길게(progress.md) |
+
+### 10.11 줄이기 앞뒤 비교
+
+| | 전신 | 이 초안 |
+|---|---|---|
+| 송금 관련 표 수 | 약 20(송금·시도·전이·보낸 이동·묶음·자동 가속·재확인·벤더 조회·revert 확인·받는 쪽 관찰·닫기 관찰·운영 요청·속도 제한·lease·내부 이동 도착 4·정지 2 등) | 8(송금·이동·시도·응답·상태 기록·정지·정지 이력·배정) + common 2(아웃박스·발행 작업) |
+| 송금 칼럼 | 32(감사 4 포함) | 15 |
+| 시도 칼럼 | 45(감사 4 포함) | 7 |
+| 전이 기록 칼럼 | 19 + 감사 | 5 |
+| 뺀 것 | | 요청 해시(내용은 칼럼으로 비교), 행 버전(조건부 UPDATE), 소수 자릿수·최소 단위 금액(실제 값 NUMERIC), 감사 칼럼, 시도의 lease·가속·수수료 상한·revert 칸, 전이의 체인 관찰 칸, 송금 묶음 표(`tid`는 칼럼) |
+| 바꾼 것 | | 보내는 계정 칼럼 → 주소 FK(결정 4), 벤더 요청 키 칼럼 → 계산(결정 5), 전용 lease 표 → 송금 행 선점·발행 작업 행 |
+| 더한 것 | | 출금 주소 배정(마지막 배정 시각 — 사용자 2026-11-02) |
+
+전신에서 가져오지 않은 것:
+
+| 장치 | 이유 |
+|---|---|
+| 자동 가속 표·가속 칸 | 가속은 나중 — 시도 행을 더하는 길만 열어 둔다 |
+| revert 확인·받는 쪽 관찰·닫기 관찰 표 | 판단은 벤더 상태로만(5절), 사람 닫기 없음 |
+| 내부 이동 도착 대조 표 4개 | 도착 확인은 대조 없이 송금 재확인 요청만(7절, 사용자 2026-11-02) |
+| 운영 요청 표·속도 제한 표 | 운영은 처음부터 다시 설계(나중) |
+| 공용 lease 표 | 선점은 송금 행, 발행은 발행 작업 행 하나 |
+
+### 10.12 나중 목록
+
+- 가속(RBF) — 시도 행 `SPEED_UP`·대체된 txHash(`replacedTxHashes` = 다른 시도의 `tx_hash`)·`REPLACED`, 시도 종류 칸. 시도 표에 행을 더하는 길로.
+- 가스 대납(paymaster·벤더 수수료 대납) — 송금 수수료 설계와 함께. 시도의 요청 본문·엔티티 모양으로 담을 수 있는지 그때 본다.
+- 묶음 실행(레그 둘 이상을 한 체인 거래로) — 실행 방식·멱등·응답 대조를 정할 때. 그 전까지 묶음의 모름은 보류.
+- 운영 조회(`GET /admin/transactions`·단건) — 시도 종류·엔티티 모양·벤더 문구·정책 결정 칸, `(ntwk_cd, stts_chng_dttm)`·보류 목록 인덱스. 운영 설계 때(결정 6).
+- 집금 칸·표 — 10.9절(결정 10).
+- 벤더 응답 보관 기간·지우기 — 운영 전에 DBA와(결정 7).
+- Fireblocks 어댑터 — 제출에 벤더 자산 id가 필요하면 `bcm-executor`에 `bcm_ast_rsrc_m` SELECT.
+- 콜드 출금(등록된 외부 주소) — 콜드 작업 때.
+- 송금 `purpose` 칸(bcm-restrictions-review.md의 후보) — 명세에 넣기로 하면 송금 표에 칼럼 하나, 같은 내용 비교에 넣을지 그때 정한다.

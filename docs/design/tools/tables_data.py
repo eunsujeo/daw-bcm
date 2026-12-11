@@ -6,7 +6,8 @@ import sys
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", ".."))
 # 읽을 설계 정본 — (문서, 표 설계 절 번호). 기능이 더해지면 그 기능 문서를 여기에 더한다
-SOURCES = [("docs/design/sequences/account.md", 5), ("docs/design/sequences/ledger.md", 4)]
+SOURCES = [("docs/design/sequences/account.md", 5), ("docs/design/sequences/ledger.md", 4),
+           ("docs/design/sequences/transfer.md", 10), ("docs/design/sequences/events.md", 5)]
 DOCS = {p: open(f"{ROOT}/{p}", encoding="utf-8").read() for p, _ in SOURCES}
 
 
@@ -88,7 +89,7 @@ for _h, _body in CHUNKS:
         TABLES[name] = rows
         ORDER.append(name)
 
-# 표마다 손으로 쓴 짧은 설명(정본은 account.md 5절·ledger.md 4절)
+# 표마다 손으로 쓴 짧은 설명(정본은 SOURCES의 표 설계 절)
 INFO = {
     "bcm_acnt_m": dict(
         title="계정", group="계정",
@@ -141,6 +142,36 @@ INFO = {
     "bcm_addr_bal_l": dict(
         title="원장 내역", group="원장",
         write="bcm-executor · bcm-relay", read="지금 없음(운영 조회·대사는 나중)"),
+    "bcm_trf_m": dict(
+        title="송금", group="송금",
+        write="bcm-api · bcm-executor · bcm-relay", read="같음"),
+    "bcm_trf_leg_l": dict(
+        title="송금 이동", group="송금",
+        write="bcm-api", read="bcm-api · bcm-executor · bcm-relay"),
+    "bcm_trf_atmp_m": dict(
+        title="송금 시도", group="송금",
+        write="bcm-executor", read="bcm-executor · bcm-api · bcm-relay"),
+    "bcm_trf_rsp_l": dict(
+        title="송금 벤더 응답", group="송금",
+        write="bcm-executor", read="지금 없음(운영 조회는 나중)"),
+    "bcm_trf_trns_l": dict(
+        title="송금 상태 기록", group="송금",
+        write="bcm-executor", read="bcm-executor"),
+    "bcm_trf_hlt_m": dict(
+        title="비상 정지", group="송금",
+        write="bcm-api", read="bcm-api · bcm-executor"),
+    "bcm_trf_hlt_l": dict(
+        title="정지 이력", group="송금",
+        write="bcm-api", read="bcm-api"),
+    "bcm_addr_asgn_m": dict(
+        title="출금 주소 배정", group="계정",
+        write="bcm-api", read="bcm-api"),
+    "bcm_evnt_otbx_l": dict(
+        title="아웃박스", group="이벤트",
+        write="bcm-executor · bcm-relay · bcm-api", read="같음"),
+    "bcm_evnt_pbls_m": dict(
+        title="발행 작업 lease", group="이벤트",
+        write="bcm-relay", read="bcm-relay"),
 }
 assert set(INFO) == set(TABLES), (set(INFO) ^ set(TABLES))
 
@@ -198,8 +229,8 @@ def table_texts():
 
 for _n, _t in table_texts().items():
     assert {"purpose", "without", "ex"} <= set(_t), (_n, set(_t))
-    # 예는 두 줄 이상. 행이 하나뿐인 표(CHECK bndg_no = 1)만 한 줄
-    assert len(_t["ex"]["rows"]) >= (1 if _n == "bcm_prvd_bndg_m" else 2), _n
+    # 예는 두 줄 이상. 행이 하나뿐인 표(CHECK … = 1)만 한 줄
+    assert len(_t["ex"]["rows"]) >= (1 if _n in ("bcm_prvd_bndg_m", "bcm_trf_hlt_m", "bcm_evnt_pbls_m") else 2), _n
     assert _t["ex"]["hd"] == [r for row in TABLES[_n] for r in re.findall(r"`([a-z_]+)`", row[0])], _n
     assert _t["keys"], (_n, "키·제약 줄이 없음")
     for _c in _t["vals"]:
@@ -225,7 +256,7 @@ assert len(_blocks) == 2, "account.md 5.2절 세 번호 그림 둘(그림 1·2)�
 INFO["bcm_stck_m"]["fig"] = {"cap": clean(_fs.split("\n")[0]).replace("`", ""), "blocks": _blocks,
                              "lines": [md_inline(html.escape(ln[2:])) for ln in _fs.split("\n") if ln.startswith("- ")]}
 
-GROUPS = ["계정", "재고", "벤더 자원", "벤더 호출", "원장", "기타"]
+GROUPS = ["계정", "재고", "벤더 자원", "벤더 호출", "원장", "송금", "이벤트", "기타"]
 
 # 이름 붙은 시퀀스 — 정본 문서마다 표 설계 절 머리 "시퀀스" 표가 정본(check_tables가 tables.html과 대조)
 def seqs():
@@ -286,4 +317,16 @@ EDGES = [
      "계정 주소 하나에 자산마다 잔고 하나, 첫 확정 전 0 — PK (ntwk_cd, wllt_addr, tkn_smbl), 부모 쪽은 UNIQUE (ntwk_cd, wllt_addr)"),
     ("bcm_addr_bal_l", "bcm_addr_bal_m", ["ntwk_cd", "wllt_addr", "tkn_smbl"], True, "(ntwk_cd, wllt_addr, tkn_smbl)", "1", "N",
      "잔고 하나에 내역 1줄 이상 — 잔고 행은 첫 내역 줄과 같은 트랜잭션에 생김, 쌓기만"),
+    ("bcm_trf_m", "bcm_acnt_addr_m", ["ntwk_cd", "src_addr"], False, "보내는 주소(ntwk_cd, src_addr)", "1", "0..N",
+     "계정 주소 하나에서 나간 송금 여럿, 없으면 0 — 부모 쪽은 UNIQUE (ntwk_cd, wllt_addr). 점선: 송금은 주소에 딸린 것이 아님"),
+    ("bcm_trf_leg_l", "bcm_trf_m", ["trf_id"], True, "trf_id", "1", "N",
+     "송금 하나에 이동 1~10개 — 송금 행과 같은 트랜잭션에 넣음, PK (trf_id, leg_no)"),
+    ("bcm_trf_atmp_m", "bcm_trf_m", ["trf_id"], True, "trf_id", "1", "0..N",
+     "송금 하나에 시도 여럿(지금은 1), 제출 기록 전 0 — PK (trf_id, atmp_no)"),
+    ("bcm_trf_rsp_l", "bcm_trf_atmp_m", ["trf_id", "atmp_no"], True, "(trf_id, atmp_no)", "1", "0..N",
+     "시도 하나에 응답 여럿(제출·찾기·바뀐 상태 확인), 응답이 없으면 0"),
+    ("bcm_trf_trns_l", "bcm_trf_m", ["trf_id"], True, "trf_id", "1", "0..N",
+     "송금 하나에 상태 바뀜 여럿, 접수만 됐으면 0 — PK (trf_id, trns_no), 쌓기만"),
+    ("bcm_addr_asgn_m", "bcm_acnt_addr_m", ["ntwk_cd", "wllt_addr"], True, "(ntwk_cd, wllt_addr)", "1", "0..1",
+     "출금 Pool 주소 하나에 배정 행 하나, 배정 전 0 — PK (ntwk_cd, wllt_addr)"),
 ]
