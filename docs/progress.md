@@ -255,7 +255,7 @@ leader·impl이 새로 시작할 때 먼저 읽는다. 결정 내용은 여기 �
    - 원장 내역 키(2026-12-11 원장 표 확정으로 바뀜): (BCTX id, 레그, 사유) — 집금은 그 집금 송금의 id, 사유 `SWEEP_FINALIZED_OUT`·`SWEEP_FINALIZED_IN`([ledger.md](design/sequences/ledger.md) 4절).
    - 2026-12-11: 가스 대납·Gas Station 직접 시험 근거 등록(DFNS-FEE-04 Dfns Fee Sponsor EVM, DFNS-FEE-05 Dfns Fee Sponsor Solana, FB-TX-55 Fireblocks Gasless EVM, FB-TX-56 Fireblocks Gas Station 자동 충전, FB-TX-57 Fireblocks Solana Gasless) — 모두 직접 시험이라 자동 판단 근거가 아니다.
 10. F2 원장 — 표 설계 확정(사용자 2026-12-11, 결정 여덟 모두 추천안). 정본 [ledger.md](design/sequences/ledger.md) 4절: 주소별 잔고 `bcm_addr_bal_m`·원장 내역 `bcm_addr_bal_l`, 내역 PK (BCTX id, 레그, 사유), 금액 `NUMERIC` 실제 값, 풀·주소 역할·계정 칼럼 없음(JOIN).
-   - 구현 단계(사용자 2026-12-12 승인): 1 DDL·권한 · 2 ledger 모듈·원장 쓰기 한 곳·주소 잔고 읽기 · 3 풀 잔고 API · 4 동시성 시험 · 5 완료 리뷰. 송금·입금·집금 확정 자리 연결은 그 기능 단계에서 한다.
+   - 구현 단계(사용자 2026-12-12 승인): 1 DDL·권한·모듈 뼈대 · 2 원장 쓰기 한 곳·주소 잔고 읽기 · 3 풀 잔고 API · 4 동시성 시험 · 5 완료 리뷰. 송금·입금·집금 확정 자리 연결은 그 기능 단계에서 한다.
    - 2026-12-12: 1단계 DDL·권한 — `sql/ddl/03_ledger.sql`(두 표·PK·FK·권한), `ledger` 모듈(시험 자료 testFixtures), 시험 `LedgerDdlTest`(권한 거절·FK 거절·PK 겹침·NUMERIC 값 그대로).
    - 표 설계 때 미룬 것: ledger.md 4.5절(집금 고르기 인덱스·`bcm-scheduler` 잔고 SELECT 권한, 운영 중 잔고 = 내역 합 대조, 내역 FK 인덱스 등).
 

@@ -35,6 +35,8 @@ class LedgerDdlTest {
                     "UPDATE bcm_addr_bal_l SET dlt_amt = 0",
                     "DELETE FROM bcm_addr_bal_l",
                     "DELETE FROM bcm_addr_bal_m",
+                    "UPDATE bcm_addr_bal_m SET ntwk_cd = 'BASE_SEPOLIA'",
+                    "UPDATE bcm_addr_bal_m SET wllt_addr = 'x'",
                     "UPDATE bcm_addr_bal_m SET tkn_smbl = 'KRWK'",
                 ).forEach { assertThat(c.sqlState(it)).describedAs("$role: $it").isEqualTo(DENIED) }
             }
@@ -47,10 +49,13 @@ class LedgerDdlTest {
             assertThat(c.sqlState("SELECT bal_amt FROM bcm_addr_bal_m")).isNull()
             assertThat(c.sqlState("INSERT INTO bcm_addr_bal_m VALUES (${key()}, 1)")).isEqualTo(DENIED)
             assertThat(c.sqlState("UPDATE bcm_addr_bal_m SET bal_amt = 0")).isEqualTo(DENIED)
+            assertThat(c.sqlState("DELETE FROM bcm_addr_bal_m")).isEqualTo(DENIED)
+            assertThat(c.sqlState("SELECT * FROM bcm_addr_bal_l")).isEqualTo(DENIED)
             assertThat(c.sqlState(line("dep_api", 0, "DEPOSIT_FINALIZED", "1"))).isEqualTo(DENIED)
         }
         as_("bcm_scheduler") { c ->
             assertThat(c.sqlState("SELECT bal_amt FROM bcm_addr_bal_m")).isEqualTo(DENIED)
+            assertThat(c.sqlState("SELECT * FROM bcm_addr_bal_l")).isEqualTo(DENIED)
             assertThat(c.sqlState(line("dep_sch", 0, "DEPOSIT_FINALIZED", "1"))).isEqualTo(DENIED)
         }
     }
