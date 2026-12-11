@@ -214,7 +214,7 @@ Dfns와 나란히 놓는 것은 송금 설계 때 한다. 지금은 옮겨 온 F
 - Fireblocks
   - vault 생성 요청에 `autoFuel` 칸이 있다(FB-VAULT-02).
   - `autoFuel` true로 만든 vault에 토큰을 넣자 Gas Station 탱크 vault에서 그 vault로 가는 가스 자산 충전 거래(`createdBy` "gas-station")가 생겼다(FB-TX-56).
-  - 충전 거래를 통과시키는 정책 규칙이 없을 때는 `BLOCKED`·`BLOCKED_BY_POLICY`였고 다시 시도되지 않았다. 규칙이 게시된 뒤의 충전 거래는 `COMPLETED`였고, 충전 뒤 그 vault의 USDC 송금이 됐다(FB-TX-56).
+  - 첫 입금 때의 충전 거래는 `BLOCKED`·`BLOCKED_BY_POLICY`였고 다시 시도되지 않았다. 시작자가 gas-station인 `TRANSFER` 규칙이 게시된 뒤의 충전 거래는 `COMPLETED`였고, 충전 뒤 그 vault의 USDC 송금이 됐다. 어느 규칙이 막고 통과시켰는지는 응답에 없다(FB-TX-56).
   - `autoFuel` 없이 만든 vault에는 충전 거래가 없었다(FB-TX-56).
   - 자동 충전을 쓸지, BCM이 가스 송금을 만들지는 6절에 둔다.
   - 같은 vault에서 동시에 만든 거래 3건은 nonce를 빈칸 없이 이어 받았고, 생성 응답 순서와 nonce 순서는 달랐다(FB-TX-41).
@@ -224,9 +224,9 @@ Dfns와 나란히 놓는 것은 송금 설계 때 한다. 지금은 옮겨 온 F
 - 공통 흐름의 자리: 나중 목록이다(sweep.md 3·10절). 입금 주소가 벤더 송금 API로 보내고 수수료는 벤더 대납 지갑이 낸다.
 - Dfns
   - Fee Sponsor는 Solana(SOL·SPL)와 EVM(ERC-20 포함)을 지원한다(DFNS-FEE-01 — 공개 글).
-  - 송금 조회 응답에 `feeSponsorId` 칸이 있다(DFNS-TX-16).
+  - 문서의 송금 조회 응답에 `feeSponsorId` 칸이 있다(DFNS-TX-16).
   - 온프렘에서 Fee Sponsor를 쓸 수 있는지는 확인된 것이 없다(질문 DQ-11 — 보내지 않음).
-  - EVM: ETH 0 지갑이 송금 API에 `feeSponsorId`를 넣어 USDC를 보냈다. 첫 거래에서 지갑이 EIP-7702로 위임됐고 주소는 그대로였다. 수수료는 대납 지갑이 냈다. `feeSponsorId`를 빼면 생성 응답부터 `Failed`였다(DFNS-FEE-04).
+  - EVM: ETH 0 지갑이 송금 API에 `feeSponsorId`를 넣어 USDC를 보냈다. 첫 거래에서 지갑이 EIP-7702로 위임됐고 주소는 그대로였다. 수수료는 대납 지갑이 냈다. `feeSponsorId`를 빼면 생성 응답부터 `Failed`였다. 송금 조회 응답에는 최상위 `feeSponsorId` 칸이 없고 `requestBody`에만 있었다(DFNS-FEE-04).
   - Solana: SOL 0 지갑이 `feeSponsorId`를 넣어 USDC를 보냈다. 수수료는 대납 지갑이 냈고, `createDestinationAccount` true면 받는 쪽 ATA rent도 대납 지갑이 냈다. `feeSponsorId`를 빼면 생성 응답부터 `Failed`였다(DFNS-FEE-05).
 - Fireblocks
   - EVM: Gasless 설정의 usage가 None이면 `useGasless` 요청이 400(code 1455)이었다. usage를 바꾼 뒤 ETH 0 vault가 `useGasless` true로 USDC를 보냈다. 첫 거래에서 vault가 EIP-7702로 위임됐고 주소는 그대로였다. 수수료는 relay vault가 냈고, relay vault에 `CONTRACT_CALL` 거래가 송금마다 하나 더 생겼다. `useGasless` false면 `FAILED` + `INSUFFICIENT_FUNDS_FOR_FEE`였다(FB-TX-55).

@@ -221,7 +221,7 @@
 - 담당자 회신(2026-09-07, 이전 프로젝트 사본 waas-wiki `sources/fireblocks/markdown/2026-09-07__fireblocks-csm__batch-sweep-universal-gasless-reply.txt`, 저장소에 옮기지 않음): "Once you upgrade a vault to EIP7702 you cant reverse it".
 - 직접 시험(2026-11-05, FB-TX-55) — [fireblocks-gasless-7702-direct-test-2026-11-05.md](fireblocks-gasless-7702-direct-test-2026-11-05.md):
   - 첫 Gasless 송금에서 vault가 `0x0000fb77…b16b`에 위임됨(type 4, gasUsed 421,658), 둘째는 type 2·gasUsed 186,040(R2).
-  - Dfns Fee Sponsor 둘째 송금은 gasUsed 81,754(같은 기록 비교 표).
+  - Dfns Fee Sponsor 둘째 송금은 gasUsed 81,754(같은 기록 비교 표, DFNS-FEE-04).
   - 송금·릴레이 거래 다섯 모두 `gaslessInfo` 없음, 송금 거래 `feeInfo`에 `paidByRelay: true`·`relayId`·`relayType: "LOCAL"`(R4·R5).
   - 위임 해제·다른 계약 위임은 시험하지 않았다.
 - 영향: 위임 계약이 바뀌거나 멈추면 Gasless를 쓴 vault 전체에 영향. 송금마다 가스 비용. 대납 송금을 응답 칸으로 가려내는 방법.
