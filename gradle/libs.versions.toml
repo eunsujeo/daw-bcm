@@ -12,9 +12,17 @@ ktlint-engine = "1.8.0"     # 플러그인 기본값에 맡기지 않는다
 [libraries]
 spring-boot-bom = { module = "org.springframework.boot:spring-boot-dependencies", version.ref = "spring-boot" }
 kotlin-reflect = { module = "org.jetbrains.kotlin:kotlin-reflect", version.ref = "kotlin" }
+# 아래는 Spring Boot BOM이 버전을 정한다(버전 칸 없음). 넣기만 하고, 쓰는 모듈은 그 기능 단계에서 연결한다.
+spring-boot-starter-data-jpa = { module = "org.springframework.boot:spring-boot-starter-data-jpa" }
+spring-boot-starter-restclient = { module = "org.springframework.boot:spring-boot-starter-restclient" }
+postgresql = { module = "org.postgresql:postgresql" }  # pin: Spring Boot BOM 관리 버전(BOM 42.7.14, 최신 42.7.15)
+jackson-module-kotlin = { module = "tools.jackson.module:jackson-module-kotlin" }  # pin: Spring Boot BOM 관리 버전(jackson-bom 3.1.8, 최신 3.3.0)
+spring-boot-testcontainers = { module = "org.springframework.boot:spring-boot-testcontainers" }
+testcontainers-postgresql = { module = "org.testcontainers:testcontainers-postgresql" }
 
 [plugins]
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 kotlin-spring = { id = "org.jetbrains.kotlin.plugin.spring", version.ref = "kotlin" }
+kotlin-jpa = { id = "org.jetbrains.kotlin.plugin.jpa", version.ref = "kotlin" }
 spring-boot = { id = "org.springframework.boot", version.ref = "spring-boot" }
 ktlint = { id = "org.jlleitschuh.gradle.ktlint", version.ref = "ktlint-plugin" }
