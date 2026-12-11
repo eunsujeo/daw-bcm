@@ -829,8 +829,8 @@ backfill(새 체인·자산 더하기) — `bcm-scheduler`, 재고 채우기와 
 - 왜: 주소 발급·송금 접수·입금이 같은 목록을 쓰므로, DAW-CORE도 같은 것을 보게 하려고
 
 ① 읽어 돌려주기 — common.md 2절
-- **public asset 목록 읽기:** public asset 전부에 자릿수·토큰 주소를 붙여 돌려준다
-  - 조회 `bcm_pblc_ast_m` — public (네트워크, 자산) 전부 → 목록(자릿수·토큰 주소는 저장소 카탈로그 파일에서)
+- **public asset 목록 읽기:** 설정 composition 안의 public asset에 자릿수·토큰 주소를 붙여 돌려준다
+  - 조회 `bcm_pblc_ast_m` — 설정 composition 안의 public (네트워크, 자산) → 목록(자릿수·토큰 주소는 저장소 카탈로그 파일에서)
 
 ### 5.1 계정 — `bcm_acnt_m`
 
