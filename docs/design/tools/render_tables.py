@@ -32,7 +32,7 @@ PK = {
     "bcm_prvd_bndg_m": ["bndg_no"],
     "bcm_addr_bal_m": ["ntwk_cd", "wllt_addr", "tkn_smbl"], "bcm_addr_bal_l": ["bctx_id", "leg_no", "rsn_cd"],
     "bcm_trf_m": ["trf_id"], "bcm_trf_leg_l": ["trf_id", "leg_no"], "bcm_trf_atmp_m": ["trf_id", "atmp_no"], "bcm_trf_rsp_l": ["rsp_id"],
-    "bcm_trf_trns_l": ["trf_id", "trns_no"], "bcm_trf_hlt_m": ["hlt_no"], "bcm_trf_hlt_l": ["ver_no"], "bcm_addr_asgn_m": ["ntwk_cd", "wllt_addr"],
+    "bcm_trf_trns_l": ["trns_id"], "bcm_trf_hlt_m": ["hlt_no"], "bcm_trf_hlt_l": ["ver_no"], "bcm_addr_asgn_m": ["ntwk_cd", "wllt_addr"],
     "bcm_evnt_otbx_l": ["evnt_id"], "bcm_evnt_pbls_m": ["pbls_no"],
 }
 # 배치 — 열마다 위에서부터 실제 상자 높이로 쌓는다(브라우저가 잰 높이). "|"는 묶음이 바뀌는 곳(간격을 더 둠),

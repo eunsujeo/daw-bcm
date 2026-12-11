@@ -326,7 +326,7 @@ EDGES = [
     ("bcm_trf_rsp_l", "bcm_trf_atmp_m", ["trf_id", "atmp_no"], True, "(trf_id, atmp_no)", "1", "0..N",
      "시도 하나에 응답 여럿(제출·찾기·바뀐 상태 확인), 응답이 없으면 0"),
     ("bcm_trf_trns_l", "bcm_trf_m", ["trf_id"], True, "trf_id", "1", "0..N",
-     "송금 하나에 상태 바뀜 여럿, 접수만 됐으면 0 — PK (trf_id, trns_no), 쌓기만"),
+     "송금 하나에 상태 바뀜 여럿, 접수만 됐으면 0 — 쌓기만"),
     ("bcm_addr_asgn_m", "bcm_acnt_addr_m", ["ntwk_cd", "wllt_addr"], True, "(ntwk_cd, wllt_addr)", "1", "0..1",
      "출금 Pool 주소 하나에 배정 행 하나, 배정 전 0 — PK (ntwk_cd, wllt_addr)"),
 ]
