@@ -189,8 +189,9 @@ class AdapterFillTest(@Autowired private val runner: StockFillRunner) {
 
 /** 시험마다 바꿔 끼우는 어댑터. */
 class SwitchPort : WalletPort {
-    var target: WalletPort? = null
-    private val port get() = target!!
+    // 기동 검사(네트워크 대응)용 기본값 — 시험마다 바꿔 끼운다
+    var target: WalletPort = LocalWalletPort("http://127.0.0.1:1", Duration.ofSeconds(1))
+    private val port get() = target
 
     // 기동 검사가 어댑터를 끼우기 전에 읽는다 — 두 어댑터 상한(1,000·1,000,000)의 작은 쪽
     override val bulkMaxCount = 1000

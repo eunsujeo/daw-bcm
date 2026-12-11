@@ -190,6 +190,30 @@ class DfnsWalletPortTest {
     }
 
     @Test
+    fun `only a missing or null token ends the list, any other token shape fails the page`() {
+        val items = """"items":[${wallet("wa-0", "key-0", "EthereumSepolia", "0xa0", "n0")}]"""
+        dfns.on(
+            "GET",
+            "/wallets/bulk-create/bwj-1/wallets",
+            Reply(200, "{$items}"),
+            Reply(200, "{$items,\"nextPageToken\":null}"),
+            Reply(200, "{$items,\"nextPageToken\":2}"),
+            Reply(200, "{$items,\"nextPageToken\":\"\"}"),
+            Reply(200, "{$items,\"nextPageToken\":{}}"),
+        )
+
+        repeat(2) {
+            val last = port.bulkWalletsPage("bwj-1", null) as VendorReply.Done
+            assertThat(last.value.nextPageToken).isNull()
+        }
+        repeat(3) {
+            assertThat(port.bulkWalletsPage("bwj-1", null)).isInstanceOfSatisfying(VendorReply.Failed::class.java) {
+                assertThat(it.reason).contains("nextPageToken")
+            }
+        }
+    }
+
+    @Test
     fun `a wallet the adapter cannot read fails the whole page`() {
         dfns.on(
             "GET",

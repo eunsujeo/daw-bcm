@@ -156,6 +156,28 @@ class LocalWalletPortTest {
     }
 
     @Test
+    fun `칸 없음·null만 마지막 페이지, 그 밖의 토큰 모양은 페이지 실패`() {
+        val items = """"items":[${wallet("wa_1", "ETHEREUM_SEPOLIA", "key_1", "bcm-r1-evm-0")}]"""
+        vendor.on(
+            "GET",
+            "$jobPath/wallets",
+            Reply(200, "{$items}"),
+            Reply(200, "{$items,\"nextPageToken\":null}"),
+            Reply(200, "{$items,\"nextPageToken\":2}"),
+            Reply(200, "{$items,\"nextPageToken\":\" \"}"),
+        )
+
+        repeat(2) {
+            assertThat((port.bulkWalletsPage("job_1", null) as VendorReply.Done).value.nextPageToken).isNull()
+        }
+        repeat(2) {
+            assertThat(port.bulkWalletsPage("job_1", null)).isInstanceOfSatisfying(VendorReply.Failed::class.java) {
+                assertThat(it.reason).contains("nextPageToken")
+            }
+        }
+    }
+
+    @Test
     fun `지갑 만들기 — 완료 검사(키·네트워크 같음, 주소 있음), 409 WalletExists만 이미 있음`() {
         val request = port.createRequest(createTarget)
         vendor.on(

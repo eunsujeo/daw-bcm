@@ -207,12 +207,12 @@
     "message": "the request is invalid",
     "details": [
       {
-        "field": "order",
-        "reason": "must be asc or desc"
+        "field": "limit",
+        "reason": "must be an integer from 1 to 500"
       },
       {
-        "field": "limit",
-        "reason": "must be an integer 1..500"
+        "field": "order",
+        "reason": "must be asc or desc"
       }
     ]
   },

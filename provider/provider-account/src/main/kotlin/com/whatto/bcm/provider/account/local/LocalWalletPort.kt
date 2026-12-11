@@ -92,7 +92,7 @@ class LocalWalletPort(baseUrl: String, private val callTimeout: Duration) : Wall
         val query = pageToken?.let { "?pageToken=" + URLEncoder.encode(it, Charsets.UTF_8) } ?: ""
         return reply(send("GET", walletsPath(jobId) + query, null)) { body ->
             val items = body.get("items")?.takeIf { it.isArray } ?: bad("items 없음")
-            WalletPage(items.values().map { wallet(it) ?: bad("지갑 항목을 읽지 못함") }, body.text("nextPageToken"))
+            WalletPage(items.values().map { wallet(it) ?: bad("지갑 항목을 읽지 못함") }, body.nextPageToken())
         }
     }
 
@@ -204,6 +204,12 @@ class LocalWalletPort(baseUrl: String, private val callTimeout: Duration) : Wall
         mapper.readTree(bytes)
     } catch (_: JacksonException) {
         null
+    }
+
+    // 칸 없음·null만 마지막 쪽 — 모양이 다르면 끝까지 읽었다고 볼 수 없다
+    private fun JsonNode.nextPageToken(): String? {
+        val token = get("nextPageToken")?.takeUnless { it.isNull } ?: return null
+        return token.takeIf { it.isString }?.stringValue()?.takeIf { it.isNotBlank() } ?: bad("nextPageToken 모양")
     }
 
     private fun JsonNode.text(field: String): String? =

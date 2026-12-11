@@ -49,5 +49,5 @@ class FillConfiguration {
         properties: FillProperties,
         composition: Composition,
         wallets: WalletPort,
-    ): FillStartupCheck = FillStartupCheck(properties, composition.keys, wallets.bulkMaxCount)
+    ): FillStartupCheck = FillStartupCheck(properties, composition.keys, wallets.bulkMaxCount, wallets::bulkJobs)
 }
