@@ -1,12 +1,12 @@
 # 버전은 이 파일에만 둔다. 기억이나 다른 프로젝트에서 가져오지 않고 공식 저장소에서 최신 안정판을 확인한다.
 # 최신이 아닌 버전을 쓰면 그 줄에 `# pin: <이유>`를 적는다.
 # 이 파일에 둘 수 없는 것은 제자리에 둔다: Gradle(wrapper), foojay 플러그인(settings.gradle.kts), 이미지 태그(compose.yaml).
-# 최신 확인: 2026-10-27 (Maven Central·Gradle 플러그인 포털·Docker Hub·services.gradle.org)
+# 최신 확인: 2026-12-11 (Maven Central·Gradle 플러그인 포털·Docker Hub·services.gradle.org)
 
 [versions]
-kotlin = "2.4.21"
-spring-boot = "4.1.2"
-ktlint-plugin = "14.2.0"
+kotlin = "2.5.0"
+spring-boot = "4.2.0"
+ktlint-plugin = "15.0.1"
 ktlint-engine = "1.8.0"     # 플러그인 기본값에 맡기지 않는다
 
 [libraries]
