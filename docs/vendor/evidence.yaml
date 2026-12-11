@@ -493,6 +493,44 @@
   checked: 2026-12-09
   note: "Fireblocks 테스트넷 workspace 하나(API 환경 US), Solana devnet·SOL_USDC_JKVK(mint 4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU)만 — 메인넷·다른 토큰 프로그램은 보지 않았다. 1회 실행·ATA 없는 주소로 보낸 송금 두 건(보조로 ATA가 있던 송금 한 건)의 관찰이며 벤더 보장이 아니다. impl 세션이 저장소 밖 스크립트(~/Workspace/nonce-test/ata/, REST·devnet 공개 RPC 직접)로 실행하고 원 기록(~/Workspace/nonce-test/runs/20261209T07*-ata-*)과 대조했다. 사용자 승인(2026-12-09 '근거 ID 등록하고 push 해줘'). 운영 코드가 인용할 수 없고 자동화 근거가 아니다(kind direct-test). 환경별 자산 근거가 아니다(scope 없음)."
 
+- id: FB-TX-50
+  claim: "Fireblocks 테스트넷 Solana devnet에서 vault가 낸 Solana 거래(2026-12-09·12-10의 8건, 12-10 시험 송금 14건)는 모두 첫 명령이 System advanceNonce였다. nonce 계정은 거래마다 달랐고(8건 8개, 14건 14개, 서로 겹치지 않음), nonceAuthority는 22건 모두 보내는 vault·relay vault 주소가 아닌 같은 주소 EXGQ1oMJwuYD5ecXydAbeXYWBrMUbC84iiCwfw4WYNzS였으며 거래 서명자는 보내는 vault 주소(대납 거래는 relay vault 주소도) + 이 주소였다. 조회한 nonce 계정 8개는 owner System Program, data 80바이트, authority = 그 주소, 잔고 1500000~1500021 lamports였고, 가장 오래된 거래(2025-01-19)는 그 주소가 수수료를 낸 createAccount(lamports 1500000, space 80, source = 그 주소) + initializeNonce였다. 계정 둘의 최근 25건은 수수료 낸 주소가 18가지·17가지였다. Fireblocks 거래 조회 응답에는 nonce 계정 칸이 없었다(nonce 계정은 체인 거래에서만 읽음)."
+  source: docs/vendor/questions/solana-durable-nonce-direct-test-2026-12-10.md R1
+  also: [docs/vendor/questions/solana-durable-nonce-direct-test-2026-12-10.md R2, docs/vendor/questions/solana-durable-nonce-direct-test-2026-12-10.md R3, docs/vendor/questions/solana-durable-nonce-direct-test-2026-12-10.md R4, docs/vendor/questions/solana-durable-nonce-direct-test-2026-12-10.md R5, docs/vendor/questions/solana-durable-nonce-direct-test-2026-12-10.md R6, docs/vendor/questions/solana-durable-nonce-direct-test-2026-12-10.md R19, docs/vendor/questions/solana-durable-nonce-direct-test-2026-12-10.md R21, docs/vendor/questions/solana-durable-nonce-direct-test-2026-12-10.md R22]
+  kind: direct-test
+  checked: 2026-12-11
+  note: "범위: 체인 조회 8건은 vault 23·10216·10217이 보낸 USDC 송금 6건(그 가운데 vault 10217의 대납 송금 2건은 vault 23이 relay)과 vault 23의 SOL 송금 2건, 시험 송금 14건은 vault 23·SOL_USDC_JKVK(mint 4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU) — 모두 Fireblocks 테스트넷 workspace 하나(API 환경 US)·Solana devnet이고 메인넷은 보지 않았다. workspace 설정(Gasless Solana 켜짐, parallel processing 설정은 찾지 못함)은 바꾸지 않았다. 1회 실행의 관찰이며 벤더 보장이 아니다. 구현 세션이 저장소 밖 스크립트(~/Workspace/nonce-test/nonce/, REST·devnet 공개 RPC 직접)로 실행했고, 등록 때 원 기록(~/Workspace/nonce-test/runs/20261210T05*-nonce-*)과 다시 대조했다. 사용자 승인(2026-12-11 '추천대로'). 운영 코드가 인용할 수 없고 자동화 근거가 아니다(kind direct-test). 환경별 자산 근거가 아니다(scope 없음)."
+
+- id: FB-TX-51
+  claim: "Fireblocks 테스트넷에서(2026-12-10) 한 vault(vault 23)의 SOL_USDC_JKVK 송금(POST /v1/transactions)을 같은 순간에 3건·6건 보내면 모두 200 SUBMITTED였고 모두 COMPLETED/CONFIRMED로 끝났다(실패·거절 없음). 조회로 본 QUEUED는 3건 동시 때 1건, 6건 동시 때 4건(요청 번호 5·3·6·1)이었고, 3건 동시 때는 3건이 같은 때 PENDING_SIGNATURE였다. 6건이 체인에 들어간 차례는 요청 번호 5·3·4·2·6·1이었다. 건마다 다른 nonce 계정을 쓴 advanceNonce 거래였다."
+  source: docs/vendor/questions/solana-durable-nonce-direct-test-2026-12-10.md R3
+  also: [docs/vendor/questions/solana-durable-nonce-direct-test-2026-12-10.md R4]
+  kind: direct-test
+  checked: 2026-12-11
+  note: "조회 사이 0.7초 쉼으로 본 상태라 사이 상태를 놓쳤을 수 있다. 동시 7건 이상은 보지 않았다. Fireblocks 테스트넷 workspace 하나(API 환경 US), Solana devnet·SOL_USDC_JKVK(mint 4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU)·보내는 vault 23만 — 메인넷·다른 토큰은 보지 않았다. workspace 설정(Gasless Solana 켜짐, parallel processing 설정은 찾지 못함)은 바꾸지 않았다. 1회 실행의 관찰이며 벤더 보장이 아니다. 구현 세션이 저장소 밖 스크립트(~/Workspace/nonce-test/nonce/, REST·devnet 공개 RPC 직접)로 실행했고, 등록 때 원 기록(~/Workspace/nonce-test/runs/20261210T05*-nonce-*)과 다시 대조했다. 사용자 승인(2026-12-11 '추천대로'). 운영 코드가 인용할 수 없고 자동화 근거가 아니다(kind direct-test). 환경별 자산 근거가 아니다(scope 없음)."
+
+- id: FB-TX-52
+  claim: "Fireblocks 테스트넷에서(2026-12-10) 일반 Solana 토큰 송금(POST /v1/transactions, operation 없음)에 extraParameters {useDurableNonce: false}를 붙이면 200이었고 조회 응답에도 그 값이 있었지만, 체인 거래의 첫 명령은 advanceNonce(nonceAuthority EXGQ1oMJwuYD5ecXydAbeXYWBrMUbC84iiCwfw4WYNzS)였다."
+  source: docs/vendor/questions/solana-durable-nonce-direct-test-2026-12-10.md R5
+  kind: direct-test
+  checked: 2026-12-11
+  note: "송금 1건의 관찰. Fireblocks 테스트넷 workspace 하나(API 환경 US), Solana devnet·SOL_USDC_JKVK(mint 4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU)·보내는 vault 23만 — 메인넷·다른 토큰은 보지 않았다. workspace 설정(Gasless Solana 켜짐, parallel processing 설정은 찾지 못함)은 바꾸지 않았다. 1회 실행의 관찰이며 벤더 보장이 아니다. 구현 세션이 저장소 밖 스크립트(~/Workspace/nonce-test/nonce/, REST·devnet 공개 RPC 직접)로 실행했고, 등록 때 원 기록(~/Workspace/nonce-test/runs/20261210T05*-nonce-*)과 다시 대조했다. 사용자 승인(2026-12-11 '추천대로'). 운영 코드가 인용할 수 없고 자동화 근거가 아니다(kind direct-test). 환경별 자산 근거가 아니다(scope 없음)."
+
+- id: FB-TX-53
+  claim: "Fireblocks 테스트넷에서(2026-12-10) Solana 토큰 송금에 POST /v1/transactions/{id}/cancel을 보내면, 만든 직후(SUBMITTED)와 PENDING_SIGNATURE를 본 직후에는 200 {\"success\": true} → CANCELLED/CANCELLED_BY_USER, txHash 빈 값이었고, BROADCASTING/QUEUED_FOR_BROADCAST를 본 직후와 COMPLETED 뒤에는 400 {\"message\": \"Canceling the transaction failed\", \"code\": 1406}이었으며 그 두 건은 COMPLETED/CONFIRMED로 끝났다."
+  source: docs/vendor/questions/solana-durable-nonce-direct-test-2026-12-10.md R6
+  kind: direct-test
+  checked: 2026-12-11
+  note: "시점마다 1건씩 4건의 관찰. BROADCASTING 직후 건은 체인 blockTime과 cancel 요청이 같은 초라 앞뒤를 가를 수 없다. 취소된 건의 nonce 계정 상태는 보지 못했다. Fireblocks 테스트넷 workspace 하나(API 환경 US), Solana devnet·SOL_USDC_JKVK(mint 4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU)·보내는 vault 23만 — 메인넷·다른 토큰은 보지 않았다. workspace 설정(Gasless Solana 켜짐, parallel processing 설정은 찾지 못함)은 바꾸지 않았다. 1회 실행의 관찰이며 벤더 보장이 아니다. 구현 세션이 저장소 밖 스크립트(~/Workspace/nonce-test/nonce/, REST·devnet 공개 RPC 직접)로 실행했고, 등록 때 원 기록(~/Workspace/nonce-test/runs/20261210T05*-nonce-*)과 다시 대조했다. 사용자 승인(2026-12-11 '추천대로'). 운영 코드가 인용할 수 없고 자동화 근거가 아니다(kind direct-test). 환경별 자산 근거가 아니다(scope 없음)."
+
+- id: FB-TX-54
+  claim: "Fireblocks 테스트넷에서(2026-12-10) COMPLETED인 Solana 토큰 송금에 POST /v1/transactions/{id}/drop은 400 {\"message\": \"Unsupported asset: SOL_USDC_JKVK\", \"code\": 1440}, 그 hash를 replaceTxByHash에 넣은 새 송금은 400 {\"message\": \"RBF transaction already mined\", \"code\": 1443}(거래 안 만들어짐)이었다. BROADCASTING/QUEUED_FOR_BROADCAST로 보인 송금의 hash를 replaceTxByHash에 넣은 같은 송금은 200 SUBMITTED였고(둘째 송금 조회 응답에 replacedTxHash = 첫 hash), 두 송금이 다른 nonce 계정으로 따로 체인에 들어가 둘 다 COMPLETED/CONFIRMED — USDC 0.004001이 두 번 나갔다."
+  source: docs/vendor/questions/solana-durable-nonce-direct-test-2026-12-10.md R7
+  also: [docs/vendor/questions/solana-durable-nonce-direct-test-2026-12-10.md R19]
+  kind: direct-test
+  checked: 2026-12-11
+  note: "각 1건의 관찰. R19는 첫 거래의 체인 blockTime과 둘째 POST를 보낸 때가 같은 초라, 요청 때 첫 거래가 블록에 들어가 있었는지는 가를 수 없다. 블록에 들어가기 전인 것이 확인된 거래에 보낸 replaceTxByHash는 보지 못했다. Fireblocks 테스트넷 workspace 하나(API 환경 US), Solana devnet·SOL_USDC_JKVK(mint 4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU)·보내는 vault 23만 — 메인넷·다른 토큰은 보지 않았다. workspace 설정(Gasless Solana 켜짐, parallel processing 설정은 찾지 못함)은 바꾸지 않았다. 1회 실행의 관찰이며 벤더 보장이 아니다. 구현 세션이 저장소 밖 스크립트(~/Workspace/nonce-test/nonce/, REST·devnet 공개 RPC 직접)로 실행했고, 등록 때 원 기록(~/Workspace/nonce-test/runs/20261210T05*-nonce-*)과 다시 대조했다. 사용자 승인(2026-12-11 '추천대로'). 운영 코드가 인용할 수 없고 자동화 근거가 아니다(kind direct-test). 환경별 자산 근거가 아니다(scope 없음)."
+
 - id: FB-ANS-01
   claim: "Fireblocks CSM Slack 회신(2026-07-03, 백엔드 팀 확인): CONFIRMING인 거래는 reorg가 생겨도 대개 BROADCASTING으로 돌아가지 않는다. reorg로 거래가 빠지면 실패·빠짐·만료로 표시한다(예: 하위 상태 DROPPED_BY_BLOCKCHAIN) — 기다리는 여유 없이 바로 바꾼다."
   source: "docs/vendor/questions/finality.md FQ-13"
@@ -833,6 +871,53 @@
   kind: direct-test
   checked: 2026-12-09
   note: "Dfns SaaS sandbox·이 시점, SolanaDevnet·USDC devnet(mint 4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU)만 — 온프렘 release·메인넷은 보지 않았다. 1회 실행의 관찰이며 벤더 보장이 아니다. impl 세션이 저장소 밖 스크립트(~/Workspace/nonce-test/ata/, REST·devnet 공개 RPC 직접)로 실행하고 원 기록(~/Workspace/nonce-test/runs/20261209T07*-ata-*)과 대조했다. 사용자 승인(2026-12-09 '근거 ID 등록하고 push 해줘'). 운영 코드가 인용할 수 없고 자동화 근거가 아니다(kind direct-test). 환경별 자산 근거가 아니다(scope 없음)."
+
+- id: DFNS-TX-27
+  claim: "Dfns SaaS sandbox SolanaDevnet에서(2026-12-10) 한 지갑의 Spl 송금(POST /wallets/{id}/transfers, useDurableNonce 없음)을 같은 순간에 3건·6건 보내면 모두 200에 응답 status Broadcasted·txHash 있음이었고 모두 Confirmed로 끝났다(실패·거절 없음, fee \"5045\"). 체인 거래는 서명자가 지갑 하나, 명령 compute budget 둘 → transferChecked(advanceNonce 없음)였고, recentBlockhash는 3건에서 두 가지·6건에서 세 가지였다."
+  source: docs/vendor/questions/solana-durable-nonce-direct-test-2026-12-10.md R8
+  also: [docs/vendor/questions/solana-durable-nonce-direct-test-2026-12-10.md R9]
+  kind: direct-test
+  checked: 2026-12-11
+  note: "이번 송금의 POST 응답은 모두 Broadcasted 또는 Failed였고 Pending·Executing 응답은 보지 못했다. 동시 7건 이상은 보지 않았다. Dfns SaaS sandbox·이 시점, SolanaDevnet·USDC devnet(mint 4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU)·보내는 지갑 하나만 — 온프렘 release·메인넷은 보지 않았다. 1회 실행의 관찰이며 벤더 보장이 아니다. 구현 세션이 저장소 밖 스크립트(~/Workspace/nonce-test/nonce/, REST·devnet 공개 RPC 직접)로 실행했고, 등록 때 원 기록(~/Workspace/nonce-test/runs/20261210T05*-nonce-*)과 다시 대조했다. 사용자 승인(2026-12-11 '추천대로'). 운영 코드가 인용할 수 없고 자동화 근거가 아니다(kind direct-test). 환경별 자산 근거가 아니다(scope 없음)."
+
+- id: DFNS-TX-28
+  claim: "Dfns SaaS sandbox SolanaDevnet에서(2026-12-10) useDurableNonce true 송금이 아래 경우에 POST 200에 바로 status Failed, txHash 없음이었고 reason은 nonce 계정을 만들기 전에 보낸 송금이 \"no nonce account available for wallet <지갑 주소> — create one with kind: 'CreateSolanaNonceAccounts' first\", nonce 계정 2개인 지갑에 같은 순간에 보낸 4건 가운데 2건과, 그 뒤 따로 같은 순간에 보낸 2건이 Broadcasted로 조회되던 때 보낸 1건이 \"all nonce accounts for wallet <지갑 주소> are currently reserved — wait for one to be released or create more\"였다. 이 송금들은 나중에 다시 조회해도 Failed·txHash 없음이었다."
+  source: docs/vendor/questions/solana-durable-nonce-direct-test-2026-12-10.md R10
+  also: [docs/vendor/questions/solana-durable-nonce-direct-test-2026-12-10.md R12, docs/vendor/questions/solana-durable-nonce-direct-test-2026-12-10.md R14, docs/vendor/questions/solana-durable-nonce-direct-test-2026-12-10.md R20]
+  kind: direct-test
+  checked: 2026-12-11
+  note: "Dfns SaaS sandbox·이 시점, SolanaDevnet·USDC devnet(mint 4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU)·보내는 지갑 하나만 — 온프렘 release·메인넷은 보지 않았다. 1회 실행의 관찰이며 벤더 보장이 아니다. 구현 세션이 저장소 밖 스크립트(~/Workspace/nonce-test/nonce/, REST·devnet 공개 RPC 직접)로 실행했고, 등록 때 원 기록(~/Workspace/nonce-test/runs/20261210T05*-nonce-*)과 다시 대조했다. 사용자 승인(2026-12-11 '추천대로'). 운영 코드가 인용할 수 없고 자동화 근거가 아니다(kind direct-test). 환경별 자산 근거가 아니다(scope 없음)."
+
+- id: DFNS-TX-29
+  claim: "Dfns SaaS sandbox SolanaDevnet에서(2026-12-10) POST /wallets/{id}/transactions {kind CreateSolanaNonceAccounts, count 2}는 200 Broadcasted → Confirmed(fee \"5099\")였다. 체인 거래는 서명자가 지갑 하나, 명령 compute budget 둘 → createAccountWithSeed(base·source = 지갑 주소, seed \"nonce/0\", space 80, lamports 535600, owner System Program) → initializeNonce(nonceAuthority = 지갑 주소) → 같은 둘을 seed \"nonce/1\"로였다. 새 계정 둘은 각 535600 lamports(그때 devnet getMinimumBalanceForRentExemption(80) 응답과 같음), authority = 지갑 주소였고, 지갑 SOL은 1076299(535600 × 2 + 5099) 줄었다."
+  source: docs/vendor/questions/solana-durable-nonce-direct-test-2026-12-10.md R11
+  also: [docs/vendor/questions/solana-durable-nonce-direct-test-2026-12-10.md R20]
+  kind: direct-test
+  checked: 2026-12-11
+  note: "CreateSolanaNonceAccounts 1건(SOL만 움직임). nonceAuthority를 다른 지갑으로 준 경우는 보지 않았다. Dfns SaaS sandbox·이 시점, SolanaDevnet·지갑 하나만 — 온프렘 release·메인넷은 보지 않았다. 1회 실행의 관찰이며 벤더 보장이 아니다. 구현 세션이 저장소 밖 스크립트(~/Workspace/nonce-test/nonce/, REST·devnet 공개 RPC 직접)로 실행했고, 등록 때 원 기록(~/Workspace/nonce-test/runs/20261210T05*-nonce-*)과 다시 대조했다. 사용자 승인(2026-12-11 '추천대로'). 운영 코드가 인용할 수 없고 자동화 근거가 아니다(kind direct-test). 환경별 자산 근거가 아니다(scope 없음)."
+
+- id: DFNS-TX-30
+  claim: "Dfns SaaS sandbox SolanaDevnet에서(2026-12-10) nonce 계정 2개인 지갑의 useDurableNonce true 송금은: 4건을 같은 순간에 보내면 2건이 Broadcasted → Confirmed(각각 다른 nonce 계정), 2건은 reserved reason으로 Failed였다. 그 뒤 따로 같은 순간에 보낸 2건이 Broadcasted인 동안 보낸 송금은 Failed(reserved)였고, 그 2건이 Confirmed인 것을 본 직후 보낸 송금은 Broadcasted → Confirmed였다(앞에서 쓴 nonce 계정 하나를 다시 씀). 성공한 거래의 체인 명령은 advanceNonce(nonceAuthority = 지갑 주소) → compute budget 둘 → transferChecked, 서명자는 지갑 하나였고, 조회 응답 details.lifetime에 {\"nonce\": …}, details.instructions 첫 줄에 nonceAccount가 있었다."
+  source: docs/vendor/questions/solana-durable-nonce-direct-test-2026-12-10.md R14
+  also: [docs/vendor/questions/solana-durable-nonce-direct-test-2026-12-10.md R12, docs/vendor/questions/solana-durable-nonce-direct-test-2026-12-10.md R13, docs/vendor/questions/solana-durable-nonce-direct-test-2026-12-10.md R20]
+  kind: direct-test
+  checked: 2026-12-11
+  note: "송금 10건의 관찰. Broadcasted 뒤 체인에 안 들어간 경우에 nonce 계정이 언제 풀리는지는 보지 못했다. Dfns SaaS sandbox·이 시점, SolanaDevnet·USDC devnet(mint 4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU)·보내는 지갑 하나만 — 온프렘 release·메인넷은 보지 않았다. 1회 실행의 관찰이며 벤더 보장이 아니다. 구현 세션이 저장소 밖 스크립트(~/Workspace/nonce-test/nonce/, REST·devnet 공개 RPC 직접)로 실행했고, 등록 때 원 기록(~/Workspace/nonce-test/runs/20261210T05*-nonce-*)과 다시 대조했다. 사용자 승인(2026-12-11 '추천대로'). 운영 코드가 인용할 수 없고 자동화 근거가 아니다(kind direct-test). 환경별 자산 근거가 아니다(scope 없음)."
+
+- id: DFNS-TX-31
+  claim: "Dfns SaaS sandbox SolanaDevnet에서(2026-12-10) blockhash Spl 송금에 PUT /wallets/{id}/transfers/{id}/abort는 400 \"Transfer can only be aborted when in 'Executing' status. Current status: Broadcasted\"(Confirmed 뒤에는 \"… Current status: Confirmed\"), POST …/cancel은 400 \"SolanaDevnet does not support transfer cancellation\", POST …/speed-up은 400 \"SolanaDevnet does not support transfer speed up\"이었다(POST 응답 직후·Confirmed 뒤 각 한 번). 송금은 Confirmed로 끝났다."
+  source: docs/vendor/questions/solana-durable-nonce-direct-test-2026-12-10.md R15
+  kind: direct-test
+  checked: 2026-12-11
+  note: "송금 1건의 관찰. Executing인 송금을 얻지 못해 abort가 받아들여지는 경우는 보지 못했고, durable nonce 송금에는 해 보지 않았다. Dfns SaaS sandbox·이 시점, SolanaDevnet·USDC devnet(mint 4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU)·보내는 지갑 하나만 — 온프렘 release·메인넷은 보지 않았다. 1회 실행의 관찰이며 벤더 보장이 아니다. 구현 세션이 저장소 밖 스크립트(~/Workspace/nonce-test/nonce/, REST·devnet 공개 RPC 직접)로 실행했고, 등록 때 원 기록(~/Workspace/nonce-test/runs/20261210T05*-nonce-*)과 다시 대조했다. 사용자 승인(2026-12-11 '추천대로'). 운영 코드가 인용할 수 없고 자동화 근거가 아니다(kind direct-test). 환경별 자산 근거가 아니다(scope 없음)."
+
+- id: DFNS-TX-32
+  claim: "Dfns SaaS sandbox SolanaDevnet에서(2026-12-10) POST /wallets/{id}/transactions {kind Transaction}에 blockhash가 든 서명 전 거래(지갑이 자기에게 SOL을 보냄) 10건을 내면, 제출 직전 남은 블록(lastValidBlockHeight − getBlockHeight(confirmed))이 120·28·22·18이던 4건은 Broadcasted → Confirmed, 13·9·6·2·0·−20이던 6건은 POST 200 응답에서 바로 status Failed, reason \"Transaction simulation failed\", txHash·dateBroadcasted 없음이었다(isBlockhashValid가 true였던 13·9·6 포함). Broadcasted로 나간 뒤 체인에 안 들어간 건은 없었고, Failed 6건은 나중에 다시 조회해도 그대로였으며 지갑 SOL은 들어간 4건의 수수료(5000씩)만 줄었다."
+  source: docs/vendor/questions/solana-durable-nonce-direct-test-2026-12-10.md R17
+  also: [docs/vendor/questions/solana-durable-nonce-direct-test-2026-12-10.md R16, docs/vendor/questions/solana-durable-nonce-direct-test-2026-12-10.md R20]
+  kind: direct-test
+  checked: 2026-12-11
+  note: "Broadcast API로 낸 지갑의 SOL 자기 송금 10건(blockhash를 받은 뒤 7.9~41.0초 기다려 냄)의 관찰. Transfer API 송금이 승인 대기 중 만료되는 경우는 보지 못했다. Dfns SaaS sandbox·이 시점, SolanaDevnet·지갑 하나만 — 온프렘 release·메인넷은 보지 않았다. 1회 실행의 관찰이며 벤더 보장이 아니다. 구현 세션이 저장소 밖 스크립트(~/Workspace/nonce-test/nonce/, REST·devnet 공개 RPC 직접)로 실행했고, 등록 때 원 기록(~/Workspace/nonce-test/runs/20261210T05*-nonce-*)과 다시 대조했다. 사용자 승인(2026-12-11 '추천대로'). 운영 코드가 인용할 수 없고 자동화 근거가 아니다(kind direct-test). 환경별 자산 근거가 아니다(scope 없음)."
 
 - id: DFNS-WH-01
   claim: "웹훅 서명은 X-DFNS-WEBHOOK-SIGNATURE: sha256=<hex> (HMAC-SHA256, webhook secret). timestampSent 5분 초과 거부 권장."
