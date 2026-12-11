@@ -1,19 +1,11 @@
 package com.whatto.bcm.ledger.store
 
 import com.whatto.bcm.ledger.usecase.LedgerLine
-import jakarta.persistence.Column
-import jakarta.persistence.Embeddable
-import jakarta.persistence.EmbeddedId
-import jakarta.persistence.Entity
-import jakarta.persistence.Table
-import org.hibernate.annotations.Immutable
-import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.jdbc.core.simple.JdbcClient
-import java.io.Serializable
 import java.math.BigDecimal
 
 /** 주소별 잔고·원장 내역(ledger.md 4.1·4.2절). 쓰기는 확정 트랜잭션 안에서만 부른다. */
-internal class LedgerStore(private val jdbc: JdbcClient, private val balances: BalanceRepository) {
+internal class LedgerStore(private val jdbc: JdbcClient) {
     /** 잔고에 [delta]를 더하고(없으면 그 값으로 넣음) 반영 뒤 잔고를 돌려준다 — 행은 커밋까지 잠긴다. */
     fun addBalance(key: BalanceKey, delta: BigDecimal): BigDecimal = jdbc
         .sql(
@@ -48,29 +40,21 @@ internal class LedgerStore(private val jdbc: JdbcClient, private val balances: B
             .update()
     }
 
-    fun balance(key: BalanceKey): BigDecimal? = balances.findById(key).map { it.balAmt }.orElse(null)
+    // 잔고는 네이티브 SQL로 바뀌므로 JPA로 읽지 않는다 — 한 트랜잭션 안 JPA 1차 캐시는 그 뒤 반영·커밋을 보지 못한다
+    fun balance(key: BalanceKey): BigDecimal? = jdbc
+        .sql(
+            "SELECT bal_amt AS balance FROM bcm_addr_bal_m " +
+                "WHERE ntwk_cd = :network AND wllt_addr = :address AND tkn_smbl = :symbol",
+        ).param("network", key.ntwkCd)
+        .param("address", key.wlltAddr)
+        .param("symbol", key.tknSmbl)
+        .query(BigDecimal::class.java)
+        .optional()
+        .orElse(null)
 }
 
-@Embeddable
-internal data class BalanceKey(
-    @Column(name = "ntwk_cd") val ntwkCd: String,
-    @Column(name = "wllt_addr") val wlltAddr: String,
-    @Column(name = "tkn_smbl") val tknSmbl: String,
-) : Serializable,
-    Comparable<BalanceKey> {
-    // 잠금 순서 — 모든 확정이 같은 순서로 잔고 행을 잠근다
+/** 잔고 행 키. 정렬 순서가 잔고 행 잠금 순서다 — 모든 확정이 같은 순서로 잠근다. */
+internal data class BalanceKey(val ntwkCd: String, val wlltAddr: String, val tknSmbl: String) : Comparable<BalanceKey> {
     override fun compareTo(other: BalanceKey): Int =
         compareValuesBy(this, other, { it.ntwkCd }, { it.wlltAddr }, { it.tknSmbl })
 }
-
-@Entity
-@Immutable
-@Table(name = "bcm_addr_bal_m")
-internal class BalanceEntity(
-    @EmbeddedId
-    val key: BalanceKey,
-    @Column(name = "bal_amt")
-    val balAmt: BigDecimal,
-)
-
-internal interface BalanceRepository : JpaRepository<BalanceEntity, BalanceKey>

@@ -12,11 +12,12 @@ import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.test.system.CapturedOutput
 import org.springframework.boot.test.system.OutputCaptureExtension
 import org.springframework.context.annotation.Import
+import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.transaction.PlatformTransactionManager
 import org.springframework.transaction.support.TransactionTemplate
 import java.math.BigDecimal
 
-@SpringBootTest(classes = [LedgerTestApp::class], properties = ["spring.main.banner-mode=off"])
+@SpringBootTest(classes = [LedgerTestApp::class], properties = [LedgerTestApp.EXECUTOR_ROLE])
 @Import(TestDatabase::class)
 @ExtendWith(OutputCaptureExtension::class)
 class PostLedgerTest(
@@ -37,6 +38,11 @@ class PostLedgerTest(
         omnibus = LedgerTestData.address(purpose = "CUSTOMER_OMNIBUS")
         treasury = LedgerTestData.address(purpose = "BANK_TREASURY")
         pool = LedgerTestData.address(purpose = "BANK_WITHDRAWAL_POOL")
+    }
+
+    @Test
+    fun `확정 기능의 역할로 붙는다`(@Autowired jdbc: JdbcClient) {
+        assertThat(jdbc.sql("SELECT current_user").query(String::class.java).single()).isEqualTo("bcm_executor")
     }
 
     @Test
@@ -84,14 +90,14 @@ class PostLedgerTest(
     }
 
     @Test
-    fun `같은 (BCTX id, 레그, 사유)면 경보하고 그 트랜잭션 전체가 되돌아간다`(output: CapturedOutput) {
+    fun `같은 (BCTX id, 레그, 사유)면 경보하고 먼저 더한 다른 키까지 트랜잭션 전체가 되돌아간다`(output: CapturedOutput) {
         confirm(line("dep_1", 0, LedgerReasons.DEPOSIT_FINALIZED, deposit, "100"))
 
         assertThatThrownBy {
-            tx.executeWithoutResult {
-                ledger.post(listOf(line("dep_2", 0, LedgerReasons.DEPOSIT_FINALIZED, omnibus, "7")))
-                ledger.post(listOf(line("dep_1", 0, LedgerReasons.DEPOSIT_FINALIZED, deposit, "100")))
-            }
+            confirm(
+                line("dep_2", 0, LedgerReasons.DEPOSIT_FINALIZED, omnibus, "7"),
+                line("dep_1", 0, LedgerReasons.DEPOSIT_FINALIZED, deposit, "100"),
+            )
         }.isInstanceOf(LedgerDuplicateException::class.java)
 
         assertThat(listOf(balance(deposit), balance(omnibus))).containsExactly("100", "0")
@@ -149,7 +155,7 @@ class PostLedgerTest(
     }
 
     @Test
-    fun `트랜잭션 밖·모르는 사유·사유와 부호가 다르면 아무것도 쓰지 않고 거절`() {
+    fun `트랜잭션 밖·모르는 사유·사유와 부호가 다름·음수 레그면 아무것도 쓰지 않고 거절`() {
         val good = line("dep_1", 0, LedgerReasons.DEPOSIT_FINALIZED, deposit, "1")
 
         assertThatThrownBy { ledger.post(listOf(good)) }.isInstanceOf(IllegalStateException::class.java)
@@ -158,6 +164,7 @@ class PostLedgerTest(
             good.copy(amount = BigDecimal("-1")),
             good.copy(amount = BigDecimal.ZERO),
             good.copy(reason = LedgerReasons.TRANSFER_FINALIZED),
+            good.copy(leg = -1),
         ).forEach { bad ->
             assertThatThrownBy { tx.executeWithoutResult { ledger.post(listOf(good.copy(bctxId = "dep_ok"), bad)) } }
                 .describedAs(bad.toString())
