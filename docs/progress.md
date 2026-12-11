@@ -219,7 +219,17 @@ leader·impl이 새로 시작할 때 먼저 읽는다. 결정 내용은 여기 �
    - 단계 목록 12단계는 사용자 승인(2026-12-11). 의존성은 1단계에서 목록을 사용자가 승인한 뒤 따로 커밋한다.
    - DB에 붙는 단계(3단계부터): 로컬·시험 연결은 표 소유자(`bcm`)가 아니라 앱 역할(`sql/ddl/00_roles.sql`)로 붙어 GRANT가 실제로 쓰이게 한다(2단계 리뷰 Minor) — 앱 연결 때 `SET TIME ZONE 'UTC'; SET ROLE <앱 역할>`(hikari `connection-init-sql`, 3단계).
    - 6단계(scheduler 뼈대) 기동 시험에 "연결 환경 행 기록·다르면 거절"을 넣는다 — 기동 검사 빈은 앱마다 있어 빠뜨리면 검사 없이 뜬다(3단계 리뷰 Minor).
-   - 기동 검사 단계로 넘긴 것(6단계 리뷰 Minor): 재고 목표 수·라운드 최대 수·벤더 호출 timeout과 함께 채우기 확인 간격(`bcm.fill-check-interval`)이 0·음수일 때 기동 거절할지. 429 `Retry-After` 값의 범위(0·음수·아주 큰 값)를 provider가 돌려줄 때 거를지 lease 대기에서 거를지는 429를 부르는 단계에서 정한다.
+   - 기동 검사 단계로 넘긴 것(6단계 리뷰 Minor): 재고 목표 수·라운드 최대 수·벤더 호출 timeout과 함께 채우기 확인 간격(`bcm.fill-check-interval`)이 0·음수일 때 기동 거절할지. 라운드 최대 수의 벤더 상한은 `WalletPort.bulkMaxCount`(7단계).
+   - 429 `Retry-After` 범위(7단계): provider는 읽은 초를 그대로(0 포함) 돌려주고, 음수·읽지 못한 값은 null(60초). 아주 큰 값의 상한은 9단계 lease 대기에서 정한다.
+   - 9단계에서 정할 것(7단계 리뷰 Major): 포트의 `NotSent`(벤더 인증 단계에서 멈춤·보내기 전 시간 초과 — 요청이 나가지 않은 것이 확실)를 어떻게 다룰지. 지금 문서 규칙("call 기록이 있으면 보냈을 수 있다고 본다", account.md 3.1절)대로면 `BULK_START`는 운영자 처리, `CREATE`는 연결 전 재고 버림이다. 같은 기록으로 다시 보내게 하려면 account.md 3.1·3.2절 규칙을 바꾼다 — 사용자 확인.
+   - 다른 벤더 어댑터를 더할 때 `WalletPort`에서 바뀔 곳(7단계 리뷰 Minor): bulk 네트워크 여럿(`BulkJob.network`), `CreateTarget`의 자산(토큰 wallet), 멱등 키·같은 요청 재전송 기한, '이미 있음' 뒤 조회(`EXIST_FIND`).
+   - 11단계 실호출로만 확인할 것(7단계 Dfns 어댑터 — 가짜 서버 시험으로는 알 수 없음):
+     - bulk 시작 본문 모양 — 어댑터는 직접 시험(DFNS-WALLET-22)대로 `network` 하나를 보내고, SDK 모델(submodule 커밋)은 `networks` 목록이다. 온프렘 번들이 받는 모양.
+     - 사용자 액션 서명 흐름(`/auth/action/init` → `/auth/action` → 요청에 `X-DFNS-USERACTION`) — 어댑터는 SDK `DfnsHttpClient`와 같은 흐름을 직접 보내고 서명만 SDK `Signer`로 한다(SDK 전송은 받은 원문·`Retry-After`를 돌려주지 않음). 서비스 계정 자격 증명 키 종류와 온프렘 API host.
+     - '이미 있음' 400의 원 본문(DFNS-WALLET-11 — 원 본문 미확인). 어댑터는 본문에 `error` 문자열이 없는 400 전부(빈 본문·JSON 아님·`error`가 문자열 아님 포함)를 '이미 있음'으로 본다. 이 판정의 근거는 직접 시험뿐이라 자동 판단(연결된 재고의 조회)에 쓰려면 위험 수용 결정이 필요하다 — 연결 전 재고는 '이미 있음'·그 밖 실패가 같은 처리(버림)라 F1에서는 결과가 같다.
+     - job 지갑 목록 한 페이지의 기본·최대 개수(어댑터는 `limit`을 주지 않음)와 `nextPageToken` 모양.
+     - 서명 단계(`/auth/action/init`·`/auth/action`)도 429·`Retry-After`를 주는지 — 어댑터는 서명 단계에서 멈추면 `NotSent`(429면 대기 시간과 함께)로 돌려준다.
+     - bulk 시작 응답 코드 200·202(DFNS-WALLET-06 note·DFNS-ANS-01) — 어댑터는 2xx를 모두 받는다.
    - 표 리뷰: 재고 채우기 표 검토 끝(사용자 2026-12-11 승인). 남은 것: ③ 마무리·backfill·자산 목록 조회.
    - 1단계 결정(사용자 2026-12-11): ① 먼저 올리기 — Spring Boot 4.2.0·Kotlin 2.5.0과 ktlint 플러그인·Gradle·이미지 태그 최신으로. ② Spring Boot BOM이 관리하는 의존성은 BOM 버전을 따르고 카탈로그에 `# pin: Spring Boot BOM 관리 버전` — Kotlin은 예외(BOM 2.4.21보다 앞선 2.5.0, 사용자 승인). Dfns 어댑터 단계에서 SDK 의존을 붙일 때 submodule이 비었으면 "`git submodule update --init` 먼저"로 실패시킨다. ③ Dfns는 공식 Java SDK — Maven Central 등록 전이라 git submodule(`vendor-sdk/dfns-sdk-java`, 태그 고정) + composite build로 소스 빌드, 등록되면 Central 좌표로 바꿈.
    - F1b(F1 바로 다음, 첫 배포 전): backfill — 설정 composition에 조합을 더할 때(account.md 3.3·3.5절), ASSIGNED 재고 계정 주소 더하기, 연결·backfill 경합 시험. 테스트넷에서 재고를 만든 뒤 구성에 조합 더하기로 시험(사용자 2026-12-02). 표 설계는 backfill을 받을 수 있게 그대로(account.md 5절).

@@ -1,0 +1,369 @@
+package com.whatto.bcm.provider.account.dfns
+
+import co.dfns.sdk.auth.KeySigner
+import com.whatto.bcm.account.port.BulkJob
+import com.whatto.bcm.account.port.BulkStartTarget
+import com.whatto.bcm.account.port.BulkState
+import com.whatto.bcm.account.port.CreateTarget
+import com.whatto.bcm.account.port.VendorReply
+import com.whatto.bcm.account.port.VendorWallet
+import com.whatto.bcm.provider.account.dfns.FakeDfns.Reply
+import org.assertj.core.api.Assertions.assertThat
+import org.assertj.core.api.Assertions.assertThatThrownBy
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.Test
+import tools.jackson.databind.json.JsonMapper
+import java.time.Duration
+
+class DfnsWalletPortTest {
+    private val dfns = FakeDfns()
+    private val signer = KeySigner.fromEd25519PrivateKey("cr-test", ByteArray(32) { it.toByte() })
+    private val port = DfnsWalletPort(dfns.baseUrl, "test-token", signer, Duration.ofSeconds(5))
+    private val mapper = JsonMapper.builder().build()
+
+    private val evmJob = BulkJob("EVM", "EVM_KEY", "ETHEREUM_SEPOLIA", listOf("BASE_SEPOLIA"))
+    private val bulkTarget = BulkStartTarget(evmJob, 4, "bcm-r1-evm-")
+    private val createTarget = CreateTarget("key-evm-101", "BASE_SEPOLIA")
+
+    @AfterEach
+    fun stop() = dfns.close()
+
+    @Test
+    fun `bulk jobs put the first network of each key family in bulk and the rest on key reuse`() {
+        val jobs = port.bulkJobs(setOf("SOLANA_DEVNET", "BASE_SEPOLIA", "ETHEREUM_SEPOLIA"))
+
+        assertThat(jobs).containsExactly(evmJob, BulkJob("SOLANA", "SOLANA_KEY", "SOLANA_DEVNET", emptyList()))
+        assertThat(
+            port.bulkJobs(setOf("BASE_SEPOLIA")),
+        ).containsExactly(BulkJob("EVM", "EVM_KEY", "BASE_SEPOLIA", emptyList()))
+        assertThatThrownBy { port.bulkJobs(setOf("ETHEREUM_SEPOLIA", "TRON_NILE")) }.hasMessageContaining("TRON_NILE")
+    }
+
+    @Test
+    fun `bulk start sends the stored request after user action signing`() {
+        dfns.on("POST", "/wallets/bulk-create", Reply(200, """{"id":"bwj-1","status":"Pending"}"""))
+        val request = port.bulkStartRequest(bulkTarget)
+
+        val reply = port.startBulk(bulkTarget, request)
+
+        assertThat(String(request)).isEqualTo("""{"network":"EthereumSepolia","count":4,"name":"bcm-r1-evm-"}""")
+        assertThat(port.bulkStartRequest(bulkTarget)).isEqualTo(request)
+        assertThat(dfns.seen.map { "${it.method} ${it.path}" })
+            .containsExactly("POST /auth/action/init", "POST /auth/action", "POST /wallets/bulk-create")
+        val init = mapper.readTree(dfns.seen[0].body)
+        assertThat(init.get("userActionHttpMethod").stringValue()).isEqualTo("POST")
+        assertThat(init.get("userActionHttpPath").stringValue()).isEqualTo("/wallets/bulk-create")
+        assertThat(init.get("userActionPayload").stringValue()).isEqualTo(String(request))
+        val action = mapper.readTree(dfns.seen[1].body)
+        assertThat(action.get("challengeIdentifier").stringValue()).isEqualTo("ch-1")
+        assertThat(action.at("/firstFactor/credentialAssertion/credId").stringValue()).isEqualTo("cr-test")
+        val sent = dfns.seen[2]
+        assertThat(sent.body).isEqualTo(request)
+        assertThat(sent.headers["x-dfns-useraction"]).isEqualTo("ua-token")
+        assertThat(dfns.seen.map { it.headers["authorization"] }.toSet()).containsExactly("Bearer test-token")
+        val done = reply as VendorReply.Done
+        assertThat(done.value).isEqualTo("bwj-1")
+        assertThat(done.response.httpStatus).isEqualTo(200)
+        assertThat(String(done.response.body)).isEqualTo("""{"id":"bwj-1","status":"Pending"}""")
+    }
+
+    @Test
+    fun `bulk start takes 202 too and needs a job id fit for a path`() {
+        dfns.on(
+            "POST",
+            "/wallets/bulk-create",
+            Reply(202, """{"id":"bwj-2","status":"Pending"}"""),
+            Reply(200, """{"status":"Pending"}"""),
+            Reply(200, """{"id":"../wallets","status":"Pending"}"""),
+        )
+        val request = port.bulkStartRequest(bulkTarget)
+
+        assertThat((port.startBulk(bulkTarget, request) as VendorReply.Done).value).isEqualTo("bwj-2")
+        assertThat(port.startBulk(bulkTarget, request)).isInstanceOfSatisfying(VendorReply.Failed::class.java) {
+            assertThat(it.response!!.httpStatus).isEqualTo(200)
+            assertThat(it.reason).isEqualTo("job id 없음")
+        }
+        assertThat((port.startBulk(bulkTarget, request) as VendorReply.Failed).reason).startsWith("job id 모양")
+    }
+
+    @Test
+    fun `a request prepared for another target is refused before reaching the vendor`() {
+        val otherBulk = port.bulkStartRequest(bulkTarget.copy(count = 5))
+        val otherCreate = port.createRequest(createTarget.copy(keyRef = "key-evm-102"))
+
+        assertThatThrownBy { port.startBulk(bulkTarget, otherBulk) }.isInstanceOf(IllegalArgumentException::class.java)
+        assertThatThrownBy { port.create(createTarget, otherCreate) }.isInstanceOf(IllegalArgumentException::class.java)
+        assertThat(dfns.seen).isEmpty()
+    }
+
+    @Test
+    fun `bulk start refuses count and prefix out of the vendor range`() {
+        assertThatThrownBy { port.bulkStartRequest(bulkTarget.copy(count = 0)) }.hasMessageContaining("count")
+        assertThatThrownBy { port.bulkStartRequest(bulkTarget.copy(count = 1_000_001)) }.hasMessageContaining("count")
+        assertThatThrownBy {
+            port.bulkStartRequest(bulkTarget.copy(namePrefix = "p".repeat(95)))
+        }.hasMessageContaining("접두어")
+        assertThat(port.bulkMaxCount).isEqualTo(1_000_000)
+        assertThat(port.bulkStartRequest(bulkTarget.copy(count = 1_000_000, namePrefix = "p".repeat(94)))).isNotEmpty()
+    }
+
+    @Test
+    fun `429 carries Retry-After seconds and an unreadable header gives null`() {
+        dfns.on(
+            "POST",
+            "/wallets",
+            Reply(429, """{"error":"TooManyRequests"}""", mapOf("Retry-After" to "23")),
+            Reply(429, ""),
+            Reply(429, "", mapOf("Retry-After" to "Wed, 21 Oct 2026 07:28:00 GMT")),
+            Reply(429, "", mapOf("Retry-After" to "-5")),
+            Reply(429, "", mapOf("Retry-After" to "0")),
+        )
+        val request = port.createRequest(createTarget)
+
+        val first = port.create(createTarget, request) as VendorReply.RateLimited
+        assertThat(first.retryAfterSeconds).isEqualTo(23)
+        assertThat(first.response.httpStatus).isEqualTo(429)
+        assertThat(String(first.response.body)).isEqualTo("""{"error":"TooManyRequests"}""")
+        assertThat((port.create(createTarget, request) as VendorReply.RateLimited).retryAfterSeconds).isNull()
+        assertThat((port.create(createTarget, request) as VendorReply.RateLimited).retryAfterSeconds).isNull()
+        assertThat((port.create(createTarget, request) as VendorReply.RateLimited).retryAfterSeconds).isNull()
+        assertThat((port.create(createTarget, request) as VendorReply.RateLimited).retryAfterSeconds).isEqualTo(0)
+    }
+
+    @Test
+    fun `bulk status maps the vendor states and keeps the master key`() {
+        val states =
+            listOf(
+                "Pending",
+                "InProgress",
+                "Completed",
+                "PartiallyCompleted",
+                "Failed",
+                "Paused",
+            ).associateWith { status ->
+                dfns.on(
+                    "GET",
+                    "/wallets/bulk-create/bwj-1",
+                    Reply(200, """{"id":"bwj-1","status":"$status","masterKeyId":"key-m1"}"""),
+                )
+                (port.bulkStatus("bwj-1") as VendorReply.Done).value
+            }
+
+        assertThat(states.mapValues { it.value.state }).containsExactlyEntriesOf(
+            mapOf(
+                "Pending" to BulkState.RUNNING,
+                "InProgress" to BulkState.RUNNING,
+                "Completed" to BulkState.COMPLETED,
+                "PartiallyCompleted" to BulkState.INCOMPLETE,
+                "Failed" to BulkState.INCOMPLETE,
+                "Paused" to BulkState.UNKNOWN,
+            ),
+        )
+        assertThat(states.getValue("Completed").masterKeyRef).isEqualTo("key-m1")
+        assertThat(states.getValue("Paused").vendorStatus).isEqualTo("Paused")
+        assertThat(dfns.seen.map { it.headers["x-dfns-useraction"] }).containsOnlyNulls()
+        assertThatThrownBy { port.bulkStatus("bwj/1") }.isInstanceOf(IllegalArgumentException::class.java)
+    }
+
+    @Test
+    fun `bulk wallet pages follow the token and map networks`() {
+        dfns.on(
+            "GET",
+            "/wallets/bulk-create/bwj-1/wallets",
+            Reply(200, page(listOf(wallet("wa-0", "key-0", "EthereumSepolia", "0xa0", "bcm-r1-evm-0")), "p 2/=")),
+            Reply(200, page(listOf(wallet("wa-1", "key-1", "EthereumSepolia", null, null)), null)),
+        )
+
+        val first = (port.bulkWalletsPage("bwj-1", null) as VendorReply.Done).value
+        val second = (port.bulkWalletsPage("bwj-1", first.nextPageToken) as VendorReply.Done).value
+
+        assertThat(String(port.bulkWalletsRequest("bwj-1"))).isEqualTo("GET /wallets/bulk-create/bwj-1/wallets")
+        assertThat(
+            first.wallets,
+        ).containsExactly(VendorWallet("wa-0", "key-0", "ETHEREUM_SEPOLIA", "0xa0", "bcm-r1-evm-0"))
+        assertThat(first.nextPageToken).isEqualTo("p 2/=")
+        assertThat(second.wallets).containsExactly(VendorWallet("wa-1", "key-1", "ETHEREUM_SEPOLIA", null, null))
+        assertThat(second.nextPageToken).isNull()
+        assertThat(dfns.seen.map { it.query }).containsExactly(null, "paginationToken=p+2%2F%3D")
+    }
+
+    @Test
+    fun `a wallet the adapter cannot read fails the whole page`() {
+        dfns.on(
+            "GET",
+            "/wallets/bulk-create/bwj-1/wallets",
+            Reply(
+                200,
+                page(
+                    listOf(
+                        wallet("wa-0", "key-0", "EthereumSepolia", "0xa0", "n0"),
+                        wallet("wa-1", "key-1", "Tron", "T1", "n1"),
+                    ),
+                    null,
+                ),
+            ),
+            Reply(200, page(listOf(wallet("wa-0", null, "EthereumSepolia", "0xa0", "n0")), null)),
+            Reply(200, """{"nextPageToken":null}"""),
+            Reply(200, "not json"),
+        )
+
+        repeat(4) {
+            assertThat(port.bulkWalletsPage("bwj-1", null)).isInstanceOfSatisfying(VendorReply.Failed::class.java) {
+                assertThat(it.response!!.httpStatus).isEqualTo(200)
+            }
+        }
+    }
+
+    @Test
+    fun `create returns the wallet only when the vendor part of the completion check passes`() {
+        dfns.on(
+            "POST",
+            "/wallets",
+            Reply(200, wallet("wa-b1", "key-evm-101", "BaseSepolia", "0xa0", null)),
+            Reply(200, wallet("wa-b1", "key-evm-999", "BaseSepolia", "0xa0", null)),
+            Reply(200, wallet("wa-b1", "key-evm-101", "EthereumSepolia", "0xa0", null)),
+            Reply(200, wallet("wa-b1", "key-evm-101", "BaseSepolia", null, null)),
+            Reply(200, wallet(null, "key-evm-101", "BaseSepolia", "0xa0", null)),
+        )
+        val request = port.createRequest(createTarget)
+
+        val done = port.create(createTarget, request) as VendorReply.Done
+        val reasons = List(4) { (port.create(createTarget, request) as VendorReply.Failed).reason }
+
+        assertThat(String(request)).isEqualTo("""{"network":"BaseSepolia","signingKey":{"id":"key-evm-101"}}""")
+        assertThat(dfns.calls("POST", "/wallets").map { it.body }).allSatisfy { assertThat(it).isEqualTo(request) }
+        assertThat(done.value).isEqualTo(VendorWallet("wa-b1", "key-evm-101", "BASE_SEPOLIA", "0xa0", null))
+        assertThat(reasons[0]).startsWith("signingKey.id가 요청과 다름")
+        assertThat(reasons[1]).startsWith("network가 요청과 다름")
+        assertThat(reasons[2]).isEqualTo("주소 없음")
+        assertThat(reasons[3]).isEqualTo("지갑을 읽지 못함")
+    }
+
+    @Test
+    fun `create 400 without an error code is already exists and other errors are failed with the response`() {
+        dfns.on(
+            "POST",
+            "/wallets",
+            Reply(400, """{"message":"Bad Request"}"""),
+            Reply(400, ""),
+            Reply(400, """{"error":"BadRequest","message":"x"}"""),
+            Reply(500, "boom"),
+        )
+        val request = port.createRequest(createTarget)
+
+        val replies = List(4) { port.create(createTarget, request) }
+
+        assertThat(replies[0]).isInstanceOf(VendorReply.AlreadyExists::class.java)
+        assertThat(replies[1]).isInstanceOf(VendorReply.AlreadyExists::class.java)
+        assertThat((replies[2] as VendorReply.Failed).response!!.httpStatus).isEqualTo(400)
+        assertThat(String((replies[3] as VendorReply.Failed).response!!.body)).isEqualTo("boom")
+    }
+
+    @Test
+    fun `a stop in the signing step is not sent, never already exists, and never reaches the vendor call`() {
+        val challenge = """{"challenge":"Y2hhbGxlbmdl","challengeIdentifier":"ch-1","allowCredentials":{}}"""
+        dfns.on(
+            "POST",
+            "/auth/action/init",
+            Reply(400, """{"message":"Bad Request"}"""),
+            Reply(429, "", mapOf("Retry-After" to "5")),
+            Reply(200, """{"challenge":"Y2hhbGxlbmdl"}"""),
+            Reply(200, challenge),
+        )
+        dfns.on("POST", "/auth/action", Reply(403, """{"error":"Forbidden"}"""), Reply(200, """{"other":"x"}"""))
+        val request = port.createRequest(createTarget)
+
+        val replies = List(5) { port.create(createTarget, request) }
+
+        assertThat(replies).allSatisfy { assertThat(it).isInstanceOf(VendorReply.NotSent::class.java) }
+        val notSent = replies.map { it as VendorReply.NotSent }
+        assertThat(notSent.map { it.rateLimited }).containsExactly(false, true, false, false, false)
+        assertThat(notSent[1].retryAfterSeconds).isEqualTo(5)
+        assertThat(notSent.map { it.reason })
+            .containsExactly(
+                "서명 요청 거절 HTTP 400",
+                "서명 요청 한도 초과",
+                "서명 요청 응답을 읽지 못함",
+                "서명 완료 거절 HTTP 403",
+                "사용자 액션 토큰을 읽지 못함",
+            )
+        assertThat(dfns.calls("POST", "/auth/action")).hasSize(2)
+        assertThat(dfns.calls("POST", "/wallets")).isEmpty()
+    }
+
+    @Test
+    fun `no answer in the signing step is not sent`() {
+        val quick = DfnsWalletPort(dfns.baseUrl, "test-token", signer, Duration.ofMillis(500))
+        dfns.on("POST", "/auth/action/init", Reply(200, "{}", delayMillis = 1_500))
+        val closed = FakeDfns().also { it.close() }
+        val refused = DfnsWalletPort(closed.baseUrl, "test-token", signer, Duration.ofSeconds(5))
+
+        val late = quick.create(createTarget, quick.createRequest(createTarget))
+        val down = refused.startBulk(bulkTarget, refused.bulkStartRequest(bulkTarget))
+
+        assertThat((late as VendorReply.NotSent).reason).startsWith("서명 요청 응답 없음")
+        assertThat((down as VendorReply.NotSent).reason).startsWith("서명 요청 응답 없음")
+        assertThat(dfns.calls("POST", "/wallets")).isEmpty()
+    }
+
+    @Test
+    fun `no response within the call timeout is failed without a response`() {
+        val quick = DfnsWalletPort(dfns.baseUrl, "test-token", signer, Duration.ofMillis(500))
+        dfns.on(
+            "POST",
+            "/wallets",
+            Reply(200, wallet("wa-b1", "key-evm-101", "BaseSepolia", "0xa0", null), delayMillis = 1_500),
+        )
+
+        val started = System.nanoTime()
+        val reply = quick.create(createTarget, quick.createRequest(createTarget))
+
+        assertThat(reply).isInstanceOfSatisfying(VendorReply.Failed::class.java) { assertThat(it.response).isNull() }
+        assertThat(Duration.ofNanos(System.nanoTime() - started)).isLessThan(Duration.ofMillis(1_400))
+    }
+
+    @Test
+    fun `a body that stops after the headers is cut at the call timeout`() {
+        val quick = DfnsWalletPort(dfns.baseUrl, "test-token", signer, Duration.ofMillis(500))
+        dfns.on(
+            "GET",
+            "/wallets/bulk-create/bwj-1",
+            Reply(200, """{"id":"bwj-1","status":"Pending"}""", bodyDelayMillis = 1_500),
+        )
+
+        val started = System.nanoTime()
+        val reply = quick.bulkStatus("bwj-1")
+
+        assertThat(reply).isInstanceOfSatisfying(VendorReply.Failed::class.java) { assertThat(it.response).isNull() }
+        assertThat(Duration.ofNanos(System.nanoTime() - started)).isLessThan(Duration.ofMillis(1_400))
+    }
+
+    private fun wallet(id: String?, keyId: String?, network: String, address: String?, name: String?): String =
+        mapper.writeValueAsString(
+            buildMap {
+                id?.let { put("id", it) }
+                put("network", network)
+                keyId?.let {
+                    put(
+                        "signingKey",
+                        mapOf(
+                            "id" to it,
+                            "scheme" to "ECDSA",
+                            "curve" to "secp256k1",
+                            "publicKey" to "02ab",
+                        ),
+                    )
+                }
+                address?.let { put("address", it) }
+                name?.let { put("name", it) }
+                put("status", "Active")
+                put("custodial", true)
+                put("tags", emptyList<String>())
+            },
+        )
+
+    private fun page(items: List<String>, next: String?) =
+        """{"items":[${items.joinToString(",")}],"nextPageToken":${next?.let {
+            mapper.writeValueAsString(it)
+        } ?: "null"}}"""
+}

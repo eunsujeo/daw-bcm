@@ -1,0 +1,197 @@
+package com.whatto.bcm.provider.account.dfns
+
+import co.dfns.sdk.auth.Signer
+import com.whatto.bcm.account.port.BulkJob
+import com.whatto.bcm.account.port.BulkStartTarget
+import com.whatto.bcm.account.port.BulkState
+import com.whatto.bcm.account.port.BulkStatus
+import com.whatto.bcm.account.port.CreateTarget
+import com.whatto.bcm.account.port.VendorReply
+import com.whatto.bcm.account.port.VendorResponse
+import com.whatto.bcm.account.port.VendorWallet
+import com.whatto.bcm.account.port.WalletPage
+import com.whatto.bcm.account.port.WalletPort
+import com.whatto.bcm.provider.account.dfns.DfnsHttp.Outcome
+import tools.jackson.core.JacksonException
+import tools.jackson.databind.JsonNode
+import tools.jackson.databind.json.JsonMapper
+import java.net.URLEncoder
+import java.time.Duration
+
+/** Dfns 재고 채우기 호출(vendor-differences.md 2절 Dfns 열). [baseUrl]은 연결 환경의 `api_env`(Dfns API host). */
+class DfnsWalletPort internal constructor(private val http: DfnsHttp) : WalletPort {
+    constructor(baseUrl: String, authToken: String, signer: Signer, callTimeout: Duration) :
+        this(DfnsHttp(baseUrl, authToken, signer, callTimeout))
+
+    private val mapper = JsonMapper.builder().build()
+
+    // count 1~1,000,000(DFNS-WALLET-06), 온프렘 master key당 파생 키 1,000,000(DFNS-ANS-01)
+    override val bulkMaxCount = 1_000_000
+
+    override fun bulkJobs(networks: Set<String>): List<BulkJob> {
+        val targets = networks.map(DfnsNetwork::ofCode).toSet()
+        return DfnsNetwork.entries
+            .filter { it in targets }
+            .groupBy { it.family }
+            .map { (family, members) ->
+                BulkJob(family.jobKind, family.keyKind, members.first().code, members.drop(1).map { it.code })
+            }
+    }
+
+    // DFNS-WALLET-06: 요청은 network·count·name(이름 접두어, 94자까지), 멱등 키 없음.
+    // SDK 모델은 networks 목록이라 온프렘이 받는 모양은 실호출로 확인한다(progress.md)
+    override fun bulkStartRequest(target: BulkStartTarget): ByteArray {
+        require(target.count in 1..bulkMaxCount) { "bulk count 범위 밖: ${target.count}" }
+        require(target.namePrefix.length in 1..NAME_PREFIX_MAX) { "이름 접두어 길이 범위 밖: ${target.namePrefix}" }
+        return mapper.writeValueAsBytes(
+            linkedMapOf(
+                "network" to DfnsNetwork.ofCode(target.job.network).dfnsName,
+                "count" to target.count,
+                "name" to target.namePrefix,
+            ),
+        )
+    }
+
+    override fun startBulk(target: BulkStartTarget, request: ByteArray): VendorReply<String> {
+        requireSame(request, bulkStartRequest(target))
+        // 시작 응답 코드는 200·202가 기록마다 엇갈려(DFNS-WALLET-06 note·DFNS-ANS-01) 2xx를 모두 받는다
+        return reply(http.postSigned(BULK_PATH, request)) { body ->
+            val id = body.text("id") ?: bad("job id 없음")
+            if (!JOB_ID.matches(id)) bad("job id 모양: $id")
+            id
+        }
+    }
+
+    override fun bulkStatus(jobId: String): VendorReply<BulkStatus> {
+        requireJobId(jobId)
+        return reply(http.get("$BULK_PATH/$jobId")) { body ->
+            val status = body.text("status") ?: bad("job 상태 없음")
+            // DFNS-WALLET-06: Pending·InProgress·Completed·PartiallyCompleted·Failed와 masterKeyId
+            val state =
+                when (status) {
+                    "Pending", "InProgress" -> BulkState.RUNNING
+                    "Completed" -> BulkState.COMPLETED
+                    "PartiallyCompleted", "Failed" -> BulkState.INCOMPLETE
+                    else -> BulkState.UNKNOWN
+                }
+            BulkStatus(state, body.text("masterKeyId"), status)
+        }
+    }
+
+    // 경로 인자까지가 요청(vendor-differences.md 2.10절 — DFNS-WALLET-06)
+    override fun bulkWalletsRequest(jobId: String): ByteArray {
+        requireJobId(jobId)
+        return "GET ${walletsPath(jobId)}".toByteArray(Charsets.UTF_8)
+    }
+
+    override fun bulkWalletsPage(jobId: String, pageToken: String?): VendorReply<WalletPage> {
+        requireJobId(jobId)
+        val query = pageToken?.let { "?paginationToken=" + URLEncoder.encode(it, Charsets.UTF_8) } ?: ""
+        return reply(http.get(walletsPath(jobId) + query)) { body ->
+            val items = body.get("items")?.takeIf { it.isArray } ?: bad("items 없음")
+            WalletPage(items.values().map { wallet(it) ?: bad("지갑 항목을 읽지 못함") }, body.text("nextPageToken"))
+        }
+    }
+
+    override fun createRequest(target: CreateTarget): ByteArray {
+        require(target.keyRef.isNotBlank()) { "키 id가 비었다" }
+        return mapper.writeValueAsBytes(
+            linkedMapOf(
+                "network" to DfnsNetwork.ofCode(target.network).dfnsName,
+                "signingKey" to linkedMapOf("id" to target.keyRef),
+            ),
+        )
+    }
+
+    override fun create(target: CreateTarget, request: ByteArray): VendorReply<VendorWallet> {
+        requireSame(request, createRequest(target))
+        val outcome = http.postSigned(WALLETS_PATH, request)
+        // 키 하나에 네트워크마다 지갑 하나(DFNS-WALLET-07) — 오류 코드 없는 400을 '이미 있음'으로(vendor-differences.md 2.5절)
+        if (outcome is Outcome.Received && outcome.status == 400 && errorCode(outcome.body) == null) {
+            return VendorReply.AlreadyExists(VendorResponse(outcome.status, outcome.body))
+        }
+        return reply(outcome) { body ->
+            // DFNS-WALLET-10: 지갑 id·network·signingKey.id는 늘 있고 address는 없을 수 있다
+            val wallet = wallet(body) ?: bad("지갑을 읽지 못함")
+            when {
+                wallet.network != target.network -> bad("network가 요청과 다름: ${wallet.network}")
+                wallet.keyRef != target.keyRef -> bad("signingKey.id가 요청과 다름: ${wallet.keyRef}")
+                wallet.address == null -> bad("주소 없음")
+                else -> wallet
+            }
+        }
+    }
+
+    /** 2xx면 [read]가 값을 만든다. [read]가 [bad]로 멈추면 응답 이상(Failed). */
+    private fun <T> reply(outcome: Outcome, read: (JsonNode) -> T): VendorReply<T> = when (outcome) {
+        is Outcome.NoResponse -> VendorReply.Failed(null, outcome.reason)
+
+        is Outcome.NotSent ->
+            VendorReply.NotSent(outcome.reason, outcome.rateLimit != null, outcome.rateLimit?.let(::retryAfterSeconds))
+
+        is Outcome.Received -> {
+            val response = VendorResponse(outcome.status, outcome.body)
+            when {
+                outcome.status == 429 -> rateLimited(outcome)
+
+                outcome.status !in 200..299 -> VendorReply.Failed(response, "HTTP ${outcome.status}")
+
+                else -> {
+                    try {
+                        val body = tree(outcome.body)?.takeIf { it.isObject } ?: bad("본문을 읽지 못함")
+                        VendorReply.Done(response, read(body))
+                    } catch (e: BadResponse) {
+                        VendorReply.Failed(response, e.reason)
+                    }
+                }
+            }
+        }
+    }
+
+    private fun rateLimited(received: Outcome.Received) =
+        VendorReply.RateLimited(VendorResponse(received.status, received.body), retryAfterSeconds(received))
+
+    // Retry-After는 초로 읽은 그대로(0 포함) — 상한은 lease 대기 쪽. 읽지 못하면 null(부르는 쪽이 60초 — account.md 3.2절)
+    private fun retryAfterSeconds(received: Outcome.Received): Long? =
+        received.retryAfter?.trim()?.toLongOrNull()?.takeIf { it >= 0 }
+
+    private fun wallet(node: JsonNode): VendorWallet? {
+        val id = node.text("id") ?: return null
+        val network = node.text("network")?.let(DfnsNetwork::ofDfnsName) ?: return null
+        val keyRef = node.get("signingKey")?.text("id") ?: return null
+        return VendorWallet(id, keyRef, network.code, node.text("address"), node.text("name"))
+    }
+
+    // SDK와 같이 본문의 error 문자열을 오류 코드로 본다
+    private fun errorCode(body: ByteArray): String? = tree(body)?.text("error")
+
+    private fun tree(bytes: ByteArray): JsonNode? = try {
+        mapper.readTree(bytes)
+    } catch (_: JacksonException) {
+        null
+    }
+
+    private fun JsonNode.text(field: String): String? = get(field)?.takeIf {
+        it.isString
+    }?.stringValue()?.takeIf { it.isNotBlank() }
+
+    private class BadResponse(val reason: String) : RuntimeException(reason, null, false, false)
+
+    private fun bad(reason: String): Nothing = throw BadResponse(reason)
+
+    private fun requireSame(request: ByteArray, expected: ByteArray) =
+        require(request.contentEquals(expected)) { "다른 대상을 위해 준비한 요청" }
+
+    private fun requireJobId(jobId: String) = require(JOB_ID.matches(jobId)) { "job id 모양: $jobId" }
+
+    private fun walletsPath(jobId: String) = "$BULK_PATH/$jobId/wallets"
+
+    private companion object {
+        const val BULK_PATH = "/wallets/bulk-create"
+        const val WALLETS_PATH = "/wallets"
+        const val NAME_PREFIX_MAX = 94
+
+        // 경로에 넣으므로 경로를 바꿀 글자는 받지 않는다. 길이는 bcm_stck_bat_m.vndr_job_id
+        val JOB_ID = Regex("^[A-Za-z0-9_-]{1,128}$")
+    }
+}
