@@ -198,6 +198,26 @@ class BackfillTest(@Autowired private val runner: StockFillRunner) {
     }
 
     @Test
+    fun `CREATE를 보낸 뒤 반영 전에 연결된 READY 재고 — 지갑을 넣지 않고 FAILED만, 버리지 않음`() {
+        Db.forget("BASE_SEPOLIA", null, "1")
+        WALLETS.createReplies += {
+            Db.owner("UPDATE bcm_stck_m SET stck_stcd = 'ASSIGNED' WHERE stck_no = 1")
+            null
+        }
+        val before = Db.count("SELECT max(call_id) FROM bcm_vndr_call_l")
+
+        runner.run()
+
+        assertThat(
+            Db.strings("SELECT rslt_dvcd FROM bcm_vndr_call_l WHERE call_id > $before"),
+        ).containsExactly("FAILED")
+        assertThat(Db.strings("SELECT stck_stcd FROM bcm_stck_m WHERE stck_no = 1")).containsExactly("ASSIGNED")
+        assertThat(
+            Db.count("SELECT count(*) FROM bcm_ntwk_rsrc_m WHERE stck_no = 1 AND ntwk_cd = 'BASE_SEPOLIA'"),
+        ).isZero()
+    }
+
+    @Test
     fun `앞 lease의 결과 없는 backfill CREATE — 저장된 완료면 지갑과 자산 행, 응답이 없으면 READY 재고를 버리고 새로 보내지 않음`() {
         Db.forget("BASE_SEPOLIA", null, "1, 2")
         val done = openCreate(1)

@@ -76,8 +76,6 @@ class StockFill internal constructor(
     private inner class Run(private val held: FillLease.Held) {
         var interrupted = false
 
-        // 한 lease 동안 대상마다 CREATE 하나(account.md 5.7절)
-
         fun fill() {
             if (store.pendingStocks(provider).isEmpty()) insertRound()
             store.pendingStocks(provider).map { it.round }.distinct().forEach(::firstStage)
