@@ -10,7 +10,7 @@
 > 웹훅 수신: 사용자 Cloudflare Worker(기존 Webhooks v2), 시험이 만들거나 지우지 않았다.
 > 관찰은 이 workspace·이 시점의 거래 몇 건이며 벤더 보장이 아니다(questions/README "직접 시험 먼저"). 자금 이동 자동화의 근거로 쓰지 않는다.
 > 원 기록: `~/Workspace/aa-test/runs/20261106T0[12]*-sweep-*`(실행마다 폴더)·`runs/sweep-kv8`(Worker 저장본)·`state.json`의 `SWEEP_F`·`SWEEP_PF`·`SWEEP_G`, 시험 코드 `sweep/fbpol3.py`·`sweep/s12.py`·`sweep/s5f.py`·`sweep/s9.py`·`sweep/seen_fb.py`·`sweep/kv.py`. 저장소 밖이라 커밋하지 않는다. 비밀 값·웹훅 주소는 기록하지 않았다.
-> 근거: FB-TX-47(R2, 보조 R4·R9)·FB-TX-48(R3, 보조 R5)로 등록(kind direct-test — 운영 코드 인용·환경별 자산 근거 사용 불가, 자동화 근거 아님). 나머지 행은 등록 전이다.
+> 근거: FB-TX-47(R2, 보조 R4·R9)·FB-TX-48(R3, 보조 R5)·FB-TX-56(R7, 보조 R8)로 등록(kind direct-test — 운영 코드 인용·환경별 자산 근거 사용 불가, 자동화 근거 아님). 나머지 행은 등록 전이다.
 
 ## 실행 차례
 
@@ -37,7 +37,7 @@
 | R5 | (S5 — vault 92 relayer permit) F2: `permit`·`transferFrom` 모두 vault 92 `CONTRACT_CALL`. `permit` 거래 `networkRecords` 3개 — `UNKNOWN` → 92 USDC 0, 10213 → `ONE_TIME_ADDRESS`(92 주소) USDC 0, 92 → USDC 컨트랙트 ETH 0(`Approval`이 금액 0 줄로 나옴). `transferFrom` 거래 3개 — `UNKNOWN` → 106 0.006, 10213 → `ONE_TIME_ADDRESS`(106 주소) 0.006, 92 → USDC 컨트랙트 ETH 0. vault 106 들어온 거래는 없었다(02:08Z 조회, `transferFrom` 블록 뒤 약 5분). 체인: `Approval`(10213 → 92, 6000), `Transfer` 10213 → 106 6000(logIndex 39), allowance 6000 → 0. |
 | R6 | (잔고) 02:07Z 10212 USDC 0.024·10213 0.032·106 0.4155 — 모두 체인 잔고와 같았다. 10212·10213 도착 목록엔 3009 기록 T1의 입금 한 건씩만. |
 | R7 | (S9 — 충전) 10214 입금 거래(생성 02:04:29.4Z) 1.75초 뒤 02:04:31.1Z에 충전 거래가 생겼다 — 입금 거래가 아직 QUEUED(브로드캐스트 전)일 때. `TRANSFER` ETH_TEST5 0.01, MOB_TEST → 10214, `createdBy` "gas-station", `note` "Gas Tank auto-fuel", `extraParameters.skipKeysetRestriction` true, `signedBy` = 우리 API user(새 규칙의 서명자), `ruleId` 칸 없음. QUEUED → PENDING_SIGNATURE → BROADCASTING → CONFIRMING → `COMPLETED` 02:05:18Z(입금 `COMPLETED` 02:05:16Z), 블록 12073497, 10214 ETH 0.01. 정책 기록 R5 때 막힌 충전 거래(`56977c4b…`)는 `BLOCKED` 그대로 남았고 다시 시도되지 않았다. |
-| R8 | (S9 — 충전 뒤 집금) 10214 → 106 USDC 0.04 `TRANSFER`가 `COMPLETED`(블록 12073504, `blockchainIndex` 25, `networkFee` 약 0.000043 ETH). `signedBy`는 "Transfer to whitelisted addresses" 규칙의 서명자였다. 10214 ETH는 약 0.00996으로 기준(0.005)보다 높았고, 02:07Z까지 추가 충전 거래는 없었다. 106 도착 목록에 `source` = vault 10214로 1건. |
+| R8 | (S9 — 충전 뒤 집금) 10214 → 106 USDC 0.04 `TRANSFER`가 `COMPLETED`(블록 12073504, `blockchainIndex` 25, `networkFee` 0.000043078000603092 ETH). `signedBy`는 "Transfer to whitelisted addresses" 규칙의 서명자였다. 10214 ETH는 0.009956921999396908로 기준(0.005)보다 높았고, 02:07Z까지 추가 충전 거래는 없었다. 106 도착 목록에 `source` = vault 10214로 1건. |
 | R9 | (웹훅 전체) 02:10Z 저장본 84건 모두 Fireblocks. 10212·10213 출발 거래 알림은 서명(`TYPED_MESSAGE`)뿐이었다. 체인 이동마다의 알림은 vault 106 들어온 `TRANSFER`(S1·F1)와 vault 92 `CONTRACT_CALL`(S2·F2)에만 있었다. |
 | R10 | (S6 — 정책 읽기) `TYPED_MESSAGE` 규칙 4개의 칸은 `id`·`name`·`type`·`asset`·`source`·`verdict`·`platform`·`initiator`·`operation`·`destination`·`amount`·`externalDescriptor`·`policyEngineVersion` 안에서만 나왔다. 메시지 내용(도메인·`message.to` 등)을 거르는 칸은 어느 규칙에도 없었다. `operation`은 "bcm-type-message-policy-1"(`platform` "safe", `["SafeOp"]`)에만, 새 규칙은 `platform` "*"·`operation` 없음·`destination` 없음. 쓰는 규칙이 없어 API 응답만으로는 Message parameters를 지정할 수 있는지 알 수 없다. 규칙은 바꾸지 않았다. |
 

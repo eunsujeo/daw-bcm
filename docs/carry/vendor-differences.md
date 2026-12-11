@@ -189,7 +189,86 @@ Dfns와 나란히 놓는 것은 송금 설계 때 한다. 지금은 옮겨 온 F
 | **체인에서 빠짐**: `DROPPED_BY_BLOCKCHAIN`은 RBF 교체·mempool 제거·노드 거절·재편성 탈락을 모두 뜻함 → 원 거래 하나만 보고 실패로 정하지 않고 시도 사슬 전체로 판정, 단일 시도면 마지막 hash로 `DROPPED`(`DROPPED_BY_CHAIN`) | FB-TX-12, FB-ANS-02 (0044·0064) · `TransferWorkerIntegrationTest` |
 | 원·가속 거래 함께 판정: 원 거래는 `DROPPED`, `replacedTxHash`는 첫 조회부터 보임 | FB-TX-23·FB-TX-27·FB-TX-37 · replace-direct-test-2026-10-12-n, internal-move-direct-test-2026-10-13-r (0050) |
 
-## 5. Fireblocks로 정해지면 정할 것
+## 5. 집금 (sweep.md)
+
+집금 흐름은 [sweep.md](../design/sequences/sweep.md)다(정한 것·남은 것은 그 문서 9절).
+- 이 절의 직접 시험 근거는 자동 판단의 근거로 쓰지 않는다. 자동 판단은 [vendor-error-handling.md](vendor-error-handling.md)의 해석만 쓴다.
+- 근거 등록 전인 기록은 링크만 둔다.
+
+### 5.1 보통 송금
+
+- 공통 흐름의 자리: 입금 주소가 벤더 송금 API로 옴니버스 주소에 보낸다. 제출·추적·보류는 송금과 같다(sweep.md 3·4절).
+- Dfns
+  - 가스 자산이 없는 지갑의 USDC 송금은 `Failed`·txHash 없음, reason "INTERNAL_ERROR: insufficient funds"였다(DFNS-TX-11).
+  - 다른 시험에서는 생성 응답부터 `Failed`·txHash 없음, reason "insufficient funds for gas * price + value: ..."였고, 가스를 넣은 뒤 새 요청 키로 보낸 송금은 됐다(DFNS-TX-21).
+  - 사람 승인자가 거절한 송금은 `Rejected`·txHash 없음이었다(DFNS-TX-12).
+- Fireblocks
+  - 가스 자산이 없는 vault의 USDC 송금은 `FAILED` + `INSUFFICIENT_FUNDS_FOR_FEE`·txHash 빈 값이었다(FB-TX-27).
+
+### 5.2 가스 채우기
+
+- 공통 흐름의 자리: 집금마다 가스 출처 주소에서 입금 주소로 가스 송금을 하나 만든다(sweep.md 4.1절).
+- Dfns
+  - 벤더가 가스를 채워 주는 기능의 등록된 근거가 없다. BCM이 가스 송금을 만든다.
+  - 같은 지갑에서 동시에 보낸 송금 3건은 nonce를 빈칸 없이 이어 받았고, 생성 응답 순서와 nonce 순서는 달랐다(DFNS-TX-20).
+- Fireblocks
+  - vault 생성 요청에 `autoFuel` 칸이 있다(FB-VAULT-02).
+  - `autoFuel` true로 만든 vault에 토큰을 넣자 Gas Station 탱크 vault에서 그 vault로 가는 가스 자산 충전 거래(`createdBy` "gas-station")가 생겼다(FB-TX-56).
+  - 첫 입금 때의 충전 거래는 `BLOCKED`·`BLOCKED_BY_POLICY`였고 다시 시도되지 않았다. 시작자가 gas-station인 `TRANSFER` 규칙이 게시된 뒤의 충전 거래는 `COMPLETED`였고, 충전 뒤 그 vault의 USDC 송금이 됐다. 어느 규칙이 막고 통과시켰는지는 응답에 없다(FB-TX-56).
+  - `autoFuel` 없이 만든 vault에는 충전 거래가 없었다(FB-TX-56).
+  - 자동 충전을 쓸지, BCM이 가스 송금을 만들지는 6절에 둔다.
+  - 같은 vault에서 동시에 만든 거래 3건은 nonce를 빈칸 없이 이어 받았고, 생성 응답 순서와 nonce 순서는 달랐다(FB-TX-41).
+
+### 5.3 벤더 수수료 대납
+
+- 공통 흐름의 자리: 나중 목록이다(sweep.md 3·10절). 입금 주소가 벤더 송금 API로 보내고 수수료는 벤더 대납 지갑이 낸다.
+- Dfns
+  - Fee Sponsor는 Solana(SOL·SPL)와 EVM(ERC-20 포함)을 지원한다(DFNS-FEE-01 — 공개 글).
+  - 문서의 송금 조회 응답에 `feeSponsorId` 칸이 있다(DFNS-TX-16).
+  - 온프렘에서 Fee Sponsor를 쓸 수 있는지는 확인된 것이 없다(질문 DQ-11 — 보내지 않음).
+  - EVM: ETH 0 지갑이 송금 API에 `feeSponsorId`를 넣어 USDC를 보냈다. 첫 거래에서 지갑이 EIP-7702로 위임됐고 주소는 그대로였다. 수수료는 대납 지갑이 냈다. `feeSponsorId`를 빼면 생성 응답부터 `Failed`였다. 송금 조회 응답에는 최상위 `feeSponsorId` 칸이 없고 `requestBody`에만 있었다(DFNS-FEE-04).
+  - Solana: SOL 0 지갑이 `feeSponsorId`를 넣어 USDC를 보냈다. 수수료는 대납 지갑이 냈고, `createDestinationAccount` true면 받는 쪽 ATA rent도 대납 지갑이 냈다. `feeSponsorId`를 빼면 생성 응답부터 `Failed`였다(DFNS-FEE-05).
+- Fireblocks
+  - EVM: Gasless 설정의 usage가 None이면 `useGasless` 요청이 400(code 1455)이었다. usage를 바꾼 뒤 ETH 0 vault가 `useGasless` true로 USDC를 보냈다. 첫 거래에서 vault가 EIP-7702로 위임됐고 주소는 그대로였다. 수수료는 relay vault가 냈고, relay vault에 `CONTRACT_CALL` 거래가 송금마다 하나 더 생겼다. `useGasless` false면 `FAILED` + `INSUFFICIENT_FUNDS_FOR_FEE`였다(FB-TX-55).
+  - Solana: Solana Gasless를 켠 workspace(usage "On by default")에서 SOL 0 vault가 USDC를 보냈다. 수수료는 relay vault가 냈고, 받는 쪽 ATA가 없으면 rent도 relay vault가 냈다. `useGasless` false면 400(code 1402)으로 거래가 만들어지지 않았다(FB-TX-57).
+
+### 5.4 서명 + relayer (ERC-3009·ERC-2612)
+
+- 공통 흐름의 자리: 나중 목록이다(sweep.md 3·10절). 입금 주소는 서명만 하고 relayer가 컨트랙트 호출을 낸다.
+
+| 항목 | Dfns | Fireblocks |
+|---|---|---|
+| 입금 주소 쪽 기록 | 이동마다 지갑 이력 `Out` 줄(`index` = logIndex)과 `wallet.blockchainevent.detected`. 전송 목록·거래 목록은 0건(DFNS-HIST-08) | 입금 vault 출발 거래 목록에 `TYPED_MESSAGE`만 있고 출금 거래는 없음(FB-TX-47) |
+| 받는 쪽(옴니버스) 기록 | 받는 쪽이 Dfns 지갑이면 이력 `In` 줄(DFNS-HIST-08) | workspace 밖 주소가 내면 들어온 거래 하나(`source.type` `UNKNOWN`, `blockchainIndex` = logIndex)(FB-TX-47). 같은 workspace vault가 내면 들어온 거래가 없고 제출 거래의 `networkRecords`에만 있으며 logIndex 칸이 없음(FB-TX-45, FB-TX-48) |
+| 묶음 안에서 실패한 호출 | 서명 기록·서명 웹훅만 있고 이동 줄·`detected`가 없음(DFNS-HIST-08) | 등록된 근거가 없다 |
+| relayer의 수수료를 벤더가 대납(입금 주소에는 위임 없음) | relayer 지갑의 `UserOperations` + `feeSponsorId`, relayer 지갑이 위임됨(DFNS-FEE-03) | relayer vault의 `useGasless` `CONTRACT_CALL`(FB-TX-46) |
+| 서명 막기 | 지갑 태그로 건 `Wallets:Sign` 정책 `Block` — 412, 서명 기록 `Rejected`(DFNS-POL-02) | 등록된 근거가 없다 |
+| 서명 승인·거절 | `RequestApproval` — 사람 승인자(DFNS-POL-03), 서비스 계정 승인자(DFNS-POL-05), 승인만 하는 계정(DFNS-POL-07). 요청을 낸 계정의 승인은 403, 기한이 지나면 `Expired`·서명 `Rejected`(DFNS-POL-06) | `TYPED_MESSAGE` 정책 규칙 + Co-Signer 콜백의 `APPROVE`·`REJECT`(FB-COSIGN-04) |
+| 승인하는 쪽이 보는 내용 | EIP-712 원문만 있고 받는 주소·금액·토큰을 풀어 둔 칸이 없음(DFNS-POL-04) | 콜백 본문에 EIP-712 원문과 풀어 둔 값(`trustedEnrichment` — 종류·spender·금액·자산)(FB-COSIGN-05) |
+| permit 거래의 기록 | [sweep-permit-direct-test-2026-11-06.md](../vendor/questions/sweep-permit-direct-test-2026-11-06.md)(근거 등록 전) | workspace 밖 주소가 낸 permit 거래는 txHash로 찾은 거래가 0건(FB-TX-47) |
+
+- 토큰(벤더 공통)
+  - 테스트넷 KRWK: ERC-3009 함수 없음, ERC-2612 있음. EIP-712 도메인은 Ethereum Sepolia "StableCoin"·"1", Base Sepolia "MobBaseCoin"·"1"(KRWK-TOKEN-02). 소수 자릿수 18(KRWK-TOKEN-01).
+  - 테스트넷 USDC 컨트랙트 주소·소수 자릿수 6(CIRCLE-USDC-01).
+- Multicall3(벤더 공통)
+  - `aggregate3`의 호출마다 `allowFailure`가 있고, 호출하는 주소(`msg.sender`)는 Multicall3다(ETH-MULTICALL-01).
+  - 주소는 Ethereum·Base와 두 테스트넷에서 같다(ETH-MULTICALL-02).
+
+### 5.5 Solana
+
+- 공통 흐름의 자리: 입금 주소의 토큰 계정에서 옴니버스 주소로 보낸다. 수수료는 입금 주소가 채워 받은 SOL로 내고, 옴니버스 주소의 토큰 계정은 집금 전에 만들어 둔다(sweep.md 3절).
+- Dfns
+  - 받는 주소에 그 토큰의 ATA가 없으면 `createDestinationAccount` 없이는 생성 응답부터 `Failed`였다. `true`면 보낸 지갑이 ATA를 만들고 rent 754475 lamports와 수수료를 냈다(DFNS-TX-26).
+  - 받는 지갑 이력에는 `SplTransfer` `In` 한 줄이었다(DFNS-HIST-09).
+- Fireblocks
+  - 받는 주소에 ATA가 없으면 보낸 vault가 ATA를 만들고 rent 754475 lamports와 수수료를 냈다. 응답에 `paidRent`가 있었다(FB-TX-49).
+  - 토큰 wallet 주소는 그 vault의 SOL 주소와 같고, 만든 직후 ATA는 체인에 없었다(FB-VAULT-25).
+  - SOL을 넣은 vault의 토큰 송금은 그 vault가 수수료를 냈다(FB-VAULT-24).
+- SOL이 없는 주소의 토큰 송금과 수수료 대납은 5.3절이다(DFNS-FEE-05, FB-TX-57).
+
+## 6. Fireblocks로 정해지면 정할 것
+
+- 집금 가스: vault의 `autoFuel` 칸·Gas Station 자동 충전을 쓸지, BCM이 가스 송금을 만들지(5.2절).
 
 - Co-Signer 콜백 시험을 열지(공유 workspace 정책 규칙 추가·공개 콜백 서버 필요). 질문 FQ-28~31(미문의).
 - Gasless 직접 시험 여부(공유 workspace 설정·정책 규칙 필요).

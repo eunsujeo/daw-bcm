@@ -18,7 +18,7 @@
 - 영향: 가스 대납 설계(후속). 온프렘 사용 가능 여부도 이 질문에서 묻는다(DQ-27은 전송 가속·취소만).
 - 근거(2026-10-16 등록): DFNS-TX-16 — Get Transfer 응답의 `feeSponsorId`("The fee sponsor id used to pay for the transfer fees."). 대납된 송금을 응답에서 구별할 칸이 있다는 사실까지이고, 활성화 조건·온프렘 지원은 이 질문 그대로다.
 - 직접 시험(2026-11-02, 근거 ID 등록 전): SaaS sandbox에서 대납(`feeSponsorId`)으로 7702 묶음이 나감 — [aa-direct-test-2026-11-02.md](aa-direct-test-2026-11-02.md) R6. SaaS 확인, 온프렘 미확인.
-- 직접 시험(2026-11-04, 근거 ID 등록 전): ETH 0인 새 지갑이 Transfer API에 `feeSponsorId`만 넣어 USDC를 보냄(첫 송금 type 4 위임, 다음은 type 2, 가스는 대납 지갑) — [dfns-fee-sponsor-7702-direct-test-2026-11-04.md](dfns-fee-sponsor-7702-direct-test-2026-11-04.md). 문서에 온프렘 언급 없음.
+- 직접 시험(2026-11-04, DFNS-FEE-04): ETH 0인 새 지갑이 Transfer API에 `feeSponsorId`만 넣어 USDC를 보냄(첫 송금 type 4 위임, 다음은 type 2, 가스는 대납 지갑) — [dfns-fee-sponsor-7702-direct-test-2026-11-04.md](dfns-fee-sponsor-7702-direct-test-2026-11-04.md). 문서에 온프렘 언급 없음.
 - 뺀 것(2026-11-04): 테스트넷 지원 — [Fee Sponsors](https://docs.dfns.co/features/fee-sponsors) 표에 `EthereumSepolia`·`BaseSepolia`가 있고, Ethereum Sepolia에서 대납 송금이 됨(위 직접 시험).
 - 뺀 것(2026-11-05): 계약·라이선스 조건 — 사용자가 계약 단계에서 다룸. AA 발송 문안에서도 뺌.
 
@@ -28,7 +28,7 @@
 
 - 출처: [Fee Sponsors](https://docs.dfns.co/features/fee-sponsors) — "A fee sponsor pays gas out of its own native balance".
 - 영향: 가스용 ETH(가상자산)를 직접 보유·소모하면 회계 처리 부담이 커서, 가스비를 법정화폐로 정산하는 방식이 필요함 — 가스 대납 설계.
-- 직접 시험(2026-11-04, 근거 ID 등록 전): 대납 지갑 ETH가 거래 수수료만큼 줄었다 — [dfns-fee-sponsor-7702-direct-test-2026-11-04.md](dfns-fee-sponsor-7702-direct-test-2026-11-04.md) R2.
+- 직접 시험(2026-11-04, DFNS-FEE-04): 대납 지갑 ETH가 거래 수수료만큼 줄었다 — [dfns-fee-sponsor-7702-direct-test-2026-11-04.md](dfns-fee-sponsor-7702-direct-test-2026-11-04.md) R2.
 - 비교: Fireblocks Relay는 Fireblocks가 가스를 먼저 내고 월말 통합 인보이스(가스 실비 + 구독료)로 정산한다 — 이전 프로젝트 자료(waas-wiki `sources/fireblocks/markdown/2026-07-03__support-fireblocks-io__gasless-service-extract.md`, Fireblocks 헬프센터 PDF 발췌), 근거 ID 없음.
 - 문안: [send/dfns-aa-2026-11-03.md](send/dfns-aa-2026-11-03.md) · 영문 [send/dfns-aa-2026-11-03.en.md](send/dfns-aa-2026-11-03.en.md) 2번.
 - Dfns 회신 원문(2026-11-05, Slack, 근거 ID 등록 전):
@@ -149,7 +149,7 @@
   - 지갑 키로 위임 서명을 따로 만들 수 있다: Generate Signature `kind: Eip7702`의 `address`("The address of the contract the signer's EOA will be delegated to") — [Generate Signature](https://docs.dfns.co/api-reference/keys/generate-signature).
   - 위임 거래는 Sign and Broadcast `kind: Transaction`의 type 4 + `authorizationList`로 낸다 — [Sign and Broadcast Transaction](https://docs.dfns.co/api-reference/wallets/sign-and-broadcast-transaction).
   - 대납 송금은 지갑에 코드가 없으면 Dfns Smart Account로 위임하고, 이미 그 계약이면 그대로, 다른 계약을 가리키면 거래를 멈춘다 — [dfns/dfns-smart-account](https://github.com/dfns/dfns-smart-account) README. 계약에 해제 함수는 없다.
-- 직접 시험(2026-11-04, 근거 ID 등록 전): 첫 대납 송금에서 지갑이 `0xa34e…f5c3`에 위임됨 — [dfns-fee-sponsor-7702-direct-test-2026-11-04.md](dfns-fee-sponsor-7702-direct-test-2026-11-04.md) R1.
+- 직접 시험(2026-11-04, DFNS-FEE-04): 첫 대납 송금에서 지갑이 `0xa34e…f5c3`에 위임됨 — [dfns-fee-sponsor-7702-direct-test-2026-11-04.md](dfns-fee-sponsor-7702-direct-test-2026-11-04.md) R1.
 - 직접 시험(2026-11-05, 근거 ID 등록 전) — [dfns-7702-delegation-direct-test-2026-11-05.md](dfns-7702-delegation-direct-test-2026-11-05.md):
   - 대납자를 끄거나 지워도 지갑의 위임은 그대로다. 끈·지운 대납자로 낸 송금은 400 "Fee sponsor must be active", 다른 대납자로는 보내짐(R2·R4·R5).
   - 위임은 지갑 키의 0 주소 위임 서명(Generate Signature `Eip7702`)을 type 4로 내서 풀림. ETH 0 지갑은 스스로 못 내고 `Transaction`엔 `feeSponsorId` 칸이 없어, 가스 있는 다른 지갑이 냄(R7~R9). 풀린 지갑은 다음 대납 송금에서 다시 위임됨(R10).
@@ -219,9 +219,9 @@
 - 출처: 헬프센터 [Universal Gasless](https://support.fireblocks.io/hc/en-us/articles/19948199000092-Universal-Gasless)(첫 Gasless 거래 때 vault가 스마트 컨트랙트 지갑이 된다, 위임 계약 주소는 없음) · [Configure Universal Gasless transaction fueling](https://support.fireblocks.io/hc/en-us/articles/19948348855964-Configure-Universal-Gasless-transaction-fueling) · OpenAPI(java-sdk v34) `GaslessInfo`. 멈춤 장치는 문서에서 찾지 못했다.
 - 문서·API(2026-11-05 확인): OpenAPI·헬프센터에 7702 위임·해제 칸이나 API가 없다(`UPGRADE`는 정책 작업 종류로만 나옴). `feeInfo.paidByRelay`·`relayType`은 OpenAPI에서 찾지 못했다.
 - 담당자 회신(2026-09-07, 이전 프로젝트 사본 waas-wiki `sources/fireblocks/markdown/2026-09-07__fireblocks-csm__batch-sweep-universal-gasless-reply.txt`, 저장소에 옮기지 않음): "Once you upgrade a vault to EIP7702 you cant reverse it".
-- 직접 시험(2026-11-05, 근거 ID 등록 전) — [fireblocks-gasless-7702-direct-test-2026-11-05.md](fireblocks-gasless-7702-direct-test-2026-11-05.md):
+- 직접 시험(2026-11-05, FB-TX-55) — [fireblocks-gasless-7702-direct-test-2026-11-05.md](fireblocks-gasless-7702-direct-test-2026-11-05.md):
   - 첫 Gasless 송금에서 vault가 `0x0000fb77…b16b`에 위임됨(type 4, gasUsed 421,658), 둘째는 type 2·gasUsed 186,040(R2).
-  - Dfns Fee Sponsor 둘째 송금은 gasUsed 81,754(같은 기록 비교 표).
+  - Dfns Fee Sponsor 둘째 송금은 gasUsed 81,754(같은 기록 비교 표, DFNS-FEE-04).
   - 송금·릴레이 거래 다섯 모두 `gaslessInfo` 없음, 송금 거래 `feeInfo`에 `paidByRelay: true`·`relayId`·`relayType: "LOCAL"`(R4·R5).
   - 위임 해제·다른 계약 위임은 시험하지 않았다.
 - 영향: 위임 계약이 바뀌거나 멈추면 Gasless를 쓴 vault 전체에 영향. 송금마다 가스 비용. 대납 송금을 응답 칸으로 가려내는 방법.

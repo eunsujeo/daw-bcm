@@ -6,7 +6,7 @@
 > Fireblocks workspace 설정(사용자가 콘솔에서 함, 시험이 바꾸지 않음): Gasless transactions의 Solana를 켬, Relay = vault `MOB_TEST`(vault 23), Usage = "On by default". 시험 동안 켜 둔 채로 둠.
 > 관찰은 이 org·workspace·시점의 1회 실행이며 벤더 보장이 아니다(questions/README "직접 시험 먼저").
 > 원 기록: `~/Workspace/nonce-test/runs/20261210T005957Z-fs-387`·`20261210T010721Z-fg-387`. 저장소 밖이라 커밋하지 않는다. 비밀 값은 기록하지 않았다(웹훅 받는 주소도 옮기지 않음). 테스트넷 주소는 확인용으로 옮겼다.
-> 근거 ID는 아직 없다. 등록 전에는 이 기록을 설계의 확정 근거로 쓰지 않는다.
+> 근거: DFNS-FEE-05(R3, 보조 R2·R4·R5·R6)·FB-TX-57(R11, 보조 R12·R13)로 등록(kind direct-test — 운영 코드 인용·환경별 자산 근거 사용 불가, 자동화 근거 아님). 나머지 행은 등록 전이다.
 
 ## 조사(호출 전)
 
@@ -18,6 +18,8 @@
 | Fireblocks 콘솔 화면(사용자 캡처, 2026-12-10) | Solana 설정 창 문구: "Gasless will be available for SPL token transfers." Relay — Vault accounts: "Gas fees will be covered by a vault account in this workspace."(`MOB_TEST` 선택) Usage — Vault accounts: "On by default" / "Off by default", "This can be changed on a per-transaction basis." 이 창에서 "Off by default"는 고를 수 없었다(사용자 관찰). | 설정은 "On by default"로 저장됨 |
 
 ## 쓴 지갑
+
+USDC(Solana devnet) mint는 `4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU`, Fireblocks 자산 id는 `SOL_USDC_JKVK`다.
 
 | 역할 | 벤더 | 주소 | 시작 잔고 |
 |---|---|---|---|
@@ -54,7 +56,7 @@
 | R3 | (G2) `POST` 응답 `status` `Broadcasted`·`txHash` 있음(`dateRequested` 01:00:04.806Z·`dateBroadcasted` 01:00:06.599Z), 조회 `Confirmed`(`dateConfirmed` 01:00:06.000Z, `fee` "10045"). hash `64bXUCzXDjg7EUXtANdDWdKXRyHoaArzLwT4K2PzYYevR2MVZLQH1JDuv1NuZV2ZvxnbHfGGpy9jVdYqDnNH3MGW`(slot 531370841, `blockTime` 01:00:06Z, `err` null). 체인: 서명 둘(첫째 = fee payer = 대납 지갑 `6PNYS…`, 둘째 = 보내는 지갑 `BfBp6…`), 최상위 instruction ComputeBudget 둘 → `transferChecked`(authority `BfBp6…`, source `5RiRc…`, destination `5jT5m…`). `meta.fee` 10045, lamports가 바뀐 계정은 대납 지갑 하나(49238993 → 49228948, −10045). 보내는 지갑 SOL 0 그대로, USDC 1000 → 500(최소 단위). |
 | R4 | (G3) `POST` 응답 `Broadcasted`(`dateRequested` 01:00:19.110Z·`dateBroadcasted` 01:00:20.879Z), 조회 `Confirmed`(`dateConfirmed` 01:00:20.000Z, `fee` "11532"). hash `547wMVGhgJqG51FEyNgMsqfKeLWabkjVZWWpdQ4twJKf8d58TSqbZBtdcEaLoqys5CyvcwSdg9UFpG6SRGryQD9L`(slot 531370900, `blockTime` 01:00:20Z, `err` null). 체인: 서명 둘(fee payer = 대납 지갑, 보내는 지갑), 최상위 instruction ComputeBudget 둘 → ATA 프로그램 `createIdempotent`(`source` = 대납 지갑, `account` `JMw34…`) → `transferChecked`(authority `BfBp6…`) 100. 안쪽 instruction은 차례로 Token `getAccountDataSize`(`extensionTypes` immutableOwner) → System `createAccount`(`source` 대납 지갑, `lamports` 754475, `space` 165, `owner` Token 프로그램) → `initializeImmutableOwner` → `initializeAccount3`(`owner` 받는 주소 `E1Zn8…`). `meta.fee` 11532. 대납 지갑 49228948 → 48462941(−766007 = 11532 + 754475), 새 ATA 0 → 754475. 보내는 지갑 SOL 0 그대로, USDC 500 → 400. 받는 ATA 잔고 100. |
 | R5 | `GET /fee-sponsors/{id}/fees` 항목 둘: G3(`requestId` `xfr-01k9e-ne98j-…`, `fee` "11532") · G2(`requestId` `xfr-01k9e-ndr9n-…`, `fee` "10045"), 둘 다 `sponsoreeId` = 보내는 지갑. rent 754475는 항목에 없었다. |
-| R6 | (G4) `POST` 응답에 바로 `status` `Failed`, `reason` "Transaction failed when it was simulated in order to estimate the compute unit consumption. The compute unit estimate provided is for a transaction that failed when simulated and may not be representative of the compute units this transaction would consume if successful. Inspect the `cause` property of this error to learn more", `txHash` 없음. 보내는 지갑 SOL 0·USDC 400 그대로. |
+| R6 | (G4) `POST` 200 응답에 바로 `status` `Failed`, `reason` "Transaction failed when it was simulated in order to estimate the compute unit consumption. The compute unit estimate provided is for a transaction that failed when simulated and may not be representative of the compute units this transaction would consume if successful. Inspect the `cause` property of this error to learn more", `txHash` 없음. 보내는 지갑 SOL 0·USDC 400 그대로. |
 | R7 | Fireblocks 웹훅 넷: `ENABLED` 둘(이벤트 5개·4개), `SUSPENDED` 둘(이벤트 49개씩). 새로 등록하지 않았다. |
 | R8 | (Dfns 새 지갑) 생성 응답 `{id "wa-01k9e-nr9o1-e1ebdt04mfe2l1pk", network "SolanaDevnet", address "6ZHpjhM9yir9TvSG54w7J5sFxQ5evpT8TCHPJSQJEgBw", status "Active", custodial true, signingKey {scheme "EdDSA", curve "ed25519"}, dateCreated "2026-12-10T01:07:25.580Z"}`. 만든 직후 `getAccountInfo`는 지갑 주소·USDC ATA `FpafC…` 모두 `value` null. `assets`는 `{kind Native, symbol testSOL, decimals 9, verified false, balance "0"}` 하나. |
 | R9 | (Fireblocks 입금) vault 23 → vault 10217 SOL 주소 USDC 0.003(`useGasless` false): 상태 `SUBMITTED` → `PENDING_SIGNATURE` → `BROADCASTING`(이때 `networkFee` 0.001498562) → `COMPLETED`/`CONFIRMED`(`networkFee` 0.000764597, `paidRent` "0.000754475"), hash `a7FE8Kzb4fzbQ39UuummcwtsiLbwqY385q62Krup9ah5yhezQnawG4TUUKi1zHQGJwHATss4X1AJPctitqfa6sx`(slot 531372722). 체인 `meta.fee` 10122(`networkFee` 0.000764597 = 10122 + rent 754475). 서명 둘(vault 23, nonce authority `EXGQ1…`), `advanceNonce` → `createIdempotent`(`source` vault 23) → `transferChecked` → ComputeBudget 둘, vault 23 −764597, 새 ATA `7CNrZQC1ovDMVStQjKXCPDrjRQ65z9Tj21Q9mdvyBnq9` 0 → 754475. 받는 쪽 거래 `8d948dc8-…`: `source.type` `UNKNOWN`·name "External", `destination.type` `VAULT_ACCOUNT`(10217), `COMPLETED`/`CONFIRMED`, `createdAt` 01:07:39.037Z. |
