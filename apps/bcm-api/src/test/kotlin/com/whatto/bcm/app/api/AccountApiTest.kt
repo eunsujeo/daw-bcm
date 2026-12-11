@@ -132,7 +132,10 @@ class AccountApiTest(@Value("\${local.server.port}") port: Int) {
             "/admin/accounts",
             """{"externalAccountId": "${ref("pool")}", "purpose": "BANK_WITHDRAWAL_POOL"}""",
         )
-        http.post("/accounts", """{"externalAccountId": "${ref("user")}"}""")
+        val customer = http.post(
+            "/accounts",
+            """{"externalAccountId": "${ref("user")}"}""",
+        ).body["data"]["accountId"].asString()
 
         val all = http.get("/admin/accounts").body["data"].items().map { it["accountId"].asString() }
         val pools = http.get("/admin/accounts?purpose=BANK_WITHDRAWAL_POOL").body["data"]
@@ -141,6 +144,7 @@ class AccountApiTest(@Value("\${local.server.port}") port: Int) {
         assertThat(
             all,
         ).isSorted().contains(a.body["data"]["accountId"].asString(), b.body["data"]["accountId"].asString())
+        assertThat(all).doesNotContain(customer)
         assertThat(pools.items().map { it["purpose"].asString() }.toSet()).containsExactly("BANK_WITHDRAWAL_POOL")
         assertThat(pools.items().map { it["accountType"].asString() }.toSet()).containsExactly("BANK")
         assertThat(pools.items().map { it["accountId"].asString() }).contains(a.body["data"]["accountId"].asString())
@@ -206,6 +210,14 @@ class AccountApiTest(@Value("\${local.server.port}") port: Int) {
             ).isEqualTo(http.tree("""[{"field": "externalAccountId", "reason": "$rule"}]"""))
         }
         assertThat(http.post("/accounts", """{"externalAccountId": "${"가".repeat(128)}"}""").status).isEqualTo(201)
+        // 글자 수는 code point — UTF-16 두 단위인 보충 문자도 한 글자
+        val supplementary = "\uD840\uDC00"
+        assertThat(
+            http.post("/accounts", """{"externalAccountId": "${supplementary.repeat(128)}"}""").status,
+        ).isEqualTo(201)
+        assertThat(
+            http.post("/accounts", """{"externalAccountId": "${supplementary.repeat(129)}"}""").status,
+        ).isEqualTo(400)
 
         val bank = http.post("/admin/accounts", """{"externalAccountId": " x", "purpose": "CUSTOMER_DEPOSIT"}""")
         assertThat(bank.status).isEqualTo(400)
@@ -214,6 +226,28 @@ class AccountApiTest(@Value("\${local.server.port}") port: Int) {
                 """[{"field": "externalAccountId", "reason": "$rule"}, {"field": "purpose", "reason": "must be a bank account purpose"}]""",
             ),
         )
+    }
+
+    @Test
+    fun `DB에 그대로 넣을 수 없는 글자(NUL·짝 없는 surrogate)는 400`() {
+        listOf("a\\u0000b", "a\\ud800b", "a\\udc00b").forEach {
+            val reply = http.post("/accounts", """{"externalAccountId": "$it"}""")
+            assertThat(reply.status).`as`(it).isEqualTo(400)
+            assertThat(reply.body["error"]["details"]).isEqualTo(
+                http.tree(
+                    """[{"field": "externalAccountId", "reason": "must not contain NUL or unpaired surrogate characters"}]""",
+                ),
+            )
+        }
+    }
+
+    @Test
+    fun `본문이 없으면 Content-Type이 없거나 JSON이 아닐 때 415, JSON이면 400`() {
+        assertThat(http.post("/accounts", "", contentType = null).status).isEqualTo(415)
+        assertThat(http.post("/accounts", "", contentType = "text/plain").status).isEqualTo(415)
+        assertThat(http.post("/admin/accounts", "", contentType = null).status).isEqualTo(415)
+        assertThat(http.post("/accounts", "", contentType = "application/json").body["error"]["details"])
+            .isEqualTo(http.tree("""[{"field": "body", "reason": "must be one JSON object"}]"""))
     }
 
     @Test

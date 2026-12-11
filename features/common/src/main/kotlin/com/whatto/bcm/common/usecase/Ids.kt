@@ -30,7 +30,6 @@ object Ids {
     /** 128비트 값을 [shift]만큼 오른쪽으로 민 아래 5비트(shift 음수 없음 — 마지막 글자 shift 0). */
     private fun bits(msb: Long, lsb: Long, shift: Int): Long = when {
         shift >= 64 -> msb ushr (shift - 64)
-        shift == 0 -> lsb
         shift > 59 -> (lsb ushr shift) or (msb shl (64 - shift))
         else -> lsb ushr shift
     }

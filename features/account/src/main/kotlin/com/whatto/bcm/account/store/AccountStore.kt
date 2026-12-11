@@ -38,7 +38,8 @@ internal class AccountStore(private val jdbc: JdbcClient, private val repository
 
     fun listBank(purpose: String?): List<Account> = jdbc
         .sql(
-            "$SELECT WHERE acnt_typ_cd = 'BANK' AND (CAST(:purpose AS VARCHAR) IS NULL OR acnt_pps_cd = :purpose) ORDER BY acnt_id",
+            "$SELECT WHERE acnt_typ_cd = 'BANK' " +
+                "AND (CAST(:purpose AS VARCHAR) IS NULL OR acnt_pps_cd = :purpose) ORDER BY acnt_id",
         )
         .param("purpose", purpose)
         .query(::row)

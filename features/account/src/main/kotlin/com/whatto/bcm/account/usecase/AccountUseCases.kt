@@ -19,11 +19,11 @@ sealed interface CreateAccountResult {
 /** 계정 만들기(account.md 1.1·2.1절) — 벤더를 부르지 않는다. */
 class CreateAccount internal constructor(private val store: AccountStore) {
     fun customer(externalAccountId: String): CreateAccountResult =
-        create(externalAccountId, AccountPurposes.CUSTOMER, AccountPurposes.CUSTOMER_DEPOSIT, emptyList())
+        create(externalAccountId, AccountTypes.CUSTOMER, AccountPurposes.CUSTOMER_DEPOSIT, emptyList())
 
     fun bank(externalAccountId: String, purpose: String): CreateAccountResult {
         val purposeProblems = if (AccountPurposes.isBank(purpose)) emptyList() else listOf(notBankPurpose("purpose"))
-        return create(externalAccountId, AccountPurposes.BANK, purpose, purposeProblems)
+        return create(externalAccountId, AccountTypes.BANK, purpose, purposeProblems)
     }
 
     private fun create(
@@ -48,14 +48,22 @@ class CreateAccount internal constructor(private val store: AccountStore) {
     }
 
     private fun externalAccountIdProblems(value: String): List<FieldProblem> {
+        // NUL은 PostgreSQL이 거절하고 짝 없는 surrogate는 드라이버가 '?'로 바꿔 저장한다 — 둘 다 400으로
+        val unstorable = value.codePoints().anyMatch {
+            it == 0 ||
+                it in Character.MIN_SURROGATE.code..Character.MAX_SURROGATE.code
+        }
+        if (unstorable) return listOf(FieldProblem(EXTERNAL_ACCOUNT_ID, UNSTORABLE_RULE))
         val length = value.codePointCount(0, value.length)
-        val ok = length in 1..MAX_EXTERNAL_ACCOUNT_ID && value.isNotBlank() && value == value.trim()
-        return if (ok) emptyList() else listOf(FieldProblem("externalAccountId", EXTERNAL_ACCOUNT_ID_RULE))
+        val ok = length in 1..MAX_EXTERNAL_ACCOUNT_ID && value == value.trim()
+        return if (ok) emptyList() else listOf(FieldProblem(EXTERNAL_ACCOUNT_ID, EXTERNAL_ACCOUNT_ID_RULE))
     }
 
     internal companion object {
         const val MAX_EXTERNAL_ACCOUNT_ID = 128
+        const val EXTERNAL_ACCOUNT_ID = "externalAccountId"
         const val EXTERNAL_ACCOUNT_ID_RULE = "must be 1..128 characters without leading or trailing whitespace"
+        const val UNSTORABLE_RULE = "must not contain NUL or unpaired surrogate characters"
     }
 }
 
@@ -72,7 +80,7 @@ class FindAccounts internal constructor(private val store: AccountStore) {
     /** 형식이 틀린 id·은행 계정 id는 없는 것과 같다(404). */
     fun customer(accountId: String): Account? {
         if (!ACCOUNT_ID.matches(accountId)) return null
-        return store.findById(accountId)?.takeIf { it.accountType == AccountPurposes.CUSTOMER }
+        return store.findById(accountId)?.takeIf { it.accountType == AccountTypes.CUSTOMER }
     }
 
     /** 은행 계정 전부(계정 id 순), [purpose]가 있으면 그 용도만. */

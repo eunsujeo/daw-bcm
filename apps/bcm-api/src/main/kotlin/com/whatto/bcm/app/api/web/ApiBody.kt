@@ -9,5 +9,3 @@ data class Meta(val requestId: String)
 data class ErrorBody(val error: Error, val meta: Meta) {
     data class Error(val code: String, val message: String, val details: Any?)
 }
-
-data class FieldProblem(val field: String, val reason: String)
