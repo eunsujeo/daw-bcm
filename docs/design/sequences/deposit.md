@@ -1,4 +1,4 @@
-# 입금 시퀀스 (F4)
+# 입금 시퀀스
 
 계약은 [docs/api/asyncapi.yaml](../../api/asyncapi.yaml)(`DEPOSIT`), 예외 목록은 [carry-edge-cases.md](../../carry/carry-edge-cases.md) 2·4절.
 수신함 표는 `common`이 가진다. 표 이름은 F4 표 설계 때 정한다.
