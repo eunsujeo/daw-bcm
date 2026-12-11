@@ -209,6 +209,7 @@ leader·impl이 새로 시작할 때 먼저 읽는다. 결정 내용은 여기 �
 - 2026-12-10: Solana durable nonce 직접 시험(기록 `questions/solana-durable-nonce-direct-test-2026-12-10.md`, 근거 FB-TX-50·FB-TX-51·FB-TX-52·FB-TX-53·FB-TX-54·DFNS-TX-27·DFNS-TX-28·DFNS-TX-29·DFNS-TX-30·DFNS-TX-31·DFNS-TX-32 등록 2026-12-11).
 - 2026-12-11: Dfns 승인 정책으로 Solana 송금 서명을 묶은 직접 시험(같은 기록 파일 새 절, 근거 DFNS-TX-33·DFNS-TX-34·DFNS-TX-35·DFNS-TX-36 등록 2026-12-11).
 - 2026-12-11: F1 계정·주소 완료(사용자 완료 표시) — 1~12단계(의존성·DDL·common·계정·주소 발급·조회·scheduler·Dfns 어댑터·로컬 벤더·채우기·lease 인계·Dfns sandbox 실호출·완료 리뷰 C0·M0). 남은 것은 다음 할 일 4번(F1b·Dfns로 기동 등).
+- 2026-12-12: F2 원장 완료(사용자 완료 표시) — 원장 표 둘(DDL·권한), 원장 쓰기 한 곳·주소 잔고 읽기, 풀 잔고 API, 동시성 시험, 완료 리뷰 C0·M0. 송금·입금·집금 확정 자리 연결은 그 기능 단계(다음 할 일 10번 남은 것).
 - 2026-12-11: F1b backfill 완료(사용자 완료 표시) — 위험 수용 기록(`EXIST_FIND`), `READY`·`ASSIGNED` 재고 backfill(계정 주소 더하기), '이미 있음' 뒤 지갑 하나 조회(DFNS-WALLET-31), 연결·backfill 경합 시험, 완료 리뷰 C0·M0. 남은 것은 다음 할 일 4번 F1b 줄(Dfns 실호출은 지시 때).
 
 ## 다음 할 일
@@ -254,7 +255,7 @@ leader·impl이 새로 시작할 때 먼저 읽는다. 결정 내용은 여기 �
    - 2026-12-11: 사용자 결정 반영('추천대로') — 정한 것·남은 것은 sweep.md 9절. 보통 송금 + 집금마다 가스 채우기(가스 출처 `BANK_TREASURY` 계정 하나), 받을 곳은 설정 값 계정 하나, 원장 잔고 전부, 매핑 뺀 조합 잔고도 집금, 실패하면 다음 주기 새 집금(연속 실패 한도에서 멈춤·경보), Solana 옴니버스 토큰 계정 미리·입금 주소 토큰 계정 안 닫음, 송금 표·`transfer` 모듈 같이 씀, 입금 보류 열린 주소·자산은 집금 안 함, 벤더 정책 규칙 미리, 비상 정지가 집금도 멈춤. 다른 문서 반영은 아직(sweep.md 11절 목록).
    - 원장 내역 키(2026-12-11 원장 표 확정으로 바뀜): (BCTX id, 레그, 사유) — 집금은 그 집금 송금의 id, 사유 `SWEEP_FINALIZED_OUT`·`SWEEP_FINALIZED_IN`([ledger.md](design/sequences/ledger.md) 4절).
    - 2026-12-11: 가스 대납·Gas Station 직접 시험 근거 등록(DFNS-FEE-04 Dfns Fee Sponsor EVM, DFNS-FEE-05 Dfns Fee Sponsor Solana, FB-TX-55 Fireblocks Gasless EVM, FB-TX-56 Fireblocks Gas Station 자동 충전, FB-TX-57 Fireblocks Solana Gasless) — 모두 직접 시험이라 자동 판단 근거가 아니다.
-10. F2 원장 — 표 설계 확정(사용자 2026-12-11, 결정 여덟 모두 추천안). 정본 [ledger.md](design/sequences/ledger.md) 4절: 주소별 잔고 `bcm_addr_bal_m`·원장 내역 `bcm_addr_bal_l`, 내역 PK (BCTX id, 레그, 사유), 금액 `NUMERIC` 실제 값, 풀·주소 역할·계정 칼럼 없음(JOIN).
+10. F2 원장 — 완료(사용자 2026-12-12), 아래는 남은 것·기록. 표 설계 확정(사용자 2026-12-11, 결정 여덟 모두 추천안). 정본 [ledger.md](design/sequences/ledger.md) 4절: 주소별 잔고 `bcm_addr_bal_m`·원장 내역 `bcm_addr_bal_l`, 내역 PK (BCTX id, 레그, 사유), 금액 `NUMERIC` 실제 값, 풀·주소 역할·계정 칼럼 없음(JOIN).
    - 구현 단계(사용자 2026-12-12 승인): 1 DDL·권한·모듈 뼈대 · 2 원장 쓰기 한 곳·주소 잔고 읽기 · 3 풀 잔고 API · 4 동시성 시험 · 5 완료 리뷰. 송금·입금·집금 확정 자리 연결은 그 기능 단계에서 한다.
    - 2026-12-12: 1단계 DDL·권한 — `sql/ddl/03_ledger.sql`(두 표·PK·FK·권한), `ledger` 모듈(시험 자료 testFixtures), 시험 `LedgerDdlTest`(권한 거절·FK 거절·PK 겹침·NUMERIC 값 그대로).
    - 2026-12-12: 2단계 원장 쓰기·주소 잔고 읽기 — `PostLedger`(확정 트랜잭션 안에서만, 사유·부호 검사, 키마다 합쳐 키 순서로 한 문장씩 더하기, 내역 넣기, PK 겹침은 경보 `LEDGER_DUPLICATE` 뒤 던짐, 음수 잔고는 커밋 뒤 경보 `LEDGER_NEGATIVE_BALANCE`)·`AddressBalances`(없으면 0), 시험 `PostLedgerTest`(확정 흉내 트랜잭션). 앱 연결은 쓰는 기능 단계에서(풀 잔고는 3단계 `bcm-api`). 금액 자릿수 검사는 원장에서 다시 하지 않는다 — 송금 접수·입금 해석의 검사·시험이 그 단계 완료 조건.
