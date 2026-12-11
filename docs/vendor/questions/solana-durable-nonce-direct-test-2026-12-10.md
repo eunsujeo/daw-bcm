@@ -6,7 +6,7 @@
 > Fireblocks workspace 설정(시험이 바꾸지 않음): Gasless transactions의 Solana가 켜져 있고 Relay = vault 23이다([solana-fee-sponsor-direct-test-2026-12-10.md](solana-fee-sponsor-direct-test-2026-12-10.md)). 이번 송금은 모두 vault 23이 보낸다.
 > 관찰은 이 org·workspace·시점의 1회 실행이며 벤더 보장이 아니다(questions/README "직접 시험 먼저").
 > 원 기록: `~/Workspace/nonce-test/runs/20261210T051115Z-nonce-0-chain` ~ `20261210T052918Z-nonce-recheck`(이름에 `nonce-`가 든 30개). 저장소 밖이라 커밋하지 않는다. 비밀 값은 기록하지 않았다. 테스트넷 주소는 확인용으로 옮겼다.
-> 근거 ID는 아직 없다. 등록 전에는 이 기록을 설계의 확정 근거로 쓰지 않는다.
+> 근거: FB-TX-50(R1, 보조 R2·R3·R4·R5·R6·R19)·FB-TX-51(R3, 보조 R4)·FB-TX-52(R5)·FB-TX-53(R6)·FB-TX-54(R7, 보조 R19)·DFNS-TX-27(R8, 보조 R9)·DFNS-TX-28(R10, 보조 R12·R14·R20)·DFNS-TX-29(R11, 보조 R20)·DFNS-TX-30(R14, 보조 R12·R13·R20)·DFNS-TX-31(R15)·DFNS-TX-32(R16, 보조 R17·R20)로 등록(kind direct-test — 운영 코드 인용·환경별 자산 근거 사용 불가, 자동화 근거 아님).
 
 ## 조사(호출 전)
 
