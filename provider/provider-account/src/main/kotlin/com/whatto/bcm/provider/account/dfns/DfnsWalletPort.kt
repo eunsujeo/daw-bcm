@@ -125,7 +125,7 @@ class DfnsWalletPort internal constructor(private val http: DfnsHttp) : WalletPo
 
     // 지갑 하나 조회 GET /wallets/{walletId}(DFNS-WALLET-31, 서명 없음) — 지갑 id는 '이미 있음' 본문(walletIdOf)
     override fun existFindRequest(target: CreateTarget, alreadyExists: VendorResponse): ByteArray =
-        "GET $WALLETS_PATH/${walletIdOf(alreadyExists) ?: ""}".toByteArray(Charsets.UTF_8)
+        "GET $WALLETS_PATH/${requireNotNull(walletIdOf(alreadyExists)) { "walletId 없음" }}".toByteArray(Charsets.UTF_8)
 
     // 한 쪽뿐 — 모르는 네트워크 지갑이면 후보 없음(vendor-differences.md 2.6절)
     override fun existFindPage(
@@ -265,7 +265,7 @@ class DfnsWalletPort internal constructor(private val http: DfnsHttp) : WalletPo
         private const val NAME_PREFIX_MAX = 94
         private const val KEY_USED = "key already used for network"
 
-        // 경로에 넣으므로 경로를 바꿀 글자는 받지 않는다. 길이는 bcm_stck_bat_m.vndr_job_id
+        // 경로에 넣으므로 경로를 바꿀 글자는 받지 않는다. 길이는 bcm_stck_bat_m.vndr_job_id·bcm_ntwk_rsrc_m.vndr_ref
         private val PATH_ID = Regex("^[A-Za-z0-9_-]{1,128}$")
     }
 }

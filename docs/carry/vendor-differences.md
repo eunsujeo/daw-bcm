@@ -104,7 +104,7 @@ sequenceDiagram
 ### 2.6 '이미 있음' 뒤 조회와 저장 조건
 
 - 공통 흐름의 자리: `ASSIGNED` 재고 backfill에서 '이미 있음'일 때만 한 번 조회, 조회가 목록이면 account.md 5.7절 규칙대로 첫 페이지부터 끝까지, 후보가 딱 하나이고 주소가 그 재고의 기존 주소와 같을 때만 저장 — 새 네트워크 지갑이면 같은 형식의 다른 네트워크 자원 주소와 같음, 비면 경보·다음 lease 때 만들기부터(account.md 3.3절). 벤더 칸은 더 보는 것만.
-- Dfns: '이미 있음' 본문의 `error.details.walletId`(DFNS-WALLET-29 — 위험 수용, carry-decisions.md 9절)로 지갑 하나 조회(`GET /wallets/{walletId}`, 서명 없음 — DFNS-WALLET-31), 쪽은 하나. 그 지갑이 그 재고의 키(`signingKey.id`)·대상 네트워크여야 후보(DFNS-WALLET-10). walletId가 없거나 경로에 넣을 수 없는 모양이면 벤더를 부르지 않고 조회 실패(경보). 더 보는 것 — 지갑 id가 있어야 함. 대상은 새 네트워크 지갑뿐(기존 네트워크의 토큰은 2.7 — 벤더 호출 없음).
+- Dfns: '이미 있음' 본문의 `error.details.walletId`(DFNS-WALLET-29 — 위험 수용, carry-decisions.md 9절)로 지갑 하나 조회(`GET /wallets/{walletId}`, 서명 없음 — DFNS-WALLET-31), 쪽은 하나. 그 지갑이 그 재고의 키(`signingKey.id`)·대상 네트워크여야 후보(응답 필수 칸 — DFNS-WALLET-31). walletId가 없거나 경로에 넣을 수 없는 모양이면 벤더를 부르지 않고 조회 실패(경보). 더 보는 것 — 지갑 id가 있어야 함. 대상은 새 네트워크 지갑뿐(기존 네트워크의 토큰은 2.7 — 벤더 호출 없음).
 - Fireblocks: 그 재고의 vault id와 요청 바이트의 asset id로 자산 wallet 주소 목록을 마지막 페이지까지(FB-VAULT-04). 더 보는 것 — 조회 응답의 주소 항목 `assetId`가 요청한 asset id와 같아야 함(FB-SDK-04 — 같은 네트워크 다른 토큰도 같은 주소를 씀, FB-VAULT-20·FB-VAULT-21). 토큰 wallet이면 주소가 같은 네트워크 기본 주소와도 같아야 함. 요청 asset id가 저장하는 때의 환경별 자산 대응과 같을 때만 저장(2.4). 토큰 wallet이면 주소는 대조에만 쓰고 자산 행에는 주소가 없음. 대상은 기본 자산 wallet과 토큰 wallet.
 
 ### 2.7 backfill(새 체인·자산 더하기)

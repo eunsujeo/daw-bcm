@@ -41,6 +41,9 @@ class FakeWallets : WalletPort {
     val starts = mutableListOf<BulkStartTarget>()
     val creates = mutableListOf<CreateTarget>()
     val finds = mutableListOf<CreateTarget>()
+
+    /** 조회가 받은 '이미 있음' 본문. */
+    val findBodies = mutableListOf<String>()
     private val jobs = linkedMapOf<String, BulkStartTarget>()
     private var keys = 0
 
@@ -48,6 +51,7 @@ class FakeWallets : WalletPort {
         listOf(startReplies, createReplies, statusReplies, pageReplies, findReplies).forEach { it.clear() }
         listed.clear()
         finds.clear()
+        findBodies.clear()
         hiddenNames.clear()
         listEdits.clear()
         pageSize = 100
@@ -142,6 +146,7 @@ class FakeWallets : WalletPort {
         pageToken: String?,
     ): VendorReply<WalletPage> {
         finds += target
+        findBodies += String(alreadyExists.body)
         findReplies.poll()?.invoke(target, pageToken)?.let { return it }
         val from = pageToken?.toInt() ?: 0
         val next = (from + pageSize).takeIf { it < listed.size }
