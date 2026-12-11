@@ -215,8 +215,8 @@ leader·impl이 새로 시작할 때 먼저 읽는다. 결정 내용은 여기 �
 3. 운영 설계 O1~O6(처음부터, 기존 명세 참조 안 함, 지금 하지 않음 — 11-27: 대시보드용 조회 API는 기본 기능 뒤, 보류 푸는 방법은 기능마다 표 설계 때, CORE에 열지 BCM 안 도구로 둘지는 나중): O1 사람이 할 일 목록 → O2 운영 경로·최소 API(사용자 결정) → O3 송금 보류 → O4 입금 보류 → O5 그 밖 → O6 명세·안내.
    - 운영 설계 나중 목록: 대상 밖 토큰 오입금 돌려주기 — Dfns 돌려보내기는 시험 전(Fireblocks 방법은 [vendor-differences.md](carry/vendor-differences.md) 3절).
 4. F1(account 모듈 + `bcm-scheduler` 앱 추가 — 재고 채우기·재고 연결·주소 발급(고객·은행), 은행 계정 만들기 포함 — 11-27, public asset 목록은 첫 READY 뒤 올림) — 표 설계 확정(12-03) → DDL·코드 단계 목록 → 구현.
-   - 단계 목록(안, 12-03): 1 의존성 · 2 DDL · 3 common·자산 카탈로그 · 4 계정 · 5 주소 발급+동시성 시험 · 6 scheduler 뼈대+lease · 7 Dfns 어댑터 · 8 로컬 벤더(별도 저장소)+로컬 어댑터 — F1 범위(주소 만들기·목록 페이지·429, 로컬 API 정본에서 bulk 시작 멱등·같은 대상 지갑 하나를 확인하고 429 기대 결과를 정함) · 9 채우기 결과 반영·READY·public asset 목록 · 10 lease 인계+기동 검사 · 11 벤더 실호출 시험(지시 때) · 12 완료 리뷰. 다른 벤더 어댑터(Fireblocks 등)는 벤더가 정해지면(사용자 2026-12-08 — 벤더별 차이 [vendor-differences.md](carry/vendor-differences.md)). 로컬 체인(anvil·Solana)은 F3·F4 때.
-   - 단계 목록·의존성은 사용자 승인 전이고, 표 리뷰 뒤 시작한다.
+   - 단계 목록(12-03 안, 12-11 승인): 1 의존성 · 2 DDL · 3 common·자산 카탈로그 · 4 계정 · 5 주소 발급+동시성 시험 · 6 scheduler 뼈대+lease · 7 Dfns 어댑터 · 8 로컬 벤더(별도 저장소)+로컬 어댑터 — F1 범위(주소 만들기·목록 페이지·429, 로컬 API 정본에서 bulk 시작 멱등·같은 대상 지갑 하나를 확인하고 429 기대 결과를 정함) · 9 채우기 결과 반영·READY·public asset 목록 · 10 lease 인계+기동 검사 · 11 벤더 실호출 시험(지시 때) · 12 완료 리뷰. 다른 벤더 어댑터(Fireblocks 등)는 벤더가 정해지면(사용자 2026-12-08 — 벤더별 차이 [vendor-differences.md](carry/vendor-differences.md)). 로컬 체인(anvil·Solana)은 F3·F4 때.
+   - 단계 목록 12단계는 사용자 승인(2026-12-11). 의존성은 1단계에서 목록을 사용자가 승인한 뒤 따로 커밋한다.
    - F1b(F1 바로 다음, 첫 배포 전): backfill — 설정 composition에 조합을 더할 때(account.md 3.3·3.5절), ASSIGNED 재고 계정 주소 더하기, 연결·backfill 경합 시험. 테스트넷에서 재고를 만든 뒤 구성에 조합 더하기로 시험(사용자 2026-12-02). 표 설계는 backfill을 받을 수 있게 그대로(account.md 5절).
    - F1b 설계 때 볼 것이던 "READY 전환 뒤 backfill 전에 실행이 끊기면 public asset이 빠진 재고가 세기에서 빠져 새 라운드가 겹칠 수 있음"(작업 단위 비교 리뷰 Fable 5.2 지적, 2026-12-08)은 모자란 수 세기를 `READY` 재고 수만으로 바꿔 없앰(사용자 2026-12-08, account.md 3.1절·5.12절 32번).
 5. 가속(수동 먼저) — 첫 배포 뒤, 가스 대납 설계와 함께. Solana는 nonce 교체 없음·blockhash 만료 — 가속 설계 때 함께(`REPLACED`·`DROPPED_BY_CHAIN` 설명 포함, 사용자 2026-12-02).
