@@ -845,7 +845,7 @@ S.append(f"""    <section id="not-done">
     "지갑 만들기: Fireblocks 지갑 주소(SOL 주소) 계정은 만든 직후 조회하지 않았다.",
     "계정이 있는(SOL을 가진) 지갑 주소를 대상으로 한 시뮬레이션은 하지 않았다. 지갑 주소 대상 시뮬레이션은 계정 없는 새 키 주소로만 했다.",
     "durable nonce — Fireblocks에서 서명을 90초 넘게 묶어 둔 뒤 내보내기: 묶어 둘 방법으로 찾은 것은 Fireblocks의 승인·서명 대기뿐이고 정책이 있어야 해서 하지 않았다(정책을 만들지 않음). 그래서 Fireblocks durable nonce 송금이 오래 묶였을 때의 끝 상태는 보지 못했다.",
-    "durable nonce — Dfns 승인 대기: 설정한 30분이 지나 저절로 거절되는 경우, 10분보다 긴 대기, 사람 승인자·승인 그룹 여럿, <code>Pending</code>·<code>Executing</code>인 송금에 abort, Offline Signer key store 지갑의 서명 대기, 승인 뒤 실패한 건을 다시 내보내기, 이미 blockhash가 든 거래(Broadcast API)를 승인 대기로 묶기는 하지 않았다. 승인 뒤 서명·내보내기 사이에 blockhash가 만료된 경우는 나오지 않았다.",
+    "durable nonce — Dfns 승인·서명 대기: 자동 거절로 설정한 30분(<code>autoRejectTimeout</code>)이 지나 저절로 거절되는 경우, 10분보다 긴 대기, 사람 승인자·승인 그룹 여럿, <code>Pending</code>·<code>Executing</code>인 송금에 abort, Offline Signer key store 지갑의 서명 대기(승인 대기와 다른 단계), 승인 뒤 실패한 건을 다시 내보내기, 이미 blockhash가 든 거래(Broadcast API)를 승인 대기로 묶기는 하지 않았다. 승인 뒤 서명·내보내기 사이에 blockhash가 만료된 경우는 나오지 않았다.",
     "durable nonce — Fireblocks parallel processing 설정: 켜는 곳을 문서에서 찾지 못했고 설정을 바꾸지 않음 — 이번 값은 지금 설정 그대로의 관찰.",
     "durable nonce — Fireblocks에서 blockhash로 보내는 거래와 그 만료: 거래 요청이 workspace 정책에 막혔다(<code>BLOCKED_BY_POLICY</code>). 정책 규칙은 조회하지 않았다.",
     "durable nonce — 체인에 보낸 상태(Dfns <code>Broadcasted</code>, Fireblocks <code>BROADCASTING</code>)로 나간 뒤 체인에 들어가지 못한 거래는 만들 방법을 찾지 못했다. Dfns abort가 받아들여지는 경우(<code>Executing</code>)는, 승인 정책 없이 보낸 송금(2026-12-10 시험)은 요청 응답이 늘 <code>Broadcasted</code>여서 보지 못했다. 승인 정책을 건 송금은 승인 뒤 <code>Executing</code>을 봤지만 abort를 보내지 않았다.",
