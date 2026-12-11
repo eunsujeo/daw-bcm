@@ -18,10 +18,10 @@ import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
 
-// 본문은 nullable로만 받는다(빈 본문 → null → 400). required = false면 본문 없는 요청이 415 검사를 건너뛴다
 /** 고객 계정(공개 경로)과 은행 계정(운영 경로 `/admin/`) — openapi 계정·계정 운영. */
 @RestController
 class AccountController(private val createAccount: CreateAccount, private val findAccounts: FindAccounts) {
+    // 본문은 nullable로만 받는다(빈 본문 → null → 400). required = false면 본문 없는 요청이 415 검사를 건너뛴다
     @PostMapping("/accounts", consumes = [MediaType.APPLICATION_JSON_VALUE])
     fun createCustomer(
         @RequestBody body: ByteArray?,

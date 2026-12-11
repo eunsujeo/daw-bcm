@@ -246,8 +246,11 @@ class AccountApiTest(@Value("\${local.server.port}") port: Int) {
         assertThat(http.post("/accounts", "", contentType = null).status).isEqualTo(415)
         assertThat(http.post("/accounts", "", contentType = "text/plain").status).isEqualTo(415)
         assertThat(http.post("/admin/accounts", "", contentType = null).status).isEqualTo(415)
-        assertThat(http.post("/accounts", "", contentType = "application/json").body["error"]["details"])
-            .isEqualTo(http.tree("""[{"field": "body", "reason": "must be one JSON object"}]"""))
+        val emptyJson = http.post("/accounts", "", contentType = "application/json")
+        assertThat(emptyJson.status).isEqualTo(400)
+        assertThat(
+            emptyJson.body["error"]["details"],
+        ).isEqualTo(http.tree("""[{"field": "body", "reason": "must be one JSON object"}]"""))
     }
 
     @Test
