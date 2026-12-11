@@ -104,6 +104,31 @@ internal class FillStore(private val jdbc: JdbcClient) {
         .query(::stockRow)
         .list()
 
+    /** 반영 트랜잭션에서 — 라운드 재고를 잠그고 그때 상태로. */
+    fun lockRoundStocks(round: Long): List<StockRow> = jdbc
+        .sql(
+            """
+                SELECT stck_no AS stock_no, rnd_no AS round, rnd_seq AS seq, stck_stcd AS status FROM bcm_stck_m
+                WHERE rnd_no = :round ORDER BY rnd_seq FOR UPDATE
+            """.trimIndent(),
+        ).param("round", round)
+        .query(::stockRow)
+        .list()
+
+    /** 그 라운드의 `PENDING` 재고 가운데 그 종류 키가 없는 재고 번호. */
+    fun stocksWithoutKey(round: Long, keyKind: String): List<Long> = jdbc
+        .sql(
+            """
+                SELECT s.stck_no FROM bcm_stck_m s
+                WHERE s.rnd_no = :round AND s.stck_stcd = 'PENDING'
+                  AND NOT EXISTS (SELECT 1 FROM bcm_acnt_rsrc_m r WHERE r.stck_no = s.stck_no AND r.rsrc_knd_cd = :kind)
+                ORDER BY s.stck_no
+            """.trimIndent(),
+        ).param("round", round)
+        .param("kind", keyKind)
+        .query { rs, _ -> rs.getLong(1) }
+        .list()
+
     /** 이 라운드 재고들의 stock composition 네트워크(넣을 때의 설정 composition). */
     fun roundNetworks(round: Long): Set<String> = jdbc
         .sql(
@@ -348,7 +373,11 @@ internal class FillStore(private val jdbc: JdbcClient) {
         .sql(
             """
                 INSERT INTO bcm_pblc_ast_m (ntwk_cd, tkn_smbl, open_dttm)
-                SELECT k.network, k.symbol, now() FROM (VALUES ${values(composition)}) AS k (network, symbol)
+                SELECT k.network, k.symbol, now() FROM (
+                    -- 이미 올린 조합은 재고 표를 읽지 않는다
+                    SELECT v.network, v.symbol FROM (VALUES ${values(composition)}) AS v (network, symbol)
+                    WHERE NOT EXISTS (SELECT 1 FROM bcm_pblc_ast_m p WHERE p.ntwk_cd = v.network AND p.tkn_smbl = v.symbol)
+                ) AS k
                 WHERE NOT EXISTS (SELECT 1 FROM bcm_stck_m s
                         WHERE s.prvd_cd = :provider AND s.stck_stcd IN ('READY', 'ASSIGNED')
                           AND NOT EXISTS (SELECT 1 FROM bcm_ast_rsrc_m a

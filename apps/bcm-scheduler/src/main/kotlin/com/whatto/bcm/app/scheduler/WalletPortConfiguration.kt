@@ -17,7 +17,10 @@ data class VendorProperties(
     val vendorCallTimeout: Duration = Duration.ZERO,
     val dfns: Dfns = Dfns(),
 ) {
-    data class Dfns(val authToken: String = "", val credentialId: String = "", val privateKey: String = "")
+    data class Dfns(val authToken: String = "", val credentialId: String = "", val privateKey: String = "") {
+        // 설정 객체가 로그·예외 글에 실려도 비밀 값이 나가지 않게
+        override fun toString() = "Dfns(credentialId=$credentialId)"
+    }
 }
 
 /** `bcm.provider`로 [WalletPort] 어댑터를 고른다(architecture.md — provider 모듈은 Spring에 의존하지 않음). */

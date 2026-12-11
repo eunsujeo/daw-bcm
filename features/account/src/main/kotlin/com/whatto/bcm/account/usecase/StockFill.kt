@@ -34,16 +34,26 @@ class StockFill internal constructor(
     private val log = LoggerFactory.getLogger(StockFill::class.java)
 
     fun run(held: FillLease.Held) {
+        val run = Run(held)
         val end = try {
-            Run(held).fill()
+            run.fill()
             End.DONE
         } catch (stop: Stop) {
             stop.end
+        } catch (e: Exception) {
+            if (e is InterruptedException) run.interrupted = true
+            log.error("alert=FILL_ERROR provider={}", provider, e)
+            End.HALTED
         }
-        if (end == End.LEASE_LOST) return
-        // 끊긴 실행도 벤더 호출 없는 마무리는 한다(account.md 3.1절)
-        if (!finish(held)) return
-        if (end != End.RATE_LIMITED) held.release()
+        try {
+            if (end == End.LEASE_LOST) return
+            // 끊긴 실행도 벤더 호출 없는 마무리는 한다(account.md 3.1절)
+            if (!finish(held)) return
+            if (end != End.RATE_LIMITED) held.release()
+        } finally {
+            // 기록을 다 쓴 뒤에 인터럽트를 되살린다 — 먼저 살리면 연결을 얻지 못한다
+            if (run.interrupted) Thread.currentThread().interrupt()
+        }
     }
 
     private enum class End { DONE, HALTED, RATE_LIMITED, LEASE_LOST }
@@ -51,7 +61,7 @@ class StockFill internal constructor(
     private class Stop(val end: End) : RuntimeException(null, null, false, false)
 
     private inner class Run(private val held: FillLease.Held) {
-        private val sent = mutableSetOf<Pair<Long, String>>()
+        var interrupted = false
 
         fun fill() {
             if (store.pendingStocks(provider).isEmpty()) insertRound()
@@ -93,6 +103,11 @@ class StockFill internal constructor(
                         alert("BULK_START_UNKNOWN", "round=$round batch=${batch.batchId}")
 
                     !store.hasBulkFind(batch.batchId) -> collect(round, batch, job, batch.jobId, start.callId)
+
+                    // 결과를 읽었는데 1단계 자원이 빠진 재고 — 남은 동안 새 라운드가 막히니 주기마다 알린다(account.md 3.1절)
+                    else -> store.stocksWithoutKey(round, job.keyKind).takeIf { it.isNotEmpty() }?.let {
+                        alert("BULK_RESULT_UNMATCHED", "batch=${batch.batchId} stocks=$it")
+                    }
                 }
             }
         }
@@ -162,7 +177,8 @@ class StockFill internal constructor(
             var token: String? = null
             do {
                 if (!held.canStartVendorCall()) {
-                    alert("BULK_LIST_UNFINISHED", "batch=$batchId pages=${pages.size}")
+                    // 한 페이지도 못 읽었으면 앞 일이 길었던 것 — 목록이 긴 것과 가른다(account.md 5.11절)
+                    if (pages.isNotEmpty()) alert("BULK_LIST_UNFINISHED", "batch=$batchId pages=${pages.size}")
                     throw Stop(End.HALTED)
                 }
                 when (val reply = wallets.bulkWalletsPage(jobId, token)) {
@@ -189,7 +205,7 @@ class StockFill internal constructor(
         // 예상 이름 전체와 대조해 PENDING 재고에만 반영(account.md 3.1절 '1단계 결과 맞추기', 5.5절 주소 충돌)
         private fun reconcile(round: Long, batch: FillStore.BatchRow, job: BulkJob, found: List<VendorWallet>) {
             val byName = found.filter { it.name != null }.groupBy { it.name!! }
-            for (stock in store.roundStocks(round)) {
+            for (stock in store.lockRoundStocks(round)) {
                 if (stock.status != PENDING) continue
                 val name = batch.namePrefix + stock.seq
                 val candidates = byName[name].orEmpty().distinctBy { it.ref }
@@ -225,23 +241,36 @@ class StockFill internal constructor(
             if (!jobs.all { it.keyKind in keys && it.network in made }) return
             for (network in (networks - made).sorted()) {
                 val job = jobs.firstOrNull { network in it.keyReuseNetworks } ?: continue
-                if (!sent.add(stock.stockNo to network)) continue
                 if (store.hasOpenCreate(stock.stockNo, network)) {
                     // 결과 없는 앞 call 기록은 다음 단계(인계)에서 다룬다 — 새로 보내지 않는다
                     alert("CREATE_RESULT_UNKNOWN", "stock=${stock.stockNo} network=$network")
                     continue
                 }
-                create(stock.stockNo, CreateTarget(keys.getValue(job.keyKind).ref, network), keys.getValue(job.keyKind))
+                val key = keys.getValue(job.keyKind)
+                // 버린 재고의 남은 네트워크는 보내지 않는다
+                if (!create(stock.stockNo, CreateTarget(key.ref, network), key)) return
             }
         }
 
-        private fun create(stockNo: Long, target: CreateTarget, key: FillStore.KeyRow) {
+        /** 재고가 아직 `PENDING`이면 true. */
+        private fun create(stockNo: Long, target: CreateTarget, key: FillStore.KeyRow): Boolean {
             val request = wallets.createRequest(target)
             haltUnlessCanCall()
-            val callId = write { store.insertCreateCall(stockNo, target.network, request) }
-            when (val reply = sendRecorded("CREATE call=$callId") { wallets.create(target, request) }) {
-                is VendorReply.Done -> reflect(callId, reply.response) {
-                    saveWallet(stockNo, callId, target, key, reply.value)
+            // 새 호출은 그 재고의 그때 상태를 보고 적는다(account.md 3.2절)
+            val callId = write {
+                if (store.lockStock(stockNo) ==
+                    PENDING
+                ) {
+                    store.insertCreateCall(stockNo, target.network, request)
+                } else {
+                    null
+                }
+            } ?: return false
+            return when (val reply = sendRecorded("CREATE call=$callId") { wallets.create(target, request) }) {
+                is VendorReply.Done -> {
+                    var kept = false
+                    reflect(callId, reply.response) { kept = saveWallet(stockNo, callId, target, key, reply.value) }
+                    kept
                 }
 
                 is VendorReply.RateLimited -> rateLimited(callId, reply.response, reply.retryAfterSeconds, true)
@@ -254,14 +283,14 @@ class StockFill internal constructor(
             }
         }
 
-        // 완료 검사 — 주소 형식, 다른 재고 주소·지갑 id와 안 겹침(account.md 3.2절·5.5절)
+        // 완료 검사 — 주소 형식, 다른 재고 주소·지갑 id와 안 겹침(account.md 3.2절·5.5절). 지갑을 넣었으면 true
         private fun saveWallet(
             stockNo: Long,
             callId: Long,
             target: CreateTarget,
             key: FillStore.KeyRow,
             wallet: VendorWallet,
-        ) {
+        ): Boolean {
             val status = store.lockStock(stockNo)
             val address = wallet.address?.let { WalletAddress.normalize(target.network, it) }
             val problem = when {
@@ -273,20 +302,22 @@ class StockFill internal constructor(
             if (problem == null) {
                 store.insertWallet(stockNo, target.network, key.resourceId, wallet.ref, address!!)
                 store.closeCall(callId, DONE)
-                return
+                return true
             }
             store.closeCall(callId, FAILED)
             store.discard(stockNo)
             alert("CREATE_REJECTED", "stock=$stockNo call=$callId $problem")
+            return false
         }
 
-        private fun failCreate(stockNo: Long, callId: Long, response: VendorResponse?, reason: String) {
+        private fun failCreate(stockNo: Long, callId: Long, response: VendorResponse?, reason: String): Boolean {
             reflect(callId, response) {
                 store.lockStock(stockNo)
                 store.closeCall(callId, FAILED)
                 store.discard(stockNo)
             }
             alert("CREATE_FAILED", "stock=$stockNo call=$callId reason=$reason")
+            return false
         }
 
         /**
@@ -299,7 +330,15 @@ class StockFill internal constructor(
             log.info("vendor not sent, retrying once {} reason={}", what, first.reason)
             val wait = Duration.ofSeconds(if (first.rateLimited) first.retryAfterSeconds ?: DEFAULT_WAIT_SECONDS else 0)
             if (!held.canStartVendorCall(wait)) return first
-            if (!wait.isZero) sleep(wait)
+            if (!wait.isZero) {
+                try {
+                    sleep(wait)
+                } catch (_: InterruptedException) {
+                    // 종료 중 — 보내지 않은 것이 확실하니 '끝내 못 보냄'으로 닫는다(인터럽트는 run 끝에서 되살린다)
+                    interrupted = true
+                    return first
+                }
+            }
             return send()
         }
 
@@ -346,7 +385,10 @@ class StockFill internal constructor(
             return value as T
         }
 
-        /** 응답 반영 — 내 lease가 아니면 되돌리고 응답 기록만 따로 남긴 뒤 끝낸다(account.md 3.2절 예외 표). */
+        /**
+         * 응답 반영 — 내 lease가 아니거나 반영이 깨지면 되돌리고 응답 기록만 따로 남긴 뒤 끝낸다(account.md 3.1절 응답 기록,
+         * 3.2절 예외 표).
+         */
         private fun reflect(callId: Long?, response: VendorResponse?, block: () -> Unit) {
             try {
                 write {
@@ -356,13 +398,17 @@ class StockFill internal constructor(
                     block()
                 }
             } catch (stop: Stop) {
-                if (stop.end == End.LEASE_LOST && callId != null && response != null) {
-                    tx.executeWithoutResult {
-                        store.insertResponse(callId, response.httpStatus, response.body, held.token)
-                    }
-                }
+                if (stop.end == End.LEASE_LOST) keepResponse(callId, response)
                 throw stop
+            } catch (e: Exception) {
+                runCatching { keepResponse(callId, response) }.onFailure(e::addSuppressed)
+                throw e
             }
+        }
+
+        private fun keepResponse(callId: Long?, response: VendorResponse?) {
+            if (callId == null || response == null) return
+            tx.executeWithoutResult { store.insertResponse(callId, response.httpStatus, response.body, held.token) }
         }
     }
 

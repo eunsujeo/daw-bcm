@@ -28,6 +28,9 @@ class FakeWallets : WalletPort {
     /** 결과 목록에서 뺄 이름. */
     val hiddenNames = mutableSetOf<String>()
 
+    /** job id마다 결과 목록 바꾸기(페이지로 나누기 전). */
+    val listEdits = mutableMapOf<String, (MutableList<VendorWallet>) -> Unit>()
+
     /** 한 페이지 지갑 수 — 넘으면 다음 페이지. */
     var pageSize = 100
 
@@ -39,6 +42,7 @@ class FakeWallets : WalletPort {
     fun reset() {
         listOf(startReplies, createReplies, statusReplies, pageReplies).forEach { it.clear() }
         hiddenNames.clear()
+        listEdits.clear()
         pageSize = 100
         starts.clear()
         creates.clear()
@@ -88,7 +92,8 @@ class FakeWallets : WalletPort {
                     address(target.job.network, key),
                     name,
                 )
-            }
+            }.toMutableList()
+            .also { listEdits[jobId]?.invoke(it) }
         val from = pageToken?.toInt() ?: 0
         val next = (from + pageSize).takeIf { it < all.size }
         return VendorReply.Done(ok("""{"page":$from}"""), WalletPage(all.drop(from).take(pageSize), next?.toString()))
