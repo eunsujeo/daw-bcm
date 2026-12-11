@@ -31,6 +31,19 @@ object Db {
         owner("UPDATE bcm_prvd_bndg_m SET lease_tkn = NULL, lease_expr_dttm = NULL")
     }
 
+    /**
+     * 재고 [stocks](쉼표로 이은 번호)가 그 조합 없이 만들어진 것처럼 되돌린다 — 설정 composition에 나중에 더한 조합(account.md
+     * 3.5절). [symbol]이 null이면 그 네트워크 지갑까지. [closePublic]이면 public asset 목록에서도 뺀다.
+     */
+    fun forget(network: String, symbol: String?, stocks: String, closePublic: Boolean = false) {
+        val asset = symbol?.let { " AND tkn_smbl = '$it'" } ?: ""
+        val where = "ntwk_cd = '$network'$asset AND stck_no IN ($stocks)"
+        owner("DELETE FROM bcm_ast_rsrc_m WHERE $where")
+        owner("DELETE FROM bcm_stck_cmps_l WHERE $where")
+        if (symbol == null) owner("DELETE FROM bcm_ntwk_rsrc_m WHERE ntwk_cd = '$network' AND stck_no IN ($stocks)")
+        if (closePublic) owner("DELETE FROM bcm_pblc_ast_m WHERE ntwk_cd = '$network'$asset")
+    }
+
     fun expireLease() {
         owner("UPDATE bcm_prvd_bndg_m SET lease_expr_dttm = now() - interval '1 second'")
     }

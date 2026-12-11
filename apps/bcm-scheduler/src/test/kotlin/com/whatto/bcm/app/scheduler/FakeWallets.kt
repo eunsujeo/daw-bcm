@@ -50,9 +50,9 @@ class FakeWallets : WalletPort {
     }
 
     override fun bulkJobs(networks: Set<String>): List<BulkJob> = buildList {
-        if ("ETHEREUM_SEPOLIA" in networks) {
-            add(BulkJob("EVM", "EVM_KEY", "ETHEREUM_SEPOLIA", listOf("BASE_SEPOLIA").filter { it in networks }, "evm"))
-        }
+        // 어댑터처럼 키 종류마다 앞 네트워크가 bulk, 나머지는 같은 키로 만들기
+        val evm = listOf("ETHEREUM_SEPOLIA", "BASE_SEPOLIA").filter { it in networks }
+        if (evm.isNotEmpty()) add(BulkJob("EVM", "EVM_KEY", evm.first(), evm.drop(1), "evm"))
         if ("SOLANA_DEVNET" in networks) add(BulkJob("SOLANA", "SOLANA_KEY", "SOLANA_DEVNET", emptyList(), "sol"))
     }
 

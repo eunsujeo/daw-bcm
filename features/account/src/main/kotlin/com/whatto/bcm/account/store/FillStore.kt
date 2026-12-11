@@ -23,6 +23,15 @@ internal class FillStore(private val jdbc: JdbcClient) {
 
     data class KeyRow(val resourceId: Long, val kind: String, val ref: String)
 
+    /** backfill할 조합 하나. [publicFirst]면 `READY` 재고에 빠진 public asset(account.md 3.5절 — 먼저 채움). */
+    data class GapRow(
+        val stockNo: Long,
+        val status: String,
+        val network: String,
+        val symbol: String,
+        val publicFirst: Boolean,
+    )
+
     fun pendingStocks(provider: String): List<StockRow> = jdbc
         .sql(
             """
@@ -362,6 +371,51 @@ internal class FillStore(private val jdbc: JdbcClient) {
             .param("network", network)
             .update()
     }
+
+    /** 지갑이 있는 네트워크에 자산 행을 넣는다 — 있으면 그대로(account.md 5.6절). */
+    fun insertAssets(stockNo: Long, network: String, symbols: List<String>) {
+        symbols.forEach { symbol ->
+            jdbc
+                .sql(
+                    """
+                        INSERT INTO bcm_ast_rsrc_m (stck_no, ntwk_cd, tkn_smbl, frst_reg_dttm)
+                        VALUES (:stockNo, :network, :symbol, now())
+                        ON CONFLICT (stck_no, ntwk_cd, tkn_smbl) DO NOTHING
+                    """.trimIndent(),
+                ).param("stockNo", stockNo)
+                .param("network", network)
+                .param("symbol", symbol)
+                .update()
+        }
+    }
+
+    /**
+     * 설정 composition에 있는데 `READY`·`ASSIGNED` 재고에 자산 자원이 없는 조합(account.md 3.5절) — `READY` 재고에 빠진
+     * public asset 먼저, 그 안에서 재고 번호·네트워크·자산 순.
+     */
+    fun backfillGaps(provider: String, composition: List<AssetKey>): List<GapRow> = jdbc
+        .sql(
+            """
+                SELECT s.stck_no AS stock_no, s.stck_stcd AS status, k.network, k.symbol,
+                       s.stck_stcd = 'READY' AND EXISTS (SELECT 1 FROM bcm_pblc_ast_m p
+                           WHERE p.ntwk_cd = k.network AND p.tkn_smbl = k.symbol) AS public_first
+                FROM bcm_stck_m s CROSS JOIN (VALUES ${values(composition)}) AS k (network, symbol)
+                WHERE s.prvd_cd = :provider AND s.stck_stcd IN ('READY', 'ASSIGNED')
+                  AND NOT EXISTS (SELECT 1 FROM bcm_ast_rsrc_m a
+                      WHERE a.stck_no = s.stck_no AND a.ntwk_cd = k.network AND a.tkn_smbl = k.symbol)
+                ORDER BY public_first DESC, s.stck_no, k.network, k.symbol
+            """.trimIndent(),
+        ).params(valueParams(composition))
+        .param("provider", provider)
+        .query { rs, _ ->
+            GapRow(
+                rs.getLong("stock_no"),
+                rs.getString("status"),
+                rs.getString("network"),
+                rs.getString("symbol"),
+                rs.getBoolean("public_first"),
+            )
+        }.list()
 
     /** stock composition을 다 만든 `PENDING` 재고를 `READY`로(조건부). 바꾼 수. */
     fun markReady(provider: String): Int = jdbc
