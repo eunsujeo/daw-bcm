@@ -14,7 +14,7 @@ provider/  provider-account · provider-transfer · provider-deposit  벤더 어
 - 벤더에 무언가를 만드는 일은 둘로 나뉜다: 송금 제출은 `bcm-executor`, 재고 채우기(vault·키·네트워크 지갑·토큰 wallet 미리 만들기)는 `bcm-scheduler`. `bcm-api`는 벤더를 부르지 않는다.
 - 집금(사용자 2026-12-11): BCM 안에서 정기적으로 일어나는 자산 이동(입금 주소 → 옴니버스)이다. 재고 채우기처럼 `bcm-scheduler`가 주기마다 대상(어느 주소에서 얼마)을 고르고, 서명·제출·추적은 `bcm-executor`(서명 권한은 `bcm-executor`만). DAW-CORE에 알리지 않는다(사용자 2026-10-13). 기능 모듈은 집금 설계 때 정한다.
 - 백그라운드 앱(`bcm-executor`·`bcm-relay`·`bcm-scheduler`)은 일 종류마다 작업자와 스레드 수(설정)를 따로 둔다. 스레드는 한 번에 일 하나만 선점한다.
-- 기능 모듈은 기능 단계마다 더한다. 지금은 `common`만 있다.
+- 기능 모듈은 기능 단계마다 더한다. 지금은 `common`·`account`가 있다.
 - 기능 순서는 의존 방향(아래부터)을 따른다 — 단계마다 그 기능이 쓰는 모듈이 이미 있어서, 완료한 기능을 뒤 단계에서 다시 열지 않는다.
 
 | 단계 | 더하는 모듈 | 범위 |

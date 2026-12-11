@@ -12,10 +12,6 @@ import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.RestController
 import tools.jackson.databind.JsonNode
 import tools.jackson.databind.json.JsonMapper
-import java.net.URI
-import java.net.http.HttpClient
-import java.net.http.HttpRequest
-import java.net.http.HttpResponse
 import javax.sql.DataSource
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
@@ -24,7 +20,6 @@ class ApiApplicationTest(@Autowired private val dataSource: DataSource) {
     @Value("\${local.server.port}")
     private var port: Int = 0
 
-    private val http = HttpClient.newHttpClient()
     private val json = JsonMapper.builder().build()
 
     @Test
@@ -116,17 +111,10 @@ class ApiApplicationTest(@Autowired private val dataSource: DataSource) {
         assertThat(requestId).matches("[0-9a-f-]{36}")
     }
 
-    private fun get(path: String, requestId: String?): Triple<Int, JsonNode, String?> {
-        val request =
-            HttpRequest
-                .newBuilder(URI.create("http://localhost:$port/blockchain/manage-api$path"))
-                .apply { requestId?.let { header("X-Request-Id", it) } }
-                .GET()
-                .build()
-        val response = http.send(request, HttpResponse.BodyHandlers.ofString())
-        val body = if (response.body().isBlank()) json.nullNode() else json.readTree(response.body())
-        return Triple(response.statusCode(), body, response.headers().firstValue("X-Request-Id").orElse(null))
-    }
+    private fun get(path: String, requestId: String?): Triple<Int, JsonNode, String?> =
+        TestHttp(port).get(path, requestId).let {
+            Triple(it.status, it.body, it.requestId)
+        }
 
     /** 500 모양을 보려고 늘 예외를 던지는 시험 전용 경로. */
     @RestController

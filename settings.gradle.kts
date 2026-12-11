@@ -22,7 +22,7 @@ rootProject.name = "daw-bcm"
 mapOf(
     "apps" to listOf("bcm-api", "bcm-webhook", "bcm-executor", "bcm-relay"),
     // 기능 모듈은 기능 단계마다 더한다(docs/design/architecture.md)
-    "features" to listOf("common"),
+    "features" to listOf("common", "account"),
 ).forEach { (dir, modules) ->
     modules.forEach { module ->
         include(":$module")
