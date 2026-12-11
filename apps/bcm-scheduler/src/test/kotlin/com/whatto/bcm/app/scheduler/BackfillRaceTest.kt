@@ -9,6 +9,7 @@ import com.whatto.bcm.common.usecase.AssetKey
 import com.whatto.bcm.common.usecase.CommonConfiguration
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.AfterAll
+import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
@@ -51,6 +52,15 @@ class BackfillRaceTest(@Autowired private val runner: StockFillRunner) {
 
     private val pool = Executors.newCachedThreadPool()
 
+    // 커밋하지 않은 행을 든 표 소유자 연결 — 시험이 어디서 깨져도 닫아 다음 시험의 TRUNCATE가 기다리지 않게
+    private val blockers = mutableListOf<Connection>()
+
+    @AfterEach
+    fun release() {
+        blockers.forEach { it.close() } // 닫으면 서버가 되돌린다, 이미 닫았어도 됨
+        pool.shutdownNow()
+    }
+
     @BeforeEach
     fun fillThreeWithoutBase() {
         API.getBean(AccountAddresses::class.java) // 발급 쪽 문맥을 먼저 띄워 둔다
@@ -91,8 +101,8 @@ class BackfillRaceTest(@Autowired private val runner: StockFillRunner) {
             issued = pool.submit<AddressResult> { issue() }
             try {
                 waitForWaiters(1)
-            } catch (e: IllegalStateException) {
-                blocker.rollback()
+            } catch (e: Exception) {
+                blocker.close()
                 throw e
             }
             released = pool.submit { releaseAfterWaiters(blocker, 2) } // 발급 + backfill 반영
@@ -111,7 +121,8 @@ class BackfillRaceTest(@Autowired private val runner: StockFillRunner) {
         )
         assertThat(
             Db.strings(
-                "SELECT stck_no || ' ' || rslt_dvcd FROM bcm_vndr_call_l WHERE ntwk_cd = 'BASE_SEPOLIA' AND call_id > $before",
+                "SELECT stck_no || ' ' || rslt_dvcd FROM bcm_vndr_call_l " +
+                    "WHERE ntwk_cd = 'BASE_SEPOLIA' AND call_id > $before ORDER BY call_id",
             ),
         ).containsExactly("1 DONE", "2 DONE", "3 DONE")
     }
@@ -134,7 +145,6 @@ class BackfillRaceTest(@Autowired private val runner: StockFillRunner) {
                     waitForWaiters(1) // backfill 반영
                     issue()
                 } finally {
-                    blocker.rollback()
                     blocker.close()
                 }
             }
@@ -152,13 +162,22 @@ class BackfillRaceTest(@Autowired private val runner: StockFillRunner) {
         )
         assertThat(Db.strings("SELECT stck_no::text FROM bcm_ast_rsrc_m WHERE ntwk_cd = 'BASE_SEPOLIA' ORDER BY 1"))
             .containsExactly("1", "2", "3")
+
+        // backfill이 먼저 커밋한 재고 1 — 그 뒤 연결하면 발급이 Base까지 계정 주소로 넣는다(3.4절)
+        assertThat(issue(OTHER)).isInstanceOf(AddressResult.Done::class.java)
+        assertThat(accountAddresses(OTHER)).containsExactly(
+            "BASE_SEPOLIA ${address(1, "BASE_SEPOLIA")} 1",
+            "ETHEREUM_SEPOLIA ${address(1, "ETHEREUM_SEPOLIA")} 1",
+            "SOLANA_DEVNET ${address(1, "SOLANA_DEVNET")} 1",
+        )
     }
 
-    private fun issue(): AddressResult = API.getBean(AccountAddresses::class.java)
-        .issue("CUSTOMER", ACCOUNT, listOf(AssetKey("ETHEREUM_SEPOLIA", "USDC")), UUID.randomUUID().toString())
+    private fun issue(accountId: String = ACCOUNT): AddressResult = API.getBean(AccountAddresses::class.java)
+        .issue("CUSTOMER", accountId, listOf(AssetKey("ETHEREUM_SEPOLIA", "USDC")), UUID.randomUUID().toString())
 
     /** 표 소유자 연결에서 [sql]을 커밋하지 않고 둔다 — 같은 키를 넣는 쪽이 그 연결이 끝날 때까지 기다린다. */
     private fun hold(sql: String): Connection = TestDatabase.owner().apply {
+        blockers += this
         autoCommit = false
         assertThat(createStatement().executeUpdate(sql)).isOne()
     }
@@ -167,12 +186,11 @@ class BackfillRaceTest(@Autowired private val runner: StockFillRunner) {
         try {
             waitForWaiters(waiters)
         } finally {
-            blocker.rollback()
             blocker.close()
         }
     }
 
-    // 잠금을 기다리는 세션 수 — 못 채우면 실패(풀어 주는 쪽은 finally로 늘 푼다)
+    // 잠금을 기다리는 세션 수 — 이 DB에 다른 대기가 없다는 전제(시험은 차례로 돎). 못 채우면 실패(풀어 주는 쪽은 늘 닫는다)
     private fun waitForWaiters(count: Int) {
         val until = System.nanoTime() + TimeUnit.SECONDS.toNanos(10)
         while (Db.count("SELECT count(*) FROM pg_locks WHERE NOT granted") < count) {
@@ -188,8 +206,8 @@ class BackfillRaceTest(@Autowired private val runner: StockFillRunner) {
 
     private fun statuses() = Db.strings("SELECT stck_no || ' ' || stck_stcd FROM bcm_stck_m ORDER BY stck_no")
 
-    private fun accountAddresses() = Db.strings(
-        "SELECT ntwk_cd || ' ' || wllt_addr || ' ' || stck_no FROM bcm_acnt_addr_m WHERE acnt_id = '$ACCOUNT' ORDER BY 1",
+    private fun accountAddresses(accountId: String = ACCOUNT) = Db.strings(
+        "SELECT ntwk_cd || ' ' || wllt_addr || ' ' || stck_no FROM bcm_acnt_addr_m WHERE acnt_id = '$accountId' ORDER BY 1",
     )
 
     private fun address(stockNo: Int, network: String) = Db.strings(
