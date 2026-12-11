@@ -1,5 +1,6 @@
 package com.whatto.bcm.account.usecase
 
+import com.whatto.bcm.account.port.BulkJob
 import com.whatto.bcm.common.usecase.AssetKey
 import com.whatto.bcm.common.usecase.StartupRefusedException
 import org.assertj.core.api.Assertions.assertThat
@@ -12,7 +13,11 @@ class FillStartupCheckTest {
     private val ok = FillProperties(Duration.ofSeconds(30), 100, 50, 20, Duration.ofSeconds(30))
     private val composition = listOf(AssetKey("ETHEREUM_SEPOLIA", "USDC"), AssetKey("SOLANA_DEVNET", "USDC"))
 
-    private fun check(p: FillProperties, keys: List<AssetKey> = composition) = FillStartupCheck(p, keys, 1000).run()
+    private fun check(
+        p: FillProperties,
+        keys: List<AssetKey> = composition,
+        bulkJobs: (Set<String>) -> List<BulkJob> = { emptyList() },
+    ) = FillStartupCheck(p, keys, 1000, bulkJobs).run()
 
     @Test
     fun `범위 안의 설정은 뜬다 — 경계 값 포함`() {
@@ -47,5 +52,14 @@ class FillStartupCheckTest {
         assertThatThrownBy { check(ok, composition + AssetKey("TRON_NILE", "USDT")) }
             .isInstanceOf(StartupRefusedException::class.java)
             .hasMessageContaining("TRON_NILE")
+    }
+
+    @Test
+    fun `벤더 어댑터가 모르는 네트워크가 설정 composition에 있으면 기동 거절`() {
+        val adapter: (Set<String>) -> List<BulkJob> = { throw IllegalArgumentException("대응이 없는 네트워크: BASE_SEPOLIA") }
+
+        assertThatThrownBy { check(ok, bulkJobs = adapter) }
+            .isInstanceOf(StartupRefusedException::class.java)
+            .hasMessageContaining("BASE_SEPOLIA")
     }
 }

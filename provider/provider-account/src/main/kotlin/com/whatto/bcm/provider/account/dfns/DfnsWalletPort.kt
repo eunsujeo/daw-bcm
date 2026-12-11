@@ -22,7 +22,7 @@ import java.util.Base64
 
 /** Dfns 재고 채우기 호출(vendor-differences.md 2절 Dfns 열). [baseUrl]은 연결 환경의 `api_env`(Dfns API host). */
 class DfnsWalletPort internal constructor(private val http: DfnsHttp) : WalletPort {
-    constructor(baseUrl: String, authToken: String, signer: Signer, callTimeout: Duration) :
+    internal constructor(baseUrl: String, authToken: String, signer: Signer, callTimeout: Duration) :
         this(DfnsHttp(baseUrl, authToken, signer, callTimeout))
 
     private val mapper = JsonMapper.builder().build()
@@ -101,7 +101,7 @@ class DfnsWalletPort internal constructor(private val http: DfnsHttp) : WalletPo
         val query = pageToken?.let { "?paginationToken=" + URLEncoder.encode(it, Charsets.UTF_8) } ?: ""
         return reply(http.get(walletsPath(jobId) + query)) { body ->
             val items = body.get("items")?.takeIf { it.isArray } ?: bad("items 없음")
-            WalletPage(items.values().map { wallet(it) ?: bad("지갑 항목을 읽지 못함") }, body.text("nextPageToken"))
+            WalletPage(items.values().map { wallet(it) ?: bad("지갑 항목을 읽지 못함") }, body.nextPageToken())
         }
     }
 
@@ -198,6 +198,12 @@ class DfnsWalletPort internal constructor(private val http: DfnsHttp) : WalletPo
         null
     }
 
+    // 칸 없음·null만 마지막 쪽 — 모양이 다르면 끝까지 읽었다고 볼 수 없다
+    private fun JsonNode.nextPageToken(): String? {
+        val token = get("nextPageToken")?.takeUnless { it.isNull } ?: return null
+        return token.takeIf { it.isString }?.stringValue()?.takeIf { it.isNotBlank() } ?: bad("nextPageToken 모양")
+    }
+
     private fun JsonNode.text(field: String): String? = get(field)?.takeIf {
         it.isString
     }?.stringValue()?.takeIf { it.isNotBlank() }
@@ -216,7 +222,7 @@ class DfnsWalletPort internal constructor(private val http: DfnsHttp) : WalletPo
     companion object {
         /**
          * 배포 비밀 값으로 만든다 — 서비스 계정 토큰, 자격 증명 id, Ed25519 개인 키(base64 32바이트).
-         * sandbox 자격 증명은 RSA였다 — 운영 키 종류는 아직 정하지 않았다(progress.md 11단계).
+         * 온프렘 키 종류를 확인할 때까지 Ed25519만(사용자 2026-12-11), sandbox RSA 자격 증명은 시험 전용.
          */
         fun fromSecrets(
             baseUrl: String,
