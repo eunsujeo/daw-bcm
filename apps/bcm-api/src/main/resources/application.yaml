@@ -1,3 +1,15 @@
 spring:
   application:
     name: bcm-api
+  datasource:
+    hikari:
+      # DB 세션 시간대 UTC(account.md 5절), 표 권한은 앱 역할로(sql/ddl/00_roles.sql)
+      connection-init-sql: "SET TIME ZONE 'UTC'; SET ROLE bcm_api"
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+server:
+  servlet:
+    # openapi servers
+    context-path: /blockchain/manage-api

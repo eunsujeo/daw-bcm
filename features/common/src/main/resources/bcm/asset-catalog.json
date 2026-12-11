@@ -1,0 +1,34 @@
+{
+  "assets": [
+    {
+      "network": "ETHEREUM_SEPOLIA",
+      "symbol": "USDC",
+      "decimals": 6,
+      "contract": "0x1c7d4b196cb0c7b01d743fbc6116a902379c7238"
+    },
+    {
+      "network": "ETHEREUM_SEPOLIA",
+      "symbol": "KRWK",
+      "decimals": 18,
+      "contract": "0xc71f90e479c10ff9c3c1aff8538d3159d02303ec"
+    },
+    {
+      "network": "BASE_SEPOLIA",
+      "symbol": "USDC",
+      "decimals": 6,
+      "contract": "0x036cbd53842c5426634e7929541ec2318f3dcf7e"
+    },
+    {
+      "network": "BASE_SEPOLIA",
+      "symbol": "KRWK",
+      "decimals": 18,
+      "contract": "0x94107877d2553f519c553ae04fe85b040bdc7869"
+    },
+    {
+      "network": "SOLANA_DEVNET",
+      "symbol": "USDC",
+      "decimals": 6,
+      "contract": "4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU"
+    }
+  ]
+}
