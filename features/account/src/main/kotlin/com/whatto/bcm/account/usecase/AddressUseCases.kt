@@ -106,7 +106,8 @@ class AccountAddresses internal constructor(
         if (order != ASC && order != DESC) problems += FieldProblem(ORDER, ORDER_RULE)
         val scope = listOf(CURSOR_SCOPE, accountType, accountId, query.network.orEmpty(), query.symbol.orEmpty(), order)
             .joinToString("|")
-        val after = query.cursor?.let { decodeCursor(it, scope) }
+        // 다른 칸이 틀렸으면 커서는 형식만 본다(맞는 커서를 틀렸다고 하지 않게)
+        val after = query.cursor?.let { decodeCursor(it, scope.takeIf { problems.isEmpty() }) }
         if (query.cursor != null && after == null) problems += FieldProblem(CURSOR, CURSOR_RULE)
         if (problems.isNotEmpty() || limit == null) return AddressPageResult.Invalid(problems)
         if (!ACCOUNT_ID_FORMAT.matches(accountId) || !store.accountExists(accountId, accountType)) {
@@ -134,15 +135,15 @@ class AccountAddresses internal constructor(
     private fun encodeCursor(scope: String, last: AssetKey): String = Base64.getUrlEncoder().withoutPadding()
         .encodeToString(listOf(CURSOR_VERSION, scope, last.network, last.symbol).joinToString("\n").toByteArray())
 
-    /** 같은 경로·계정·조건·방향에서 낸 커서면 마지막 줄의 조합, 아니면 null. */
-    private fun decodeCursor(cursor: String, scope: String): AssetKey? {
+    /** 같은 경로·계정·조건·방향([scope] — null이면 보지 않음)에서 낸 커서면 마지막 줄의 조합, 아니면 null. */
+    private fun decodeCursor(cursor: String, scope: String?): AssetKey? {
         val text = try {
             String(Base64.getUrlDecoder().decode(cursor))
         } catch (_: IllegalArgumentException) {
             return null
         }
         val lines = text.split("\n")
-        val ok = lines.size == 4 && lines[0] == CURSOR_VERSION && lines[1] == scope &&
+        val ok = lines.size == 4 && lines[0] == CURSOR_VERSION && (scope == null || lines[1] == scope) &&
             NETWORK.matches(lines[2]) && SYMBOL.matches(lines[3])
         return if (ok) AssetKey(lines[2], lines[3]) else null
     }

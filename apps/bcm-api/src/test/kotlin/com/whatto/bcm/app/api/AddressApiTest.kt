@@ -30,7 +30,8 @@ class AddressApiTest(@Value("\${local.server.port}") port: Int) {
             c.createStatement().execute(
                 """
                 INSERT INTO bcm_pblc_ast_m (ntwk_cd, tkn_smbl, open_dttm) VALUES
-                ('ETHEREUM_SEPOLIA', 'USDC', now()), ('SOLANA_DEVNET', 'USDC', now()), ('BASE_SEPOLIA', 'KRWK', now())
+                ('ETHEREUM_SEPOLIA', 'USDC', now()), ('ETHEREUM_SEPOLIA', 'KRWK', now()),
+                ('SOLANA_DEVNET', 'USDC', now()), ('BASE_SEPOLIA', 'KRWK', now())
                 ON CONFLICT DO NOTHING
                 """.trimIndent(),
             )
@@ -400,7 +401,8 @@ class AddressApiTest(@Value("\${local.server.port}") port: Int) {
         val empty = http.get("/accounts/$account/addresses", "req-list-0001")
         issue(
             account,
-            """[{"network": "SOLANA_DEVNET", "symbol": "USDC"}, {"network": "ETHEREUM_SEPOLIA", "symbol": "USDC"}]""",
+            """[{"network": "SOLANA_DEVNET", "symbol": "USDC"}, {"network": "ETHEREUM_SEPOLIA", "symbol": "USDC"},
+                {"network": "ETHEREUM_SEPOLIA", "symbol": "KRWK"}]""",
         )
         // 목록 밖 조합(Base KRWK)의 매핑 — 맨 앞에 오는 조합이라 자르기 전에 걸러야 첫 페이지가 비지 않는다
         TestDatabase.owner().use { c ->
@@ -409,13 +411,16 @@ class AddressApiTest(@Value("\${local.server.port}") port: Int) {
                     "VALUES ('$account', 'BASE_SEPOLIA', 'KRWK', 'MAPPED')",
             )
         }
-        val eth = """{"network": "ETHEREUM_SEPOLIA", "symbol": "USDC", "address": "${stock.evm}"}"""
+        // 같은 네트워크의 두 조합은 symbol 순 — 커서가 symbol까지 봐야 다음 조합이 빠지지 않는다
+        val ethKrwk = """{"network": "ETHEREUM_SEPOLIA", "symbol": "KRWK", "address": "${stock.evm}"}"""
+        val ethUsdc = """{"network": "ETHEREUM_SEPOLIA", "symbol": "USDC", "address": "${stock.evm}"}"""
         val sol = """{"network": "SOLANA_DEVNET", "symbol": "USDC", "address": "${stock.solana}"}"""
 
         val first = list(account, "limit=1", "req-list-0002")
-        val last = list(account, "limit=1&cursor=${first.cursor()}")
-        val descFirst = list(account, "limit=1&order=desc")
-        val descLast = list(account, "limit=1&order=desc&cursor=${descFirst.cursor()}")
+        val second = list(account, "limit=1&cursor=${first.cursor()}")
+        val last = list(account, "limit=1&cursor=${second.cursor()}")
+        val descFirst = list(account, "limit=2&order=desc")
+        val descLast = list(account, "limit=2&order=desc&cursor=${descFirst.cursor()}")
 
         assertThat(empty.status).isEqualTo(200)
         assertThat(empty.body).isEqualTo(
@@ -425,24 +430,25 @@ class AddressApiTest(@Value("\${local.server.port}") port: Int) {
             ),
         )
         assertThat(first.status).isEqualTo(200)
-        assertThat(first.body["data"]).isEqualTo(http.tree("[$eth]"))
+        assertThat(first.body["data"]).isEqualTo(http.tree("[$ethKrwk]"))
         assertThat(first.body["pagination"]["hasMore"].asBoolean()).isTrue()
         assertThat(first.body["meta"]).isEqualTo(http.tree("""{"requestId": "req-list-0002"}"""))
+        assertThat(second.body["data"]).isEqualTo(http.tree("[$ethUsdc]"))
+        assertThat(second.body["pagination"]["hasMore"].asBoolean()).isTrue()
         assertThat(last.body).isEqualTo(page("[$sol]", last.requestId))
-        assertThat(descFirst.body["data"]).isEqualTo(http.tree("[$sol]"))
-        assertThat(descLast.body).isEqualTo(page("[$eth]", descLast.requestId))
-        assertThat(list(account, "").body["data"]).isEqualTo(http.tree("[$eth, $sol]"))
-        assertThat(list(account, "limit=2").body["pagination"]["hasMore"].asBoolean()).isFalse()
-        assertThat(list(account, "network=SOLANA_DEVNET").body["data"]).isEqualTo(http.tree("[$sol]"))
-        assertThat(list(account, "symbol=USDC&order=desc").body["data"]).isEqualTo(http.tree("[$sol, $eth]"))
+        assertThat(descFirst.body["data"]).isEqualTo(http.tree("[$sol, $ethUsdc]"))
+        assertThat(descLast.body).isEqualTo(page("[$ethKrwk]", descLast.requestId))
+        assertThat(list(account, "").body["data"]).isEqualTo(http.tree("[$ethKrwk, $ethUsdc, $sol]"))
+        assertThat(list(account, "limit=3").body["pagination"]["hasMore"].asBoolean()).isFalse()
+        val ethereum = list(account, "network=ETHEREUM_SEPOLIA")
+        assertThat(ethereum.body["data"]).isEqualTo(http.tree("[$ethKrwk, $ethUsdc]"))
+        assertThat(list(account, "symbol=USDC&order=desc").body["data"]).isEqualTo(http.tree("[$sol, $ethUsdc]"))
         assertThat(list(account, "network=BASE_SEPOLIA").body["data"]).isEqualTo(http.tree("[]"))
 
         remove(account, """[{"network": "ETHEREUM_SEPOLIA", "symbol": "USDC"}]""")
-        assertThat(list(account, "").body["data"]).isEqualTo(http.tree("[$sol]"))
-        // 이어 받던 커서도 뺀 조합을 건너뛴다
-        assertThat(
-            list(account, "limit=1&cursor=${descFirst.cursor()}&order=desc").body["data"],
-        ).isEqualTo(http.tree("[]"))
+        assertThat(list(account, "").body["data"]).isEqualTo(http.tree("[$ethKrwk, $sol]"))
+        // 이어 받던 커서(마지막 줄이 뺀 조합)도 그 다음부터
+        assertThat(list(account, "limit=1&cursor=${first.cursor()}").body["data"]).isEqualTo(http.tree("[$sol]"))
     }
 
     @Test
@@ -504,12 +510,15 @@ class AddressApiTest(@Value("\${local.server.port}") port: Int) {
         }
         assertThat(list(account, "limit=500").status).isEqualTo(200)
         assertThat(list(account, "order=asc&cursor=$cursor").status).isEqualTo(200)
+        // 다른 칸이 틀렸으면 맞는 커서는 문제로 치지 않는다
+        assertThat(fields(list(account, "order=up&cursor=$cursor"))).containsExactly("order")
         val broken = listOf(
             "/accounts/$account/addresses?cursor=not*base64",
             "/accounts/$account/addresses?cursor=" + encode("1\nsomething else"),
             "/accounts/$account/addresses?cursor=${cursor}AA",
             "/accounts/$account/addresses?cursor=$cursor&order=desc",
             "/accounts/$account/addresses?cursor=$cursor&network=SOLANA_DEVNET",
+            "/accounts/$account/addresses?cursor=$cursor&symbol=USDC",
             "/accounts/$account/addresses?cursor=$cursor&limit=1&cursor=$cursor",
             "/accounts/$other/addresses?cursor=$cursor",
             // 다른 경로 — 계정 확인(404)보다 먼저 커서가 맞지 않는다
@@ -523,41 +532,40 @@ class AddressApiTest(@Value("\${local.server.port}") port: Int) {
     data class Stock(val no: Long, val evm: String, val solana: String)
 
     /** 표 소유자로 READY 재고 하나(Ethereum·Base·Solana 네트워크 주소, [keys]의 자산 자원)를 넣는다. */
-    private fun seedStock(
-        provider: String = "local",
-        keys: List<Pair<String, String>> = listOf("ETHEREUM_SEPOLIA" to "USDC", "SOLANA_DEVNET" to "USDC"),
-    ): Stock = TestDatabase.owner().use { c ->
-        val evm = "0x" + UUID.randomUUID().toString().replace("-", "") + "00000000"
-        val solana = base58(UUID.randomUUID().toString() + UUID.randomUUID())
-        val round = c.long(
-            "INSERT INTO bcm_stck_rnd_m (prvd_cd, frst_reg_dttm) VALUES ('$provider', now()) RETURNING rnd_no",
-        )
-        val no = c.long(
-            "INSERT INTO bcm_stck_m (prvd_cd, stck_stcd, rnd_no, rnd_seq, frst_reg_dttm, chng_dttm, rdy_dttm) " +
-                "VALUES ('$provider', 'READY', $round, 0, now(), now(), now()) RETURNING stck_no",
-        )
-        val resource = c.long(
-            "INSERT INTO bcm_acnt_rsrc_m (stck_no, rsrc_knd_cd, vndr_ref, frst_reg_dttm) " +
-                "VALUES ($no, 'WALLET_KEY', 'key-${UUID.randomUUID()}', now()) RETURNING rsrc_id",
-        )
-        mapOf(
-            "ETHEREUM_SEPOLIA" to evm,
-            "BASE_SEPOLIA" to evm,
-            "SOLANA_DEVNET" to solana,
-        ).forEach { (network, address) ->
-            c.createStatement().execute(
-                "INSERT INTO bcm_ntwk_rsrc_m (stck_no, ntwk_cd, acnt_rsrc_id, vndr_ref, wllt_addr, frst_reg_dttm) " +
-                    "VALUES ($no, '$network', $resource, 'wa-${UUID.randomUUID()}', '$address', now())",
+    private fun seedStock(provider: String = "local", keys: List<Pair<String, String>> = LISTED): Stock =
+        TestDatabase.owner().use { c ->
+            val evm = "0x" + UUID.randomUUID().toString().replace("-", "") + "00000000"
+            val solana = base58(UUID.randomUUID().toString() + UUID.randomUUID())
+            val round = c.long(
+                "INSERT INTO bcm_stck_rnd_m (prvd_cd, frst_reg_dttm) VALUES ('$provider', now()) RETURNING rnd_no",
             )
-        }
-        keys.forEach { (network, symbol) ->
-            c.createStatement().execute(
-                "INSERT INTO bcm_ast_rsrc_m (stck_no, ntwk_cd, tkn_smbl, frst_reg_dttm) " +
-                    "VALUES ($no, '$network', '$symbol', now())",
+            val no = c.long(
+                "INSERT INTO bcm_stck_m (prvd_cd, stck_stcd, rnd_no, rnd_seq, frst_reg_dttm, chng_dttm, rdy_dttm) " +
+                    "VALUES ('$provider', 'READY', $round, 0, now(), now(), now()) RETURNING stck_no",
             )
+            val resource = c.long(
+                "INSERT INTO bcm_acnt_rsrc_m (stck_no, rsrc_knd_cd, vndr_ref, frst_reg_dttm) " +
+                    "VALUES ($no, 'WALLET_KEY', 'key-${UUID.randomUUID()}', now()) RETURNING rsrc_id",
+            )
+            mapOf(
+                "ETHEREUM_SEPOLIA" to evm,
+                "BASE_SEPOLIA" to evm,
+                "SOLANA_DEVNET" to solana,
+            ).forEach { (network, address) ->
+                c.createStatement().execute(
+                    "INSERT INTO bcm_ntwk_rsrc_m " +
+                        "(stck_no, ntwk_cd, acnt_rsrc_id, vndr_ref, wllt_addr, frst_reg_dttm) " +
+                        "VALUES ($no, '$network', $resource, 'wa-${UUID.randomUUID()}', '$address', now())",
+                )
+            }
+            keys.forEach { (network, symbol) ->
+                c.createStatement().execute(
+                    "INSERT INTO bcm_ast_rsrc_m (stck_no, ntwk_cd, tkn_smbl, frst_reg_dttm) " +
+                        "VALUES ($no, '$network', '$symbol', now())",
+                )
+            }
+            Stock(no, evm, solana)
         }
-        Stock(no, evm, solana)
-    }
 
     private fun customer(): String = http.post("/accounts", """{"externalAccountId": "user-${UUID.randomUUID()}"}""")
         .body["data"]["accountId"]
@@ -659,6 +667,12 @@ class AddressApiTest(@Value("\${local.server.port}") port: Int) {
         @DynamicPropertySource
         fun settings(registry: DynamicPropertyRegistry) {
             TestDatabase.SETTINGS.forEach { (k, v) -> registry.add(k) { v } }
+            // 같은 네트워크에 조합 둘(조회 순서·커서 시험) — 공통 시험 설정 composition 뒤에 더한다
+            registry.add("bcm.composition[2].network") { "ETHEREUM_SEPOLIA" }
+            registry.add("bcm.composition[2].symbol") { "KRWK" }
         }
+
+        /** 이 시험의 자산 목록(설정 composition ∩ public asset). */
+        val LISTED = listOf("ETHEREUM_SEPOLIA" to "USDC", "ETHEREUM_SEPOLIA" to "KRWK", "SOLANA_DEVNET" to "USDC")
     }
 }
