@@ -35,9 +35,16 @@ interface WalletPort {
 
 /**
  * 1단계 job 하나. [kind]는 `bcm_stck_bat_m.bat_knd_cd`, [keyKind]는 만든 키의 `bcm_acnt_rsrc_m.rsrc_knd_cd`,
- * [network]는 bulk로 만드는 지갑의 네트워크, [keyReuseNetworks]는 그 키로 2단계에서 만드는 네트워크.
+ * [network]는 bulk로 만드는 지갑의 네트워크, [keyReuseNetworks]는 그 키로 2단계에서 만드는 네트워크,
+ * [nameTag]는 이름 접두어 `bcm-r{rnd_no}-{nameTag}-`의 칸(vendor-differences.md 2.10절).
  */
-data class BulkJob(val kind: String, val keyKind: String, val network: String, val keyReuseNetworks: List<String>)
+data class BulkJob(
+    val kind: String,
+    val keyKind: String,
+    val network: String,
+    val keyReuseNetworks: List<String>,
+    val nameTag: String,
+)
 
 data class BulkStartTarget(val job: BulkJob, val count: Int, val namePrefix: String)
 

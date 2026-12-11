@@ -21,8 +21,9 @@ class FillLease internal constructor(
     }
 
     inner class Held internal constructor(val token: String, private val started: Long) {
-        /** 만료 1분 전(잡은 뒤 4분)까지만 새 벤더 호출을 시작한다. */
-        fun canStartVendorCall(): Boolean = ticks() - started < VENDOR_CALL_WINDOW.toNanos()
+        /** 만료 1분 전(잡은 뒤 4분)까지만 새 벤더 호출을 시작한다. [after]만큼 기다린 뒤에도 그 안인지 본다. */
+        fun canStartVendorCall(after: Duration = Duration.ZERO): Boolean =
+            ticks() + after.toNanos() - started < VENDOR_CALL_WINDOW.toNanos()
 
         /** 아직 내 lease면 행을 잠그고 true — 기록·반영 트랜잭션의 첫 문장. false면 그 트랜잭션을 되돌린다. */
         fun lockIfMine(): Boolean = store.lockMine(token)

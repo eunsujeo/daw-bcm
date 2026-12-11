@@ -12,3 +12,9 @@ spring:
 bcm:
   # 재고 채우기 확인 간격(account.md 3.1절 설정)
   fill-check-interval: PT30S
+  # 채우기 목표 수·라운드 최대 수·시작 비율(%) — 예 값, 첫 값은 속도 측정 뒤(account.md 3.1절 설정·한도)
+  fill-target-count: 100
+  fill-round-max: 50
+  fill-start-percent: 20
+  # 벤더 호출 timeout(인증 단계 포함) — 1분 미만(lease 만료 1분 전 규칙)
+  vendor-call-timeout: PT30S

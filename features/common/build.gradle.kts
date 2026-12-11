@@ -11,6 +11,8 @@ dependencies {
     "compileOnly"(libs.spring.boot.starter.data.jpa)
     "implementation"(libs.jackson.module.kotlin)
     "testFixturesImplementation"(platform(libs.spring.boot.bom))
+    // 시계를 바꾼 lease(LeaseClock)가 JdbcClient를 받는다 — 쓰는 앱이 JPA starter를 갖는다
+    "testFixturesCompileOnly"(libs.spring.boot.starter.data.jpa)
     "testFixturesApi"("org.springframework.boot:spring-boot-starter-test")
     "testFixturesApi"(libs.spring.boot.testcontainers)
     "testFixturesApi"(libs.testcontainers.postgresql)
