@@ -52,7 +52,7 @@ sequenceDiagram
 ```
 
 - Dfns
-  - Ethereum bulk와 Solana bulk가 각각 따로 call 기록이다(요청은 `networks` 목록에 네트워크 하나·count·이름 접두어 — 네트워크 하나를 문자열로 주면 거절(SaaS sandbox 1회 관찰, 2026-10-28 관찰·공개 문서와 엇갈림 — [직접 시험 2026-12-11](../vendor/questions/dfns-f1-fill-direct-test-2026-12-11.md) R1)). bulk 시작에는 멱등 키가 없다. job마다 master key를 새로 만들고 지갑 이름은 접두어 뒤에 0부터 번호가 붙는다(DFNS-WALLET-22). job의 master key id를 job 행에 저장한다.
+  - Ethereum bulk와 Solana bulk가 각각 따로 call 기록이다(요청은 `networks` 목록에 네트워크 하나·count·이름 접두어 — 네트워크 하나를 문자열로 주면 거절(DFNS-WALLET-28 — SaaS sandbox 1회 관찰, 2026-10-28 관찰·공개 문서와 엇갈림)). bulk 시작에는 멱등 키가 없다. job마다 master key를 새로 만들고 지갑 이름은 접두어 뒤에 0부터 번호가 붙는다(DFNS-WALLET-22). job의 master key id를 job 행에 저장한다.
   - 재고 행은 (EVM 호출, `rnd_seq`)와 (Solana 호출, `rnd_seq`)로 두 지갑에 짝지어진다. 두 쪽 1단계 자원이 다 있는 재고만 2단계로 간다. 두 job은 각각 시작·추적한다(그림의 반복은 job마다라는 뜻 — 한 job이 끝나야 다음을 시작하는 것이 아님).
   - job 상태가 Completed면 job 지갑 목록을 목록 조회 규칙(account.md 5.7절)대로 첫 페이지부터 끝까지 읽고, 끝까지 읽은 뒤에만 전체 결과로 이름 중복(같은 이름의 서로 다른 지갑 id)·누락을 판단한다. 이름 = `nm_prfx` + `rnd_seq`. 결과로 키·지갑·주소를 저장하고, 지갑이 생긴 네트워크에서 stock composition 자산의 자산 행도 함께 넣는다(벤더 호출 없음, 이 문서 2.10절).
   - bulk 한 번의 상한: count 1~1,000,000(DFNS-WALLET-06), 온프렘 master key당 파생 키 1,000,000(DFNS-ANS-01). 라운드 최대 수가 넘으면 기동 거절.
@@ -93,7 +93,7 @@ sequenceDiagram
 
 - 공통 흐름의 자리: 429를 버리지 않는 근거는 같은 대상에 자원이 둘 생기지 않는 벤더 장치다. '이미 있음' 거절은 `FAILED` — 연결 전 재고는 버리고, `ASSIGNED` 재고만 한 번 조회(account.md 3.2·3.3절).
 - Dfns
-  - 같은 기존 `signingKey.id`·네트워크의 지갑은 하나(DFNS-WALLET-07)라 이미 있으면 400(DFNS-WALLET-11). 원 본문은 `error.message` "key already used for network"·`error.details`의 keyId·network·walletId([직접 시험 2026-12-11](../vendor/questions/dfns-f1-fill-direct-test-2026-12-11.md) R6) — 이 message이고 details의 keyId·network가 요청과 같은 400만 '이미 있음', 다른 400은 실패(SaaS sandbox 1회 관찰, 온프렘 미확인). `ASSIGNED` 재고 backfill `CREATE`가 '이미 있음'이면 조회(사용자 2026-11-30 규칙).
+  - 같은 기존 `signingKey.id`·네트워크의 지갑은 하나(DFNS-WALLET-07)라 이미 있으면 400(DFNS-WALLET-11). 원 본문은 `error.message` "key already used for network"·`error.details`의 keyId·network·walletId(DFNS-WALLET-29) — 이 message이고 details의 keyId·network가 요청과 같은 400만 '이미 있음', 다른 400은 실패(SaaS sandbox 1회 관찰, 온프렘 미확인). `ASSIGNED` 재고 backfill `CREATE`가 '이미 있음'이면 조회(사용자 2026-11-30 규칙).
   - 지갑 하나를 지우면 키와 그 키의 모든 지갑이 지워진다 → BCM은 지우지 않음(DFNS-WALLET-07).
   - 429 뒤 재전송이 200이었던 직접 시험(DFNS-WALLET-26)은 참고만.
   - 새 키 만들기·HD 파생은 이 범위 밖(account.md 5.14절).
@@ -151,7 +151,7 @@ sequenceDiagram
 ### 2.11 예외 처리 체크리스트·공통 계약 시험에서 옮긴 것
 
 - [carry-edge-cases.md](carry-edge-cases.md) 3절과 [provider-contract-scenarios.md](provider-contract-scenarios.md) 계정 절의 벤더 전용 내용은 위 2.2~2.9에 넣고, 그 두 문서의 줄에는 가리킴만 남겼다.
-- Dfns '이미 있음' 400(같은 키·같은 네트워크 지갑 재생성): DFNS-WALLET-11 · dfns-direct-test-2026-10-06 T4 · dfns-f1-fill-direct-test-2026-12-11 R6(원 본문)
+- Dfns '이미 있음' 400(같은 키·같은 네트워크 지갑 재생성): DFNS-WALLET-11 · dfns-direct-test-2026-10-06 T4 · DFNS-WALLET-29(원 본문)
 - Dfns 생성 멱등 없음(같은 name·externalId로 키·지갑 중복): DFNS-ANS-14, DFNS-WALLET-03, DFNS-KEY-01·DFNS-KEY-02·DFNS-KEY-03 (0016·0027) · dfns-direct-test-2026-10-06 T3 · `DfnsKeyReuseTest`
 - Dfns 조회 '없음'(지갑 목록): DFNS-WALLET-03·DFNS-WALLET-10·DFNS-WALLET-11
 - Dfns bulk 응답 유실(멱등 키 없음): DFNS-WALLET-06 · DFNS-WALLET-22(관찰)
