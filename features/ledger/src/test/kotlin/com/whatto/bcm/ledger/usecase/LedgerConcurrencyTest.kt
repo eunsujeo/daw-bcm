@@ -107,7 +107,7 @@ class LedgerConcurrencyTest(
         assertThat(balances()).isEqualTo(mapOf(depositA.address to "9"))
     }
 
-    // --- 확정 종류 — bctx 접미어를 받아 그 확정의 줄들(입력 순서는 일부러 키 순서와 다르게)
+    // --- 확정 종류 — bctx 접미어를 받아 그 확정의 줄들(입력 순서는 종류끼리 서로 반대로)
 
     private val kinds: List<(String) -> List<LedgerLine>> = listOf(
         // 레그 셋 입금 입력 — 입금 셋을 한 트랜잭션에(deposit.md 3.1절). 입력 순서 A → B → 옴니버스는 아래 집금·내부 이동과 반대
@@ -173,7 +173,10 @@ class LedgerConcurrencyTest(
     private fun waitUntilBlocked(posting: Future<*>) {
         val until = System.nanoTime() + TimeUnit.SECONDS.toNanos(30)
         while (LedgerTestData.rows(WAITING).single() == "0") {
-            if (posting.isDone) posting.get()
+            if (posting.isDone) {
+                posting.get()
+                error("원장 쓰기가 잠금을 기다리지 않고 끝났다")
+            }
             check(System.nanoTime() < until) { "원장 쓰기가 잠금을 기다리지 않았다" }
             Thread.sleep(20)
         }
