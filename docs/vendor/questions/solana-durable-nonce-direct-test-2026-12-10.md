@@ -58,8 +58,6 @@ USDC mint는 `4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU`(devnet), Fireblocks 
 | T16 | Fireblocks `POST /v1/transactions` {operation `PROGRAM_CALL`, assetId `SOL_TEST`, source vault 23, `extraParameters` {`programCallData` = vault 23이 자기에게 SOL 1 lamport를 보내는 서명 전 거래(유효한 blockhash), `useDurableNonce`: false}} | R18 |
 | T17 | Fireblocks 송금(amount 0.004001)을 만들고 조회 응답에 `txHash`가 처음 보인 때(`BROADCASTING`) 그 hash를 `replaceTxByHash`에 넣은 같은 송금을 한 번 더 `POST` | R19 |
 | T18 | (읽기만) 두 지갑 잔고, Dfns nonce 계정 둘의 `getAccountInfo`·`getSignaturesForAddress`, 실패·취소로 끝난 거래 다시 조회 | R20 |
-| R21 | (R3·R4·R5·R6 ③④·R19 모아 봄) 이날 Fireblocks가 낸 거래 14건의 nonce 계정은 14개가 모두 달랐고 R1의 8개와도 겹치지 않았다. `nonceAuthority`는 R1의 8건과 이 14건, 22건 모두 `EXGQ1oMJ…`다. |
-| R22 | Fireblocks 거래 조회 응답(`GET /v1/transactions/{id}`)에는 nonce 계정을 알려 주는 칸이 없었다(`blockInfo`는 `blockHeight`·`blockHash`). nonce 계정은 체인 거래에서만 읽었다. |
 
 ## 결과
 
@@ -85,6 +83,8 @@ USDC mint는 `4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU`(devnet), Fireblocks 
 | R18 | (Fireblocks program call, `useDurableNonce` false) `POST` 200 `SUBMITTED` → `PENDING_ENRICHMENT` → `BLOCKED`/`BLOCKED_BY_POLICY`(`1a25fb7a-2d1d-4abb-b22a-ce83868e3fac`, `txHash` 빈 값). 만료된 blockhash는 넣어 보지 않았다. |
 | R19 | (`BROADCASTING`으로 보인 거래의 hash로 `replaceTxByHash`) 첫 송금 `2f118c8c-…`이 `BROADCASTING`/`QUEUED_FOR_BROADCAST`·hash `g1sxLYSB5BV4mzg6c3pYy47EC2C3FWawDsqpfF2fBCavGYu5BAfXsAJiEEijjhg8QSK7gm5B2L6JKRxAP5Yr7A9`로 보인 +6.0초에 둘째 `POST`를 보냈고 +7.0초에 200 {"id": "34bd81c7-174d-4338-b246-0b1bfef36d2f", "status": "SUBMITTED"}를 받았다(직후 조회한 첫 송금은 `COMPLETED`). 둘 다 `COMPLETED`/`CONFIRMED`: 첫 송금 slot 531437530(nonce 계정 `D8Nsbq3SqpawPNHMcaQiDHsiU3qC8AjzVYYDruM7XUwF`), 둘째 hash `4oBvWtcSxPCd2BMP2rhGEsQS3kP6BbGymkcNMh6LmdgvYkzXosarqiRWKJJ2pjqHZXdCXaDszYoJJLC2eqiSrfBE` slot 531437552(nonce 계정 `84ifoZf6PyqzVgQSKa4SLkkGDez9HPdubid5XdkBFfAk`), 둘째 송금의 조회 응답에 `replacedTxHash` = 첫 hash(`POST` 200 응답은 `id`·`status`뿐). USDC 0.004001이 두 번 나갔다. 앞뒤 시각: 첫 거래 체인 `blockTime` 05:27:31Z, 둘째 `POST`를 보낸 때 05:27:31.393Z(응답 05:27:32.350Z), 둘째 `createdAt` 05:27:32.119Z, 첫 송금 `lastUpdated`(`COMPLETED`) 05:27:32.357Z — 첫 거래의 체인 `blockTime`과 둘째 `POST`를 보낸 때가 같은 초여서, 요청 때 첫 거래가 블록에 들어가 있었는지는 가를 수 없다. 블록에 들어가기 전인 것이 확인된 거래에 보낸 `replaceTxByHash`는 보지 못했다. |
 | R20 | 끝 잔고(체인): vault 23 SOL 6936738629(−140276 = 10026 × 3 + 10018 × 11)·USDC 19961463(−22037 = 들어간 송금 14건 합), Dfns 지갑 SOL 47275720(−1182176 = 5045 × 10 + 5061 × 7 + 1076299 + 5000 × 4)·USDC 25193(+22037 − 5844), 받는 주소 USDC 6844(+5844 = 들어간 송금 17건 합). Dfns nonce 계정 둘은 535600 lamports 그대로, `authority` = 지갑 주소, `getSignaturesForAddress`는 `GVX6RajB…` 5건(만들기 1 + 송금 4)·`6TdhEL5K…` 4건(만들기 1 + 송금 3). 취소된 Fireblocks 2건·`BLOCKED` 1건, `Failed`였던 Dfns 송금 4건·거래 6건은 다시 조회해도 그대로였다. |
+| R21 | (R3·R4·R5·R6 ③④·R19 모아 봄) 이날 Fireblocks가 낸 거래 14건의 nonce 계정은 14개가 모두 달랐고 R1의 8개와도 겹치지 않았다. `nonceAuthority`는 R1의 8건과 이 14건, 22건 모두 `EXGQ1oMJ…`다. |
+| R22 | Fireblocks 거래 조회 응답(`GET /v1/transactions/{id}`)에는 nonce 계정을 알려 주는 칸이 없었다(`blockInfo`는 `blockHeight`·`blockHash`). nonce 계정은 체인 거래에서만 읽었다. |
 
 R17의 건별 값(남은 블록 = `lastValidBlockHeight` − `getBlockHeight`(confirmed), `isBlockhashValid`는 processed 기준, blockhash를 받은 때부터 제출 직전까지 10건에서 devnet 블록 높이는 7.9~41.0초에 28~170 올랐다):
 
