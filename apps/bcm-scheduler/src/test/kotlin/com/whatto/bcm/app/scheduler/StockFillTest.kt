@@ -21,6 +21,9 @@ import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.test.context.DynamicPropertyRegistry
 import org.springframework.test.context.DynamicPropertySource
 import java.time.Duration
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 /** 재고 채우기 한 실행(account.md 3.1·3.2절) — 메모리 벤더([FakeWallets])와 시험 DB로. */
 @SpringBootTest
@@ -429,6 +432,168 @@ class StockFillTest(@Autowired private val runner: StockFillRunner, @Autowired p
             .containsExactly("1", "3")
         assertThat(Db.strings("SELECT stck_stcd FROM bcm_stck_m ORDER BY stck_no"))
             .containsExactly("READY", "DISCARDED", "READY")
+    }
+
+    // 앞 실행이 CREATE 응답을 기다리는 동안 takeover — 결과 없는 call 기록을 다시 보내지 않고 닫고, 늦은 응답은 기록만
+    @Test
+    fun `scheduler 둘 — CREATE 중 takeover하면 결과 없는 call 기록은 FAILED·버림, 앞 실행은 응답 기록만`() {
+        runner.run() // bulk 시작
+        val first = runPaused { p ->
+            WALLETS.createReplies += {
+                p.pause()
+                null
+            }
+        }
+        val firstToken = Db.leaseToken()!!
+        Db.expireLease()
+
+        runner.run()
+        val afterSecond = Db.strings("SELECT stck_stcd FROM bcm_stck_m ORDER BY stck_no")
+        first.finish()
+
+        assertThat(afterSecond).containsExactly("DISCARDED", "READY", "READY")
+        assertThat(WALLETS.creates.map { it.keyRef }).doesNotHaveDuplicates().hasSize(3)
+        assertThat(createCalls()).containsExactly("1 FAILED", "2 DONE", "3 DONE")
+        // 앞 실행은 응답만 남기고 반영·마무리·놓기를 하지 않는다
+        assertThat(
+            Db.strings(
+                "SELECT r.lease_tkn FROM bcm_vndr_rsp_l r JOIN bcm_vndr_call_l c USING (call_id) WHERE c.stck_no = 1",
+            ),
+        )
+            .containsExactly(firstToken)
+        assertThat(Db.strings("SELECT stck_stcd FROM bcm_stck_m ORDER BY stck_no"))
+            .containsExactly("DISCARDED", "READY", "READY")
+        assertThat(
+            Db.count("SELECT count(*) FROM bcm_ntwk_rsrc_m WHERE stck_no = 1 AND ntwk_cd = 'BASE_SEPOLIA'"),
+        ).isZero()
+        assertThat(Db.leaseToken()).isNull()
+    }
+
+    // 앞 실행이 bulk 시작 응답을 기다리는 동안 takeover — 다시 보내지 않고, 앞 실행이 남긴 응답 기록의 job id를 이어 쓴다
+    @Test
+    fun `scheduler 둘 — bulk 시작 중 takeover하면 다시 보내지 않고, 늦게 남은 응답의 job id를 다음 실행이 쓴다`() {
+        val first = runPaused { p ->
+            WALLETS.startReplies += {
+                p.pause()
+                null
+            }
+        }
+        Db.expireLease()
+
+        runner.run()
+        val afterSecond = Db.strings("SELECT coalesce(vndr_job_id, '-') FROM bcm_stck_bat_m ORDER BY bat_id")
+        first.finish()
+        runner.run()
+
+        // 둘째 실행: EVM은 응답이 아직 없어 job id 없음 — 다시 보내지 않음, Solana는 처음 보냄(job-1)
+        assertThat(afterSecond).containsExactly("-", "job-1")
+        assertThat(WALLETS.starts.map { it.job.kind }).containsExactly("EVM", "SOLANA")
+        // 앞 실행이 받은 job-2를 셋째 실행이 응답 기록에서 이어 씀
+        assertThat(
+            Db.strings("SELECT vndr_job_id FROM bcm_stck_bat_m ORDER BY bat_id"),
+        ).containsExactly("job-2", "job-1")
+        assertThat(Db.strings("SELECT stck_stcd FROM bcm_stck_m")).containsOnly("READY").hasSize(3)
+    }
+
+    @Test
+    fun `결과 없는 CREATE — 저장된 응답이 완료 검사를 통과하면 다시 보내지 않고 DONE으로 닫는다`() {
+        WALLETS.createReplies += { loseLease(null) }
+        runner.run() // bulk 시작
+        runner.run()
+        Db.owner("UPDATE bcm_prvd_bndg_m SET lease_tkn = NULL, lease_expr_dttm = NULL")
+
+        runner.run()
+
+        assertThat(WALLETS.creates).hasSize(3)
+        assertThat(createCalls()).containsExactly("1 DONE", "2 DONE", "3 DONE")
+        assertThat(Db.strings("SELECT stck_stcd FROM bcm_stck_m")).containsOnly("READY")
+    }
+
+    @Test
+    fun `결과 없는 CREATE — 저장된 응답이 429면 FAILED·재고 그대로·60초 대기, 대기 뒤 새 요청`() {
+        WALLETS.createReplies += { loseLease(VendorReply.RateLimited(VendorResponse(429, "{}".toByteArray()), 5)) }
+        runner.run() // bulk 시작
+        runner.run()
+        Db.owner("UPDATE bcm_prvd_bndg_m SET lease_tkn = NULL, lease_expr_dttm = NULL")
+
+        runner.run()
+
+        assertThat(WALLETS.creates).hasSize(1)
+        assertThat(createCalls()).containsExactly("1 FAILED")
+        assertThat(Db.strings("SELECT stck_stcd FROM bcm_stck_m")).containsOnly("PENDING")
+        assertThat(Db.leaseSecondsLeft()).isEqualTo(60)
+
+        Db.expireLease()
+        runner.run()
+
+        assertThat(WALLETS.creates.map { it.keyRef }).hasSize(4)
+        assertThat(createCalls()).containsExactly("1 FAILED", "1 DONE", "2 DONE", "3 DONE")
+        assertThat(Db.strings("SELECT stck_stcd FROM bcm_stck_m")).containsOnly("READY")
+    }
+
+    @Test
+    fun `결과 없는 CREATE — 저장된 응답이 실패면 FAILED로 닫고 그 재고를 버린다`() {
+        WALLETS.createReplies +=
+            { loseLease(VendorReply.Failed(VendorResponse(500, "oops".toByteArray()), "HTTP 500")) }
+        runner.run() // bulk 시작
+        runner.run()
+        Db.owner("UPDATE bcm_prvd_bndg_m SET lease_tkn = NULL, lease_expr_dttm = NULL")
+
+        runner.run()
+
+        assertThat(WALLETS.creates).hasSize(3)
+        assertThat(createCalls()).containsExactly("1 FAILED", "2 DONE", "3 DONE")
+        assertThat(Db.strings("SELECT stck_stcd FROM bcm_stck_m ORDER BY stck_no"))
+            .containsExactly("DISCARDED", "READY", "READY")
+    }
+
+    @Test
+    fun `Retry-After가 1시간을 넘으면 1시간 — 인증 단계 429는 기다리지 않고 끝내 못 보냄, 대기는 1시간`() {
+        WALLETS.createReplies += { VendorReply.NotSent("서명 단계 429", true, Long.MAX_VALUE) }
+        runner.run() // bulk 시작
+
+        runner.run()
+
+        assertThat(WALLETS.creates).hasSize(1)
+        assertThat(createCalls()).containsExactly("1 FAILED")
+        assertThat(Db.leaseSecondsLeft()).isEqualTo(3600)
+    }
+
+    /** 다른 scheduler가 lease를 가져간 뒤 [reply]를 돌려준다(보통 응답이면 null). */
+    private fun <T> loseLease(reply: VendorReply<T>?): VendorReply<T>? {
+        Db.owner("UPDATE bcm_prvd_bndg_m SET lease_tkn = 'other', lease_expr_dttm = now() + interval '5 minutes'")
+        return reply
+    }
+
+    private fun createCalls() = Db.strings(
+        "SELECT stck_no || ' ' || coalesce(rslt_dvcd, '-') FROM bcm_vndr_call_l WHERE call_knd_cd = 'CREATE' ORDER BY call_id",
+    )
+
+    /** 다른 스레드(앞 scheduler)에서 한 실행 — [arm]이 벤더 호출에 넣은 [Paused.pause]에서 [Paused.finish]까지 멈춘다. */
+    private fun runPaused(arm: (Paused) -> Unit): Paused = Paused().also {
+        arm(it)
+        it.start { runner.run() }
+    }
+
+    class Paused {
+        private val inCall = CountDownLatch(1)
+        private val go = CountDownLatch(1)
+        private lateinit var run: CompletableFuture<Void>
+
+        fun pause() {
+            inCall.countDown()
+            go.await()
+        }
+
+        fun start(block: () -> Unit) {
+            run = CompletableFuture.runAsync(block)
+            assertThat(inCall.await(10, TimeUnit.SECONDS)).isTrue()
+        }
+
+        fun finish() {
+            go.countDown()
+            run.get(10, TimeUnit.SECONDS)
+        }
     }
 
     private fun keysBySeq() = Db.strings(

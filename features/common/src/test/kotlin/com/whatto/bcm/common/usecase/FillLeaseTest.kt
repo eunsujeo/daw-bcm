@@ -62,4 +62,15 @@ class FillLeaseTest {
         assertThat(unknown).isEqualTo(60)
         assertThat(store.heldSeconds).isEqualTo(17)
     }
+
+    @Test
+    fun `Retry-After가 1시간을 넘으면 1시간만 기다린다`() {
+        val held = lease.tryAcquire()!!
+
+        val waits = listOf(3600L, 3601L, Long.MAX_VALUE).map { FillLease.retryWait(it).seconds }
+        held.holdForRetryAfter(Long.MAX_VALUE)
+
+        assertThat(waits).containsExactly(3600, 3600, 3600)
+        assertThat(store.heldSeconds).isEqualTo(3600)
+    }
 }

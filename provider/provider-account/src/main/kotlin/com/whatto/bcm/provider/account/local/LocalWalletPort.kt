@@ -63,9 +63,13 @@ class LocalWalletPort(baseUrl: String, private val callTimeout: Duration) : Wall
 
     override fun startBulk(target: BulkStartTarget, request: ByteArray): VendorReply<String> {
         requireSame(request, bulkStartRequest(target))
-        return reply(send("POST", BULK_PATH, request)) { body ->
-            body.text("id")?.takeIf(JOB_ID::matches) ?: bad("job id 없음·모양")
-        }
+        return bulkStartReply(send("POST", BULK_PATH, request))
+    }
+
+    override fun readBulkStart(response: VendorResponse): VendorReply<String> = bulkStartReply(stored(response))
+
+    private fun bulkStartReply(outcome: Outcome): VendorReply<String> = reply(outcome) { body ->
+        body.text("id")?.takeIf(JOB_ID::matches) ?: bad("job id 없음·모양")
     }
 
     override fun bulkStatus(jobId: String): VendorReply<BulkStatus> {
@@ -102,7 +106,13 @@ class LocalWalletPort(baseUrl: String, private val callTimeout: Duration) : Wall
 
     override fun create(target: CreateTarget, request: ByteArray): VendorReply<VendorWallet> {
         requireSame(request, createRequest(target))
-        val outcome = send("POST", WALLETS_PATH, request)
+        return createReply(target, send("POST", WALLETS_PATH, request))
+    }
+
+    override fun readCreate(target: CreateTarget, response: VendorResponse): VendorReply<VendorWallet> =
+        createReply(target, stored(response))
+
+    private fun createReply(target: CreateTarget, outcome: Outcome): VendorReply<VendorWallet> {
         // 키 하나에 네트워크마다 지갑 하나 — 이미 있으면 409 WalletExists(로컬 벤더 README)
         if (outcome is Outcome.Received && outcome.status == 409 && errorCode(outcome.body) == "WalletExists") {
             return VendorReply.AlreadyExists(VendorResponse(outcome.status, outcome.body))
@@ -154,6 +164,9 @@ class LocalWalletPort(baseUrl: String, private val callTimeout: Duration) : Wall
             if (!future.isDone) future.cancel(true)
         }
     }
+
+    // 응답 기록에는 헤더가 없다
+    private fun stored(response: VendorResponse) = Outcome.Received(response.httpStatus, response.body, null)
 
     /** 2xx면 [read]가 값을 만든다. [read]가 [bad]로 멈추면 응답 이상(Failed). */
     private fun <T> reply(outcome: Outcome, read: (JsonNode) -> T): VendorReply<T> = when (outcome) {

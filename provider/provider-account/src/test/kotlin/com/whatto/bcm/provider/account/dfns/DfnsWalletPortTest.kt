@@ -6,6 +6,7 @@ import com.whatto.bcm.account.port.BulkStartTarget
 import com.whatto.bcm.account.port.BulkState
 import com.whatto.bcm.account.port.CreateTarget
 import com.whatto.bcm.account.port.VendorReply
+import com.whatto.bcm.account.port.VendorResponse
 import com.whatto.bcm.account.port.VendorWallet
 import com.whatto.bcm.provider.account.FakeVendor
 import com.whatto.bcm.provider.account.FakeVendor.Reply
@@ -258,6 +259,35 @@ class DfnsWalletPortTest {
         assertThat(replies[1]).isInstanceOf(VendorReply.AlreadyExists::class.java)
         assertThat((replies[2] as VendorReply.Failed).response!!.httpStatus).isEqualTo(400)
         assertThat(String((replies[3] as VendorReply.Failed).response!!.body)).isEqualTo("boom")
+    }
+
+    @Test
+    fun `stored responses read like sent ones without calling the vendor, and a stored 429 has no Retry-After`() {
+        fun stored(status: Int, body: String) = VendorResponse(status, body.toByteArray())
+        val made = wallet("wa-9", "key-evm-101", "BaseSepolia", "0x3c5e7a9b1d2f4a6c8e0b2d4f6a8c0e1b3d5f7a9c", null)
+
+        val starts = listOf(
+            stored(202, """{"id":"bwj-7","status":"Pending"}"""),
+            stored(200, """{"id":"bwj/../x"}"""),
+            stored(429, "{}"),
+        ).map(port::readBulkStart)
+        val creates = listOf(
+            stored(200, made),
+            stored(200, made.replace("key-evm-101", "key-other")),
+            stored(400, """{"message":"exists"}"""),
+            stored(400, """{"error":"BadRequest"}"""),
+            stored(429, "{}"),
+        ).map { port.readCreate(createTarget, it) }
+
+        assertThat((starts[0] as VendorReply.Done).value).isEqualTo("bwj-7")
+        assertThat(starts[1]).isInstanceOf(VendorReply.Failed::class.java)
+        assertThat((starts[2] as VendorReply.RateLimited).retryAfterSeconds).isNull()
+        assertThat((creates[0] as VendorReply.Done).value.ref).isEqualTo("wa-9")
+        assertThat((creates[1] as VendorReply.Failed).reason).isEqualTo("signingKey.id가 요청과 다름: key-other")
+        assertThat(creates[2]).isInstanceOf(VendorReply.AlreadyExists::class.java)
+        assertThat(creates[3]).isInstanceOf(VendorReply.Failed::class.java)
+        assertThat((creates[4] as VendorReply.RateLimited).retryAfterSeconds).isNull()
+        assertThat(dfns.seen).isEmpty()
     }
 
     @Test

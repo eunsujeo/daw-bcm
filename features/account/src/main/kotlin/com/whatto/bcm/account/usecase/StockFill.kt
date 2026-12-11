@@ -99,9 +99,7 @@ class StockFill internal constructor(
                 when {
                     start == null -> startBulk(round, batch, job)
 
-                    batch.jobId == null ->
-                        // 보냈는지 모름 — 다시 보내지 않고 운영자 처리(account.md 3.1절 예외 표, vendor-differences.md 2.3절)
-                        alert("BULK_START_UNKNOWN", "round=$round batch=${batch.batchId}")
+                    batch.jobId == null -> resumeJob(round, batch, job, start.callId)
 
                     !store.hasBulkFind(batch.batchId) -> collect(round, batch, job, batch.jobId, start.callId)
 
@@ -136,6 +134,21 @@ class StockFill internal constructor(
                 // 결과 칸이 없어 결과 없는 call 기록으로 남는다 — 다음 실행은 job id 없음 줄(account.md 3.1절 '보내지 않음')
                 is VendorReply.NotSent -> notSent(reply, callId, create = false)
             }
+        }
+
+        // 같은 호출의 응답 기록에 job id가 있으면 이어 쓴다 — lease를 잃은 실행자가 받은 응답 등(account.md 3.1절 예외 표)
+        private fun resumeJob(round: Long, batch: FillStore.BatchRow, job: BulkJob, startCallId: Long) {
+            val jobIds = store.responses(startCallId)
+                .mapNotNull { (wallets.readBulkStart(it) as? VendorReply.Done)?.value }
+                .distinct()
+            if (jobIds.size != 1) {
+                // 보냈는지 모름 — 다시 보내지 않고 운영자 처리(account.md 3.1절 예외 표, vendor-differences.md 2.3절)
+                return alert("BULK_START_UNKNOWN", "round=$round batch=${batch.batchId} jobIds=${jobIds.size}")
+            }
+            val jobId = jobIds.single()
+            if (!write { store.setJobId(batch.batchId, jobId) }) return
+            log.info("job id from stored response batch={} call={} job={}", batch.batchId, startCallId, jobId)
+            collect(round, batch, job, jobId, startCallId)
         }
 
         private fun collect(round: Long, batch: FillStore.BatchRow, job: BulkJob, jobId: String, startCallId: Long) {
@@ -242,14 +255,43 @@ class StockFill internal constructor(
             if (!jobs.all { it.keyKind in keys && it.network in made }) return
             for (network in (networks - made).sorted()) {
                 val job = jobs.firstOrNull { network in it.keyReuseNetworks } ?: continue
-                if (store.hasOpenCreate(stock.stockNo, network)) {
-                    // 결과 없는 앞 call 기록은 다음 단계(인계)에서 다룬다 — 새로 보내지 않는다
-                    alert("CREATE_RESULT_UNKNOWN", "stock=${stock.stockNo} network=$network")
-                    continue
-                }
                 val key = keys.getValue(job.keyKind)
+                val target = CreateTarget(key.ref, network)
+                // 앞서 lease를 잡았을 때의 결과 없는 call 기록은 새로 보내지 않고 먼저 닫는다(account.md 3.2절)
+                val open = store.openCreate(stock.stockNo, network)
+                val made = if (open !=
+                    null
+                ) {
+                    closeOpen(stock.stockNo, open, target, key)
+                } else {
+                    create(stock.stockNo, target, key)
+                }
                 // 버린 재고의 남은 네트워크는 보내지 않는다
-                if (!create(stock.stockNo, CreateTarget(key.ref, network), key)) return
+                if (!made) return
+            }
+        }
+
+        /**
+         * 결과 없는 `CREATE`를 저장된 응답 기록으로 닫는다(account.md 3.2절) — 완료 검사를 통과하면 `DONE`, 429면 `FAILED`·재고
+         * 그대로·60초 대기, 응답이 없거나 그 밖이면 `FAILED`·버림. 재고가 아직 `PENDING`이면 true.
+         */
+        private fun closeOpen(stockNo: Long, callId: Long, target: CreateTarget, key: FillStore.KeyRow): Boolean {
+            val stored = store.responses(callId).lastOrNull()
+            log.info("closing CREATE without result call={} stock={} stored={}", callId, stockNo, stored?.httpStatus)
+            return when (val reply = stored?.let { wallets.readCreate(target, it) }) {
+                is VendorReply.Done -> {
+                    var kept = false
+                    reflect(callId, null) { kept = saveWallet(stockNo, callId, target, key, reply.value) }
+                    kept
+                }
+
+                is VendorReply.RateLimited -> rateLimited(callId, null, null, true)
+
+                is VendorReply.AlreadyExists -> failCreate(stockNo, callId, null, "stored already exists")
+
+                is VendorReply.Failed -> failCreate(stockNo, callId, null, "stored ${reply.reason}")
+
+                is VendorReply.NotSent, null -> failCreate(stockNo, callId, null, "no stored response")
             }
         }
 
@@ -324,7 +366,7 @@ class StockFill internal constructor(
             val first = send()
             if (first !is VendorReply.NotSent) return first
             log.info("vendor not sent, retrying once {} reason={}", what, first.reason)
-            val wait = Duration.ofSeconds(if (first.rateLimited) first.retryAfterSeconds ?: DEFAULT_WAIT_SECONDS else 0)
+            val wait = if (first.rateLimited) FillLease.retryWait(first.retryAfterSeconds) else Duration.ZERO
             if (!held.canStartVendorCall(wait)) return first
             if (!wait.isZero) {
                 try {
@@ -442,8 +484,5 @@ class StockFill internal constructor(
         const val BULK_FIND = "BULK_FIND"
         const val DONE = "DONE"
         const val FAILED = "FAILED"
-
-        // 벤더 문서의 한도 창(account.md 3.2절)
-        const val DEFAULT_WAIT_SECONDS = 60L
     }
 }

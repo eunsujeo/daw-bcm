@@ -1,6 +1,7 @@
 package com.whatto.bcm.app.scheduler
 
 import com.whatto.bcm.account.usecase.FillConfiguration
+import com.whatto.bcm.account.usecase.FillStartupCheck
 import com.whatto.bcm.common.usecase.CommonConfiguration
 import com.whatto.bcm.common.usecase.FillLeaseConfiguration
 import com.whatto.bcm.common.usecase.StartupCheck
@@ -22,7 +23,10 @@ import org.springframework.scheduling.annotation.EnableScheduling
 class SchedulerApplication {
     // 채우기를 시작하기 전에 검사한다 — 어긋나면 뜨지 않는다
     @Bean
-    fun startupCheckRunner(check: StartupCheck) = SmartInitializingSingleton { check.run() }
+    fun startupCheckRunner(check: StartupCheck, fillCheck: FillStartupCheck) = SmartInitializingSingleton {
+        check.run()
+        fillCheck.run()
+    }
 }
 
 fun main(args: Array<String>) {
