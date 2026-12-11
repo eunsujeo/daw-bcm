@@ -344,7 +344,8 @@ sequenceDiagram
   - job id 저장(`bcm_stck_bat_m.vndr_job_id`)·결과 반영·`READY` 재고 표시·lease 놓기는 모두 내 토큰일 때만 한다.
   - 채우기 반영은 lease 토큰 확인과 같은 트랜잭션에서, `PENDING` 재고만 바꾼다. `READY`·`ASSIGNED`·`DISCARDED` 재고는 덮어쓰지 않는다(backfill 반영은 3.5절).
   - 응답 기록은 토큰과 상관없이 남긴다(목록 조회는 예외 — 5.7절).
-- 만드는 순서: 넣기 → 1단계 bulk → 2단계 하나씩 → `READY` 재고 → backfill·public asset으로 올리기 → lease 놓기
+- 만드는 순서: 넣기 → 1단계 bulk → 2단계 하나씩 → backfill → `READY` 재고 → public asset으로 올리기 → lease 놓기
+  - backfill은 그 실행이 시작할 때 `READY`·`ASSIGNED`였던 재고만 본다. 이번 실행에서 `READY`가 된 재고는 다음 실행의 backfill이 본다(3.5절).
   - `PENDING` 재고 행 넣기: 넣는 수는 min(목표 수 − `READY` 재고 수, 라운드 최대 수)다. 진행 중 라운드는 지금처럼 하나라, 목표까지 남은 수는 다음 라운드들이 채운다(위 이어 채우기).
     - 라운드 행을 먼저 넣어 새 라운드 번호 `rnd_no`를 받는다(`RETURNING rnd_no`). 라운드 안 순번 `rnd_seq`는 0부터.
     - 넣는 때의 설정 composition의 (네트워크, 자산)을 재고마다 적어 둔다(`bcm_stck_cmps_l`).
@@ -510,7 +511,7 @@ sequenceDiagram
 - 조회 대상: 그 재고 자원의 그 대상 지갑 — 지갑 하나 조회('이미 있음' 본문의 지갑 id)인지 목록(재고 하나보다 클 수 있음)인지는 벤더별 차이 2.6절.
 - 저장하는 조건: 후보가 딱 하나이고, 주소(정규형)가 그 재고의 기존 주소와 같다 — 새 네트워크 지갑이면 같은 형식의 다른 네트워크 자원 주소. 5.5절 주소 검사도 통과해야 한다. 벤더마다 더 보는 것은 벤더별 차이 2.6절.
 - 끝까지 읽은 조회는 호출 행·응답 행과 자원 저장(5.5·5.6절 — 새 네트워크 지갑이면 확인한 정규형 주소를 네트워크 자원(`ASSIGNED` 재고면 계정 주소도)에 저장)을 한 트랜잭션으로 커밋한다(채우기 lease가 내 토큰일 때만). '이미 있음'을 받은 `CREATE`의 결과는 `FAILED` 그대로다.
-- 없음·여럿·주소 다름(비교할 같은 형식 주소가 없을 때 포함)·조회 실패(429 아닌 오류·응답 없음·같은 커서 다시·만료 1분 전 경계에 이름)는 경보만 하고, 다음 lease 때 만들기부터 다시 한다. 조회 중 429면 3.2절 대기 뒤 만들기부터(경보는 5.11절 429 줄). 기다렸다 다시 묻기·만료 판단은 없고, 사람 처리도 없다.
+- 없음·여럿·주소 다름(비교할 같은 형식 주소가 없을 때 포함)·조회 실패(429 아닌 오류·응답 없음·같은 커서 다시·만료 1분 전 경계에 이름 — 한 페이지 이상 읽은 뒤면 경보, 5.11절)는 경보만 하고, 다음 lease 때 만들기부터 다시 한다. 조회 중 429면 3.2절 대기 뒤 만들기부터(경보는 5.11절 429 줄). 기다렸다 다시 묻기·만료 판단은 없고, 사람 처리도 없다.
 - 지갑이 둘 생기면(앞 요청이 늦게 성공 등) 먼저 완료로 확인된 하나만 재고에 저장한다. 나머지는 응답 기록만 남고 자원으로 저장하지 않는다(그 주소는 누구에게도 주지 않음). 관찰 대상인지는 입금 설계 요구 목록(3.6절).
 - `DISCARDED` 재고 자원과 남는 지갑은 지우지 않는다.
 
@@ -808,7 +809,7 @@ backfill(새 체인·자산 더하기) — `bcm-scheduler`, 재고 채우기와 
 - 왜: public asset이 된 조합은 DAW-CORE가 어느 계정에든 바로 매핑할 수 있으므로, 재고에 모두 준비된 뒤에 열려고
 
 ① 찾기 — 3.5절
-- **빠진 재고 찾기:** 재고 채우기의 `READY` 재고 전환 뒤 같은 실행(lease)에서 backfill하고, public asset으로 올리기·해제는 그 뒤에 한다. `READY` 재고와 `ASSIGNED` 재고 가운데 새 자산이 없는 것을 찾는다 — `READY` 재고에 빠진 public asset부터(3.5절)
+- **빠진 재고 찾기:** 재고 채우기의 2단계 뒤 같은 실행(lease)에서 backfill하고, `READY` 재고 전환·public asset으로 올리기·해제는 그 뒤에 한다(이번 실행에서 `READY`가 된 재고는 다음 실행에서). `READY` 재고와 `ASSIGNED` 재고 가운데 새 자산이 없는 것을 찾는다 — `READY` 재고에 빠진 public asset부터(3.5절)
   - 조회 `bcm_stck_m` — `READY`·`ASSIGNED` 재고 → 재고 번호들
   - 조회 `bcm_ast_rsrc_m` — 실행할 때의 설정 composition에 있는데 그 재고에 없는 (네트워크, 자산) → backfill할 재고와 빠진 (네트워크, 자산)
   - 조회 `bcm_pblc_ast_m` — public (네트워크, 자산) → backfill 순서: `READY` 재고에 빠진 public asset 먼저(재고 번호 작은 것부터 재고 하나씩 다 채움), 그다음 나머지(`ASSIGNED` 재고, 아직 public이 아닌 자산)
@@ -833,6 +834,23 @@ backfill(새 체인·자산 더하기) — `bcm-scheduler`, 재고 채우기와 
   - 조회 `bcm_acnt_addr_m` — 새 네트워크이고 `ASSIGNED` 재고면 출처 재고 번호(stck_no)로 그 계정 → 계정 id
   - 저장 `bcm_acnt_addr_m` — 새 네트워크의 계정 주소 한 줄(충돌은 3.5절)
   - 저장 `bcm_vndr_call_l` — rslt_dvcd DONE과 rslt_dttm을 함께(rslt_dvcd가 비었을 때만)
+  - 커밋
+- **'이미 있음' 뒤 조회:** `ASSIGNED` 재고의 CREATE가 '이미 있음'이면 그 lease 동안 한 번 조회해 찾은 지갑을 재고에 저장한다(3.3절 — `PENDING`·`READY` 재고는 조회 없이 버림)
+  - 조회 `bcm_prvd_bndg_m` — 아직 내 lease인지: lease 토큰이 내 것인 행 잠금(FOR UPDATE) → 1행이면 계속, 0행이면 롤백하고 응답 원문만 따로 저장한 뒤 이번 실행을 끝냄
+  - 저장 `bcm_vndr_rsp_l` — '이미 있음' CREATE 응답 원문
+  - 조회 `bcm_stck_m` — 그 재고 행 잠금(FOR UPDATE) → `ASSIGNED` 재고면 버리지 않고 조회로
+  - 저장 `bcm_vndr_call_l` — 그 CREATE의 rslt_dvcd FAILED와 rslt_dttm
+  - 커밋
+  - 벤더 — 그 대상 지갑 조회(지갑 하나 또는 목록 끝까지 — 벤더별 차이 2.6절) → 지갑들(중간에 실패하면 읽은 것을 버림, 3.3절)
+  - 조회 `bcm_prvd_bndg_m` — 아직 내 lease인지: lease 토큰이 내 것인 행 잠금(FOR UPDATE) → 1행이면 계속, 0행이면 롤백하고(아무것도 저장 안 함) 이번 실행을 끝냄
+  - 저장 `bcm_vndr_call_l` — EXIST_FIND 행(ref_call_id = 그 CREATE)
+  - 저장 `bcm_vndr_rsp_l` — 페이지마다 응답 원문
+  - 조회 `bcm_stck_m` — 그 재고 행 잠금(FOR UPDATE) → `ASSIGNED` 재고일 때만 저장
+  - 조회 `bcm_ntwk_rsrc_m` — 그 재고의 같은 주소 형식 네트워크 주소 → 후보(키·네트워크가 같은 지갑 딱 하나)의 주소와 대조, 다른 재고 주소·지갑 id와 안 겹침(5.5절)
+  - 저장 `bcm_ntwk_rsrc_m` — 조건을 통과하면 그 네트워크 행(못 맞추면 경보만, 호출·응답 행은 남음)
+  - 저장 `bcm_ast_rsrc_m` — 그 대상의 자산 행
+  - 조회 `bcm_acnt_addr_m` — 출처 재고 번호(stck_no)로 그 계정 → 계정 id
+  - 저장 `bcm_acnt_addr_m` — 새 네트워크의 계정 주소 한 줄(충돌이면 이 트랜잭션 전부 되돌림 — 3.5절)
   - 커밋
 
 ③ public asset으로 올리기 — 5.8절
