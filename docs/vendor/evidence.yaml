@@ -1,6 +1,6 @@
 # 벤더 사실관계 근거 목록(ADR-0026) — 판단 코드·환경별 자산 파일·벤더 문서가 이 ID로 벤더 동작을 인용한다. 설계 문서는 출처 링크를 쓴다.
 # 필수: id · claim · source · checked(마지막으로 출처를 열어 본 날짜). 나머지는 필요할 때만 적는다.
-#   kind       출처 종류 — 없으면 공개 문서. vendor-answer(벤더 서면 회신) · direct-test(우리가 직접 호출해 본 기록 — 벤더 보장이 아니라 자금 이동·자동 판단의 근거가 될 수 없다.
+#   kind       출처 종류 — 없으면 공개 문서. vendor-answer(벤더 서면 회신) · direct-test(우리가 직접 호출해 본 기록 — 벤더 보장이 아니라 자금 이동·자동 판단의 근거가 될 수 없다(예외는 위험 수용 결정 — carry-decisions.md 9절, 그 항목 note에 적는다).
 #              운영 코드는 관찰대로 맞춘 요청·응답 모양에만 "관찰"이라 밝히고 ID를 단다 — 그렇게 쓰는 항목은 note에 적는다)
 #              · observed-fixture(그 환경에서 실제 입금 반영을 확인한 기록). 환경별 자산 근거는 vendor-answer가 있어야 한다(ADR-0022).
 #   status     conflict(출처끼리 충돌) · unverified(근거 미확보) — 없으면 확인됨. 둘 다 코드에서 가정하거나 자금 이동 자동화 근거로 쓰지 않는다.
@@ -1694,7 +1694,7 @@
   also: [docs/vendor/questions/dfns-direct-test-2026-10-06.md T5, docs/vendor/questions/dfns-direct-test-2026-10-06.md T6]
   kind: direct-test
   checked: 2026-10-06
-  note: "직접 시험 기록(ADR-0016 시험4, DfnsSandboxContractTest) — SaaS sandbox 1회 관찰이며 벤더 보장이 아니다. 온프렘은 확인하지 않았다(2026-10-06 사용자 결정으로 지금 확인 안 함). 기록한 HTTP 상태·SDK 오류 코드만으로 '이미 있음'을 다른 400과 구분할 수 없다(벤더 오류 메시지 본문은 기록하지 않음 — 코드 리뷰 163차). DFNS-WALLET-07의 'one wallet per network with a given key'와 같은 방향이다. 이 항목의 기록(HTTP 상태·SDK 오류 코드)만으로는 '이미 있음'을 판정하지 않는다 — 운영 코드가 인용할 수 없고 자동화 근거가 아니다(kind direct-test). 판정은 DFNS-WALLET-29의 원 본문 기준이고, 연결된 재고 조회에 쓰려면 위험 수용 결정이 필요하다. 사용자 승인(2026-10-06 — vendor-qa 등록안)으로 구현 세션이 기록 파일과 원 기록(build/contract/dfns-observations.txt)을 대조해 등록. 환경별 자산 근거가 아니다(scope 없음)."
+  note: "직접 시험 기록(ADR-0016 시험4, DfnsSandboxContractTest) — SaaS sandbox 1회 관찰이며 벤더 보장이 아니다. 온프렘은 확인하지 않았다(2026-10-06 사용자 결정으로 지금 확인 안 함). 기록한 HTTP 상태·SDK 오류 코드만으로 '이미 있음'을 다른 400과 구분할 수 없다(벤더 오류 메시지 본문은 기록하지 않음 — 코드 리뷰 163차). DFNS-WALLET-07의 'one wallet per network with a given key'와 같은 방향이다. 이 항목의 기록(HTTP 상태·SDK 오류 코드)만으로는 '이미 있음'을 판정하지 않는다 — 운영 코드가 인용할 수 없고 자동화 근거가 아니다(kind direct-test). 판정은 DFNS-WALLET-29의 원 본문 기준이고, 연결된 재고 조회에 쓰는 위험 수용은 DFNS-WALLET-29 note. 사용자 승인(2026-10-06 — vendor-qa 등록안)으로 구현 세션이 기록 파일과 원 기록(build/contract/dfns-observations.txt)을 대조해 등록. 환경별 자산 근거가 아니다(scope 없음)."
 
 - id: DFNS-WALLET-12
   claim: "Dfns SaaS sandbox에서(2026-10-09) BCM 발급 유스케이스를 요청 시간 한도 30초로 직접 불러 새 계정에 USDC를 ETHEREUM_SEPOLIA 1개 또는 ETHEREUM_SEPOLIA·BASE_SEPOLIA 2개로 각 5회 요청하자, 10회 모두 첫 요청에 주소가 나왔고(재전송·조회 없음, 실패 없음) 첫 요청 시간은 1개 2909~5583ms(중앙 3692)·2개 5139~5902ms(중앙 5538)였다. 벤더 호출 한 번의 시간은 키 생성 1192~3061ms, 지갑 생성 978~2754ms였다."
@@ -1866,7 +1866,7 @@
   also: [docs/vendor/questions/dfns-f1-fill-direct-test-2026-12-11.md R1, docs/vendor/questions/dfns-f1-fill-direct-test-2026-12-11.md R4]
   kind: direct-test
   checked: 2026-12-11
-  note: "Dfns SaaS sandbox·이 시점 — 온프렘 release는 보지 않았다. DFNS-WALLET-11(2026-10-06, 원 본문 미확인)의 같은 키·같은 네트워크 400의 원 본문이 이 모양이다. 1회 실행의 관찰이며 벤더 보장이 아니다. 구현 세션이 저장소 밖 직접 호출 도구로 실행하고 원 기록(~/Workspace/nonce-test/runs/20261211T083415Z-f1-s11/j007-create-dup.json)과 대조했다. 사용자 승인(2026-12-11 '추천대로 해줘'). 운영 코드는 관찰대로 맞춘 요청·응답 모양에만 \"관찰\"로 인용한다 — Dfns 어댑터의 '이미 있음' 판정(이 message이고 details의 keyId·network가 요청과 같은 400)이 이 관찰을 따르고, 연결 전 재고는 '이미 있음'·그 밖 실패가 같은 처리라 F1 결과는 같다. 연결된 재고의 조회(자동 판단)에 쓰려면 위험 수용 결정이 필요하다(kind direct-test — 벤더 보장이 아니라 자금 이동·자동 판단 근거가 아님). 환경별 자산 근거가 아니다(scope 없음)."
+  note: "Dfns SaaS sandbox·이 시점 — 온프렘 release는 보지 않았다. DFNS-WALLET-11(2026-10-06, 원 본문 미확인)의 같은 키·같은 네트워크 400의 원 본문이 이 모양이다. 1회 실행의 관찰이며 벤더 보장이 아니다. 구현 세션이 저장소 밖 직접 호출 도구로 실행하고 원 기록(~/Workspace/nonce-test/runs/20261211T083415Z-f1-s11/j007-create-dup.json)과 대조했다. 사용자 승인(2026-12-11 '추천대로 해줘'). 운영 코드는 관찰대로 맞춘 요청·응답 모양에만 \"관찰\"로 인용한다 — Dfns 어댑터의 '이미 있음' 판정(이 message이고 details의 keyId·network가 요청과 같은 400)이 이 관찰을 따르고, 연결 전 재고는 '이미 있음'·그 밖 실패가 같은 처리라 F1 결과는 같다. 연결된 재고의 조회(EXIST_FIND)를 이 판정으로 시작하는 위험은 받아들였다(사용자 2026-12-11, carry-decisions.md 9절 — 틀려도 조회 한 번, 못 찾으면 경보만). 그 밖의 자금 이동·자동 판단 근거는 아니다(kind direct-test). 환경별 자산 근거가 아니다(scope 없음)."
 
 - id: DFNS-WALLET-30
   claim: "Dfns SaaS sandbox에서(2026-12-11) GET /wallets/bulk-create/{jobId}/wallets는 {items, nextPageToken}을 돌려줬고 마지막 쪽에는 nextPageToken 칸이 없었다(null이 아니라 칸 없음). limit 없이 두 지갑이 한 쪽에 왔고, limit 1이면 nextPageToken이 영숫자·_로 된 64자 문자열이었으며 그것을 paginationToken으로 준 다음 쪽이 나머지 하나였다. limit 100000은 400 \"Query parameters failed validation\", details too_big·maximum 2000(limit)이었다."

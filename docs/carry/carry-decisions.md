@@ -167,6 +167,7 @@ daw-bcm ADR 0001~0072를 지금 상태(바뀐 것은 최종 모양)로 줄였다
 | evidence ID는 판단 코드와 환경별 자산 파일에만, 설계 문서는 출처 링크. 필수 칸 `id`·`claim`·`source`·`checked` (0026) | 가져감 |
 | `unverified`·`conflict` 근거로 자금 이동을 자동화하지 않음, 판단 불가는 보류 (CLAUDE.md) | 가져감 |
 | 직접 시험 근거는 운영 코드에 인용하지 않는다, 자동 판단에 쓰려면 위험 수용 결정 필요 (0050) | 가져감 |
+| 위험 수용(사용자 2026-12-11): Dfns '이미 있음' 판정(DFNS-WALLET-29, 직접 시험 1회 — SaaS sandbox, 온프렘 미확인)으로 `ASSIGNED` 재고 backfill의 `EXIST_FIND` 조회를 시작한다(account.md 3.3절). 판정이 틀려도 하는 일은 조회 한 번이고, 못 찾으면 경보만 — 돈 이동·같은 대상 지갑 두 번 만들기 없음. 진짜 '이미 있음'을 못 알아보면(온프렘 본문이 다름 등) 조회 없이 다음 lease 때 새 요청·경보(account.md 5.11절 `ASSIGNED` 재고 backfill 줄) | 새 결정 |
 | 단계마다 ADR·리뷰 기록 쌓기, 생성본 해시 대조·문서 규칙 시험 | 버림 — 결정은 이 목록 한 곳에, 빌드 검사는 최소 |
 
 ## 10. DAW-CORE와의 약속 (docs/design/daw-core-agreements.md 요약)
