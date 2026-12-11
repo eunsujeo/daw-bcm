@@ -1,6 +1,7 @@
 # 벤더 사실관계 근거 목록(ADR-0026) — 판단 코드·환경별 자산 파일·벤더 문서가 이 ID로 벤더 동작을 인용한다. 설계 문서는 출처 링크를 쓴다.
 # 필수: id · claim · source · checked(마지막으로 출처를 열어 본 날짜). 나머지는 필요할 때만 적는다.
-#   kind       출처 종류 — 없으면 공개 문서. vendor-answer(벤더 서면 회신) · direct-test(우리가 직접 호출해 본 기록 — 벤더 보장이 아니라 운영 코드 근거가 될 수 없다)
+#   kind       출처 종류 — 없으면 공개 문서. vendor-answer(벤더 서면 회신) · direct-test(우리가 직접 호출해 본 기록 — 벤더 보장이 아니라 자금 이동·자동 판단의 근거가 될 수 없다.
+#              운영 코드는 관찰대로 맞춘 요청·응답 모양에만 "관찰"이라 밝히고 ID를 단다 — 그렇게 쓰는 항목은 note에 적는다)
 #              · observed-fixture(그 환경에서 실제 입금 반영을 확인한 기록). 환경별 자산 근거는 vendor-answer가 있어야 한다(ADR-0022).
 #   status     conflict(출처끼리 충돌) · unverified(근거 미확보) — 없으면 확인됨. 둘 다 코드에서 가정하거나 자금 이동 자동화 근거로 쓰지 않는다.
 #   also·note  보조 출처·메모.   scope  환경별 자산 근거에만 — 적용 범위의 정확한 값(필요한 필드는 빌드 검사가 알려 준다).
@@ -1661,11 +1662,11 @@
   note: "\"Deriving wallets from a master key (HD)\" 절의 Note — \"The recommended pattern is independent keys (the default in Creating a wallet) or shared-key reuse (see Adding a network to an existing wallet). HD derivation is intended for cases where you need BIP-32 path semantics, ... Each key share is generated independently by the MPC network, with stronger isolation than HD: compromising one key share reveals nothing about another.\" 와 \"Path format\" 절, create-key의 Keys:ChildKeys:Create(\"Required if deriveFrom is specified\" — POST /keys의 권한, 근거 리뷰 141차로 범위 한정)와 지갑 가이드 \"Create the master key\" 절(\"Creating a master key requires the `Keys:Create` permission. Deriving from it additionally requires `Keys:ChildKeys:Create`\" — 2026-10-06 등록 때는 claim이 지갑 생성의 권한을 근거가 말하지 않는다고 적었으나 리뷰 712에서 지금 가이드와 어긋남을 확인, 사용자 승인 2026-10-18로 정정). SaaS 공개 문서 기준(온프렘 release 동일성 미확인). DFNS-WALLET-04(signingKey 필드)·DFNS-ANS-02와 함께 읽는다. sandbox 직접 시험은 DFNS-WALLET-14·DFNS-WALLET-15·DFNS-WALLET-16(2026-10-28). vendor-qa 등록안을 사용자 승인(2026-10-06)으로 구현 세션이 공개 문서와 대조해 등록. 설계 근거로만 쓰고 자동화 근거가 아니다(scope 없음)."
 
 - id: DFNS-WALLET-06
-  claim: "Dfns 일괄 지갑 생성 POST /wallets/bulk-create {network, count(1~1,000,000), name(이름 접두어, 최대 94자 — 지갑 N의 이름은 ${name}${N}), tags?(최대 10개), keystoreId?}는 비동기 job이다. 배치마다 master key 하나를 새로 만들고 모든 지갑을 그 키에서 HD 파생하며, 요청은 job id와 status Pending을 바로 돌려준다. GET /wallets/bulk-create/{jobId}로 status(Pending·InProgress·Completed·PartiallyCompleted·Failed)·completedCount·totalCount·masterKeyId를 보고, 끝나면 GET /wallets/bulk-create/{jobId}/wallets로 만든 지갑을 넘겨 본다. EVM(Ethereum·BSC·Base·Arbitrum·Optimism과 테스트넷)·Tron·Solana만 되고 지갑은 custodial(위임 불가)이다. 권한은 Wallets:Create·Keys:Create(tags를 주면 Wallets:Tags:Add)."
+  claim: "Dfns 일괄 지갑 생성 POST /wallets/bulk-create {networks(목록, 1개 이상 — 주소 형식이 같은 네트워크들, 주소마다 네트워크별 지갑 하나로 모두 같은 주소), count(1~1,000,000 — 네트워크마다 count개), name(이름 접두어, 최대 94자 — 지갑 N의 이름은 ${name}${N}), tags?(최대 10개), keystoreId?}(그 밖의 칸은 받지 않음)는 비동기 job이다. 배치마다 master key 하나를 새로 만들고 모든 지갑을 그 키에서 HD 파생하며, 요청은 job id와 status Pending을 바로 돌려준다. GET /wallets/bulk-create/{jobId}로 status(Pending·InProgress·Completed·PartiallyCompleted·Failed)·completedCount·totalCount·masterKeyId를 보고, 끝나면 GET /wallets/bulk-create/{jobId}/wallets(limit 1~2000·기본 500, paginationToken, 응답 items·선택 칸 nextPageToken)로 만든 지갑을 넘겨 본다. EVM·Tron·Solana·Bitcoin 네트워크만 되고 지갑은 custodial(위임 불가)이다. 권한은 Wallets:Create·Keys:Create(tags를 주면 Wallets:Tags:Add)."
   source: https://docs.dfns.co/guides/developers/create-wallets
-  also: [https://docs.dfns.co/changelog/platform]
-  checked: 2026-10-06
-  note: "\"Bulk wallet creation\" 절. 공개 변경 기록: Week of August 31st, 2026에 신규(\"create up to 1,000,000 HD wallets in a single batch on EVM networks, Tron, and Solana\"), Week of September 28th, 2026에 \"Bulk wallet creation returns `200` so SDKs do not read it as a pending policy.\" — 시작 응답의 HTTP 코드는 기록끼리 엇갈린다: 서면 회신(DFNS-ANS-01, 온프렘 번들 ≥ 2.0.10)은 202, 공개 변경 기록(9-28 주, SaaS)은 200으로 바꿨다고 한다 — 자료·배포마다 다르게 적혀 있고 같은 release에서 모순인지는 확인되지 않았다(배포별 응답 코드 미확정, 그래서 응답 코드는 claim에 넣지 않았다). 요청에 지갑별 externalId 필드는 없다. Java SDK(aa54832)에 BulkCreateWalletsRequest·BulkWalletCreationJob 모델이 있다(구현 세션이 jar로 확인). SaaS 공개 문서 기준. BCM은 지갑별 생성을 쓴다(DFNS-ANS-02). vendor-qa 등록안을 사용자 승인(2026-10-06)으로 구현 세션이 공개 문서와 대조해 등록. 설계 근거로만 쓴다(scope 없음)."
+  also: [https://docs.dfns.co/changelog/platform, https://docs.dfns.co/api-reference/wallets/bulk-create-wallets, https://docs.dfns.co/api-reference/wallets/list-bulk-wallet-job-wallets]
+  checked: 2026-12-11
+  note: "\"Bulk wallet creation\" 절. 2026-12-11 다시 확인 — 요청 칸이 networks(목록, API reference에서 required·minItems 1·additionalProperties false)다. 2026-10-06 확인 때 이 claim은 network(문자열)로 적었다(2026-10-28 직접 시험 DFNS-WALLET-22도 network 문자열로 200, 2026-12-11 직접 시험 DFNS-WALLET-28은 network 문자열 400·networks 목록 200). API reference의 시작 응답은 200만 적혀 있다. 공개 변경 기록: Week of August 31st, 2026에 신규(\"create up to 1,000,000 HD wallets in a single batch on EVM networks, Tron, and Solana\"), Week of September 28th, 2026에 \"Bulk wallet creation returns `200` so SDKs do not read it as a pending policy.\" — 시작 응답의 HTTP 코드는 기록끼리 엇갈린다: 서면 회신(DFNS-ANS-01, 온프렘 번들 ≥ 2.0.10)은 202, 공개 변경 기록(9-28 주, SaaS)은 200으로 바꿨다고 한다 — 자료·배포마다 다르게 적혀 있고 같은 release에서 모순인지는 확인되지 않았다(배포별 응답 코드 미확정, 그래서 응답 코드는 claim에 넣지 않았다). 요청에 지갑별 externalId 필드는 없다. Java SDK(aa54832)에 BulkCreateWalletsRequest·BulkWalletCreationJob 모델이 있다(구현 세션이 jar로 확인) — submodule fdbfe48의 요청 모델도 networks 목록이다. SaaS 공개 문서 기준. vendor-qa 등록안을 사용자 승인(2026-10-06)으로 구현 세션이 공개 문서와 대조해 등록. BCM 재고 채우기가 bulk를 쓰고 Dfns 어댑터가 요청 모양·count 상한·상태값에 인용한다(scope 없음)."
 
 - id: DFNS-WALLET-07
   claim: "Dfns 서명 키 하나는 키 scheme·curve가 맞는 여러 블록체인에 쓸 수 있고, 문서가 드는 주된 용도는 Ethereum과 EVM 호환 L2(Base·Arbitrum·Optimism·Polygon 등)에서 같은 지갑 주소를 쓰는 것이다. 문서가 드는 쓰임은 여러 체인에서 같은 주소를 원할 때, 다른 네트워크로 잘못 보낸 토큰을 되찾아야 할 때(예: Ethereum 지갑 주소로 Base에서 보낸 토큰 — 같은 키로 Base 지갑을 만들면 같은 주소라 그 토큰에 접근할 수 있다), 체인 사이에 자산을 브리지하면서 Dfns에서 잔액이 갱신되기를 원할 때다. 한 키로는 네트워크마다 지갑을 하나만 만들 수 있고, 새 지갑은 원래 지갑과 같은 주소지만 두 체인의 자산은 Dfns에서 따로 추적된다. 지갑 하나를 지우면 아래 키와 그 키의 모든 지갑이 함께 지워진다."
@@ -1693,7 +1694,7 @@
   also: [docs/vendor/questions/dfns-direct-test-2026-10-06.md T5, docs/vendor/questions/dfns-direct-test-2026-10-06.md T6]
   kind: direct-test
   checked: 2026-10-06
-  note: "직접 시험 기록(ADR-0016 시험4, DfnsSandboxContractTest) — SaaS sandbox 1회 관찰이며 벤더 보장이 아니다. 온프렘은 확인하지 않았다(2026-10-06 사용자 결정으로 지금 확인 안 함). 기록한 HTTP 상태·SDK 오류 코드만으로 '이미 있음'을 다른 400과 구분할 수 없다(벤더 오류 메시지 본문은 기록하지 않음 — 코드 리뷰 163차). DFNS-WALLET-07의 'one wallet per network with a given key'와 같은 방향이다. 400을 '이미 있음'으로 자동 판정하지 않는다 — 운영 코드가 인용할 수 없고 자동화 근거가 아니다(kind direct-test). 사용자 승인(2026-10-06 — vendor-qa 등록안)으로 구현 세션이 기록 파일과 원 기록(build/contract/dfns-observations.txt)을 대조해 등록. 환경별 자산 근거가 아니다(scope 없음)."
+  note: "직접 시험 기록(ADR-0016 시험4, DfnsSandboxContractTest) — SaaS sandbox 1회 관찰이며 벤더 보장이 아니다. 온프렘은 확인하지 않았다(2026-10-06 사용자 결정으로 지금 확인 안 함). 기록한 HTTP 상태·SDK 오류 코드만으로 '이미 있음'을 다른 400과 구분할 수 없다(벤더 오류 메시지 본문은 기록하지 않음 — 코드 리뷰 163차). DFNS-WALLET-07의 'one wallet per network with a given key'와 같은 방향이다. 이 항목의 기록(HTTP 상태·SDK 오류 코드)만으로는 '이미 있음'을 판정하지 않는다 — 운영 코드가 인용할 수 없고 자동화 근거가 아니다(kind direct-test). 판정은 DFNS-WALLET-29의 원 본문 기준이고, 연결된 재고 조회에 쓰려면 위험 수용 결정이 필요하다. 사용자 승인(2026-10-06 — vendor-qa 등록안)으로 구현 세션이 기록 파일과 원 기록(build/contract/dfns-observations.txt)을 대조해 등록. 환경별 자산 근거가 아니다(scope 없음)."
 
 - id: DFNS-WALLET-12
   claim: "Dfns SaaS sandbox에서(2026-10-09) BCM 발급 유스케이스를 요청 시간 한도 30초로 직접 불러 새 계정에 USDC를 ETHEREUM_SEPOLIA 1개 또는 ETHEREUM_SEPOLIA·BASE_SEPOLIA 2개로 각 5회 요청하자, 10회 모두 첫 요청에 주소가 나왔고(재전송·조회 없음, 실패 없음) 첫 요청 시간은 1개 2909~5583ms(중앙 3692)·2개 5139~5902ms(중앙 5538)였다. 벤더 호출 한 번의 시간은 키 생성 1192~3061ms, 지갑 생성 978~2754ms였다."
@@ -1810,7 +1811,7 @@
   also: [docs/vendor/questions/dfns-bulk-direct-test-2026-10-28.md R2, docs/vendor/questions/dfns-bulk-direct-test-2026-10-28.md R3]
   kind: direct-test
   checked: 2026-10-28
-  note: "Dfns SaaS sandbox·이 시점(벤더가 2026-10-28 org에 bulk를 켬) — 온프렘 release·HSM 키 저장소는 보지 않았다. 공개 문서 사실은 DFNS-WALLET-06. 시작 응답 코드는 서면 회신(202)과 이 관찰(200)이 다르다. 1회 실행의 관찰이며 벤더 보장이 아니다. 조율 세션이 저장소 밖 스크립트(REST 직접)로 실행하고 원 기록(~/Workspace/nonce-test/runs/dfns-bulk-2026-10-28/bulk.log)과 대조했다. 사용자 승인(2026-10-28 '둘다 하자' — 기록·근거 등록). 운영 코드가 인용할 수 없고 자동화 근거가 아니다(kind direct-test). 환경별 자산 근거가 아니다(scope 없음)."
+  note: "Dfns SaaS sandbox·이 시점(벤더가 2026-10-28 org에 bulk를 켬) — 온프렘 release·HSM 키 저장소는 보지 않았다. 공개 문서 사실은 DFNS-WALLET-06. 시작 응답 코드는 서면 회신(202)과 이 관찰(200)이 다르다. 1회 실행의 관찰이며 벤더 보장이 아니다. 조율 세션이 저장소 밖 스크립트(REST 직접)로 실행하고 원 기록(~/Workspace/nonce-test/runs/dfns-bulk-2026-10-28/bulk.log)과 대조했다. 사용자 승인(2026-10-28 '둘다 하자' — 기록·근거 등록). 운영 코드가 인용할 수 없고 자동화 근거가 아니다(kind direct-test). 환경별 자산 근거가 아니다(scope 없음). 2026-12-11 직접 시험(DFNS-WALLET-28)에서는 같은 network 문자열 본문이 서명 요청에서 400이었고 networks 목록이어야 했다 — 이 관찰과 엇갈린다(시점이 다르다, 지금 공개 문서 DFNS-WALLET-06도 networks 목록)."
 
 - id: DFNS-WALLET-23
   claim: "Dfns SaaS sandbox에서(2026-10-28) bulk로 만든 EthereumSepolia 지갑 셋 각각의 signingKey.id로 POST /wallets {network BaseSepolia, signingKey.id}를 보내자 3건 모두 200(394~424ms)이었고 주소가 각 EthereumSepolia 지갑과 같았다. bulk 지갑의 경로(m/1147563635/1/0)를 마스터 키의 deriveFrom으로 다시 쓰면 400 \"Request body failed validation\", details \"m/1147563635 is reserved\"였다."
@@ -1850,6 +1851,29 @@
   kind: direct-test
   checked: 2026-10-28
   note: "Dfns SaaS sandbox·이 시점 — 온프렘 release·HSM 키 저장소는 보지 않았다. 실제 완료 시각·limit 1000 초과·더 큰 묶음은 보지 않았다. 100개 묶음(DFNS-WALLET-24)에서는 진행 중 completedCount가 0으로만 보였다. 1회 실행의 관찰이며 벤더 보장이 아니다. 조율 세션이 저장소 밖 스크립트(REST 직접)로 실행하고 원 기록(~/Workspace/nonce-test/runs/dfns-bulk10k-2026-10-28/)과 대조했다. 사용자 승인(2026-10-28 '네 등록해줘'). 운영 코드가 인용할 수 없고 자동화 근거가 아니다(kind direct-test). 환경별 자산 근거가 아니다(scope 없음)."
+
+- id: DFNS-WALLET-28
+  claim: "Dfns SaaS sandbox에서(2026-12-11) POST /auth/action/init에 userActionHttpPath /wallets/bulk-create와 payload {network EthereumSepolia(문자열), count 2, name 접두어}를 주면 400 {\"error\":{\"id\":…,\"status\":400,\"message\":\"path not found\"}}였고, payload를 {networks [EthereumSepolia](목록), count 2, name 접두어}로 주면 200(challenge)이었다. 서명 뒤 POST /wallets/bulk-create {networks [EthereumSepolia]}·{networks [SolanaDevnet]}는 둘 다 HTTP 200 {id, status Pending}이었다. job 상태 응답(GET /wallets/bulk-create/{jobId})은 networks 목록 칸을 가졌고, 2026-10-28에 만든 job도 이 조회에서는 networks 목록으로 나왔다."
+  source: docs/vendor/questions/dfns-f1-fill-direct-test-2026-12-11.md R1
+  also: [docs/vendor/questions/dfns-f1-fill-direct-test-2026-12-11.md R2, docs/vendor/questions/dfns-f1-fill-direct-test-2026-12-11.md R3]
+  kind: direct-test
+  checked: 2026-12-11
+  note: "Dfns SaaS sandbox·이 시점 — 온프렘 release는 보지 않았다. 2026-10-28 직접 시험(DFNS-WALLET-22)은 network 문자열 본문으로 200이었다 — 이 관찰과 엇갈린다(시점이 다르다). 지금 공개 문서(DFNS-WALLET-06, 2026-12-11 확인)와 Java SDK BulkCreateWalletsRequest(submodule fdbfe48)는 networks 목록으로 이 관찰과 같다. 온프렘이 받는 모양은 알 수 없다. Dfns 어댑터의 bulk 시작 본문 주석이 \"관찰\"로 인용한다(본문 모양의 근거는 DFNS-WALLET-06). 1회 실행의 관찰이며 벤더 보장이 아니다. 구현 세션이 BCM 시험(DfnsLiveFillTest)과 저장소 밖 직접 호출 도구로 실행하고 원 기록(~/Workspace/nonce-test/runs/20261211T082144Z-f1-s11/·20261211T083415Z-f1-s11/)과 대조했다. 사용자 승인(2026-12-11 '추천대로 해줘'). 운영 코드는 관찰대로 맞춘 요청·응답 모양에만 \"관찰\"로 인용한다 — 벤더 보장이 아니라 자금 이동·자동 판단 근거가 아니다(kind direct-test). 환경별 자산 근거가 아니다(scope 없음)."
+
+- id: DFNS-WALLET-29
+  claim: "Dfns SaaS sandbox에서(2026-12-11) bulk 지갑의 signingKey.id로 BaseSepolia 지갑을 만든 뒤 같은 signingKey.id·같은 network BaseSepolia로 POST /wallets를 다시 보내면 HTTP 400 {\"error\":{\"id\":…,\"status\":400,\"message\":\"key already used for network\",\"details\":{\"keyId\":<요청 키>,\"network\":\"BaseSepolia\",\"walletId\":<먼저 만든 지갑 id>}}}였다. 이 실행의 다른 400(검증 실패 등)도 error가 문자열이 아니라 객체였다."
+  source: docs/vendor/questions/dfns-f1-fill-direct-test-2026-12-11.md R6
+  also: [docs/vendor/questions/dfns-f1-fill-direct-test-2026-12-11.md R1, docs/vendor/questions/dfns-f1-fill-direct-test-2026-12-11.md R4]
+  kind: direct-test
+  checked: 2026-12-11
+  note: "Dfns SaaS sandbox·이 시점 — 온프렘 release는 보지 않았다. DFNS-WALLET-11(2026-10-06, 원 본문 미확인)의 같은 키·같은 네트워크 400의 원 본문이 이 모양이다. 1회 실행의 관찰이며 벤더 보장이 아니다. 구현 세션이 저장소 밖 직접 호출 도구로 실행하고 원 기록(~/Workspace/nonce-test/runs/20261211T083415Z-f1-s11/j007-create-dup.json)과 대조했다. 사용자 승인(2026-12-11 '추천대로 해줘'). 운영 코드는 관찰대로 맞춘 요청·응답 모양에만 \"관찰\"로 인용한다 — Dfns 어댑터의 '이미 있음' 판정(이 message이고 details의 keyId·network가 요청과 같은 400)이 이 관찰을 따르고, 연결 전 재고는 '이미 있음'·그 밖 실패가 같은 처리라 F1 결과는 같다. 연결된 재고의 조회(자동 판단)에 쓰려면 위험 수용 결정이 필요하다(kind direct-test — 벤더 보장이 아니라 자금 이동·자동 판단 근거가 아님). 환경별 자산 근거가 아니다(scope 없음)."
+
+- id: DFNS-WALLET-30
+  claim: "Dfns SaaS sandbox에서(2026-12-11) GET /wallets/bulk-create/{jobId}/wallets는 {items, nextPageToken}을 돌려줬고 마지막 쪽에는 nextPageToken 칸이 없었다(null이 아니라 칸 없음). limit 없이 두 지갑이 한 쪽에 왔고, limit 1이면 nextPageToken이 영숫자·_로 된 64자 문자열이었으며 그것을 paginationToken으로 준 다음 쪽이 나머지 하나였다. limit 100000은 400 \"Query parameters failed validation\", details too_big·maximum 2000(limit)이었다."
+  source: docs/vendor/questions/dfns-f1-fill-direct-test-2026-12-11.md R4
+  kind: direct-test
+  checked: 2026-12-11
+  note: "Dfns SaaS sandbox·이 시점 — 온프렘 release는 보지 않았다. 공개 API reference(DFNS-WALLET-06 also — limit 1~2000·기본 500, 선택 칸 nextPageToken)와 같다. 기본 500은 관찰하지 않았다(지갑 2개). limit 1000 쪽 넘김은 DFNS-WALLET-27. 1회 실행의 관찰이며 벤더 보장이 아니다. 구현 세션이 저장소 밖 직접 호출 도구로 실행하고 원 기록(~/Workspace/nonce-test/runs/20261211T083415Z-f1-s11/)과 대조했다. 사용자 승인(2026-12-11 '추천대로 해줘'). 벤더 보장이 아니라 자금 이동·자동 판단 근거가 아니다(kind direct-test). 환경별 자산 근거가 아니다(scope 없음)."
 
 - id: DFNS-VAULT-01
   claim: "Dfns Vault는 여러 네트워크의 관리형(managed) 지갑을 하나의 balance sheet로 묶는 리소스다. 자산마다 잔액을 available·incoming·quarantined·locked로 나누고 모든 변경을 immutable·append-only ledger에 남긴다. 들어온 자금은 quarantined로 들어가 Release Quarantine(수동 또는 quarantine-release 정책)으로 available이 된다. Vault 아래 지갑·키는 사용자에게 읽기 전용이며 자금은 Vault 전송 API로만 움직인다(아래 지갑에 직접 서명하지 않음). lock은 EVM에서만 된다. Vault는 조직 사용자와 서비스 계정이 관리하고 end user 위임은 안 된다. Vault 활동은 vault.* 웹훅과 함께 아래 지갑의 wallet.* 웹훅도 낸다(둘 다 구독하면 지갑·전송 id로 중복 집계를 피하라고 안내). 문서는 직접 제어가 필요하면 Wallet, 잔액 구분·입금 보류·감사 기록이 필요하면 Vault를 쓰라고 한다."

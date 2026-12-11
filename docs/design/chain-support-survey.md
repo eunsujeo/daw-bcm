@@ -143,7 +143,7 @@ Dfns 공개 문서는 SaaS 기준이다. 온프렘이 같은지는 줄마다 따
 | XRPL AccountDelete 경계 | 거래 레퍼런스: `Sequence + 256 < LedgerIndex`(아니면 `tecTOO_SOON`) | 개념 문서: `Sequence + 255 <= LedgerIndex` |
 | Fireblocks Solana 토큰 wallet | Help Center(2025-12 GA): 토큰 wallet 만들기에 온체인 거래 없음 | API 명세 `ENABLE_ASSET` 설명: Solana는 asset wallet에 온체인 거래 필요 |
 | Fireblocks Gas Station의 TRON | 개발 문서: TRON 지원(버전 언급 없음). Help Center 기본값 글: Gas Station 2.0에서만 | [Help Center "About the Gas Station"](https://support.fireblocks.io/hc/en-us/articles/360016557960): EVM만 적음 |
-| Dfns bulk-create 요청 | DFNS-WALLET-06: `network` 하나, EVM·Tron·Solana | 지금 문서·openapi 2.0.687: `networks` 배열(같은 주소 형식끼리), 모든 EVM 메인넷·Bitcoin 추가(2026-10-26 주) |
+| Dfns bulk-create 요청 | DFNS-WALLET-06을 2026-12-11에 지금 문서대로 고침(`networks` 배열·Bitcoin 포함) | 지금 문서·openapi 2.0.687: `networks` 배열(같은 주소 형식끼리), 모든 EVM 메인넷·Bitcoin 추가(2026-10-26 주) |
 | Dfns Solana 토큰 kind | supported-assets: `Spl` 한 줄에 SPL·SPL 2022 | Solana 페이지·openapi: `Spl2022` 따로 |
 | 테스트넷 Tron | Fireblocks `TRX_TEST` = Shasta | Dfns `TronNile` = Nile |
 
@@ -193,7 +193,7 @@ Tron 활성화 금액은 서로 다른 것이다: 1 TRX는 표준 활성화(기�
 | https://docs.dfns.co/networks/xrpl | 활성화 1 XRP, `TrustSet`, reserve, destination tag는 `memo`, `Iou`·`Xls33` 금액 단위 | |
 | https://docs.dfns.co/networks/tron | 활성화, Fee Sponsor 미지원·자원 위임, Estimate Fees 미지원 | |
 | https://docs.dfns.co/networks/solana | `createDestinationAccount` ATA 생성, rent 부담, blockhash 유효 시간, durable nonce | |
-| https://docs.dfns.co/guides/developers/create-wallets · https://docs.dfns.co/openapi.yaml | bulk-create `networks` 배열(같은 주소 형식끼리)·`count` 의미·지원 네트워크(XRPL 없음), `AcceptInboundAsset` | DFNS-WALLET-06 갱신 후보 |
+| https://docs.dfns.co/guides/developers/create-wallets · https://docs.dfns.co/openapi.yaml | bulk-create `networks` 배열(같은 주소 형식끼리)·`count` 의미·지원 네트워크(XRPL 없음), `AcceptInboundAsset` | DFNS-WALLET-06은 2026-12-11에 고침(bulk-create 요청 모양·지원 네트워크), `AcceptInboundAsset`은 갱신 후보 |
 | https://docs.dfns.co/features/fee-sponsors | 지원 네트워크(Solana 있음, Tron·XRPL 없음) | DFNS-FEE-01 보강 후보 |
 | docs/vendor/source/dfns/DFNS-Response-OnPrem-Build-Plan-v1.0.md 1.1절 | 온프렘 bulk-create의 체인 범위(EVM·Tron·Solana)와 독립 키 권장 | DFNS-ANS-01 보강 후보 |
 | https://support.fireblocks.io/hc/en-us/articles/21920810203164 · https://support.fireblocks.io/hc/en-us/articles/15085568581916 | Solana 토큰 wallet 온체인 거래 없음, 받는 쪽 토큰 계정 자동 생성·rent | |

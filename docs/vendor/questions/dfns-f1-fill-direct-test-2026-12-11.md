@@ -5,7 +5,7 @@
 > 환경: Dfns **SaaS sandbox**(EthereumSepolia·BaseSepolia·SolanaDevnet). 서비스 계정 자격 증명은 RSA 3072(PKCS#8). BCM 시험은 설정을 `local`로 띄우고 어댑터만 Dfns로 바꿨다 — 원 기록 표의 provider 값은 `local`이다.
 > 관찰은 이 org·시점의 1회 실행이며 벤더 보장이 아니다. 온프렘 release·HSM 키 저장소는 보지 않았다.
 > 원 기록: `~/Workspace/nonce-test/runs/20261211T082144Z-f1-s11/`·`20261211T083415Z-f1-s11/`. 저장소 밖이라 커밋하지 않는다. 비밀 값·사용자 액션 토큰은 기록하지 않았다. 이 문서에는 키·지갑 id와 주소를 옮기지 않았다.
-> 근거 ID 없음(등록 전).
+> 근거: DFNS-WALLET-28(R1, 보조 R2·R3)·DFNS-WALLET-29(R6, 보조 R1·R4)·DFNS-WALLET-30(R4)으로 등록(kind direct-test — 벤더 보장이 아니고 자동화 근거가 아님).
 
 ## 실행 차례
 
@@ -39,6 +39,6 @@
 
 ## 남은 질문
 
-1. 온프렘(번들 2.0.10 이상)에서 같은 요청·응답 모양인지 — 특히 bulk 시작 본문(공개 문서의 `network`와 이번 sandbox의 `networks` 가운데 무엇을 받는지), 서비스 계정 자격 증명 키 종류, API host.
-2. 목록 기본 쪽 크기(이번엔 2개라 한 쪽에 옴).
+1. 온프렘(번들 2.0.10 이상)에서 같은 요청·응답 모양인지 — 특히 bulk 시작 본문(이번 sandbox·2026-12-11 공개 문서의 `networks` 목록인지, 2026-10-28 관찰의 `network` 문자열인지), 서비스 계정 자격 증명 키 종류, API host.
+2. 목록 기본 쪽 크기 — 공개 API reference는 500(2026-12-11 확인), 관찰하지 않음(이번엔 2개라 한 쪽에 옴).
 3. 서명 단계의 429와 `Retry-After`(이번엔 한도를 넘기지 않음).
