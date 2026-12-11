@@ -897,7 +897,7 @@ backfill(새 체인·자산 더하기) — `bcm-scheduler`, 재고 채우기와 
 - FK `rnd_no` → `bcm_stck_rnd_m` — UNIQUE 왼쪽이라 인덱스 따로 없음.
 - 부분 인덱스 `(prvd_cd, stck_no) WHERE stck_stcd = 'READY'` — 발급 고르기. `(prvd_cd) WHERE stck_stcd = 'PENDING'` — 채우는 중 찾기.
 - 상태 바꾸기는 모두 조건부 UPDATE.
-- 권한: `stck_stcd`·`chng_dttm`·`rdy_dttm`만 UPDATE.
+- 권한: `stck_stcd`·`chng_dttm`·`rdy_dttm`만 UPDATE — `rdy_dttm`은 `bcm-scheduler`만(PENDING→READY).
 - 쓰기 `bcm-scheduler`·`bcm-api`·`bcm-relay`. 읽기 같음.
 
 예

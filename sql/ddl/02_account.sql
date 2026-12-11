@@ -44,7 +44,7 @@ CREATE TABLE bcm_stck_m (
 CREATE INDEX bcm_stck_m_ix1 ON bcm_stck_m (prvd_cd, stck_no) WHERE stck_stcd = 'READY';
 CREATE INDEX bcm_stck_m_ix2 ON bcm_stck_m (prvd_cd) WHERE stck_stcd = 'PENDING';
 GRANT SELECT, INSERT, UPDATE (stck_stcd, chng_dttm, rdy_dttm) ON bcm_stck_m TO bcm_scheduler;
-GRANT SELECT, UPDATE (stck_stcd, chng_dttm, rdy_dttm) ON bcm_stck_m TO bcm_api, bcm_relay;
+GRANT SELECT, UPDATE (stck_stcd, chng_dttm) ON bcm_stck_m TO bcm_api, bcm_relay;
 
 -- stock composition(5.2절)
 CREATE TABLE bcm_stck_cmps_l (
