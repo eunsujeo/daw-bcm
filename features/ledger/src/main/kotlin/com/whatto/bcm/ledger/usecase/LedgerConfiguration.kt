@@ -16,4 +16,7 @@ class LedgerConfiguration {
 
     @Bean
     internal fun addressBalances(store: LedgerStore): AddressBalances = AddressBalances(store)
+
+    @Bean
+    internal fun poolBalances(store: LedgerStore): PoolBalances = PoolBalances(store)
 }

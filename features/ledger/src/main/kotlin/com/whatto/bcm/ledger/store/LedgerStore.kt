@@ -51,7 +51,33 @@ internal class LedgerStore(private val jdbc: JdbcClient) {
         .query(BigDecimal::class.java)
         .optional()
         .orElse(null)
+
+    /** 주소 잔고를 (계정 용도, 네트워크, 자산)별로 더한 것 — 주소의 계정과 그 용도로 잇는다(ledger.md 4.3절 결정 3). */
+    fun purposeBalances(): List<PurposeBalance> = jdbc
+        .sql(
+            """
+                SELECT a.acnt_pps_cd AS purpose, b.ntwk_cd AS network, b.tkn_smbl AS symbol, sum(b.bal_amt) AS balance
+                FROM bcm_addr_bal_m b
+                JOIN bcm_acnt_addr_m d ON d.ntwk_cd = b.ntwk_cd AND d.wllt_addr = b.wllt_addr
+                JOIN bcm_acnt_m a ON a.acnt_id = d.acnt_id
+                GROUP BY a.acnt_pps_cd, b.ntwk_cd, b.tkn_smbl
+            """.trimIndent(),
+        ).query { rs, _ ->
+            PurposeBalance(
+                rs.getString("purpose"),
+                rs.getString("network"),
+                rs.getString("symbol"),
+                rs.getBigDecimal("balance"),
+            )
+        }.list()
 }
+
+internal data class PurposeBalance(
+    val purpose: String,
+    val network: String,
+    val symbol: String,
+    val balance: BigDecimal,
+)
 
 /** 잔고 행 키. 정렬 순서가 잔고 행 잠금 순서다 — 모든 확정이 같은 순서로 잠근다. */
 internal data class BalanceKey(val ntwkCd: String, val wlltAddr: String, val tknSmbl: String) : Comparable<BalanceKey> {

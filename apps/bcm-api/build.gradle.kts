@@ -7,10 +7,12 @@ plugins {
 dependencies {
     "implementation"(project(":common"))
     "implementation"(project(":account"))
+    "implementation"(project(":ledger"))
     "implementation"("org.springframework.boot:spring-boot-starter-webmvc")
     "implementation"(libs.spring.boot.starter.data.jpa)
     "implementation"(libs.kotlin.reflect)
     "runtimeOnly"(libs.postgresql)
     "testImplementation"("org.springframework.boot:spring-boot-starter-test")
     "testImplementation"(testFixtures(project(":common")))
+    "testImplementation"(testFixtures(project(":ledger")))
 }
