@@ -114,7 +114,7 @@ tbody th { font-weight: 600; white-space: nowrap; }
           <text x="306" y="260" font-size="12" class="muted">벤더 웹훅을 받아 넣기만</text>
           <rect class="box" x="290" y="298" width="280" height="64" rx="8"/>
           <text x="306" y="324" class="mono" font-size="14">bcm-executor</text>
-          <text x="306" y="346" font-size="12" class="muted">송금·집금 제출·추적 — 서명 권한은 이 앱만</text>
+          <text x="306" y="346" font-size="12" class="muted">송금 제출·추적 — 서명 권한은 이 앱만</text>
           <rect class="box" x="290" y="384" width="280" height="64" rx="8"/>
           <text x="306" y="410" class="mono" font-size="14">bcm-scheduler</text>
           <text x="306" y="432" font-size="12" class="muted">재고 채우기 · 집금 대상 고르기(예정)</text>
@@ -145,7 +145,7 @@ tbody th { font-weight: 600; white-space: nowrap; }
         <line class="ln" x1="700" y1="244" x2="572" y2="244" marker-end="url(#arr)"/>
         <text x="634" y="236" text-anchor="middle" font-size="11.5">웹훅</text>
         <line class="ln" x1="570" y1="330" x2="698" y2="330" marker-end="url(#arr)"/>
-        <text x="634" y="322" text-anchor="middle" font-size="11.5">송금·집금 제출·조회</text>
+        <text x="634" y="322" text-anchor="middle" font-size="11.5">송금 제출·조회</text>
         <line class="ln" x1="570" y1="416" x2="698" y2="416" marker-end="url(#arr)"/>
         <text x="634" y="408" text-anchor="middle" font-size="11.5">재고 만들기</text>
       </svg>
@@ -214,7 +214,7 @@ tbody th { font-weight: 600; white-space: nowrap; }
           <tr><th>원장</th><td class="done">끝</td><td>그 단계 직전에</td><td>아직</td></tr>
           <tr><th>송금</th><td class="done">끝(이벤트 검토 남음)</td><td>그 단계 직전에</td><td>아직</td></tr>
           <tr><th>입금</th><td class="done">끝(검토 남음)</td><td>그 단계 직전에</td><td>아직</td></tr>
-          <tr><th>집금</th><td>아직 — 송금 표 설계 전에</td><td>그 단계 직전에</td><td>아직</td></tr>
+          <tr><th>집금</th><td>아직 — 송금 표 설계 전에</td><td>집금 설계 때 정함</td><td>아직</td></tr>
           <tr><th>운영</th><td>기본 기능 뒤에 설계(은행 계정은 계정·주소, 송금 비상 정지는 송금 단계에 포함)</td><td>그 단계 직전에</td><td>아직</td></tr>
         </tbody>
       </table>
@@ -232,8 +232,8 @@ tbody th { font-weight: 600; white-space: nowrap; }
     <h2>5. 나중으로 적어 둔 것(주요)</h2>
     <ul>
       <li>송금 가속 — 첫 배포 뒤, 수동 먼저</li>
-      <li>가스 대납</li>
-      <li>집금 묶음 송금(컨트랙트로 여러 이동을 한 거래로)</li>
+      <li>가스 대납 — 집금 수수료 방식으로는 집금 설계 때 함께 봄</li>
+      <li>집금 묶음 송금(컨트랙트로 여러 이동을 한 거래로) — 집금 설계 때 방식으로 함께 봄</li>
       <li>온체인 대사</li>
       <li>일일 마감</li>
       <li>콜드(콜드 계정·주소 등록·송금) — 이번 작업 범위 밖</li>
