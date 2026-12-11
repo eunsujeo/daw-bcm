@@ -5,15 +5,35 @@ import re
 import sys
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", ".."))
-# 읽을 설계 정본 — 기능이 더해지면 그 기능 문서를 여기에 더한다
-SOURCES = ["docs/design/sequences/account.md"]
-MD = "\n".join(open(f"{ROOT}/{p}", encoding="utf-8").read() for p in SOURCES)
+# 읽을 설계 정본 — (문서, 표 설계 절 번호). 기능이 더해지면 그 기능 문서를 여기에 더한다
+SOURCES = [("docs/design/sequences/account.md", 5), ("docs/design/sequences/ledger.md", 4)]
+DOCS = {p: open(f"{ROOT}/{p}", encoding="utf-8").read() for p, _ in SOURCES}
 
 
-def section(start, end):
-    a = MD.index(start)
-    b = MD.index(end, a)
-    return MD[a:b]
+def design(p, n):
+    """문서 p의 n절(표 설계) — '## n. '부터 다음 '## '까지."""
+    t = DOCS[p]
+    a = t.index(f"\n## {n}. ") + 1
+    b = t.find("\n## ", a)
+    return t[a: b if b >= 0 else len(t)]
+
+
+def table_chunks(p, n):
+    """n절 안 표 절('### n.k ' 제목에 `bcm_…`가 있는 절이 처음부터 이어진 곳) — [(제목 줄, 본문)]."""
+    d = design(p, n)
+    hs = list(re.finditer(rf"^### {n}\.\d+ .*$", d, re.M))
+    out = []
+    for k, m in enumerate(hs):
+        if not re.search(r"`bcm_[a-z_]+`", m.group(0)):
+            break
+        out.append((m.group(0), d[m.start(): hs[k + 1].start() if k + 1 < len(hs) else len(d)]))
+    assert out, (p, n, "표 절이 없음")
+    return out
+
+
+DESIGNS = [(p, n, design(p, n)) for p, n in SOURCES]
+CHUNKS = [c for p, n in SOURCES for c in table_chunks(p, n)]
+MD = "\n".join(body for _, body in CHUNKS)  # 표 절 본문 전부(정본 문서들)
 
 
 def tables_in(text):
@@ -61,20 +81,14 @@ def md_inline(t):
     return re.sub(r"`([^`]+)`", r"<code>\1</code>", t)
 
 
-SECS = [
-    ("### 5.1 ", "### 5.2 "), ("### 5.2 ", "### 5.3 "), ("### 5.3 ", "### 5.4 "),
-    ("### 5.4 ", "### 5.5 "), ("### 5.5 ", "### 5.6 "), ("### 5.6 ", "### 5.7 "),
-    ("### 5.7 ", "### 5.8 "), ("### 5.8 ", "### 5.9 "), ("### 5.9 ", "### 5.10 "),
-    ("### 5.10 ", "### 5.11 "),
-]
 TABLES = {}
 ORDER = []
-for s, e in SECS:
-    for name, rows in tables_in(section(s, e)):
+for _h, _body in CHUNKS:
+    for name, rows in tables_in(_body):
         TABLES[name] = rows
         ORDER.append(name)
 
-# 표마다 손으로 쓴 짧은 설명(정본은 account.md 5절)
+# 표마다 손으로 쓴 짧은 설명(정본은 account.md 5절·ledger.md 4절)
 INFO = {
     "bcm_acnt_m": dict(
         title="계정", group="계정",
@@ -121,21 +135,26 @@ INFO = {
     "bcm_prvd_bndg_m": dict(
         title="연결 환경·채우기 lease", group="기타",
         write="bcm-api · bcm-scheduler(기동 때), lease는 bcm-scheduler", read="같음"),
+    "bcm_addr_bal_m": dict(
+        title="주소별 잔고", group="원장",
+        write="bcm-executor · bcm-relay", read="bcm-api · bcm-executor · bcm-relay"),
+    "bcm_addr_bal_l": dict(
+        title="원장 내역", group="원장",
+        write="bcm-executor · bcm-relay", read="지금 없음(운영 조회·대사는 나중)"),
 }
 assert set(INFO) == set(TABLES), (set(INFO) ^ set(TABLES))
 
 
 def table_texts():
-    """account.md 5.1~5.10에서 표마다 목적·이 표가 없으면·예 표(제목 줄, 머리, 행)."""
+    """정본 문서들의 표 절에서 표마다 목적·이 표가 없으면·예 표(제목 줄, 머리, 행)."""
     out = {}
-    body = MD[MD.index("### 5.1 "): MD.index("### 5.11 ")]
-    lines = body.split("\n")
+    lines = MD.split("\n")
     cur = None
     collecting = False
     i = 0
     while i < len(lines):
         ln = lines[i]
-        m = re.match(r"^### 5\.\d+ .*?`(bcm_[a-z_]+)`", ln) or re.match(r"^`(bcm_[a-z_]+)`", ln)
+        m = re.match(r"^### \d+\.\d+ .*?`(bcm_[a-z_]+)`", ln) or re.match(r"^`(bcm_[a-z_]+)`", ln)
         if m:
             cur = m.group(1)
             out.setdefault(cur, {})
@@ -189,7 +208,7 @@ for _n, _t in table_texts().items():
 assert all("ex" in INFO[n] for n in INFO)
 
 # bcm_stck_m 패널 그림 — account.md 5.2절 "세 번호" 그림과 뜻 세 줄이 정본
-_s52 = section("### 5.2 ", "### 5.3 ")
+_s52 = next(b for h, b in CHUNKS if h.startswith("### 5.2 "))
 _fs = _s52[_s52.index("\n세 번호"): _s52.index("\n`bcm_stck_cmps_l`")].strip()
 
 
@@ -206,23 +225,25 @@ assert len(_blocks) == 2, "account.md 5.2절 세 번호 그림 둘(그림 1·2)�
 INFO["bcm_stck_m"]["fig"] = {"cap": clean(_fs.split("\n")[0]).replace("`", ""), "blocks": _blocks,
                              "lines": [md_inline(html.escape(ln[2:])) for ln in _fs.split("\n") if ln.startswith("- ")]}
 
-GROUPS = ["계정", "재고", "벤더 자원", "벤더 호출", "기타"]
+GROUPS = ["계정", "재고", "벤더 자원", "벤더 호출", "원장", "기타"]
 
-# 이름 붙은 시퀀스 — account.md 5절 머리 "시퀀스" 표가 정본(check_tables가 tables.html과 대조)
+# 이름 붙은 시퀀스 — 정본 문서마다 표 설계 절 머리 "시퀀스" 표가 정본(check_tables가 tables.html과 대조)
 def seqs():
-    head = MD[MD.index("## 5. "): MD.index("기능별 표 — ")]
-    lines = head.split("\n")
-    if any(ln.startswith("시퀀스: 이름 붙은 시퀀스 없음") for ln in lines):
-        return []
-    i = next(k for k, ln in enumerate(lines) if ln.startswith("| 시퀀스 | 쓰는 칼럼"))
     out = []
-    for ln in lines[i + 2:]:
-        if not ln.startswith("|"):
-            break
-        c = [x.strip() for x in ln.strip().strip("|").split(" | ")]
-        out.append({"id": re.findall(r"`([a-z_]+)`", c[0])[0], "cols": re.findall(r"`([a-z_]+\.[a-z_]+)`", c[1]),
-                    "who": clean(c[2]), "perm": clean(c[3])})
-    assert out, "account.md 5절 시퀀스 표가 비었음"
+    for _p, _n, d in DESIGNS:
+        lines = d[: d.index("기능별 표 — ")].split("\n")
+        if any(ln.startswith("시퀀스: 이름 붙은 시퀀스 없음") for ln in lines):
+            continue
+        i = next(k for k, ln in enumerate(lines) if ln.startswith("| 시퀀스 | 쓰는 칼럼"))
+        got = []
+        for ln in lines[i + 2:]:
+            if not ln.startswith("|"):
+                break
+            c = [x.strip() for x in ln.strip().strip("|").split(" | ")]
+            got.append({"id": re.findall(r"`([a-z_]+)`", c[0])[0], "cols": re.findall(r"`([a-z_]+\.[a-z_]+)`", c[1]),
+                        "who": clean(c[2]), "perm": clean(c[3])})
+        assert got, (_p, "시퀀스 표가 비었음")
+        out += got
     return out
 
 
@@ -231,7 +252,7 @@ SEQS = seqs()
 
 # (자식, 부모, 자식 FK 칼럼, 소유=실선, 라벨, 부모 쪽 행 수, 자식 쪽 행 수, 뜻·근거)
 # 행 수: 부모 행 하나에 자식이 몇(자식 쪽), 자식 행 하나에 부모가 몇(부모 쪽) — 1 · 0..1 · N(1 이상) · 0..N
-# N은 account.md에 같은 트랜잭션·늘 짝 규칙이 적힌 곳만, 그 밖은 제약대로(0이 될 수 있으면 0..)
+# N은 정본 문서에 같은 트랜잭션·늘 짝 규칙이 적힌 곳만, 그 밖은 제약대로(0이 될 수 있으면 0..)
 EDGES = [
     ("bcm_acnt_addr_m", "bcm_acnt_m", ["acnt_id"], True, "acnt_id", "1", "0..N",
      "계정 하나에 네트워크마다 주소 하나, 발급 전 0 — PK (acnt_id, ntwk_cd)"),
@@ -261,4 +282,8 @@ EDGES = [
      "라운드 하나에 재고 1개 이상 — 라운드 행과 같은 트랜잭션에 넣음, UNIQUE (rnd_no, rnd_seq). 점선: 재고는 연결 뒤에도 따로 쓰이고 라운드는 만들 때의 묶음"),
     ("bcm_stck_bat_m", "bcm_stck_rnd_m", ["rnd_no"], True, "rnd_no", "1", "N",
      "라운드 하나에 bulk 요청 1개 이상(종류마다 하나) — 라운드 행과 같은 트랜잭션에 넣음, UNIQUE (rnd_no, bat_knd_cd)"),
+    ("bcm_addr_bal_m", "bcm_acnt_addr_m", ["ntwk_cd", "wllt_addr"], True, "(ntwk_cd, wllt_addr)", "1", "0..N",
+     "계정 주소 하나에 자산마다 잔고 하나, 첫 확정 전 0 — PK (ntwk_cd, wllt_addr, tkn_smbl), 부모 쪽은 UNIQUE (ntwk_cd, wllt_addr)"),
+    ("bcm_addr_bal_l", "bcm_addr_bal_m", ["ntwk_cd", "wllt_addr", "tkn_smbl"], True, "(ntwk_cd, wllt_addr, tkn_smbl)", "1", "N",
+     "잔고 하나에 내역 1줄 이상 — 잔고 행은 첫 내역 줄과 같은 트랜잭션에 생김, 쌓기만"),
 ]
