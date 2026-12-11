@@ -836,7 +836,10 @@ backfill(새 체인·자산 더하기) — `bcm-scheduler`, 재고 채우기와 
   - 저장 `bcm_vndr_call_l` — rslt_dvcd DONE과 rslt_dttm을 함께(rslt_dvcd가 비었을 때만)
   - 커밋
 - **'이미 있음' 뒤 조회:** `ASSIGNED` 재고의 CREATE가 '이미 있음'이면 그 lease 동안 한 번 조회해 찾은 지갑을 재고에 저장한다(3.3절 — `PENDING`·`READY` 재고는 조회 없이 버림)
-  - 저장 `bcm_prvd_bndg_m`·`bcm_vndr_rsp_l`·`bcm_stck_m`·`bcm_vndr_call_l` — '이미 있음' CREATE를 FAILED로 닫기(위 재고에 저장과 같은 lease 확인·응답 원문·재고 행 잠금, 버리지 않음)
+  - 조회 `bcm_prvd_bndg_m` — 아직 내 lease인지: lease 토큰이 내 것인 행 잠금(FOR UPDATE) → 1행이면 계속, 0행이면 롤백하고 응답 원문만 따로 저장한 뒤 이번 실행을 끝냄
+  - 저장 `bcm_vndr_rsp_l` — '이미 있음' CREATE 응답 원문
+  - 조회 `bcm_stck_m` — 그 재고 행 잠금(FOR UPDATE) → `ASSIGNED` 재고면 버리지 않고 조회로
+  - 저장 `bcm_vndr_call_l` — 그 CREATE의 rslt_dvcd FAILED와 rslt_dttm
   - 커밋
   - 벤더 — 그 대상 지갑 조회(지갑 하나 또는 목록 끝까지 — 벤더별 차이 2.6절) → 지갑들(중간에 실패하면 읽은 것을 버림, 3.3절)
   - 조회 `bcm_prvd_bndg_m` — 아직 내 lease인지: lease 토큰이 내 것인 행 잠금(FOR UPDATE) → 1행이면 계속, 0행이면 롤백하고(아무것도 저장 안 함) 이번 실행을 끝냄
@@ -844,7 +847,8 @@ backfill(새 체인·자산 더하기) — `bcm-scheduler`, 재고 채우기와 
   - 저장 `bcm_vndr_rsp_l` — 페이지마다 응답 원문
   - 조회 `bcm_stck_m` — 그 재고 행 잠금(FOR UPDATE) → `ASSIGNED` 재고일 때만 저장
   - 조회 `bcm_ntwk_rsrc_m` — 그 재고의 같은 주소 형식 네트워크 주소 → 후보(키·네트워크가 같은 지갑 딱 하나)의 주소와 대조, 다른 재고 주소·지갑 id와 안 겹침(5.5절)
-  - 저장 `bcm_ntwk_rsrc_m`·`bcm_ast_rsrc_m` — 조건을 통과하면 위 재고에 저장과 같은 행(못 맞추면 경보만, 호출·응답 행은 남음)
+  - 저장 `bcm_ntwk_rsrc_m` — 조건을 통과하면 그 네트워크 행(못 맞추면 경보만, 호출·응답 행은 남음)
+  - 저장 `bcm_ast_rsrc_m` — 그 대상의 자산 행
   - 조회 `bcm_acnt_addr_m` — 출처 재고 번호(stck_no)로 그 계정 → 계정 id
   - 저장 `bcm_acnt_addr_m` — 새 네트워크의 계정 주소 한 줄(충돌이면 이 트랜잭션 전부 되돌림 — 3.5절)
   - 커밋
