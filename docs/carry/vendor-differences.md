@@ -93,7 +93,7 @@ sequenceDiagram
 
 - 공통 흐름의 자리: 429를 버리지 않는 근거는 같은 대상에 자원이 둘 생기지 않는 벤더 장치다. '이미 있음' 거절은 `FAILED` — 연결 전 재고는 버리고, `ASSIGNED` 재고만 한 번 조회(account.md 3.2·3.3절).
 - Dfns
-  - 같은 기존 `signingKey.id`·네트워크의 지갑은 하나(DFNS-WALLET-07)라 이미 있으면 400(DFNS-WALLET-11). 원 본문은 `error.message` "key already used for network"·`error.details`의 keyId·network·walletId(DFNS-WALLET-29) — 이 message이고 details의 keyId·network가 요청과 같은 400만 '이미 있음', 다른 400은 실패(SaaS sandbox 1회 관찰, 온프렘 미확인). `ASSIGNED` 재고 backfill `CREATE`가 '이미 있음'이면 조회(사용자 2026-11-30 규칙).
+  - 같은 기존 `signingKey.id`·네트워크의 지갑은 하나(DFNS-WALLET-07)라 이미 있으면 400(DFNS-WALLET-11). 원 본문은 `error.message` "key already used for network"·`error.details`의 keyId·network·walletId(DFNS-WALLET-29) — 이 message이고 details의 keyId·network가 요청과 같은 400만 '이미 있음', 다른 400은 실패(SaaS sandbox 1회 관찰, 온프렘 미확인). `ASSIGNED` 재고 backfill `CREATE`가 '이미 있음'이면 조회(사용자 2026-11-30 규칙) — 이 판정으로 조회를 시작하는 위험은 받아들임(사용자 2026-12-11, carry-decisions.md 9절).
   - 지갑 하나를 지우면 키와 그 키의 모든 지갑이 지워진다 → BCM은 지우지 않음(DFNS-WALLET-07).
   - 429 뒤 재전송이 200이었던 직접 시험(DFNS-WALLET-26)은 참고만.
   - 새 키 만들기·HD 파생은 이 범위 밖(account.md 5.14절).
@@ -104,13 +104,13 @@ sequenceDiagram
 ### 2.6 '이미 있음' 뒤 조회와 저장 조건
 
 - 공통 흐름의 자리: `ASSIGNED` 재고 backfill에서 '이미 있음'일 때만 한 번 조회, 목록은 account.md 5.7절 규칙대로 첫 페이지부터 끝까지, 후보가 딱 하나이고 주소가 그 재고의 기존 주소와 같을 때만 저장 — 새 네트워크 지갑이면 같은 형식의 다른 네트워크 자원 주소와 같음, 비면 경보·다음 lease 때 만들기부터(account.md 3.3절). 벤더 칸은 더 보는 것만.
-- Dfns: 지갑 목록을 끝까지 읽어 그 재고의 키(`signingKey.id`)·대상 네트워크의 지갑(DFNS-WALLET-03·DFNS-WALLET-10). 더 보는 것 — 지갑 id가 있어야 함. 대상은 새 네트워크 지갑뿐(기존 네트워크의 토큰은 2.7 — 벤더 호출 없음).
+- Dfns: 지갑 목록(`GET /wallets` — org 전체, 키·네트워크로 거를 수 없음)을 끝까지 읽어 그 재고의 키(`signingKey.id`)·대상 네트워크의 지갑(DFNS-WALLET-03·DFNS-WALLET-10). 더 보는 것 — 지갑 id가 있어야 함. 대상은 새 네트워크 지갑뿐(기존 네트워크의 토큰은 2.7 — 벤더 호출 없음).
 - Fireblocks: 그 재고의 vault id와 요청 바이트의 asset id로 자산 wallet 주소 목록을 마지막 페이지까지(FB-VAULT-04). 더 보는 것 — 조회 응답의 주소 항목 `assetId`가 요청한 asset id와 같아야 함(FB-SDK-04 — 같은 네트워크 다른 토큰도 같은 주소를 씀, FB-VAULT-20·FB-VAULT-21). 토큰 wallet이면 주소가 같은 네트워크 기본 주소와도 같아야 함. 요청 asset id가 저장하는 때의 환경별 자산 대응과 같을 때만 저장(2.4). 토큰 wallet이면 주소는 대조에만 쓰고 자산 행에는 주소가 없음. 대상은 기본 자산 wallet과 토큰 wallet.
 
 ### 2.7 backfill(새 체인·자산 더하기)
 
 - 공통 흐름의 자리: 실행할 때의 설정 composition에 있는데 `READY`·`ASSIGNED` 재고에 없는 조합을 찾아 lease 아래에서 만든다(account.md 3.5절, 5절 backfill).
-- Dfns: 그 재고에 그 네트워크 지갑이 이미 있으면 벤더를 부르지 않고 자산 행만 넣음(재고 상태 확인, 넣기 전에 lease 만료 1분 전 경계 확인, 끊긴 실행에서는 하지 않음). 지갑이 없을 때만 2단계로 지갑을 만들고, 새로 만든 지갑도 같은 반영에서 그 네트워크의 빠졌던 자산 행을 넣음.
+- Dfns: 그 재고에 그 네트워크 지갑이 이미 있으면 벤더를 부르지 않고 자산 행만 넣음(재고 상태 확인, 넣기 전에 lease 만료 1분 전 경계 확인, 끊긴 실행에서는 하지 않음). 지갑이 없을 때만 2단계로 지갑을 만들고, 새로 만든 지갑도 같은 반영에서 그 네트워크의 빠졌던 자산 행을 넣음. 지갑은 그 네트워크 키 묶음(EVM·Solana — 2.10절)의 재고 키로만 만들고, 그 키가 재고에 없으면(예: EVM 키만 있는 재고에 Solana) 만들지 않고 경보(account.md 3.5절).
 - Fireblocks: 그 vault에 그 네트워크 자원(기본 자산 wallet 주소)이 없으면 먼저 기본 자산 wallet을 만들어 네트워크 자원을 저장하고, 그 뒤 토큰 wallet을 만듦. 자산 행은 2.4의 asset id 규칙. 조합의 asset id를 바꿔야 하면 조합 빼기(나중)와 함께 정함.
 
 ### 2.8 한도 초과(429) 대기
