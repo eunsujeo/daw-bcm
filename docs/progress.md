@@ -261,7 +261,11 @@ leader·impl이 새로 시작할 때 먼저 읽는다. 결정 내용은 여기 �
    - 2026-12-12: 3단계 풀 잔고 API — `GET /ledger/pool-balances`(`bcm-api`, `PoolBalances`: 한 SQL로 계정 용도·네트워크·자산별 합 → 용도 → 풀(`AccountPurposes.poolOf`)로 다시 합침, (풀, 네트워크, 자산) 순, 금액은 끝 0·지수 표기 없이), 시험 `LedgerApiTest`(풀 값·정규화·openapi pattern·빈 목록).
    - 2026-12-12: 4단계 동시성 시험 `LedgerConcurrencyTest`(실제 DB) — 8개 스레드 × 30 확정(레그 셋 입금 입력과 반대 키 순서의 집금·레그 둘 내부 이동, 한 줄 입금)이 오류·데드락 없이 끝나고 잔고 = 내역 합, 다른 확정이 앞 키를 잡으면 원장이 뒤 키를 잡지 않고 기다림, 다른 확정이 같은 새 잔고 행을 넣는 중이면 기다렸다가 더함(키 정렬을 빼면 앞 두 시험이 데드락으로 실패함을 변이로 세 번 확인). 데드락 뒤 다음 주기 재시도는 확정 기능 단계 몫.
    - 남은 것(그 기능 단계 몫 — F2 완료 표시는 사용자):
-     - 확정 자리 연결: 송금(출금·내부 이동 확정 — `bcm-executor`), 입금(확정 — `bcm-relay`, 입력 하나의 확정 줄을 모아 한 번), 집금(확정 — `bcm-executor`)이 `PostLedger.post`를 자기 트랜잭션 끝에 부름. `bcm-executor`·`bcm-relay`에 `LedgerConfiguration`·DB 연결은 그때 더함.
+     - 확정 자리 연결: 송금(출금·내부 이동 확정 — `bcm-executor`), 입금(확정 — `bcm-relay`, 입력 하나의 확정 줄을 모아), 집금(확정 — `bcm-executor`)이 `PostLedger.post`를 자기 트랜잭션 끝에 한 번 부름(두 번 부르면 키 순서가 깨짐 — 코드 가드 없음, 그 단계 시험으로 봄). `bcm-executor`·`bcm-relay`에 `LedgerConfiguration`·DB 연결은 그때 더함.
+     - 연결 조건: 원장 쓰기 전에 그 트랜잭션의 JPA 쓰기를 flush(또는 네이티브 SQL로 씀) — 잔고 행을 마지막에 잠그게. 확정 트랜잭션은 `READ COMMITTED`, 트랜잭션 안 바깥 호출 없음(ledger.md 1절).
+     - 원장이 다시 검사하지 않는 입력: 네트워크·주소(정규형)·자산 기호는 확정 기능이 자기 표의 값을 그대로 넘긴다(주소가 틀리면 FK 오류로 확정이 계속 되돌려지고, 기호가 틀리면 없는 자산의 잔고 행이 생겨 풀 잔고에 나옴).
+     - carry-edge-cases.md 6절: "이벤트에 원장 줄이 빠지지 않음" 시험과 이벤트 금액 형식은 송금·입금 단계(풀 잔고 응답 금액 형식은 끝남).
+     - 시험 자료: `LedgerTestData.address()`가 account 표 다섯을 직접 넣음 — 송금 단계에서 둘째로 쓰는 곳이 생기면 account testFixtures로 옮김.
      - 확정 기능 쪽: `LedgerDuplicateException`·데드락(40P01)으로 되돌려진 확정은 다음 주기에 다시, 연속이면 경보(ledger.md 1절). 금액 자릿수 검사는 송금 접수·입금 해석의 시험으로.
      - 송금 단계: 출금 주소 고르기·제출 전 확인이 `AddressBalances.of`를 씀.
      - 입금 단계: 0원 입금 확정 여부(지금 원장 쓰기는 0을 거절 — ledger.md 4.5절), `bcm-relay` 역할로 원장 쓰기 시험.
