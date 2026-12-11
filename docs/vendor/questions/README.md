@@ -116,6 +116,8 @@
 
 **직접 시험 기록 — Dfns HD 지갑(2026-10-28)**: [dfns-hd-direct-test-2026-10-28.md](dfns-hd-direct-test-2026-10-28.md) — Dfns SaaS sandbox, EthereumSepolia. 마스터 키에서 경로마다 다른 지갑이 파생되고, 이미 쓴 경로는 네트워크·동시 여부와 관계없이 400 "duplicate derivation path"로 하나만 성공했다(거절 응답에 기존 지갑 없음). 경로를 생략하면 Dfns가 겹치지 않게 정했고, 파생 지갑 송금은 보통 지갑과 같았다(생성 시간 차이 안 보임). DFNS-WALLET-14·DFNS-WALLET-15·DFNS-WALLET-16으로 등록(kind direct-test — 운영 코드 인용·환경별 자산 근거 사용 불가).
 
+**직접 시험 기록 — Dfns bulk·키 재사용 지갑 생성 응답 모양(2026-12-11)**: [dfns-f1-fill-direct-test-2026-12-11.md](dfns-f1-fill-direct-test-2026-12-11.md) — Dfns SaaS sandbox, EthereumSepolia·BaseSepolia·SolanaDevnet. bulk 시작 본문은 `networks` 목록이어야 했고(`network` 문자열은 서명 요청 init에서 400 "path not found"), 시작 응답은 200 `Pending`이었다. job 지갑 목록은 마지막 쪽에 `nextPageToken` 칸이 없고 limit 최대 2000이었다. 같은 키·같은 네트워크 지갑 재생성은 400 `error`{message "key already used for network", details keyId·network·walletId}였다. 서명 단계 포함 429는 없었다. 1회 관찰이다. 근거 ID 없음(등록 전).
+
 **Dfns 직접 시험 기록 — 키·지갑 생성 시간 분해(2026-10-09)**: [dfns-direct-test-2026-10-09-create-timing.md](dfns-direct-test-2026-10-09-create-timing.md) — SaaS sandbox 5회. 키 생성 4구간 합 중앙 1.9초·지갑 2.0초, 5회 합계 기준 본 요청 비중 키 약 45%·지갑 약 36%이고 나머지는 대부분 사용자 액션 서명 두 왕복(init·action), 로컬 서명은 수십 ms. DFNS-KEY-04(T1)·DFNS-WALLET-13(T2)으로 등록(kind direct-test — 운영 코드 인용·환경별 자산 근거 사용 불가).
 
 **직접 시험 기록 — 첫 발급 요청 완료(2026-10-09)**: [first-request-direct-test-2026-10-09.md](first-request-direct-test-2026-10-09.md) — Fireblocks 테스트넷·Dfns SaaS sandbox, 요청 한도 30초, 새 계정 네트워크 1·2개 각 5회. 20회 모두 첫 요청에 주소, 최대 약 5.9초, 재전송·조회 없음. FB-VAULT-13(R1, 보조 R2·T1~T3)·DFNS-WALLET-12(R3, 보조 R4·T4~T6)으로 등록(kind direct-test — 운영 코드 인용·환경별 자산 근거 사용 불가).

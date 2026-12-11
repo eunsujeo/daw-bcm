@@ -46,14 +46,14 @@ class DfnsWalletPort internal constructor(private val http: DfnsHttp) : WalletPo
             }
     }
 
-    // DFNS-WALLET-06: 요청은 network·count·name(이름 접두어, 94자까지), 멱등 키 없음.
-    // SDK 모델은 networks 목록이라 온프렘이 받는 모양은 실호출로 확인한다(progress.md)
+    // DFNS-WALLET-06: count·name(이름 접두어, 94자까지), 멱등 키 없음. 네트워크는 networks 목록에 하나 —
+    // sandbox는 network 하나를 서명 요청에서 거절한다(2026-12-11 실호출, SDK 모델과 같음)
     override fun bulkStartRequest(target: BulkStartTarget): ByteArray {
         require(target.count in 1..bulkMaxCount) { "bulk count 범위 밖: ${target.count}" }
         require(target.namePrefix.length in 1..NAME_PREFIX_MAX) { "이름 접두어 길이 범위 밖: ${target.namePrefix}" }
         return mapper.writeValueAsBytes(
             linkedMapOf(
-                "network" to DfnsNetwork.ofCode(target.job.network).dfnsName,
+                "networks" to listOf(DfnsNetwork.ofCode(target.job.network).dfnsName),
                 "count" to target.count,
                 "name" to target.namePrefix,
             ),
@@ -124,8 +124,8 @@ class DfnsWalletPort internal constructor(private val http: DfnsHttp) : WalletPo
         createReply(target, stored(response))
 
     private fun createReply(target: CreateTarget, outcome: Outcome): VendorReply<VendorWallet> {
-        // 키 하나에 네트워크마다 지갑 하나(DFNS-WALLET-07) — 오류 코드 없는 400을 '이미 있음'으로(vendor-differences.md 2.5절)
-        if (outcome is Outcome.Received && outcome.status == 400 && errorCode(outcome.body) == null) {
+        // 키 하나에 네트워크마다 지갑 하나(DFNS-WALLET-07) — 그 거절 400만 '이미 있음'(vendor-differences.md 2.5절)
+        if (outcome is Outcome.Received && outcome.status == 400 && keyUsed(target, outcome.body)) {
             return VendorReply.AlreadyExists(VendorResponse(outcome.status, outcome.body))
         }
         return reply(outcome) { body ->
@@ -183,8 +183,14 @@ class DfnsWalletPort internal constructor(private val http: DfnsHttp) : WalletPo
         return VendorWallet(id, keyRef, network.code, node.text("address"), node.text("name"))
     }
 
-    // SDK와 같이 본문의 error 문자열을 오류 코드로 본다
-    private fun errorCode(body: ByteArray): String? = tree(body)?.text("error")
+    // sandbox 실호출(2026-12-11): {"error":{"message":"key already used for network","details":{"keyId","network",…}}}
+    private fun keyUsed(target: CreateTarget, body: ByteArray): Boolean {
+        val error = tree(body)?.get("error") ?: return false
+        val details = error.get("details") ?: return false
+        return error.text("message") == KEY_USED &&
+            details.text("keyId") == target.keyRef &&
+            details.text("network") == DfnsNetwork.ofCode(target.network).dfnsName
+    }
 
     private fun tree(bytes: ByteArray): JsonNode? = try {
         mapper.readTree(bytes)
@@ -210,7 +216,7 @@ class DfnsWalletPort internal constructor(private val http: DfnsHttp) : WalletPo
     companion object {
         /**
          * 배포 비밀 값으로 만든다 — 서비스 계정 토큰, 자격 증명 id, Ed25519 개인 키(base64 32바이트).
-         * 온프렘 자격 증명 키 종류는 실호출로 확인한다(progress.md 11단계).
+         * sandbox 자격 증명은 RSA였다 — 운영 키 종류는 아직 정하지 않았다(progress.md 11단계).
          */
         fun fromSecrets(
             baseUrl: String,
@@ -229,6 +235,7 @@ class DfnsWalletPort internal constructor(private val http: DfnsHttp) : WalletPo
         private const val BULK_PATH = "/wallets/bulk-create"
         private const val WALLETS_PATH = "/wallets"
         private const val NAME_PREFIX_MAX = 94
+        private const val KEY_USED = "key already used for network"
 
         // 경로에 넣으므로 경로를 바꿀 글자는 받지 않는다. 길이는 bcm_stck_bat_m.vndr_job_id
         private val JOB_ID = Regex("^[A-Za-z0-9_-]{1,128}$")
