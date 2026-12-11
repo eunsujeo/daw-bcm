@@ -2,21 +2,25 @@ package com.whatto.bcm.app.api
 
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
+import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.context.annotation.Import
 import org.springframework.test.context.DynamicPropertyRegistry
 import org.springframework.test.context.DynamicPropertySource
+import org.springframework.web.bind.annotation.GetMapping
+import org.springframework.web.bind.annotation.RestController
 import tools.jackson.databind.JsonNode
 import tools.jackson.databind.json.JsonMapper
 import java.net.URI
 import java.net.http.HttpClient
 import java.net.http.HttpRequest
 import java.net.http.HttpResponse
+import javax.sql.DataSource
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-@Import(TestDatabase::class)
-class ApiApplicationTest {
+@Import(TestDatabase::class, ApiApplicationTest.Failing::class)
+class ApiApplicationTest(@Autowired private val dataSource: DataSource) {
     @Value("\${local.server.port}")
     private var port: Int = 0
 
@@ -36,6 +40,30 @@ class ApiApplicationTest {
             assertThat(rs.getString("lease_tkn")).isNull()
             assertThat(rs.next()).isFalse()
         }
+    }
+
+    @Test
+    fun `앱 연결은 앱 역할·UTC로 붙는다`() {
+        dataSource.connection.use { c ->
+            val rs = c.createStatement().executeQuery("SELECT current_user AS who, current_setting('TimeZone') AS tz")
+            rs.next()
+            assertThat(rs.getString("who")).isEqualTo("bcm_api")
+            assertThat(rs.getString("tz")).isEqualTo("UTC")
+        }
+    }
+
+    @Test
+    fun `예상하지 못한 오류는 500 INTERNAL이고 details는 null로 늘 싣는다`() {
+        val (status, body, requestId) = get("/test-failing", "req-20261211-0002")
+
+        assertThat(status).isEqualTo(500)
+        assertThat(requestId).isEqualTo("req-20261211-0002")
+        assertThat(body.toString()).isEqualTo(
+            json
+                .readTree(
+                    """{"error": {"code": "INTERNAL", "message": "internal error", "details": null}, "meta": {"requestId": "req-20261211-0002"}}""",
+                ).toString(),
+        )
     }
 
     @Test
@@ -98,6 +126,13 @@ class ApiApplicationTest {
         val response = http.send(request, HttpResponse.BodyHandlers.ofString())
         val body = if (response.body().isBlank()) json.nullNode() else json.readTree(response.body())
         return Triple(response.statusCode(), body, response.headers().firstValue("X-Request-Id").orElse(null))
+    }
+
+    /** 500 모양을 보려고 늘 예외를 던지는 시험 전용 경로. */
+    @RestController
+    class Failing {
+        @GetMapping("/test-failing")
+        fun fail(): String = error("시험용 예외")
     }
 
     companion object {

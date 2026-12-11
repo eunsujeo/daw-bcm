@@ -48,6 +48,17 @@ class AssetCatalogTest {
         assertThatThrownBy { AssetCatalog.parse(file()) }.hasMessageContaining("자산이 0개")
     }
 
+    @Test
+    fun `칸이 빠지거나 자릿수가 정수가 아니면 거절한다`() {
+        assertThatThrownBy {
+            AssetCatalog.parse(file(usdc().replace(", \"decimals\": 6", "")))
+        }.isInstanceOf(Exception::class.java)
+        assertThatThrownBy { AssetCatalog.parse(file(usdc().replace("\"decimals\": 6", "\"decimals\": \"6\""))) }
+            .isInstanceOf(Exception::class.java)
+        assertThatThrownBy { AssetCatalog.parse(file(usdc().replace("\"decimals\": 6", "\"decimals\": 6.9"))) }
+            .isInstanceOf(Exception::class.java)
+    }
+
     private fun usdc() =
         """{"network": "ETHEREUM_SEPOLIA", "symbol": "USDC", "decimals": 6, "contract": "0x1c7d4b196cb0c7b01d743fbc6116a902379c7238"}"""
 

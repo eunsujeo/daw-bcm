@@ -3,6 +3,7 @@ package com.whatto.bcm.common.catalog
 import com.whatto.bcm.common.usecase.Asset
 import com.whatto.bcm.common.usecase.AssetKey
 import tools.jackson.databind.DeserializationFeature
+import tools.jackson.databind.MapperFeature
 import tools.jackson.databind.json.JsonMapper
 import tools.jackson.module.kotlin.KotlinModule
 import tools.jackson.module.kotlin.readValue
@@ -31,6 +32,9 @@ internal class AssetCatalog private constructor(assets: List<Asset>) {
                 .builder()
                 .addModule(KotlinModule.Builder().build())
                 .enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
+                // 자릿수에 "6"·6.9가 조용히 6이 되지 않게
+                .disable(MapperFeature.ALLOW_COERCION_OF_SCALARS)
+                .disable(DeserializationFeature.ACCEPT_FLOAT_AS_INT)
                 .build()
 
         fun load(): AssetCatalog {

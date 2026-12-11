@@ -7,7 +7,6 @@ import jakarta.persistence.Table
 import org.hibernate.annotations.Immutable
 import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.jdbc.core.simple.JdbcClient
-import java.time.Instant
 
 /** 연결 환경 네 값(account.md 5.10절). */
 internal data class ProviderBinding(
@@ -46,7 +45,7 @@ internal class DbProviderBindings(private val jdbc: JdbcClient, private val repo
     }
 }
 
-// 이 앱은 읽기만 한다(lease 칼럼은 bcm-scheduler가 조건부 UPDATE로)
+// 기동 대조에 쓰는 네 값만 읽는다(lease 칼럼은 bcm-scheduler가 조건부 UPDATE로)
 @Entity
 @Immutable
 @Table(name = "bcm_prvd_bndg_m")
@@ -62,12 +61,6 @@ internal class ProviderBindingEntity(
     val vndrTnntId: String,
     @Column(name = "ntwk_mode_cd")
     val ntwkModeCd: String,
-    @Column(name = "frst_reg_dttm")
-    val frstRegDttm: Instant,
-    @Column(name = "lease_tkn")
-    val leaseTkn: String?,
-    @Column(name = "lease_expr_dttm")
-    val leaseExprDttm: Instant?,
 )
 
 internal interface ProviderBindingRepository : JpaRepository<ProviderBindingEntity, Short>
