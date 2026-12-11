@@ -31,6 +31,7 @@ sequenceDiagram
 - 어긋나면 뜨지 않는다.
 - 로컬 벤더(`local`)는 개발 전용이라 메인넷 모드로 뜨지 않는다(account.md 5.10절 규칙).
 - 설정 stock composition이 0개면 어느 벤더(`local` 포함)로도 뜨지 않는다.
+- 설정 composition에 같은 (네트워크, 자산)이 두 번 있으면 뜨지 않는다.
 - 재고 목표 수가 1보다 작거나, 라운드 최대 수가 1보다 작거나 벤더 bulk 한 번의 상한(벤더별 차이: [vendor-differences.md](../../carry/vendor-differences.md) 2.2절)을 넘어도 뜨지 않는다(account.md 3.1절).
 - 연결 환경 네 값은 고치지 않는다(그 칼럼 UPDATE 권한 없음). 같은 행의 채우기 lease 두 칼럼만 `bcm-scheduler`가 바꾼다(account.md 5.10절).
 
