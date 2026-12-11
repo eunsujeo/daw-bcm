@@ -12,7 +12,13 @@ import java.net.http.HttpResponse
 fun JsonNode.items(): List<JsonNode> = (0 until size()).map { get(it) }
 
 class TestHttp(private val port: Int) {
-    data class Reply(val status: Int, val body: JsonNode, val requestId: String?)
+    /** [headers]는 이름의 대소문자를 가리지 않는다(첫 값). */
+    data class Reply(
+        val status: Int,
+        val body: JsonNode,
+        val requestId: String?,
+        val headers: Map<String, String> = emptyMap(),
+    )
 
     private val client = HttpClient.newHttpClient()
     val json: JsonMapper = JsonMapper.builder().build()
@@ -34,6 +40,7 @@ class TestHttp(private val port: Int) {
         val request = builder.verb().build()
         val response = client.send(request, HttpResponse.BodyHandlers.ofString())
         val body = if (response.body().isBlank()) json.nullNode() else json.readTree(response.body())
-        return Reply(response.statusCode(), body, response.headers().firstValue("X-Request-Id").orElse(null))
+        val headers = response.headers().map().mapValues { it.value.first() }.toSortedMap(String.CASE_INSENSITIVE_ORDER)
+        return Reply(response.statusCode(), body, headers["X-Request-Id"], headers)
     }
 }

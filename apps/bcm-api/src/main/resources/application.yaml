@@ -13,3 +13,6 @@ server:
   servlet:
     # openapi servers
     context-path: /blockchain/manage-api
+bcm:
+  # 주소 발급 503의 Retry-After(초, account.md 3.1절 설정)
+  issue-retry-after-seconds: 60

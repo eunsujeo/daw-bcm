@@ -14,6 +14,9 @@ data class AccountPurpose(
     val issuesAddresses: Boolean,
 )
 
+/** 계정 id 형식 — `acc_` + Crockford Base32 26자(common `Ids`). 형식이 틀린 id는 없는 계정과 같다(404). */
+internal val ACCOUNT_ID_FORMAT = Regex("^acc_[0-7][0-9a-hjkmnp-tv-z]{25}$")
+
 /** 계정 종류(`acnt_typ_cd`). */
 object AccountTypes {
     const val CUSTOMER = "CUSTOMER"

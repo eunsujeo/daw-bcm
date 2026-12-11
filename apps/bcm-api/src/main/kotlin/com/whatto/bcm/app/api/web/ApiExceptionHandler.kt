@@ -13,9 +13,10 @@ class ApiExceptionHandler {
     private val log = LoggerFactory.getLogger(javaClass)
 
     @ExceptionHandler(ApiException::class)
-    fun known(e: ApiException, request: HttpServletRequest): ResponseEntity<ErrorBody> = ResponseEntity.status(
-        e.status,
-    ).body(ErrorBody(ErrorBody.Error(e.code, e.message, e.details), Meta(RequestIdFilter.of(request))))
+    fun known(e: ApiException, request: HttpServletRequest): ResponseEntity<ErrorBody> = ResponseEntity
+        .status(e.status)
+        .headers { headers -> e.headers.forEach(headers::set) }
+        .body(ErrorBody(ErrorBody.Error(e.code, e.message, e.details), Meta(RequestIdFilter.of(request))))
 
     /** 예상하지 못한 오류는 500 `INTERNAL`. 404·405·415 같은 프레임워크 오류는 기본 응답 그대로 둔다(openapi 공통 오류). */
     @ExceptionHandler(Exception::class)

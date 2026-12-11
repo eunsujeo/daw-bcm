@@ -33,4 +33,7 @@ class CommonConfiguration {
     @Bean
     internal fun listAssets(settings: BcmSettings, catalog: AssetCatalog, jdbc: JdbcClient): ListAssets =
         ListAssets(settings, catalog, PublicAssetStore(jdbc))
+
+    @Bean
+    internal fun currentProvider(settings: BcmSettings): CurrentProvider = CurrentProvider(settings)
 }
