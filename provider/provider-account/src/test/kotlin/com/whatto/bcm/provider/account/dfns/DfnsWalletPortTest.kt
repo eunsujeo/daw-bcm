@@ -48,7 +48,7 @@ class DfnsWalletPortTest {
 
         val reply = port.startBulk(bulkTarget, request)
 
-        assertThat(String(request)).isEqualTo("""{"network":"EthereumSepolia","count":4,"name":"bcm-r1-evm-"}""")
+        assertThat(String(request)).isEqualTo("""{"networks":["EthereumSepolia"],"count":4,"name":"bcm-r1-evm-"}""")
         assertThat(port.bulkStartRequest(bulkTarget)).isEqualTo(request)
         assertThat(dfns.seen.map { "${it.method} ${it.path}" })
             .containsExactly("POST /auth/action/init", "POST /auth/action", "POST /wallets/bulk-create")
@@ -242,23 +242,28 @@ class DfnsWalletPortTest {
     }
 
     @Test
-    fun `create 400 without an error code is already exists and other errors are failed with the response`() {
+    fun `only the key-used 400 for the requested key and network is already exists, other errors fail`() {
         dfns.on(
             "POST",
             "/wallets",
-            Reply(400, """{"message":"Bad Request"}"""),
+            Reply(400, keyUsed("key-evm-101", "BaseSepolia")),
+            Reply(400, keyUsed("key-other", "BaseSepolia")),
+            Reply(400, keyUsed("key-evm-101", "EthereumSepolia")),
+            Reply(400, keyUsed("key-evm-101", "BaseSepolia").replace("key already used", "key not usable")),
+            Reply(400, VALIDATION_400),
+            Reply(400, """{"error":"BadRequest","message":"key already used for network"}"""),
             Reply(400, ""),
-            Reply(400, """{"error":"BadRequest","message":"x"}"""),
             Reply(500, "boom"),
         )
         val request = port.createRequest(createTarget)
 
-        val replies = List(4) { port.create(createTarget, request) }
+        val replies = List(8) { port.create(createTarget, request) }
 
         assertThat(replies[0]).isInstanceOf(VendorReply.AlreadyExists::class.java)
-        assertThat(replies[1]).isInstanceOf(VendorReply.AlreadyExists::class.java)
-        assertThat((replies[2] as VendorReply.Failed).response!!.httpStatus).isEqualTo(400)
-        assertThat(String((replies[3] as VendorReply.Failed).response!!.body)).isEqualTo("boom")
+        replies.drop(1).take(6).forEach {
+            assertThat((it as VendorReply.Failed).response!!.httpStatus).isEqualTo(400)
+        }
+        assertThat(String((replies[7] as VendorReply.Failed).response!!.body)).isEqualTo("boom")
     }
 
     @Test
@@ -274,8 +279,8 @@ class DfnsWalletPortTest {
         val creates = listOf(
             stored(200, made),
             stored(200, made.replace("key-evm-101", "key-other")),
-            stored(400, """{"message":"exists"}"""),
-            stored(400, """{"error":"BadRequest"}"""),
+            stored(400, keyUsed("key-evm-101", "BaseSepolia")),
+            stored(400, VALIDATION_400),
             stored(429, "{}"),
         ).map { port.readCreate(createTarget, it) }
 
@@ -369,6 +374,11 @@ class DfnsWalletPortTest {
         assertThat(Duration.ofNanos(System.nanoTime() - started)).isLessThan(Duration.ofMillis(1_400))
     }
 
+    // sandbox 실호출(2026-12-11)의 오류 본문 모양
+    private fun keyUsed(keyId: String, network: String) =
+        """{"error":{"id":"6140682217577976543","status":400,"message":"key already used for network",""" +
+            """"details":{"keyId":"$keyId","network":"$network","walletId":"wa-1"}}}"""
+
     private fun wallet(id: String?, keyId: String?, network: String, address: String?, name: String?): String =
         mapper.writeValueAsString(
             buildMap {
@@ -406,5 +416,11 @@ class DfnsWalletPortTest {
             Reply(200, """{"challenge":"Y2hhbGxlbmdl","challengeIdentifier":"ch-1","allowCredentials":{}}"""),
         )
         fake.on("POST", "/auth/action", Reply(200, """{"userAction":"ua-token"}"""))
+    }
+
+    private companion object {
+        const val VALIDATION_400 =
+            """{"error":{"id":"10338229204307708544","status":400,"message":"Request body failed validation",""" +
+                """"details":[{"path":["network"],"message":"Invalid option"}]}}"""
     }
 }

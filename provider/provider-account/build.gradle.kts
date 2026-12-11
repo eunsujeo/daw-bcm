@@ -7,5 +7,6 @@ plugins {
 dependencies {
     "api"(project(":account"))
     "implementation"("co.dfns:dfns-sdk-java")
+    "testFixturesImplementation"("co.dfns:dfns-sdk-java")
     "implementation"(libs.jackson.module.kotlin)
 }
