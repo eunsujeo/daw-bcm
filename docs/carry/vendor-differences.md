@@ -252,7 +252,7 @@ Dfns와 나란히 놓는 것은 송금 설계 때 한다. 지금은 옮겨 온 F
 
 ### 5.5 Solana
 
-- 공통 흐름의 자리: 입금 주소의 토큰 계정에서 옴니버스 주소로 보낸다. 수수료·rent를 누가 내는지는 sweep.md 9절 정할 것 2·8.
+- 공통 흐름의 자리: 입금 주소의 토큰 계정에서 옴니버스 주소로 보낸다. 수수료·rent를 누가 내는지는 sweep.md 9절 정할 것 2·9.
 - Dfns
   - 받는 주소에 그 토큰의 ATA가 없으면 `createDestinationAccount` 없이는 생성 응답부터 `Failed`였다. `true`면 보낸 지갑이 ATA를 만들고 rent 754475 lamports와 수수료를 냈다(DFNS-TX-26).
   - 받는 지갑 이력에는 `SplTransfer` `In` 한 줄이었다(DFNS-HIST-09).
