@@ -137,7 +137,7 @@ INFO = {
         write="bcm-api · bcm-scheduler(기동 때), lease는 bcm-scheduler", read="같음"),
     "bcm_addr_bal_m": dict(
         title="주소별 잔고", group="원장",
-        write="bcm-executor · bcm-relay", read="bcm-api · bcm-executor · bcm-relay"),
+        write="bcm-executor · bcm-relay", read="bcm-api · bcm-executor"),
     "bcm_addr_bal_l": dict(
         title="원장 내역", group="원장",
         write="bcm-executor · bcm-relay", read="지금 없음(운영 조회·대사는 나중)"),

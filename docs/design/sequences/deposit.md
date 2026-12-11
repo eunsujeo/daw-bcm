@@ -179,13 +179,16 @@ sequenceDiagram
             opt 전이가 생김
               U->>D: 전이 INSERT(입금, 단계) · 아웃박스에 이벤트
               opt FINALIZED
-                U->>L: 원장 쓰기(FINALIZED 이벤트 id, 레그 1개, DEPOSIT_FINALIZED)
+                U->>U: 원장 줄 모으기(입금 id, 레그 0, DEPOSIT_FINALIZED)
               end
             end
           end
         end
       end
       U->>D: 입력 처리 표시(처리 안 됨 · 내 토큰일 때만)
+      opt 모은 원장 줄이 있음
+        U->>L: 원장 쓰기 — 입력 하나에 한 번, 트랜잭션 끝
+      end
     end
   end
   U->>D: 선점 해제(내 토큰일 때만)
@@ -284,7 +287,7 @@ sequenceDiagram
 - 블록만 바뀌면 입금 행의 블록·레그 키만 갱신하고 이벤트를 내지 않는다.
 - 동결은 3.1절에서 입력째 보류한다. 입금을 만들거나 바꾸지 않는다(`CONFIRMED`면 그대로). 원장·이벤트 없음. 같은 거래의 뒤 알림은 막지 않는다(FB-ANS-03).
 - 확정 뒤 되돌림·다시 들어감은 이벤트·전이·원장 없이 보류만 한다. 입금은 `FINALIZED` 그대로다.
-- `FINALIZED` 전이·아웃박스 이벤트·원장 쓰기는 한 트랜잭션이다(ledger.md 1절). 원장 사유는 `DEPOSIT_FINALIZED`(+), 레그 0.
+- `FINALIZED` 전이·아웃박스 이벤트·원장 쓰기는 한 트랜잭션이다(ledger.md 1절). 원장 사유는 `DEPOSIT_FINALIZED`(+), 레그 0. 레그마다 원장을 부르지 않고, 입력 하나의 확정 줄을 모아 트랜잭션 끝에 한 번 부른다(ledger.md 1절 잠금 순서).
 - 이벤트 칸의 `occurredAt`은 그 단계 관찰의 벤더 시각이다.
 
 ### 3.5 연결 전 재고 주소로 들어온 입금 (사용자 2026-11-30)
