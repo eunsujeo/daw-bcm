@@ -106,7 +106,7 @@ R17의 건별 값(남은 블록 = `lastValidBlockHeight` − `getBlockHeight`(co
 
 ## 하지 못한 시험
 
-- 서명을 90초 넘게 묶어 둔 뒤 내보내기: 묶어 둘 방법으로 찾은 것은 Dfns 승인 정책(`Pending`에서 기다림)과 Fireblocks의 승인·서명 대기뿐이고, 둘 다 정책이 있어야 해서 하지 않았다(정책을 만들지 않음). 그래서 Dfns Transfer API의 blockhash 송금이 승인 대기 중 만료될 때의 상태·재전송, Fireblocks durable nonce 송금이 오래 묶였을 때의 끝 상태는 보지 못했다.
+- Fireblocks에서 서명을 90초 넘게 묶어 둔 뒤 내보내기: 묶어 둘 방법으로 찾은 것은 Fireblocks의 승인·서명 대기뿐이고 정책이 있어야 해서 하지 않았다(정책을 만들지 않음). 그래서 Fireblocks durable nonce 송금이 오래 묶였을 때의 끝 상태는 보지 못했다. Dfns 쪽은 아래 "승인 정책으로 서명을 묶은 시험(2026-12-11)" 절에서 했다.
 - `Broadcasted`(Fireblocks `BROADCASTING`)로 나간 뒤 체인에 들어가지 못한 거래: API로 만들 방법을 찾지 못했다(R17에서 나오지 않음).
 - Fireblocks에서 blockhash 거래(`PROGRAM_CALL` + `useDurableNonce` false)와 그 만료: `BLOCKED`/`BLOCKED_BY_POLICY`로 끝났다(R18). 정책 규칙은 조회하지 않았다.
 - Fireblocks "parallel processing" 설정을 켜고 끈 차이: 설정 위치를 문서에서 찾지 못했고 workspace 설정을 바꾸지 않았다. 이번 값은 지금 설정 그대로의 관찰이다.
@@ -121,3 +121,74 @@ R17의 건별 값(남은 블록 = `lastValidBlockHeight` − `getBlockHeight`(co
 - Dfns 지갑 `wa-7n8se-tdcek-6d1argutfjv1duk9`의 nonce 계정 둘: `GVX6RajBfQwPojWqwZ3XGisquNTA5k1HrgdZrpcpt8TU`·`6TdhEL5KJnQq3PFZMHfjhu7AVovszZYiMMGSwvRrA5PS`(각 535600 lamports, 그대로 둠).
 - 새 지갑·vault·정책은 만들지 않았다. Fireblocks workspace 설정은 바꾸지 않았다.
 - 끝 잔고는 R20.
+
+## 승인 정책으로 서명을 묶은 시험(2026-12-11)
+
+> 사용자 지시(2026-12-11, Dfns 승인 정책 쪽만·시험 지갑에만·Dfns sandbox 호출)로 돌렸다. Dfns 승인 정책으로 Solana 송금을 `Pending`에 묶어 두었다가 승인·거절했을 때 Dfns와 체인이 낸 값을 적는다. Fireblocks는 하지 않았다.
+> 실행: 저장소 밖 스크립트(`nonce/p0_pre.py`·`p1_bh.py`·`p2_dn.py`·`p3_rej.py`·`p1b_fin.py`·`p4_clean.py`, 공통 `nonce/pc.py`). 벤더 호출 2026-12-11 01:03:41Z~01:23:46Z. 환경은 위와 같다(Dfns SaaS sandbox, SolanaDevnet, 체인 읽기 `https://api.devnet.solana.com`).
+> 지갑: Dfns `wa-7n8se-tdcek-6d1argutfjv1duk9`(주소 `6PNYS8HTqtQXA2nM7Fzc2Q3uarJQXEvsvcQpZDaruzUg`), nonce 계정은 위 R11의 둘. 받는 주소는 위 시험과 같은 Dfns 지갑 주소 `6ZHpjhM9yir9TvSG54w7J5sFxQ5evpT8TCHPJSQJEgBw`(USDC ATA 있음). 금액은 USDC 최소 단위.
+> 관찰은 이 org·시점의 1회 실행이며 벤더 보장이 아니다(questions/README "직접 시험 먼저").
+> 원 기록: `~/Workspace/nonce-test/runs/20261211T010341Z-nonce-pol-0-pre` ~ `20261211T012328Z-nonce-pol-clean`(이름에 `nonce-pol-`이 든 8개). 저장소 밖이라 커밋하지 않는다.
+> 근거 ID는 아직 없다. 등록 전에는 이 절을 설계의 확정 근거로 쓰지 않는다.
+
+### 조사(호출 전)
+
+| 항목 | 문서 문구 | 출처(2026-12-11 접속) |
+|---|---|---|
+| 송금이 서명 전에 기다리는 경우 | "A transfer can involve asynchronous steps, in this order of execution, and each can take far longer than the \~90-second window: 1. **Policy review.** A transfer that triggers an approval policy waits for reviewers before it is signed and broadcast. … 2. **Offline signing.** A wallet on the Offline Signer key store signs out-of-band, so the wait before broadcast is unbounded." 정책 없이 Transfer API 송금을 묶어 두는 방법은 문서에서 찾지 못했다. | https://docs.dfns.co/guides/solana-durable-nonces |
+| blockhash와 승인 | "Solana transactions require a **recent blockhash**, which stays valid for about 150 blocks (roughly 90 seconds). This short window can cause issues when: Policies require approval before broadcast … If the blockhash expires before broadcast, the transaction will fail." "For transactions that need more time (such as those requiring policy approval), use a durable nonce account." | https://docs.dfns.co/networks/solana |
+| 정책이 서명에 걸리는 때 | "Policies are evaluated before the requested action is executed. For `Wallets:Sign` policies, this means before the MPC signing ceremony begins." | https://docs.dfns.co/api-reference/policies |
+| 정책 범위 | `filters.walletId.in`: "List of wallet IDs (up to 100). If the activity is from a wallet within one of these IDs, the policy applies to this wallet." | https://docs.dfns.co/api-reference/policies |
+| 승인·거절 | `POST /v2/policy-approvals/{approvalId}/decisions`. "A rejection from any user of any groups immediately rejects an activity." `initiatorCanApprove` "defaults to `false`", `serviceAccountsCanApprove` "Requires activation by DFNS staff on your tenant". | https://docs.dfns.co/api-reference/policy-approvals · https://docs.dfns.co/api-reference/policies |
+| 정책 지우기 | `DELETE /v2/policies/{policyId}`: "The policy is archived, not erased: its status becomes `Archived`, it stops applying to new activities, and it can still be read with Get Policy." | https://docs.dfns.co/api-reference/policies/delete-policy |
+| 송금 상태 | `Pending` "Transaction created, awaiting policy approval", `Rejected` "Blocked by policy or approval rejected". | https://docs.dfns.co/guides/developers/transaction-monitoring |
+
+### 실행
+
+| # | 한 일 | 결과 |
+|---|---|---|
+| T19 | (읽기만) 정책 목록, 시험 지갑 태그, 승인 대기 목록, 지갑 잔고, nonce 계정 둘 | 정책 15개 가운데 `Active`는 `Registry:Addresses:Modify` 하나, `Wallets:Sign` 14개는 모두 `Archived`. 지갑 태그 `[]`, 승인 대기 0건. SOL 47275720 lamports, USDC 25193 |
+| T20 | 정책 만들기(`POST /v2/policies`): `Wallets:Sign`, `AlwaysTrigger`, `RequestApproval`(승인 그룹 quorum 1, 승인자 = 이 세션의 서비스 계정 하나, `initiatorCanApprove` true, `serviceAccountsCanApprove` true, `autoRejectTimeout` 30), `filters` {"walletId": {"in": ["wa-7n8se-tdcek-6d1argutfjv1duk9"]}} | HTTP 200, `Active`, `plc-01k9h-a44o0-e469d9edbda3vkdf`(01:05:18.596Z) |
+| T21 | blockhash 송금(`useDurableNonce` 없음, amount 801) → 125초 기다림(15초마다 조회) → `Approved` 결정 | R21·R22 |
+| T22 | durable nonce 송금 셋(`useDurableNonce` true, amount 811·812·813, 1.2~1.4초 사이를 두고) → 125초 기다림 → 둘째·셋째에 `Approved` → 둘이 `Confirmed`가 된 뒤 첫째에 `Approved` | R23·R24 |
+| T23 | durable nonce 송금 하나(amount 821) → 20초 기다림 → `Denied` 결정 | R25 |
+| T24 | durable nonce 송금 둘(amount 822·823) → 둘에 같은 때 `Approved` | R26 |
+| T25 | durable nonce 송금 셋(amount 824·825·826) → 셋에 같은 때 `Approved` | R27 |
+| T26 | blockhash 송금(amount 831) → 605초 기다림 → `Approved` 결정 | R28 |
+| T27 | 정책 지우기(`DELETE /v2/policies/{policyId}`) → 정책·정책 목록 조회 → 정책 없이 blockhash 송금 하나(amount 841) → 지갑 태그·승인 대기 목록·nonce 계정·잔고 | R29·R30 |
+
+### 결과
+
+| # | 벤더·체인이 낸 값 |
+|---|---|
+| R21 | (blockhash 송금, 승인 대기) `POST` 200, `status` `Pending`, `approvalId` `ap-01k9h-a4dj7-eusrsjok2ufh0cvd`, `txHash`·`details` 칸 없음(`dateRequested` 01:05:27.604Z). 승인 객체 `Pending`, `decisions` [], `expirationDate` 01:35:27.638Z, `policyEvaluations` [{`policyId` 이 정책, `triggered` true, `reason` "Rule always triggered.", `context` {}}]. 125초 동안 조회한 상태는 `Pending` 그대로였다. 요청 직전부터 승인 직전까지 devnet 블록 높이는 518760307 → 518760831(+524, 127.9초). 요청 직전에 받은 최신 blockhash의 `lastValidBlockHeight`는 518760457이었다. |
+| R22 | (blockhash 송금, 128초 뒤 승인) 결정 `POST` 200(01:07:35.272Z에 보냄, 응답의 승인 객체 `Approved`). 송금은 `Executing` → `Broadcasted` → `Confirmed`, `fee` 5045, `datePolicyResolved` 01:07:35.638Z, `dateBroadcasted` 01:07:36.587Z, `reason` 없음. txHash `54T2cAQTShhQjdDaoSpWwxRfysNi2qMxRZdVdtZwM4cpdAkrFsRL6jwMLgS8swMrgz6YxevXqzFo7KGiZK18SMsD`(slot 531732832, `blockTime` 01:07:36Z, `err` null, 서명자는 지갑 하나, `advanceNonce` 없음). 체인 거래의 `recentBlockhash` `PnBNkq1uBBfqSd9ktXabzKpRo6TmHurS3c7NDAvWyAE`(조회 응답 `details.lifetime.blockhash`도 같은 값)는 slot 531732825 블록의 blockhash다(블록 높이 518760839, `blockTime` 01:07:35Z, 거래가 들어간 slot의 7 slot 앞) — 승인 직전에 조회한 블록 높이 518760831보다 8 높다. 20초 뒤 다시 조회해도 `Confirmed` 그대로였고, 지갑 주소의 최근 서명 목록에 새 거래는 이것 하나였다. 지갑 USDC 25193 → 24392(−801), 받는 주소 6844 → 7645. |
+| R23 | (durable nonce 송금 셋, 승인 대기 — nonce 계정은 둘) 셋 모두 `POST` 200 `Pending`(`dateRequested` 01:08:31.325Z·01:08:32.542Z·01:08:33.920Z), 거절 없음. 125초 동안 셋 다 `Pending` 그대로였다. nonce 계정 둘의 체인 nonce 값은 요청 전과 승인 직전이 같았다(`GVX6…` `6EZ6J25GxWt23rXAbhQQ8iqET5vUiKwz8HnDUxRojcDK`, `6Tdh…` `AD3zdDMfhaSpySviBfBWHrfq3fShpJM25KWBLRDpiNxe`). 요청 직전부터 승인 직전까지 블록 높이 +537. |
+| R24 | (durable nonce 송금, 승인) 둘째·셋째 결정 200(승인 객체 `dateResolved` 01:10:43.415Z·01:10:44.667Z) → 둘째 `Confirmed`: hash `364fBGJx9BHiMrsWh9GR15syhSj3YnsMdbBJiubfmQZEap6cvU5kxUY9oCSsQfMJzVhtNn45HGSJqAvvhsG35ziM`, slot 531733623, nonce 계정 `GVX6RajBfQwPojWqwZ3XGisquNTA5k1HrgdZrpcpt8TU`. 셋째 `Confirmed`: hash `3M8BEC59C6Rmhwdos6ay54WgGxq1UBtWTZinHQWqJ7qPpdtyBs8oZW169vZ8JmMJuvX3H5uJUuaVe8b8LeZYvTsE`, slot 531733626, nonce 계정 `6TdhEL5KJnQq3PFZMHfjhu7AVovszZYiMMGSwvRrA5PS`. 둘 다 `fee` 5061, 첫 명령 `advanceNonce`(`nonceAuthority` = 지갑), 체인 `recentBlockhash`는 R23의 nonce 값. 그 뒤(01:10:53Z) 첫째는 `Pending` 그대로였다. 첫째 결정 200(`dateResolved` 01:10:55.141Z) → `Executing` → `Broadcasted` → `Confirmed`: hash `3GbRgZBXKDsF8FBgTP372jmZamdJr7kHLU5P6D29awFo87BaLx4FTd9PDSksTowDDJdUccYANHHuRboZi2a8v1Nq`, slot 531733672, `fee` 5061, nonce 계정 `GVX6RajBfQwPojWqwZ3XGisquNTA5k1HrgdZrpcpt8TU`, `recentBlockhash`(`details.lifetime.nonce`) `DHNJSUxiYMNwfcbRH3eoBYKGJCQGN9egAFBsm9vDt7F6` — 둘째 거래 뒤(01:10:54Z) 그 계정에서 조회한 nonce 값과 같다. 첫째는 요청(`dateRequested`)부터 `datePolicyResolved`(01:10:55.185Z)까지 143.9초였다. 15초 뒤 다시 조회해도 셋 다 `Confirmed` 그대로. |
+| R25 | (거절) amount 821 송금 `Pending` → `Denied` 결정 200(01:12:01.016Z에 보냄) → 송금 `Rejected`, `reason` "blocked by policy", `txHash` 없음, `datePolicyResolved` 01:12:01.333Z. 승인 객체 `Denied`(`decisions` = 이 서비스 계정 `Denied` 하나, `dateResolved` 01:12:01.295Z). nonce 계정 둘의 체인 nonce 값은 거절 앞뒤가 같았다. 40초쯤 뒤 다시 조회해도 `Rejected` 그대로. |
+| R26 | (거절 뒤 durable nonce 송금 둘) 둘 다 `Pending` → 결정 200 둘 → 둘 다 `Confirmed`, `fee` 5061. amount 822: hash `5KEjA9N2wjK3rFyDZUBaKsfhb2CBUDUq7VaHPYkHrUpQZNeU5YRu3sspxcgW4ybXFjwGm5aN1f319hcmv6uTviAR`, slot 531733971, nonce 계정 `6Tdh…`. amount 823: hash `3XQo96DKoo2tShABa2fF5qhgVmUeqiQegNfKBSmZJn9iN6hVb8phv2uWLp67hqGAhkNnNr54i3iXuVhpezgaJ9Ti`, slot 531733970, nonce 계정 `GVX6…`. |
+| R27 | (durable nonce 송금 셋을 같은 때 승인 — nonce 계정은 둘) 셋 모두 `Pending` → 결정 200 셋(승인 객체 `dateResolved` 01:12:20.368Z·01:12:20.242Z·01:12:20.392Z) → 셋 다 `Executing`으로 보인 뒤, amount 824·825는 `Confirmed`(`fee` 5061, hash `5PnMQ5oeaZUGwYF7fUTTfgHJHPwisEXdjrUPJrRkiFhAKFK7xWmieWoTL5MiVSWDAUi95XbQbVmVSt4MNkMRWMVQ`·`5dLrboQqmeGTv75m5RqKmfz1JvVEQhZDZLGKAgzZ5nEmqZt4WQAGtDgsvshAwtEDz36pTeik94k6Kk1Uy4yqadgt`, 둘 다 slot 531734024, nonce 계정 `6Tdh…`·`GVX6…`), amount 826은 `Failed` — `reason` "all nonce accounts for wallet 6PNYS8HTqtQXA2nM7Fzc2Q3uarJQXEvsvcQpZDaruzUg are currently reserved — wait for one to be released or create more", `txHash` 없음, 응답에 `debugTrace` {"pool": 2, "network": "SolanaDevnet", "authority": "6PNYS8HTqtQXA2nM7Fzc2Q3uarJQXEvsvcQpZDaruzUg"}. 이 건의 승인 객체는 `Approved` 그대로다. 25초쯤 뒤 다시 조회해도 `Failed` 그대로였고 체인에 나가지 않았다(R30). |
+| R28 | (blockhash 송금, 10분 뒤 승인) `POST` 200 `Pending`(`dateRequested` 01:12:56.500Z, 승인 객체 `expirationDate` 01:42:56.520Z). 605초 동안 `Pending` 그대로. 요청 직전부터 승인 직전까지 블록 높이 518762151 → 518764660(+2509, 608.5초), 요청 직전 최신 blockhash의 `lastValidBlockHeight`는 518762299였다. 결정 `POST` 200(01:23:06.092Z에 보냄, 승인 객체 `dateResolved` 01:23:07.297Z). 끝 상태(01:23:19Z 조회) `Confirmed`, `fee` 5045, `datePolicyResolved` 01:23:07.341Z, `dateBroadcasted` 01:23:08.326Z, `reason` 없음. txHash `3FFdf9JDkcTGPP6aRRpesNKUfNJBs9Lob5LDXmrwqpJYkALq8HKhKsjSzFcXv7zh9jHg3q3bYK9TaQkWL6bokHAa`(slot 531736713, `blockTime` 01:23:08Z, `err` null, `advanceNonce` 없음). `recentBlockhash` `5XNkWskmLN3JYgtSPqoHKYfzBV34NfUa7o7MdiiaTtSc`는 slot 531736707 블록의 blockhash다(블록 높이 518764678, `blockTime` 01:23:06Z, 거래가 들어간 slot의 6 slot 앞) — 승인 직전에 조회한 블록 높이 518764660보다 18 높다. 지갑 주소의 최근 서명 목록에 새 거래는 이것 하나였다. 승인 뒤 `Executing`·`Broadcasted`를 거쳤는지는 조회하지 못했다(시험 스크립트의 추적 한도가 요청 때부터 세어 승인 뒤 추적이 돌지 않았다). |
+| R29 | (정책 지우기) 지우기 전 정책 `Active`, 승인 대기 0건. `DELETE` 200, 응답 `status` `Archived`(`dateUpdated` 01:23:31.868Z), 다시 조회해도 `Archived`. 정책 목록의 `Active`는 `Registry:Addresses:Modify` 하나(T19와 같음), 전체 16개(T19의 15개 + 이 정책). 그 뒤 blockhash 송금(amount 841)은 `POST` 응답부터 `Broadcasted`(`approvalId` 없음) → `Confirmed`, `fee` 5045, hash `61NePGbMnojPkAQ6ncfiTrCQKvkD2yFXjb5SgZxeh2uFj5DdTigM3YcZ3nvsNim25RZN4jmQNHfY1kMGG6FGePpK`, slot 531736842. 지갑 태그 `[]`(T19와 같음, 시험이 바꾸지 않음), 승인 대기 0건. |
+| R30 | 끝 잔고(Dfns 지갑 자산 조회·체인): 지갑 SOL 47275720 → 47225158(−50562 = 5045 × 3 + 5061 × 7), USDC 25193 → 16990(−8203 = 801 + 811 + 812 + 813 + 822 + 823 + 824 + 825 + 831 + 841), 받는 주소 USDC 6844 → 15047(+8203). `Rejected`(821)·`Failed`(826) 건의 금액은 나가지 않았다. nonce 계정 둘은 535600 lamports씩 그대로다. |
+
+덧붙임(받은 값에서 바로 읽히는 것만):
+
+- `Pending`인 동안 송금 조회 응답에는 `txHash`·`details`가 없었고, 끝난 뒤 응답에 `datePolicyResolved`·`details.lifetime`(`blockhash` 또는 `nonce`)이 있었다.
+- `datePolicyResolved`부터 `dateBroadcasted`까지는 아홉 건(R22·R24·R26·R27·R28의 `Confirmed` 건)에서 0.58~1.32초였다.
+- durable nonce 송금 셋이 `Pending`인 동안 `POST`에서 "currently reserved" 거절은 없었고(R23), 승인된 뒤에 그 문구로 `Failed`가 된 건이 하나 있었다(R27).
+
+### 하지 못한 것
+
+- 승인 뒤 서명·broadcast 사이에 blockhash가 만료된 경우: 나오지 않았다(승인 뒤 1.4초 안에 `Broadcasted`).
+- Broadcast API(`kind` `Transaction`, blockhash가 이미 든 거래 hex)를 승인 대기로 묶은 경우: 지시 범위가 Transfer API 송금이라 하지 않았다.
+- `autoRejectTimeout`(30분)이 지나 저절로 거절되는 경우, 10분보다 긴 대기, 사람 승인자·승인 그룹 여럿: 하지 않았다.
+- `Pending`인 송금에 abort: 하지 않았다.
+- R27의 `Failed` 건을 같은 승인으로 다시 내보내는 방법이 있는지: 문서에서 찾지 못했고 시험하지 않았다.
+- Fireblocks 쪽 승인 대기: 지시대로 하지 않았다.
+
+### 만들고 지운 정책·끝 상태
+
+- 정책 `plc-01k9h-a44o0-e469d9edbda3vkdf`(이름 `nonce-pol-test 20261211T010516Z`): 01:05:18.596Z에 만들어 01:23:31.868Z에 지웠다(`Archived`, R29). 범위는 `filters.walletId.in` = 시험 지갑 하나였다.
+- 지갑 태그·다른 정책·권한은 바꾸지 않았다. 새 지갑·nonce 계정은 만들지 않았다.
+- 끝 잔고는 R30.
