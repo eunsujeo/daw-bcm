@@ -201,9 +201,9 @@ class AccountApiTest(@Value("\${local.server.port}") port: Int) {
     }
 
     @Test
-    fun `값 규칙은 모아서 한 번에 400 — 길이·앞뒤 공백, 은행 용도`() {
+    fun `값 규칙은 모아서 한 번에 400 — 길이·앞뒤 공백(유니코드 공백 포함), 은행 용도`() {
         val rule = "must be 1..128 characters without leading or trailing whitespace"
-        listOf("", " ", " user-1", "user-1 ", "x".repeat(129)).forEach {
+        listOf("", " ", " user-1", "user-1 ", "\\u3000user-1", "user-1\\u00a0", "x".repeat(129)).forEach {
             val reply = http.post("/accounts", """{"externalAccountId": "$it"}""")
             assertThat(reply.status).`as`(it).isEqualTo(400)
             assertThat(
@@ -230,16 +230,41 @@ class AccountApiTest(@Value("\${local.server.port}") port: Int) {
     }
 
     @Test
-    fun `DB에 그대로 넣을 수 없는 글자(NUL·짝 없는 surrogate)는 400`() {
-        listOf("a\\u0000b", "a\\ud800b", "a\\udc00b").forEach {
-            val reply = http.post("/accounts", """{"externalAccountId": "$it"}""")
-            assertThat(reply.status).`as`(it).isEqualTo(400)
-            assertThat(reply.body["error"]["details"]).isEqualTo(
-                http.tree(
-                    """[{"field": "externalAccountId", "reason": "must not contain NUL or unpaired surrogate characters"}]""",
-                ),
-            )
+    fun `제어 문자(C0·DEL·C1)는 어느 자리든, 짝 없는 surrogate도 400 — 고객·은행 둘 다`() {
+        val rule = "must not contain control characters or unpaired surrogates"
+        val values = listOf(
+            "a\\u0000b", "a\\tb", "a\\nb", "a\\rb", "\\tuser", "user\\n", "a\\u007fb", "a\\u0085b", "a\\u009fb",
+            "a\\ud800b", "a\\udc00b",
+        )
+        values.forEach {
+            val customer = http.post("/accounts", """{"externalAccountId": "$it"}""")
+            val bank = http.post("/admin/accounts", """{"externalAccountId": "$it", "purpose": "BANK_TREASURY"}""")
+            listOf(customer, bank).forEach { reply ->
+                assertThat(reply.status).`as`(it).isEqualTo(400)
+                assertThat(reply.body["error"]["details"]).`as`(it).isEqualTo(
+                    http.tree("""[{"field": "externalAccountId", "reason": "$rule"}]"""),
+                )
+            }
         }
+    }
+
+    @Test
+    fun `폭 없는 글자(U+200B·U+FEFF)는 바꾸지 않고 그대로 받는다`() {
+        val id = "user-\u200b-${UUID.randomUUID()}-\ufeff"
+        val escaped = id.replace("\u200b", "\\u200b").replace("\ufeff", "\\ufeff")
+
+        val created = http.post("/accounts", """{"externalAccountId": "$escaped"}""")
+        val bank = http.post(
+            "/admin/accounts",
+            """{"externalAccountId": "\ufeff$escaped", "purpose": "BANK_TREASURY"}""",
+        )
+
+        assertThat(created.status).isEqualTo(201)
+        assertThat(created.body["data"]["externalAccountId"].asString()).isEqualTo(id)
+        val found = http.get("/accounts/${created.body["data"]["accountId"].asString()}")
+        assertThat(found.body["data"]["externalAccountId"].asString()).isEqualTo(id)
+        assertThat(bank.status).isEqualTo(201)
+        assertThat(bank.body["data"]["externalAccountId"].asString()).isEqualTo("\ufeff$id")
     }
 
     @Test

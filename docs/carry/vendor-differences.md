@@ -70,9 +70,11 @@ sequenceDiagram
   - bulk 시작 429도 보내지 않은 것으로 보지 않는다 — 다시 보내지 않고 `PENDING` 재고·경보. bulk 시작에 멱등 키가 없고 다시 보내면 새 master key로 지갑들이 또 생긴다(DFNS-WALLET-06).
   - job PartiallyCompleted·Failed: 만들어진 지갑만 맞춰 저장, 나머지는 `PENDING` 재고 그대로·경보(운영자가 남은 재고 번호의 지갑이 없는지 보고 버림).
   - job 지갑 목록을 한 lease 동안에 끝까지 읽지 못하면(만료 1분 전 규칙으로 반복) 경보. 운영자가 라운드 최대 수를 줄인 뒤 그 job의 재고를 버림.
+  - '보내지 않음'(account.md 3.1절)이 되는 경우: 사용자 액션 서명 단계(`/auth/action/init`·`/auth/action` — DFNS-AUTH-01)의 거절·429·응답 없음·서명 실패, 원래 요청을 보내기 전의 호출 timeout — 2단계 `CREATE`도 같다. 같은 call 기록을 다시 보낼 때는 서명 단계부터 새로 한다.
 - Fireblocks
   - job id가 없으면 첫 전송 뒤 24시간 안에는 저장한 요청을 같은 Idempotency-Key로 다시 보내고 받은 job id를 저장(FB-IDEMP-01·FB-VAULT-08). 첫 응답이 오류면 같은 오류가 돌아올 수 있다. 24시간이 지나도 id가 없으면 다시 보내지 않고 `PENDING` 재고·경보(사용자 2026-12-02, 이름 조회 복구 뺌). 운영자는 벤더에 그 bulk job(vault 이름 `접두어-재고 번호`)이 생겼는지 보고 job id를 넣거나 재고를 버림(뒤에 생긴 vault는 연결하지 않음).
   - bulk 시작 429도 24시간 안 같은 Idempotency-Key로 다시 보냄(첫 응답 429가 저장돼 다시 돌아오는지는 확인 못 함).
+  - '보내지 않음'이 되는 경우는 어댑터를 만들 때 정한다.
   - job Error·Canceled·Pending Approval: 실패로 닫지 않음 — `PENDING` 재고 그대로·경보(운영자 판단). 승인되면 자동으로 이어지고, 뒤에 Success가 되면 이름으로 맞춤. 끝내 실패면 그 재고를 버림.
 
 ### 2.4 2단계 만들기와 완료 검사
@@ -144,7 +146,7 @@ sequenceDiagram
 | 서명 경로(account.md 5.9절) | 계정 주소 `stck_no` → 키 자원·네트워크 자원(Dfns 지갑 id) | 계정 주소 `stck_no` → vault, asset id는 환경별 자산 대응 |
 
 로컬 벤더: `vndr_tnnt_id`는 로컬 벤더 인스턴스 id(account.md 5.10절). `bat_knd_cd`·`rsrc_knd_cd`는 Dfns와 같은 값(`EVM`·`SOLANA`, `EVM_KEY`·`SOLANA_KEY`) — 벤더는 재고 행의 `prvd_cd`와 연결 환경이 알려 줌.
-`api_env`는 로컬 벤더 주소(URL). 2.2~2.5절의 자리에서는 Dfns와 같이 다룬다 — bulk 시작은 멱등이 아니고, 같은 키·네트워크 지갑은 하나라 이미 있으면 409 `WalletExists`('이미 있음'), bulk 상한 1,000, 429는 60초 창·`Retry-After` 1~60초(API 정본은 로컬 벤더 저장소 README).
+`api_env`는 로컬 벤더 주소(URL). 2.2~2.5절의 자리에서는 Dfns와 같이 다룬다 — bulk 시작은 멱등이 아니고, 같은 키·네트워크 지갑은 하나라 이미 있으면 409 `WalletExists`('이미 있음'), bulk 상한 1,000, 429는 60초 창·`Retry-After` 1~60초, 인증 단계가 없어 '보내지 않음'을 내지 않는다(API 정본은 로컬 벤더 저장소 README).
 
 ### 2.11 예외 처리 체크리스트·공통 계약 시험에서 옮긴 것
 
