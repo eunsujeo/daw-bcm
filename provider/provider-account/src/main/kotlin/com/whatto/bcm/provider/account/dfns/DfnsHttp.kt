@@ -139,10 +139,15 @@ internal class DfnsHttp(
                 ),
             )
         } catch (_: TimeoutException) {
-            future.cancel(true)
             Exchange.Lost("시간 초과")
         } catch (e: ExecutionException) {
             Exchange.Lost("${e.cause?.javaClass?.simpleName}: ${e.cause?.message}")
+        } catch (e: InterruptedException) {
+            Thread.currentThread().interrupt()
+            throw e
+        } finally {
+            // 시간 초과·interrupt로 기다림을 그만두면 진행 중 요청도 멈춘다
+            if (!future.isDone) future.cancel(true)
         }
     }
 
