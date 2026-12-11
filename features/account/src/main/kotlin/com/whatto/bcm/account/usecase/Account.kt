@@ -62,5 +62,5 @@ object AccountPurposes {
 
     /** 용도의 풀(`CUSTOMER`·`BANK`) — 고객 계정 용도는 `CUSTOMER`, 모르는 용도는 null. */
     fun poolOf(code: String): String? =
-        if (code == CUSTOMER_DEPOSIT) AccountTypes.CUSTOMER else bank.firstOrNull { it.code == code }?.pool
+        if (code == CUSTOMER_DEPOSIT) "CUSTOMER" else bank.firstOrNull { it.code == code }?.pool
 }

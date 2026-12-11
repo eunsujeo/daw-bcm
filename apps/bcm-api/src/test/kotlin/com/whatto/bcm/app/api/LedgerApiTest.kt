@@ -79,7 +79,7 @@ class LedgerApiTest(@Value("\${local.server.port}") port: Int) {
         /** openapi `LedgerPoolBalance.balance`의 pattern. */
         private val BALANCE_PATTERN: String = Files
             .readString(Path.of(System.getProperty("bcm.repoRoot"), "docs/api/openapi.yaml"))
-            .substringAfter("    LedgerPoolBalance:\n")
+            .substringAfter("    LedgerPoolBalance:\n", missingDelimiterValue = "")
             .let { Regex("""pattern: '([^']+)'""").find(it)!!.groupValues[1] }
     }
 }
