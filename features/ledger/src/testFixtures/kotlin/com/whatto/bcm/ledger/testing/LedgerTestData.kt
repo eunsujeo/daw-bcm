@@ -46,6 +46,14 @@ object LedgerTestData {
             Address(account, network, address)
         }
 
+    /** 표 소유자로 잔고 행 하나를 넣는다(앱 역할로 쓰지 않는 조회 시험용). */
+    fun balance(at: Address, symbol: String, amount: String) = TestDatabase.owner().use {
+        it.exec(
+            "INSERT INTO bcm_addr_bal_m (ntwk_cd, wllt_addr, tkn_smbl, bal_amt) " +
+                "VALUES ('${at.network}', '${at.address}', '$symbol', $amount)",
+        )
+    }
+
     /** 원장 표 둘을 비운다(표 소유자 — 앱 역할은 지우지 못함). */
     fun clear() = TestDatabase.owner().use { it.exec("TRUNCATE bcm_addr_bal_l, bcm_addr_bal_m") }
 
