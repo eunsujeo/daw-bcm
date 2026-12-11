@@ -208,13 +208,14 @@ leader·impl이 새로 시작할 때 먼저 읽는다. 결정 내용은 여기 �
 - 2026-12-09 라운드 크기 상한 설정 '라운드 최대 수' 더함(사용자 결정 — 넣는 수 = min(목표 수 − `READY` 재고 수, 라운드 최대 수), 직전 라운드의 재고 행 수가 라운드 최대 수 이상이면 목표까지 이어 채움, bulk 상한 기동 검사는 목표 수에서 라운드 최대 수로, 첫 값은 속도 측정 뒤 — account.md 3.1절·5.12절 47번).
 - 2026-12-10: Solana durable nonce 직접 시험(기록 `questions/solana-durable-nonce-direct-test-2026-12-10.md`, 근거 FB-TX-50·FB-TX-51·FB-TX-52·FB-TX-53·FB-TX-54·DFNS-TX-27·DFNS-TX-28·DFNS-TX-29·DFNS-TX-30·DFNS-TX-31·DFNS-TX-32 등록 2026-12-11).
 - 2026-12-11: Dfns 승인 정책으로 Solana 송금 서명을 묶은 직접 시험(같은 기록 파일 새 절, 근거 DFNS-TX-33·DFNS-TX-34·DFNS-TX-35·DFNS-TX-36 등록 2026-12-11).
+- 2026-12-11: F1 계정·주소 완료(사용자 완료 표시) — 1~12단계(의존성·DDL·common·계정·주소 발급·조회·scheduler·Dfns 어댑터·로컬 벤더·채우기·lease 인계·Dfns sandbox 실호출·완료 리뷰 C0·M0). 남은 것은 다음 할 일 4번(F1b·Dfns로 기동 등).
 
 ## 다음 할 일
 1. API 문서 송금 부분 사용자 리뷰 계속(openapi 출금·내부 이동·송금 조회·송금 운영, asyncapi WITHDRAWAL·INTERNAL_TRANSFER) → 수정은 모아서 한 브랜치.
 2. 사용자 리뷰: `deposit.md`·`events.md`·`account.md`(읽을 순서는 leader가 안내).
 3. 운영 설계 O1~O6(처음부터, 기존 명세 참조 안 함, 지금 하지 않음 — 11-27: 대시보드용 조회 API는 기본 기능 뒤, 보류 푸는 방법은 기능마다 표 설계 때, CORE에 열지 BCM 안 도구로 둘지는 나중): O1 사람이 할 일 목록 → O2 운영 경로·최소 API(사용자 결정) → O3 송금 보류 → O4 입금 보류 → O5 그 밖 → O6 명세·안내.
    - 운영 설계 나중 목록: 대상 밖 토큰 오입금 돌려주기 — Dfns 돌려보내기는 시험 전(Fireblocks 방법은 [vendor-differences.md](carry/vendor-differences.md) 3절).
-4. F1(account 모듈 + `bcm-scheduler` 앱 추가 — 재고 채우기·재고 연결·주소 발급(고객·은행), 은행 계정 만들기 포함 — 11-27, public asset 목록은 첫 READY 뒤 올림) — 표 설계 확정(12-03) → DDL·코드 단계 목록 → 구현.
+4. F1 — 완료(사용자 2026-12-11), 아래는 남은 것·기록. F1(account 모듈 + `bcm-scheduler` 앱 추가 — 재고 채우기·재고 연결·주소 발급(고객·은행), 은행 계정 만들기 포함 — 11-27, public asset 목록은 첫 READY 뒤 올림) — 표 설계 확정(12-03) → DDL·코드 단계 목록 → 구현.
    - 단계 목록(12-03 안, 12-11 승인): 1 의존성 · 2 DDL · 3 common·자산 카탈로그 · 4 계정 · 5 주소 발급+동시성 시험 · 5b 주소 조회(openapi에 있는 GET 두 경로 — 2026-12-11 더함) · 6 scheduler 뼈대+lease · 7 Dfns 어댑터 · 8 로컬 벤더(별도 저장소)+로컬 어댑터 — F1 범위(주소 만들기·목록 페이지·429, 로컬 API 정본에서 bulk 시작 멱등·같은 대상 지갑 하나를 확인하고 429 기대 결과를 정함) · 9 채우기 결과 반영·READY·public asset 목록 · 10 lease 인계+기동 검사 · 11 벤더 실호출 시험(지시 때) · 12 완료 리뷰. 다른 벤더 어댑터(Fireblocks 등)는 벤더가 정해지면(사용자 2026-12-08 — 벤더별 차이 [vendor-differences.md](carry/vendor-differences.md)). 로컬 체인(anvil·Solana)은 F3·F4 때.
    - 단계 목록 12단계는 사용자 승인(2026-12-11). 의존성은 1단계에서 목록을 사용자가 승인한 뒤 따로 커밋한다.
    - DB에 붙는 단계(3단계부터): 로컬·시험 연결은 표 소유자(`bcm`)가 아니라 앱 역할(`sql/ddl/00_roles.sql`)로 붙어 GRANT가 실제로 쓰이게 한다(2단계 리뷰 Minor) — 앱 연결 때 `SET TIME ZONE 'UTC'; SET ROLE <앱 역할>`(hikari `connection-init-sql`, 3단계).
