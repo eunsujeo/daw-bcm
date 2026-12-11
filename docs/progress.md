@@ -223,6 +223,7 @@ leader·impl이 새로 시작할 때 먼저 읽는다. 결정 내용은 여기 �
    - 429 `Retry-After` 범위(7단계): provider는 읽은 초를 그대로(0 포함) 돌려주고, 음수·읽지 못한 값은 null(60초). 아주 큰 값의 상한은 9단계 lease 대기에서 정한다.
    - 9단계에서 정할 것(7단계 리뷰 Major): 포트의 `NotSent`(벤더 인증 단계에서 멈춤·보내기 전 시간 초과 — 요청이 나가지 않은 것이 확실)를 어떻게 다룰지. 지금 문서 규칙("call 기록이 있으면 보냈을 수 있다고 본다", account.md 3.1절)대로면 `BULK_START`는 운영자 처리, `CREATE`는 연결 전 재고 버림이다. 같은 기록으로 다시 보내게 하려면 account.md 3.1·3.2절 규칙을 바꾼다 — 사용자 확인.
    - 다른 벤더 어댑터를 더할 때 `WalletPort`에서 바뀔 곳(7단계 리뷰 Minor): bulk 네트워크 여럿(`BulkJob.network`), `CreateTarget`의 자산(토큰 wallet), 멱등 키·같은 요청 재전송 기한, '이미 있음' 뒤 조회(`EXIST_FIND`).
+   - 8단계 로컬 벤더(저장소 `~/Workspace/daw-bcm-local-vendor`, origin 없음, API 정본은 그 README): bulk 시작은 멱등 아님(Dfns와 같이 응답을 잃으면 다시 보내지 않음), 키 하나에 네트워크마다 지갑 하나(이미 있으면 409 `WalletExists`), 429는 처리하지 않은 요청 + `Retry-After`(60초 창, `--rate-limit`로 켬). BCM은 `bcm.provider = local`일 때 `LocalWalletPort`(주소 `bcm.api-env`, 호출 timeout `bcm.vendor-call-timeout`) — 앱 연결은 9단계.
    - 11단계 실호출로만 확인할 것(7단계 Dfns 어댑터 — 가짜 서버 시험으로는 알 수 없음):
      - bulk 시작 본문 모양 — 어댑터는 직접 시험(DFNS-WALLET-22)대로 `network` 하나를 보내고, SDK 모델(submodule 커밋)은 `networks` 목록이다. 온프렘 번들이 받는 모양.
      - 사용자 액션 서명 흐름(`/auth/action/init` → `/auth/action` → 요청에 `X-DFNS-USERACTION`) — 어댑터는 SDK `DfnsHttpClient`와 같은 흐름을 직접 보내고 서명만 SDK `Signer`로 한다(SDK 전송은 받은 원문·`Retry-After`를 돌려주지 않음). 서비스 계정 자격 증명 키 종류와 온프렘 API host.

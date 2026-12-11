@@ -1,4 +1,4 @@
-package com.whatto.bcm.provider.account.dfns
+package com.whatto.bcm.provider.account
 
 import com.sun.net.httpserver.HttpServer
 import java.net.InetSocketAddress
@@ -7,8 +7,8 @@ import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.Executors
 
-/** 시험용 Dfns 흉내 서버 — 받은 요청을 적고, 길마다 정해 둔 응답을 차례로 준다(마지막 응답은 되풀이). */
-class FakeDfns : AutoCloseable {
+/** 시험용 벤더 흉내 서버 — 받은 요청을 적고, 길마다 정해 둔 응답을 차례로 준다(마지막 응답은 되풀이). */
+class FakeVendor : AutoCloseable {
     class Seen(
         val method: String,
         val path: String,
@@ -34,12 +34,6 @@ class FakeDfns : AutoCloseable {
     private val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
 
     init {
-        on(
-            "POST",
-            "/auth/action/init",
-            Reply(200, """{"challenge":"Y2hhbGxlbmdl","challengeIdentifier":"ch-1","allowCredentials":{}}"""),
-        )
-        on("POST", "/auth/action", Reply(200, """{"userAction":"ua-token"}"""))
         server.createContext("/") { exchange ->
             exchange.use {
                 val headers = it.requestHeaders.entries.associate { (k, v) -> k.lowercase() to v.joinToString(",") }
