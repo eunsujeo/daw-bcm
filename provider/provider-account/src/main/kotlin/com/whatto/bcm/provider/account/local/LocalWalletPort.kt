@@ -42,7 +42,13 @@ class LocalWalletPort(baseUrl: String, private val callTimeout: Duration) : Wall
             .filter { it.name in networks }
             .groupBy { it.family }
             .map { (family, members) ->
-                BulkJob(family.jobKind, family.keyKind, members.first().name, members.drop(1).map { it.name })
+                BulkJob(
+                    family.jobKind,
+                    family.keyKind,
+                    members.first().name,
+                    members.drop(1).map { it.name },
+                    family.nameTag,
+                )
             }
     }
 
@@ -218,9 +224,9 @@ class LocalWalletPort(baseUrl: String, private val callTimeout: Duration) : Wall
 }
 
 /** 키 묶음 — 같은 묶음의 네트워크는 키 하나를 같이 쓴다(같은 주소). */
-internal enum class LocalKeyFamily(val jobKind: String, val keyKind: String) {
-    EVM("EVM", "EVM_KEY"),
-    SOLANA("SOLANA", "SOLANA_KEY"),
+internal enum class LocalKeyFamily(val jobKind: String, val keyKind: String, val nameTag: String) {
+    EVM("EVM", "EVM_KEY", "evm"),
+    SOLANA("SOLANA", "SOLANA_KEY", "sol"),
 }
 
 /** 로컬 벤더가 받는 네트워크 — BCM 네트워크 코드 그대로. 묶음마다 앞에 둔 것이 bulk 네트워크다. */

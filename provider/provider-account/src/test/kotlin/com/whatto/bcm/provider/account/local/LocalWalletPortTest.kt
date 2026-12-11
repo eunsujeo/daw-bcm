@@ -20,7 +20,7 @@ class LocalWalletPortTest {
     private val vendor = FakeVendor()
     private val port = LocalWalletPort(vendor.baseUrl, Duration.ofSeconds(2))
 
-    private val evmJob = BulkJob("EVM", "EVM_KEY", "ETHEREUM_SEPOLIA", listOf("BASE_SEPOLIA"))
+    private val evmJob = BulkJob("EVM", "EVM_KEY", "ETHEREUM_SEPOLIA", listOf("BASE_SEPOLIA"), "evm")
     private val bulkTarget = BulkStartTarget(evmJob, 4, "bcm-r1-evm-")
     private val createTarget = CreateTarget("key_evm101", "BASE_SEPOLIA")
     private val jobPath = "/wallets/bulk/job_1"
@@ -31,10 +31,10 @@ class LocalWalletPortTest {
     @Test
     fun `bulk job은 키 묶음마다 하나 — 앞 네트워크가 bulk, 나머지는 같은 키로 만들기`() {
         assertThat(port.bulkJobs(setOf("SOLANA_DEVNET", "BASE_SEPOLIA", "ETHEREUM_SEPOLIA")))
-            .containsExactly(evmJob, BulkJob("SOLANA", "SOLANA_KEY", "SOLANA_DEVNET", emptyList()))
+            .containsExactly(evmJob, BulkJob("SOLANA", "SOLANA_KEY", "SOLANA_DEVNET", emptyList(), "sol"))
         assertThat(
             port.bulkJobs(setOf("BASE_SEPOLIA")),
-        ).containsExactly(BulkJob("EVM", "EVM_KEY", "BASE_SEPOLIA", emptyList()))
+        ).containsExactly(BulkJob("EVM", "EVM_KEY", "BASE_SEPOLIA", emptyList(), "evm"))
         assertThatThrownBy { port.bulkJobs(setOf("ETHEREUM_SEPOLIA", "TRON_NILE")) }.hasMessageContaining("TRON_NILE")
         assertThat(port.bulkMaxCount).isEqualTo(1000)
     }

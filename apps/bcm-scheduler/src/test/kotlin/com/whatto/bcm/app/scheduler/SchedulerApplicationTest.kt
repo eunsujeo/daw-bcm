@@ -138,6 +138,8 @@ class SchedulerApplicationTest(
             TestDatabase.SETTINGS.forEach { (k, v) -> registry.add(k) { v } }
             // 시험 중에는 예약 실행이 돌지 않게
             registry.add("bcm.fill-check-interval") { "PT1H" }
+            // 이 시험은 lease만 본다 — 채우기는 StockFillTest
+            registry.add("bcm.fill-target-count") { "0" }
         }
     }
 }

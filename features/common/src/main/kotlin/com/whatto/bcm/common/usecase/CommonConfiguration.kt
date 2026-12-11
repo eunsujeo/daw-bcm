@@ -36,4 +36,7 @@ class CommonConfiguration {
 
     @Bean
     internal fun currentProvider(settings: BcmSettings): CurrentProvider = CurrentProvider(settings)
+
+    @Bean
+    internal fun composition(settings: BcmSettings): Composition = Composition(settings)
 }

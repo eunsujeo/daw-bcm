@@ -1,5 +1,6 @@
 package com.whatto.bcm.provider.account.dfns
 
+import co.dfns.sdk.auth.KeySigner
 import co.dfns.sdk.auth.Signer
 import com.whatto.bcm.account.port.BulkJob
 import com.whatto.bcm.account.port.BulkStartTarget
@@ -17,6 +18,7 @@ import tools.jackson.databind.JsonNode
 import tools.jackson.databind.json.JsonMapper
 import java.net.URLEncoder
 import java.time.Duration
+import java.util.Base64
 
 /** Dfns 재고 채우기 호출(vendor-differences.md 2절 Dfns 열). [baseUrl]은 연결 환경의 `api_env`(Dfns API host). */
 class DfnsWalletPort internal constructor(private val http: DfnsHttp) : WalletPort {
@@ -34,7 +36,13 @@ class DfnsWalletPort internal constructor(private val http: DfnsHttp) : WalletPo
             .filter { it in targets }
             .groupBy { it.family }
             .map { (family, members) ->
-                BulkJob(family.jobKind, family.keyKind, members.first().code, members.drop(1).map { it.code })
+                BulkJob(
+                    family.jobKind,
+                    family.keyKind,
+                    members.first().code,
+                    members.drop(1).map { it.code },
+                    family.nameTag,
+                )
             }
     }
 
@@ -186,12 +194,30 @@ class DfnsWalletPort internal constructor(private val http: DfnsHttp) : WalletPo
 
     private fun walletsPath(jobId: String) = "$BULK_PATH/$jobId/wallets"
 
-    private companion object {
-        const val BULK_PATH = "/wallets/bulk-create"
-        const val WALLETS_PATH = "/wallets"
-        const val NAME_PREFIX_MAX = 94
+    companion object {
+        /**
+         * 배포 비밀 값으로 만든다 — 서비스 계정 토큰, 자격 증명 id, Ed25519 개인 키(base64 32바이트).
+         * 온프렘 자격 증명 키 종류는 실호출로 확인한다(progress.md 11단계).
+         */
+        fun fromSecrets(
+            baseUrl: String,
+            authToken: String,
+            credentialId: String,
+            privateKeyBase64: String,
+            callTimeout: Duration,
+        ): DfnsWalletPort {
+            require(authToken.isNotBlank() && credentialId.isNotBlank()) { "Dfns 토큰·자격 증명 id 설정이 비었다" }
+            val key = runCatching { Base64.getDecoder().decode(privateKeyBase64.trim()) }.getOrNull()
+            require(key != null && key.size == ED25519_KEY_BYTES) { "Dfns 개인 키는 base64 32바이트" }
+            return DfnsWalletPort(baseUrl, authToken, KeySigner.fromEd25519PrivateKey(credentialId, key), callTimeout)
+        }
+
+        private const val ED25519_KEY_BYTES = 32
+        private const val BULK_PATH = "/wallets/bulk-create"
+        private const val WALLETS_PATH = "/wallets"
+        private const val NAME_PREFIX_MAX = 94
 
         // 경로에 넣으므로 경로를 바꿀 글자는 받지 않는다. 길이는 bcm_stck_bat_m.vndr_job_id
-        val JOB_ID = Regex("^[A-Za-z0-9_-]{1,128}$")
+        private val JOB_ID = Regex("^[A-Za-z0-9_-]{1,128}$")
     }
 }

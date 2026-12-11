@@ -1,0 +1,43 @@
+package com.whatto.bcm.app.scheduler
+
+import com.whatto.bcm.account.port.WalletPort
+import com.whatto.bcm.provider.account.dfns.DfnsWalletPort
+import com.whatto.bcm.provider.account.local.LocalWalletPort
+import org.springframework.boot.context.properties.ConfigurationProperties
+import org.springframework.boot.context.properties.EnableConfigurationProperties
+import org.springframework.context.annotation.Bean
+import org.springframework.context.annotation.Configuration
+import java.time.Duration
+
+/** 벤더 어댑터 설정 — 비밀 값(`bcm.dfns.*`)은 배포 환경 변수로만 넣는다(`BCM_DFNS_AUTH_TOKEN` 등, 커밋하지 않음). */
+@ConfigurationProperties("bcm")
+data class VendorProperties(
+    val provider: String = "",
+    val apiEnv: String = "",
+    val vendorCallTimeout: Duration = Duration.ZERO,
+    val dfns: Dfns = Dfns(),
+) {
+    data class Dfns(val authToken: String = "", val credentialId: String = "", val privateKey: String = "")
+}
+
+/** `bcm.provider`로 [WalletPort] 어댑터를 고른다(architecture.md — provider 모듈은 Spring에 의존하지 않음). */
+@Configuration(proxyBeanMethods = false)
+@EnableConfigurationProperties(VendorProperties::class)
+class WalletPortConfiguration {
+    @Bean
+    fun walletPort(properties: VendorProperties): WalletPort = walletPortFor(properties)
+}
+
+internal fun walletPortFor(p: VendorProperties): WalletPort = when (p.provider) {
+    "local" -> LocalWalletPort(p.apiEnv, p.vendorCallTimeout)
+
+    "dfns" -> DfnsWalletPort.fromSecrets(
+        p.apiEnv,
+        p.dfns.authToken,
+        p.dfns.credentialId,
+        p.dfns.privateKey,
+        p.vendorCallTimeout,
+    )
+
+    else -> throw IllegalArgumentException("벤더 어댑터가 없는 provider: ${p.provider}")
+}

@@ -22,7 +22,7 @@ class DfnsWalletPortTest {
     private val port = DfnsWalletPort(dfns.baseUrl, "test-token", signer, Duration.ofSeconds(5))
     private val mapper = JsonMapper.builder().build()
 
-    private val evmJob = BulkJob("EVM", "EVM_KEY", "ETHEREUM_SEPOLIA", listOf("BASE_SEPOLIA"))
+    private val evmJob = BulkJob("EVM", "EVM_KEY", "ETHEREUM_SEPOLIA", listOf("BASE_SEPOLIA"), "evm")
     private val bulkTarget = BulkStartTarget(evmJob, 4, "bcm-r1-evm-")
     private val createTarget = CreateTarget("key-evm-101", "BASE_SEPOLIA")
 
@@ -33,10 +33,10 @@ class DfnsWalletPortTest {
     fun `bulk jobs put the first network of each key family in bulk and the rest on key reuse`() {
         val jobs = port.bulkJobs(setOf("SOLANA_DEVNET", "BASE_SEPOLIA", "ETHEREUM_SEPOLIA"))
 
-        assertThat(jobs).containsExactly(evmJob, BulkJob("SOLANA", "SOLANA_KEY", "SOLANA_DEVNET", emptyList()))
+        assertThat(jobs).containsExactly(evmJob, BulkJob("SOLANA", "SOLANA_KEY", "SOLANA_DEVNET", emptyList(), "sol"))
         assertThat(
             port.bulkJobs(setOf("BASE_SEPOLIA")),
-        ).containsExactly(BulkJob("EVM", "EVM_KEY", "BASE_SEPOLIA", emptyList()))
+        ).containsExactly(BulkJob("EVM", "EVM_KEY", "BASE_SEPOLIA", emptyList(), "evm"))
         assertThatThrownBy { port.bulkJobs(setOf("ETHEREUM_SEPOLIA", "TRON_NILE")) }.hasMessageContaining("TRON_NILE")
     }
 

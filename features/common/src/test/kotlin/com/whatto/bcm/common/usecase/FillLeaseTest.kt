@@ -40,6 +40,18 @@ class FillLeaseTest {
     }
 
     @Test
+    fun `기다린 뒤에 보낼 호출은 기다린 만큼 앞당겨 본다`() {
+        val held = lease.tryAcquire()!!
+
+        now = Duration.ofMinutes(3).toNanos()
+        val shortWait = held.canStartVendorCall(Duration.ofSeconds(59))
+        val longWait = held.canStartVendorCall(Duration.ofSeconds(60))
+
+        assertThat(shortWait).isTrue()
+        assertThat(longWait).isFalse()
+    }
+
+    @Test
     fun `한도 초과 대기는 Retry-After를 모르면 60초`() {
         val held = lease.tryAcquire()!!
 
