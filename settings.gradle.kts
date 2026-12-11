@@ -32,3 +32,8 @@ mapOf(
 
 // 저장소 전체를 보는 빌드 검사(시험만)
 include(":checks")
+
+// Dfns Java SDK(github.com/dfns/dfns-sdk-java, 태그 v1.0.3 — git submodule). Maven Central 등록 전이라 소스 빌드(composite build),
+// 등록되면 Central 좌표(co.dfns:dfns-sdk-java)를 카탈로그에 넣고 이 줄과 submodule을 지운다. provider 모듈만 의존한다.
+// 저장소를 처음 받으면 `git submodule update --init`(또는 `git clone --recurse-submodules`)을 먼저 한다.
+includeBuild("vendor-sdk/dfns-sdk-java")
