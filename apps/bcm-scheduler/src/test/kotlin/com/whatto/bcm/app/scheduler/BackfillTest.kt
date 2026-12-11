@@ -180,6 +180,61 @@ class BackfillTest(@Autowired private val runner: StockFillRunner) {
         assertThat(Db.count("SELECT count(*) FROM bcm_pblc_ast_m WHERE tkn_smbl = 'KRWK'")).isOne()
     }
 
+    @Test
+    fun `ASSIGNED 재고 — 지갑 있는 네트워크의 자산 행만 넣고, 새 네트워크 지갑은 만들지 않음`() {
+        Db.forget("BASE_SEPOLIA", null, "1")
+        Db.forget("ETHEREUM_SEPOLIA", "KRWK", "1, 2, 3", closePublic = true)
+        Db.owner("UPDATE bcm_stck_m SET stck_stcd = 'ASSIGNED' WHERE stck_no = 1")
+
+        runner.run()
+
+        assertThat(WALLETS.creates).isEmpty()
+        assertThat(
+            Db.count("SELECT count(*) FROM bcm_ntwk_rsrc_m WHERE stck_no = 1 AND ntwk_cd = 'BASE_SEPOLIA'"),
+        ).isZero()
+        assertThat(assets("BASE_SEPOLIA", "USDC")).containsExactly("2", "3")
+        assertThat(assets("ETHEREUM_SEPOLIA", "KRWK")).containsExactly("1", "2", "3")
+        assertThat(Db.leaseToken()).isNull()
+    }
+
+    @Test
+    fun `앞 lease의 결과 없는 backfill CREATE — 저장된 완료면 지갑과 자산 행, 응답이 없으면 READY 재고를 버리고 새로 보내지 않음`() {
+        Db.forget("BASE_SEPOLIA", null, "1, 2")
+        val done = openCreate(1)
+        Db.owner(
+            "INSERT INTO bcm_vndr_rsp_l (call_id, http_status, rsp_body, lease_tkn, rcv_dttm) " +
+                "VALUES ($done, 200, convert_to('{}', 'UTF8'), 'old', now())",
+        )
+        val lost = openCreate(2)
+
+        runner.run()
+
+        assertThat(WALLETS.creates).isEmpty()
+        assertThat(
+            Db.strings(
+                "SELECT call_id || ' ' || rslt_dvcd FROM bcm_vndr_call_l WHERE call_id IN ($done, $lost) ORDER BY call_id",
+            ),
+        )
+            .containsExactly("$done DONE", "$lost FAILED")
+        assertThat(Db.strings("SELECT vndr_ref FROM bcm_ntwk_rsrc_m WHERE stck_no = 1 AND ntwk_cd = 'BASE_SEPOLIA'"))
+            .containsExactly("wa-${key(1)}-BASE_SEPOLIA")
+        assertThat(assets("BASE_SEPOLIA", "USDC")).containsExactly("1", "3")
+        assertThat(Db.strings("SELECT stck_no || ' ' || stck_stcd FROM bcm_stck_m ORDER BY stck_no"))
+            .containsExactly("1 READY", "2 DISCARDED", "3 READY")
+    }
+
+    // 앞 lease가 적어 두고 반영 전에 멈춘 CREATE 호출 행
+    private fun openCreate(stockNo: Int): Long {
+        val request = """{"network":"BASE_SEPOLIA","signingKey":{"id":"${key(stockNo)}"}}"""
+        Db.owner(
+            """
+            INSERT INTO bcm_vndr_call_l (call_knd_cd, stck_no, ntwk_cd, req_body, req_dttm)
+            VALUES ('CREATE', $stockNo, 'BASE_SEPOLIA', convert_to('$request', 'UTF8'), now())
+            """.trimIndent(),
+        )
+        return Db.count("SELECT max(call_id) FROM bcm_vndr_call_l")
+    }
+
     companion object {
         val WALLETS = FakeWallets()
 
@@ -194,9 +249,9 @@ class BackfillTest(@Autowired private val runner: StockFillRunner) {
                 "bcm.composition[2].symbol" to "USDC",
                 "bcm.composition[3].network" to "SOLANA_DEVNET",
                 "bcm.composition[3].symbol" to "USDC",
-                // 한 라운드(3)로 목표에 닿아 backfill 실행이 새 라운드를 넣지 않게
+                // 한 라운드(3)로 목표에 닿고, 재고를 연결해도(READY 2) 기준 위·이어 채우기 아님 — 새 라운드를 넣지 않게
                 "bcm.fill-target-count" to "3",
-                "bcm.fill-round-max" to "3",
+                "bcm.fill-round-max" to "4",
                 "bcm.fill-start-percent" to "25",
                 "bcm.fill-check-interval" to "PT1H",
             ).forEach { (k, v) -> registry.add(k) { v } }

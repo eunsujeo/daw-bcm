@@ -24,7 +24,13 @@ internal class FillStore(private val jdbc: JdbcClient) {
     data class KeyRow(val resourceId: Long, val kind: String, val ref: String)
 
     /** backfill할 조합 하나. [publicFirst]면 `READY` 재고에 빠진 public asset(account.md 3.5절 — 먼저 채움). */
-    data class GapRow(val stockNo: Long, val network: String, val symbol: String, val publicFirst: Boolean)
+    data class GapRow(
+        val stockNo: Long,
+        val status: String,
+        val network: String,
+        val symbol: String,
+        val publicFirst: Boolean,
+    )
 
     fun pendingStocks(provider: String): List<StockRow> = jdbc
         .sql(
@@ -390,7 +396,7 @@ internal class FillStore(private val jdbc: JdbcClient) {
     fun backfillGaps(provider: String, composition: List<AssetKey>): List<GapRow> = jdbc
         .sql(
             """
-                SELECT s.stck_no AS stock_no, k.network, k.symbol,
+                SELECT s.stck_no AS stock_no, s.stck_stcd AS status, k.network, k.symbol,
                        s.stck_stcd = 'READY' AND EXISTS (SELECT 1 FROM bcm_pblc_ast_m p
                            WHERE p.ntwk_cd = k.network AND p.tkn_smbl = k.symbol) AS public_first
                 FROM bcm_stck_m s CROSS JOIN (VALUES ${values(composition)}) AS k (network, symbol)
@@ -404,6 +410,7 @@ internal class FillStore(private val jdbc: JdbcClient) {
         .query { rs, _ ->
             GapRow(
                 rs.getLong("stock_no"),
+                rs.getString("status"),
                 rs.getString("network"),
                 rs.getString("symbol"),
                 rs.getBoolean("public_first"),

@@ -77,7 +77,6 @@ class StockFill internal constructor(
         var interrupted = false
 
         // 한 lease 동안 대상마다 CREATE 하나(account.md 5.7절)
-        private val created = mutableSetOf<Pair<Long, String>>()
 
         fun fill() {
             if (store.pendingStocks(provider).isEmpty()) insertRound()
@@ -290,13 +289,15 @@ class StockFill internal constructor(
                             if (!addAssets(stockNo, network, gaps.map { it.symbol })) dropped += stockNo
                             return@forEach
                         }
+                        // ASSIGNED 재고의 새 네트워크는 계정 주소와 함께 넣어야 해서(3.5절) 아직 만들지 않는다
+                        if (gaps.first().status != READY) return@forEach
                         val key = keyFor(stockNo, network)
                         if (key == null) {
                             noKey.getOrPut(network) { mutableSetOf() } += stockNo
                             return@forEach
                         }
                         val assets = composition.filter { it.network == network }.map { it.symbol }
-                        val make = Make(stockNo, CreateTarget(key.ref, network), key, BACKFILL, assets)
+                        val make = Make(stockNo, CreateTarget(key.ref, network), key, BACKFILL_CREATE, assets)
                         if (!make(make)) dropped += stockNo
                     }
             } finally {
@@ -309,9 +310,8 @@ class StockFill internal constructor(
 
         // 새 네트워크 지갑은 재고에 있는, 그 네트워크에 맞는 키로만(vendor-differences.md 2.7절)
         private fun keyFor(stockNo: Long, network: String): FillStore.KeyRow? {
-            val job = wallets.bulkJobs(store.networks(stockNo) + network)
-                .first { it.network == network || network in it.keyReuseNetworks }
-            return store.keys(stockNo).firstOrNull { it.kind == job.keyKind }
+            val kind = wallets.bulkJobs(setOf(network)).single().keyKind
+            return store.keys(stockNo).firstOrNull { it.kind == kind }
         }
 
         // 지갑이 있는 네트워크는 벤더를 부르지 않고 자산 행만(vendor-differences.md 2.7절) — 넣기 전에 만료 1분 전 경계
@@ -332,7 +332,6 @@ class StockFill internal constructor(
             val open = store.openCreate(make.stockNo, make.target.network)
             val alive = open == null || closeOpen(make, open)
             if (!alive || make.target.network in store.networks(make.stockNo)) return alive
-            if (!created.add(make.stockNo to make.target.network)) return true
             return create(make)
         }
 
@@ -357,11 +356,11 @@ class StockFill internal constructor(
 
                 is VendorReply.RateLimited -> rateLimited(callId, null, null, true)
 
-                is VendorReply.AlreadyExists -> failCreate(make, callId, null, "stored already exists") in make.states
+                is VendorReply.AlreadyExists -> failCreate(make, callId, null, "stored already exists")
 
-                is VendorReply.Failed -> failCreate(make, callId, null, "stored ${reply.reason}") in make.states
+                is VendorReply.Failed -> failCreate(make, callId, null, "stored ${reply.reason}")
 
-                is VendorReply.NotSent, null -> failCreate(make, callId, null, "no stored response") in make.states
+                is VendorReply.NotSent, null -> failCreate(make, callId, null, "no stored response")
             }
         }
 
@@ -383,17 +382,14 @@ class StockFill internal constructor(
 
                 is VendorReply.RateLimited -> rateLimited(callId, reply.response, reply.retryAfterSeconds, true)
 
-                is VendorReply.AlreadyExists -> alreadyExists(make, callId, reply.response)
+                // '이미 있음' — `PENDING`·`READY` 재고는 조회 없이 버린다(account.md 3.2절)
+                is VendorReply.AlreadyExists -> failCreate(make, callId, reply.response, "already exists")
 
-                is VendorReply.Failed -> failCreate(make, callId, reply.response, reply.reason) in make.states
+                is VendorReply.Failed -> failCreate(make, callId, reply.response, reply.reason)
 
                 is VendorReply.NotSent -> notSent(reply, callId, create = true)
             }
         }
-
-        // '이미 있음' — `PENDING`·`READY` 재고는 조회 없이 버린다(account.md 3.2절)
-        private fun alreadyExists(make: Make, callId: Long, response: VendorResponse): Boolean =
-            failCreate(make, callId, response, "already exists") in make.states
 
         /**
          * 완료 검사 — 주소 형식, 다른 재고 주소·지갑 id와 안 겹침(account.md 3.2절·5.5절). 지갑과 그 네트워크의 [Make.assets]를
@@ -421,16 +417,16 @@ class StockFill internal constructor(
             return !discarded && status in make.states
         }
 
-        /** `FAILED`로 닫고 `PENDING`·`READY` 재고는 버린다(account.md 3.2절). 닫은 뒤 재고 상태. */
-        private fun failCreate(make: Make, callId: Long, response: VendorResponse?, reason: String): String {
-            var status = ""
+        /** `FAILED`로 닫고 `PENDING`·`READY` 재고는 버린다(account.md 3.2절). 재고를 이어 쓸 수 있으면 true. */
+        private fun failCreate(make: Make, callId: Long, response: VendorResponse?, reason: String): Boolean {
+            var alive = false
             reflect(callId, response) {
-                status = store.lockStock(make.stockNo)
+                val status = store.lockStock(make.stockNo)
                 store.closeCall(callId, FAILED)
-                if (store.discard(make.stockNo)) status = DISCARDED
+                alive = !store.discard(make.stockNo) && status in make.states
             }
             alert("CREATE_FAILED", "stock=${make.stockNo} call=$callId reason=$reason")
-            return status
+            return alive
         }
 
         /**
@@ -557,9 +553,9 @@ class StockFill internal constructor(
         const val PENDING = "PENDING"
         const val READY = "READY"
         const val ASSIGNED = "ASSIGNED"
-        const val DISCARDED = "DISCARDED"
         val SECOND_STAGE = setOf(PENDING)
         val BACKFILL = setOf(READY, ASSIGNED)
+        val BACKFILL_CREATE = setOf(READY)
         const val BULK_START = "BULK_START"
         const val BULK_FIND = "BULK_FIND"
         const val DONE = "DONE"
