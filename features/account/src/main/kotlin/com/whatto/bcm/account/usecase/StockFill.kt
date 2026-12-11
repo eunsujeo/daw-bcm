@@ -7,6 +7,7 @@ import com.whatto.bcm.account.port.CreateTarget
 import com.whatto.bcm.account.port.VendorReply
 import com.whatto.bcm.account.port.VendorResponse
 import com.whatto.bcm.account.port.VendorWallet
+import com.whatto.bcm.account.port.WalletPage
 import com.whatto.bcm.account.port.WalletPort
 import com.whatto.bcm.account.store.FillStore
 import com.whatto.bcm.common.usecase.AssetKey
@@ -182,7 +183,8 @@ class StockFill internal constructor(
 
                 BulkState.COMPLETED -> {}
             }
-            val pages = readAllPages(batch.batchId, jobId) ?: return
+            val pages =
+                readAllPages("BULK_LIST", "batch=${batch.batchId}") { wallets.bulkWalletsPage(jobId, it) } ?: return
             val found = pages.flatMap { it.second }
             val request = wallets.bulkWalletsRequest(jobId)
             write {
@@ -195,23 +197,30 @@ class StockFill internal constructor(
             }
         }
 
-        /** 목록을 첫 페이지부터 끝까지(account.md 5.7절 목록 조회 규칙). 끝까지 못 읽으면 null — 읽은 것은 버린다. */
-        private fun readAllPages(batchId: Long, jobId: String): List<Pair<VendorResponse, List<VendorWallet>>>? {
+        /**
+         * 목록을 첫 페이지부터 끝까지(account.md 5.7절 목록 조회 규칙). 끝까지 못 읽으면 null — 읽은 것은 버리고 경보
+         * `<[alertPrefix]>_…`.
+         */
+        private fun readAllPages(
+            alertPrefix: String,
+            what: String,
+            page: (String?) -> VendorReply<WalletPage>,
+        ): List<Pair<VendorResponse, List<VendorWallet>>>? {
             val pages = mutableListOf<Pair<VendorResponse, List<VendorWallet>>>()
             val tokens = mutableSetOf<String>()
             var token: String? = null
             do {
                 if (!held.canStartVendorCall()) {
                     // 한 페이지도 못 읽었으면 앞 일이 길었던 것 — 목록이 긴 것과 가른다(account.md 5.11절)
-                    if (pages.isNotEmpty()) alert("BULK_LIST_UNFINISHED", "batch=$batchId pages=${pages.size}")
+                    if (pages.isNotEmpty()) alert("${alertPrefix}_UNFINISHED", "$what pages=${pages.size}")
                     throw Stop(End.HALTED)
                 }
-                when (val reply = wallets.bulkWalletsPage(jobId, token)) {
+                when (val reply = page(token)) {
                     is VendorReply.Done -> {
                         pages += reply.response to reply.value.wallets
                         token = reply.value.nextPageToken
                         if (token != null && !tokens.add(token)) {
-                            alert("BULK_LIST_REPEATED_TOKEN", "batch=$batchId")
+                            alert("${alertPrefix}_REPEATED_TOKEN", what)
                             return null
                         }
                     }
@@ -219,7 +228,7 @@ class StockFill internal constructor(
                     is VendorReply.RateLimited -> rateLimited(null, null, reply.retryAfterSeconds, false)
 
                     else -> {
-                        alert("BULK_LIST_FAILED", "batch=$batchId ${describe(reply)}")
+                        alert("${alertPrefix}_FAILED", "$what ${describe(reply)}")
                         return null
                     }
                 }
@@ -287,15 +296,13 @@ class StockFill internal constructor(
                             if (!addAssets(stockNo, network, gaps.map { it.symbol })) dropped += stockNo
                             return@forEach
                         }
-                        // ASSIGNED 재고의 새 네트워크는 계정 주소와 함께 넣어야 해서(3.5절) 아직 만들지 않는다
-                        if (gaps.first().status != READY) return@forEach
                         val key = keyFor(stockNo, network)
                         if (key == null) {
                             noKey.getOrPut(network) { mutableSetOf() } += stockNo
                             return@forEach
                         }
                         val assets = composition.filter { it.network == network }.map { it.symbol }
-                        val make = Make(stockNo, CreateTarget(key.ref, network), key, BACKFILL_CREATE, assets)
+                        val make = Make(stockNo, CreateTarget(key.ref, network), key, BACKFILL, assets)
                         if (!make(make)) dropped += stockNo
                     }
             } finally {
@@ -380,13 +387,76 @@ class StockFill internal constructor(
 
                 is VendorReply.RateLimited -> rateLimited(callId, reply.response, reply.retryAfterSeconds, true)
 
-                // '이미 있음' — `PENDING`·`READY` 재고는 조회 없이 버린다(account.md 3.2절)
-                is VendorReply.AlreadyExists -> failCreate(make, callId, reply.response, "already exists")
+                is VendorReply.AlreadyExists -> alreadyExists(make, callId, reply.response)
 
                 is VendorReply.Failed -> failCreate(make, callId, reply.response, reply.reason)
 
                 is VendorReply.NotSent -> notSent(reply, callId, create = true)
             }
+        }
+
+        // '이미 있음' — `PENDING`·`READY` 재고는 조회 없이 버리고, `ASSIGNED` 재고만 이번 lease 동안 한 번 조회(account.md 3.2·3.3절).
+        // 버리지 않고 이어 쓰는 것은 `ASSIGNED` 재고뿐이다
+        private fun alreadyExists(make: Make, callId: Long, response: VendorResponse): Boolean {
+            val alive = failCreate(make, callId, response, "already exists")
+            if (alive) existFind(make, callId)
+            return alive
+        }
+
+        /**
+         * '이미 있음' 뒤 조회(account.md 3.3절) — 끝까지 읽은 뒤에만 한 트랜잭션에 `EXIST_FIND` 호출 행·페이지마다 응답 행과,
+         * 저장하는 조건을 통과하면 자원을 넣는다. 못 찾으면 경보만 — 다음 lease 때 만들기부터.
+         */
+        private fun existFind(make: Make, createCallId: Long) {
+            val network = make.target.network
+            val what = "stock=${make.stockNo} network=$network"
+            val pages = readAllPages("EXIST_FIND", what) { wallets.existFindPage(make.target, it) } ?: return
+            val candidates = pages
+                .flatMap { it.second }
+                .filter { it.keyRef == make.target.keyRef && it.network == network }
+                .distinctBy { it.ref }
+            val request = wallets.existFindRequest(make.target)
+            val problem = write {
+                val callId = store.insertFindCall(make.stockNo, network, createCallId, request)
+                pages.forEach { (response, _) ->
+                    store.insertResponse(callId, response.httpStatus, response.body, held.token)
+                }
+                saveFound(make, candidates)
+            }
+            if (problem != null) alert("EXIST_FIND_UNMATCHED", "$what $problem")
+        }
+
+        // 저장하는 조건 — 후보 딱 하나, 주소가 그 재고의 같은 형식 주소와 같음, 5.5절 주소 검사(account.md 3.3절). 못 넣은 까닭
+        private fun saveFound(make: Make, candidates: List<VendorWallet>): String? {
+            val network = make.target.network
+            val status = store.lockStock(make.stockNo)
+            if (status != ASSIGNED) return "stock $status"
+            val wallet = candidates.singleOrNull() ?: return "candidates=${candidates.size}"
+            val address = wallet.address?.let { WalletAddress.normalize(network, it) }
+                ?: return "address=${wallet.address}"
+            val sameFormat = store.networkAddresses(make.stockNo)
+                .filterKeys { WalletAddress.sameFormat(it, network) }
+                .values
+            return when {
+                sameFormat.isEmpty() -> "no same-format address"
+
+                sameFormat.any { it != address } -> "address differs"
+
+                store.walletTaken(network, address, wallet.ref) -> "wallet taken"
+
+                else -> {
+                    addWallet(make, status, wallet.ref, address)
+                    null
+                }
+            }
+        }
+
+        // 지갑·자산 행, ASSIGNED 재고면 그 계정의 계정 주소도(account.md 3.5절 — 재고 행 잠금 아래)
+        private fun addWallet(make: Make, status: String, ref: String, address: String) {
+            val network = make.target.network
+            store.insertWallet(make.stockNo, network, make.key.resourceId, ref, address)
+            store.insertAssets(make.stockNo, network, make.assets)
+            if (status == ASSIGNED) store.insertAccountAddress(make.stockNo, network, address)
         }
 
         /**
@@ -404,8 +474,7 @@ class StockFill internal constructor(
                 else -> null
             }
             if (problem == null) {
-                store.insertWallet(make.stockNo, network, make.key.resourceId, wallet.ref, address!!)
-                store.insertAssets(make.stockNo, network, make.assets)
+                addWallet(make, status, wallet.ref, address!!)
                 store.closeCall(callId, DONE)
                 return true
             }
@@ -553,7 +622,6 @@ class StockFill internal constructor(
         const val ASSIGNED = "ASSIGNED"
         val SECOND_STAGE = setOf(PENDING)
         val BACKFILL = setOf(READY, ASSIGNED)
-        val BACKFILL_CREATE = setOf(READY)
         const val BULK_START = "BULK_START"
         const val BULK_FIND = "BULK_FIND"
         const val DONE = "DONE"

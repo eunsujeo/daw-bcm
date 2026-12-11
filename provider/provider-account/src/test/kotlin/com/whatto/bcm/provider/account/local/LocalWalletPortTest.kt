@@ -156,6 +156,26 @@ class LocalWalletPortTest {
     }
 
     @Test
+    fun `이미 있음 뒤 조회 — 지갑 전체 목록을 페이지 토큰으로, 요청 바이트는 경로`() {
+        vendor.on(
+            "GET",
+            "/wallets",
+            Reply(200, page(listOf(wallet("wa_1", "ETHEREUM_SEPOLIA", "key_evm101", "bcm-r1-evm-0")), "p 2")),
+            Reply(200, page(listOf(wallet("wa_2", "BASE_SEPOLIA", "key_evm101", null)), null)),
+        )
+
+        val first = port.existFindPage(createTarget, null) as VendorReply.Done
+        val second = port.existFindPage(createTarget, first.value.nextPageToken) as VendorReply.Done
+
+        assertThat(String(port.existFindRequest(createTarget))).isEqualTo("GET /wallets")
+        assertThat(first.value.wallets.map { it.ref }).containsExactly("wa_1")
+        assertThat(second.value).isEqualTo(
+            WalletPage(listOf(VendorWallet("wa_2", "key_evm101", "BASE_SEPOLIA", ADDRESS, null)), null),
+        )
+        assertThat(vendor.seen.map { it.query }).containsExactly(null, "pageToken=p+2")
+    }
+
+    @Test
     fun `칸 없음·null만 마지막 페이지, 그 밖의 토큰 모양은 페이지 실패`() {
         val items = """"items":[${wallet("wa_1", "ETHEREUM_SEPOLIA", "key_1", "bcm-r1-evm-0")}]"""
         vendor.on(

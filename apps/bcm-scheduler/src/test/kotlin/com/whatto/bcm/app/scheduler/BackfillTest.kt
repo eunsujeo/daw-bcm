@@ -2,6 +2,8 @@ package com.whatto.bcm.app.scheduler
 
 import com.whatto.bcm.account.port.VendorReply
 import com.whatto.bcm.account.port.VendorResponse
+import com.whatto.bcm.account.port.VendorWallet
+import com.whatto.bcm.account.port.WalletPage
 import com.whatto.bcm.account.port.WalletPort
 import com.whatto.bcm.common.testing.LeaseClock
 import com.whatto.bcm.common.testing.TestDatabase
@@ -43,6 +45,7 @@ class BackfillTest(@Autowired private val runner: StockFillRunner) {
         WALLETS.reset()
         LeaseClock.shift = Duration.ZERO
         Db.emptyFill()
+        Db.owner("TRUNCATE bcm_acnt_m CASCADE")
         runner.run() // bulk 시작
         runner.run()
         assertThat(Db.strings("SELECT stck_stcd FROM bcm_stck_m")).containsOnly("READY").hasSize(3)
@@ -180,20 +183,222 @@ class BackfillTest(@Autowired private val runner: StockFillRunner) {
         assertThat(Db.count("SELECT count(*) FROM bcm_pblc_ast_m WHERE tkn_smbl = 'KRWK'")).isOne()
     }
 
+    /** bcm-api 연결(account.md 3.4절)처럼 — 재고를 `ASSIGNED`로, 그 네트워크 주소를 새 고객 계정의 계정 주소로. */
+    private fun assign(stockNo: Int) {
+        Db.owner(
+            """
+            INSERT INTO bcm_acnt_m (acnt_id, acnt_typ_cd, ext_acnt_id, acnt_pps_cd, frst_reg_dttm)
+            VALUES ('acc_$stockNo', 'CUSTOMER', 'ext-$stockNo', 'CUSTOMER_DEPOSIT', now())
+            """.trimIndent(),
+        )
+        Db.owner("UPDATE bcm_stck_m SET stck_stcd = 'ASSIGNED' WHERE stck_no = $stockNo")
+        Db.owner(
+            """
+            INSERT INTO bcm_acnt_addr_m (acnt_id, ntwk_cd, wllt_addr, stck_no, frst_reg_dttm)
+            SELECT 'acc_$stockNo', ntwk_cd, wllt_addr, stck_no, now() FROM bcm_ntwk_rsrc_m WHERE stck_no = $stockNo
+            """.trimIndent(),
+        )
+    }
+
+    private fun accountAddresses(accountId: String) = Db.strings(
+        "SELECT ntwk_cd || ' ' || wllt_addr FROM bcm_acnt_addr_m WHERE acnt_id = '$accountId' ORDER BY ntwk_cd",
+    )
+
+    private fun calls(after: Long) = Db.strings(
+        """
+        SELECT call_knd_cd || ' ' || stck_no || ' ' || ntwk_cd || ' ' || coalesce(ref_call_id::text, '-') || ' ' ||
+               coalesce(rslt_dvcd, '-') || ' ' || (SELECT count(*) FROM bcm_vndr_rsp_l r WHERE r.call_id = c.call_id)
+        FROM bcm_vndr_call_l c WHERE call_id > $after ORDER BY call_id
+        """.trimIndent(),
+    )
+
+    private fun lastCall() = Db.count("SELECT max(call_id) FROM bcm_vndr_call_l")
+
+    private fun alreadyExists() = VendorReply.AlreadyExists(VendorResponse(409, "{}".toByteArray()))
+
+    private fun baseWallet(ref: String, key: String, address: String = FakeWallets.address("BASE_SEPOLIA", key)) =
+        VendorWallet(ref, key, "BASE_SEPOLIA", address, null)
+
     @Test
-    fun `ASSIGNED 재고 — 지갑 있는 네트워크의 자산 행만 넣고, 새 네트워크 지갑은 만들지 않음`() {
+    fun `ASSIGNED 재고 — 새 네트워크 지갑을 그 계정의 계정 주소로도 넣음, 자산 행만은 계정 주소 그대로, 매핑은 바꾸지 않음`() {
         Db.forget("BASE_SEPOLIA", null, "1")
         Db.forget("ETHEREUM_SEPOLIA", "KRWK", "1, 2, 3", closePublic = true)
-        Db.owner("UPDATE bcm_stck_m SET stck_stcd = 'ASSIGNED' WHERE stck_no = 1")
+        assign(1)
+        val before = accountAddresses("acc_1").map { it!! }
+        val ethereum = before.first().substringAfter(' ')
 
         runner.run()
 
-        assertThat(WALLETS.creates).isEmpty()
+        assertThat(WALLETS.creates.map { it.network }).containsExactly("BASE_SEPOLIA")
+        // 같은 EVM 키 — 계정의 Base 주소는 Ethereum 주소와 같다
+        assertThat(accountAddresses("acc_1")).containsExactly("BASE_SEPOLIA $ethereum", *before.toTypedArray())
+        assertThat(assets("BASE_SEPOLIA", "USDC")).containsExactly("1", "2", "3")
+        assertThat(assets("ETHEREUM_SEPOLIA", "KRWK")).containsExactly("1", "2", "3")
+        assertThat(Db.count("SELECT count(*) FROM bcm_acnt_ast_m")).isZero()
+        assertThat(Db.strings("SELECT stck_no || ' ' || stck_stcd FROM bcm_stck_m ORDER BY stck_no"))
+            .containsExactly("1 ASSIGNED", "2 READY", "3 READY")
+        assertThat(Db.count("SELECT count(*) FROM bcm_pblc_ast_m")).isEqualTo(4)
+    }
+
+    @Test
+    fun `ASSIGNED 재고 CREATE 실패 — 버리지 않고 FAILED, 그 조합은 오르지 않고 다음 lease 때 새 요청`() {
+        Db.forget("BASE_SEPOLIA", null, "1, 2, 3", closePublic = true)
+        assign(1)
+        WALLETS.createReplies += { VendorReply.Failed(null, "응답 없음") }
+        val before = lastCall()
+
+        runner.run()
+
+        assertThat(calls(before)).containsExactly(
+            "CREATE 1 BASE_SEPOLIA - FAILED 0",
+            "CREATE 2 BASE_SEPOLIA - DONE 1",
+            "CREATE 3 BASE_SEPOLIA - DONE 1",
+        )
+        assertThat(Db.strings("SELECT stck_stcd FROM bcm_stck_m WHERE stck_no = 1")).containsExactly("ASSIGNED")
+        assertThat(Db.count("SELECT count(*) FROM bcm_pblc_ast_m WHERE ntwk_cd = 'BASE_SEPOLIA'")).isZero()
+
+        runner.run()
+
+        assertThat(WALLETS.creates).hasSize(4)
+        assertThat(accountAddresses("acc_1")).hasSize(3)
+        assertThat(Db.count("SELECT count(*) FROM bcm_pblc_ast_m WHERE ntwk_cd = 'BASE_SEPOLIA'")).isOne()
+    }
+
+    @Test
+    fun `ASSIGNED 재고 이미 있음 — 목록을 끝까지 읽어 그 키·네트워크 지갑 하나·같은 주소면 저장, 호출·응답 행은 한 트랜잭션`() {
+        Db.forget("BASE_SEPOLIA", null, "1")
+        assign(1)
+        val key = key(1)
+        WALLETS.createReplies += { alreadyExists() }
+        WALLETS.pageSize = 2
+        WALLETS.listed +=
+            VendorWallet(
+                "wa-other",
+                "key-other",
+                "BASE_SEPOLIA",
+                FakeWallets.address("BASE_SEPOLIA", "key-other"),
+                null,
+            )
+        WALLETS.listed +=
+            VendorWallet("wa-eth", key, "ETHEREUM_SEPOLIA", FakeWallets.address("ETHEREUM_SEPOLIA", key), null)
+        WALLETS.listed += baseWallet("wa-found", key)
+        val before = lastCall()
+
+        runner.run()
+
+        assertThat(WALLETS.finds).hasSize(2)
+        assertThat(calls(before)).containsExactly(
+            "CREATE 1 BASE_SEPOLIA - FAILED 1",
+            "EXIST_FIND 1 BASE_SEPOLIA ${before + 1} - 2",
+        )
+        assertThat(Db.strings("SELECT vndr_ref FROM bcm_ntwk_rsrc_m WHERE stck_no = 1 AND ntwk_cd = 'BASE_SEPOLIA'"))
+            .containsExactly("wa-found")
+        assertThat(accountAddresses("acc_1")).hasSize(3)
+        assertThat(assets("BASE_SEPOLIA", "USDC")).containsExactly("1", "2", "3")
+
+        runner.run()
+
+        assertThat(WALLETS.creates).hasSize(1)
+    }
+
+    @Test
+    fun `이미 있음 뒤 조회에서 못 찾음(없음·여럿·주소 다름) — 호출·응답 행만, 경보, 다음 lease 때 만들기부터`() {
+        Db.forget("BASE_SEPOLIA", null, "1")
+        assign(1)
+        val key = key(1)
+        val cases = listOf(
+            emptyList(),
+            listOf(baseWallet("wa-a", key), baseWallet("wa-b", key)),
+            listOf(baseWallet("wa-c", key, "0x" + "1".repeat(40))),
+        )
+        for (listed in cases) {
+            WALLETS.listed.clear()
+            WALLETS.listed += listed
+            WALLETS.createReplies += { alreadyExists() }
+            val before = lastCall()
+
+            runner.run()
+
+            assertThat(calls(before)).containsExactly(
+                "CREATE 1 BASE_SEPOLIA - FAILED 1",
+                "EXIST_FIND 1 BASE_SEPOLIA ${before + 1} - 1",
+            )
+            assertThat(Db.count("SELECT count(*) FROM bcm_ntwk_rsrc_m WHERE stck_no = 1 AND ntwk_cd = 'BASE_SEPOLIA'"))
+                .isZero()
+            assertThat(accountAddresses("acc_1")).hasSize(2)
+        }
+        assertThat(WALLETS.creates).hasSize(3)
+    }
+
+    @Test
+    fun `이미 있음 뒤 조회 중 429 — 읽은 것을 버리고 대기, 대기 뒤 만들기부터, 그 밖 실패는 경보·남은 backfill 이어 감`() {
+        Db.forget("BASE_SEPOLIA", null, "1")
+        Db.forget("ETHEREUM_SEPOLIA", "KRWK", "1, 2, 3", closePublic = true)
+        assign(1)
+        WALLETS.pageSize = 1
+        WALLETS.listed += baseWallet("wa-x", "key-x")
+        WALLETS.listed += baseWallet("wa-found", key(1))
+        WALLETS.createReplies += { alreadyExists() }
+        WALLETS.findReplies += { _, _ -> null }
+        WALLETS.findReplies += { _, _ -> VendorReply.RateLimited(VendorResponse(429, "{}".toByteArray()), 20) }
+        val before = lastCall()
+
+        runner.run()
+
+        assertThat(calls(before)).containsExactly("CREATE 1 BASE_SEPOLIA - FAILED 1")
+        assertThat(Db.leaseSecondsLeft()).isEqualTo(20)
+        assertThat(assets("ETHEREUM_SEPOLIA", "KRWK")).isEmpty()
+
+        Db.expireLease()
+        WALLETS.createReplies += { alreadyExists() }
+        WALLETS.findReplies += { _, _ -> VendorReply.Failed(null, "응답 없음") }
+        runner.run()
+
+        assertThat(WALLETS.creates).hasSize(2)
+        assertThat(calls(before)).hasSize(2)
+        assertThat(assets("ETHEREUM_SEPOLIA", "KRWK")).containsExactly("1", "2", "3")
+        assertThat(Db.leaseToken()).isNull()
+    }
+
+    @Test
+    fun `앞 lease의 결과 없는 CREATE — ASSIGNED 재고는 저장된 응답으로 FAILED로 닫고 같은 실행에서 새 요청 하나`() {
+        Db.forget("BASE_SEPOLIA", null, "1")
+        assign(1)
+        val open = openCreate(1)
+        Db.owner(
+            "INSERT INTO bcm_vndr_rsp_l (call_id, http_status, rsp_body, lease_tkn, rcv_dttm) " +
+                "VALUES ($open, 500, NULL, 'old', now())",
+        )
+
+        runner.run()
+
+        assertThat(calls(open - 1)).containsExactly(
+            "CREATE 1 BASE_SEPOLIA - FAILED 1",
+            "CREATE 1 BASE_SEPOLIA - DONE 1",
+        )
+        assertThat(WALLETS.creates).hasSize(1)
+        assertThat(accountAddresses("acc_1")).hasSize(3)
+    }
+
+    @Test
+    fun `계정 주소 충돌(정상 경로엔 없음) — 자원·계정 주소를 되돌리고 CREATE 응답은 따로 남김`() {
+        Db.forget("BASE_SEPOLIA", null, "1")
+        assign(1)
+        // 재고 1의 계정이 이미 재고 2의 Base 주소를 가진 것처럼
+        Db.owner(
+            """
+            INSERT INTO bcm_acnt_addr_m (acnt_id, ntwk_cd, wllt_addr, stck_no, frst_reg_dttm)
+            SELECT 'acc_1', ntwk_cd, wllt_addr, stck_no, now() FROM bcm_ntwk_rsrc_m WHERE stck_no = 2 AND ntwk_cd = 'BASE_SEPOLIA'
+            """.trimIndent(),
+        )
+        val before = lastCall()
+
+        runner.run()
+
+        assertThat(calls(before)).containsExactly("CREATE 1 BASE_SEPOLIA - - 1")
         assertThat(
             Db.count("SELECT count(*) FROM bcm_ntwk_rsrc_m WHERE stck_no = 1 AND ntwk_cd = 'BASE_SEPOLIA'"),
         ).isZero()
-        assertThat(assets("BASE_SEPOLIA", "USDC")).containsExactly("2", "3")
-        assertThat(assets("ETHEREUM_SEPOLIA", "KRWK")).containsExactly("1", "2", "3")
         assertThat(Db.leaseToken()).isNull()
     }
 
@@ -231,11 +436,8 @@ class BackfillTest(@Autowired private val runner: StockFillRunner) {
 
         assertThat(WALLETS.creates).isEmpty()
         assertThat(
-            Db.strings(
-                "SELECT call_id || ' ' || rslt_dvcd FROM bcm_vndr_call_l WHERE call_id IN ($done, $lost) ORDER BY call_id",
-            ),
-        )
-            .containsExactly("$done DONE", "$lost FAILED")
+            calls(done - 1),
+        ).containsExactly("CREATE 1 BASE_SEPOLIA - DONE 1", "CREATE 2 BASE_SEPOLIA - FAILED 0")
         assertThat(Db.strings("SELECT vndr_ref FROM bcm_ntwk_rsrc_m WHERE stck_no = 1 AND ntwk_cd = 'BASE_SEPOLIA'"))
             .containsExactly("wa-${key(1)}-BASE_SEPOLIA")
         assertThat(assets("BASE_SEPOLIA", "USDC")).containsExactly("1", "3")
@@ -252,7 +454,7 @@ class BackfillTest(@Autowired private val runner: StockFillRunner) {
             VALUES ('CREATE', $stockNo, 'BASE_SEPOLIA', convert_to('$request', 'UTF8'), now())
             """.trimIndent(),
         )
-        return Db.count("SELECT max(call_id) FROM bcm_vndr_call_l")
+        return lastCall()
     }
 
     companion object {

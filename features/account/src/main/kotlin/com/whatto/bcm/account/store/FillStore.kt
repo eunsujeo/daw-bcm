@@ -24,13 +24,7 @@ internal class FillStore(private val jdbc: JdbcClient) {
     data class KeyRow(val resourceId: Long, val kind: String, val ref: String)
 
     /** backfill할 조합 하나. [publicFirst]면 `READY` 재고에 빠진 public asset(account.md 3.5절 — 먼저 채움). */
-    data class GapRow(
-        val stockNo: Long,
-        val status: String,
-        val network: String,
-        val symbol: String,
-        val publicFirst: Boolean,
-    )
+    data class GapRow(val stockNo: Long, val network: String, val symbol: String, val publicFirst: Boolean)
 
     fun pendingStocks(provider: String): List<StockRow> = jdbc
         .sql(
@@ -212,6 +206,20 @@ internal class FillStore(private val jdbc: JdbcClient) {
         .query(Long::class.java)
         .single()
 
+    /** '이미 있음' 뒤 조회 — [createCallId]는 같은 대상의 `CREATE`(account.md 5.7절). */
+    fun insertFindCall(stockNo: Long, network: String, createCallId: Long, request: ByteArray): Long = jdbc
+        .sql(
+            """
+                INSERT INTO bcm_vndr_call_l (call_knd_cd, stck_no, ntwk_cd, ref_call_id, req_body, req_dttm)
+                VALUES ('EXIST_FIND', :stockNo, :network, :ref, :request, now()) RETURNING call_id
+            """.trimIndent(),
+        ).param("stockNo", stockNo)
+        .param("network", network)
+        .param("ref", createCallId)
+        .param("request", request)
+        .query(Long::class.java)
+        .single()
+
     /** 그 대상의 결과 없는 `CREATE` 호출 번호 — 결과는 바로 닫으므로 많아야 하나. */
     fun openCreate(stockNo: Long, network: String): Long? = jdbc
         .sql(
@@ -309,6 +317,33 @@ internal class FillStore(private val jdbc: JdbcClient) {
         .query { rs, _ -> rs.getString(1) }
         .set()
 
+    /** 재고의 네트워크마다 주소(정규형). */
+    fun networkAddresses(stockNo: Long): Map<String, String> = jdbc
+        .sql("SELECT ntwk_cd, wllt_addr FROM bcm_ntwk_rsrc_m WHERE stck_no = :stockNo")
+        .param("stockNo", stockNo)
+        .query { rs, _ -> rs.getString("ntwk_cd") to rs.getString("wllt_addr") }
+        .list()
+        .toMap()
+
+    /**
+     * `ASSIGNED` 재고에 더한 네트워크 주소를 그 재고를 출처로 가진 계정에 넣는다(account.md 3.5절 — 계정 주소의 `stck_no`로
+     * 찾음, 그냥 INSERT). 계정이 하나가 아니면 예외 — 트랜잭션을 되돌린다.
+     */
+    fun insertAccountAddress(stockNo: Long, network: String, address: String) {
+        val inserted = jdbc
+            .sql(
+                """
+                    INSERT INTO bcm_acnt_addr_m (acnt_id, ntwk_cd, wllt_addr, stck_no, frst_reg_dttm)
+                    SELECT DISTINCT acnt_id, :network, :address, :stockNo, now() FROM bcm_acnt_addr_m
+                    WHERE stck_no = :stockNo
+                """.trimIndent(),
+            ).param("stockNo", stockNo)
+            .param("network", network)
+            .param("address", address)
+            .update()
+        check(inserted == 1) { "재고 $stockNo 를 출처로 가진 계정이 하나가 아님: $inserted" }
+    }
+
     fun compositionNetworks(stockNo: Long): Set<String> = jdbc
         .sql("SELECT DISTINCT ntwk_cd FROM bcm_stck_cmps_l WHERE stck_no = :stockNo")
         .param("stockNo", stockNo)
@@ -396,7 +431,7 @@ internal class FillStore(private val jdbc: JdbcClient) {
     fun backfillGaps(provider: String, composition: List<AssetKey>): List<GapRow> = jdbc
         .sql(
             """
-                SELECT s.stck_no AS stock_no, s.stck_stcd AS status, k.network, k.symbol,
+                SELECT s.stck_no AS stock_no, k.network, k.symbol,
                        s.stck_stcd = 'READY' AND EXISTS (SELECT 1 FROM bcm_pblc_ast_m p
                            WHERE p.ntwk_cd = k.network AND p.tkn_smbl = k.symbol) AS public_first
                 FROM bcm_stck_m s CROSS JOIN (VALUES ${values(composition)}) AS k (network, symbol)
@@ -410,7 +445,6 @@ internal class FillStore(private val jdbc: JdbcClient) {
         .query { rs, _ ->
             GapRow(
                 rs.getLong("stock_no"),
-                rs.getString("status"),
                 rs.getString("network"),
                 rs.getString("symbol"),
                 rs.getBoolean("public_first"),

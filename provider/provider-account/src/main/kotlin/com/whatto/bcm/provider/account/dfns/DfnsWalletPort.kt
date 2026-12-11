@@ -123,6 +123,19 @@ class DfnsWalletPort internal constructor(private val http: DfnsHttp) : WalletPo
     override fun readCreate(target: CreateTarget, response: VendorResponse): VendorReply<VendorWallet> =
         createReply(target, stored(response))
 
+    // DFNS-WALLET-03: 지갑 목록은 limit·paginationToken·owner로만 — org 전체를 읽고 거르는 것은 부르는 쪽
+    override fun existFindRequest(target: CreateTarget): ByteArray = "GET $WALLETS_PATH".toByteArray(Charsets.UTF_8)
+
+    override fun existFindPage(target: CreateTarget, pageToken: String?): VendorReply<WalletPage> {
+        val query = pageToken?.let { "?paginationToken=" + URLEncoder.encode(it, Charsets.UTF_8) } ?: ""
+        return reply(http.get(WALLETS_PATH + query)) { body ->
+            val items = body.get("items")?.takeIf { it.isArray } ?: bad("items 없음")
+            // org의 다른 네트워크 지갑은 대상이 아니다 — 아는 네트워크의 지갑만 읽는다(DFNS-WALLET-10)
+            val ours = items.values().filter { it.text("network")?.let(DfnsNetwork::ofDfnsName) != null }
+            WalletPage(ours.map { wallet(it) ?: bad("지갑 항목을 읽지 못함") }, body.nextPageToken())
+        }
+    }
+
     private fun createReply(target: CreateTarget, outcome: Outcome): VendorReply<VendorWallet> {
         // 키 하나에 네트워크마다 지갑 하나(DFNS-WALLET-07) — 그 거절 400만 '이미 있음'(vendor-differences.md 2.5절)
         if (outcome is Outcome.Received && outcome.status == 400 && keyUsed(target, outcome.body)) {

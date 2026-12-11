@@ -241,6 +241,39 @@ class DfnsWalletPortTest {
     }
 
     @Test
+    fun `exist find reads the whole org wallet list without signing and skips wallets on networks it does not know`() {
+        dfns.on(
+            "GET",
+            "/wallets",
+            Reply(
+                200,
+                page(
+                    listOf(
+                        wallet("wa-t", "key-t", "Tron", "T1", null),
+                        wallet("wa-0", "key-evm-101", "EthereumSepolia", "0xa0", "bcm-r1-evm-0"),
+                    ),
+                    "next 1",
+                ),
+            ),
+            Reply(200, page(listOf(wallet("wa-1", "key-evm-101", "BaseSepolia", "0xa0", null)), null)),
+            Reply(200, page(listOf(wallet("wa-2", null, "BaseSepolia", "0xa0", null)), null)),
+        )
+
+        val first = (port.existFindPage(createTarget, null) as VendorReply.Done).value
+        val second = (port.existFindPage(createTarget, first.nextPageToken) as VendorReply.Done).value
+
+        assertThat(String(port.existFindRequest(createTarget))).isEqualTo("GET /wallets")
+        assertThat(first.wallets)
+            .containsExactly(VendorWallet("wa-0", "key-evm-101", "ETHEREUM_SEPOLIA", "0xa0", "bcm-r1-evm-0"))
+        assertThat(second.wallets).containsExactly(VendorWallet("wa-1", "key-evm-101", "BASE_SEPOLIA", "0xa0", null))
+        assertThat(second.nextPageToken).isNull()
+        // 아는 네트워크인데 읽지 못하는 지갑은 그 페이지 실패
+        assertThat(port.existFindPage(createTarget, null)).isInstanceOf(VendorReply.Failed::class.java)
+        assertThat(dfns.seen.map { "${it.method} ${it.path} ${it.query}" })
+            .containsExactly("GET /wallets null", "GET /wallets paginationToken=next+1", "GET /wallets null")
+    }
+
+    @Test
     fun `create returns the wallet only when the vendor part of the completion check passes`() {
         dfns.on(
             "POST",
