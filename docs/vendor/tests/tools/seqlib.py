@@ -129,29 +129,30 @@ def section(id_, title, meta, actors, steps, label, results):
 S = []
 
 
-# 툴팁이 보일 때 본문 칸·표 스크롤 상자 밖으로 나가면 안으로 민다(가로), 스크롤 상자 아래로 넘치면 칸 위로 편다
+# 툴팁은 화면 기준으로 낱말 아래(모자라면 위)에 띄운다 — 표 가로 스크롤 상자에 잘리지 않고, 가로는 본문 칸 안
 # (좁은 화면은 CSS가 아래 띠로 고정) — solana-ata·asset-chain 함께 씀
-TIP_FIT_JS = """document.querySelectorAll(".tip").forEach(function (t) {
-  function fit() {
-    var x = t.querySelector(".tip-text");
-    x.style.transform = "";
-    t.classList.remove("up");
-    if (getComputedStyle(x).position === "fixed") return;
-    var box = t.closest(".scroll"), b = (box || t.closest("main")).getBoundingClientRect();
-    var r = x.getBoundingClientRect();
-    if (box && r.bottom > b.bottom && r.height + 4 <= t.getBoundingClientRect().top - Math.max(b.top, 0)) {
-      t.classList.add("up");
-      r = x.getBoundingClientRect();
-    }
-    var vw = document.documentElement.clientWidth;
-    var lo = Math.max(b.left, 0), hi = Math.min(b.right, vw);
-    var d = r.right > hi ? hi - r.right : 0;
-    if (r.left + d < lo) d = lo - r.left;
-    if (d) x.style.transform = "translateX(" + Math.round(d) + "px)";
-  }
-  t.addEventListener("mouseenter", fit);
-  t.addEventListener("focus", fit);
+TIP_FIT_JS = """function tipFit(t) {
+  var x = t.querySelector(".tip-text");
+  x.style.cssText = "";
+  if (getComputedStyle(x).position === "fixed") return;
+  var vw = document.documentElement.clientWidth, vh = document.documentElement.clientHeight;
+  var m = t.closest("main").getBoundingClientRect(), lo = Math.max(m.left, 0), hi = Math.min(m.right, vw);
+  var a = t.getBoundingClientRect();
+  x.style.cssText = "position: fixed; left: 0; top: 0; right: auto; bottom: auto; z-index: 60";
+  var w = x.offsetWidth, h = x.offsetHeight;
+  var left = Math.max(lo, Math.min(t.closest(".scroll") ? a.right - w : a.left, hi - w));
+  var top = a.bottom + 4;
+  if (top + h > vh && (a.top - 4 - h >= 0 || a.top > vh - a.bottom)) top = Math.max(0, a.top - 4 - h);
+  x.style.left = Math.round(left) + "px";
+  x.style.top = Math.round(top) + "px";
+}
+document.querySelectorAll(".tip").forEach(function (t) {
+  t.addEventListener("mouseenter", function () { tipFit(t); });
+  t.addEventListener("focus", function () { tipFit(t); });
 });
+function tipRefit() { document.querySelectorAll(".tip:hover, .tip:focus").forEach(tipFit); }
+window.addEventListener("scroll", tipRefit, true);
+window.addEventListener("resize", tipRefit);
 """
 
 
