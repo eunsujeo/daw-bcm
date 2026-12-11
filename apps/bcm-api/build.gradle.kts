@@ -6,6 +6,7 @@ plugins {
 // DAW-CORE 요청을 받는다(내부망, IP 허용)
 dependencies {
     "implementation"(project(":common"))
+    "implementation"(project(":account"))
     "implementation"("org.springframework.boot:spring-boot-starter-webmvc")
     "implementation"(libs.spring.boot.starter.data.jpa)
     "implementation"(libs.kotlin.reflect)
