@@ -11,6 +11,7 @@ import org.springframework.test.context.DynamicPropertySource
 import java.sql.Connection
 import java.util.UUID
 import java.util.concurrent.Callable
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.Future
 
@@ -66,6 +67,7 @@ class AddressApiTest(@Value("\${local.server.port}") port: Int) {
         assertThat(again.body["data"]).isEqualTo(both)
         assertThat(stockState(stock.no)).isEqualTo("ASSIGNED")
         assertThat(addressRows(account)).containsExactly(
+            "BASE_SEPOLIA ${stock.evm} ${stock.no}",
             "ETHEREUM_SEPOLIA ${stock.evm} ${stock.no}",
             "SOLANA_DEVNET ${stock.solana} ${stock.no}",
         )
@@ -268,6 +270,7 @@ class AddressApiTest(@Value("\${local.server.port}") port: Int) {
             """{"assets": [{"network": "SOLANA_DEVNET", "symbol": "USDC"}]} {}""" to "body must be one JSON object",
             """{"assets": [""" to "body must be one JSON object",
             "" to "body must be one JSON object",
+            "{} {}" to "body must be one JSON object",
         )
         val values = mapOf(
             """{"assets": []}""" to listOf("assets must have at least 1 item"),
@@ -298,6 +301,8 @@ class AddressApiTest(@Value("\${local.server.port}") port: Int) {
             .isEqualTo(415)
     }
 
+    // 요청이 겹치면 SKIP LOCKED로, 차례로 처리되면 READY 조건으로 — 어느 쪽이든 하나만 연결된다.
+    // 겹침을 확실히 만드는 것은 아래 '잠근 재고는 건너뛴다' 시험이다
     @Test
     fun `같은 재고를 여러 계정이 동시에 — 하나만 연결되고 나머지는 503`() {
         val stock = seedStock()
@@ -354,15 +359,43 @@ class AddressApiTest(@Value("\${local.server.port}") port: Int) {
         assertThat(replies.map { it.status }).containsOnly(200)
         assertThat(replies.map { it.body["data"] }.toSet()).hasSize(1)
         assertThat(stocks.map { stockState(it.no) }.sorted()).containsExactly("ASSIGNED", "READY")
-        assertThat(addressRows(account)).hasSize(2)
+        assertThat(addressRows(account)).hasSize(3)
         assertThat(historyRows(account)).hasSize(2)
+    }
+
+    @Test
+    fun `자산 목록에 없는 조합의 매핑은 발급·빼기 응답에서 빠진다`() {
+        val stock = seedStock()
+        val account = customer()
+        issue(account, """[{"network": "ETHEREUM_SEPOLIA", "symbol": "USDC"}]""")
+        // Base KRWK는 public asset이지만 설정 composition 밖 — 목록 밖 조합의 매핑 행을 표 소유자로 넣는다
+        TestDatabase.owner().use { c ->
+            c.createStatement().execute(
+                "INSERT INTO bcm_acnt_ast_m (acnt_id, ntwk_cd, tkn_smbl, map_stcd) " +
+                    "VALUES ('$account', 'BASE_SEPOLIA', 'KRWK', 'MAPPED')",
+            )
+        }
+
+        val issued = issue(account, """[{"network": "SOLANA_DEVNET", "symbol": "USDC"}]""")
+        val removed = remove(account, """[{"network": "SOLANA_DEVNET", "symbol": "USDC"}]""")
+
+        assertThat(issued.body["data"]["items"]).isEqualTo(
+            http.tree(
+                """[{"network": "ETHEREUM_SEPOLIA", "symbol": "USDC", "address": "${stock.evm}"},
+                    {"network": "SOLANA_DEVNET", "symbol": "USDC", "address": "${stock.solana}"}]""",
+            ),
+        )
+        assertThat(removed.body["data"]["items"]).isEqualTo(
+            http.tree("""[{"network": "ETHEREUM_SEPOLIA", "symbol": "USDC", "address": "${stock.evm}"}]"""),
+        )
+        assertThat(mappingRows(account)).contains("BASE_SEPOLIA KRWK MAPPED")
     }
 
     // --- 도우미
 
     data class Stock(val no: Long, val evm: String, val solana: String)
 
-    /** 표 소유자로 READY 재고 하나(Ethereum·Solana 네트워크 주소, [keys]의 자산 자원)를 넣는다. */
+    /** 표 소유자로 READY 재고 하나(Ethereum·Base·Solana 네트워크 주소, [keys]의 자산 자원)를 넣는다. */
     private fun seedStock(
         provider: String = "local",
         keys: List<Pair<String, String>> = listOf("ETHEREUM_SEPOLIA" to "USDC", "SOLANA_DEVNET" to "USDC"),
@@ -380,7 +413,11 @@ class AddressApiTest(@Value("\${local.server.port}") port: Int) {
             "INSERT INTO bcm_acnt_rsrc_m (stck_no, rsrc_knd_cd, vndr_ref, frst_reg_dttm) " +
                 "VALUES ($no, 'WALLET_KEY', 'key-${UUID.randomUUID()}', now()) RETURNING rsrc_id",
         )
-        mapOf("ETHEREUM_SEPOLIA" to evm, "SOLANA_DEVNET" to solana).forEach { (network, address) ->
+        mapOf(
+            "ETHEREUM_SEPOLIA" to evm,
+            "BASE_SEPOLIA" to evm,
+            "SOLANA_DEVNET" to solana,
+        ).forEach { (network, address) ->
             c.createStatement().execute(
                 "INSERT INTO bcm_ntwk_rsrc_m (stck_no, ntwk_cd, acnt_rsrc_id, vndr_ref, wllt_addr, frst_reg_dttm) " +
                     "VALUES ($no, '$network', $resource, 'wa-${UUID.randomUUID()}', '$address', now())",
@@ -411,10 +448,14 @@ class AddressApiTest(@Value("\${local.server.port}") port: Int) {
     private fun remove(account: String, assets: String, requestId: String? = null) =
         http.post("/accounts/$account/addresses/remove", """{"assets": $assets}""", requestId = requestId)
 
+    /** [calls]를 스레드마다 하나씩 함께 출발시킨다. */
     private fun <T> concurrently(calls: List<() -> T>): List<T> {
         val pool = Executors.newFixedThreadPool(calls.size)
+        val start = CountDownLatch(1)
         return try {
-            pool.invokeAll(calls.map { Callable { it() } }).map { it.get() }
+            val futures = calls.map { call -> pool.submit(Callable { start.await().let { call() } }) }
+            start.countDown()
+            futures.map { it.get() }
         } finally {
             pool.shutdown()
         }

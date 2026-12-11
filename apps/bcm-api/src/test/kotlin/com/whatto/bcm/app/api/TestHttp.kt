@@ -6,6 +6,7 @@ import java.net.URI
 import java.net.http.HttpClient
 import java.net.http.HttpRequest
 import java.net.http.HttpResponse
+import java.time.Duration
 
 /** 띄운 bcm-api를 실제 HTTP로 부른다(서버 경로 `/blockchain/manage-api`). */
 // 배열 노드의 항목들
@@ -37,7 +38,8 @@ class TestHttp(private val port: Int) {
     private fun send(path: String, requestId: String?, verb: HttpRequest.Builder.() -> HttpRequest.Builder): Reply {
         val builder = HttpRequest.newBuilder(URI.create("http://localhost:$port/blockchain/manage-api$path"))
         requestId?.let { builder.header("X-Request-Id", it) }
-        val request = builder.verb().build()
+        // 잠금을 기다리다 멈추지 않게 — 넘으면 HttpTimeoutException으로 시험 실패
+        val request = builder.timeout(Duration.ofSeconds(30)).verb().build()
         val response = client.send(request, HttpResponse.BodyHandlers.ofString())
         val body = if (response.body().isBlank()) json.nullNode() else json.readTree(response.body())
         val headers = response.headers().map().mapValues { it.value.first() }.toSortedMap(String.CASE_INSENSITIVE_ORDER)

@@ -15,55 +15,52 @@ object JsonObjectBody {
     private val factory = JsonMapper.builder().build().tokenStreamFactory()
 
     /** 문자열 칸만 있는 객체. */
-    fun readStrings(body: ByteArray?, fields: List<String>): Map<String, String> = read(body) { p ->
-        readObject(p, null, fields) { name, token ->
+    fun readStrings(body: ByteArray?, fields: List<String>): Map<String, String> =
+        readObject(body, fields) { p, name, token ->
             if (token != JsonToken.VALUE_STRING) throw invalid(name, STRING)
             p.string
         }
-    }
 
     /** `{"assets": [{"network", "symbol"}, …]}`(openapi `AssetsRequest`). 빈 배열·값 형식은 부르는 쪽이 본다. */
-    fun readAssets(body: ByteArray?): List<AssetKey> = read(body) { p ->
-        val fields = readObject(p, null, listOf(ASSETS)) { name, token ->
-            if (token != JsonToken.START_ARRAY) throw invalid(name, "must be an array")
-            val items = mutableListOf<AssetKey>()
-            while (true) {
-                val itemToken = p.nextToken()
-                if (itemToken == JsonToken.END_ARRAY) break
-                val path = "$ASSETS[${items.size}]"
-                if (itemToken != JsonToken.START_OBJECT) throw invalid(path, "must be an object")
-                val pair = readObjectFields(p, path, listOf(NETWORK, SYMBOL)) { field, valueToken ->
-                    if (valueToken != JsonToken.VALUE_STRING) throw invalid("$path.$field", STRING)
-                    p.string
-                }
-                items += AssetKey(pair.getValue(NETWORK), pair.getValue(SYMBOL))
+    fun readAssets(body: ByteArray?): List<AssetKey> = readObject(body, listOf(ASSETS)) { p, name, token ->
+        if (token != JsonToken.START_ARRAY) throw invalid(name, "must be an array")
+        val items = mutableListOf<AssetKey>()
+        while (true) {
+            val itemToken = p.nextToken()
+            if (itemToken == JsonToken.END_ARRAY) break
+            val path = "$ASSETS[${items.size}]"
+            if (itemToken != JsonToken.START_OBJECT) throw invalid(path, "must be an object")
+            val pair = readFields(p, path, listOf(NETWORK, SYMBOL)) { field, valueToken ->
+                if (valueToken != JsonToken.VALUE_STRING) throw invalid("$path.$field", STRING)
+                p.string
             }
-            items
+            requireAll(pair, path, listOf(NETWORK, SYMBOL))
+            items += AssetKey(pair.getValue(NETWORK), pair.getValue(SYMBOL))
         }
-        fields.getValue(ASSETS)
-    }
+        items
+    }.getValue(ASSETS)
 
-    private fun <T> read(body: ByteArray?, block: (JsonParser) -> T): T = try {
-        factory.createParser(body ?: ByteArray(0)).use { p ->
-            block(p).also { if (p.nextToken() != null) throw invalid(BODY, NOT_OBJECT) }
-        }
-    } catch (e: JacksonException) {
-        throw invalid(BODY, NOT_OBJECT)
-    }
-
-    /** 맨 위 객체 — 첫 토큰이 객체 시작이어야 한다. */
+    /** 맨 위 객체 하나. 빠진 칸은 뒤에 붙은 값까지 본 뒤에 알린다(깨진 본문은 늘 `body`로). */
     private fun <V : Any> readObject(
-        p: JsonParser,
-        path: String?,
+        body: ByteArray?,
         fields: List<String>,
-        value: (String, JsonToken?) -> V,
+        value: (JsonParser, String, JsonToken?) -> V,
     ): Map<String, V> {
-        if (p.nextToken() != JsonToken.START_OBJECT) throw invalid(BODY, NOT_OBJECT)
-        return readObjectFields(p, path, fields, value)
+        val values = try {
+            factory.createParser(body ?: ByteArray(0)).use { p ->
+                if (p.nextToken() != JsonToken.START_OBJECT) throw invalid(BODY, NOT_OBJECT)
+                readFields(p, null, fields) { name, token -> value(p, name, token) }
+                    .also { if (p.nextToken() != null) throw invalid(BODY, NOT_OBJECT) }
+            }
+        } catch (e: JacksonException) {
+            throw invalid(BODY, NOT_OBJECT)
+        }
+        requireAll(values, null, fields)
+        return values
     }
 
     /** 객체 시작 바로 뒤부터 끝까지. 칸 이름은 [path] 아래로 알린다. */
-    private fun <V : Any> readObjectFields(
+    private fun <V : Any> readFields(
         p: JsonParser,
         path: String?,
         fields: List<String>,
@@ -73,14 +70,19 @@ object JsonObjectBody {
         while (p.nextToken() == JsonToken.PROPERTY_NAME) {
             val name = p.currentName()
             val token = p.nextToken()
-            val at = if (path == null) name else "$path.$name"
+            val at = at(path, name)
             if (name in values) throw invalid(at, "duplicate field")
             if (name !in fields) throw invalid(at, "unknown field")
             values[name] = value(name, token)
         }
-        fields.firstOrNull { it !in values }?.let { throw invalid(if (path == null) it else "$path.$it", "required") }
         return values
     }
+
+    private fun requireAll(values: Map<String, *>, path: String?, fields: List<String>) {
+        fields.firstOrNull { it !in values }?.let { throw invalid(at(path, it), "required") }
+    }
+
+    private fun at(path: String?, name: String) = if (path == null) name else "$path.$name"
 
     private const val BODY = "body"
     private const val NOT_OBJECT = "must be one JSON object"
