@@ -191,14 +191,16 @@ Dfns와 나란히 놓는 것은 송금 설계 때 한다. 지금은 옮겨 온 F
 
 ## 5. 집금 (sweep.md)
 
-집금 흐름은 초안이다([sweep.md](../design/sequences/sweep.md)). 이 절의 직접 시험 근거는 1회 관찰이라 자동 판단의 근거로 쓰지 않는다.
-근거 등록 전인 기록은 링크만 두고 사실로 적지 않았다.
+집금 흐름은 초안이다([sweep.md](../design/sequences/sweep.md)).
+- 이 절의 직접 시험 근거는 자동 판단의 근거로 쓰지 않는다. 자동 판단은 [vendor-error-handling.md](vendor-error-handling.md)의 해석만 쓴다.
+- 근거 등록 전인 기록은 링크만 둔다.
 
 ### 5.1 보통 송금
 
 - 공통 흐름의 자리: 입금 주소가 벤더 송금 API로 옴니버스 주소에 보낸다. 제출·추적·보류는 송금과 같다(sweep.md 3·4절).
 - Dfns
-  - 가스 자산이 없는 지갑의 USDC 송금은 생성 응답부터 `Failed`·txHash 없음, reason "insufficient funds…"였다(DFNS-TX-11, DFNS-TX-21). 가스를 넣은 뒤 새 요청 키로 보낸 송금은 됐다(DFNS-TX-21).
+  - 가스 자산이 없는 지갑의 USDC 송금은 `Failed`·txHash 없음, reason "INTERNAL_ERROR: insufficient funds"였다(DFNS-TX-11).
+  - 다른 시험에서는 생성 응답부터 `Failed`·txHash 없음, reason "insufficient funds for gas * price + value: ..."였고, 가스를 넣은 뒤 새 요청 키로 보낸 송금은 됐다(DFNS-TX-21).
   - 사람 승인자가 거절한 송금은 `Rejected`·txHash 없음이었다(DFNS-TX-12).
 - Fireblocks
   - 가스 자산이 없는 vault의 USDC 송금은 `FAILED` + `INSUFFICIENT_FUNDS_FOR_FEE`·txHash 빈 값이었다(FB-TX-27).
@@ -208,10 +210,12 @@ Dfns와 나란히 놓는 것은 송금 설계 때 한다. 지금은 옮겨 온 F
 - 공통 흐름의 자리: 집금마다 가스 출처 주소에서 입금 주소로 가스 송금을 하나 만든다(sweep.md 4.1절).
 - Dfns
   - 벤더가 가스를 채워 주는 기능의 등록된 근거가 없다. BCM이 가스 송금을 만든다.
+  - 같은 지갑에서 동시에 보낸 송금 3건은 nonce를 빈칸 없이 이어 받았고, 생성 응답 순서와 nonce 순서는 달랐다(DFNS-TX-20).
 - Fireblocks
   - vault 생성 요청에 `autoFuel` 칸이 있다(FB-VAULT-02).
   - Gas Station 자동 충전의 직접 시험 기록은 [sweep-policy-gasstation-direct-test-2026-11-06.md](../vendor/questions/sweep-policy-gasstation-direct-test-2026-11-06.md)다(근거 등록 전).
   - 자동 충전을 쓸지, BCM이 가스 송금을 만들지는 6절에 둔다.
+  - 같은 vault에서 동시에 만든 거래 3건은 nonce를 빈칸 없이 이어 받았고, 생성 응답 순서와 nonce 순서는 달랐다(FB-TX-41).
 
 ### 5.3 벤더 수수료 대납
 
@@ -260,7 +264,7 @@ Dfns와 나란히 놓는 것은 송금 설계 때 한다. 지금은 옮겨 온 F
 
 ## 6. Fireblocks로 정해지면 정할 것
 
-- 집금 가스: Gas Station 자동 충전(`autoFuel`)을 쓸지, BCM이 가스 송금을 만들지(5.2절).
+- 집금 가스: vault의 `autoFuel` 칸·Gas Station 자동 충전을 쓸지, BCM이 가스 송금을 만들지(5.2절).
 
 - Co-Signer 콜백 시험을 열지(공유 workspace 정책 규칙 추가·공개 콜백 서버 필요). 질문 FQ-28~31(미문의).
 - Gasless 직접 시험 여부(공유 workspace 설정·정책 규칙 필요).
