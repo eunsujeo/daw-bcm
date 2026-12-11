@@ -48,6 +48,36 @@ class TestDatabase {
         /** 시험 자료를 넣는 표 소유자 연결(앱 역할 권한 밖). */
         fun owner(): Connection = DriverManager.getConnection(CONTAINER.jdbcUrl, OWNER, PASSWORD)
 
+        /** [SETTINGS]의 연결 환경 행을 표 소유자로 넣는다(이미 있으면 그대로). */
+        fun recordBinding() {
+            val s = SETTINGS
+            owner().use { c ->
+                c
+                    .prepareStatement(
+                        """
+                        INSERT INTO bcm_prvd_bndg_m (bndg_no, prvd_cd, api_env, vndr_tnnt_id, ntwk_mode_cd, frst_reg_dttm)
+                        VALUES (1, ?, ?, ?, ?, now()) ON CONFLICT DO NOTHING
+                        """.trimIndent(),
+                    ).apply {
+                        setString(1, s.getValue("bcm.provider"))
+                        setString(2, s.getValue("bcm.api-env"))
+                        setString(3, s.getValue("bcm.tenant-id"))
+                        setString(4, s.getValue("bcm.network-mode"))
+                    }.executeUpdate()
+            }
+        }
+
+        /** 이 시험 DB로 앱을 띄울 명령줄 인자 — [SETTINGS]에 [overrides]를 덮는다. */
+        fun startArgs(overrides: Map<String, String>): Array<String> = (
+            SETTINGS + overrides +
+                mapOf(
+                    "spring.datasource.url" to CONTAINER.jdbcUrl,
+                    "spring.datasource.username" to CONTAINER.username,
+                    "spring.datasource.password" to CONTAINER.password,
+                )
+            ).map { (k, v) -> "--$k=$v" }
+            .toTypedArray()
+
         /** 시험이 함께 쓰는 배포 설정 — 연결 환경 행은 DB에 하나뿐이라 값이 같아야 한다. */
         val SETTINGS =
             mapOf(

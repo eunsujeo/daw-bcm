@@ -40,18 +40,6 @@ class FillLeaseTest {
     }
 
     @Test
-    fun `잡은 실행자만 놓고, 다른 실행자는 잡지 못한다`() {
-        val held = lease.tryAcquire()!!
-
-        val other = lease.tryAcquire()
-
-        assertThat(other).isNull()
-        assertThat(store.token).isEqualTo(held.token)
-        assertThat(held.release()).isTrue()
-        assertThat(store.token).isNull()
-    }
-
-    @Test
     fun `한도 초과 대기는 Retry-After를 모르면 60초`() {
         val held = lease.tryAcquire()!!
 

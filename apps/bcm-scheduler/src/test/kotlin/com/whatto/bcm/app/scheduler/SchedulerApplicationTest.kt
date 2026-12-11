@@ -78,6 +78,24 @@ class SchedulerApplicationTest(
     }
 
     @Test
+    fun `만료됐어도 takeover 전이면 옛 토큰으로 확인·429 대기·놓기를 마친다 — 토큰만 보고 만료 시각은 보지 않는다`() {
+        val held = lease.tryAcquire()!!
+        owner("UPDATE bcm_prvd_bndg_m SET lease_expr_dttm = now() - interval '1 second'")
+
+        val locked = tx.execute { held.lockIfMine() }
+        val waited = held.holdForRetryAfter(30)
+        val afterWait = leaseRow()
+        owner("UPDATE bcm_prvd_bndg_m SET lease_expr_dttm = now() - interval '1 second'")
+        val released = held.release()
+
+        assertThat(locked).isTrue()
+        assertThat(waited).isTrue()
+        assertThat(afterWait).isEqualTo(held.token to 30L)
+        assertThat(released).isTrue()
+        assertThat(leaseRow()).isEqualTo(null to null)
+    }
+
+    @Test
     fun `한도 초과 대기 — 놓지 않고 만료를 Retry-After 뒤로, 그때까지 아무도 잡지 못한다`() {
         val held = lease.tryAcquire()!!
 
