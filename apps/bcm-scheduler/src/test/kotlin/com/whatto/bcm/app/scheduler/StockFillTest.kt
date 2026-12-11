@@ -348,6 +348,89 @@ class StockFillTest(@Autowired private val runner: StockFillRunner, @Autowired p
         assertThat(Db.leaseToken()).isNull()
     }
 
+    @Test
+    fun `반영이 깨지면 응답 기록은 따로 남고, 남은 호출을 멈춘 뒤 마무리(READY)·해제한다`() {
+        WALLETS.createReplies += { null }
+        WALLETS.createReplies += {
+            Db.owner("REVOKE INSERT ON bcm_ast_rsrc_m FROM bcm_scheduler")
+            null
+        }
+        runner.run() // bulk 시작
+
+        try {
+            runner.run()
+        } finally {
+            Db.owner("GRANT INSERT ON bcm_ast_rsrc_m TO bcm_scheduler")
+        }
+
+        assertThat(WALLETS.creates).hasSize(2)
+        assertThat(
+            Db.strings(
+                """
+                SELECT c.stck_no || ' ' || coalesce(c.rslt_dvcd, '-') || ' ' || count(r.call_id)
+                FROM bcm_vndr_call_l c LEFT JOIN bcm_vndr_rsp_l r USING (call_id)
+                WHERE c.call_knd_cd = 'CREATE' GROUP BY c.call_id ORDER BY c.call_id
+                """.trimIndent(),
+            ),
+        ).containsExactly("1 DONE 1", "2 - 1")
+        assertThat(Db.strings("SELECT stck_stcd FROM bcm_stck_m ORDER BY stck_no"))
+            .containsExactly("READY", "PENDING", "PENDING")
+        assertThat(Db.leaseToken()).isNull()
+    }
+
+    @Test
+    fun `벤더 호출 중 인터럽트 — 마무리·해제를 하고 인터럽트 표시를 되살린다`() {
+        WALLETS.createReplies += { null }
+        WALLETS.createReplies += {
+            Thread.currentThread().interrupt()
+            throw InterruptedException()
+        }
+        runner.run() // bulk 시작
+
+        runner.run()
+
+        assertThat(Thread.interrupted()).isTrue()
+        assertThat(Db.strings("SELECT stck_stcd FROM bcm_stck_m ORDER BY stck_no"))
+            .containsExactly("READY", "PENDING", "PENDING")
+        assertThat(Db.leaseToken()).isNull()
+    }
+
+    @Test
+    fun `보내지 않음 뒤 기다리다 인터럽트 — 다시 보내지 않고 끝내 못 보냄으로 FAILED·lease 대기`() {
+        WALLETS.createReplies += {
+            // 다음 sleep이 바로 인터럽트로 끝난다
+            Thread.currentThread().interrupt()
+            VendorReply.NotSent("서명 단계 429", true, 1)
+        }
+        runner.run() // bulk 시작
+
+        runner.run()
+
+        assertThat(Thread.interrupted()).isTrue()
+        assertThat(WALLETS.creates).hasSize(1)
+        assertThat(
+            Db.strings("SELECT rslt_dvcd FROM bcm_vndr_call_l WHERE call_knd_cd = 'CREATE'"),
+        ).containsExactly("FAILED")
+        assertThat(Db.leaseToken()).isNotNull()
+    }
+
+    @Test
+    fun `그 사이 버린 재고에는 CREATE call 기록을 적지 않고 보내지 않는다`() {
+        WALLETS.createReplies += {
+            Db.owner("UPDATE bcm_stck_m SET stck_stcd = 'DISCARDED' WHERE stck_no = 2")
+            null
+        }
+        runner.run() // bulk 시작
+
+        runner.run()
+
+        assertThat(WALLETS.creates).hasSize(2)
+        assertThat(Db.strings("SELECT stck_no::text FROM bcm_vndr_call_l WHERE call_knd_cd = 'CREATE' ORDER BY 1"))
+            .containsExactly("1", "3")
+        assertThat(Db.strings("SELECT stck_stcd FROM bcm_stck_m ORDER BY stck_no"))
+            .containsExactly("READY", "DISCARDED", "READY")
+    }
+
     private fun keysBySeq() = Db.strings(
         "SELECT s.rnd_seq || ' ' || r.rsrc_knd_cd FROM bcm_stck_m s JOIN bcm_acnt_rsrc_m r USING (stck_no) ORDER BY 1",
     )

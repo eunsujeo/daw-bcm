@@ -41,7 +41,8 @@ class StockFill internal constructor(
         } catch (stop: Stop) {
             stop.end
         } catch (e: Exception) {
-            if (e is InterruptedException) run.interrupted = true
+            // 어댑터는 표시를 다시 세우고 던진다 — 마무리 전에 지운다
+            if (Thread.interrupted() || e is InterruptedException) run.interrupted = true
             log.error("alert=FILL_ERROR provider={}", provider, e)
             End.HALTED
         }
@@ -258,13 +259,8 @@ class StockFill internal constructor(
             haltUnlessCanCall()
             // 새 호출은 그 재고의 그때 상태를 보고 적는다(account.md 3.2절)
             val callId = write {
-                if (store.lockStock(stockNo) ==
-                    PENDING
-                ) {
-                    store.insertCreateCall(stockNo, target.network, request)
-                } else {
-                    null
-                }
+                val pending = store.lockStock(stockNo) == PENDING
+                if (pending) store.insertCreateCall(stockNo, target.network, request) else null
             } ?: return false
             return when (val reply = sendRecorded("CREATE call=$callId") { wallets.create(target, request) }) {
                 is VendorReply.Done -> {
