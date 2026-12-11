@@ -201,9 +201,9 @@ class AccountApiTest(@Value("\${local.server.port}") port: Int) {
     }
 
     @Test
-    fun `값 규칙은 모아서 한 번에 400 — 길이·앞뒤 공백, 은행 용도`() {
+    fun `값 규칙은 모아서 한 번에 400 — 길이·앞뒤 공백(유니코드 공백 포함), 은행 용도`() {
         val rule = "must be 1..128 characters without leading or trailing whitespace"
-        listOf("", " ", " user-1", "user-1 ", "x".repeat(129)).forEach {
+        listOf("", " ", " user-1", "user-1 ", "\\u3000user-1", "user-1\\u00a0", "x".repeat(129)).forEach {
             val reply = http.post("/accounts", """{"externalAccountId": "$it"}""")
             assertThat(reply.status).`as`(it).isEqualTo(400)
             assertThat(
