@@ -1,20 +1,29 @@
 # 버전은 이 파일에만 둔다. 기억이나 다른 프로젝트에서 가져오지 않고 공식 저장소에서 최신 안정판을 확인한다.
 # 최신이 아닌 버전을 쓰면 그 줄에 `# pin: <이유>`를 적는다.
-# 이 파일에 둘 수 없는 것은 제자리에 둔다: Gradle(wrapper), foojay 플러그인(settings.gradle.kts), 이미지 태그(compose.yaml).
-# 최신 확인: 2026-10-27 (Maven Central·Gradle 플러그인 포털·Docker Hub·services.gradle.org)
+# 이 파일에 둘 수 없는 것은 제자리에 둔다: Gradle(wrapper), foojay 플러그인(settings.gradle.kts), 이미지 태그(compose.yaml),
+# Dfns SDK(submodule 커밋 — 태그, `git submodule status`로 봄).
+# 최신 확인: 2026-12-11 (Maven Central·Gradle 플러그인 포털·Docker Hub·services.gradle.org·GitHub 태그)
 
 [versions]
-kotlin = "2.4.21"
-spring-boot = "4.1.2"
-ktlint-plugin = "14.2.0"
+kotlin = "2.5.0"
+spring-boot = "4.2.0"
+ktlint-plugin = "15.0.1"
 ktlint-engine = "1.8.0"     # 플러그인 기본값에 맡기지 않는다
 
 [libraries]
 spring-boot-bom = { module = "org.springframework.boot:spring-boot-dependencies", version.ref = "spring-boot" }
 kotlin-reflect = { module = "org.jetbrains.kotlin:kotlin-reflect", version.ref = "kotlin" }
+# 아래는 Spring Boot BOM이 버전을 정한다(버전 칸 없음). 넣기만 하고, 쓰는 모듈은 그 기능 단계에서 연결한다.
+spring-boot-starter-data-jpa = { module = "org.springframework.boot:spring-boot-starter-data-jpa" }
+spring-boot-starter-restclient = { module = "org.springframework.boot:spring-boot-starter-restclient" }
+postgresql = { module = "org.postgresql:postgresql" }  # pin: Spring Boot BOM 관리 버전(BOM 42.7.14, 최신 42.7.15)
+jackson-module-kotlin = { module = "tools.jackson.module:jackson-module-kotlin" }  # pin: Spring Boot BOM 관리 버전(jackson-bom 3.1.8, 최신 3.3.0)
+spring-boot-testcontainers = { module = "org.springframework.boot:spring-boot-testcontainers" }
+testcontainers-postgresql = { module = "org.testcontainers:testcontainers-postgresql" }
 
 [plugins]
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 kotlin-spring = { id = "org.jetbrains.kotlin.plugin.spring", version.ref = "kotlin" }
+kotlin-jpa = { id = "org.jetbrains.kotlin.plugin.jpa", version.ref = "kotlin" }
 spring-boot = { id = "org.springframework.boot", version.ref = "spring-boot" }
 ktlint = { id = "org.jlleitschuh.gradle.ktlint", version.ref = "ktlint-plugin" }
