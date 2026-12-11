@@ -58,9 +58,9 @@
 | 제한 | 어디 | 지금 규칙 한 줄 | 성격 | 없애거나 CORE로 넘기면 무엇이 잘못되나 | 추천 | CORE 계약 변경 |
 |---|---|---|---|---|---|---|
 | 확정만 기록 | ledger.md 머리 | 보내는 중인 금액은 원장에 넣지 않는다 | 안전 장치 | 취소·실패된 금액이 잔고에 섞인다 | 그대로 | 없음 |
-| 사유 네 값 | ledger.md 1절 | `DEPOSIT_FINALIZED`·`TRANSFER_FINALIZED`·`INTERNAL_FINALIZED_OUT`·`INTERNAL_FINALIZED_IN`뿐이다 | 모델 | 내부 이동의 두 줄을 가르지 못한다 | 그대로 | 없음 |
+| 사유 여섯 값 | ledger.md 4.2절 | `DEPOSIT_FINALIZED`·`TRANSFER_FINALIZED`·`INTERNAL_FINALIZED_OUT`·`INTERNAL_FINALIZED_IN`·`SWEEP_FINALIZED_OUT`·`SWEEP_FINALIZED_IN`뿐이다 | 모델 | 내부 이동·집금의 두 줄을 가르지 못한다 | 그대로 | 없음 |
 | 풀·주소 역할 고정 | ledger.md 표, account.md 5.1절 | 풀은 `CUSTOMER`·`BANK`, 역할은 `DEPOSIT`·`OMNIBUS`·`TREASURY`·`WITHDRAWAL_POOL`이고, 용도에서 정해진다 | 모델 | 새 용도가 어느 풀인지 모르면 풀 잔고가 틀린다 | 나중(용도 → 풀 표를 설정으로 뺄 때 함께) | 있음 |
-| 같은 반영은 한 번만 | ledger.md 1절 | UNIQUE (이벤트 id, 레그, 사유)다. 이미 있으면 되돌린다 | 안전 장치 | 같은 확정이 두 번 더해진다 | 그대로 | 없음 |
+| 같은 반영은 한 번만 | ledger.md 4.2절 | PK (BCTX id, 레그, 사유)다. 이미 있으면 경보하고 되돌린다 | 안전 장치 | 같은 확정이 두 번 더해진다 | 그대로 | 없음 |
 | 음수 잔고를 막지 않음 | ledger.md 1절 | 반영 뒤 음수면 경보만 한다 | 안전 장치 | 막으면 이미 일어난 체인 확정을 기록하지 못한다 | 그대로 | 없음 |
 | 원장 내역은 쌓기만 | ledger.md 1절 | UPDATE·DELETE 권한이 없다 | 안전 장치 | 잔고의 근거가 사라진다 | 그대로 | 없음 |
 | CORE에는 풀 잔고만 | ledger.md 2절, daw-core-agreements.md API 풀 잔고 | 주소별 잔고·내역은 BCM 안 추적용이고, 주소별 잔고 API는 온체인 대사 설계 때 정한다 | 업무 결정 | 넘겨도 잘못되는 것은 없다 — 주소별 잔고 API를 더하는 일이다(온체인 대사 설계 때). 지금은 CORE가 주소 단위로 대사하거나 출발 주소를 고를 근거가 없다 | 나중 | 있음 |
@@ -89,7 +89,7 @@
 | 요청 하나에 네트워크 하나 | transfer.md 2절 | 네트워크가 다르면 CORE가 나눠서 같은 `tid`로 보낸다 | 벤더·체인 제약 | 체인 거래 하나가 두 네트워크에 걸칠 수 없다 | 그대로 | 없음 |
 | 모든 이동의 `from`이 같아야 함 | transfer.md 2절 | 다르면 400이다(openapi 설명 "지금은") | 벤더·체인 제약 | 한 거래의 서명 주소는 하나다 | 나중(묶음 실행 설계 때) | 있음 |
 | 내부 이동 계정 id 길이 | openapi `InternalTransferLeg.from`·`to` | UTF-16 1~36단위를 벗어나면 400이다 | 모델 | 영향이 작다 — 그 밖의 틀린 id는 `SOURCE_`·`DESTINATION_NOT_ALLOWED`로 거른다 | 그대로 | 없음 |
-| 같은 (`to`, `symbol`) 이동이 둘이면 거절 | transfer.md 2절 | 400 `VALIDATION_FAILED`다. 문서에 이유가 없다 | 업무 결정(이유 미확인) | 원장 키가 (이벤트 id, 레그, 사유)라 기록이 틀어진다는 근거가 문서에 없다(ledger.md 1절, transfer.md 7절은 금액을 대조하지 않음) | CORE 요청으로 넘김(이유 확인 뒤) | 있음 |
+| 같은 (`to`, `symbol`) 이동이 둘이면 거절 | transfer.md 2절 | 400 `VALIDATION_FAILED`다. 문서에 이유가 없다 | 업무 결정(이유 미확인) | 원장 키가 (BCTX id, 레그, 사유)라 기록이 틀어진다는 근거가 문서에 없다(ledger.md 1절, transfer.md 7절은 금액을 대조하지 않음) | CORE 요청으로 넘김(이유 확인 뒤) | 있음 |
 | 보내는 계정과 받는 계정이 같으면 거절 | transfer.md 2절, openapi `SAME_ACCOUNT` | 400이다 | 안전 장치 | 같은 계정에 −·+ 두 줄이 생기는 의미 없는 거래가 된다 | 그대로 | 없음 |
 | 받는 계정·주소가 없으면 거절 | transfer.md 2절, openapi `DESTINATION_NOT_FOUND` | 400이다 | 모델 | 원장에 쓸 받는 주소가 없다 | 그대로 | 없음 |
 | 내부 이동은 다 함께 끝남 | transfer.md 2절 | 실패하면 CORE가 새 키로 요청 전체를 다시 보낸다 | 벤더·체인 제약 | 체인 거래 하나를 나눠 기록할 수 없다 | 그대로 | 없음 |

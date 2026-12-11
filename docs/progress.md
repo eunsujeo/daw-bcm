@@ -252,8 +252,11 @@ leader·impl이 새로 시작할 때 먼저 읽는다. 결정 내용은 여기 �
 9. 집금(sweep) 흐름 설계 — 집금은 BCM 안에서 정기적으로 일어나는 자산 이동(입금 주소 → 옴니버스), 재고 채우기처럼 `bcm-scheduler`가 주기마다 대상을 고름(사용자 2026-12-11). 송금 표 설계 전에 한다(계정·주소 구현은 막지 않음, 사용자 2026-12-11). 단계 순서: 계정·주소 → 재고 보강 → 원장 → 송금 → 입금 → 집금 → 운영 → 첫 배포(집금은 첫 배포 전에 필요). 앱: 집금 대상(어느 주소에서 얼마) 고르기는 `bcm-scheduler`, 서명·제출·추적은 `bcm-executor`(서명 권한은 `bcm-executor`만). DAW-CORE에 알리지 않음(사용자 2026-10-13). 설계 때 정할 것: 방식(주소마다 일반 송금 + 가스 채우기 / 3009·permit + relayer / 컨트랙트 묶음 / 수수료 대납), 언제 모으나(금액 기준·주기), 옴니버스가 여럿일 때 어디로, Solana 수수료·rent, 주소별 잔고 반영.
    - 2026-12-11: 초안 [sweep.md](design/sequences/sweep.md), 벤더별 사실은 [vendor-differences.md](carry/vendor-differences.md) 5절.
    - 2026-12-11: 사용자 결정 반영('추천대로') — 정한 것·남은 것은 sweep.md 9절. 보통 송금 + 집금마다 가스 채우기(가스 출처 `BANK_TREASURY` 계정 하나), 받을 곳은 설정 값 계정 하나, 원장 잔고 전부, 매핑 뺀 조합 잔고도 집금, 실패하면 다음 주기 새 집금(연속 실패 한도에서 멈춤·경보), Solana 옴니버스 토큰 계정 미리·입금 주소 토큰 계정 안 닫음, 송금 표·`transfer` 모듈 같이 씀, 입금 보류 열린 주소·자산은 집금 안 함, 벤더 정책 규칙 미리, 비상 정지가 집금도 멈춤. 다른 문서 반영은 아직(sweep.md 11절 목록).
-   - 원장 표 설계 때 반영: 원장 내역 멱등 키가 이벤트 id 자리에 집금 id도 받음([ledger.md](design/sequences/ledger.md) 표 메모).
+   - 원장 내역 키(2026-12-11 원장 표 확정으로 바뀜): (BCTX id, 레그, 사유) — 집금은 그 집금 송금의 id, 사유 `SWEEP_FINALIZED_OUT`·`SWEEP_FINALIZED_IN`([ledger.md](design/sequences/ledger.md) 4절).
    - 2026-12-11: 가스 대납·Gas Station 직접 시험 근거 등록(DFNS-FEE-04 Dfns Fee Sponsor EVM, DFNS-FEE-05 Dfns Fee Sponsor Solana, FB-TX-55 Fireblocks Gasless EVM, FB-TX-56 Fireblocks Gas Station 자동 충전, FB-TX-57 Fireblocks Solana Gasless) — 모두 직접 시험이라 자동 판단 근거가 아니다.
+10. F2 원장 — 표 설계 확정(사용자 2026-12-11, 결정 여덟 모두 추천안). 정본 [ledger.md](design/sequences/ledger.md) 4절: 주소별 잔고 `bcm_addr_bal_m`·원장 내역 `bcm_addr_bal_l`, 내역 PK (BCTX id, 레그, 사유), 금액 `NUMERIC` 실제 값, 풀·주소 역할·계정 칼럼 없음(JOIN).
+   - 남은 것: 구현 단계 목록 승인 → DDL·권한 → 원장 쓰기 한 곳 → 확정 자리 연결(송금·입금·집금 — 그 기능을 만들 때) → 풀 잔고 API → 동시성 시험 → 완료 리뷰.
+   - 표 설계 때 미룬 것: ledger.md 4.5절(집금 고르기 인덱스·`bcm-scheduler` 잔고 SELECT 권한, 운영 중 잔고 = 내역 합 대조, 내역 FK 인덱스 등).
 
 ## 기다리는 것·정할 것
 - Dfns로 기동(환경별 자산 검사) — 정함(사용자 2026-12-11): Dfns 환경에 처음 띄우기 전 한 단계로(F1b 또는 온프렘 연결 준비 때). 벤더 서면 회신(환경별 자산) 필요. 내용은 다음 할 일 4번의 '남은 것 — Dfns로 기동'. 4번을 끝난 것으로 옮길 때 이 '남은 것' 줄은 다음 할 일에 남긴다.

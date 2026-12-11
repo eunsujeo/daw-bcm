@@ -8,7 +8,7 @@ import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from tables_data import EDGES, INFO, MD, ORDER, ROOT, SEQS, TABLES, clean  # noqa: E402
+from tables_data import DESIGNS, EDGES, INFO, ORDER, ROOT, SEQS, TABLES, clean  # noqa: E402
 from render_sequences import MERMAID, ids as seq_ids  # noqa: E402
 
 SEQ_IDS = seq_ids()  # 설계 시퀀스 페이지(sequences.html)에 있는 절 번호 — 덩어리 절 번호를 그 절로 잇는다
@@ -18,30 +18,33 @@ KO = {
     "bcm_stck_cmps_l": "재고구성내역", "bcm_stck_rnd_m": "재고라운드기본", "bcm_stck_bat_m": "벤더bulk작업기본", "bcm_acnt_rsrc_m": "vault·키자원기본",
     "bcm_ntwk_rsrc_m": "네트워크자원기본", "bcm_ast_rsrc_m": "자산자원기본", "bcm_vndr_call_l": "벤더호출내역",
     "bcm_vndr_rsp_l": "벤더응답내역", "bcm_pblc_ast_m": "서비스자산기본", "bcm_prvd_bndg_m": "연결환경기본",
+    "bcm_addr_bal_m": "주소잔고기본", "bcm_addr_bal_l": "주소잔고내역",
 }
-GROUP_KEY = {"계정": "acct", "재고": "stock", "벤더 자원": "rsrc", "벤더 호출": "call", "기타": "etc"}
+GROUP_KEY = {"계정": "acct", "재고": "stock", "벤더 자원": "rsrc", "벤더 호출": "call", "원장": "ldgr", "기타": "etc"}
 PK = {
     "bcm_acnt_m": ["acnt_id"], "bcm_acnt_addr_m": ["acnt_id", "ntwk_cd"], "bcm_acnt_ast_m": ["acnt_id", "ntwk_cd", "tkn_smbl"], "bcm_acnt_ast_l": ["hist_no"], "bcm_stck_m": ["stck_no"], "bcm_stck_cmps_l": ["stck_no", "ntwk_cd", "tkn_smbl"], "bcm_stck_rnd_m": ["rnd_no"],
     "bcm_stck_bat_m": ["bat_id"], "bcm_acnt_rsrc_m": ["rsrc_id"], "bcm_ntwk_rsrc_m": ["stck_no", "ntwk_cd"],
     "bcm_ast_rsrc_m": ["stck_no", "ntwk_cd", "tkn_smbl"], "bcm_vndr_call_l": ["call_id"], "bcm_vndr_rsp_l": ["rsp_id"],
     "bcm_pblc_ast_m": ["ntwk_cd", "tkn_smbl"],
     "bcm_prvd_bndg_m": ["bndg_no"],
+    "bcm_addr_bal_m": ["ntwk_cd", "wllt_addr", "tkn_smbl"], "bcm_addr_bal_l": ["bctx_id", "leg_no", "rsn_cd"],
 }
 # 배치 — 열마다 위에서부터 실제 상자 높이로 쌓는다(브라우저가 잰 높이). "|"는 묶음이 바뀌는 곳(간격을 더 둠),
 # "seq:"는 시퀀스 상자, align은 그 표의 위쪽 높이에서 시작
 LAYOUT = [
-    {"x": 40, "items": ["bcm_acnt_ast_l", "bcm_acnt_m", "bcm_acnt_addr_m", "bcm_acnt_ast_m", "|", "bcm_pblc_ast_m", "bcm_prvd_bndg_m"]},
-    {"x": 350, "items": ["bcm_stck_m", "bcm_stck_cmps_l"]},
-    {"x": 700, "items": ["bcm_stck_rnd_m", "bcm_stck_bat_m"]},
-    {"x": 1010, "items": ["bcm_acnt_rsrc_m", "bcm_ntwk_rsrc_m", "bcm_ast_rsrc_m"]},
-    {"x": 1320, "items": ["bcm_vndr_call_l", "bcm_vndr_rsp_l"]},
+    {"x": 40, "items": ["bcm_addr_bal_m", "bcm_addr_bal_l"]},
+    {"x": 350, "items": ["bcm_acnt_ast_l", "bcm_acnt_m", "bcm_acnt_addr_m", "bcm_acnt_ast_m", "|", "bcm_pblc_ast_m", "bcm_prvd_bndg_m"]},
+    {"x": 660, "items": ["bcm_stck_m", "bcm_stck_cmps_l"]},
+    {"x": 1010, "items": ["bcm_stck_rnd_m", "bcm_stck_bat_m"]},
+    {"x": 1320, "items": ["bcm_acnt_rsrc_m", "bcm_ntwk_rsrc_m", "bcm_ast_rsrc_m"]},
+    {"x": 1630, "items": ["bcm_vndr_call_l", "bcm_vndr_rsp_l"]},
 ]
 _laid = [i for c in LAYOUT for i in c["items"] if i != "|"]
 assert sorted(i for i in _laid if not i.startswith("seq:")) == sorted(ORDER), "LAYOUT에 표가 빠지거나 겹침"
 POS = {i: (c["x"], 70) for c in LAYOUT for i in c["items"] if i != "|" and not i.startswith("seq:")}
 APPS = ["bcm-api", "bcm-scheduler", "bcm-relay", "bcm-executor"]
 SEQ_POS = {i[4:]: (c["x"], 70) for c in LAYOUT for i in c["items"] if i.startswith("seq:")}
-SEQ_DESC = {}  # 이름 붙은 시퀀스 설명 — 지금 없음(account.md 5절 머리)
+SEQ_DESC = {}  # 이름 붙은 시퀀스 설명 — 지금 없음(account.md 5절·ledger.md 4절 머리)
 
 
 def apps_of(n):
@@ -77,10 +80,11 @@ for n in ORDER:
         # 뜻 칸이 키 표시(PK·FK)만이면 그림·상세에 뜻이 안 보인다
         assert short(r[3]), (n, r[0], "뜻 칸에 키 표시 말고 글이 없음")
         assert ("TIMESTAMPTZ" in r[1]) == ("(UTC" in r[3]), (n, r[0], "시각 칼럼 뜻에 (UTC) — account.md 5절 머리")
+        w = clean(r[4]).replace("`", "") if len(r) > 4 else ""  # 없으면 칸(그 칼럼이 없으면 지금 무엇이 잘못되나) — 있는 문서만
         for nm in names:
             rows.append({"n": nm, "t": re.sub(r"`", "", r[1]), "null": r[2],
                          "s": short(r[3]), "m": clean(r[3]).replace("`", ""),
-                         "pk": nm in PK[n], "fk": nm in fk_cols(n), "utc": "(UTC" in r[3]})
+                         "pk": nm in PK[n], "fk": nm in fk_cols(n), "utc": "(UTC" in r[3], "w": w})
     i = INFO[n]
     data.append({
         "id": n, "ko": KO[n], "title": i["title"], "g": GROUP_KEY[i["group"]], "gname": i["group"],
@@ -107,7 +111,7 @@ ROUTE = {}  # 예: {(자식, 부모): "upleft"} — 옆 칸 아래 표 → 위 �
 edges = [{"c": c, "p": p, "own": o, "label": l, "pc": pc, "cc": cc, "why": why, "route": ROUTE.get((c, p), "")}
          for c, p, _cols, o, l, pc, cc, why in EDGES]
 
-# 기능별 표 — account.md 5절 "기능별 표" 표가 정본
+# 기능별 표 — 정본 문서마다 표 설계 절의 "기능별 표" 표가 정본
 FEAT_DESC = {
     "계정 만들기": "DAW-CORE 요청으로 고객·은행 계정을 하나 만든다. 같은 요청은 같은 계정을 돌려준다.",
     "주소 발급(고객·은행)": "계정에 미리 만들어 둔 재고 하나를 연결하고(처음만), 요청한 (네트워크, 자산)을 계정에 매핑해 그 주소를 돌려준다. 벤더는 부르지 않는다.",
@@ -115,18 +119,21 @@ FEAT_DESC = {
     "재고 채우기": "scheduler가 벤더에 지갑을 미리 만들어 재고를 목표 수까지 채운다.",
     "backfill(새 체인·자산 더하기)": "설정 composition에 새 네트워크·자산을 넣으면 `READY`·`ASSIGNED` 재고에 빠진 자원을 backfill하고, 준비된 조합마다 서비스 목록에 올린다.",
     "자산 목록 조회": "DAW-CORE가 쓸 수 있는 (네트워크, 자산) 목록을 본다.",
+    "원장 쓰기(확정 때)": "출금·내부 이동·집금·입금이 확정될 때 그 트랜잭션 안에서 주소별 잔고를 더하고 내역 줄을 쌓는다.",
+    "주소 잔고 읽기": "출금 주소 고르기·제출 전 확인이 한 주소의 확정 잔고를 읽는다.",
+    "풀 잔고 조회": "DAW-CORE가 풀·네트워크·자산별 잔고를 본다.",
 }
-_acc = MD
-_ft = _acc[_acc.index("기능별 표 — "):]
-_fl = _ft[_ft.index("\n\n흐름 — ") + 2: _ft.index("\n### 5.1 ")]
-_ft = _ft[: _ft.index("\n\n흐름 — ")]
 FEATS = []
-for ln in _ft.splitlines():
-    m = re.match(r"\| ([^|`]+?) \| (`.+`) \|$", ln)
-    if m:
-        ts = re.findall(r"`(bcm_[a-z_]+)`", m.group(2))
-        assert all(t in KO for t in ts), ts
-        FEATS.append({"name": m.group(1), "desc": FEAT_DESC[m.group(1)], "tables": ts})
+_FLOWS = []  # (흐름 본문, 그 기능들) — 정본 문서마다
+for _p, _n, _d in DESIGNS:
+    _ft = _d[_d.index("기능별 표 — "):]
+    _FLOWS.append(_ft[_ft.index("\n\n흐름 — ") + 2: _ft.index(f"\n### {_n}.1 ")])
+    for ln in _ft[: _ft.index("\n\n흐름 — ")].splitlines():
+        m = re.match(r"\| ([^|`]+?) \| (`.+`) \|$", ln)
+        if m:
+            ts = re.findall(r"`(bcm_[a-z_]+)`", m.group(2))
+            assert all(t in KO for t in ts), ts
+            FEATS.append({"name": m.group(1), "desc": FEAT_DESC[m.group(1)], "tables": ts})
 assert [f["name"] for f in FEATS] == list(FEAT_DESC), FEATS
 
 
@@ -137,10 +144,10 @@ def flow_html(t):
                                            if m.group(1) in KO else f"<code>{m.group(1)}</code>"), t)
 
 
-# 흐름 — account.md "흐름 —" 아래 기능마다 무엇·왜와 덩어리 줄(정본은 account.md 하나)
+# 흐름 — 정본 문서마다 "흐름 —" 아래 기능마다 무엇·왜와 덩어리 줄
 _byname = {f["name"]: f for f in FEATS}
 _cur = None
-for ln in _fl.splitlines()[1:]:
+for ln in [x for _fl in _FLOWS for x in _fl.splitlines()[1:]]:
     m = re.match(r"^(\S.*?) — (.+)$", ln)
     if m and m.group(1) in _byname:
         _cur = _byname[m.group(1)]
@@ -163,7 +170,7 @@ for ln in _fl.splitlines()[1:]:
     # 시퀀스 동작 줄 — 그 단계가 이름 붙은 시퀀스를 쓴다(강조·DB 흐름에 시퀀스가 나옴)
     m = re.match(r"^  - (시퀀스) `(bcm_[a-z_]+)` — (.+)$", ln)
     if m:
-        assert m.group(2) in {q["id"] for q in SEQS}, ("account.md 5절 시퀀스 표에 없는 시퀀스", ln)
+        assert m.group(2) in {q["id"] for q in SEQS}, ("정본 문서의 시퀀스 표에 없는 시퀀스", ln)
         line = _cur["chunks"][-1]["lines"][-1]
         d, _, rr = m.group(3).partition(" → ")
         line.setdefault("sq", [])
@@ -207,15 +214,15 @@ for f in FEATS:
     # 배지 = 그 표가 처음 나오는 덩어리. 덩어리 줄에 나온 표 = 기능별 표 목록
     assert set(f["first"]) == set(f["tables"]), (f["name"], "목록에만", set(f["tables"]) - set(f["first"]), "덩어리에만", set(f["first"]) - set(f["tables"]))
 
-GROUPS = [("acct", "계정"), ("stock", "재고"), ("rsrc", "벤더 자원"), ("call", "벤더 호출"), ("etc", "기타")]
+GROUPS = [("acct", "계정"), ("stock", "재고"), ("rsrc", "벤더 자원"), ("call", "벤더 호출"), ("ldgr", "원장"), ("etc", "기타")]
 
 CSS = r"""
 :root{--bg:#ffffff;--fg:#1f2328;--muted:#59636e;--line:#d1d9e0;--panel:#f6f8fa;--node:#ffffff;--code:#eff1f3;--accent:#0969da;--edge:#8c959f;--hl:#bf3989;
---acct:#0969da;--acct-bg:#ddf4ff;--stock:#1a7f37;--stock-bg:#dafbe1;--rsrc:#8250df;--rsrc-bg:#fbefff;--call:#bc4c00;--call-bg:#fff1e5;--etc:#59636e;--etc-bg:#f6f8fa}
+--acct:#0969da;--acct-bg:#ddf4ff;--stock:#1a7f37;--stock-bg:#dafbe1;--rsrc:#8250df;--rsrc-bg:#fbefff;--call:#bc4c00;--call-bg:#fff1e5;--ldgr:#0e7c86;--ldgr-bg:#d8f3f1;--etc:#59636e;--etc-bg:#f6f8fa}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#0d1117;--fg:#e6edf3;--muted:#9198a1;--line:#3d444d;--panel:#151b23;--node:#0d1117;--code:#262c36;--accent:#4493f8;--edge:#8b949e;--hl:#db61a2;
---acct:#4493f8;--acct-bg:#0c2d6b55;--stock:#3fb950;--stock-bg:#0f3a1a55;--rsrc:#ab7df8;--rsrc-bg:#3c1e7055;--call:#f0883e;--call-bg:#5a1e0255;--etc:#9198a1;--etc-bg:#21262d88}}
+--acct:#4493f8;--acct-bg:#0c2d6b55;--stock:#3fb950;--stock-bg:#0f3a1a55;--rsrc:#ab7df8;--rsrc-bg:#3c1e7055;--call:#f0883e;--call-bg:#5a1e0255;--ldgr:#39c5cf;--ldgr-bg:#0b3a3d55;--etc:#9198a1;--etc-bg:#21262d88}}
 :root[data-theme="dark"]{--bg:#0d1117;--fg:#e6edf3;--muted:#9198a1;--line:#3d444d;--panel:#151b23;--node:#0d1117;--code:#262c36;--accent:#4493f8;--edge:#8b949e;--hl:#db61a2;
---acct:#4493f8;--acct-bg:#0c2d6b55;--stock:#3fb950;--stock-bg:#0f3a1a55;--rsrc:#ab7df8;--rsrc-bg:#3c1e7055;--call:#f0883e;--call-bg:#5a1e0255;--etc:#9198a1;--etc-bg:#21262d88}
+--acct:#4493f8;--acct-bg:#0c2d6b55;--stock:#3fb950;--stock-bg:#0f3a1a55;--rsrc:#ab7df8;--rsrc-bg:#3c1e7055;--call:#f0883e;--call-bg:#5a1e0255;--ldgr:#39c5cf;--ldgr-bg:#0b3a3d55;--etc:#9198a1;--etc-bg:#21262d88}
 *{box-sizing:border-box}
 html,body{height:100%}body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;display:flex;flex-direction:column;overflow:hidden}
 header{flex:none;background:var(--bg);border-bottom:1px solid var(--line);padding:8px 16px}.view{flex:1;min-height:0;position:relative}
@@ -261,6 +268,7 @@ svg.edges{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:n
 .node.stock{border-color:var(--stock)}.node.stock .hd{background:var(--stock-bg)}
 .node.rsrc{border-color:var(--rsrc)}.node.rsrc .hd{background:var(--rsrc-bg)}
 .node.call{border-color:var(--call)}.node.call .hd{background:var(--call-bg)}
+.node.ldgr{border-color:var(--ldgr)}.node.ldgr .hd{background:var(--ldgr-bg)}
 .node.etc{border-color:var(--etc)}.node.etc .hd{background:var(--etc-bg)}
 .node.sel{outline:3px solid var(--hl);outline-offset:1px}
 .node.dim,.edge.dim,.seqbox.dim{opacity:.18}.seqbox.hide{display:none}
@@ -481,7 +489,7 @@ function panel(){if(!sel&&ff!==null){const f=F[ff];side.innerHTML='<h2>'+esc(f.n
   '<h3>관계(부모 행 수 — 자식 행 수)</h3><ul>'+(rel.length?rel.map(r=>'<li>'+esc(r)+'</li>').join(''):'<li>다른 테이블과 FK 없음</li>')+'</ul>'+
   (()=>{const qs=S.filter(q=>q.cols.some(c=>c.split('.')[0]===t.id));return qs.length?'<h3>시퀀스</h3><ul>'+qs.map(q=>'<li><code>'+q.id+'</code> → '+q.cols.map(esc).join(' · ')+' — '+esc(q.who)+' · '+esc(q.perm)+'</li>').join('')+'</ul>':'';})()+
   '<h3>앱</h3><p><b>쓰기</b> '+esc(t.write)+'<br><b>읽기</b> '+esc(t.read)+'</p>'+
-  '<h3>칼럼</h3><table>'+t.cols.map(c=>'<tr><td>'+c.n+'</td><td>'+esc(c.t)+'<br><span style="color:var(--muted)">'+c.null+'</span></td><td>'+esc(c.m)+
+  '<h3>칼럼</h3><table>'+t.cols.map(c=>'<tr><td>'+c.n+'</td><td>'+esc(c.t)+'<br><span style="color:var(--muted)">'+c.null+'</span></td><td>'+esc(c.m)+(c.w?'<br><span style="color:var(--muted)">없으면: '+esc(c.w)+'</span>':'')+
     (t.vals[c.n]?'<details class="fd in"><summary>값 '+t.vals[c.n].length+'개 보기</summary><table class="vals">'+t.vals[c.n].map(v=>'<tr><td>'+v[0]+'</td><td>'+v[1]+'</td></tr>').join('')+'</table></details>':'')+'</td></tr>').join('')+'</table>'+
   // 세 번호 그림 — 칼럼 표 바로 아래, 기본 접기(누르면 펼침)
   (t.fig?'<details class="fd figd"><summary>세 번호 그림 보기(stck_no·rnd_no·rnd_seq)</summary><p class="figcap">'+esc(t.fig.cap)+'</p>'+t.fig.blocks.map((b,i)=>'<p class="figt">'+b.title+'</p><div class="fig" id="fig'+i+'"><table class="grid"><tr>'+b.hd.map(h=>'<th>'+h+'</th>').join('')+'</tr>'+
@@ -515,11 +523,11 @@ document.addEventListener('pointerout',ev=>{if(tipAt&&!(ev.relatedTarget&&tipAt.
 ['pointerdown','wheel','scroll'].forEach(k=>document.addEventListener(k,()=>{tip.hidden=true;tipAt=null;},{capture:true,passive:true}));
 // 값 표 칸(HTML) → MD 글자: 태그를 지우고 엔티티를 글자로
 const txt=h=>{const d=document.createElement('div');d.innerHTML=h;return d.textContent;};
-document.getElementById('md').onclick=()=>{let m='# BCM 테이블 — 테이블·칼럼\n\n정본: account.md 5절\n';
+document.getElementById('md').onclick=()=>{let m='# BCM 테이블 — 테이블·칼럼\n\n정본: account.md 5절 · ledger.md 4절(확정)\n';
   if(S.length)m+='\n## 시퀀스\n\n| 시퀀스 | 쓰는 칼럼 | 누가 받나 | 권한 |\n|---|---|---|---|\n'+S.map(q=>'| `'+q.id+'` | '+q.cols.map(c=>'`'+c+'`').join('<br>')+' | '+q.who+' | '+q.perm+' |').join('\n')+'\n';
   m+='\n## 기능별 표\n\n| 기능 | 하는 일 | 표 |\n|---|---|---|\n'+F.map(f=>'| '+f.name+' | '+f.desc+' | '+f.tables.map(x=>'`'+x+'`').join('<br>')+' |').join('\n')+'\n';
   T.forEach(t=>{m+='\n## '+t.id+' — '+t.ko+'\n\n목적: '+t.purpose+'\n\n이 표가 없으면: '+t.without+'\n\n| 칼럼 | 타입 | NULL | 키 | 뜻 |\n|---|---|---|---|---|\n'+
-    t.cols.map(c=>'| `'+c.n+'` | '+c.t+' | '+c.null+' | '+[c.pk?'PK':'',c.fk?'FK':''].filter(Boolean).join('·')+' | '+c.m.replace(/\|/g,'\\|')+(t.vals[c.n]?' — '+t.vals[c.n].map(v=>txt(v[0])+' '+txt(v[1])).join(' · '):'')+' |').join('\n')+'\n'+
+    t.cols.map(c=>'| `'+c.n+'` | '+c.t+' | '+c.null+' | '+[c.pk?'PK':'',c.fk?'FK':''].filter(Boolean).join('·')+' | '+c.m.replace(/\|/g,'\\|')+(c.w?' — 없으면: '+c.w.replace(/\|/g,'\\|'):'')+(t.vals[c.n]?' — '+t.vals[c.n].map(v=>txt(v[0])+' '+txt(v[1])).join(' · '):'')+' |').join('\n')+'\n'+
     '\n예'+(t.ex.cap?' — '+t.ex.cap:'')+'\n\n| '+t.ex.hd.join(' | ')+' |\n|'+t.ex.hd.map(()=>'---|').join('')+'\n'+t.ex.rows.map(r=>'| '+r.map(x=>x.replace(/\|/g,'\\|')).join(' | ')+' |').join('\n')+'\n';});
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([m],{type:'text/markdown'}));a.download='tables.md';a.click();};
 build();panel();
@@ -541,7 +549,7 @@ if(t!=='auto')document.documentElement.setAttribute('data-theme',t==='dark'?'dar
 <style>{CSS}</style></head>
 <body>
 <header><div class="top"><a class="home" href="../share/index.html">← DAW-BCM 문서</a><h1>BCM 테이블 관계도</h1>
-<span class="canon">정본: account.md 5절 · 확정(사용자 2026-12-03)</span>
+<span class="canon">정본: account.md 5절(확정 — 사용자 2026-12-03) · ledger.md 4절(확정 — 사용자 2026-12-11)</span>
 <span class="btns"><span class="theme-seg" role="group" aria-label="화면 테마"><button type="button" data-theme-pick="auto" aria-pressed="false">자동</button><button type="button" data-theme-pick="light" aria-pressed="true">라이트</button><button type="button" data-theme-pick="dark" aria-pressed="false">다크</button></span><button id="md">MD 내보내기</button><button id="all">전체 보기</button></span></div>
 <div class="legend row2">상자를 끌어 옮기고, 누르면 연결된 테이블을 강조하고 옆에 설명을 띄웁니다. 빈 곳을 끌면 화면 이동, 휠로 확대·축소. 선에 마우스를 올리면 FK 이름, 표 이름에 올리면 표 설명이 보입니다. 예 표의 시각은 UTC(<code>Z</code>, 한국 시각 = UTC + 9시간)입니다.</div>
 <div class="legend row2"><i></i>실선: 소유(부모 없으면 자식 무의미) &nbsp; <i class="d"></i>점선: 참조 &nbsp; <b class="tag pk">PK</b> <b class="tag fk">FK</b> <b class="tag utc">UTC</b>(시각 칼럼 — UTC){SQ_LEGEND} &nbsp; 선 끝 숫자 = 그 표 쪽 행 수(1 · 0..1 · N · 0..N, N = 1 이상)</div>
