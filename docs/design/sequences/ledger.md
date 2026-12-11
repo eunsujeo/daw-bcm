@@ -34,7 +34,7 @@ sequenceDiagram
   L->>D: 내역 옴니버스 −25(leg 0, INTERNAL_FINALIZED_OUT) · 운영 자금 +25(leg 0, INTERNAL_FINALIZED_IN)
   alt 같은 (BCTX id, leg, 사유)가 이미 있음
     rect rgba(218, 54, 51, 0.18)
-    L-->>E: 이미 반영됨 — 트랜잭션 되돌림
+    L-->>E: 이미 반영됨 — 경보 · 트랜잭션 되돌림
     end
   else
     rect rgba(46, 160, 67, 0.18)
@@ -128,7 +128,7 @@ erDiagram
   - 저장 `bcm_addr_bal_m` — 키마다 한 문장: 새 행(ntwk_cd, wllt_addr, tkn_smbl, bal_amt = 합친 증감), 있으면 bal_amt + 합친 증감(INSERT … ON CONFLICT DO UPDATE … RETURNING bal_amt, 키 오름차순) → 반영 뒤 잔고(행은 커밋까지 잠김)
   - 메모 — 반영 뒤 잔고가 음수면 커밋 뒤 경보(막지 않음)
 - **내역 넣기:** 줄마다 내역 한 줄을 넣는다
-  - 저장 `bcm_addr_bal_l` — 줄마다 (bctx_id, leg_no, rsn_cd, ntwk_cd, wllt_addr, tkn_smbl, dlt_amt, frst_reg_dttm now()) → 넣은 행 수(PK가 겹치면 오류 — 트랜잭션 전체 되돌림)
+  - 저장 `bcm_addr_bal_l` — 줄마다 (bctx_id, leg_no, rsn_cd, ntwk_cd, wllt_addr, tkn_smbl, dlt_amt, frst_reg_dttm now()) → 넣은 행 수(PK가 겹치면 오류 — 경보 · 트랜잭션 전체 되돌림)
   - 커밋 — 확정 기능의 트랜잭션(상태 바꾸기·아웃박스와 함께)
 
 주소 잔고 읽기 — `bcm-api`(출금 접수의 주소 고르기)·`bcm-executor`(제출 전 확인), transfer가 부를 때
@@ -184,7 +184,7 @@ erDiagram
 - 잠금 순서의 단위는 트랜잭션이다. 한 트랜잭션이 바꾸는 잔고 행은 키마다 증감을 합쳐 (ntwk_cd, wllt_addr, tkn_smbl) 오름차순으로 키마다 한 문장씩 더한다(같은 키를 한 문장에 두 번 넣지 않음 — `ON CONFLICT DO UPDATE`는 같은 행을 두 번 바꾸지 못함). 원장 쓰기는 트랜잭션 끝에 한 번이라 잔고 행은 늘 마지막에 잠긴다.
 - 더하기는 읽은 값에 더해 쓰지 않고 한 문장(`bal_amt = bal_amt + 증감`)이다. 확정 트랜잭션은 `READ COMMITTED`다. 같은 주소를 바꾸는 출금·내부 이동·집금 확정(`bcm-executor`)과 입금 확정(`bcm-relay`)은 그 행 잠금으로 하나씩 반영된다 — 뒤 트랜잭션은 앞 트랜잭션의 커밋을 기다렸다가 커밋된 값에 더한다. 첫 행을 동시에 넣으면 뒤 문장이 기다렸다가 더하기로 바뀐다.
 - 데드락·직렬화 실패로 되돌려진 확정은 다음 주기에 다시 한다(1절).
-- 잔고 = 내역 합: 잔고를 바꾸는 곳은 원장 쓰기 한 메서드뿐이고, 같은 트랜잭션에서 같은 증감으로 내역 한 줄을 넣는다. 내역은 UPDATE·DELETE 권한이 없고 잔고 행은 DELETE 권한이 없다. 시험: 같은 주소에 확정 여럿을 동시에 반영한 뒤(레그 둘인 입금 입력과 반대 키 순서의 집금 함께, 레그 둘 이상 내부 이동 포함) 주소마다 잔고와 내역 합 대조.
+- 잔고 = 내역 합: 잔고를 바꾸는 곳은 원장 쓰기 한 메서드뿐이고, 같은 트랜잭션에서 그 줄들을 내역에 넣는다(잔고에 더한 값 = 그 키 내역 줄들의 합). 내역은 UPDATE·DELETE 권한이 없고 잔고 행은 DELETE 권한이 없다. 시험: 같은 주소에 확정 여럿을 동시에 반영한 뒤(레그 둘인 입금 입력과 반대 키 순서의 집금 함께, 레그 둘 이상 내부 이동 포함) 주소마다 잔고와 내역 합 대조.
 - 읽기(주소 잔고 읽기·풀 잔고 조회)는 잠그지 않는다 — 커밋된 확정까지만 본다.
 
 ### 4.2 원장 내역 — `bcm_addr_bal_l`
@@ -285,9 +285,10 @@ erDiagram
 
 ### 4.6 확정 뒤 함께 고칠 문서
 
-- deposit.md 3.1절 그림의 "원장 줄 모으기(입금 id …)" — 결정 1이 (나)면 이벤트 id로 되돌림.
+- deposit.md 3.1절 그림의 "원장 줄 모으기(입금 id …)" — 결정 1을 받지 않으면(이벤트 id 유지) 이벤트 id로 되돌림.
 - sweep.md 6절(멱등 키·사유 이름)·8절 원장 표 줄·9절 14번·11절 ledger.md 줄 — 결정 1·4.
 - carry-edge-cases.md 6절 둘째 줄 "(이벤트 id, 레그, 사유) … **제약** UNIQUE" — BCTX id·PK로(결정 1·2).
 - carry-decisions.md 5절 첫 줄(멱등 키) — 바뀜으로(결정 1·2). 1절 "안쪽은 최소 단위 정수" 줄 — 원장 금액은 `NUMERIC` 실제 값으로 바뀜(결정 5).
 - daw-core-agreements.md 묶음 송금 줄의 "(UNIQUE 이벤트 id·leg·사유)" — BCM 안쪽 키라 CORE 계약은 아니다. 결정 1·2에 맞춰 글만 고친다.
+- bcm-restrictions-review.md 원장 키 문장 둘("(이벤트 id, 레그, 사유)") — 결정 1·2.
 - progress.md — 원장 표 확정 기록.
