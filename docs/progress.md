@@ -209,6 +209,7 @@ leader·impl이 새로 시작할 때 먼저 읽는다. 결정 내용은 여기 �
 - 2026-12-10: Solana durable nonce 직접 시험(기록 `questions/solana-durable-nonce-direct-test-2026-12-10.md`, 근거 FB-TX-50·FB-TX-51·FB-TX-52·FB-TX-53·FB-TX-54·DFNS-TX-27·DFNS-TX-28·DFNS-TX-29·DFNS-TX-30·DFNS-TX-31·DFNS-TX-32 등록 2026-12-11).
 - 2026-12-11: Dfns 승인 정책으로 Solana 송금 서명을 묶은 직접 시험(같은 기록 파일 새 절, 근거 DFNS-TX-33·DFNS-TX-34·DFNS-TX-35·DFNS-TX-36 등록 2026-12-11).
 - 2026-12-11: F1 계정·주소 완료(사용자 완료 표시) — 1~12단계(의존성·DDL·common·계정·주소 발급·조회·scheduler·Dfns 어댑터·로컬 벤더·채우기·lease 인계·Dfns sandbox 실호출·완료 리뷰 C0·M0). 남은 것은 다음 할 일 4번(F1b·Dfns로 기동 등).
+- 2026-12-11: F1b backfill 완료(사용자 완료 표시) — 위험 수용 기록(`EXIST_FIND`), `READY`·`ASSIGNED` 재고 backfill(계정 주소 더하기), '이미 있음' 뒤 지갑 하나 조회(DFNS-WALLET-31), 연결·backfill 경합 시험, 완료 리뷰 C0·M0. 남은 것은 다음 할 일 4번 F1b 줄(Dfns 실호출은 지시 때).
 
 ## 다음 할 일
 1. API 문서 송금 부분 사용자 리뷰 계속(openapi 출금·내부 이동·송금 조회·송금 운영, asyncapi WITHDRAWAL·INTERNAL_TRANSFER) → 수정은 모아서 한 브랜치.
@@ -239,7 +240,7 @@ leader·impl이 새로 시작할 때 먼저 읽는다. 결정 내용은 여기 �
      - bulk 시작 응답 코드 — 200 `Pending`(두 job 모두).
    - 표 리뷰: 재고 채우기 표 검토 끝(사용자 2026-12-11 승인). 남은 것: ③ 마무리·backfill·자산 목록 조회.
    - 1단계 결정(사용자 2026-12-11): ① 먼저 올리기 — Spring Boot 4.2.0·Kotlin 2.5.0과 ktlint 플러그인·Gradle·이미지 태그 최신으로. ② Spring Boot BOM이 관리하는 의존성은 BOM 버전을 따르고 카탈로그에 `# pin: Spring Boot BOM 관리 버전` — Kotlin은 예외(BOM 2.4.21보다 앞선 2.5.0, 사용자 승인). Dfns 어댑터 단계에서 SDK 의존을 붙일 때 submodule이 비었으면 "`git submodule update --init` 먼저"로 실패시킨다. ③ Dfns는 공식 Java SDK — Maven Central 등록 전이라 git submodule(`vendor-sdk/dfns-sdk-java`, 태그 고정) + composite build로 소스 빌드, 등록되면 Central 좌표로 바꿈.
-   - F1b(F1 바로 다음, 첫 배포 전): backfill — 설정 composition에 조합을 더할 때(account.md 3.3·3.5절), ASSIGNED 재고 계정 주소 더하기, 연결·backfill 경합 시험. 테스트넷에서 재고를 만든 뒤 구성에 조합 더하기로 시험(사용자 2026-12-02). 표 설계는 backfill을 받을 수 있게 그대로(account.md 5절).
+   - F1b — 완료(사용자 2026-12-11). F1b(F1 바로 다음, 첫 배포 전): backfill — 설정 composition에 조합을 더할 때(account.md 3.3·3.5절), ASSIGNED 재고 계정 주소 더하기, 연결·backfill 경합 시험. 테스트넷에서 재고를 만든 뒤 구성에 조합 더하기로 시험(사용자 2026-12-02). 표 설계는 backfill을 받을 수 있게 그대로(account.md 5절).
      - 구현(2026-12-11, 완료 표시 전): ① 위험 수용 기록(carry-decisions.md 9절) ② `READY` 재고 backfill — 지갑 있는 네트워크는 자산 행만, 새 네트워크는 재고 키로 `CREATE`, public asset 빠진 재고 먼저, 키 없으면 경보 ③ `ASSIGNED` 재고 backfill — 계정 주소 더하기, '이미 있음' 뒤 `EXIST_FIND`(Dfns는 본문 `details.walletId`로 `GET /wallets/{walletId}` 하나·로컬 벤더는 `GET /wallets` 전체 목록), 그 밖 실패는 다음 lease 새 요청 ④ 연결·backfill 경합 시험(실제 주소 발급과 backfill, 두 잠금 순서). 표(DDL) 바꾸지 않음.
      - 시험: 단위·통합 시험(`BackfillTest`·`BackfillRaceTest`·어댑터 시험)과 로컬 벤더로 실제 앱을 띄워 "재고를 만든 뒤 구성에 조합 더하기"(조합 A로 재고·연결 → 조합 B로 backfill, '이미 있음' 뒤 조회까지). 테스트넷(Dfns) 실호출은 하지 않음 — 사용자 지시 때.
      - 남은 것: Dfns에서 구성에 조합 더하기 실호출 시험('이미 있음' 본문 `details.walletId`·지갑 하나 조회 관찰 포함), 계정 주소 INSERT가 깨질 때 뒤 backfill이 멈추는 것의 운영 처리(account.md 5.11절, 운영 설계 때).
