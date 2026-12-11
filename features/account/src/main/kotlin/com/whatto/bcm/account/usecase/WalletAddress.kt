@@ -13,6 +13,9 @@ internal object WalletAddress {
         null -> null
     }
 
+    /** 두 네트워크의 주소 형식이 같은지 — '이미 있음' 뒤 조회의 주소 비교(account.md 3.3절). 모르는 네트워크면 false. */
+    fun sameFormat(a: String, b: String): Boolean = family(a)?.let { it == family(b) } ?: false
+
     /** 주소 형식을 아는 네트워크인지 — 설정 composition 기동 검사. */
     fun supports(network: String): Boolean = family(network) != null
 

@@ -215,4 +215,8 @@ class SwitchPort : WalletPort {
     override fun readBulkStart(response: VendorResponse) = port.readBulkStart(response)
 
     override fun readCreate(target: CreateTarget, response: VendorResponse) = port.readCreate(target, response)
+
+    override fun existFindRequest(target: CreateTarget) = port.existFindRequest(target)
+
+    override fun existFindPage(target: CreateTarget, pageToken: String?) = port.existFindPage(target, pageToken)
 }

@@ -24,6 +24,10 @@ class FakeWallets : WalletPort {
     val createReplies = ArrayDeque<(CreateTarget) -> VendorReply<VendorWallet>?>()
     val statusReplies = ArrayDeque<(String) -> VendorReply<BulkStatus>?>()
     val pageReplies = ArrayDeque<(String, String?) -> VendorReply<WalletPage>?>()
+    val findReplies = ArrayDeque<(CreateTarget, String?) -> VendorReply<WalletPage>?>()
+
+    /** '이미 있음' 뒤 조회가 돌려줄 지갑 — 거르지 않고 [pageSize]씩. */
+    val listed = mutableListOf<VendorWallet>()
 
     /** 결과 목록에서 뺄 이름. */
     val hiddenNames = mutableSetOf<String>()
@@ -36,11 +40,14 @@ class FakeWallets : WalletPort {
 
     val starts = mutableListOf<BulkStartTarget>()
     val creates = mutableListOf<CreateTarget>()
+    val finds = mutableListOf<CreateTarget>()
     private val jobs = linkedMapOf<String, BulkStartTarget>()
     private var keys = 0
 
     fun reset() {
-        listOf(startReplies, createReplies, statusReplies, pageReplies).forEach { it.clear() }
+        listOf(startReplies, createReplies, statusReplies, pageReplies, findReplies).forEach { it.clear() }
+        listed.clear()
+        finds.clear()
         hiddenNames.clear()
         listEdits.clear()
         pageSize = 100
@@ -50,9 +57,9 @@ class FakeWallets : WalletPort {
     }
 
     override fun bulkJobs(networks: Set<String>): List<BulkJob> = buildList {
-        if ("ETHEREUM_SEPOLIA" in networks) {
-            add(BulkJob("EVM", "EVM_KEY", "ETHEREUM_SEPOLIA", listOf("BASE_SEPOLIA").filter { it in networks }, "evm"))
-        }
+        // 어댑터처럼 키 종류마다 앞 네트워크가 bulk, 나머지는 같은 키로 만들기
+        val evm = listOf("ETHEREUM_SEPOLIA", "BASE_SEPOLIA").filter { it in networks }
+        if (evm.isNotEmpty()) add(BulkJob("EVM", "EVM_KEY", evm.first(), evm.drop(1), "evm"))
         if ("SOLANA_DEVNET" in networks) add(BulkJob("SOLANA", "SOLANA_KEY", "SOLANA_DEVNET", emptyList(), "sol"))
     }
 
@@ -125,6 +132,19 @@ class FakeWallets : WalletPort {
             429 -> VendorReply.RateLimited(response, null)
             else -> VendorReply.Failed(response, "HTTP ${response.httpStatus}")
         }
+
+    override fun existFindRequest(target: CreateTarget): ByteArray = "GET /wallets".toByteArray()
+
+    override fun existFindPage(target: CreateTarget, pageToken: String?): VendorReply<WalletPage> {
+        finds += target
+        findReplies.poll()?.invoke(target, pageToken)?.let { return it }
+        val from = pageToken?.toInt() ?: 0
+        val next = (from + pageSize).takeIf { it < listed.size }
+        return VendorReply.Done(
+            ok("""{"find":$from}"""),
+            WalletPage(listed.drop(from).take(pageSize), next?.toString()),
+        )
+    }
 
     fun wallet(target: CreateTarget, address: String? = address(target.network, target.keyRef)) =
         VendorWallet("wa-${target.keyRef}-${target.network}", target.keyRef, target.network, address, null)
