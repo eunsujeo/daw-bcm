@@ -42,13 +42,13 @@ interface WalletPort {
     fun readCreate(target: CreateTarget, response: VendorResponse): VendorReply<VendorWallet>
 
     /** '이미 있음' 뒤 조회 `EXIST_FIND` 호출 행의 요청 바이트(첫 페이지 요청, account.md 3.3절). */
-    fun existFindRequest(target: CreateTarget): ByteArray
+    fun existFindRequest(target: CreateTarget, alreadyExists: VendorResponse): ByteArray
 
     /**
-     * [target]을 찾을 지갑 목록 한 페이지 — [pageToken]이 null이면 첫 페이지. 목록 범위는 벤더마다 다르고(vendor-differences.md
-     * 2.6절 — 재고 하나보다 클 수 있음) 키·네트워크로 거르는 것은 부르는 쪽이다.
+     * [target]을 찾는 조회 한 페이지 — [pageToken]이 null이면 첫 페이지, [alreadyExists]는 그 대상이 받은 '이미 있음' 응답.
+     * 조회 범위(지갑 하나·목록)는 벤더마다 다르고(vendor-differences.md 2.6절) 키·네트워크로 거르는 것은 부르는 쪽이다.
      */
-    fun existFindPage(target: CreateTarget, pageToken: String?): VendorReply<WalletPage>
+    fun existFindPage(target: CreateTarget, alreadyExists: VendorResponse, pageToken: String?): VendorReply<WalletPage>
 }
 
 /**

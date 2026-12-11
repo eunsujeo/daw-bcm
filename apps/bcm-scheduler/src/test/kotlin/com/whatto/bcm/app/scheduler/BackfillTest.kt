@@ -214,7 +214,7 @@ class BackfillTest(@Autowired private val runner: StockFillRunner) {
 
     private fun lastCall() = Db.count("SELECT max(call_id) FROM bcm_vndr_call_l")
 
-    private fun alreadyExists() = VendorReply.AlreadyExists(VendorResponse(409, "{}".toByteArray()))
+    private fun alreadyExists() = VendorReply.AlreadyExists(VendorResponse(409, EXISTS_BODY.toByteArray()))
 
     private fun baseWallet(ref: String, key: String, address: String = FakeWallets.address("BASE_SEPOLIA", key)) =
         VendorWallet(ref, key, "BASE_SEPOLIA", address, null)
@@ -287,6 +287,8 @@ class BackfillTest(@Autowired private val runner: StockFillRunner) {
         runner.run()
 
         assertThat(WALLETS.finds).hasSize(2)
+        // 조회는 CREATE가 받은 '이미 있음' 응답을 그대로 받는다(Dfns는 거기서 지갑 id를 읽음)
+        assertThat(WALLETS.findBodies).containsOnly(EXISTS_BODY)
         assertThat(calls(before)).containsExactly(
             "CREATE 1 BASE_SEPOLIA - FAILED 1",
             "EXIST_FIND 1 BASE_SEPOLIA ${before + 1} - 2",
@@ -496,6 +498,7 @@ class BackfillTest(@Autowired private val runner: StockFillRunner) {
 
     companion object {
         val WALLETS = FakeWallets()
+        const val EXISTS_BODY = """{"error":"WalletExists","walletId":"wa-1"}"""
 
         @JvmStatic
         @DynamicPropertySource

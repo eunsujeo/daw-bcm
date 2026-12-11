@@ -1866,7 +1866,7 @@
   also: [docs/vendor/questions/dfns-f1-fill-direct-test-2026-12-11.md R1, docs/vendor/questions/dfns-f1-fill-direct-test-2026-12-11.md R4]
   kind: direct-test
   checked: 2026-12-11
-  note: "Dfns SaaS sandbox·이 시점 — 온프렘 release는 보지 않았다. DFNS-WALLET-11(2026-10-06, 원 본문 미확인)의 같은 키·같은 네트워크 400의 원 본문이 이 모양이다. 1회 실행의 관찰이며 벤더 보장이 아니다. 구현 세션이 저장소 밖 직접 호출 도구로 실행하고 원 기록(~/Workspace/nonce-test/runs/20261211T083415Z-f1-s11/j007-create-dup.json)과 대조했다. 사용자 승인(2026-12-11 '추천대로 해줘'). 운영 코드는 관찰대로 맞춘 요청·응답 모양에만 \"관찰\"로 인용한다 — Dfns 어댑터의 '이미 있음' 판정(이 message이고 details의 keyId·network가 요청과 같은 400)이 이 관찰을 따르고, 연결 전 재고는 '이미 있음'·그 밖 실패가 같은 처리라 F1 결과는 같다. 연결된 재고의 조회(EXIST_FIND)를 이 판정으로 시작하는 위험은 받아들였다(사용자 2026-12-11, carry-decisions.md 9절 — 틀려도 조회 한 번, 못 찾으면 경보만). 그 밖의 자금 이동·자동 판단 근거는 아니다(kind direct-test). 환경별 자산 근거가 아니다(scope 없음)."
+  note: "Dfns SaaS sandbox·이 시점 — 온프렘 release는 보지 않았다. DFNS-WALLET-11(2026-10-06, 원 본문 미확인)의 같은 키·같은 네트워크 400의 원 본문이 이 모양이다. 1회 실행의 관찰이며 벤더 보장이 아니다. 구현 세션이 저장소 밖 직접 호출 도구로 실행하고 원 기록(~/Workspace/nonce-test/runs/20261211T083415Z-f1-s11/j007-create-dup.json)과 대조했다. 사용자 승인(2026-12-11 '추천대로 해줘'). 운영 코드는 관찰대로 맞춘 요청·응답 모양에만 \"관찰\"로 인용한다 — Dfns 어댑터의 '이미 있음' 판정(이 message이고 details의 keyId·network가 요청과 같은 400)이 이 관찰을 따르고, 연결 전 재고는 '이미 있음'·그 밖 실패가 같은 처리라 F1 결과는 같다. 연결된 재고의 조회(EXIST_FIND)를 이 판정으로 시작하고 그 대상 지갑 id를 이 본문의 details.walletId로 잡는 위험은 받아들였다(사용자 2026-12-11, carry-decisions.md 9절 — 틀려도 지갑 하나 조회, 키·네트워크·주소가 맞지 않으면 경보만). 그 밖의 자금 이동·자동 판단 근거는 아니다(kind direct-test). 환경별 자산 근거가 아니다(scope 없음)."
 
 - id: DFNS-WALLET-30
   claim: "Dfns SaaS sandbox에서(2026-12-11) GET /wallets/bulk-create/{jobId}/wallets는 {items, nextPageToken}을 돌려줬고 마지막 쪽에는 nextPageToken 칸이 없었다(null이 아니라 칸 없음). limit 없이 두 지갑이 한 쪽에 왔고, limit 1이면 nextPageToken이 영숫자·_로 된 64자 문자열이었으며 그것을 paginationToken으로 준 다음 쪽이 나머지 하나였다. limit 100000은 400 \"Query parameters failed validation\", details too_big·maximum 2000(limit)이었다."
@@ -1874,6 +1874,12 @@
   kind: direct-test
   checked: 2026-12-11
   note: "Dfns SaaS sandbox·이 시점 — 온프렘 release는 보지 않았다. 공개 API reference(DFNS-WALLET-06 also — limit 1~2000·기본 500, 선택 칸 nextPageToken)와 같다. 기본 500은 관찰하지 않았다(지갑 2개). limit 1000 쪽 넘김은 DFNS-WALLET-27. 1회 실행의 관찰이며 벤더 보장이 아니다. 구현 세션이 저장소 밖 직접 호출 도구로 실행하고 원 기록(~/Workspace/nonce-test/runs/20261211T083415Z-f1-s11/)과 대조했다. 사용자 승인(2026-12-11 '추천대로 해줘'). 벤더 보장이 아니라 자금 이동·자동 판단 근거가 아니다(kind direct-test). 환경별 자산 근거가 아니다(scope 없음)."
+
+- id: DFNS-WALLET-31
+  claim: "Get Wallet은 GET /wallets/{walletId}(walletId는 필수 경로 인자, \"The wallet to retrieve.\")이고 인증은 authenticationToken뿐이다(User Action Signing 없음). 권한은 Wallets:Read(\"Always required\"). 응답은 200 Success, 스키마 Wallet — 필수 id·network·signingKey(필수 id·scheme·curve·publicKey)·status(Active·Inactive·Archived)·dateCreated·custodial·tags, 선택 address·name·externalId·dateDeleted·networkInfo(\"Only returned by Get Wallet.\")·vaultId 등. 없는 지갑의 오류 응답은 적혀 있지 않다(응답은 200만)."
+  source: https://docs.dfns.co/api-reference/wallets/get-wallet
+  checked: 2026-12-11
+  note: "SaaS 공개 문서 기준 — 온프렘 release에서 같은지는 확인하지 않았다. 사용자 승인(2026-12-11 — '이미 있음' 뒤 조회를 지갑 하나 조회로, 근거 새 ID 등록)으로 구현 세션이 공개 문서를 열어 등록. Create Wallet 문서(DFNS-WALLET-04 source)에는 같은 키·네트워크 지갑이 이미 있을 때의 오류·details.walletId가 적혀 있지 않다 — 그 본문은 직접 시험 DFNS-WALLET-29. 환경별 자산 근거가 아니다(scope 없음)."
 
 - id: DFNS-VAULT-01
   claim: "Dfns Vault는 여러 네트워크의 관리형(managed) 지갑을 하나의 balance sheet로 묶는 리소스다. 자산마다 잔액을 available·incoming·quarantined·locked로 나누고 모든 변경을 immutable·append-only ledger에 남긴다. 들어온 자금은 quarantined로 들어가 Release Quarantine(수동 또는 quarantine-release 정책)으로 available이 된다. Vault 아래 지갑·키는 사용자에게 읽기 전용이며 자금은 Vault 전송 API로만 움직인다(아래 지갑에 직접 서명하지 않음). lock은 EVM에서만 된다. Vault는 조직 사용자와 서비스 계정이 관리하고 end user 위임은 안 된다. Vault 활동은 vault.* 웹훅과 함께 아래 지갑의 wallet.* 웹훅도 낸다(둘 다 구독하면 지갑·전송 id로 중복 집계를 피하라고 안내). 문서는 직접 제어가 필요하면 Wallet, 잔액 구분·입금 보류·감사 기록이 필요하면 Vault를 쓰라고 한다."
