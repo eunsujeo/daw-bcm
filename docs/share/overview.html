@@ -207,7 +207,7 @@ tbody th { font-weight: 600; white-space: nowrap; }
         <thead><tr><th>단계</th><th>흐름 설계</th><th>표 설계</th><th>코드</th></tr></thead>
         <tbody>
           <tr><th>계정·주소</th><td class="done">끝(검토 남음)</td><td class="done">확정(2026-12-03) — 지금 표 15개</td><td>아직</td></tr>
-          <tr><th>재고 보강</th><td class="done">끝</td><td>계정·주소 표 그대로(따로 없음)</td><td>아직</td></tr>
+          <tr><th>재고 보강</th><td class="done">끝(검토 남음)</td><td>계정·주소 표 그대로(따로 없음)</td><td>아직</td></tr>
           <tr><th>원장</th><td class="done">끝</td><td>그 단계 직전에</td><td>아직</td></tr>
           <tr><th>송금</th><td class="done">끝(이벤트 검토 남음)</td><td>그 단계 직전에</td><td>아직</td></tr>
           <tr><th>입금</th><td class="done">끝(검토 남음)</td><td>그 단계 직전에</td><td>아직</td></tr>
@@ -217,7 +217,7 @@ tbody th { font-weight: 600; white-space: nowrap; }
     </div>
     <ul>
       <li>코드: 앱 넷(<code>bcm-api</code>·<code>bcm-webhook</code>·<code>bcm-executor</code>·<code>bcm-relay</code>)의 빈 껍데기만 있습니다. <code>bcm-scheduler</code>는 계정·주소 단계에서 더합니다. 기능 코드와 DDL은 아직 없습니다.</li>
-      <li>벤더는 아직 정하지 않았습니다(실제 서비스는 하나). 지금 구현 대상은 Dfns와 개발용 로컬 벤더입니다.</li>
+      <li>벤더는 아직 정하지 않았습니다. 운영에서 쓸 벤더는 하나입니다. 지금 구현 대상은 Dfns와 개발용 로컬 벤더입니다.</li>
       <li>API 계약 문서(DAW-CORE가 부르는 API와 받는 이벤트)가 있습니다. 송금 부분은 검토가 남았습니다.</li>
       <li>흐름 설계 문서 가운데 계정·입금·이벤트는 검토가 남았습니다.</li>
       <li>벤더(Dfns·Fireblocks)를 직접 불러 본 시험 기록과 근거를 쌓고 있습니다.</li>
