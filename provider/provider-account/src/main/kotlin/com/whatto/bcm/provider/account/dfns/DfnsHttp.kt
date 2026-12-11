@@ -2,6 +2,7 @@ package com.whatto.bcm.provider.account.dfns
 
 import co.dfns.sdk.auth.Signer
 import co.dfns.sdk.auth.UserActionChallenge
+import com.whatto.bcm.provider.account.requireHttpUrl
 import tools.jackson.core.JacksonException
 import tools.jackson.databind.json.JsonMapper
 import java.net.URI
@@ -23,7 +24,7 @@ internal class DfnsHttp(
     private val signer: Signer,
     private val callTimeout: Duration,
 ) {
-    private val base = baseUrl.trimEnd('/')
+    private val base = requireHttpUrl(baseUrl).trimEnd('/')
     private val client = HttpClient.newBuilder().connectTimeout(callTimeout).build()
     private val mapper = JsonMapper.builder().build()
 

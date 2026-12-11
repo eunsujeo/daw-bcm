@@ -8,17 +8,12 @@ import com.whatto.bcm.account.port.CreateTarget
 import com.whatto.bcm.account.port.VendorReply
 import com.whatto.bcm.account.port.VendorWallet
 import com.whatto.bcm.account.port.WalletPage
-import com.whatto.bcm.account.port.WalletPort
 import com.whatto.bcm.provider.account.FakeVendor
 import com.whatto.bcm.provider.account.FakeVendor.Reply
-import com.whatto.bcm.provider.account.ProviderAccountConfiguration
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
-import org.springframework.boot.convert.ApplicationConversionService
-import org.springframework.context.annotation.AnnotationConfigApplicationContext
-import org.springframework.core.env.MapPropertySource
 import java.time.Duration
 
 class LocalWalletPortTest {
@@ -200,28 +195,12 @@ class LocalWalletPortTest {
     }
 
     @Test
-    fun `설정 bcm_provider가 local일 때만 로컬 어댑터가 빈이 된다`() {
-        fun context(provider: String) = AnnotationConfigApplicationContext().apply {
-            environment.propertySources.addFirst(
-                MapPropertySource(
-                    "test",
-                    mapOf(
-                        "bcm.provider" to provider,
-                        "bcm.api-env" to vendor.baseUrl,
-                        "bcm.vendor-call-timeout" to "5s",
-                    ),
-                ),
-            )
-            // Boot 앱처럼 "5s" 같은 기간 글을 읽는다
-            beanFactory.conversionService = ApplicationConversionService.getSharedInstance()
-            register(ProviderAccountConfiguration::class.java)
-            refresh()
+    fun `base URL이 http·https가 아니면 만들 때 멈춘다`() {
+        listOf("localhost:8790", "ftp://127.0.0.1", "", "http//x").forEach { url ->
+            assertThatThrownBy { LocalWalletPort(url, Duration.ofSeconds(1)) }
+                .describedAs(url)
+                .isInstanceOf(IllegalArgumentException::class.java)
         }
-
-        context("local").use {
-            assertThat(it.getBean(WalletPort::class.java)).isInstanceOf(LocalWalletPort::class.java)
-        }
-        context("dfns").use { assertThat(it.getBeansOfType(WalletPort::class.java)).isEmpty() }
     }
 
     private fun job(status: String) =

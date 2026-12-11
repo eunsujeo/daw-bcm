@@ -10,6 +10,7 @@ import com.whatto.bcm.account.port.VendorResponse
 import com.whatto.bcm.account.port.VendorWallet
 import com.whatto.bcm.account.port.WalletPage
 import com.whatto.bcm.account.port.WalletPort
+import com.whatto.bcm.provider.account.requireHttpUrl
 import tools.jackson.core.JacksonException
 import tools.jackson.databind.JsonNode
 import tools.jackson.databind.json.JsonMapper
@@ -28,7 +29,7 @@ import java.util.concurrent.TimeoutException
  * [baseUrl]은 연결 환경의 `api_env`. 인증·SDK 없이 HTTP만.
  */
 class LocalWalletPort(baseUrl: String, private val callTimeout: Duration) : WalletPort {
-    private val base = baseUrl.trimEnd('/')
+    private val base = requireHttpUrl(baseUrl).trimEnd('/')
     private val client = HttpClient.newBuilder().connectTimeout(callTimeout).build()
     private val mapper = JsonMapper.builder().build()
 
