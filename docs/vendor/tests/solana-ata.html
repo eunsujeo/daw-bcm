@@ -84,7 +84,7 @@
   <div class="part" id="part-result" role="tabpanel" aria-labelledby="tab-part-result">
     <p class="part-title">결과</p>
     <div class="part-lead">
-      <p class="meta">2026-12-09 07:30~07:46 · 12-10 00:59~01:12 · 05:11~05:29 · 12-11 01:05~01:23 UTC, Solana devnet에서 Fireblocks 테스트넷 workspace와 Dfns SaaS sandbox(SolanaDevnet)로 시험했다(체인 값은 devnet 공개 RPC로 읽음).</p>
+      <p class="meta">2026-12-09 07:30~07:46 · 12-10 00:59~01:12 · 05:11~05:29 · 12-11 01:03~01:23 UTC, Solana devnet에서 Fireblocks 테스트넷 workspace와 Dfns SaaS sandbox(SolanaDevnet)로 시험했다(체인 값은 devnet 공개 RPC로 읽음).</p>
       <p class="meta">한 번 해 본 결과이며 벤더가 보장하는 동작이 아니다.</p>
     </div>
     <section id="results">
@@ -1182,8 +1182,8 @@
         <p class="verdict">blockhash 송금은 2분·10분 기다린 뒤 승인해도 성공(거래의 blockhash는 승인 직전보다 뒤 블록의 값). <span class="tip" tabindex="0">durable nonce<span class="tip-text" role="tooltip">최근 blockhash 대신 nonce 계정에 저장한 값을 써서 거래의 유효 기간(150 slot)을 없애는 방식입니다. 거래의 첫 instruction이 AdvanceNonceAccount(RPC 표기 advanceNonce)이고, nonce 계정의 authority가 서명합니다.</span></span> 송금은 기다리는 동안 <span class="tip" tabindex="0">nonce 계정<span class="tip-text" role="tooltip">durable nonce 값을 저장해 두는 System Program 소유 계정입니다. nonce를 넘길 수 있는 authority와 저장된 nonce 값을 가집니다. 시험에서 조회한 nonce 계정 10개(Fireblocks 8개·Dfns 2개)는 모두 data 80바이트였습니다.</span></span> 수보다 많아도 거절 없음 — 계정 2개에 셋을 같은 때 승인하면 1건 실패(계정 모두 사용 중). 거절하면 <code>Rejected</code></p>
         <details class="more">
           <summary>그림·값 보기</summary>
-        <p class="meta">2026-12-11 01:05~01:23 UTC, 같은 Dfns 지갑에서 다른 Dfns 지갑으로 USDC(최소 단위). 승인 정책은 시험 지갑 하나에만 걸었고 끝난 뒤 지웠다.</p>
-        <p class="did">시험 지갑에만 걸리는 승인 정책(<code>Wallets:Sign</code>, 항상 승인 요청, 승인자 = 시험 코드의 서비스 계정 하나)을 만들고, 송금을 <code>Pending</code>에 둔 채 기다렸다가 승인하거나 거절했다. 끝난 뒤 정책을 지웠다(<code>Archived</code>).</p>
+        <p class="meta">2026-12-11 01:05~01:23 UTC, nonce 계정 2개를 둔 Dfns 지갑(앞 durable nonce 시험과 같은 지갑)에서 다른 Dfns 지갑으로 USDC(최소 단위). 승인 정책은 시험 지갑 하나에만 걸었고 끝난 뒤 지웠다.</p>
+        <p class="did">시험 지갑에만 걸리는 승인 정책(<code>Wallets:Sign</code>, 항상 승인 요청, 승인자 = 송금을 요청한 것과 같은 서비스 계정 하나(<code>initiatorCanApprove</code>·<code>serviceAccountsCanApprove</code> true), 자동 거절 30분(<code>autoRejectTimeout</code> 30))을 만들고, 송금을 <code>Pending</code>에 둔 채 기다렸다가 승인하거나 거절했다. 끝난 뒤 정책을 지웠다(<code>Archived</code>).</p>
       <div class="seq">
         <svg viewBox="0 0 400 496" style="--w:400px" role="img" aria-label="Dfns: blockhash 송금을 2분·10분 승인 대기로 묶었다가 승인 — 둘 다 Confirmed">
           <g class="band"><rect x="4" y="4" width="257" height="488"/><text x="12" y="21">오프체인</text></g>
@@ -1229,7 +1229,7 @@
             <thead><tr><th>blockhash 송금</th><th>2분 기다림</th><th>10분 기다림</th></tr></thead>
             <tbody>
             <tr><th>승인까지 기다림</th><td>125초(15초마다 조회, 그동안 <code>Pending</code>)</td><td>605초(그동안 <code>Pending</code>)</td></tr>
-            <tr><th>그동안 devnet 블록 높이</th><td>518760307 → 518760831(+524, 127.9초)</td><td>518762151 → 518764660(+2509, 608.5초)</td></tr>
+            <tr><th>devnet 블록 높이(요청 직전 → 승인 직전)</th><td>518760307 → 518760831(+524, 127.9초)</td><td>518762151 → 518764660(+2509, 608.5초)</td></tr>
             <tr><th>요청 직전 최신 blockhash의 <code>lastValidBlockHeight</code></th><td>518760457</td><td>518762299</td></tr>
             <tr><th>결과</th><td><code>Executing</code> → <code>Broadcasted</code> → <code>Confirmed</code>, <code>fee</code> 5045</td><td><code>Confirmed</code>(01:23:19 UTC 조회), <code>fee</code> 5045 — 승인 뒤 <code>Executing</code>·<code>Broadcasted</code>를 거쳤는지는 조회하지 못함</td></tr>
             <tr><th><code>datePolicyResolved</code> → <code>dateBroadcasted</code></th><td>01:07:35.638 → 01:07:36.587 UTC</td><td>01:23:07.341 → 01:23:08.326 UTC</td></tr>
@@ -1250,7 +1250,7 @@
           </table>
         </div>
         <ul>
-          <li><code>Pending</code>인 동안 송금 조회 응답에는 <code>txHash</code>·<code>details</code>가 없었다. 승인 객체 <code>expirationDate</code>는 요청 30분 뒤였다(01:05:27.604 요청 → 01:35:27.638 UTC).</li>
+          <li><code>Pending</code>인 동안 송금 조회 응답에는 <code>txHash</code>·<code>details</code>가 없었다. 승인 객체 <code>expirationDate</code>는 요청 30분 뒤로, 설정한 30분과 같았다(01:05:27.604 요청 → 01:35:27.638 UTC).</li>
           <li><code>datePolicyResolved</code>부터 <code>dateBroadcasted</code>까지는 <code>Confirmed</code> 아홉 건에서 0.58~1.32초였다.</li>
           <li>정책을 지운 뒤(응답 <code>status</code> <code>Archived</code>) 보낸 송금은 <code>POST</code> 응답부터 <code>Broadcasted</code>(<code>approvalId</code> 없음) → <code>Confirmed</code>였다.</li>
           <li><code>Rejected</code>·<code>Failed</code> 건의 금액은 나가지 않았고, nonce 계정 둘은 535,600 <span class="tip" tabindex="0">lamports<span class="tip-text" role="tooltip">SOL의 가장 작은 단위, 1 SOL = 1,000,000,000 lamports.</span></span>씩 그대로였다.</li>
@@ -1322,10 +1322,10 @@ Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA success</code></pre>
         <li>지갑 만들기: Fireblocks <span class="tip" tabindex="0">지갑 주소<span class="tip-text" role="tooltip">Ed25519 키 쌍의 공개키입니다. SOL 잔고가 이 주소의 계정에 있습니다. 이 계정은 data 없이 SOL(lamports)만 가집니다.</span></span>(SOL 주소) 계정은 만든 직후 조회하지 않았다.</li>
         <li>계정이 있는(SOL을 가진) 지갑 주소를 대상으로 한 시뮬레이션은 하지 않았다. 지갑 주소 대상 시뮬레이션은 계정 없는 새 키 주소로만 했다.</li>
         <li><span class="tip" tabindex="0">durable nonce<span class="tip-text" role="tooltip">최근 blockhash 대신 nonce 계정에 저장한 값을 써서 거래의 유효 기간(150 slot)을 없애는 방식입니다. 거래의 첫 instruction이 AdvanceNonceAccount(RPC 표기 advanceNonce)이고, nonce 계정의 authority가 서명합니다.</span></span> — Fireblocks에서 서명을 90초 넘게 묶어 둔 뒤 내보내기: 묶어 둘 방법으로 찾은 것은 Fireblocks의 승인·서명 대기뿐이고 정책이 있어야 해서 하지 않았다(정책을 만들지 않음). 그래서 Fireblocks durable nonce 송금이 오래 묶였을 때의 끝 상태는 보지 못했다.</li>
-        <li>durable nonce — Dfns 승인 대기: 승인 객체가 30분 지나 저절로 거절되는 경우, 10분보다 긴 대기, 사람 승인자·승인 그룹 여럿, 대기 중인 송금에 abort, 승인 뒤 실패한 건을 다시 내보내기, 이미 blockhash가 든 거래(Broadcast API)를 승인 대기로 묶기는 하지 않았다. 승인 뒤 서명·내보내기 사이에 blockhash가 만료된 경우는 나오지 않았다.</li>
+        <li>durable nonce — Dfns 승인 대기: 설정한 30분이 지나 저절로 거절되는 경우, 10분보다 긴 대기, 사람 승인자·승인 그룹 여럿, <code>Pending</code>·<code>Executing</code>인 송금에 abort, Offline Signer key store 지갑의 서명 대기, 승인 뒤 실패한 건을 다시 내보내기, 이미 blockhash가 든 거래(Broadcast API)를 승인 대기로 묶기는 하지 않았다. 승인 뒤 서명·내보내기 사이에 blockhash가 만료된 경우는 나오지 않았다.</li>
         <li>durable nonce — Fireblocks parallel processing 설정: 켜는 곳을 문서에서 찾지 못했고 설정을 바꾸지 않음 — 이번 값은 지금 설정 그대로의 관찰.</li>
         <li>durable nonce — Fireblocks에서 blockhash로 보내는 거래와 그 만료: 거래 요청이 workspace 정책에 막혔다(<code>BLOCKED_BY_POLICY</code>). 정책 규칙은 조회하지 않았다.</li>
-        <li>durable nonce — 체인에 보낸 상태(Dfns <code>Broadcasted</code>, Fireblocks <code>BROADCASTING</code>)로 나간 뒤 체인에 들어가지 못한 거래는 만들 방법을 찾지 못했다. Dfns abort가 받아들여지는 경우(<code>Executing</code>)는 요청 응답이 늘 <code>Broadcasted</code>여서 보지 못했다.</li>
+        <li>durable nonce — 체인에 보낸 상태(Dfns <code>Broadcasted</code>, Fireblocks <code>BROADCASTING</code>)로 나간 뒤 체인에 들어가지 못한 거래는 만들 방법을 찾지 못했다. Dfns abort가 받아들여지는 경우(<code>Executing</code>)는, 승인 정책 없이 보낸 송금(2026-12-10 시험)은 요청 응답이 늘 <code>Broadcasted</code>여서 보지 못했다. 승인 정책을 건 송금은 승인 뒤 <code>Executing</code>을 봤지만 abort를 보내지 않았다.</li>
         <li>durable nonce — Fireblocks: 블록에 들어가기 전인 것이 확인된 거래에 <code>replaceTxByHash</code>, 취소 뒤 <span class="tip" tabindex="0">nonce 계정<span class="tip-text" role="tooltip">durable nonce 값을 저장해 두는 System Program 소유 계정입니다. nonce를 넘길 수 있는 authority와 저장된 nonce 값을 가집니다. 시험에서 조회한 nonce 계정 10개(Fireblocks 8개·Dfns 2개)는 모두 data 80바이트였습니다.</span></span> 상태는 보지 못했다. Dfns: durable nonce 송금에 abort·cancel·speed-up, <code>nonceAuthority</code>를 다른 지갑으로 준 nonce 계정, 수수료 대납과 함께 쓰기는 보지 않았다. 두 벤더 모두 동시 7건 이상·메인넷은 보지 않았다.</li>
         <li>메인넷에서 실제 거래로 <span class="tip" tabindex="0">rent<span class="tip-text" role="tooltip">계정 크기(data 칸의 바이트 수)에 따라 계정에 넣어 둬야 하는 최소 잔고(lamports). 계정을 만드는 쪽이 내고, 그 계정 안에 들어갑니다. 최소 잔고 = (data 바이트 수 + 128) × 바이트당 값. 128바이트는 모든 계정에 붙는 기본 정보 몫입니다. 예(2026-12-10 조회값, mainnet·devnet 같음): 지갑 주소(data 0바이트) 329,600 · mint 82바이트 540,750 · 토큰 계정 165바이트 754,475 lamports — 바이트당 2,575 lamports로 맞습니다. Solana 문서 Rent(2026-10 기준)가 적은 바이트당 5,080 lamports와는 다릅니다. 문서는 바이트당 값이 Rent sysvar의 네트워크 값이고 SIMD-0437이 단계로 낮춘다고 적고, SIMD-0437은 6,960에서 696까지 다섯 단계(6,333 · 5,080 · 2,575 · 1,322 · 696)를 적습니다. 바이트당 값은 네트워크 설정이라 바뀝니다. 계정을 닫으면 돌려받습니다. 계정의 rent_epoch 칸은 더는 쓰지 않습니다.</span></span>를 보지는 않았다. 조회(<code>getMinimumBalanceForRentExemption(165)</code>, 2026-12-10 01:12 UTC)로는 mainnet·devnet 모두 754475 <span class="tip" tabindex="0">lamports<span class="tip-text" role="tooltip">SOL의 가장 작은 단위, 1 SOL = 1,000,000,000 lamports.</span></span>였다. Solana 문서 Rent는 2026-10 기준 165바이트 1,488,440 lamports(바이트당 5,080)로 적는다.</li>
       </ul>

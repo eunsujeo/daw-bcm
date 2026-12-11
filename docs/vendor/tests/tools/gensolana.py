@@ -759,12 +759,12 @@ S.append(qsec(
 J_DBG = '{"pool": 2, "network": "SolanaDevnet", "authority": "6PNYS8HTqtQXA2nM7Fzc2Q3uarJQXEvsvcQpZDaruzUg"}'
 S.append(qsec(
     "q-nonce-approval",
-    ("하지 않았다.", "2026-12-11 01:05~01:23 UTC, 같은 Dfns 지갑에서 다른 Dfns 지갑으로 USDC(최소 단위). 승인 정책은 시험 지갑 하나에만 걸었고 끝난 뒤 지웠다."),
+    ("하지 않았다.", "2026-12-11 01:05~01:23 UTC, nonce 계정 2개를 둔 Dfns 지갑(앞 durable nonce 시험과 같은 지갑)에서 다른 Dfns 지갑으로 USDC(최소 단위). 승인 정책은 시험 지갑 하나에만 걸었고 끝난 뒤 지웠다."),
     col("Fireblocks", "Fireblocks에서는 송금을 승인 대기로 묶어 두지 않았다.", [],
         lst([
             "묶어 둘 방법으로 찾은 것은 Fireblocks의 승인·서명 대기뿐이고 정책이 있어야 해서 하지 않았다(정책을 만들지 않음).",
         ])),
-    col("Dfns", "시험 지갑에만 걸리는 승인 정책(<code>Wallets:Sign</code>, 항상 승인 요청, 승인자 = 시험 코드의 서비스 계정 하나)을 만들고, 송금을 <code>Pending</code>에 둔 채 기다렸다가 승인하거나 거절했다. 끝난 뒤 정책을 지웠다(<code>Archived</code>).",
+    col("Dfns", "시험 지갑에만 걸리는 승인 정책(<code>Wallets:Sign</code>, 항상 승인 요청, 승인자 = 송금을 요청한 것과 같은 서비스 계정 하나(<code>initiatorCanApprove</code>·<code>serviceAccountsCanApprove</code> true), 자동 거절 30분(<code>autoRejectTimeout</code> 30))을 만들고, 송금을 <code>Pending</code>에 둔 채 기다렸다가 승인하거나 거절했다. 끝난 뒤 정책을 지웠다(<code>Archived</code>).",
         [(["앱", "Dfns", "Solana 체인"], [
             ("msg", "앱", "Dfns", "Spl 송금(blockhash)"),
             ("back", "Dfns", "앱", "200 · Pending · txHash 없음"),
@@ -787,7 +787,7 @@ S.append(qsec(
         ], "Dfns: durable nonce 송금 셋을 같은 때 승인 — 2건 Confirmed, 1건 Failed")],
         table(["blockhash 송금", "2분 기다림", "10분 기다림"], [
             ["승인까지 기다림", f"125초(15초마다 조회, 그동안 {c('Pending')})", f"605초(그동안 {c('Pending')})"],
-            ["그동안 devnet 블록 높이", "518760307 → 518760831(+524, 127.9초)", "518762151 → 518764660(+2509, 608.5초)"],
+            ["devnet 블록 높이(요청 직전 → 승인 직전)", "518760307 → 518760831(+524, 127.9초)", "518762151 → 518764660(+2509, 608.5초)"],
             [f"요청 직전 최신 blockhash의 {c('lastValidBlockHeight')}", "518760457", "518762299"],
             ["결과", f"{c('Executing')} → {c('Broadcasted')} → {c('Confirmed')}, {c('fee')} 5045", f"{c('Confirmed')}(01:23:19 UTC 조회), {c('fee')} 5045 — 승인 뒤 {c('Executing')}·{c('Broadcasted')}를 거쳤는지는 조회하지 못함"],
             [f"{c('datePolicyResolved')} → {c('dateBroadcasted')}", "01:07:35.638 → 01:07:36.587 UTC", "01:23:07.341 → 01:23:08.326 UTC"],
@@ -800,7 +800,7 @@ S.append(qsec(
             ["거절 뒤 2건 승인", f"2건 {c('Confirmed')}(nonce 계정 하나씩)"],
             ["3건을 같은 때 승인", f"2건 {c('Confirmed')}(같은 slot 531734024, 계정 하나씩), 1건 {c('Failed')} — {c('reason')} &quot;{DFNS_RES}&quot;, {c('txHash')} 없음, 응답 {c('debugTrace')} {c(J_DBG)}. 이 건의 승인 객체는 {c('Approved')} 그대로, 다시 조회해도 {c('Failed')}"],
         ]) + "\n" + lst([
-            f"{c('Pending')}인 동안 송금 조회 응답에는 {c('txHash')}·{c('details')}가 없었다. 승인 객체 {c('expirationDate')}는 요청 30분 뒤였다(01:05:27.604 요청 → 01:35:27.638 UTC).",
+            f"{c('Pending')}인 동안 송금 조회 응답에는 {c('txHash')}·{c('details')}가 없었다. 승인 객체 {c('expirationDate')}는 요청 30분 뒤로, 설정한 30분과 같았다(01:05:27.604 요청 → 01:35:27.638 UTC).",
             f"{c('datePolicyResolved')}부터 {c('dateBroadcasted')}까지는 {c('Confirmed')} 아홉 건에서 0.58~1.32초였다.",
             f"정책을 지운 뒤(응답 {c('status')} {c('Archived')}) 보낸 송금은 {c('POST')} 응답부터 {c('Broadcasted')}({c('approvalId')} 없음) → {c('Confirmed')}였다.",
             f"{c('Rejected')}·{c('Failed')} 건의 금액은 나가지 않았고, nonce 계정 둘은 535,600 lamports씩 그대로였다.",
@@ -845,10 +845,10 @@ S.append(f"""    <section id="not-done">
     "지갑 만들기: Fireblocks 지갑 주소(SOL 주소) 계정은 만든 직후 조회하지 않았다.",
     "계정이 있는(SOL을 가진) 지갑 주소를 대상으로 한 시뮬레이션은 하지 않았다. 지갑 주소 대상 시뮬레이션은 계정 없는 새 키 주소로만 했다.",
     "durable nonce — Fireblocks에서 서명을 90초 넘게 묶어 둔 뒤 내보내기: 묶어 둘 방법으로 찾은 것은 Fireblocks의 승인·서명 대기뿐이고 정책이 있어야 해서 하지 않았다(정책을 만들지 않음). 그래서 Fireblocks durable nonce 송금이 오래 묶였을 때의 끝 상태는 보지 못했다.",
-    "durable nonce — Dfns 승인 대기: 승인 객체가 30분 지나 저절로 거절되는 경우, 10분보다 긴 대기, 사람 승인자·승인 그룹 여럿, 대기 중인 송금에 abort, 승인 뒤 실패한 건을 다시 내보내기, 이미 blockhash가 든 거래(Broadcast API)를 승인 대기로 묶기는 하지 않았다. 승인 뒤 서명·내보내기 사이에 blockhash가 만료된 경우는 나오지 않았다.",
+    "durable nonce — Dfns 승인 대기: 설정한 30분이 지나 저절로 거절되는 경우, 10분보다 긴 대기, 사람 승인자·승인 그룹 여럿, <code>Pending</code>·<code>Executing</code>인 송금에 abort, Offline Signer key store 지갑의 서명 대기, 승인 뒤 실패한 건을 다시 내보내기, 이미 blockhash가 든 거래(Broadcast API)를 승인 대기로 묶기는 하지 않았다. 승인 뒤 서명·내보내기 사이에 blockhash가 만료된 경우는 나오지 않았다.",
     "durable nonce — Fireblocks parallel processing 설정: 켜는 곳을 문서에서 찾지 못했고 설정을 바꾸지 않음 — 이번 값은 지금 설정 그대로의 관찰.",
     "durable nonce — Fireblocks에서 blockhash로 보내는 거래와 그 만료: 거래 요청이 workspace 정책에 막혔다(<code>BLOCKED_BY_POLICY</code>). 정책 규칙은 조회하지 않았다.",
-    "durable nonce — 체인에 보낸 상태(Dfns <code>Broadcasted</code>, Fireblocks <code>BROADCASTING</code>)로 나간 뒤 체인에 들어가지 못한 거래는 만들 방법을 찾지 못했다. Dfns abort가 받아들여지는 경우(<code>Executing</code>)는 요청 응답이 늘 <code>Broadcasted</code>여서 보지 못했다.",
+    "durable nonce — 체인에 보낸 상태(Dfns <code>Broadcasted</code>, Fireblocks <code>BROADCASTING</code>)로 나간 뒤 체인에 들어가지 못한 거래는 만들 방법을 찾지 못했다. Dfns abort가 받아들여지는 경우(<code>Executing</code>)는, 승인 정책 없이 보낸 송금(2026-12-10 시험)은 요청 응답이 늘 <code>Broadcasted</code>여서 보지 못했다. 승인 정책을 건 송금은 승인 뒤 <code>Executing</code>을 봤지만 abort를 보내지 않았다.",
     "durable nonce — Fireblocks: 블록에 들어가기 전인 것이 확인된 거래에 <code>replaceTxByHash</code>, 취소 뒤 nonce 계정 상태는 보지 못했다. Dfns: durable nonce 송금에 abort·cancel·speed-up, <code>nonceAuthority</code>를 다른 지갑으로 준 nonce 계정, 수수료 대납과 함께 쓰기는 보지 않았다. 두 벤더 모두 동시 7건 이상·메인넷은 보지 않았다.",
     f"메인넷에서 실제 거래로 rent를 보지는 않았다. 조회({c('getMinimumBalanceForRentExemption(165)')}, 2026-12-10 01:12 UTC)로는 mainnet·devnet 모두 754475 lamports였다. Solana 문서 Rent는 2026-10 기준 165바이트 1,488,440 lamports(바이트당 5,080)로 적는다.",
 ])}
@@ -867,7 +867,7 @@ PAGE = f"""<!doctype html>
   <header>
     <p><a href="index.html">목차</a></p>
     <h1>Solana 토큰 계정(ATA)</h1>
-    <p class="meta">2026-12-09 07:30~07:46 · 12-10 00:59~01:12 · 05:11~05:29 · 12-11 01:05~01:23 UTC, Solana devnet에서 Fireblocks 테스트넷 workspace와 Dfns SaaS sandbox(SolanaDevnet)로 시험했다(체인 값은 devnet 공개 RPC로 읽음).</p>
+    <p class="meta">2026-12-09 07:30~07:46 · 12-10 00:59~01:12 · 05:11~05:29 · 12-11 01:03~01:23 UTC, Solana devnet에서 Fireblocks 테스트넷 workspace와 Dfns SaaS sandbox(SolanaDevnet)로 시험했다(체인 값은 devnet 공개 RPC로 읽음).</p>
     <p class="meta">한 번 해 본 결과이며 벤더가 보장하는 동작이 아니다.</p>
   </header>
   <main>
