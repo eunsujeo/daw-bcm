@@ -25,6 +25,9 @@ class DfnsWalletPort internal constructor(private val http: DfnsHttp) : WalletPo
 
     private val mapper = JsonMapper.builder().build()
 
+    // count 1~1,000,000(DFNS-WALLET-06), 온프렘 master key당 파생 키 1,000,000(DFNS-ANS-01)
+    override val bulkMaxCount = 1_000_000
+
     override fun bulkJobs(networks: Set<String>): List<BulkJob> {
         val targets = networks.map(DfnsNetwork::ofCode).toSet()
         return DfnsNetwork.entries
@@ -35,10 +38,10 @@ class DfnsWalletPort internal constructor(private val http: DfnsHttp) : WalletPo
             }
     }
 
-    // DFNS-WALLET-06: 요청은 네트워크·count(1~1,000,000)·이름 접두어(94자까지), 멱등 키 없음.
-    // 본문 모양(network 하나)은 직접 시험 DFNS-WALLET-22대로 — SDK 모델은 networks 목록이라 실호출로 확인(11단계)
+    // DFNS-WALLET-06: 요청은 network·count·name(이름 접두어, 94자까지), 멱등 키 없음.
+    // SDK 모델은 networks 목록이라 온프렘이 받는 모양은 실호출로 확인한다(progress.md)
     override fun bulkStartRequest(target: BulkStartTarget): ByteArray {
-        require(target.count in 1..BULK_MAX) { "bulk count 범위 밖: ${target.count}" }
+        require(target.count in 1..bulkMaxCount) { "bulk count 범위 밖: ${target.count}" }
         require(target.namePrefix.length in 1..NAME_PREFIX_MAX) { "이름 접두어 길이 범위 밖: ${target.namePrefix}" }
         return mapper.writeValueAsBytes(
             linkedMapOf(
@@ -63,7 +66,7 @@ class DfnsWalletPort internal constructor(private val http: DfnsHttp) : WalletPo
         requireJobId(jobId)
         return reply(http.get("$BULK_PATH/$jobId")) { body ->
             val status = body.text("status") ?: bad("job 상태 없음")
-            // DFNS-WALLET-06: Pending·InProgress·Completed·PartiallyCompleted·Failed, masterKeyId(DFNS-WALLET-22)
+            // DFNS-WALLET-06: Pending·InProgress·Completed·PartiallyCompleted·Failed와 masterKeyId
             val state =
                 when (status) {
                     "Pending", "InProgress" -> BulkState.RUNNING
@@ -103,7 +106,7 @@ class DfnsWalletPort internal constructor(private val http: DfnsHttp) : WalletPo
     override fun create(target: CreateTarget, request: ByteArray): VendorReply<VendorWallet> {
         requireSame(request, createRequest(target))
         val outcome = http.postSigned(WALLETS_PATH, request)
-        // DFNS-WALLET-11: 같은 키·같은 네트워크 지갑을 다시 만들면 오류 코드 없는 400(키당 네트워크 하나 — DFNS-WALLET-07)
+        // 키 하나에 네트워크마다 지갑 하나(DFNS-WALLET-07) — 오류 코드 없는 400을 '이미 있음'으로(vendor-differences.md 2.5절)
         if (outcome is Outcome.Received && outcome.status == 400 && errorCode(outcome.body) == null) {
             return VendorReply.AlreadyExists(VendorResponse(outcome.status, outcome.body))
         }
@@ -123,13 +126,8 @@ class DfnsWalletPort internal constructor(private val http: DfnsHttp) : WalletPo
     private fun <T> reply(outcome: Outcome, read: (JsonNode) -> T): VendorReply<T> = when (outcome) {
         is Outcome.NoResponse -> VendorReply.Failed(null, outcome.reason)
 
-        // 서명 단계의 429도 같은 한도라 대기한다. 그 밖 거절은 요청을 보내지 않은 것이라 응답 없음으로
-        is Outcome.AuthRejected ->
-            if (outcome.received.status == 429) {
-                rateLimited(outcome.received)
-            } else {
-                VendorReply.Failed(null, "서명 단계 거절 HTTP ${outcome.received.status}")
-            }
+        is Outcome.NotSent ->
+            VendorReply.NotSent(outcome.reason, outcome.rateLimit != null, outcome.rateLimit?.let(::retryAfterSeconds))
 
         is Outcome.Received -> {
             val response = VendorResponse(outcome.status, outcome.body)
@@ -150,11 +148,12 @@ class DfnsWalletPort internal constructor(private val http: DfnsHttp) : WalletPo
         }
     }
 
-    // 429 Retry-After는 초(DFNS-WALLET-26 관찰 23·22초). 읽지 못하면 null — 부르는 쪽이 60초
-    private fun rateLimited(received: Outcome.Received) = VendorReply.RateLimited(
-        VendorResponse(received.status, received.body),
-        received.retryAfter?.trim()?.toLongOrNull()?.takeIf { it >= 0 },
-    )
+    private fun rateLimited(received: Outcome.Received) =
+        VendorReply.RateLimited(VendorResponse(received.status, received.body), retryAfterSeconds(received))
+
+    // Retry-After는 초로 읽은 그대로(0 포함) — 상한은 lease 대기 쪽. 읽지 못하면 null(부르는 쪽이 60초 — account.md 3.2절)
+    private fun retryAfterSeconds(received: Outcome.Received): Long? =
+        received.retryAfter?.trim()?.toLongOrNull()?.takeIf { it >= 0 }
 
     private fun wallet(node: JsonNode): VendorWallet? {
         val id = node.text("id") ?: return null
@@ -190,7 +189,6 @@ class DfnsWalletPort internal constructor(private val http: DfnsHttp) : WalletPo
     private companion object {
         const val BULK_PATH = "/wallets/bulk-create"
         const val WALLETS_PATH = "/wallets"
-        const val BULK_MAX = 1_000_000
         const val NAME_PREFIX_MAX = 94
 
         // 경로에 넣으므로 경로를 바꿀 글자는 받지 않는다. 길이는 bcm_stck_bat_m.vndr_job_id

@@ -5,6 +5,9 @@ package com.whatto.bcm.account.port
  * 적어 두는 호출은 요청 바이트를 먼저 받아 커밋한 뒤 그 바이트로 보낸다. 벤더마다 다른 모양은 vendor-differences.md 2절.
  */
 interface WalletPort {
+    /** bulk 한 번에 만들 수 있는 최대 수 — 라운드 최대 수의 기동 검사(account.md 3.1절 설정·한도). */
+    val bulkMaxCount: Int
+
     /** 설정 composition의 네트워크로 1단계 job들을 정한다(vendor-differences.md 2.1·2.10절). 모르는 네트워크면 예외. */
     fun bulkJobs(networks: Set<String>): List<BulkJob>
 
@@ -80,6 +83,14 @@ sealed interface VendorReply<out T> {
     /** 같은 대상이 이미 있어 거절(vendor-differences.md 2.5절) — `CREATE`에만. */
     data class AlreadyExists(val response: VendorResponse) : VendorReply<Nothing>
 
-    /** 그 밖 — 거절·응답 이상·완료 검사 실패. [response]가 null이면 받은 응답이 없다(보냈는지 모름 포함). */
+    /** 그 밖 — 거절·응답 이상·완료 검사 실패. [response]가 null이면 보냈는지 모르고 응답도 없다. */
     data class Failed(val response: VendorResponse?, val reason: String) : VendorReply<Nothing>
+
+    /**
+     * 요청을 보내지 않은 것이 확실하다(벤더 인증 단계에서 멈춤·보내기 전 시간 초과) — 응답 기록에 남길 원문이 없고,
+     * 같은 요청을 다시 보내도 벤더 쪽에 둘이 생기지 않는다. [rateLimited]면 인증 단계의 한도 초과(429)라
+     * [retryAfterSeconds](모르면 null)만큼 기다린다.
+     */
+    data class NotSent(val reason: String, val rateLimited: Boolean, val retryAfterSeconds: Long?) :
+        VendorReply<Nothing>
 }

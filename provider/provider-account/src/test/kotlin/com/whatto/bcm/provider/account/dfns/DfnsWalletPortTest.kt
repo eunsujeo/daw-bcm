@@ -103,6 +103,7 @@ class DfnsWalletPortTest {
         assertThatThrownBy {
             port.bulkStartRequest(bulkTarget.copy(namePrefix = "p".repeat(95)))
         }.hasMessageContaining("접두어")
+        assertThat(port.bulkMaxCount).isEqualTo(1_000_000)
         assertThat(port.bulkStartRequest(bulkTarget.copy(count = 1_000_000, namePrefix = "p".repeat(94)))).isNotEmpty()
     }
 
@@ -114,6 +115,8 @@ class DfnsWalletPortTest {
             Reply(429, """{"error":"TooManyRequests"}""", mapOf("Retry-After" to "23")),
             Reply(429, ""),
             Reply(429, "", mapOf("Retry-After" to "Wed, 21 Oct 2026 07:28:00 GMT")),
+            Reply(429, "", mapOf("Retry-After" to "-5")),
+            Reply(429, "", mapOf("Retry-After" to "0")),
         )
         val request = port.createRequest(createTarget)
 
@@ -123,6 +126,8 @@ class DfnsWalletPortTest {
         assertThat(String(first.response.body)).isEqualTo("""{"error":"TooManyRequests"}""")
         assertThat((port.create(createTarget, request) as VendorReply.RateLimited).retryAfterSeconds).isNull()
         assertThat((port.create(createTarget, request) as VendorReply.RateLimited).retryAfterSeconds).isNull()
+        assertThat((port.create(createTarget, request) as VendorReply.RateLimited).retryAfterSeconds).isNull()
+        assertThat((port.create(createTarget, request) as VendorReply.RateLimited).retryAfterSeconds).isEqualTo(0)
     }
 
     @Test
@@ -255,22 +260,50 @@ class DfnsWalletPortTest {
     }
 
     @Test
-    fun `a signing step refusal never reaches the vendor call and is never already exists`() {
+    fun `a stop in the signing step is not sent, never already exists, and never reaches the vendor call`() {
+        val challenge = """{"challenge":"Y2hhbGxlbmdl","challengeIdentifier":"ch-1","allowCredentials":{}}"""
         dfns.on(
             "POST",
             "/auth/action/init",
             Reply(400, """{"message":"Bad Request"}"""),
             Reply(429, "", mapOf("Retry-After" to "5")),
+            Reply(200, """{"challenge":"Y2hhbGxlbmdl"}"""),
+            Reply(200, challenge),
         )
+        dfns.on("POST", "/auth/action", Reply(403, """{"error":"Forbidden"}"""), Reply(200, """{"other":"x"}"""))
         val request = port.createRequest(createTarget)
 
-        val refused = port.create(createTarget, request)
-        val limited = port.create(createTarget, request)
+        val replies = List(5) { port.create(createTarget, request) }
 
-        assertThat(refused).isInstanceOfSatisfying(VendorReply.Failed::class.java) { assertThat(it.response).isNull() }
-        assertThat((limited as VendorReply.RateLimited).retryAfterSeconds).isEqualTo(5)
+        assertThat(replies).allSatisfy { assertThat(it).isInstanceOf(VendorReply.NotSent::class.java) }
+        val notSent = replies.map { it as VendorReply.NotSent }
+        assertThat(notSent.map { it.rateLimited }).containsExactly(false, true, false, false, false)
+        assertThat(notSent[1].retryAfterSeconds).isEqualTo(5)
+        assertThat(notSent.map { it.reason })
+            .containsExactly(
+                "서명 요청 거절 HTTP 400",
+                "서명 요청 한도 초과",
+                "서명 요청 응답을 읽지 못함",
+                "서명 완료 거절 HTTP 403",
+                "사용자 액션 토큰을 읽지 못함",
+            )
+        assertThat(dfns.calls("POST", "/auth/action")).hasSize(2)
         assertThat(dfns.calls("POST", "/wallets")).isEmpty()
-        assertThat(dfns.calls("POST", "/auth/action")).isEmpty()
+    }
+
+    @Test
+    fun `no answer in the signing step is not sent`() {
+        val quick = DfnsWalletPort(dfns.baseUrl, "test-token", signer, Duration.ofMillis(500))
+        dfns.on("POST", "/auth/action/init", Reply(200, "{}", delayMillis = 1_500))
+        val closed = FakeDfns().also { it.close() }
+        val refused = DfnsWalletPort(closed.baseUrl, "test-token", signer, Duration.ofSeconds(5))
+
+        val late = quick.create(createTarget, quick.createRequest(createTarget))
+        val down = refused.startBulk(bulkTarget, refused.bulkStartRequest(bulkTarget))
+
+        assertThat((late as VendorReply.NotSent).reason).startsWith("서명 요청 응답 없음")
+        assertThat((down as VendorReply.NotSent).reason).startsWith("서명 요청 응답 없음")
+        assertThat(dfns.calls("POST", "/wallets")).isEmpty()
     }
 
     @Test
@@ -284,6 +317,22 @@ class DfnsWalletPortTest {
 
         val started = System.nanoTime()
         val reply = quick.create(createTarget, quick.createRequest(createTarget))
+
+        assertThat(reply).isInstanceOfSatisfying(VendorReply.Failed::class.java) { assertThat(it.response).isNull() }
+        assertThat(Duration.ofNanos(System.nanoTime() - started)).isLessThan(Duration.ofMillis(1_400))
+    }
+
+    @Test
+    fun `a body that stops after the headers is cut at the call timeout`() {
+        val quick = DfnsWalletPort(dfns.baseUrl, "test-token", signer, Duration.ofMillis(500))
+        dfns.on(
+            "GET",
+            "/wallets/bulk-create/bwj-1",
+            Reply(200, """{"id":"bwj-1","status":"Pending"}""", bodyDelayMillis = 1_500),
+        )
+
+        val started = System.nanoTime()
+        val reply = quick.bulkStatus("bwj-1")
 
         assertThat(reply).isInstanceOfSatisfying(VendorReply.Failed::class.java) { assertThat(it.response).isNull() }
         assertThat(Duration.ofNanos(System.nanoTime() - started)).isLessThan(Duration.ofMillis(1_400))

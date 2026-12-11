@@ -1,6 +1,6 @@
 package com.whatto.bcm.provider.account.dfns
 
-/** 키 묶음 — 같은 묶음의 네트워크는 키 하나를 같이 쓴다(같은 주소, DFNS-WALLET-07·DFNS-WALLET-23). 값은 vendor-differences.md 2.10절. */
+/** 키 묶음 — 같은 묶음의 네트워크는 키 하나를 같이 쓴다(같은 주소, DFNS-WALLET-07). 값은 vendor-differences.md 2.10절. */
 internal enum class DfnsKeyFamily(val jobKind: String, val keyKind: String) {
     EVM("EVM", "EVM_KEY"),
     SOLANA("SOLANA", "SOLANA_KEY"),

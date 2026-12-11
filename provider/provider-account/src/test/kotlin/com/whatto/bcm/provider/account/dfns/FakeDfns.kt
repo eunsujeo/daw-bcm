@@ -24,6 +24,8 @@ class FakeDfns : AutoCloseable {
         val body: String,
         val headers: Map<String, String> = emptyMap(),
         val delayMillis: Long = 0,
+        // 헤더는 바로 보내고 본문을 늦게
+        val bodyDelayMillis: Long = 0,
     )
 
     val seen = CopyOnWriteArrayList<Seen>()
@@ -56,6 +58,10 @@ class FakeDfns : AutoCloseable {
                 reply.headers.forEach { (k, v) -> it.responseHeaders.add(k, v) }
                 val bytes = reply.body.toByteArray(Charsets.UTF_8)
                 it.sendResponseHeaders(reply.status, if (bytes.isEmpty()) -1 else bytes.size.toLong())
+                if (reply.bodyDelayMillis > 0) {
+                    it.responseBody.flush()
+                    Thread.sleep(reply.bodyDelayMillis)
+                }
                 if (bytes.isNotEmpty()) it.responseBody.write(bytes)
             }
         }

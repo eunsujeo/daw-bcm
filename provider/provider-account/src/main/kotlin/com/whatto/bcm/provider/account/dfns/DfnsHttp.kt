@@ -4,12 +4,14 @@ import co.dfns.sdk.auth.Signer
 import co.dfns.sdk.auth.UserActionChallenge
 import tools.jackson.core.JacksonException
 import tools.jackson.databind.json.JsonMapper
-import java.io.IOException
 import java.net.URI
 import java.net.http.HttpClient
 import java.net.http.HttpRequest
 import java.net.http.HttpResponse
 import java.time.Duration
+import java.util.concurrent.ExecutionException
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.TimeoutException
 
 /**
  * Dfns HTTP 한 번(쓰기는 사용자 액션 서명까지). SDK 전송은 받은 원문·`Retry-After`를 돌려주지 않아(응답 기록 — account.md 5.7절)
@@ -29,15 +31,23 @@ internal class DfnsHttp(
         /** 보낸 요청의 응답. */
         class Received(val status: Int, val body: ByteArray, val retryAfter: String?) : Outcome
 
-        /** 서명 단계가 거절해 요청은 보내지 않았다. */
-        class AuthRejected(val received: Received) : Outcome
+        /** 요청을 보내지 않았다(서명 단계에서 멈춤·보내기 전 시간 초과). [rateLimit]은 서명 단계의 429 응답. */
+        class NotSent(val reason: String, val rateLimit: Received? = null) : Outcome
 
-        /** 응답을 받지 못했다 — 서명 단계면 요청은 보내지 않았고, 요청 단계면 보냈는지 모른다. */
+        /** 요청을 보냈는지 모르고 응답도 없다. */
         class NoResponse(val reason: String) : Outcome
     }
 
+    private sealed interface Exchange {
+        class Got(val received: Outcome.Received) : Exchange
+
+        class Lost(val reason: String) : Exchange
+
+        object Expired : Exchange
+    }
+
     /** 한 호출(서명 단계 포함)이 [callTimeout] 안에 끝난다 — lease 만료 1분 전 규칙(account.md 3.1절 설정·한도). */
-    fun get(pathAndQuery: String): Outcome = send("GET", pathAndQuery, null, null, deadline())
+    fun get(pathAndQuery: String): Outcome = target(exchange("GET", pathAndQuery, null, null, deadline()))
 
     fun postSigned(path: String, body: ByteArray): Outcome {
         val deadline = deadline()
@@ -50,66 +60,89 @@ internal class DfnsHttp(
                     "userActionServerKind" to "Api",
                 ),
             )
-        val init = send("POST", "/auth/action/init", initBody, null, deadline)
-        if (init !is Outcome.Received) return init
-        if (init.status !in 200..299) return Outcome.AuthRejected(init)
+        val init = authStep("서명 요청", exchange("POST", "/auth/action/init", initBody, null, deadline))
+        if (init is Outcome.NotSent) return init
         val challenge =
-            parse { mapper.readValue(init.body, UserActionChallenge::class.java) }
+            parse { mapper.readValue((init as Outcome.Received).body, UserActionChallenge::class.java) }
                 ?.takeIf { !it.challengeIdentifier().isNullOrBlank() }
-                ?: return Outcome.NoResponse("서명 요청 응답을 읽지 못함")
+                ?: return Outcome.NotSent("서명 요청 응답을 읽지 못함")
         val assertion =
             try {
                 signer.sign(challenge)
             } catch (e: Exception) {
-                return Outcome.NoResponse("서명 실패: ${e.message}")
+                return Outcome.NotSent("서명 실패: ${e.message}")
             }
         val actionBody =
             mapper.writeValueAsBytes(
                 linkedMapOf("challengeIdentifier" to challenge.challengeIdentifier(), "firstFactor" to assertion),
             )
-        val action = send("POST", "/auth/action", actionBody, null, deadline)
-        if (action !is Outcome.Received) return action
-        if (action.status !in 200..299) return Outcome.AuthRejected(action)
+        val action = authStep("서명 완료", exchange("POST", "/auth/action", actionBody, null, deadline))
+        if (action is Outcome.NotSent) return action
         val userAction =
-            parse { mapper.readTree(action.body).get("userAction") }
+            parse { mapper.readTree((action as Outcome.Received).body).get("userAction") }
                 ?.takeIf { it.isString && it.stringValue().isNotBlank() }
                 ?.stringValue()
-                ?: return Outcome.NoResponse("사용자 액션 토큰을 읽지 못함")
-        return send("POST", path, body, userAction, deadline)
+                ?: return Outcome.NotSent("사용자 액션 토큰을 읽지 못함")
+        return target(exchange("POST", path, body, userAction, deadline))
+    }
+
+    // 서명 단계에서 멈추면 요청은 보내지 않은 것이다
+    private fun authStep(step: String, exchange: Exchange): Outcome = when (exchange) {
+        is Exchange.Expired -> Outcome.NotSent("$step 전 시간 초과")
+
+        is Exchange.Lost -> Outcome.NotSent("$step 응답 없음: ${exchange.reason}")
+
+        is Exchange.Got ->
+            when (exchange.received.status) {
+                in 200..299 -> exchange.received
+                429 -> Outcome.NotSent("$step 한도 초과", exchange.received)
+                else -> Outcome.NotSent("$step 거절 HTTP ${exchange.received.status}")
+            }
+    }
+
+    private fun target(exchange: Exchange): Outcome = when (exchange) {
+        is Exchange.Expired -> Outcome.NotSent("보내기 전 시간 초과")
+        is Exchange.Lost -> Outcome.NoResponse(exchange.reason)
+        is Exchange.Got -> exchange.received
     }
 
     private fun deadline() = System.nanoTime() + callTimeout.toNanos()
 
-    private fun send(
+    // HttpRequest.timeout은 본문 수신까지 재지 않아 응답 전체를 남은 시간으로 기다린다
+    private fun exchange(
         method: String,
         pathAndQuery: String,
         body: ByteArray?,
         userAction: String?,
         deadline: Long,
-    ): Outcome {
+    ): Exchange {
         val left = deadline - System.nanoTime()
-        if (left <= 0) return Outcome.NoResponse("시간 초과")
+        if (left <= 0) return Exchange.Expired
         val request =
             HttpRequest
                 .newBuilder(URI.create(base + pathAndQuery))
                 .method(
                     method,
                     body?.let { HttpRequest.BodyPublishers.ofByteArray(it) } ?: HttpRequest.BodyPublishers.noBody(),
-                )
-                .header("Content-Type", "application/json")
+                ).header("Content-Type", "application/json")
                 .header("Authorization", "Bearer $authToken")
-                .timeout(Duration.ofNanos(left))
                 .apply { if (userAction != null) header("X-DFNS-USERACTION", userAction) }
                 .build()
+        val future = client.sendAsync(request, HttpResponse.BodyHandlers.ofByteArray())
         return try {
-            val response = client.send(request, HttpResponse.BodyHandlers.ofByteArray())
-            Outcome.Received(
-                response.statusCode(),
-                response.body(),
-                response.headers().firstValue("Retry-After").orElse(null),
+            val response = future.get(left, TimeUnit.NANOSECONDS)
+            Exchange.Got(
+                Outcome.Received(
+                    response.statusCode(),
+                    response.body(),
+                    response.headers().firstValue("Retry-After").orElse(null),
+                ),
             )
-        } catch (e: IOException) {
-            Outcome.NoResponse("${e.javaClass.simpleName}: ${e.message}")
+        } catch (_: TimeoutException) {
+            future.cancel(true)
+            Exchange.Lost("시간 초과")
+        } catch (e: ExecutionException) {
+            Exchange.Lost("${e.cause?.javaClass?.simpleName}: ${e.cause?.message}")
         }
     }
 
