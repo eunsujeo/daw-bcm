@@ -130,7 +130,7 @@ class DfnsWalletPort internal constructor(private val http: DfnsHttp) : WalletPo
         val query = pageToken?.let { "?paginationToken=" + URLEncoder.encode(it, Charsets.UTF_8) } ?: ""
         return reply(http.get(WALLETS_PATH + query)) { body ->
             val items = body.get("items")?.takeIf { it.isArray } ?: bad("items 없음")
-            // org의 다른 네트워크 지갑은 대상이 아니다 — 아는 네트워크의 지갑만 읽는다(DFNS-WALLET-10)
+            // org의 다른 네트워크 지갑은 대상이 아니다 — 아는 네트워크의 지갑만 읽는다(vendor-differences.md 2.6절)
             val ours = items.values().filter { it.text("network")?.let(DfnsNetwork::ofDfnsName) != null }
             WalletPage(ours.map { wallet(it) ?: bad("지갑 항목을 읽지 못함") }, body.nextPageToken())
         }

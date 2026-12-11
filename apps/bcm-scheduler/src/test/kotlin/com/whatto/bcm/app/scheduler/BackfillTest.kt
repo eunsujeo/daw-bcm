@@ -302,14 +302,16 @@ class BackfillTest(@Autowired private val runner: StockFillRunner) {
     }
 
     @Test
-    fun `이미 있음 뒤 조회에서 못 찾음(없음·여럿·주소 다름) — 호출·응답 행만, 경보, 다음 lease 때 만들기부터`() {
+    fun `이미 있음 뒤 조회에서 못 찾음(없음·여럿·주소 다름·다른 재고의 지갑 id) — 호출·응답 행만, 경보, 다음 lease 때 만들기부터`() {
         Db.forget("BASE_SEPOLIA", null, "1")
         assign(1)
         val key = key(1)
+        val takenRef = Db.strings("SELECT vndr_ref FROM bcm_ntwk_rsrc_m WHERE stck_no = 2 AND ntwk_cd = 'BASE_SEPOLIA'")
         val cases = listOf(
             emptyList(),
             listOf(baseWallet("wa-a", key), baseWallet("wa-b", key)),
             listOf(baseWallet("wa-c", key, "0x" + "1".repeat(40))),
+            listOf(baseWallet(takenRef.single()!!, key)),
         )
         for (listed in cases) {
             WALLETS.listed.clear()
@@ -327,7 +329,27 @@ class BackfillTest(@Autowired private val runner: StockFillRunner) {
                 .isZero()
             assertThat(accountAddresses("acc_1")).hasSize(2)
         }
-        assertThat(WALLETS.creates).hasSize(3)
+        assertThat(WALLETS.creates).hasSize(4)
+    }
+
+    @Test
+    fun `이미 있음 뒤 조회 — 재고에 같은 형식 주소가 없으면 비교할 수 없어 저장하지 않음`() {
+        Db.forget("SOLANA_DEVNET", null, "1")
+        assign(1)
+        val key = key(1, "SOLANA_KEY")
+        WALLETS.listed += VendorWallet("wa-sol", key, "SOLANA_DEVNET", FakeWallets.address("SOLANA_DEVNET", key), null)
+        WALLETS.createReplies += { alreadyExists() }
+        val before = lastCall()
+
+        runner.run()
+
+        assertThat(calls(before)).containsExactly(
+            "CREATE 1 SOLANA_DEVNET - FAILED 1",
+            "EXIST_FIND 1 SOLANA_DEVNET ${before + 1} - 1",
+        )
+        assertThat(
+            Db.count("SELECT count(*) FROM bcm_ntwk_rsrc_m WHERE stck_no = 1 AND ntwk_cd = 'SOLANA_DEVNET'"),
+        ).isZero()
     }
 
     @Test
@@ -382,16 +404,7 @@ class BackfillTest(@Autowired private val runner: StockFillRunner) {
 
     @Test
     fun `계정 주소 충돌(정상 경로엔 없음) — 자원·계정 주소를 되돌리고 CREATE 응답은 따로 남김`() {
-        Db.forget("BASE_SEPOLIA", null, "1")
-        assign(1)
-        // 재고 1의 계정이 이미 재고 2의 Base 주소를 가진 것처럼
-        Db.owner(
-            """
-            INSERT INTO bcm_acnt_addr_m (acnt_id, ntwk_cd, wllt_addr, stck_no, frst_reg_dttm)
-            SELECT 'acc_1', ntwk_cd, wllt_addr, stck_no, now() FROM bcm_ntwk_rsrc_m WHERE stck_no = 2 AND ntwk_cd = 'BASE_SEPOLIA'
-            """.trimIndent(),
-        )
-        val before = lastCall()
+        val before = conflictingAccountAddress()
 
         runner.run()
 
@@ -400,6 +413,33 @@ class BackfillTest(@Autowired private val runner: StockFillRunner) {
             Db.count("SELECT count(*) FROM bcm_ntwk_rsrc_m WHERE stck_no = 1 AND ntwk_cd = 'BASE_SEPOLIA'"),
         ).isZero()
         assertThat(Db.leaseToken()).isNull()
+    }
+
+    @Test
+    fun `이미 있음 뒤 조회에서 계정 주소 충돌 — 조회 호출·응답 행도 함께 되돌려 남지 않음`() {
+        val before = conflictingAccountAddress()
+        WALLETS.createReplies += { alreadyExists() }
+        WALLETS.listed += baseWallet("wa-found", key(1))
+
+        runner.run()
+
+        assertThat(calls(before)).containsExactly("CREATE 1 BASE_SEPOLIA - FAILED 1")
+        assertThat(
+            Db.count("SELECT count(*) FROM bcm_ntwk_rsrc_m WHERE stck_no = 1 AND ntwk_cd = 'BASE_SEPOLIA'"),
+        ).isZero()
+    }
+
+    // 재고 1(연결됨, Base 빠짐)의 계정이 이미 재고 2의 Base 주소를 가진 것처럼. 앞 마지막 호출 번호
+    private fun conflictingAccountAddress(): Long {
+        Db.forget("BASE_SEPOLIA", null, "1")
+        assign(1)
+        Db.owner(
+            """
+            INSERT INTO bcm_acnt_addr_m (acnt_id, ntwk_cd, wllt_addr, stck_no, frst_reg_dttm)
+            SELECT 'acc_1', ntwk_cd, wllt_addr, stck_no, now() FROM bcm_ntwk_rsrc_m WHERE stck_no = 2 AND ntwk_cd = 'BASE_SEPOLIA'
+            """.trimIndent(),
+        )
+        return lastCall()
     }
 
     @Test
