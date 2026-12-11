@@ -31,7 +31,7 @@
 | R4 | 목록 응답은 {items, nextPageToken}이고, 마지막 쪽에는 `nextPageToken` 칸이 없었다(null이 아니라 칸 없음). limit 없이 두 지갑이 한 쪽에 왔다(기본 쪽 크기는 알 수 없음). limit 1이면 `nextPageToken`이 영숫자·`_`로 된 64자 문자열이었고, 그것을 `paginationToken`으로 준 다음 쪽은 나머지 하나였고 `nextPageToken` 칸이 없었다. limit 100000은 400 "Query parameters failed validation", details `too_big`·maximum 2000(`limit`)이었다. 지갑 항목 칸은 id·network·status `Active`·signingKey{id, scheme, curve, publicKey, storeId}·address·name·dateCreated·custodial true·tags였고, 이름은 접두어 뒤 0·1(SolanaDevnet 목록은 1·0 차례로 왔다). |
 | R5 | 두 BaseSepolia 지갑 생성은 200이었고(서명 단계 포함 약 1~2초) 응답의 network `BaseSepolia`, signingKey.id가 요청과 같았고 address가 있었다. |
 | R6 | 400 `{"error":{"id":…,"status":400,"message":"key already used for network","details":{"keyId":<요청 키>,"network":"BaseSepolia","walletId":<T6 지갑 id>}}}`였다. 오류 칸 `error`는 문자열이 아니라 객체였다. |
-| R7 | 이 실행의 모든 호출(서명 단계 `/auth/action/init`·`/auth/action` 포함)에서 429는 없었다. 직접 호출 도구가 헤더를 남긴 응답 가운데 job 상태·목록·지갑 생성(200·400)에는 `retry-after`(3~60)·`x-ratelimit-limit` 1000·`x-ratelimit-remaining`(985~999)·`x-ratelimit-reset`이 있었고, 서명 단계 두 응답에는 이 헤더가 없었다. |
+| R7 | 이 실행의 모든 호출(서명 단계 `/auth/action/init`·`/auth/action` 포함)에서 429는 없었다. 직접 호출 도구가 헤더를 남긴 응답 가운데 job 상태 200(T2·T7)·목록 200·400(T8)·지갑 생성 400(T9)에는 `retry-after`(3~60)·`x-ratelimit-limit` 1000·`x-ratelimit-remaining`(985~999)·`x-ratelimit-reset`이 있었고, 서명 단계 다섯 응답(T1·T3·T9 앞의 init 넷, T9 앞의 action 하나)에는 없었다. |
 
 ## 만든 벤더 자원
 
