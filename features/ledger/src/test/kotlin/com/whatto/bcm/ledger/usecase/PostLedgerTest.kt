@@ -17,7 +17,7 @@ import org.springframework.transaction.PlatformTransactionManager
 import org.springframework.transaction.support.TransactionTemplate
 import java.math.BigDecimal
 
-@SpringBootTest(classes = [LedgerTestApp::class], properties = [LedgerTestApp.EXECUTOR_ROLE])
+@SpringBootTest(classes = [LedgerTestApp::class])
 @Import(TestDatabase::class)
 @ExtendWith(OutputCaptureExtension::class)
 class PostLedgerTest(
