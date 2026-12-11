@@ -7,7 +7,8 @@ import com.whatto.bcm.account.port.BulkState
 import com.whatto.bcm.account.port.CreateTarget
 import com.whatto.bcm.account.port.VendorReply
 import com.whatto.bcm.account.port.VendorWallet
-import com.whatto.bcm.provider.account.dfns.FakeDfns.Reply
+import com.whatto.bcm.provider.account.FakeVendor
+import com.whatto.bcm.provider.account.FakeVendor.Reply
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.AfterEach
@@ -16,7 +17,7 @@ import tools.jackson.databind.json.JsonMapper
 import java.time.Duration
 
 class DfnsWalletPortTest {
-    private val dfns = FakeDfns()
+    private val dfns = FakeVendor().also(::onAuth)
     private val signer = KeySigner.fromEd25519PrivateKey("cr-test", ByteArray(32) { it.toByte() })
     private val port = DfnsWalletPort(dfns.baseUrl, "test-token", signer, Duration.ofSeconds(5))
     private val mapper = JsonMapper.builder().build()
@@ -295,7 +296,7 @@ class DfnsWalletPortTest {
     fun `no answer in the signing step is not sent`() {
         val quick = DfnsWalletPort(dfns.baseUrl, "test-token", signer, Duration.ofMillis(500))
         dfns.on("POST", "/auth/action/init", Reply(200, "{}", delayMillis = 1_500))
-        val closed = FakeDfns().also { it.close() }
+        val closed = FakeVendor().also { it.close() }
         val refused = DfnsWalletPort(closed.baseUrl, "test-token", signer, Duration.ofSeconds(5))
 
         val late = quick.create(createTarget, quick.createRequest(createTarget))
@@ -366,4 +367,14 @@ class DfnsWalletPortTest {
         """{"items":[${items.joinToString(",")}],"nextPageToken":${next?.let {
             mapper.writeValueAsString(it)
         } ?: "null"}}"""
+
+    // 서명 단계(/auth/action/init → /auth/action)는 기본으로 통과
+    private fun onAuth(fake: FakeVendor) {
+        fake.on(
+            "POST",
+            "/auth/action/init",
+            Reply(200, """{"challenge":"Y2hhbGxlbmdl","challengeIdentifier":"ch-1","allowCredentials":{}}"""),
+        )
+        fake.on("POST", "/auth/action", Reply(200, """{"userAction":"ua-token"}"""))
+    }
 }

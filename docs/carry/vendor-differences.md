@@ -144,6 +144,7 @@ sequenceDiagram
 | 서명 경로(account.md 5.9절) | 계정 주소 `stck_no` → 키 자원·네트워크 자원(Dfns 지갑 id) | 계정 주소 `stck_no` → vault, asset id는 환경별 자산 대응 |
 
 로컬 벤더: `vndr_tnnt_id`는 로컬 벤더 인스턴스 id(account.md 5.10절). `bat_knd_cd`·`rsrc_knd_cd`는 Dfns와 같은 값(`EVM`·`SOLANA`, `EVM_KEY`·`SOLANA_KEY`) — 벤더는 재고 행의 `prvd_cd`와 연결 환경이 알려 줌.
+`api_env`는 로컬 벤더 주소(URL). 2.2~2.5절의 자리에서는 Dfns와 같이 다룬다 — bulk 시작은 멱등이 아니고, 같은 키·네트워크 지갑은 하나라 이미 있으면 409 `WalletExists`('이미 있음'), bulk 상한 1,000, 429는 60초 창·`Retry-After` 1~60초(API 정본은 로컬 벤더 저장소 README).
 
 ### 2.11 예외 처리 체크리스트·공통 계약 시험에서 옮긴 것
 
