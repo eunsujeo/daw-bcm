@@ -3,11 +3,16 @@ package com.whatto.bcm.account.usecase
 import com.whatto.bcm.account.store.AccountEntity
 import com.whatto.bcm.account.store.AccountRepository
 import com.whatto.bcm.account.store.AccountStore
+import com.whatto.bcm.account.store.AddressStore
+import com.whatto.bcm.common.usecase.CurrentProvider
+import com.whatto.bcm.common.usecase.ListAssets
 import org.springframework.boot.persistence.autoconfigure.EntityScan
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import org.springframework.data.jpa.repository.config.EnableJpaRepositories
 import org.springframework.jdbc.core.simple.JdbcClient
+import org.springframework.transaction.PlatformTransactionManager
+import org.springframework.transaction.support.TransactionTemplate
 
 /** 앱이 `@Import`로 가져오는 account 설정. */
 @Configuration(proxyBeanMethods = false)
@@ -23,4 +28,13 @@ class AccountConfiguration {
 
     @Bean
     internal fun findAccounts(store: AccountStore): FindAccounts = FindAccounts(store)
+
+    // 발급·빼기는 READ COMMITTED(PostgreSQL 기본) — 재고를 잠근 뒤 낸 문장이 직전 커밋을 본다(account.md 3.4절)
+    @Bean
+    internal fun accountAddresses(
+        jdbc: JdbcClient,
+        listAssets: ListAssets,
+        provider: CurrentProvider,
+        transactions: PlatformTransactionManager,
+    ): AccountAddresses = AccountAddresses(AddressStore(jdbc), listAssets, provider, TransactionTemplate(transactions))
 }

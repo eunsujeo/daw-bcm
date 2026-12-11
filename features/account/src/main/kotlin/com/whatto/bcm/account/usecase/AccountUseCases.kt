@@ -79,7 +79,7 @@ sealed interface BankAccountsResult {
 class FindAccounts internal constructor(private val store: AccountStore) {
     /** 형식이 틀린 id·은행 계정 id는 없는 것과 같다(404). */
     fun customer(accountId: String): Account? {
-        if (!ACCOUNT_ID.matches(accountId)) return null
+        if (!ACCOUNT_ID_FORMAT.matches(accountId)) return null
         return store.findById(accountId)?.takeIf { it.accountType == AccountTypes.CUSTOMER }
     }
 
@@ -91,9 +91,5 @@ class FindAccounts internal constructor(private val store: AccountStore) {
             return BankAccountsResult.Invalid(listOf(notBankPurpose("purpose")))
         }
         return BankAccountsResult.Found(store.listBank(purpose))
-    }
-
-    private companion object {
-        val ACCOUNT_ID = Regex("^acc_[0-7][0-9a-hjkmnp-tv-z]{25}$")
     }
 }

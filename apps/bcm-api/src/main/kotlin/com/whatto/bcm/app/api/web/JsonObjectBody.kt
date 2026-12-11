@@ -1,41 +1,95 @@
 package com.whatto.bcm.app.api.web
 
+import com.whatto.bcm.common.usecase.AssetKey
 import com.whatto.bcm.common.usecase.FieldProblem
 import tools.jackson.core.JacksonException
+import tools.jackson.core.JsonParser
 import tools.jackson.core.JsonToken
 import tools.jackson.databind.json.JsonMapper
 
 /**
- * 요청 본문 — 문자열 칸만 있는 JSON 객체 하나(openapi 공통 notes "400 `VALIDATION_FAILED`가 되는 경우").
- * 모양 문제(깨진 JSON·중복 키·뒤에 붙은 값·모르는 칸·빠진 칸·문자열 아닌 값·null)는 처음 찾은 하나만 알린다.
+ * 요청 본문 — JSON 객체 하나(openapi 공통 notes "400 `VALIDATION_FAILED`가 되는 경우").
+ * 모양 문제(깨진 JSON·중복 키·뒤에 붙은 값·모르는 칸·빠진 칸·타입이 다른 값·null)는 처음 찾은 하나만 알린다.
  */
 object JsonObjectBody {
     private val factory = JsonMapper.builder().build().tokenStreamFactory()
 
-    fun readStrings(body: ByteArray?, fields: List<String>): Map<String, String> {
-        val values = linkedMapOf<String, String>()
-        try {
+    /** 문자열 칸만 있는 객체. */
+    fun readStrings(body: ByteArray?, fields: List<String>): Map<String, String> =
+        readObject(body, fields) { p, name, token ->
+            if (token != JsonToken.VALUE_STRING) throw invalid(name, STRING)
+            p.string
+        }
+
+    /** `{"assets": [{"network", "symbol"}, …]}`(openapi `AssetsRequest`). 빈 배열·값 형식은 부르는 쪽이 본다. */
+    fun readAssets(body: ByteArray?): List<AssetKey> = readObject(body, listOf(ASSETS)) { p, name, token ->
+        if (token != JsonToken.START_ARRAY) throw invalid(name, "must be an array")
+        val items = mutableListOf<AssetKey>()
+        while (true) {
+            val itemToken = p.nextToken()
+            if (itemToken == JsonToken.END_ARRAY) break
+            val path = "$ASSETS[${items.size}]"
+            if (itemToken != JsonToken.START_OBJECT) throw invalid(path, "must be an object")
+            val pair = readFields(p, path, listOf(NETWORK, SYMBOL)) { field, valueToken ->
+                if (valueToken != JsonToken.VALUE_STRING) throw invalid("$path.$field", STRING)
+                p.string
+            }
+            requireAll(pair, path, listOf(NETWORK, SYMBOL))
+            items += AssetKey(pair.getValue(NETWORK), pair.getValue(SYMBOL))
+        }
+        items
+    }.getValue(ASSETS)
+
+    /** 맨 위 객체 하나. 빠진 칸은 뒤에 붙은 값까지 본 뒤에 알린다(깨진 본문은 늘 `body`로). */
+    private fun <V : Any> readObject(
+        body: ByteArray?,
+        fields: List<String>,
+        value: (JsonParser, String, JsonToken?) -> V,
+    ): Map<String, V> {
+        val values = try {
             factory.createParser(body ?: ByteArray(0)).use { p ->
                 if (p.nextToken() != JsonToken.START_OBJECT) throw invalid(BODY, NOT_OBJECT)
-                while (p.nextToken() == JsonToken.PROPERTY_NAME) {
-                    val name = p.currentName()
-                    val token = p.nextToken()
-                    if (name in values) throw invalid(name, "duplicate field")
-                    if (name !in fields) throw invalid(name, "unknown field")
-                    if (token != JsonToken.VALUE_STRING) throw invalid(name, "must be a string")
-                    values[name] = p.string
-                }
-                if (p.nextToken() != null) throw invalid(BODY, NOT_OBJECT)
+                readFields(p, null, fields) { name, token -> value(p, name, token) }
+                    .also { if (p.nextToken() != null) throw invalid(BODY, NOT_OBJECT) }
             }
         } catch (e: JacksonException) {
             throw invalid(BODY, NOT_OBJECT)
         }
-        fields.firstOrNull { it !in values }?.let { throw invalid(it, "required") }
+        requireAll(values, null, fields)
         return values
     }
 
+    /** 객체 시작 바로 뒤부터 끝까지. 칸 이름은 [path] 아래로 알린다. */
+    private fun <V : Any> readFields(
+        p: JsonParser,
+        path: String?,
+        fields: List<String>,
+        value: (String, JsonToken?) -> V,
+    ): Map<String, V> {
+        val values = linkedMapOf<String, V>()
+        while (p.nextToken() == JsonToken.PROPERTY_NAME) {
+            val name = p.currentName()
+            val token = p.nextToken()
+            val at = at(path, name)
+            if (name in values) throw invalid(at, "duplicate field")
+            if (name !in fields) throw invalid(at, "unknown field")
+            values[name] = value(name, token)
+        }
+        return values
+    }
+
+    private fun requireAll(values: Map<String, *>, path: String?, fields: List<String>) {
+        fields.firstOrNull { it !in values }?.let { throw invalid(at(path, it), "required") }
+    }
+
+    private fun at(path: String?, name: String) = if (path == null) name else "$path.$name"
+
     private const val BODY = "body"
     private const val NOT_OBJECT = "must be one JSON object"
+    private const val STRING = "must be a string"
+    private const val ASSETS = "assets"
+    private const val NETWORK = "network"
+    private const val SYMBOL = "symbol"
 
     private fun invalid(field: String, reason: String) =
         ApiException.validationFailed(listOf(FieldProblem(field, reason)))
