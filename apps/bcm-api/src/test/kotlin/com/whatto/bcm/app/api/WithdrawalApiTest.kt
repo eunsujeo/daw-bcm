@@ -262,7 +262,9 @@ class WithdrawalApiTest(@Value("\${local.server.port}") port: Int) {
     @Test
     fun `정지 중이면 새 키는 503 — 송금·배정을 남기지 않고, 이미 있는 키는 202·409`() {
         pool(balance = "10")
+        pool(balance = "10")
         val before = withdraw(body())
+        val assigned = LedgerTestData.rows("SELECT wllt_addr, last_asgn_dttm FROM bcm_addr_asgn_m")
         RoleSql.owner("UPDATE bcm_trf_hlt_m SET hlt_yn = true")
 
         val halted = withdraw(body(key = "wd-halt"), "req-halt")
@@ -282,11 +284,12 @@ class WithdrawalApiTest(@Value("\${local.server.port}") port: Int) {
         assertThat(id(same)).isEqualTo(id(before))
         assertThat(other.status).isEqualTo(409)
         assertThat(LedgerTestData.rows("SELECT ext_tx_id FROM bcm_trf_m")).containsExactly("wd-0001")
-        assertThat(LedgerTestData.rows("SELECT count(*) FROM bcm_addr_asgn_m")).containsExactly("1")
+        assertThat(LedgerTestData.rows("SELECT wllt_addr, last_asgn_dttm FROM bcm_addr_asgn_m")).isEqualTo(assigned)
     }
 
     @Test
-    fun `같은 키 동시 요청은 송금 하나 — 모두 같은 bcTxId`() {
+    fun `같은 키 동시 요청은 송금 하나 — 모두 같은 bcTxId, 배정도 하나`() {
+        pool(balance = "10")
         pool(balance = "10")
 
         val replies = concurrently(8) { withdraw(body(key = "wd-same")) }
@@ -294,6 +297,54 @@ class WithdrawalApiTest(@Value("\${local.server.port}") port: Int) {
         assertThat(replies.map { it.status }).containsOnly(202)
         assertThat(replies.map { id(it) }.toSet()).hasSize(1)
         assertThat(LedgerTestData.rows("SELECT count(*) FROM bcm_trf_m")).containsExactly("1")
+        assertThat(LedgerTestData.rows("SELECT count(*) FROM bcm_addr_asgn_m")).containsExactly("1")
+    }
+
+    @Test
+    fun `배정을 그사이 다른 접수가 가져가면 되돌리고 다시 골라 다음 주소로 접수`() {
+        val (first, second) = listOf(pool(balance = "10").address, pool(balance = "10").address).sorted()
+        val pool = Executors.newSingleThreadExecutor()
+        TestDatabase.owner().use { other ->
+            other.autoCommit = false
+            other.createStatement().use {
+                it.execute(
+                    "INSERT INTO bcm_addr_asgn_m (ntwk_cd, wllt_addr, last_asgn_dttm) " +
+                        "VALUES ('ETHEREUM_SEPOLIA', '$first', now())",
+                )
+            }
+            val reply = pool.submit<TestHttp.Reply> { withdraw(body(key = "wd-lost")) }
+            waitForLock()
+            other.commit()
+
+            assertThat(source(reply.get(30, TimeUnit.SECONDS))).isEqualTo(second)
+        }
+        pool.shutdown()
+        assertThat(LedgerTestData.rows("SELECT wllt_addr FROM bcm_addr_asgn_m ORDER BY 1"))
+            .containsExactly(first, second)
+    }
+
+    @Test
+    fun `블록 포함된 송금은 막힘 기준을 넘겨도 막지 않는다`() {
+        val (first, second) = listOf(pool(balance = "10").address, pool(balance = "10").address).sorted()
+        val included = withdraw(body(key = "wd-inc"))
+        RoleSql.owner(
+            "UPDATE bcm_trf_m SET trf_stcd = 'INCLUDED', sbmt_dttm = now(), " +
+                "frst_reg_dttm = now() - interval '31 minutes' WHERE trf_id = '${id(included)}'",
+        )
+
+        val next = (1..2).map { source(withdraw(body(key = "wd-inc-$it"))) }
+
+        assertThat(source(included)).isEqualTo(first)
+        assertThat(next).containsExactly(second, first)
+    }
+
+    // 접수의 배정 문장이 다른 세션의 행 잠금을 기다리기 시작할 때까지
+    private fun waitForLock() {
+        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10)
+        while (LedgerTestData.rows("SELECT pid FROM pg_stat_activity WHERE wait_event_type = 'Lock'").isEmpty()) {
+            check(System.nanoTime() < deadline) { "접수가 배정 행 잠금을 기다리지 않는다" }
+            Thread.sleep(20)
+        }
     }
 
     @Test
