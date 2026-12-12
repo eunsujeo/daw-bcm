@@ -20,7 +20,7 @@ import java.time.Instant
 import java.time.format.DateTimeParseException
 
 /** Dfns Transfer Asset(DFNS-TX-03) — 쓰기는 사용자 액션 서명까지([DfnsHttp]). */
-class DfnsTransferPort(private val http: DfnsHttp) : TransferPort {
+class DfnsTransferPort internal constructor(private val http: DfnsHttp) : TransferPort {
     private val mapper = JsonMapper.builder().build()
 
     override fun request(target: SendTarget): ByteArray {
@@ -32,9 +32,9 @@ class DfnsTransferPort(private val http: DfnsHttp) : TransferPort {
         requireSame(request, target)
         val received = http.postSigned(transfersPath(target), request) as? DfnsHttp.Outcome.Received
             ?: return SubmitReply.Unknown(null)
-        // 첫 제출의 412 "Blocked by policy"만 실패 — 정책 판정은 위험 수용 결정(carry-decisions 0045, DFNS-TX-12).
+        // 첫 제출의 412 + 정확한 문구 "Blocked by policy"만 실패 — 위험 수용 결정(carry-decisions 0045).
         // 찾기(같은 요청 다시 보내기)에서는 쓰지 않는다
-        if (received.status == 412 && errorMessage(received)?.equals(BLOCKED, ignoreCase = true) == true) {
+        if (received.status == 412 && errorMessage(received) == BLOCKED) {
             return SubmitReply.Failed(response(received), FailureReason.POLICY_BLOCKED)
         }
         val transfer = matching(received, target) ?: return SubmitReply.Unknown(response(received))
@@ -75,7 +75,7 @@ class DfnsTransferPort(private val http: DfnsHttp) : TransferPort {
 
             "Failed" -> failed(response, t)
 
-            // 해시 없는 정책 거절은 실패, 시각은 datePolicyResolved — 위험 수용 결정(carry-decisions 0045, DFNS-TX-12·DFNS-TX-13)
+            // 해시 없는 정책 거절은 실패, 시각은 datePolicyResolved — 위험 수용 결정(carry-decisions 0045), 상태 DFNS-TX-10·시각 DFNS-TX-09
             "Rejected" -> when {
                 t.chain != Chain.NONE -> hold(VendorHoldReason.UNREGISTERED_FAILURE)
                 t.policyResolvedAt == null -> hold(VendorHoldReason.MISSING_EVIDENCE)

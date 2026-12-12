@@ -73,6 +73,10 @@ class DfnsTransferPortTest {
             "POST",
             path,
             Reply(412, """{"error":{"status":412,"message":"Approval required"}}"""),
+            Reply(412, """{"error":{"status":412,"message":"blocked by policy"}}"""),
+            Reply(403, """{"error":{"status":403,"message":"Blocked by policy"}}"""),
+            Reply(412, """{"error":{"status":412,"message":1}}"""),
+            Reply(412, "Blocked by policy"),
             Reply(409, """{"error":{"status":409,"message":"externalId already used"}}"""),
             Reply(500, ""),
             Reply(200, transfer(externalId = "trf_1-a2")),
@@ -88,11 +92,11 @@ class DfnsTransferPortTest {
             Reply(200, transfer(), delayMillis = 3000),
         )
 
-        val replies = (1..14).map { port.submit(target, request) }
+        val replies = (1..18).map { port.submit(target, request) }
 
         assertThat(replies).allSatisfy { assertThat(it).isInstanceOf(SubmitReply.Unknown::class.java) }
         assertThat((replies[0] as SubmitReply.Unknown).response!!.httpStatus).isEqualTo(412)
-        assertThat((replies[13] as SubmitReply.Unknown).response).isNull()
+        assertThat((replies[17] as SubmitReply.Unknown).response).isNull()
 
         dfns.on("POST", "/auth/action/init", Reply(500, ""))
         val before = dfns.calls("POST", path).size
@@ -174,8 +178,13 @@ class DfnsTransferPortTest {
             Reply(200, transfer(status = "Failed", reason = "x", confirmed = AT2)),
             Reply(200, transfer(status = "Rejected", reason = "blocked by policy")),
             Reply(200, transfer(status = "Broadcasted", broadcasted = AT1)),
+            Reply(200, transfer(status = "Rejected", reason = "blocked by policy", policyResolved = "yesterday")),
+            Reply(
+                200,
+                transfer(status = "Rejected", reason = "blocked by policy", policyResolved = AT1, broadcasted = AT1),
+            ),
         )
-        val strict = (1..6).map { (port.status(target, "xfr-1") as StatusReply.Hold).reason }
+        val strict = (1..8).map { (port.status(target, "xfr-1") as StatusReply.Hold).reason }
 
         assertThat(strict).containsExactly(
             VendorHoldReason.MISSING_EVIDENCE,
@@ -184,6 +193,8 @@ class DfnsTransferPortTest {
             VendorHoldReason.FUNDS_STATE_UNKNOWN,
             VendorHoldReason.MISSING_EVIDENCE,
             VendorHoldReason.MISSING_EVIDENCE,
+            VendorHoldReason.MISSING_EVIDENCE,
+            VendorHoldReason.UNREGISTERED_FAILURE,
         )
 
         assertThat(held.map { (it as StatusReply.Hold).reason }).containsExactly(
