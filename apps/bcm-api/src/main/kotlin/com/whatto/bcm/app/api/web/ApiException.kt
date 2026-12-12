@@ -111,6 +111,13 @@ class ApiException(
         fun transferNotFound() =
             ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "no such transfer", mapOf("resource" to "TRANSFER"))
 
+        fun haltVersionChanged() = ApiException(
+            HttpStatus.CONFLICT,
+            "CONFLICT",
+            "the halt version has changed — read it again",
+            mapOf("reason" to "HALT_VERSION_CHANGED"),
+        )
+
         fun mappingRemoved(indexes: List<Int>) = ApiException(
             HttpStatus.CONFLICT,
             "CONFLICT",
