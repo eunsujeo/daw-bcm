@@ -24,10 +24,11 @@ class RacingRun {
         omnibus = LedgerTestData.address(purpose = "CUSTOMER_OMNIBUS")
         LedgerTestData.balance(pool, "USDC", "100")
         RoleSql.owner(
-            "INSERT INTO bcm_addr_bal_l (bctx_id, leg_no, rsn_cd, ntwk_cd, wllt_addr, tkn_smbl, dlt_amt, frst_reg_dttm) " +
-                "VALUES ('seed', 0, 'SEED', '${pool.network}', '${pool.address}', 'USDC', 100, now())",
+            "INSERT INTO bcm_addr_bal_l (bctx_id, leg_no, rsn_cd, ntwk_cd, wllt_addr, tkn_smbl, dlt_amt, " +
+                "frst_reg_dttm) VALUES ('seed', 0, 'SEED', '${pool.network}', '${pool.address}', 'USDC', 100, now())",
         )
-        ids = List(20) { seed("WITHDRAWAL", TO, "1") } + List(10) { seed("INTERNAL_TRANSFER", omnibus.address, "2") }
+        val withdrawals = List(20) { seed("WITHDRAWAL", TO, "1") }
+        ids = withdrawals + List(10) { seed("INTERNAL_TRANSFER", omnibus.address, "2") }
     }
 
     /** 실행기 [workers]개가 열린 송금이 없을 때까지(또는 2분) 처리 한 바퀴를 되풀이한다. */

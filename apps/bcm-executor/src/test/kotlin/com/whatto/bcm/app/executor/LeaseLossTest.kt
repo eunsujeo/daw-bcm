@@ -29,7 +29,7 @@ class LeaseLossTest(@Autowired private val process: ProcessTransfers, @Autowired
     @TestConfiguration(proxyBeanMethods = false)
     class Vendor {
         @Bean
-        fun racingVendor() = RacingVendor(slowEvery = 4, slowMillis = 60)
+        fun racingVendor() = RacingVendor(slowEvery = 4, slowCallMillis = 60, slowRequestMillis = 500)
 
         @Bean
         @Primary
