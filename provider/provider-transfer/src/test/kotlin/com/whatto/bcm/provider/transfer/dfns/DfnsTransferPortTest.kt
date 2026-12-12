@@ -38,7 +38,8 @@ class DfnsTransferPortTest {
             """{"kind":"Erc20","contract":"$TOKEN","to":"$TO","amount":"1500000","externalId":"trf_1-a1"}""",
         )
         assertThat(String(port.request(sol))).isEqualTo(
-            """{"kind":"Spl","mint":"$MINT","to":"$SOL_TO","amount":"10000","externalId":"trf_2-a1"}""",
+            """{"kind":"Spl","mint":"$MINT","to":"$SOL_TO","amount":"10000","externalId":"trf_2-a1",""" +
+                """"createDestinationAccount":true}""",
         )
         assertThat(port.request(target.copy(amount = BigDecimal("1.500000")))).isEqualTo(port.request(target))
         assertThatThrownBy { port.request(target.copy(amount = BigDecimal.ZERO)) }.hasMessageContaining("0보다")
@@ -282,21 +283,29 @@ class DfnsTransferPortTest {
     }
 
     @Test
-    fun `Solana 응답 대조 — mint·주소는 글자 그대로(대소문자가 다르면 다른 송금)`() {
+    fun `Solana 응답 대조 — mint·주소는 글자 그대로(대소문자가 다르면 다른 송금), 토큰 계정 만들기 칸은 보지 않는다`() {
         val sol = SendTarget("trf_2-a1", Asset("SOLANA_DEVNET", "USDC", 6, MINT), WALLET, SOL_TO, BigDecimal("0.01"))
-        fun solTransfer(to: String) = """
+        fun solTransfer(to: String, extra: String = "") = """
             {"id": "xfr-9", "walletId": "$WALLET", "network": "SolanaDevnet", "status": "Pending",
-             "requestBody": {"kind": "Spl", "mint": "$MINT", "to": "$to", "amount": "10000", "externalId": "trf_2-a1"},
+             "requestBody": {"kind": "Spl", "mint": "$MINT", "to": "$to", "amount": "10000", "externalId": "trf_2-a1"$extra},
              "dateRequested": "2026-12-12T01:00:00.000Z"}
         """.trimIndent()
-        dfns.on("POST", path, Reply(200, solTransfer(SOL_TO)), Reply(200, solTransfer(SOL_TO.lowercase())))
+        dfns.on(
+            "POST",
+            path,
+            Reply(200, solTransfer(SOL_TO)),
+            Reply(200, solTransfer(SOL_TO.lowercase())),
+            Reply(200, solTransfer(SOL_TO, """, "createDestinationAccount": true""")),
+        )
         val request = port.request(sol)
 
         val created = port.submit(sol, request)
         val otherCase = port.submit(sol, request)
+        val echoed = port.submit(sol, request)
 
         assertThat(created).isInstanceOf(SubmitReply.Created::class.java)
         assertThat(otherCase).isInstanceOf(SubmitReply.Unknown::class.java)
+        assertThat(echoed).isInstanceOf(SubmitReply.Created::class.java)
     }
 
     @Test

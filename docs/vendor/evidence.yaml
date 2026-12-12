@@ -976,6 +976,18 @@
   checked: 2026-12-11
   note: "거절 1건과 뒤이은 송금 2건의 관찰. Dfns SaaS sandbox·이 시점, SolanaDevnet·USDC devnet(mint 4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU)·nonce 계정 2개를 둔 지갑 하나만. 승인 정책은 이 시험에서 만들어 그 지갑에만 걸었고(filters.walletId.in, Wallets:Sign, AlwaysTrigger, RequestApproval), 승인자는 송금을 요청한 것과 같은 서비스 계정 하나(initiatorCanApprove·serviceAccountsCanApprove true, autoRejectTimeout 30), 끝난 뒤 지웠다(Archived) — 온프렘 release·메인넷·사람 승인자는 보지 않았다. 1회 실행의 관찰이며 벤더 보장이 아니다. 구현 세션이 저장소 밖 스크립트(~/Workspace/nonce-test/nonce/p*.py, REST·devnet 공개 RPC 직접)로 실행했고, 등록 때 원 기록(~/Workspace/nonce-test/runs/20261211T01*-nonce-pol-*)과 다시 대조했다. 사용자 승인(2026-12-11 '추천대로'). 운영 코드가 인용할 수 없고 자동화 근거가 아니다(kind direct-test). 환경별 자산 근거가 아니다(scope 없음)."
 
+- id: DFNS-TX-37
+  claim: "Dfns Transfer Asset(POST /wallets/{walletId}/transfers, operationId transferAsset) 요청 본문의 SPL 변형은 제목이 \"Solana Program Library Token (SPL and SPL 2022)\"이고 kind는 \"Spl\" 또는 \"Spl2022\"이며 필수 칸은 kind·to·amount·mint다. mint는 base58 32~44자 문자열, 설명 \"The mint account address.\", to 설명 \"The destination address.\", amount는 숫자만(^\\d+$), 설명 \"The amount of tokens to transfer in minimum denomination.\"이다. 선택 칸 createDestinationAccount는 불리언이고 설명은 \"If `true`, pay to create the associated token account for the recipient if it doesn't exist. Defaults to `false`.\"이다. 선택 칸에 externalId(IdempotencyExternalId)도 있다."
+  source: https://docs.dfns.co/api-reference/wallets/transfer-asset
+  checked: 2026-12-12
+  note: "페이지에 실린 openapi info.version 2.0.822. 공개 문서는 SaaS 최신 기준 — 온프렘 release는 연동 시험으로 확인한다. 문서에 없음: createDestinationAccount가 false(기본)이고 받는 쪽 토큰 계정이 없을 때의 결과(관찰은 DFNS-TX-26), 응답 requestBody가 이 칸을 되돌려 주는지, 만들기 rent를 누가 내는지(DFNS-TX-38). 용도: Dfns 어댑터의 SPL 요청 칸(kind Spl·mint, createDestinationAccount true). 응답 대조는 이 칸을 보지 않는다. 사용자 승인(2026-12-12 '추천대로' — 공개 문서 근거 등록). 구현 세션이 2026-12-12 페이지를 열어 원문을 읽고 등록. 자금 이동 자동화 근거가 아니다(scope 없음 — 요청 모양 근거)."
+
+- id: DFNS-TX-38
+  claim: "Dfns Solana 네트워크 문서의 Receiving SPL tokens 절: \"Before a wallet can receive an SPL token, it needs an Associated Token Account (ATA) for that specific token.\" \"When using the Transfer Asset endpoint, set `createDestinationAccount: true` to automatically create the recipient's ATA.\" \"Creating an ATA costs a small amount of SOL (rent).\" \"When using `createDestinationAccount: true`, the transaction's fee payer pays this rent: the sender, or the fee sponsor if the transfer is sponsored.\""
+  source: https://docs.dfns.co/networks/solana
+  checked: 2026-12-12
+  note: "페이지에 버전·날짜 표시 없음. 공개 문서는 SaaS 최신 기준 — 온프렘 release는 연동 시험으로 확인한다. 문서에 없음: createDestinationAccount 없이 토큰 계정이 없는 주소로 보낼 때의 결과(관찰은 DFNS-TX-26). 용도: Solana 송금에 createDestinationAccount true를 싣는 설계(보내는 지갑이 rent를 냄, 수수료 대납이면 대납자). 사용자 승인(2026-12-12 '추천대로' — 공개 문서 근거 등록). 구현 세션이 2026-12-12 페이지를 열어 원문을 읽고 등록. 자금 이동 자동화 근거가 아니다(scope 없음 — 요청 모양 근거)."
+
 - id: DFNS-WH-01
   claim: "웹훅 서명은 X-DFNS-WEBHOOK-SIGNATURE: sha256=<hex> (HMAC-SHA256, webhook secret). timestampSent 5분 초과 거부 권장."
   source: https://docs.dfns.co/guides/developers/webhooks

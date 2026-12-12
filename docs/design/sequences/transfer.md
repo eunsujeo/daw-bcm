@@ -857,7 +857,7 @@ erDiagram
 |---|---|---|---|---|---|---|
 | `trf_01k7m1a2b3fh6sn2sz5regrjtt` | 1 | `{"kind":"Erc20","contract":"0x1c7d4b196cb0c7b01d743fbc6116a902379c7238","to":"0x8ba1f109551bd432803012645ac136ddd64dba72","amount":"250000000","externalId":"trf_01k7m1a2b3fh6sn2sz5regrjtt-a1"}` | `xfr-01kx2-a0001-e000000000000001` | `Confirmed` | `0x3d5f7a9c1e3b5d7f9a1c3e5b7d9f1a3c5e7b9d1f3a5c7e9b1d3f5a7c9e1b3d5f` | 2026-12-15 01:00:05Z |
 | `trf_01k7m3c4d5fh6sn2sz5regrjtt` | 1 | `{"kind":"Erc20","contract":"0x1c7d4b196cb0c7b01d743fbc6116a902379c7238","to":"0x5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a","amount":"40000000","externalId":"trf_01k7m3c4d5fh6sn2sz5regrjtt-a1"}` | `xfr-01kx2-a0002-e000000000000002` | `Broadcasted` | `0x9a1c3e5b7d9f1a3c5e7b9d1f3a5c7e9b1d3f5a7c9e1b3d5f7a9c1e3b5d7f9a1c` | 2026-12-15 02:00:04Z |
-| `trf_01k7m5e6f7fh6sn2sz5regrjtt` | 1 | `{"kind":"Spl","mint":"4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU","to":"3vZ8kQ2mN5pR7tW9xY1aB4cD6eF8gH2jK4mN6pQ8rS1T","amount":"12750000","externalId":"trf_01k7m5e6f7fh6sn2sz5regrjtt-a1"}` | NULL | NULL | NULL | 2026-12-15 03:00:06Z |
+| `trf_01k7m5e6f7fh6sn2sz5regrjtt` | 1 | `{"kind":"Spl","mint":"4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU","to":"3vZ8kQ2mN5pR7tW9xY1aB4cD6eF8gH2jK4mN6pQ8rS1T","amount":"12750000","externalId":"trf_01k7m5e6f7fh6sn2sz5regrjtt-a1","createDestinationAccount":true}` | NULL | NULL | NULL | 2026-12-15 03:00:06Z |
 
 이 표를 쓰는 규칙:
 

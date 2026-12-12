@@ -45,13 +45,27 @@ class LocalTransferPortTest {
     }
 
     @Test
-    fun `Solana — mint·base58 주소 그대로, 최소 단위 금액`() {
+    fun `Solana — mint·base58 주소 그대로, 최소 단위 금액, 받는 쪽 토큰 계정 만들기`() {
         val solUsdc = Asset("SOLANA_DEVNET", "USDC", 6, MINT)
         val solTarget = SendTarget("trf_9-a1", solUsdc, WALLET, SOL_TO, BigDecimal("0.01"))
 
         assertThat(String(port.request(solTarget))).isEqualTo(
-            """{"token":"$MINT","to":"$SOL_TO","amount":"10000","externalId":"trf_9-a1"}""",
+            """{"token":"$MINT","to":"$SOL_TO","amount":"10000","externalId":"trf_9-a1","createDestinationAccount":true}""",
         )
+    }
+
+    @Test
+    fun `Solana 응답 대조 — 토큰 계정 만들기 칸까지 되돌려 줘야 같은 송금`() {
+        val solTarget =
+            SendTarget("trf_1-a1", Asset("SOLANA_DEVNET", "USDC", 6, MINT), WALLET, SOL_TO, BigDecimal("0.01"))
+        fun sol(extra: String) = transfer(token = MINT, to = SOL_TO, amount = "10000")
+            .replace(""""externalId": "trf_1-a1"}""", """"externalId": "trf_1-a1"$extra}""")
+            .replace(""""network": "ETHEREUM_SEPOLIA"""", """"network": "SOLANA_DEVNET"""")
+        vendor.on("POST", path, Reply(200, sol(""", "createDestinationAccount": true""")), Reply(200, sol("")))
+        val request = port.request(solTarget)
+
+        assertThat(port.submit(solTarget, request)).isInstanceOf(SubmitReply.Created::class.java)
+        assertThat(port.submit(solTarget, request)).isInstanceOf(SubmitReply.Unknown::class.java)
     }
 
     @Test
