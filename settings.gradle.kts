@@ -22,7 +22,7 @@ rootProject.name = "daw-bcm"
 mapOf(
     "apps" to listOf("bcm-api", "bcm-webhook", "bcm-executor", "bcm-relay", "bcm-scheduler"),
     // 기능 모듈은 기능 단계마다 더한다(docs/design/architecture.md)
-    "features" to listOf("common", "account", "ledger"),
+    "features" to listOf("common", "account", "ledger", "transfer"),
     // 벤더 어댑터 — SDK는 이 안에만
     "provider" to listOf("provider-account"),
 ).forEach { (dir, modules) ->
