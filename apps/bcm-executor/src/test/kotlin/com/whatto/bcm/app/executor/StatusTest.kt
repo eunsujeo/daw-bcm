@@ -315,7 +315,7 @@ class StatusTest(@Autowired private val process: ProcessTransfers, @Autowired pr
         )
         vendor.status = { StatusReply.Finalized(body("Confirmed"), "Confirmed", HASH, AT) }
 
-        assertThatThrownBy { process.runOnce() }.isInstanceOf(LedgerDuplicateException::class.java)
+        assertThatThrownBy { process.runOnce() }.cause().isInstanceOf(LedgerDuplicateException::class.java)
 
         assertThat(state(id)).matches("SUBMITTED null null null 300 [0-9a-f-]{36}")
         assertThat(rows("SELECT vndr_stcd, tx_hash FROM bcm_trf_atmp_m")).containsExactly("Pending null")
@@ -337,6 +337,25 @@ class StatusTest(@Autowired private val process: ProcessTransfers, @Autowired pr
         assertThat(state(open)).isEqualTo("SUBMITTED null null null 30")
         assertThat(state(held)).isEqualTo("SUBMITTED MISSING_EVIDENCE null held 600")
         assertThat(rows("SELECT trf_id FROM bcm_trf_rsp_l") + rows("SELECT trf_id FROM bcm_trf_trns_l")).isEmpty()
+    }
+
+    @Test
+    fun `다시 읽기가 429 아닌 4xx면 그대로 두되 응답 기록·경보, 429는 남기지 않는다`(output: CapturedOutput) {
+        val gone = submitted()
+        val busy = submitted()
+        vendor.status = {
+            val code = if (it == "vt-$gone") 404 else 429
+            StatusReply.Unavailable(VendorResponse(code, "x".toByteArray()))
+        }
+
+        process.runOnce()
+        process.runOnce()
+
+        assertThat(state(gone)).isEqualTo("SUBMITTED null null null 30")
+        assertThat(state(busy)).isEqualTo("SUBMITTED null null null 30")
+        assertThat(rows("SELECT trf_id, http_status FROM bcm_trf_rsp_l")).containsExactly("$gone 404")
+        assertThat(output).containsOnlyOnce("alert=TRANSFER_STATUS_REJECTED bcTxId=$gone httpStatus=404")
+        assertThat(output).doesNotContain("bcTxId=$busy httpStatus")
     }
 
     @Test

@@ -104,7 +104,7 @@ class DfnsTransferPort internal constructor(private val http: DfnsHttp) : Transf
                 hold(VendorHoldReason.DUPLICATE_TRANSACTION)
 
             // 실패 시각 칸이 없어 BCM이 읽은 시각(DFNS-TX-09). 사유는 판정 근거가 아니라 분류만(carry-decisions 0046) —
-            // 가스 부족에서만 관찰한 문구(DFNS-TX-11·DFNS-TX-21)
+            // 가스 부족에서만 관찰한 문구(vendor-differences.md 실패 사유 줄)
             else -> StatusReply.Failed(
                 response,
                 t.status,

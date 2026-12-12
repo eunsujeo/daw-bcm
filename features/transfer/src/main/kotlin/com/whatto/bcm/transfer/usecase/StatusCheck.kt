@@ -113,8 +113,14 @@ internal class StatusCheck(
         // 그대로여도(보류 중 진행 등) 처음 본 해시는 남긴다 — 뒤에 다른 해시로 종결되면 보류하게
         val firstHash = (reply as? StatusReply.Pending)?.txHash?.takeIf { attempt.txHash == null }
         val response = response(reply)
-        if (response != null && (statusChanged || firstHash != null || plan != StatusPlan.Keep)) {
+        // 저절로 풀리지 않을 거절(429 아닌 4xx)은 판단 없이 그대로 두되 응답을 남기고 경보 — 조용히 머물지 않게
+        val rejected = reply is StatusReply.Unavailable && response != null &&
+            response.httpStatus in 400..499 && response.httpStatus != 429
+        if (response != null && (statusChanged || firstHash != null || plan != StatusPlan.Keep || rejected)) {
             tx.execute { store.logResponse(claimed.id, 1, "STATUS", response.httpStatus, response.body) }
+        }
+        if (rejected) {
+            log.warn("alert=TRANSFER_STATUS_REJECTED bcTxId={} httpStatus={}", claimed.id, response.httpStatus)
         }
         val waiting = if (held) timing.holdInterval else timing.statusInterval
         return tx.execute {

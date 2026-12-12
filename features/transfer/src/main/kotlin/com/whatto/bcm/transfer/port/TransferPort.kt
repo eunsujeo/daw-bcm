@@ -94,8 +94,8 @@ sealed interface StatusReply {
         val at: Instant?,
     ) : StatusReply
 
-    /** 등록된 근거가 있는 체인에서 빠짐 — 지금 내는 벤더 없음. */
-    data class Dropped(val response: VendorResponse, val vendorStatus: String, val txHash: String?, val at: Instant?) :
+    /** 등록된 근거가 있는 체인에서 빠짐(체인에 나간 것이라 해시가 있다) — 지금 내는 벤더 없음. */
+    data class Dropped(val response: VendorResponse, val vendorStatus: String, val txHash: String, val at: Instant?) :
         StatusReply
 
     data class Hold(val response: VendorResponse, val vendorStatus: String?, val reason: VendorHoldReason) : StatusReply

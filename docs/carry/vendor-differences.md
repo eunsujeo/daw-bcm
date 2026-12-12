@@ -4,6 +4,7 @@
 설계 문서 본문(account.md 등)은 공통 흐름만 적고, 벤더마다 다른 점은 이 문서 한 곳에 둔다.
 - 절마다 "공통 흐름의 자리"(본문의 어느 규칙 자리인지) 아래 Dfns·Fireblocks를 나란히 적는다. 로컬 벤더(`local`, 개발 전용)는 API 모양의 정본이 별도 저장소라 여기 적지 않고, BCM 쪽에서 로컬 벤더만 다른 값은 2.9·2.10에 한 줄씩 둔다(architecture.md 로컬 벤더).
 - 벤더 포트는 벤더 중립으로 둔다. 어느 벤더든 벤더 공통 계약 시험([provider-contract-scenarios.md](provider-contract-scenarios.md))을 통과해야 한다.
+- 송금 포트에 어댑터만 더하면 되는 벤더는 Dfns와 같은 모양까지다(블록 포함을 따로 알리지 않음, 자산을 컨트랙트·mint로 지정). Fireblocks는 블록 포함(`StatusReply`·상태 판정)과 벤더 자산 id(`SendTarget`·벤더 지갑 읽기·권한)가 함께 바뀐다(transfer.md 10.12절).
 - 근거 ID는 [evidence.yaml](../vendor/evidence.yaml)에 있다. Fireblocks 직접 시험 기록은 [fb-direct-tests.md](../design/fb-direct-tests.md)와 `docs/vendor/questions/`에 있다.
 - 리뷰는 공통 흐름과 Dfns를 깊게 보고, Fireblocks 칸은 사실(근거 ID)이 맞는지만 본다.
 

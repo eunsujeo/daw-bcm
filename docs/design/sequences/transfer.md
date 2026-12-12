@@ -75,7 +75,7 @@ sequenceDiagram
   - 배정 시각 갱신은 새 송금 INSERT가 1행일 때만 커밋한다. 정지·같은 키(0행)면 그 트랜잭션을 되돌린다(배정 갱신도 취소). 같은 키 다시 읽기는 그 뒤 새 트랜잭션에서 한다.
   - Pool 주소나 그 벤더 지갑이 없으면(그 조합이 매핑된 출금용 계정이 없음 포함) 400 `SOURCE_NOT_ALLOWED`(reason `SOURCE_NOT_FOUND`).
 - 받는 주소가 그 네트워크의 BCM 주소(고객 받는 주소·옴니버스·운영 자금·출금 Pool)면 400 `DESTINATION_NOT_ALLOWED`(reason `INTERNAL_DESTINATION`). BCM 주소는 계정 주소(account.md 5.9절)와, 거기에 없으면 같은 네트워크의 재고 기본 주소(account.md 5.5절 — 연결 전·버린 재고 포함)다. 출발 계정과 서명 자원은 계정 주소에서만 찾는다.
-- 그 벤더가 그 송금을 하지 않으면 400 `UNSUPPORTED_OPERATION`.
+- 그 벤더가 그 송금을 하지 않으면 400 `UNSUPPORTED_OPERATION` — 지금 쓰는 벤더(Dfns·로컬)에는 이 경우가 없다.
 - 고른 주소(`from`·출발 계정)는 바뀌지 않는다. 잔고가 모자란 주소는 제출 전에 기다린다(4절).
 - 송금 저장과 정지 확인은 한 문장이다(정지 행을 못 읽으면 저장하지 않음). `ON CONFLICT (externalTxId) DO NOTHING`이 0행이면 같은 키로 다시 읽어 202·409를 정하고, 없으면 정지로 본다(503). 같은 키를 동시에 넣으면 뒤 요청은 앞 트랜잭션이 끝날 때까지 기다린다.
 - 벤더를 부르지 않는다.
@@ -186,11 +186,11 @@ sequenceDiagram
 ```
 
 - 선점한 송금의 분기: 벤더에 생겼는지 모름 = 제출 기록 뒤 응답이 없거나 근거 없이 거절됨(제출 기록만 남기고 실행기가 멈춘 경우 포함), 새 `REQUESTED` = 제출 기록 없음, 보류 = 벤더 쪽 시도가 있는 보류.
-- 선점은 조건부 UPDATE 한 문장: `next_run_at`이 지난 것 중 가장 이른 하나를 `FOR UPDATE SKIP LOCKED`로 골라 `lease_token` = 새 값, `next_run_at` = 지금 + 5분. 대상: 종결되지 않은 송금(보류 포함). 정지 중이면 제출 기록이 없는 `REQUESTED`는 빼고, 벤더에 생겼는지 모르는 송금은 넣는다.
+- 선점은 조건부 UPDATE 한 문장: `next_run_dttm`이 지난 것 중 가장 이른 하나를 `FOR UPDATE SKIP LOCKED`로 골라 `lease_tkn` = 새 값, `next_run_dttm` = 지금 + 5분. 대상: 종결되지 않은 송금(보류 포함). 정지 중이면 제출 기록이 없는 `REQUESTED`는 빼고, 벤더에 생겼는지 모르는 송금은 넣는다.
 - 한 번 선점에 벤더 호출은 하나만 한다.
 - 선점 해제와 다음 실행 시각 정하기는 내 토큰일 때만 한다. 다음 실행: 제출 직후·진행 중이면 확인 간격 뒤, 출금 잔고 기다림이면 잔고 확인 간격 뒤, 벤더에 생겼는지 모르면 백오프 뒤, 보류면 보류 확인 간격 뒤, 종결이면 없음.
-- 선점 해제는 `lease_token`을 비운다.
-- 송금 재확인 요청(7절)은 조건부 UPDATE 한 문장: 조건 종결 아님 · `lease_token` 비어 있음, 바꾸는 것 `next_run_at` = 지금.
+- 선점 해제는 `lease_tkn`을 비운다.
+- 송금 재확인 요청(7절)은 조건부 UPDATE 한 문장: 조건 종결 아님 · `lease_tkn` 비어 있음, 바꾸는 것 `next_run_dttm` = 지금.
 - 제출 기록이 있는 송금은 정지와 상관없이 이어 간다(복구·확인).
 - 송금은 벤더 종결 상태로만 끝난다. 사람이 닫는 경로는 없다.
 - 보류도 보류 확인 간격마다 벤더를 다시 조회한다(5·6절). 등록된 확정·실패·빠짐을 보면 그대로 반영하고 보류를 푼다.
@@ -213,7 +213,7 @@ BCM 원장은 확정 때만 쓴다.
 - 이벤트는 상태가 바뀌는 트랜잭션에서 아웃박스에 쓴다. 못 본 앞 단계 이벤트도 같은 관찰로 순서대로 함께 낸다(예: 처음 본 것이 확정이면 `BROADCAST`·`CONFIRMED`·`FINALIZED`를 순번대로).
   - 대체 거래를 처음 본 것이 확정이면 `REPLACED`·`CONFIRMED`·`FINALIZED`. 아직 `BROADCAST`를 보내지 않은 송금이 해시 있는 실패로 끝나면 `BROADCAST`(같은 해시·같은 시각)와 `FAILED` 또는 `DROPPED`.
   - 함께 낸 `CONFIRMED`·`FINALIZED`는 `txHash`·`occurredAt`이 같다.
-  - 블록 포함을 따로 알리는 벤더(지금 Fireblocks)는 그때 `CONFIRMED`를 내고, 알리지 않는 벤더(지금 Dfns)는 확정을 처음 볼 때 `CONFIRMED`와 `FINALIZED`를 함께 낸다.
+  - 블록 포함을 따로 알리는 벤더(Fireblocks)는 그때 `CONFIRMED`를 내고, 알리지 않는 벤더(Dfns)는 확정을 처음 볼 때 `CONFIRMED`와 `FINALIZED`를 함께 낸다. 지금 포트에는 블록 포함이 없다 — 그 벤더를 더할 때 포트·판정과 함께 더한다.
 - 종결(`FINALIZED`·`FAILED`·`DROPPED`)은 바뀌지 않는다. 내부 `FAILED`·`DROPPED`는 같은 이름의 조회 `status`·이벤트로만 나간다. 상태 변경은 조건부 UPDATE, 전이 기록은 쌓기만.
 
 ## 4. 제출
@@ -290,7 +290,7 @@ sequenceDiagram
   U->>P: 조회(벤더 id)
   P->>V: 벤더 송금 조회
   V-->>P: 벤더 상태
-  P-->>U: 진행 중 / 전파됨 / 블록 포함 / 확정 / 실패(근거 있음) / 빠짐(근거 있음) / 다시 확인(시각) / 판단 불가
+  P-->>U: 진행 중 / 전파됨 / 블록 포함(지금 포트에 없음) / 확정 / 실패(근거 있음) / 빠짐(근거 있음) / 다시 확인(지금 포트에 없음) / 판단 불가 / 다시 읽기 실패
   U->>D: 응답 기록 저장
   U->>D: 결과 반영 — 아직 내가 선점 중일 때만
   alt 진행 중
@@ -322,9 +322,14 @@ sequenceDiagram
     rect rgba(218, 54, 51, 0.18)
     U->>D: 보류(사유)
     end
+  else 다시 읽기 실패(2xx 아님·응답 없음)
+    rect rgba(210, 153, 34, 0.20)
+    U->>D: 그대로 — 확인 간격 뒤 다시
+    end
   end
 ```
 
+- 다시 읽기 실패는 판단하지 않고 그대로 둔다. 429가 아닌 4xx는 응답을 기록하고 경보(`TRANSFER_STATUS_REJECTED`, 송금 id·HTTP 상태)를 낸다.
 - 벤더 상태를 무엇으로 읽을지는 provider가 정한다([vendor-error-handling.md](../../carry/vendor-error-handling.md)). core는 벤더 이름으로 나누지 않는다.
 - 등록된 근거가 있는 실패만 자동으로 `FAILED`, 등록된 근거가 있는 체인에서 빠짐만 자동으로 `DROPPED`. 체인에 나가기 전 실패는 해시 없이 `FAILED`가 된다.
 - 보류: 목록에 없는 상태, 뜻이 미등록인 실패, 확정인데 해시 없음, 해시가 바뀜, 이벤트 시각을 정할 수 없음.
@@ -392,9 +397,9 @@ sequenceDiagram
   participant D as DB
 
   W->>U: 송금 재확인 요청(벤더 id)
-  alt 종결 아님 · lease_token 비어 있음
+  alt 종결 아님 · lease_tkn 비어 있음
     rect rgba(46, 160, 67, 0.18)
-    U->>D: next_run_at = 지금
+    U->>D: next_run_dttm = 지금
     end
   else 선점 중 · 종결
     rect rgba(210, 153, 34, 0.20)
@@ -1023,7 +1028,7 @@ erDiagram
 - 상태 반영 트랜잭션의 잠금 순서: 송금 행(조건부 UPDATE) → 시도 행 → 상태 기록·아웃박스(INSERT) → 원장 잔고(키 순서, 마지막 — ledger.md 4.1절). 같은 송금은 선점으로 한 executor만 바꾼다.
 - 송금 재확인 요청: 조건부 UPDATE(열림·`lease_tkn IS NULL`) 하나. 선점 중인 송금은 바꾸지 않는다.
 - 데드락·직렬화 실패로 되돌려진 반영은 다음 선점에서 다시 한다(벤더를 다시 읽음).
-- 정지 확인 문장의 꼴: 제출 기록은 `UPDATE bcm_trf_m … WHERE … AND EXISTS (SELECT 1 FROM bcm_trf_hlt_m WHERE hlt_no = 1 AND NOT hlt_yn FOR SHARE)`, 접수는 `INSERT … SELECT … FROM bcm_trf_hlt_m WHERE hlt_no = 1 AND NOT hlt_yn FOR SHARE ON CONFLICT (ext_tx_id) DO NOTHING`. 정지 UPDATE가 진행 중이면 그 커밋을 기다린 뒤 새 값으로 다시 평가해 0행이 된다. 구현 때 필수 시험: 두 세션으로 정지가 먼저 커밋 → 제출 기록·접수 0행, 제출 기록·접수가 먼저 → 정지 UPDATE가 그 커밋을 기다림.
+- 정지 확인 문장의 꼴: 제출 기록은 `UPDATE bcm_trf_m t … FROM (SELECT 1 FROM bcm_trf_hlt_m WHERE hlt_no = 1 AND NOT hlt_yn FOR SHARE) h WHERE …`, 접수는 `INSERT … SELECT … FROM bcm_trf_hlt_m WHERE hlt_no = 1 AND NOT hlt_yn FOR SHARE ON CONFLICT (ext_tx_id) DO NOTHING`. 정지 UPDATE가 진행 중이면 그 커밋을 기다린 뒤 새 값으로 다시 평가해 0행이 된다. 구현 때 필수 시험: 두 세션으로 정지가 먼저 커밋 → 제출 기록·접수 0행, 제출 기록·접수가 먼저 → 정지 UPDATE가 그 커밋을 기다림.
 - 벤더 호출 시간 한도는 선점 만료(5분)보다 짧다(기동 때 검사 — account.md 5.10절과 같은 방식). 호출이 만료를 넘기면 다른 executor가 같은 송금을 선점할 수 있다.
 - 트랜잭션 격리는 `READ COMMITTED`.
 

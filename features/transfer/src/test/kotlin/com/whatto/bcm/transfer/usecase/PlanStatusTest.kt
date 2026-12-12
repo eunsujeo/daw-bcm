@@ -14,14 +14,13 @@ class PlanStatusTest {
     private val changed = StatusPlan.Hold("TX_HASH_CHANGED")
 
     @Test
-    fun `앞서 본 해시와 다른 진행 중·확정·실패·빠짐, 실패·빠짐에서 해시가 사라짐 — 보류`() {
+    fun `앞서 본 해시와 다른 진행 중·확정·실패·빠짐, 실패에서 해시가 사라짐 — 보류`() {
         val replies = listOf(
             StatusReply.Pending(r, "Broadcasted", B, at),
             StatusReply.Finalized(r, "Confirmed", B, at),
             StatusReply.Failed(r, "Failed", FailureReason.VENDOR_FAILED, B, at),
             StatusReply.Failed(r, "Failed", FailureReason.VENDOR_FAILED, null, at),
             StatusReply.Dropped(r, "Dropped", B, at),
-            StatusReply.Dropped(r, "Dropped", null, at),
         )
 
         assertThat(replies.map { planStatus("BROADCAST", false, A, it) }).allMatch { it == changed }
