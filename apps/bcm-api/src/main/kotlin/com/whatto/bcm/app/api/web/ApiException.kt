@@ -33,6 +33,45 @@ class ApiException(
             indexes.map { mapOf("index" to it) },
         )
 
+        /** 출금 — 요청에 자산이 하나라 `details`는 null. */
+        fun transferAssetNotSupported() =
+            ApiException(HttpStatus.BAD_REQUEST, "ASSET_NOT_SUPPORTED", "the asset is not supported", null)
+
+        fun amountPrecisionExceeded(field: String, decimals: Int) = ApiException(
+            HttpStatus.BAD_REQUEST,
+            "AMOUNT_PRECISION_EXCEEDED",
+            "amount has more decimals than the asset allows",
+            mapOf("field" to field, "decimals" to decimals),
+        )
+
+        fun withdrawalSourceNotFound() = ApiException(
+            HttpStatus.BAD_REQUEST,
+            "SOURCE_NOT_ALLOWED",
+            "no withdrawal wallet is ready for this asset",
+            mapOf("reason" to "SOURCE_NOT_FOUND"),
+        )
+
+        fun internalDestination() = ApiException(
+            HttpStatus.BAD_REQUEST,
+            "DESTINATION_NOT_ALLOWED",
+            "the destination address is managed by BCM",
+            mapOf("reason" to "INTERNAL_DESTINATION"),
+        )
+
+        fun idempotencyKeyReused(transferId: String) = ApiException(
+            HttpStatus.CONFLICT,
+            "IDEMPOTENCY_KEY_REUSED",
+            "the idempotency key was used for another transfer",
+            mapOf("bcTxId" to transferId),
+        )
+
+        fun transfersHalted() = ApiException(
+            HttpStatus.SERVICE_UNAVAILABLE,
+            "TRANSFERS_HALTED",
+            "transfers are halted — send the same request again later",
+            null,
+        )
+
         fun mappingRemoved(indexes: List<Int>) = ApiException(
             HttpStatus.CONFLICT,
             "CONFLICT",

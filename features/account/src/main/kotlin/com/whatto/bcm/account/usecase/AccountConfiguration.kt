@@ -4,6 +4,7 @@ import com.whatto.bcm.account.store.AccountEntity
 import com.whatto.bcm.account.store.AccountRepository
 import com.whatto.bcm.account.store.AccountStore
 import com.whatto.bcm.account.store.AddressStore
+import com.whatto.bcm.account.store.PoolStore
 import com.whatto.bcm.common.usecase.CurrentProvider
 import com.whatto.bcm.common.usecase.ListAssets
 import org.springframework.boot.persistence.autoconfigure.EntityScan
@@ -37,4 +38,7 @@ class AccountConfiguration {
         provider: CurrentProvider,
         transactions: PlatformTransactionManager,
     ): AccountAddresses = AccountAddresses(AddressStore(jdbc), listAssets, provider, TransactionTemplate(transactions))
+
+    @Bean
+    internal fun withdrawalPool(jdbc: JdbcClient): WithdrawalPool = WithdrawalPool(PoolStore(jdbc))
 }

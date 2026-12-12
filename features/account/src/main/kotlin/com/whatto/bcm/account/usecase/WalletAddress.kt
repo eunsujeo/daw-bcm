@@ -2,8 +2,8 @@ package com.whatto.bcm.account.usecase
 
 import java.math.BigInteger
 
-/** 재고 주소 형식(account.md 5.5절) — 맞으면 정규형(EVM 소문자), 아니면 null. 모르는 네트워크도 null. */
-internal object WalletAddress {
+/** 주소 형식(account.md 5.5절, 송금 받는 주소도) — 맞으면 정규형(EVM 소문자), 아니면 null. 모르는 네트워크도 null. */
+object WalletAddress {
     private val EVM = Regex("^0x[0-9a-fA-F]{40}$")
     private const val BASE58 = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"
 
