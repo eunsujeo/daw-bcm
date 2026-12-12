@@ -150,7 +150,7 @@ sequenceDiagram
   participant X as bcm-relay(간격마다)
   participant U as deposit.usecase
   participant P as provider-deposit
-  participant T as transfer.port
+  participant T as transfer.usecase
   participant L as ledger.usecase
   participant D as DB
 

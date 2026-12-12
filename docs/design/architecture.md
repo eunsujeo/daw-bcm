@@ -88,7 +88,7 @@ transfer/
 
 ## 3. 유스케이스별 참조
 
-첫 배포 범위만. 화살표의 기능 이름은 그 기능의 `usecase`(앱에서) 또는 public 포트(기능끼리)를 부른다는 뜻이다.
+첫 배포 범위만. 화살표의 기능 이름은 그 기능의 `usecase`를 부른다는 뜻이다(앱에서도, 위 기능이 아래 기능을 부를 때도). 아래 기능이 위 기능의 값이 필요할 때만 포트를 쓴다.
 
 ### 계정·주소 (bcm-api·bcm-scheduler)
 
@@ -197,8 +197,8 @@ bcm-relay(스케줄) ─▶ deposit.usecase
                          ├─ 수신함(common)에서 안 읽은 원문 선점
                          ├─▶ deposit.port 웹훅 해석기 ◀── provider-deposit ─ 벤더 본문 → 중립 관찰
                          ├─ 관리 대상 자산이 아니면 관찰만 기록하고 끝
-                         ├─ 보낸·받는 주소가 모두 BCM → transfer 포트 "내부 이동 도착 확인"(입금을 만들지 않음, '없음'이면 입금 처리가 보류)
-                         ├─ 송금 관련 알림 → transfer 포트 "송금 재확인 요청"(다음 확인을 지금으로)
+                         ├─ 보낸·받는 주소가 모두 BCM → transfer.usecase `TransferRechecks` "내부 이동 도착 확인"(입금을 만들지 않음, '없음'이면 입금 처리가 보류)
+                         ├─ 송금 관련 알림 → transfer.usecase `TransferRechecks` "송금 재확인 요청"(다음 확인을 지금으로)
                          └─ 입금이면 한 트랜잭션에
                                ├─ 입금 상태(CONFIRMED, 확정이면 FINALIZED까지)
                                ├─▶ ledger ─ 원장 변동(FINALIZED만)

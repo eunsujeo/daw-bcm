@@ -388,7 +388,7 @@ sequenceDiagram
 sequenceDiagram
   autonumber
   participant W as bcm-relay(deposit)
-  participant U as transfer.port
+  participant U as transfer.usecase
   participant D as DB
 
   W->>U: 송금 재확인 요청(벤더 id)
@@ -412,7 +412,7 @@ sequenceDiagram
 sequenceDiagram
   autonumber
   participant W as bcm-relay(deposit)
-  participant U as transfer.port
+  participant U as transfer.usecase
   participant D as DB
 
   W->>U: 내부 이동 도착 확인(network, txHash, from, to, 자산)
@@ -683,6 +683,7 @@ erDiagram
 - 왜: BCM 주소 사이 이동이 기록 없이 지나가지 않게
 
 ① 찾기 — 7절
+- 한 문장(같은 스냅샷)으로 아래 둘을 함께 본다.
 - **txHash로 찾기:** 그 txHash의 내부 이동이 있으면 끝
   - 조회 `bcm_trf_atmp_m` — tx_hash(인덱스) → trf_id들
   - 조회 `bcm_trf_m` — 그 송금이 그 네트워크의 내부 이동인지 → 있으면 아무것도 안 함
