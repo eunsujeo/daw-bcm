@@ -72,6 +72,45 @@ class ApiException(
             null,
         )
 
+        /** 내부 이동 — 자릿수를 넘은 이동들(위치, 자산 자릿수). */
+        fun legsAmountPrecisionExceeded(items: List<Pair<Int, Int>>) = ApiException(
+            HttpStatus.BAD_REQUEST,
+            "AMOUNT_PRECISION_EXCEEDED",
+            "amount has more decimals than the asset allows",
+            items.map { (index, decimals) ->
+                mapOf(
+                    "index" to index,
+                    "field" to "legs[$index].amount",
+                    "decimals" to decimals,
+                )
+            },
+        )
+
+        /** 내부 이동 출발 계정 — 매핑 때문이면 이동 위치, 계정 자체 때문이면 null. */
+        fun internalSourceNotFound(index: Int?) = ApiException(
+            HttpStatus.BAD_REQUEST,
+            "SOURCE_NOT_ALLOWED",
+            if (index == null) "the source account was not found" else "the source account cannot send this asset",
+            mapOf("reason" to "SOURCE_NOT_FOUND", "index" to index),
+        )
+
+        fun sameAccount(index: Int) = ApiException(
+            HttpStatus.BAD_REQUEST,
+            "DESTINATION_NOT_ALLOWED",
+            "source and destination accounts are the same",
+            mapOf("reason" to "SAME_ACCOUNT", "index" to index),
+        )
+
+        fun destinationNotFound(index: Int) = ApiException(
+            HttpStatus.BAD_REQUEST,
+            "DESTINATION_NOT_ALLOWED",
+            "the destination account cannot receive this asset",
+            mapOf("reason" to "DESTINATION_NOT_FOUND", "index" to index),
+        )
+
+        fun transferNotFound() =
+            ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "no such transfer", mapOf("resource" to "TRANSFER"))
+
         fun mappingRemoved(indexes: List<Int>) = ApiException(
             HttpStatus.CONFLICT,
             "CONFLICT",

@@ -2,32 +2,59 @@ package com.whatto.bcm.transfer.store
 
 import org.springframework.jdbc.core.simple.JdbcClient
 import java.math.BigDecimal
+import java.sql.ResultSet
 import java.time.Duration
+import java.time.Instant
+import java.time.OffsetDateTime
 
-/** 송금·이동 표(transfer.md 10.1·10.2절) — 접수 쪽 읽기·쓰기. */
+/** 송금·이동 표(transfer.md 10.1·10.2절) — 접수·조회 쪽 읽기·쓰기. */
 internal class TransferStore(private val jdbc: JdbcClient) {
-    /** 같은 멱등 키의 송금과 이동들(leg_no 순). 없으면 null. */
-    fun find(externalTxId: String): StoredTransfer? {
-        val head = jdbc
-            .sql("SELECT trf_id, trf_typ_cd, ntwk_cd, tid FROM bcm_trf_m WHERE ext_tx_id = :key")
-            .param("key", externalTxId)
-            .query { rs, _ ->
-                StoredTransfer(
-                    rs.getString("trf_id"),
-                    rs.getString("trf_typ_cd"),
-                    rs.getString("ntwk_cd"),
-                    rs.getString("tid"),
-                    emptyList(),
-                )
-            }.optional()
-            .orElse(null) ?: return null
-        val legs = jdbc
-            .sql("SELECT tkn_smbl, amt, rcv_addr FROM bcm_trf_leg_l WHERE trf_id = :id ORDER BY leg_no")
-            .param("id", head.id)
-            .query { rs, _ -> StoredLeg(rs.getString("tkn_smbl"), rs.getBigDecimal("amt"), rs.getString("rcv_addr")) }
+    /** 같은 멱등 키의 송금과 이동들. 없으면 null. */
+    fun find(externalTxId: String): StoredTransfer? = transfers("t.ext_tx_id = :value", externalTxId).singleOrNull()
+
+    /** 그 `tid`의 송금들, 송금 id 순. */
+    fun findByTid(tid: String): List<StoredTransfer> = transfers("t.tid = :value", tid)
+
+    private fun transfers(condition: String, value: String): List<StoredTransfer> {
+        val heads = jdbc
+            .sql(
+                """
+                    SELECT t.trf_id, t.trf_typ_cd, t.ext_tx_id, t.tid, t.ntwk_cd, t.src_addr, t.trf_stcd, t.fail_rsn_cd,
+                           t.frst_reg_dttm, t.stts_chng_dttm,
+                           (SELECT a.tx_hash FROM bcm_trf_atmp_m a WHERE a.trf_id = t.trf_id
+                            ORDER BY a.atmp_no DESC LIMIT 1) AS tx_hash
+                    FROM bcm_trf_m t WHERE $condition ORDER BY t.trf_id
+                """.trimIndent(),
+            ).param("value", value)
+            .query { rs, _ -> head(rs) }
             .list()
-        return head.copy(legs = legs)
+        if (heads.isEmpty()) return heads
+        val legs = jdbc
+            .sql(
+                "SELECT trf_id, tkn_smbl, amt, rcv_addr FROM bcm_trf_leg_l WHERE trf_id IN (:ids) ORDER BY trf_id, leg_no",
+            ).param("ids", heads.map { it.id })
+            .query { rs, _ ->
+                rs.getString("trf_id") to
+                    StoredLeg(rs.getString("tkn_smbl"), rs.getBigDecimal("amt"), rs.getString("rcv_addr"))
+            }.list()
+            .groupBy({ it.first }, { it.second })
+        return heads.map { it.copy(legs = legs.getValue(it.id)) }
     }
+
+    private fun head(rs: ResultSet) = StoredTransfer(
+        id = rs.getString("trf_id"),
+        type = rs.getString("trf_typ_cd"),
+        externalTxId = rs.getString("ext_tx_id"),
+        tid = rs.getString("tid"),
+        network = rs.getString("ntwk_cd"),
+        from = rs.getString("src_addr"),
+        status = rs.getString("trf_stcd"),
+        failureReason = rs.getString("fail_rsn_cd"),
+        createdAt = rs.getObject("frst_reg_dttm", OffsetDateTime::class.java).toInstant(),
+        statusChangedAt = rs.getObject("stts_chng_dttm", OffsetDateTime::class.java).toInstant(),
+        txHash = rs.getString("tx_hash"),
+        legs = emptyList(),
+    )
 
     /**
      * [addresses] 가운데 막힌 주소 — 열린 송금 중 벤더에 생겼는지 모름(제출 기록 있는 `REQUESTED`)·보류가 있거나,
@@ -82,11 +109,19 @@ internal class TransferStore(private val jdbc: JdbcClient) {
     }
 }
 
+/** 송금 한 건 — 상태는 내부 상태(`trf_stcd`), 거래 hash는 마지막 시도의 것. */
 internal data class StoredTransfer(
     val id: String,
     val type: String,
-    val network: String,
+    val externalTxId: String,
     val tid: String,
+    val network: String,
+    val from: String,
+    val status: String,
+    val failureReason: String?,
+    val createdAt: Instant,
+    val statusChangedAt: Instant,
+    val txHash: String?,
     val legs: List<StoredLeg>,
 )
 
