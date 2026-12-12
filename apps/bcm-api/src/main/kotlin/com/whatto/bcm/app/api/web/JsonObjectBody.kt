@@ -2,6 +2,7 @@ package com.whatto.bcm.app.api.web
 
 import com.whatto.bcm.common.usecase.AssetKey
 import com.whatto.bcm.common.usecase.FieldProblem
+import com.whatto.bcm.transfer.usecase.HaltChangeRequest
 import com.whatto.bcm.transfer.usecase.InternalLegRequest
 import com.whatto.bcm.transfer.usecase.InternalTransferRequest
 import com.whatto.bcm.transfer.usecase.WithdrawalRequest
@@ -104,6 +105,37 @@ object JsonObjectBody {
         return InternalTransferRequest(text("externalTxId"), text("tid"), text(NETWORK), legs)
     }
 
+    /** 정지 바꾸기(openapi `ChangeTransferHaltRequest`) — `halted` 불리언, `version` 정수(int64), 나머지 문자열. */
+    fun readHaltChange(body: ByteArray?): HaltChangeRequest {
+        val values = readObject(body, HALT_FIELDS) { p, name, token ->
+            when (name) {
+                HALTED -> when (token) {
+                    JsonToken.VALUE_TRUE -> true
+                    JsonToken.VALUE_FALSE -> false
+                    else -> throw invalid(name, "must be a boolean")
+                }
+
+                VERSION -> {
+                    val long = token == JsonToken.VALUE_NUMBER_INT &&
+                        p.numberType in setOf(JsonParser.NumberType.INT, JsonParser.NumberType.LONG)
+                    if (!long) throw invalid(name, "must be an integer")
+                    p.longValue
+                }
+
+                else -> {
+                    if (token != JsonToken.VALUE_STRING) throw invalid(name, STRING)
+                    p.string
+                }
+            }
+        }
+        return HaltChangeRequest(
+            values.getValue(HALTED) as Boolean,
+            values.getValue(OPERATOR) as String,
+            values.getValue(REASON) as String,
+            values.getValue(VERSION) as Long,
+        )
+    }
+
     /** 맨 위 객체 하나. 빠진 칸은 뒤에 붙은 값까지 본 뒤에 알린다(깨진 본문은 늘 `body`로). */
     private fun <V : Any> readObject(
         body: ByteArray?,
@@ -162,6 +194,11 @@ object JsonObjectBody {
     private const val LEGS = "legs"
     private val INTERNAL_FIELDS = listOf("externalTxId", "tid", NETWORK, LEGS)
     private val LEG_FIELDS = listOf("from", TO, SYMBOL, "amount")
+    private const val HALTED = "halted"
+    private const val OPERATOR = "operator"
+    private const val REASON = "reason"
+    private const val VERSION = "version"
+    private val HALT_FIELDS = listOf(HALTED, OPERATOR, REASON, VERSION)
 
     private fun invalid(field: String, reason: String) =
         ApiException.validationFailed(listOf(FieldProblem(field, reason)))
