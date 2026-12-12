@@ -209,6 +209,7 @@ leader·impl이 새로 시작할 때 먼저 읽는다. 결정 내용은 여기 �
 - 2026-12-10: Solana durable nonce 직접 시험(기록 `questions/solana-durable-nonce-direct-test-2026-12-10.md`, 근거 FB-TX-50·FB-TX-51·FB-TX-52·FB-TX-53·FB-TX-54·DFNS-TX-27·DFNS-TX-28·DFNS-TX-29·DFNS-TX-30·DFNS-TX-31·DFNS-TX-32 등록 2026-12-11).
 - 2026-12-11: Dfns 승인 정책으로 Solana 송금 서명을 묶은 직접 시험(같은 기록 파일 새 절, 근거 DFNS-TX-33·DFNS-TX-34·DFNS-TX-35·DFNS-TX-36 등록 2026-12-11).
 - 2026-12-11: F1 계정·주소 완료(사용자 완료 표시) — 1~12단계(의존성·DDL·common·계정·주소 발급·조회·scheduler·Dfns 어댑터·로컬 벤더·채우기·lease 인계·Dfns sandbox 실호출·완료 리뷰 C0·M0). 남은 것은 다음 할 일 4번(F1b·Dfns로 기동 등).
+- 2026-12-12: F3 송금 완료(사용자 완료 표시) — 송금·출금 주소 배정·아웃박스 표, 출금·내부 이동 접수·송금 조회·비상 정지·이벤트 처리 확인 API, 이벤트 발행(bcm-relay), 선점·제출·상태 확인·종결·원장 연결·벤더에 생겼는지 모름 찾기(bcm-executor), Dfns·로컬 벤더 어댑터, 동시성·돈 안전 시험, 완료 리뷰 C0·M0. Dfns sandbox 송금 실호출은 지시 때, 남은 것은 다음 할 일 11번.
 - 2026-12-12: F2 원장 완료(사용자 완료 표시) — 원장 표 둘(DDL·권한), 원장 쓰기 한 곳·주소 잔고 읽기, 풀 잔고 API, 동시성 시험, 완료 리뷰 C0·M0. 송금·입금·집금 확정 자리 연결은 그 기능 단계(다음 할 일 10번 남은 것).
 - 2026-12-11: F1b backfill 완료(사용자 완료 표시) — 위험 수용 기록(`EXIST_FIND`), `READY`·`ASSIGNED` 재고 backfill(계정 주소 더하기), '이미 있음' 뒤 지갑 하나 조회(DFNS-WALLET-31), 연결·backfill 경합 시험, 완료 리뷰 C0·M0. 남은 것은 다음 할 일 4번 F1b 줄(Dfns 실호출은 지시 때).
 
@@ -271,7 +272,7 @@ leader·impl이 새로 시작할 때 먼저 읽는다. 결정 내용은 여기 �
      - 송금 단계: 출금 주소 고르기·제출 전 확인이 `AddressBalances.of`를 씀.
      - 입금 단계: 0원 입금 확정 여부(지금 원장 쓰기는 0을 거절 — ledger.md 4.5절), `bcm-relay` 역할로 원장 쓰기 시험.
    - 표 설계 때 미룬 것: ledger.md 4.5절(집금 고르기 인덱스·`bcm-scheduler` 잔고 SELECT 권한, 운영 중 잔고 = 내역 합 대조, 내역 FK 인덱스 등).
-11. F3 송금 표 설계 확정(사용자 2026-12-12, 결정 열아홉(송금 14·이벤트 5) 모두 추천안). 정본 [transfer.md](design/sequences/transfer.md) 10절(송금 표 일곱 + account의 출금 주소 배정 표)·[events.md](design/sequences/events.md) 5절(common의 아웃박스·발행 작업). 내부 이동 도착 확인에서 송금이 없으면 보류 `INTERNAL_RECEIPT`는 입금 처리가 남긴다(앞선 7절 그림을 바꿈).
+11. F3 송금 — 완료(사용자 2026-12-12), 아래는 남은 것·기록. 표 설계 확정(사용자 2026-12-12, 결정 열아홉(송금 14·이벤트 5) 모두 추천안). 정본 [transfer.md](design/sequences/transfer.md) 10절(송금 표 일곱 + account의 출금 주소 배정 표)·[events.md](design/sequences/events.md) 5절(common의 아웃박스·발행 작업). 내부 이동 도착 확인에서 송금이 없으면 보류 `INTERNAL_RECEIPT`는 입금 처리가 남긴다(앞선 7절 그림을 바꿈).
    - 구현 단계(사용자 2026-12-12 승인): 1 DDL·권한·모듈 뼈대 · 2 아웃박스 쓰기·발행 · 3 이벤트 처리 확인·확인 없는 이벤트 경보 · 4 출금 접수 · 5 내부 이동 접수·송금 조회 · 6 벤더 송금 포트·로컬 벤더 어댑터 · 7 Dfns 송금 어댑터 · 8 선점·제출 · 9 상태 확인·종결·원장 연결 · 10 벤더에 생겼는지 모름 조회 · 11 비상 정지 · 12 입금이 부를 포트 둘 · 13 동시성·돈 안전 시험 · 14 Dfns sandbox 실호출(지시 때) · 15 완료 리뷰. 로컬 체인(anvil·Solana)은 F4 때, 새 의존성 `spring-kafka`·Testcontainers Kafka 승인(사용자 2026-12-12).
    - 2026-12-12: 1단계 DDL·권한 — `sql/ddl/04_transfer.sql`(송금 일곱, 정지 행 INSERT), `02_account.sql`에 출금 주소 배정, `01_common.sql`에 아웃박스·발행 작업(행 INSERT). `transfer` 모듈 뼈대, 시험 `TransferDdlTest`(앱 역할별 권한, CHECK·FK·UNIQUE, 정지 중 접수·제출 기록 문장 0행, 배정 한 문장, 인덱스 조건)·`EventDdlTest`(아웃박스·발행 작업 권한·제약).
    - 2026-12-12: 2단계 아웃박스 쓰기·발행 — 의존성 `spring-boot-starter-kafka`·`testcontainers-kafka`(BOM 관리, 따로 커밋). common `Outbox.append`(상태를 바꾸는 트랜잭션 안에서만, BCTX 마지막 순번 다음부터, 본문에 `eventId`)·`PublishEvents`(발행 작업 lease, BCTX마다 안 보낸 가장 앞 순번을 이벤트 id 순으로, 보낸 시각은 내 토큰일 때만, 실패하면 그 주기 끝)·포트 `EventSink`. `bcm-relay`에 DB·Kafka 연결(`KafkaEventSink` — 토픽 `<env>.bcm.bctx-events.v1`(`bcm.event-env` 기본값 없음), `acks=all`·멱등, 프로듀서가 기다리는 시간 합 ≤ 보내기 시간 한도 기동 검사), 시험 `OutboxTest`·`PublishEventsTest`(relay 역할 실제 문장, 가짜 Kafka)·`RelayApplicationTest`(Kafka 컨테이너).
