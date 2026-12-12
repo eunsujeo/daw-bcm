@@ -29,14 +29,14 @@ internal class OutboxStore(private val jdbc: JdbcClient) {
     }
 
     /** 비었거나 만료된 발행 작업 행만 [token]으로. 잡았으면 true. */
-    fun acquire(token: String, leaseSeconds: Long): Boolean = jdbc
+    fun acquire(token: String, leaseMillis: Long): Boolean = jdbc
         .sql(
             """
-            UPDATE bcm_evnt_pbls_m SET lease_tkn = :token, lease_expr_dttm = now() + make_interval(secs => :secs)
+            UPDATE bcm_evnt_pbls_m SET lease_tkn = :token, lease_expr_dttm = now() + make_interval(secs => :ms / 1000.0)
             WHERE pbls_no = 1 AND (lease_tkn IS NULL OR lease_expr_dttm < now())
             """.trimIndent(),
         ).param("token", token)
-        .param("secs", leaseSeconds)
+        .param("ms", leaseMillis)
         .update() == 1
 
     fun release(token: String) {

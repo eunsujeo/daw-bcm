@@ -29,7 +29,7 @@ class PublishEvents internal constructor(
         // 잡기 문장을 보내기 전 시각에서 잰다 — DB 만료 시각보다 늘 앞이다
         val started = ticks()
         val token = UUID.randomUUID().toString()
-        if (!store.acquire(token, lease.seconds)) return
+        if (!store.acquire(token, lease.toMillis())) return
         try {
             for (event in store.unsent(batch)) {
                 if (ticks() - started + sendTimeout.toNanos() >= lease.toNanos()) break

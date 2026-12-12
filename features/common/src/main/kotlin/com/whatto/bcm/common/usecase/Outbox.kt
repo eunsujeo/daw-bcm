@@ -11,7 +11,7 @@ import tools.jackson.databind.json.JsonMapper
 class Outbox internal constructor(private val store: OutboxStore) {
     private val json = JsonMapper.builder().build()
 
-    /** [bodies]를 이 순서로 넣는다. 본문 앞에 `eventId`를 붙이고 넣은 이벤트 id들을 돌려준다. */
+    /** [bodies]를 이 순서로 넣는다. 본문에 `eventId`를 넣고(JSONB라 칸 순서는 남지 않음) 넣은 이벤트 id들을 돌려준다. */
     fun append(bctxId: String, bodies: List<Map<String, Any?>>): List<String> {
         check(TransactionSynchronizationManager.isActualTransactionActive()) { "아웃박스 쓰기는 상태를 바꾸는 트랜잭션 안에서만" }
         require(bodies.isNotEmpty()) { "이벤트가 없다" }

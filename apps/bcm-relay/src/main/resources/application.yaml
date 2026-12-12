@@ -15,12 +15,15 @@ spring:
       acks: all
       properties:
         enable.idempotence: true
+        # 보내기 하나가 bcm.event-send-timeout 안에 성공·실패로 끝나게 — 실패로 끝난 레코드가 뒤늦게 나가지 않게(기동 때 검사)
+        max.block.ms: 3000
+        delivery.timeout.ms: 7000
+        request.timeout.ms: 5000
 bcm:
-  # 토픽 `<env>.bcm.bctx-events.v1`의 <env> — 배포 설정 값(events.md 2절)
-  event-env: local
+  # 토픽 `<env>.bcm.bctx-events.v1`의 <env>(bcm.event-env)는 배포 설정 값이라 기본값이 없다(events.md 2절)
   # 발행 간격·한 번에 고르는 수(events.md 2절 설정) — 예 값
   event-publish-interval: PT1S
   event-publish-batch: 100
-  # 발행 작업 lease 만료 — 보내기 시간 한도보다 길어야 한다(기동 때 검사)
+  # 발행 작업 lease 만료 — 보내기 시간 한도보다 길어야 한다(기동 때 검사). 보내기 시간 한도는 프로듀서가 기다리는 시간 전체
   event-publish-lease: PT1M
   event-send-timeout: PT10S
