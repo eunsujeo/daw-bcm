@@ -22,8 +22,8 @@
 
 | 벤더 | 복구 방법 | 복구 결과 → BCM |
 |---|---|---|
-| Fireblocks | `externalTxId`로 조회(FB-IDEMP-02) | 조회됨 → 채택(`SUBMITTED`) · 404·다른 4xx·다른 externalTxId → 곧바로 `HELD`(`UNKNOWN_OUTCOME`) · 5xx·429·응답 없음 → 제출 기록부터 **5분 안**에서 5초→1분 간격(429면 Retry-After 이상)으로 재조회, 넘으면 `HELD`(`UNKNOWN_OUTCOME`) |
-| Dfns 제출 | 저장한 요청을 같은 벤더 요청 키로 다시 보냄(DFNS-ANS-30·DFNS-ANS-31) — 상태 코드 대신 응답 칸(벤더 요청 키·네트워크·자산·지갑·받는 주소·금액)으로 대조(DFNS-SDK-06), 409면 본문의 원래 id로 조회 | 맞는 하나 → 채택(`SUBMITTED`) · 다른 4xx·안 맞음 → `HELD`(`UNKNOWN_OUTCOME`) · 5xx·429·응답 없음 → Fireblocks와 같은 5분 재시도 뒤 `HELD`(`UNKNOWN_OUTCOME`) |
+| Fireblocks | `externalTxId`로 조회(FB-IDEMP-02) | 조회됨 → 채택(`SUBMITTED`) · 404·다른 4xx·다른 externalTxId → 곧바로 `HELD`(`UNKNOWN_OUTCOME`) · 5xx·429·응답 없음 → 제출 기록부터 **5분 안**에서 5초부터 두 배씩(429면 Retry-After 이상, 5분 끝까지만) 재조회, 넘으면 `HELD`(`UNKNOWN_OUTCOME`) |
+| Dfns 제출 | 저장한 요청을 같은 벤더 요청 키로 다시 보냄(DFNS-ANS-30·DFNS-ANS-31) — 상태 코드 대신 응답 칸(벤더 요청 키·네트워크·자산·지갑·받는 주소·금액)으로 대조(DFNS-SDK-06), 같은 요청에 409면 없음 | 맞는 하나 → 채택(`SUBMITTED`) · 다른 4xx·안 맞음 → `HELD`(`UNKNOWN_OUTCOME`) · 5xx·429·응답 없음 → Fireblocks와 같은 5분 재시도 뒤 `HELD`(`UNKNOWN_OUTCOME`) |
 | Dfns 가속 | 벤더 키 없음 → 다시 보내지 않음 | `HELD`(`UNKNOWN_OUTCOME`) |
 
 보내기 전 BCM 쪽 멈춤: 출발 지갑 없음 `SOURCE_WALLET_UNKNOWN`, 저장 원문과 다름 `STORED_REQUEST_DIFFERS`, 다른 release에서 준비 `PREPARED_IN_OTHER_RELEASE` — 모두 `HELD`.

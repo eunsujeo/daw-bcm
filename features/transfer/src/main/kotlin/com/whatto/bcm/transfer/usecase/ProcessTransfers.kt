@@ -125,7 +125,7 @@ class ProcessTransfers internal constructor(
 
     /**
      * 벤더에 생겼는지 모름 — 새로 만들지 않고 저장한 요청으로 찾는다(transfer.md 6절). 레그 하나만, 묶음은 벤더를 부르지 않고 보류.
-     * 잠시 불가면 제출 기록부터 [ExecutorTiming.unknownWindow] 안에서 백오프(지난 시간만큼 — 두 배씩), 넘으면 보류.
+     * 잠시 불가면 제출 기록부터 [ExecutorTiming.unknownWindow] 안에서 백오프(지난 시간만큼 — 두 배씩, 창 끝까지), 넘으면 보류.
      */
     private fun findUnknown(claimed: ClaimedTransfer, token: String, attempt: VendorAttempt): Duration {
         val leg = claimed.legs.singleOrNull() ?: return hold(claimed, token, UNKNOWN_OUTCOME)
@@ -150,8 +150,14 @@ class ProcessTransfers internal constructor(
                 val since = checkNotNull(claimed.sinceSubmit)
                 when {
                     since >= timing.unknownWindow -> hold(claimed, token, UNKNOWN_OUTCOME)
+
                     claimed.holdReason != null -> timing.holdInterval
-                    else -> maxOf(timing.unknownBackoff, since, Duration.ofSeconds(reply.retryAfterSeconds ?: 0))
+
+                    // 지난 시간만큼(두 배씩)·Retry-After 이상, 단 창의 남은 시간까지 — 마지막 찾기가 창 끝에서
+                    else -> minOf(
+                        maxOf(timing.unknownBackoff, since, Duration.ofSeconds(reply.retryAfterSeconds ?: 0)),
+                        timing.unknownWindow - since,
+                    )
                 }
             }
         }

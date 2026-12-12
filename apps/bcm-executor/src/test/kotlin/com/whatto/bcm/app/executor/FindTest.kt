@@ -120,6 +120,33 @@ class FindTest(@Autowired private val process: ProcessTransfers, @Autowired priv
     }
 
     @Test
+    fun `잠시 불가의 기다림은 창의 남은 시간까지 — Retry-After가 길어도, 지난 시간이 창 바로 앞이어도`() {
+        val throttled = unknown(since = "1 minute")
+        val nearEnd = unknown(since = "4 minutes 50 seconds")
+        vendor.find = {
+            if (it.requestKey == "$throttled-a1") FindReply.Retry(body(429), 3600) else FindReply.Retry(null, null)
+        }
+
+        repeat(2) { process.runOnce() }
+
+        assertThat(state(throttled)).isEqualTo("REQUESTED null 240")
+        assertThat(state(nearEnd)).isEqualTo("REQUESTED null 10")
+    }
+
+    @Test
+    fun `잠시 불가가 이어지면 기다림이 지난 시간만큼 — 두 배씩`() {
+        val id = unknown(since = "5 seconds")
+
+        process.runOnce()
+        val first = state(id)
+        RoleSql.owner("UPDATE bcm_trf_m SET sbmt_dttm = now() - interval '10 seconds', next_run_dttm = now()")
+        process.runOnce()
+
+        assertThat(first).isEqualTo("REQUESTED null 5")
+        assertThat(state(id)).isEqualTo("REQUESTED null 10")
+    }
+
+    @Test
     fun `잠시 불가가 제출 기록부터 5분을 넘으면 보류, 보류 중 잠시 불가는 보류 그대로`() {
         val expired = unknown(since = "5 minutes 1 second")
         val held = unknown()
@@ -169,6 +196,56 @@ class FindTest(@Autowired private val process: ProcessTransfers, @Autowired priv
         assertThat(rows("SELECT vndr_trf_id FROM bcm_trf_atmp_m")).containsExactly("null")
         assertThat(rows("SELECT rsp_knd_cd FROM bcm_trf_rsp_l")).containsExactly("FIND")
         assertThat(rows("SELECT trf_id FROM bcm_trf_trns_l")).isEmpty()
+    }
+
+    @Test
+    fun `요청이 달라 보류된 송금도 요청이 다시 같아지면 찾고, 찾으면 보류를 푼다`() {
+        val id = unknown()
+        val request = String(stored(id))
+        RoleSql.owner("UPDATE bcm_trf_atmp_m SET req_body = convert_to('{\"key\":\"other\"}', 'UTF8')")
+        process.runOnce()
+        RoleSql.owner("UPDATE bcm_trf_atmp_m SET req_body = convert_to('$request', 'UTF8')")
+        RoleSql.owner("UPDATE bcm_trf_m SET next_run_dttm = now()")
+        vendor.find = { FindReply.Found(body(200), "vt-found", "Pending") }
+
+        process.runOnce()
+
+        assertThat(state(id)).isEqualTo("SUBMITTED null 30")
+        assertThat(rows("SELECT trf_stcd, hold_rsn_cd FROM bcm_trf_trns_l"))
+            .containsExactly("REQUESTED REQUEST_CHANGED", "SUBMITTED null")
+    }
+
+    @Test
+    fun `찾는 중 선점을 잃으면 없음·5분 넘음이어도 보류하지 않는다`() {
+        val notFound = unknown()
+        val expired = unknown(since = "6 minutes")
+        vendor.duringFind = { RoleSql.owner("UPDATE bcm_trf_m SET lease_tkn = 'other' WHERE lease_tkn IS NOT NULL") }
+        vendor.find = {
+            if (it.requestKey == "$notFound-a1") FindReply.NotFound(body(404)) else FindReply.Retry(body(503), null)
+        }
+
+        repeat(2) { process.runOnce() }
+
+        assertThat(state(notFound)).startsWith("REQUESTED null ")
+        assertThat(state(expired)).startsWith("REQUESTED null ")
+        assertThat(rows("SELECT trf_id FROM bcm_trf_trns_l")).isEmpty()
+    }
+
+    @Test
+    fun `제출 때 근거 있는 실패(412)를 받고 반영하지 못해 남은 행 — 찾기는 412를 없음으로 보아 보류`() {
+        val id = unknown()
+        RoleSql.owner(
+            "INSERT INTO bcm_trf_rsp_l (trf_id, atmp_no, rsp_knd_cd, http_status, rsp_body, rcv_dttm) " +
+                "VALUES ('$id', 1, 'SUBMIT', 412, convert_to('{\"error\":{\"message\":\"Blocked by policy\"}}', 'UTF8'), now())",
+        )
+        vendor.find = { FindReply.NotFound(body(412)) }
+
+        process.runOnce()
+
+        assertThat(state(id)).isEqualTo("REQUESTED UNKNOWN_OUTCOME 600")
+        assertThat(rows("SELECT rsp_knd_cd, http_status FROM bcm_trf_rsp_l ORDER BY rsp_id"))
+            .containsExactly("SUBMIT 412", "FIND 412")
+        assertThat(rows("SELECT evnt_id FROM bcm_evnt_otbx_l")).isEmpty()
     }
 
     /** 제출 기록이 [since] 전이고 벤더 id가 없는 송금 — 시도의 요청은 시험 벤더가 만드는 바이트 그대로. */
