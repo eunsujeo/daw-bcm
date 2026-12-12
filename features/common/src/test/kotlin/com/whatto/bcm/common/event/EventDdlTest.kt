@@ -29,7 +29,9 @@ class EventDdlTest {
             listOf(
                 "UPDATE bcm_evnt_otbx_l SET pbls_dttm = now()",
                 "UPDATE bcm_evnt_otbx_l SET ack_dttm = now(), ack_rqst_id = 'r'",
+                "UPDATE bcm_evnt_otbx_l SET evnt_body = '{}'",
                 "DELETE FROM bcm_evnt_otbx_l",
+                "SELECT * FROM bcm_evnt_pbls_m",
             ).forEach { assertThat(c.sqlState(it)).describedAs(it).isEqualTo(DENIED) }
         }
         asRole("bcm_relay") { c ->
@@ -50,6 +52,8 @@ class EventDdlTest {
             listOf(
                 insert("evt_x3", "trf_b", 1),
                 "UPDATE bcm_evnt_otbx_l SET pbls_dttm = now()",
+                "UPDATE bcm_evnt_otbx_l SET evnt_body = '{}'",
+                "SELECT * FROM bcm_evnt_pbls_m",
                 "DELETE FROM bcm_evnt_otbx_l",
             ).forEach { assertThat(c.sqlState(it)).describedAs(it).isEqualTo(DENIED) }
         }
@@ -95,6 +99,26 @@ class EventDdlTest {
         RoleSql.asRole("bcm") { c ->
             assertThat(c.sqlState("INSERT INTO bcm_evnt_pbls_m VALUES (2, NULL, NULL)")).isEqualTo(CHECK)
         }
+    }
+
+    @Test
+    fun `인덱스 — 설계의 부분 인덱스 조건 그대로`() {
+        val defs = asRole("bcm") { c ->
+            c.createStatement().executeQuery(
+                "SELECT indexname, indexdef FROM pg_indexes WHERE tablename LIKE 'bcm\\_evnt\\_%' " +
+                    "AND indexname NOT LIKE '%\\_pk' ORDER BY indexname",
+            ).use { rs ->
+                buildMap { while (rs.next()) put(rs.getString(1), rs.getString(2).substringAfter(" USING ")) }
+            }
+        }
+
+        assertThat(defs).containsExactlyInAnyOrderEntriesOf(
+            mapOf(
+                "bcm_evnt_otbx_l_uk1" to "btree (bctx_id, evnt_seq)",
+                "bcm_evnt_otbx_l_ix1" to "btree (bctx_id, evnt_seq) WHERE (pbls_dttm IS NULL)",
+                "bcm_evnt_otbx_l_ix2" to "btree (pbls_dttm) WHERE ((pbls_dttm IS NOT NULL) AND (ack_dttm IS NULL))",
+            ),
+        )
     }
 
     private fun insert(id: String, bctx: String, seq: Int) =

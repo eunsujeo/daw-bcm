@@ -11,7 +11,6 @@ import com.whatto.bcm.common.testing.RoleSql.sqlState
 import com.whatto.bcm.common.testing.RoleSql.text
 import com.whatto.bcm.common.testing.RoleSql.update
 import com.whatto.bcm.ledger.testing.LedgerTestData
-import com.whatto.bcm.transfer.usecase.TransferStatuses
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -132,11 +131,23 @@ class TransferDdlTest {
                 accept("trf_rl2", "ext-rl2"),
                 "UPDATE bcm_trf_atmp_m SET vndr_stcd = 'x'",
                 "SELECT * FROM bcm_trf_hlt_m",
+                "SELECT * FROM bcm_trf_hlt_l",
                 "SELECT * FROM bcm_trf_rsp_l",
+                "SELECT * FROM bcm_trf_trns_l",
+                leg("trf_rl1", 0),
             ).forEach { assertThat(c.sqlState(it)).describedAs(it).isEqualTo(DENIED) }
         }
         asRole("bcm_scheduler") { c ->
-            listOf("bcm_trf_m", "bcm_trf_leg_l", "bcm_trf_atmp_m", "bcm_trf_hlt_m", "bcm_addr_asgn_m").forEach {
+            listOf(
+                "bcm_trf_m",
+                "bcm_trf_leg_l",
+                "bcm_trf_atmp_m",
+                "bcm_trf_rsp_l",
+                "bcm_trf_trns_l",
+                "bcm_trf_hlt_m",
+                "bcm_trf_hlt_l",
+                "bcm_addr_asgn_m",
+            ).forEach {
                 assertThat(c.sqlState("SELECT * FROM $it")).describedAs(it).isEqualTo(DENIED)
             }
         }
@@ -158,7 +169,7 @@ class TransferDdlTest {
         asRole("bcm") { c -> bad.forEach { assertThat(c.sqlState(it)).describedAs(it).isEqualTo(CHECK) } }
 
         val dropped = "'DROPPED_BY_CHAIN'"
-        val good = TransferStatuses.TERMINAL.mapIndexed { i, s ->
+        val good = listOf("FINALIZED", "FAILED", "DROPPED").mapIndexed { i, s ->
             row("trf_ok$i", s, next = "NULL", fail = dropped.takeIf { s == "DROPPED" } ?: "NULL", submitted = true)
         } + row("trf_ok9", "REQUESTED", next = "now()", hold = "'UNKNOWN_OUTCOME'", heldAt = "now()", submitted = true)
         asRole("bcm") { c -> good.forEach { assertThat(c.sqlState(it)).describedAs(it).isNull() } }

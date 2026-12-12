@@ -9,7 +9,6 @@ object RoleSql {
     const val CHECK = "23514"
     const val FK = "23503"
     const val UNIQUE = "23505"
-    const val NOT_NULL = "23502"
 
     /** 앱 역할로 붙은 연결(자동 커밋) — 앱의 `SET ROLE`과 같다. */
     fun <T> asRole(role: String, block: (Connection) -> T): T = TestDatabase.owner().use { c ->
