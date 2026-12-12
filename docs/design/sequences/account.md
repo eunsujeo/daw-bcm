@@ -1467,9 +1467,9 @@ backfill(새 체인·자산 더하기) — `bcm-scheduler`, 재고 채우기와 
 - PK `bndg_no`
 - CHECK `bndg_no = 1` — 행은 하나뿐.
 - CHECK `(lease_tkn IS NULL) = (lease_expr_dttm IS NULL)` — 토큰과 만료 시각은 함께.
-- 네 값(provider·API 환경·테넌트·네트워크 모드)은 바꾸지 않는다. 권한: `bcm-scheduler`에 lease 두 칼럼만 UPDATE, DELETE 없음.
+- 네 값(provider·API 환경·테넌트·네트워크 모드)은 바꾸지 않는다. 권한: `bcm-scheduler`에 lease 두 칼럼만 UPDATE, `bcm-executor`는 SELECT만, DELETE 없음.
 - lease 잡기·놓기는 조건부 UPDATE, 결과 반영은 이 행을 `FOR UPDATE`로 잠가 토큰 확인.
-- 쓰기·읽기 `bcm-api`·`bcm-scheduler`(기동 때), lease는 `bcm-scheduler`.
+- 쓰기·읽기 `bcm-api`·`bcm-scheduler`(기동 때), 읽기 `bcm-executor`(기동 때 provider·API 환경 대조, 행이 없으면 뜨지 않음 — 사용자 2026-12-12), lease는 `bcm-scheduler`.
 
 예(행은 하나뿐 — lease를 잡은 동안, 해제 뒤에는 lease 두 칼럼이 NULL)
 

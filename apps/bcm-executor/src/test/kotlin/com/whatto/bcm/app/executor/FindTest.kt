@@ -23,9 +23,9 @@ import org.springframework.context.annotation.Primary
 
 /** 벤더에 생겼는지 모름 — 벤더 송금 찾기(transfer.md 6절). 실제 DB, 시험 벤더. 제출 기록 있고 벤더 id 없는 송금부터. */
 @SpringBootTest(
-    properties = ["bcm.provider=local", "bcm.api-env=http://127.0.0.1:9", "bcm.transfer-run-interval=PT1H"],
+    properties = ["bcm.provider=local", "bcm.api-env=http://localhost:18080", "bcm.transfer-run-interval=PT1H"],
 )
-@Import(TestDatabase::class, FindTest.Vendor::class)
+@Import(TestDatabase::class, RecordedBinding::class, FindTest.Vendor::class)
 @ExtendWith(OutputCaptureExtension::class)
 class FindTest(@Autowired private val process: ProcessTransfers, @Autowired private val vendor: FakeTransfers) {
     @TestConfiguration(proxyBeanMethods = false)

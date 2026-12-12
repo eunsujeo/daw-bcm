@@ -26,9 +26,9 @@ import javax.sql.DataSource
 
 /** 선점·제출(transfer.md 3·4절) — 실제 DB, 시험 벤더. 처리 주기는 시험이 직접 돌린다. */
 @SpringBootTest(
-    properties = ["bcm.provider=local", "bcm.api-env=http://127.0.0.1:9", "bcm.transfer-run-interval=PT1H"],
+    properties = ["bcm.provider=local", "bcm.api-env=http://localhost:18080", "bcm.transfer-run-interval=PT1H"],
 )
-@Import(TestDatabase::class, SubmitTest.Vendor::class)
+@Import(TestDatabase::class, RecordedBinding::class, SubmitTest.Vendor::class)
 @ExtendWith(OutputCaptureExtension::class)
 class SubmitTest(
     @Autowired private val process: ProcessTransfers,
