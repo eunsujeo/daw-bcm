@@ -4,6 +4,7 @@ import com.whatto.bcm.account.store.AccountEntity
 import com.whatto.bcm.account.store.AccountRepository
 import com.whatto.bcm.account.store.AccountStore
 import com.whatto.bcm.account.store.AddressStore
+import com.whatto.bcm.account.store.OwnerStore
 import com.whatto.bcm.account.store.PoolStore
 import com.whatto.bcm.common.usecase.CurrentProvider
 import com.whatto.bcm.common.usecase.ListAssets
@@ -41,4 +42,7 @@ class AccountConfiguration {
 
     @Bean
     internal fun withdrawalPool(jdbc: JdbcClient): WithdrawalPool = WithdrawalPool(PoolStore(jdbc))
+
+    @Bean
+    internal fun transferAccounts(jdbc: JdbcClient): TransferAccounts = TransferAccounts(OwnerStore(jdbc))
 }

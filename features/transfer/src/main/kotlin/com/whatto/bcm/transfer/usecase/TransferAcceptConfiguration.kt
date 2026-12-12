@@ -1,5 +1,6 @@
 package com.whatto.bcm.transfer.usecase
 
+import com.whatto.bcm.account.usecase.TransferAccounts
 import com.whatto.bcm.account.usecase.WithdrawalPool
 import com.whatto.bcm.common.usecase.ListAssets
 import com.whatto.bcm.ledger.usecase.AddressBalances
@@ -12,7 +13,7 @@ import org.springframework.transaction.PlatformTransactionManager
 import org.springframework.transaction.support.TransactionTemplate
 import java.time.Duration
 
-/** `bcm-api`가 `@Import`로 가져오는 송금 접수 설정. */
+/** `bcm-api`가 `@Import`로 가져오는 송금 접수·조회 설정. */
 @Configuration(proxyBeanMethods = false)
 class TransferAcceptConfiguration {
     @Bean
@@ -34,4 +35,17 @@ class TransferAcceptConfiguration {
             blockAfter,
         )
     }
+
+    @Bean
+    internal fun acceptInternalTransfer(
+        jdbc: JdbcClient,
+        accounts: TransferAccounts,
+        listAssets: ListAssets,
+        transactions: PlatformTransactionManager,
+    ): AcceptInternalTransfer =
+        AcceptInternalTransfer(TransferStore(jdbc), accounts, listAssets, TransactionTemplate(transactions))
+
+    @Bean
+    internal fun findTransfers(jdbc: JdbcClient, accounts: TransferAccounts): FindTransfers =
+        FindTransfers(TransferStore(jdbc), accounts)
 }

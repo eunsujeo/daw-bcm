@@ -112,7 +112,8 @@ class AcceptWithdrawal internal constructor(
                 status.setRollbackOnly()
                 return@execute Saved.ASSIGN_LOST
             }
-            val transfer = NewTransfer(id, WITHDRAWAL, request.externalTxId, request.tid, request.network, from)
+            val transfer =
+                NewTransfer(id, TransferTypes.WITHDRAWAL, request.externalTxId, request.tid, request.network, from)
             if (!store.insert(transfer)) {
                 status.setRollbackOnly()
                 return@execute Saved.NOT_INSERTED
@@ -133,7 +134,7 @@ class AcceptWithdrawal internal constructor(
 
     private fun sameContent(stored: StoredTransfer, request: WithdrawalRequest, leg: StoredLeg): Boolean {
         val storedLeg = stored.legs.singleOrNull() ?: return false
-        return stored.type == WITHDRAWAL &&
+        return stored.type == TransferTypes.WITHDRAWAL &&
             stored.network == request.network &&
             stored.tid == request.tid &&
             storedLeg.symbol == leg.symbol &&
@@ -161,7 +162,6 @@ class AcceptWithdrawal internal constructor(
     private enum class Saved { YES, NOT_INSERTED, ASSIGN_LOST }
 
     private companion object {
-        const val WITHDRAWAL = "WITHDRAWAL"
         const val ADDRESS = "ADDRESS"
     }
 }

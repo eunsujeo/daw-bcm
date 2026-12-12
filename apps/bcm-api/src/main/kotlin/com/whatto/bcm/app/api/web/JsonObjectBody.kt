@@ -2,6 +2,8 @@ package com.whatto.bcm.app.api.web
 
 import com.whatto.bcm.common.usecase.AssetKey
 import com.whatto.bcm.common.usecase.FieldProblem
+import com.whatto.bcm.transfer.usecase.InternalLegRequest
+import com.whatto.bcm.transfer.usecase.InternalTransferRequest
 import com.whatto.bcm.transfer.usecase.WithdrawalRequest
 import tools.jackson.core.JacksonException
 import tools.jackson.core.JsonParser
@@ -67,6 +69,41 @@ object JsonObjectBody {
         )
     }
 
+    /** 내부 이동 요청(openapi `CreateInternalTransfersRequest`) — `legs`는 `{from, to, symbol, amount}` 객체 배열. */
+    fun readInternalTransfer(body: ByteArray?): InternalTransferRequest {
+        val values = readObject(body, INTERNAL_FIELDS) { p, name, token ->
+            if (name != LEGS) {
+                if (token != JsonToken.VALUE_STRING) throw invalid(name, STRING)
+                return@readObject p.string
+            }
+            if (token != JsonToken.START_ARRAY) throw invalid(LEGS, "must be an array")
+            val legs = mutableListOf<InternalLegRequest>()
+            while (true) {
+                val itemToken = p.nextToken()
+                if (itemToken == JsonToken.END_ARRAY) break
+                val path = "$LEGS[${legs.size}]"
+                if (itemToken != JsonToken.START_OBJECT) throw invalid(path, "must be an object")
+                val leg = readFields(p, path, LEG_FIELDS) { field, valueToken ->
+                    if (valueToken != JsonToken.VALUE_STRING) throw invalid("$path.$field", STRING)
+                    p.string
+                }
+                requireAll(leg, path, LEG_FIELDS)
+                legs += InternalLegRequest(
+                    leg.getValue("from"),
+                    leg.getValue(TO),
+                    leg.getValue(SYMBOL),
+                    leg.getValue("amount"),
+                )
+            }
+            legs
+        }
+        fun text(name: String) = values.getValue(name) as String
+
+        @Suppress("UNCHECKED_CAST")
+        val legs = values.getValue(LEGS) as List<InternalLegRequest>
+        return InternalTransferRequest(text("externalTxId"), text("tid"), text(NETWORK), legs)
+    }
+
     /** 맨 위 객체 하나. 빠진 칸은 뒤에 붙은 값까지 본 뒤에 알린다(깨진 본문은 늘 `body`로). */
     private fun <V : Any> readObject(
         body: ByteArray?,
@@ -122,6 +159,9 @@ object JsonObjectBody {
     private const val ADDRESS = "address"
     private val WITHDRAWAL_FIELDS = listOf("externalTxId", NETWORK, SYMBOL, "amount", TO, "tid")
     private val TO_FIELDS = listOf(TYPE, ADDRESS)
+    private const val LEGS = "legs"
+    private val INTERNAL_FIELDS = listOf("externalTxId", "tid", NETWORK, LEGS)
+    private val LEG_FIELDS = listOf("from", TO, SYMBOL, "amount")
 
     private fun invalid(field: String, reason: String) =
         ApiException.validationFailed(listOf(FieldProblem(field, reason)))
