@@ -2,7 +2,6 @@ package com.whatto.bcm.transfer.usecase
 
 import com.whatto.bcm.account.usecase.TransferAccounts
 import com.whatto.bcm.common.usecase.Outbox
-import com.whatto.bcm.transfer.store.StoredTransfer
 import com.whatto.bcm.transfer.store.TransferStore
 import java.time.Instant
 import java.time.ZoneOffset
@@ -14,8 +13,8 @@ internal class TransferEvents(
     private val accounts: TransferAccounts,
     private val outbox: Outbox,
 ) {
-    /** [steps]를 이 순서로 — 같은 관찰이라 `txHash`·`occurredAt`이 같다. 바뀐 뒤 송금 행을 돌려준다. */
-    fun append(externalTxId: String, steps: List<String>, txHash: String?, at: Instant): StoredTransfer {
+    /** [steps]를 이 순서로 — 같은 관찰이라 `txHash`·`occurredAt`이 같다. */
+    fun append(externalTxId: String, steps: List<String>, txHash: String?, at: Instant) {
         val stored = transfers.find(externalTxId) ?: error("송금이 없다: $externalTxId")
         val legs = legViews(stored, ownersOf(accounts, listOf(stored))).map {
             mapOf(
@@ -47,7 +46,6 @@ internal class TransferEvents(
                 )
             },
         )
-        return stored
     }
 
     private companion object {

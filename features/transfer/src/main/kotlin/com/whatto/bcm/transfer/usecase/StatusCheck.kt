@@ -8,9 +8,9 @@ import com.whatto.bcm.transfer.port.StatusReply
 import com.whatto.bcm.transfer.port.TransferPort
 import com.whatto.bcm.transfer.store.ClaimedTransfer
 import com.whatto.bcm.transfer.store.ExecutorStore
-import com.whatto.bcm.transfer.store.StoredTransfer
 import org.slf4j.LoggerFactory
 import org.springframework.transaction.support.TransactionTemplate
+import java.math.BigDecimal
 import java.time.Duration
 import java.time.Instant
 
@@ -50,8 +50,14 @@ internal fun planStatus(status: String, held: Boolean, seenHash: String?, reply:
             if (hashChanged(reply.txHash)) {
                 hold(TX_HASH_CHANGED)
             } else {
-                val steps = broadcastFirst(reply.txHash) + (if (status == INCLUDED) emptyList() else listOf(CONFIRMED))
-                StatusPlan.Advance(FINALIZED, steps + FINALIZED, reply.txHash, reply.at, null)
+                // 블록 포함을 따로 알리는 벤더가 없어 확정 때 CONFIRMED를 함께 낸다
+                StatusPlan.Advance(
+                    FINALIZED,
+                    broadcastFirst(reply.txHash) + CONFIRMED + FINALIZED,
+                    reply.txHash,
+                    reply.at,
+                    null,
+                )
             }
 
         // 앞서 본 해시가 실패 관찰에서 사라지거나 바뀌면 보류
@@ -104,15 +110,19 @@ internal class StatusCheck(
         val plan = planStatus(claimed.status, held, attempt.txHash, reply)
         val vendorStatus = vendorStatus(reply)
         val statusChanged = vendorStatus != null && vendorStatus != attempt.vendorStatus
+        // 그대로여도(보류 중 진행 등) 처음 본 해시는 남긴다 — 뒤에 다른 해시로 종결되면 보류하게
+        val firstHash = (reply as? StatusReply.Pending)?.txHash?.takeIf { attempt.txHash == null }
         val response = response(reply)
-        if (response != null && (statusChanged || plan != StatusPlan.Keep)) {
+        if (response != null && (statusChanged || firstHash != null || plan != StatusPlan.Keep)) {
             tx.execute { store.logResponse(claimed.id, 1, "STATUS", response.httpStatus, response.body) }
         }
         val waiting = if (held) timing.holdInterval else timing.statusInterval
         return tx.execute {
             when (plan) {
                 StatusPlan.Keep -> {
-                    if (statusChanged) store.updateAttempt(claimed.id, token, vendorStatus, null)
+                    if (statusChanged || firstHash != null) {
+                        store.updateAttempt(claimed.id, token, vendorStatus, firstHash)
+                    }
                     waiting
                 }
 
@@ -129,8 +139,8 @@ internal class StatusCheck(
                     if (changedAt != null) {
                         store.updateAttempt(claimed.id, token, vendorStatus, plan.txHash)
                         val at = plan.at ?: changedAt.toInstant()
-                        val stored = events.append(claimed.externalTxId, plan.steps, plan.txHash, at)
-                        if (plan.to == FINALIZED) ledger.post(ledgerLines(stored))
+                        events.append(claimed.externalTxId, plan.steps, plan.txHash, at)
+                        if (plan.to == FINALIZED) ledger.post(ledgerLines(claimed))
                     }
                     timing.statusInterval
                 }
@@ -139,16 +149,16 @@ internal class StatusCheck(
     }
 
     // 확정 — 출금은 보낸 주소 −, 내부 이동은 이동마다 보낸 주소 −·받은 주소 +(ledger.md 1절)
-    private fun ledgerLines(stored: StoredTransfer): List<LedgerLine> = stored.legs.flatMapIndexed { i, leg ->
-        fun line(reason: String, address: String, amount: java.math.BigDecimal) =
-            LedgerLine(stored.id, i, reason, stored.network, address, leg.symbol, amount)
-        if (stored.type == TransferTypes.INTERNAL_TRANSFER) {
+    private fun ledgerLines(claimed: ClaimedTransfer): List<LedgerLine> = claimed.legs.flatMapIndexed { i, leg ->
+        fun line(reason: String, address: String, amount: BigDecimal) =
+            LedgerLine(claimed.id, i, reason, claimed.network, address, leg.symbol, amount)
+        if (claimed.type == TransferTypes.INTERNAL_TRANSFER) {
             listOf(
-                line(LedgerReasons.INTERNAL_FINALIZED_OUT, stored.from, leg.amount.negate()),
+                line(LedgerReasons.INTERNAL_FINALIZED_OUT, claimed.from, leg.amount.negate()),
                 line(LedgerReasons.INTERNAL_FINALIZED_IN, leg.to, leg.amount),
             )
         } else {
-            listOf(line(LedgerReasons.TRANSFER_FINALIZED, stored.from, leg.amount.negate()))
+            listOf(line(LedgerReasons.TRANSFER_FINALIZED, claimed.from, leg.amount.negate()))
         }
     }
 
@@ -173,7 +183,6 @@ internal class StatusCheck(
 
 private const val SUBMITTED = "SUBMITTED"
 private const val BROADCAST = "BROADCAST"
-private const val INCLUDED = "INCLUDED"
 private const val CONFIRMED = "CONFIRMED"
 private const val FINALIZED = "FINALIZED"
 private const val FAILED = "FAILED"

@@ -6,6 +6,7 @@ import com.whatto.bcm.common.testing.RoleSql
 import com.whatto.bcm.common.testing.TestDatabase
 import com.whatto.bcm.common.usecase.Ids
 import com.whatto.bcm.ledger.testing.LedgerTestData
+import com.whatto.bcm.ledger.usecase.LedgerDuplicateException
 import com.whatto.bcm.transfer.port.FailureReason
 import com.whatto.bcm.transfer.port.StatusReply
 import com.whatto.bcm.transfer.port.TransferPort
@@ -13,6 +14,7 @@ import com.whatto.bcm.transfer.port.VendorHoldReason
 import com.whatto.bcm.transfer.port.VendorResponse
 import com.whatto.bcm.transfer.usecase.ProcessTransfers
 import org.assertj.core.api.Assertions.assertThat
+import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
@@ -252,6 +254,55 @@ class StatusTest(@Autowired private val process: ProcessTransfers, @Autowired pr
         assertThat(state(id)).isEqualTo("FINALIZED null null null null")
         assertThat(one("SELECT held_dttm FROM bcm_trf_m")).isNull()
         assertThat(events()).hasSize(3)
+    }
+
+    @Test
+    fun `보류 중 진행 중에서 본 해시를 남겨, 뒤에 다른 해시로 확정되면 보류 그대로 — 원장·이벤트 없음`() {
+        LedgerTestData.balance(pool, "USDC", "100")
+        val id = submitted()
+        RoleSql.owner("UPDATE bcm_trf_m SET hold_rsn_cd = 'MISSING_EVIDENCE', held_dttm = now()")
+        vendor.status = { pending("Broadcasted", HASH, AT) }
+        process.runOnce()
+        RoleSql.owner("UPDATE bcm_trf_m SET next_run_dttm = now()")
+        vendor.status = { StatusReply.Finalized(body("Confirmed"), "Confirmed", OTHER_HASH, AT) }
+
+        process.runOnce()
+
+        assertThat(state(id)).isEqualTo("SUBMITTED MISSING_EVIDENCE null held 600")
+        assertThat(rows("SELECT vndr_stcd, tx_hash FROM bcm_trf_atmp_m")).containsExactly("Confirmed $HASH")
+        assertThat(rows("SELECT rsp_knd_cd FROM bcm_trf_rsp_l")).containsExactly("STATUS", "STATUS")
+        assertThat(events() + rows("SELECT bctx_id FROM bcm_addr_bal_l") + rows("SELECT trf_id FROM bcm_trf_trns_l"))
+            .isEmpty()
+    }
+
+    @Test
+    fun `이미 BROADCAST인 송금이 같은 해시로 실패 — FAILED 하나만`() {
+        val id = broadcast()
+        vendor.status = { StatusReply.Failed(body("Failed"), "Failed", FailureReason.ONCHAIN_REVERTED, HASH, AT) }
+
+        process.runOnce()
+
+        assertThat(state(id)).isEqualTo("FAILED null ONCHAIN_REVERTED null null")
+        assertThat(events()).containsExactly("1 FAILED $HASH $AT_TEXT ONCHAIN_REVERTED")
+    }
+
+    @Test
+    fun `확정 반영은 한 트랜잭션 — 원장 줄이 겹치면 모두 되돌려 SUBMITTED로 남고 응답 기록만 남는다`() {
+        LedgerTestData.balance(pool, "USDC", "100")
+        val id = submitted()
+        RoleSql.owner(
+            "INSERT INTO bcm_addr_bal_l (bctx_id, leg_no, rsn_cd, ntwk_cd, wllt_addr, tkn_smbl, dlt_amt, " +
+                "frst_reg_dttm) VALUES ('$id', 0, 'TRANSFER_FINALIZED', 'ETHEREUM_SEPOLIA', '${pool.address}', 'USDC', -1, now())",
+        )
+        vendor.status = { StatusReply.Finalized(body("Confirmed"), "Confirmed", HASH, AT) }
+
+        assertThatThrownBy { process.runOnce() }.isInstanceOf(LedgerDuplicateException::class.java)
+
+        assertThat(state(id)).matches("SUBMITTED null null null 300 [0-9a-f-]{36}")
+        assertThat(rows("SELECT vndr_stcd, tx_hash FROM bcm_trf_atmp_m")).containsExactly("Pending null")
+        assertThat(rows("SELECT bal_amt FROM bcm_addr_bal_m")).containsExactly("100")
+        assertThat(rows("SELECT rsp_knd_cd FROM bcm_trf_rsp_l")).containsExactly("STATUS")
+        assertThat(events() + rows("SELECT trf_id FROM bcm_trf_trns_l")).isEmpty()
     }
 
     @Test
