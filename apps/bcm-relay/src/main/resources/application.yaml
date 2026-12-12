@@ -1,3 +1,26 @@
 spring:
   application:
     name: bcm-relay
+  datasource:
+    hikari:
+      # DB 세션 시간대 UTC(account.md 5절), 표 권한은 앱 역할로(sql/ddl/00_roles.sql)
+      connection-init-sql: "SET TIME ZONE 'UTC'; SET ROLE bcm_relay"
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  kafka:
+    # 프로듀서 조건(events.md 2절) — acks=all, 멱등 켬. 토픽은 운영이 미리 만든다
+    producer:
+      acks: all
+      properties:
+        enable.idempotence: true
+bcm:
+  # 토픽 `<env>.bcm.bctx-events.v1`의 <env> — 배포 설정 값(events.md 2절)
+  event-env: local
+  # 발행 간격·한 번에 고르는 수(events.md 2절 설정) — 예 값
+  event-publish-interval: PT1S
+  event-publish-batch: 100
+  # 발행 작업 lease 만료 — 보내기 시간 한도보다 길어야 한다(기동 때 검사)
+  event-publish-lease: PT1M
+  event-send-timeout: PT10S

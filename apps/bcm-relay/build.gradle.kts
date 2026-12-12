@@ -7,6 +7,11 @@ plugins {
 dependencies {
     "implementation"(project(":common"))
     "implementation"("org.springframework.boot:spring-boot-starter")
+    "implementation"(libs.spring.boot.starter.data.jpa)
+    "implementation"(libs.spring.boot.starter.kafka)
     "implementation"(libs.kotlin.reflect)
+    "runtimeOnly"(libs.postgresql)
     "testImplementation"("org.springframework.boot:spring-boot-starter-test")
+    "testImplementation"(testFixtures(project(":common")))
+    "testImplementation"(libs.testcontainers.kafka)
 }

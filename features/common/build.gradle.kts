@@ -17,4 +17,6 @@ dependencies {
     "testFixturesApi"(libs.spring.boot.testcontainers)
     "testFixturesApi"(libs.testcontainers.postgresql)
     "testFixturesRuntimeOnly"(libs.postgresql)
+    // 아웃박스·발행 시험이 앱 역할 연결로 usecase를 직접 만든다
+    "testImplementation"(libs.spring.boot.starter.data.jpa)
 }
