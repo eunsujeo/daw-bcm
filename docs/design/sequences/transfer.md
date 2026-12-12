@@ -369,7 +369,7 @@ sequenceDiagram
     end
   else 잠시 불가(5xx·429·응답 없음)이고 제출 기록부터 5분 안
     rect rgba(210, 153, 34, 0.20)
-    U->>D: 그대로 — 5초부터 두 배씩(429면 Retry-After 이상) 다시
+    U->>D: 그대로 — 5초부터 두 배씩(429면 Retry-After 이상, 5분 끝까지만) 다시
     end
   else 없음·다른 4xx · 5분 넘음
     rect rgba(218, 54, 51, 0.18)

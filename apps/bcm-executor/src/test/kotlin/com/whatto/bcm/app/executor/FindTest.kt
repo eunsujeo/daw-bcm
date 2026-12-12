@@ -211,7 +211,7 @@ class FindTest(@Autowired private val process: ProcessTransfers, @Autowired priv
         process.runOnce()
 
         assertThat(state(id)).isEqualTo("SUBMITTED null 30")
-        assertThat(rows("SELECT trf_stcd, hold_rsn_cd FROM bcm_trf_trns_l"))
+        assertThat(rows("SELECT trf_stcd, hold_rsn_cd FROM bcm_trf_trns_l ORDER BY trns_id"))
             .containsExactly("REQUESTED REQUEST_CHANGED", "SUBMITTED null")
     }
 
