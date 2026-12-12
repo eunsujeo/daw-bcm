@@ -42,7 +42,7 @@ class RacingRun {
                     // 고를 것이 없을 때만 열린 송금을 센다(바퀴마다 DB 연결을 열지 않게)
                     if (!process.runOnce()) {
                         if (open() == 0) break
-                        Thread.sleep(1)
+                        Thread.sleep(10)
                     }
                 }
             }
@@ -98,7 +98,8 @@ class RacingRun {
                 "'${pool.address}', 'REQUESTED', now(), now() - interval '1 minute', now() - interval '1 minute')",
         )
         RoleSql.owner(
-            "INSERT INTO bcm_trf_leg_l (trf_id, leg_no, tkn_smbl, amt, rcv_addr) VALUES ('$id', 0, 'USDC', $amount, '$to')",
+            "INSERT INTO bcm_trf_leg_l (trf_id, leg_no, tkn_smbl, amt, rcv_addr) " +
+                "VALUES ('$id', 0, 'USDC', $amount, '$to')",
         )
         return id
     }

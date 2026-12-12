@@ -14,7 +14,8 @@ import org.springframework.context.annotation.Primary
 
 /**
  * 벤더 호출 중 선점이 만료돼 다른 실행기가 같은 송금을 고르는 경우가 섞여도 — 벤더에 새로 만들기는 송금마다 한 번, 이벤트는
- * 상태마다 하나, 잔고 = 내역 합(transfer.md 3·4·6절). 선점을 짧게(150ms) 하고 벤더 호출 몇을 그 세 배(450ms), 요청 만들기 몇을 앞선 일이 다 빠질 만큼(1.5초) 늦춘다.
+ * 상태마다 하나, 잔고 = 내역 합(transfer.md 3·4·6절). 선점을 짧게(150ms) 하고, 요청 만들기·제출 몇은 다른 실행기가
+ * 같은 송금에 올 때까지 붙잡는다(RacingVendor).
  */
 @SpringBootTest(
     properties = [
@@ -29,7 +30,7 @@ class LeaseLossTest(@Autowired private val process: ProcessTransfers, @Autowired
     class Vendor {
         @Bean
         fun racingVendor() =
-            RacingVendor(slowEvery = 4, slowStatusEvery = 10, slowCallMillis = 450, slowRequestMillis = 1500)
+            RacingVendor(slowEvery = 4, slowStatusEvery = 10, slowStatusMillis = 450, waitMillis = 3000)
 
         @Bean
         @Primary
@@ -43,8 +44,9 @@ class LeaseLossTest(@Autowired private val process: ProcessTransfers, @Autowired
         run.run(process)
 
         run.assertSafe(vendor)
-        // 고른 뒤·제출 기록 전(요청 만들기)에 늦춘 적, 제출 호출 중 선점을 잃어 다음 실행기가 찾은 적이 있었다
-        assertThat(vendor.slowRequests.get()).describedAs("늦춘 요청 만들기").isPositive()
+        // 제출 호출 중 선점을 잃어 다음 실행기가 찾은 적, 제출 기록 전에 선점을 잃어 같은 송금을 두 번 고른 적이 있었다
+        // (찾기도 요청을 한 번 만든다 — 그것을 뺀 요청 만들기가 송금 수보다 많으면 제출 경로로 두 번 고른 것)
         assertThat(vendor.finds.get()).describedAs("찾기").isPositive()
+        assertThat(vendor.requests.get() - vendor.finds.get()).describedAs("제출 경로 요청 만들기").isGreaterThan(run.ids.size)
     }
 }
