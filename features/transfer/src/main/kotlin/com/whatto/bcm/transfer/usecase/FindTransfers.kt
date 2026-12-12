@@ -66,46 +66,23 @@ class FindTransfers internal constructor(private val store: TransferStore, priva
         return TransferListLookup.Found(transfers.map { view(it, owners) })
     }
 
-    // 네트워크마다 한 번 — (네트워크, 주소) → 계정
-    private fun owners(transfers: List<StoredTransfer>): Map<Pair<String, String>, AddressOwner> = transfers
-        .groupBy { it.network }
-        .flatMap { (network, group) ->
-            accounts.owners(network, group.flatMap { t -> t.legs.map { it.to } + t.from }.toSet())
-                .map { (address, owner) -> (network to address) to owner }
-        }.toMap()
+    private fun owners(transfers: List<StoredTransfer>) = ownersOf(accounts, transfers)
 
-    private fun view(stored: StoredTransfer, owners: Map<Pair<String, String>, AddressOwner>): TransferView {
-        fun owner(address: String) = owners[stored.network to address]
-        val from = owner(stored.from) ?: error("보내는 주소의 계정이 없다: ${stored.id}")
-        val internal = stored.type == TransferTypes.INTERNAL_TRANSFER
-        return TransferView(
-            bcTxId = stored.id,
-            type = stored.type,
-            status = STATUS.getValue(stored.status),
-            failureReason = stored.failureReason,
-            createdAt = stored.createdAt,
-            statusChangedAt = stored.statusChangedAt,
-            externalTxId = stored.externalTxId,
-            tid = stored.tid,
-            network = stored.network,
-            legs = stored.legs.map { leg ->
-                val to = if (internal) owner(leg.to) ?: error("받는 주소의 계정이 없다: ${stored.id}") else null
-                TransferLegView(
-                    symbol = leg.symbol,
-                    amount = leg.amount.stripTrailingZeros().toPlainString(),
-                    from = stored.from,
-                    to = leg.to,
-                    fromAccountId = from.accountId,
-                    fromPool = from.pool,
-                    toAccountId = to?.accountId,
-                    toPool = to?.pool,
-                )
-            },
-            txHash = stored.txHash,
-            // 가속을 만들 때 대체된 시도의 hash를 싣는다(transfer.md 10.12절)
-            replacedTxHashes = emptyList(),
-        )
-    }
+    private fun view(stored: StoredTransfer, owners: Map<Pair<String, String>, AddressOwner>) = TransferView(
+        bcTxId = stored.id,
+        type = stored.type,
+        status = STATUS.getValue(stored.status),
+        failureReason = stored.failureReason,
+        createdAt = stored.createdAt,
+        statusChangedAt = stored.statusChangedAt,
+        externalTxId = stored.externalTxId,
+        tid = stored.tid,
+        network = stored.network,
+        legs = legViews(stored, owners),
+        txHash = stored.txHash,
+        // 가속을 만들 때 대체된 시도의 hash를 싣는다(transfer.md 10.12절)
+        replacedTxHashes = emptyList(),
+    )
 
     private companion object {
         val CORE_TYPES = setOf(TransferTypes.WITHDRAWAL, TransferTypes.INTERNAL_TRANSFER)
@@ -119,6 +96,34 @@ class FindTransfers internal constructor(private val store: TransferStore, priva
             "FINALIZED" to "FINALIZED",
             "FAILED" to "FAILED",
             "DROPPED" to "DROPPED",
+        )
+    }
+}
+
+// 네트워크마다 한 번 — (네트워크, 주소) → 계정
+internal fun ownersOf(accounts: TransferAccounts, transfers: List<StoredTransfer>) = transfers
+    .groupBy { it.network }
+    .flatMap { (network, group) ->
+        accounts.owners(network, group.flatMap { t -> t.legs.map { it.to } + t.from }.toSet())
+            .map { (address, owner) -> (network to address) to owner }
+    }.toMap()
+
+/** 이동들 — 조회와 이벤트가 같은 모양(출금은 받는 쪽 계정 칸이 null). */
+internal fun legViews(stored: StoredTransfer, owners: Map<Pair<String, String>, AddressOwner>): List<TransferLegView> {
+    fun owner(address: String) = owners[stored.network to address]
+    val from = owner(stored.from) ?: error("보내는 주소의 계정이 없다: ${stored.id}")
+    val internal = stored.type == TransferTypes.INTERNAL_TRANSFER
+    return stored.legs.map { leg ->
+        val to = if (internal) owner(leg.to) ?: error("받는 주소의 계정이 없다: ${stored.id}") else null
+        TransferLegView(
+            symbol = leg.symbol,
+            amount = leg.amount.stripTrailingZeros().toPlainString(),
+            from = stored.from,
+            to = leg.to,
+            fromAccountId = from.accountId,
+            fromPool = from.pool,
+            toAccountId = to?.accountId,
+            toPool = to?.pool,
         )
     }
 }
