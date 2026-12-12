@@ -9,6 +9,7 @@ import com.whatto.bcm.transfer.port.SubmitReply
 import com.whatto.bcm.transfer.port.TransferPort
 import com.whatto.bcm.transfer.port.VendorResponse
 import com.whatto.bcm.transfer.usecase.ProcessTransfers
+import com.whatto.bcm.transfer.usecase.TransferProcessException
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.BeforeEach
@@ -290,7 +291,10 @@ class SubmitTest(
         val id = withdrawal()
         vendor.reply = { throw IllegalStateException("벤더 호출 실패") }
 
-        assertThatThrownBy { process.runOnce() }.hasMessage("벤더 호출 실패")
+        assertThatThrownBy { process.runOnce() }.isInstanceOf(TransferProcessException::class.java)
+            .hasMessage("bcTxId=$id")
+            .cause()
+            .hasMessage("벤더 호출 실패")
         val held = transfer(id)
         RoleSql.owner("UPDATE bcm_trf_m SET next_run_dttm = now()")
         process.runOnce()
@@ -306,7 +310,7 @@ class SubmitTest(
         val id = internal(listOf(TO))
         vendor.reply = { SubmitReply.Failed(VendorResponse(412, BLOCKED), FailureReason.POLICY_BLOCKED) }
 
-        assertThatThrownBy { process.runOnce() }.hasMessageContaining("받는 주소의 계정이 없다")
+        assertThatThrownBy { process.runOnce() }.cause().hasMessageContaining("받는 주소의 계정이 없다")
 
         assertThat(rows("SELECT trf_id, rsp_knd_cd, http_status FROM bcm_trf_rsp_l")).containsExactly("$id SUBMIT 412")
         assertThat(transfer(id)).matches("REQUESTED null null true [0-9a-f-]{36} 300")

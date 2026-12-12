@@ -48,7 +48,12 @@ class ProcessTransfers internal constructor(
     fun runOnce(): Boolean {
         val token = UUID.randomUUID().toString()
         val claimed = tx.execute { store.claim(token, timing.lease) } ?: return false
-        val next = handle(claimed, token)
+        val next = try {
+            handle(claimed, token)
+        } catch (e: Exception) {
+            // 해제하지 않는다 — 선점 만료 뒤 다시 고른다. 경보에 송금 id를 싣게 감싼다
+            throw TransferProcessException(claimed.id, e)
+        }
         tx.execute { store.release(claimed.id, token, next) }
         return true
     }
@@ -175,3 +180,6 @@ class ProcessTransfers internal constructor(
         const val REQUEST_CHANGED = "REQUEST_CHANGED"
     }
 }
+
+/** 선점한 송금 하나를 처리하다 난 예외 — [bcTxId]를 경보에 싣는다. */
+class TransferProcessException(val bcTxId: String, cause: Exception) : RuntimeException("bcTxId=$bcTxId", cause)
