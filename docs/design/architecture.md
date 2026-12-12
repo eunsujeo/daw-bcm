@@ -197,7 +197,7 @@ bcm-relay(스케줄) ─▶ deposit.usecase
                          ├─ 수신함(common)에서 안 읽은 원문 선점
                          ├─▶ deposit.port 웹훅 해석기 ◀── provider-deposit ─ 벤더 본문 → 중립 관찰
                          ├─ 관리 대상 자산이 아니면 관찰만 기록하고 끝
-                         ├─ 보낸·받는 주소가 모두 BCM → transfer 포트 "내부 이동 도착 확인"(입금을 만들지 않음, BCM이 낸 내부 이동이 없으면 보류)
+                         ├─ 보낸·받는 주소가 모두 BCM → transfer 포트 "내부 이동 도착 확인"(입금을 만들지 않음, '없음'이면 입금 처리가 보류)
                          ├─ 송금 관련 알림 → transfer 포트 "송금 재확인 요청"(다음 확인을 지금으로)
                          └─ 입금이면 한 트랜잭션에
                                ├─ 입금 상태(CONFIRMED, 확정이면 FINALIZED까지)

@@ -548,7 +548,7 @@ document.addEventListener('pointerout',ev=>{if(tipAt&&!(ev.relatedTarget&&tipAt.
 ['pointerdown','wheel','scroll'].forEach(k=>document.addEventListener(k,()=>{tip.hidden=true;tipAt=null;},{capture:true,passive:true}));
 // 값 표 칸(HTML) → MD 글자: 태그를 지우고 엔티티를 글자로
 const txt=h=>{const d=document.createElement('div');d.innerHTML=h;return d.textContent;};
-document.getElementById('md').onclick=()=>{let m='# BCM 테이블 — 테이블·칼럼\n\n정본: account.md 5절 · ledger.md 4절(확정) · transfer.md 10절 · events.md 5절(초안)\n';
+document.getElementById('md').onclick=()=>{let m='# BCM 테이블 — 테이블·칼럼\n\n정본: account.md 5절 · ledger.md 4절(확정) · transfer.md 10절 · events.md 5절(확정)\n';
   if(S.length)m+='\n## 시퀀스\n\n| 시퀀스 | 쓰는 칼럼 | 누가 받나 | 권한 |\n|---|---|---|---|\n'+S.map(q=>'| `'+q.id+'` | '+q.cols.map(c=>'`'+c+'`').join('<br>')+' | '+q.who+' | '+q.perm+' |').join('\n')+'\n';
   m+='\n## 기능별 표\n\n| 기능 | 하는 일 | 표 |\n|---|---|---|\n'+F.map(f=>'| '+f.name+' | '+f.desc+' | '+f.tables.map(x=>'`'+x+'`').join('<br>')+' |').join('\n')+'\n';
   T.forEach(t=>{m+='\n## '+t.id+' — '+t.ko+'\n\n목적: '+t.purpose+'\n\n이 표가 없으면: '+t.without+'\n\n| 칼럼 | 타입 | NULL | 키 | 뜻 |\n|---|---|---|---|---|\n'+
@@ -574,7 +574,7 @@ if(t!=='auto')document.documentElement.setAttribute('data-theme',t==='dark'?'dar
 <style>{CSS}</style></head>
 <body>
 <header><div class="top"><a class="home" href="../share/index.html">← DAW-BCM 문서</a><h1>BCM 테이블 관계도</h1>
-<span class="canon">정본: account.md 5절(확정 — 사용자 2026-12-03) · ledger.md 4절(확정 — 사용자 2026-12-11) · transfer.md 10절·events.md 5절(초안)</span>
+<span class="canon">정본: account.md 5절(확정 — 사용자 2026-12-03) · ledger.md 4절(확정 — 사용자 2026-12-11) · transfer.md 10절·events.md 5절(확정 — 사용자 2026-12-12)</span>
 <span class="btns"><span class="theme-seg" role="group" aria-label="화면 테마"><button type="button" data-theme-pick="auto" aria-pressed="false">자동</button><button type="button" data-theme-pick="light" aria-pressed="true">라이트</button><button type="button" data-theme-pick="dark" aria-pressed="false">다크</button></span><button id="md">MD 내보내기</button><button id="all">전체 보기</button></span></div>
 <div class="legend row2">상자를 끌어 옮기고, 누르면 연결된 테이블을 강조하고 옆에 설명을 띄웁니다. 빈 곳을 끌면 화면 이동, 휠로 확대·축소. 선에 마우스를 올리면 FK 이름, 표 이름에 올리면 표 설명이 보입니다. 예 표의 시각은 UTC(<code>Z</code>, 한국 시각 = UTC + 9시간)입니다.</div>
 <div class="legend row2"><i></i>실선: 소유(부모 없으면 자식 무의미) &nbsp; <i class="d"></i>점선: 참조 &nbsp; <b class="tag pk">PK</b> <b class="tag fk">FK</b> <b class="tag utc">UTC</b>(시각 칼럼 — UTC){SQ_LEGEND} &nbsp; 선 끝 숫자 = 그 표 쪽 행 수(1 · 0..1 · N · 0..N, N = 1 이상)</div>
