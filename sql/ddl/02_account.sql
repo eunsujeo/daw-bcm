@@ -1,4 +1,4 @@
--- account 기능의 표. 설계: docs/design/sequences/account.md 5.1~5.7·5.9절
+-- account 기능의 표. 설계: docs/design/sequences/account.md 5.1~5.7·5.9절, transfer.md 10.7절
 -- 시각 칼럼은 TIMESTAMPTZ, 앱 연결의 세션 시간대는 UTC. 행을 지우지 않는다(FK는 모두 ON DELETE RESTRICT).
 -- 값이 늘 수 있는 코드 칼럼(종류·용도·상태·결과)은 CHECK 없이 앱이 검사한다.
 -- 표 순서는 FK가 가리키는 표가 먼저다.
@@ -215,3 +215,14 @@ CREATE TABLE bcm_acnt_ast_l (
 );
 CREATE INDEX bcm_acnt_ast_l_ix1 ON bcm_acnt_ast_l (acnt_id);
 GRANT INSERT ON bcm_acnt_ast_l TO bcm_api;
+
+-- 출금 주소 배정(transfer.md 10.7절). 행이 없으면 배정 이력 없음.
+CREATE TABLE bcm_addr_asgn_m (
+    ntwk_cd        VARCHAR(64)  NOT NULL,
+    wllt_addr      VARCHAR(128) NOT NULL,
+    last_asgn_dttm TIMESTAMPTZ  NOT NULL,
+    CONSTRAINT bcm_addr_asgn_m_pk PRIMARY KEY (ntwk_cd, wllt_addr),
+    CONSTRAINT bcm_addr_asgn_m_fk1 FOREIGN KEY (ntwk_cd, wllt_addr)
+        REFERENCES bcm_acnt_addr_m (ntwk_cd, wllt_addr) ON DELETE RESTRICT
+);
+GRANT SELECT, INSERT, UPDATE (last_asgn_dttm) ON bcm_addr_asgn_m TO bcm_api;

@@ -271,7 +271,9 @@ leader·impl이 새로 시작할 때 먼저 읽는다. 결정 내용은 여기 �
      - 송금 단계: 출금 주소 고르기·제출 전 확인이 `AddressBalances.of`를 씀.
      - 입금 단계: 0원 입금 확정 여부(지금 원장 쓰기는 0을 거절 — ledger.md 4.5절), `bcm-relay` 역할로 원장 쓰기 시험.
    - 표 설계 때 미룬 것: ledger.md 4.5절(집금 고르기 인덱스·`bcm-scheduler` 잔고 SELECT 권한, 운영 중 잔고 = 내역 합 대조, 내역 FK 인덱스 등).
-11. F3 송금 표 설계 확정(사용자 2026-12-12, 결정 열아홉(송금 14·이벤트 5) 모두 추천안). 정본 [transfer.md](design/sequences/transfer.md) 10절(송금 표 일곱 + account의 출금 주소 배정 표)·[events.md](design/sequences/events.md) 5절(common의 아웃박스·발행 작업). 내부 이동 도착 확인에서 송금이 없으면 보류 `INTERNAL_RECEIPT`는 입금 처리가 남긴다(앞선 7절 그림을 바꿈). 구현 단계 목록은 사용자 승인 전.
+11. F3 송금 표 설계 확정(사용자 2026-12-12, 결정 열아홉(송금 14·이벤트 5) 모두 추천안). 정본 [transfer.md](design/sequences/transfer.md) 10절(송금 표 일곱 + account의 출금 주소 배정 표)·[events.md](design/sequences/events.md) 5절(common의 아웃박스·발행 작업). 내부 이동 도착 확인에서 송금이 없으면 보류 `INTERNAL_RECEIPT`는 입금 처리가 남긴다(앞선 7절 그림을 바꿈).
+   - 구현 단계(사용자 2026-12-12 승인): 1 DDL·권한·모듈 뼈대 · 2 아웃박스 쓰기·발행 · 3 이벤트 처리 확인·확인 없는 이벤트 경보 · 4 출금 접수 · 5 내부 이동 접수·송금 조회 · 6 벤더 송금 포트·로컬 벤더 어댑터 · 7 Dfns 송금 어댑터 · 8 선점·제출 · 9 상태 확인·종결·원장 연결 · 10 벤더에 생겼는지 모름 조회 · 11 비상 정지 · 12 입금이 부를 포트 둘 · 13 동시성·돈 안전 시험 · 14 Dfns sandbox 실호출(지시 때) · 15 완료 리뷰. 로컬 체인(anvil·Solana)은 F4 때, 새 의존성 `spring-kafka`·Testcontainers Kafka 승인(사용자 2026-12-12).
+   - 2026-12-12: 1단계 DDL·권한 — `sql/ddl/04_transfer.sql`(송금 일곱, 정지 행 INSERT), `02_account.sql`에 출금 주소 배정, `01_common.sql`에 아웃박스·발행 작업(행 INSERT). `transfer` 모듈 뼈대, 시험 `TransferDdlTest`(앱 역할별 권한, CHECK·FK·UNIQUE, 정지 중 접수·제출 기록 문장 0행, 배정 한 문장, 인덱스 조건)·`EventDdlTest`(아웃박스·발행 작업 권한·제약).
 
 ## 기다리는 것·정할 것
 - Dfns로 기동(환경별 자산 검사) — 정함(사용자 2026-12-11): Dfns 환경에 처음 띄우기 전 한 단계로(F1b 또는 온프렘 연결 준비 때). 벤더 서면 회신(환경별 자산) 필요. 내용은 다음 할 일 4번의 '남은 것 — Dfns로 기동'. 4번을 끝난 것으로 옮길 때 이 '남은 것' 줄은 다음 할 일에 남긴다.
