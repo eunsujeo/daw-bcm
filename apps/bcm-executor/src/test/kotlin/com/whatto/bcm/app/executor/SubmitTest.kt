@@ -201,7 +201,7 @@ class SubmitTest(
     }
 
     @Test
-    fun `정지 중 — 제출 기록 없는 REQUESTED는 고르지 않고, 제출 기록 있는 송금은 고른다`() {
+    fun `정지 중 — 제출 기록 없는 REQUESTED는 고르지 않고, 제출 기록 있는 송금은 고르되 다시 보내는 찾기는 하지 않는다`() {
         LedgerTestData.balance(pool, "USDC", "100")
         val unsent = withdrawal()
         val sent = withdrawal()
@@ -217,8 +217,8 @@ class SubmitTest(
 
         assertThat(vendor.submitted).isEmpty()
         assertThat(transfer(unsent)).isEqualTo("REQUESTED null null false null 0")
-        assertThat(transfer(sent)).isEqualTo("REQUESTED null null true null 5")
-        assertThat(vendor.findAsked).hasSize(1)
+        assertThat(transfer(sent)).isEqualTo("REQUESTED null null true null 30")
+        assertThat(vendor.findAsked).isEmpty()
     }
 
     @Test

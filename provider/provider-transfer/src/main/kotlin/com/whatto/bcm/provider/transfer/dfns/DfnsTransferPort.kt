@@ -21,6 +21,9 @@ import java.time.format.DateTimeParseException
 
 /** Dfns Transfer Asset(DFNS-TX-03) — 쓰기는 사용자 액션 서명까지([DfnsHttp]). */
 class DfnsTransferPort internal constructor(private val http: DfnsHttp) : TransferPort {
+    // 찾기는 같은 벤더 요청 키로 저장한 요청을 다시 보내는 것이다
+    override val findResends = true
+
     private val mapper = JsonMapper.builder().build()
 
     override fun request(target: SendTarget): ByteArray {

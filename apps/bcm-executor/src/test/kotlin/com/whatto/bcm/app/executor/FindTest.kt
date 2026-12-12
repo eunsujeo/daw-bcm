@@ -80,6 +80,40 @@ class FindTest(@Autowired private val process: ProcessTransfers, @Autowired priv
     }
 
     @Test
+    fun `정지 중에는 다시 보내는 찾기를 하지 않고 그대로(확인 간격 뒤, 보류면 보류 간격 뒤), 정지를 풀면 찾는다`() {
+        val open = unknown()
+        val held = unknown()
+        RoleSql.owner("UPDATE bcm_trf_m SET hold_rsn_cd = 'UNKNOWN_OUTCOME', held_dttm = now() WHERE trf_id = '$held'")
+        RoleSql.owner("UPDATE bcm_trf_hlt_m SET hlt_yn = true")
+        vendor.find = { FindReply.Found(body(200), "vt-${it.requestKey}", "Pending") }
+
+        process.runOnce()
+        process.runOnce()
+        val whileHalted = listOf(state(open), state(held))
+        RoleSql.owner("UPDATE bcm_trf_hlt_m SET hlt_yn = false")
+        RoleSql.owner("UPDATE bcm_trf_m SET next_run_dttm = now()")
+        process.runOnce()
+        process.runOnce()
+
+        assertThat(whileHalted).containsExactly("REQUESTED null 30", "REQUESTED UNKNOWN_OUTCOME 600")
+        assertThat(vendor.findAsked.map { it.first.requestKey }).containsExactlyInAnyOrder("$open-a1", "$held-a1")
+        assertThat(listOf(state(open), state(held))).containsOnly("SUBMITTED null 30")
+    }
+
+    @Test
+    fun `찾기가 순수 조회인 벤더는 정지 중에도 찾는다`() {
+        val id = unknown()
+        RoleSql.owner("UPDATE bcm_trf_hlt_m SET hlt_yn = true")
+        vendor.findResends = false
+        vendor.find = { FindReply.Found(body(200), "vt-found", "Pending") }
+
+        process.runOnce()
+
+        assertThat(vendor.findAsked).hasSize(1)
+        assertThat(state(id)).isEqualTo("SUBMITTED null 30")
+    }
+
+    @Test
     fun `없음 — 보류(UNKNOWN_OUTCOME)·경보, 보류 확인 간격 뒤, 다시 없어도 보류 그대로`(output: CapturedOutput) {
         val id = unknown()
         vendor.find = { FindReply.NotFound(body(409)) }

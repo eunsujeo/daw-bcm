@@ -28,6 +28,7 @@ class RacingVendor(
     private val slowStatusMillis: Long = 0,
     private val waitMillis: Long = 0,
 ) : TransferPort {
+    override val findResends = true
     val submitted = CopyOnWriteArrayList<String>()
     val overlaps = AtomicInteger()
     val finds = AtomicInteger()
