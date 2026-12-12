@@ -11,6 +11,7 @@ import com.whatto.bcm.common.usecase.ListAssets
 import org.springframework.boot.persistence.autoconfigure.EntityScan
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
+import org.springframework.context.annotation.Import
 import org.springframework.data.jpa.repository.config.EnableJpaRepositories
 import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.transaction.PlatformTransactionManager
@@ -20,6 +21,7 @@ import org.springframework.transaction.support.TransactionTemplate
 @Configuration(proxyBeanMethods = false)
 @EnableJpaRepositories(basePackageClasses = [AccountRepository::class])
 @EntityScan(basePackageClasses = [AccountEntity::class])
+@Import(TransferAccountsConfiguration::class)
 class AccountConfiguration {
     @Bean
     internal fun accountStore(jdbc: JdbcClient, repository: AccountRepository): AccountStore =
@@ -42,7 +44,11 @@ class AccountConfiguration {
 
     @Bean
     internal fun withdrawalPool(jdbc: JdbcClient): WithdrawalPool = WithdrawalPool(PoolStore(jdbc))
+}
 
+/** 송금 쪽 계정 읽기만 — 계정 설정 전체를 쓰지 않는 앱(`bcm-executor`)도 `@Import`한다. */
+@Configuration(proxyBeanMethods = false)
+class TransferAccountsConfiguration {
     @Bean
     internal fun transferAccounts(jdbc: JdbcClient): TransferAccounts = TransferAccounts(OwnerStore(jdbc))
 }

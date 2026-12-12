@@ -47,7 +47,7 @@ subprojects {
 }
 
 // 시험 DB(common testFixtures의 TestDatabase)를 쓰는 모듈 — compose.yaml의 이미지 태그로 띄우고 sql/ddl을 적용한다, 바뀌면 다시 돈다
-listOf(":bcm-api", ":bcm-relay", ":bcm-scheduler", ":common", ":ledger", ":transfer").forEach { path ->
+listOf(":bcm-api", ":bcm-executor", ":bcm-relay", ":bcm-scheduler", ":common", ":ledger", ":transfer").forEach { path ->
     project(path) {
         tasks.withType<Test> {
             inputs.files(rootProject.files("compose.yaml", "sql/ddl")).withPathSensitivity(PathSensitivity.RELATIVE)
