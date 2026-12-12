@@ -26,14 +26,23 @@ class TransferExecutorConfiguration {
         @Value("\${bcm.transfer-balance-interval}") balanceInterval: Duration,
         @Value("\${bcm.transfer-hold-interval}") holdInterval: Duration,
         @Value("\${bcm.transfer-unknown-backoff}") unknownBackoff: Duration,
+        @Value("\${bcm.transfer-unknown-window}") unknownWindow: Duration,
         @Value("\${bcm.vendor-call-timeout}") callTimeout: Duration,
     ): ExecutorTiming {
-        listOf(lease, statusInterval, balanceInterval, holdInterval, unknownBackoff, callTimeout).forEach {
+        listOf(
+            lease,
+            statusInterval,
+            balanceInterval,
+            holdInterval,
+            unknownBackoff,
+            unknownWindow,
+            callTimeout,
+        ).forEach {
             require(!it.isNegative && !it.isZero) { "송금 실행 시간 설정은 0보다 커야 한다: $it" }
         }
         // 벤더 호출이 선점 만료 안에 끝나야 결과를 반영할 수 있다(transfer.md 3절)
         require(callTimeout < lease) { "bcm.vendor-call-timeout($callTimeout)은 bcm.transfer-lease($lease)보다 짧아야 한다" }
-        return ExecutorTiming(lease, statusInterval, balanceInterval, holdInterval, unknownBackoff)
+        return ExecutorTiming(lease, statusInterval, balanceInterval, holdInterval, unknownBackoff, unknownWindow)
     }
 
     @Bean

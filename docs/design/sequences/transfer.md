@@ -277,7 +277,7 @@ sequenceDiagram
 - 정지 켜기는 정지 행을 바꾸므로 제출 기록과 순서가 정해진다 — 정지가 먼저 커밋되면 제출 기록은 실패한다.
 - 제출 기록 뒤에는 다시 보내지 않는다.
 - 벤더 요청 키 `<trf_id>-a<n>`을 벤더 요청의 Fireblocks `externalTxId`, Dfns `externalId` 칸에 넣는다. CORE의 `externalTxId`와는 다른 값이다.
-- 저장한 요청과 지금 만든 요청이 다르면 보내지 않고 보류.
+- 저장한 요청과 지금 만든 요청이 다르면 보내지 않고 보류(`REQUEST_CHANGED`).
 - 실패·빠짐 뒤 BCM이 새로 보내지 않는다. CORE가 새 키로 다시 요청한다.
 
 ## 5. 상태 확인
@@ -369,7 +369,7 @@ sequenceDiagram
     end
   else 잠시 불가(5xx·429·응답 없음)이고 제출 기록부터 5분 안
     rect rgba(210, 153, 34, 0.20)
-    U->>D: 그대로 — 5초부터 두 배씩(429면 Retry-After 이상) 다시
+    U->>D: 그대로 — 5초부터 두 배씩(429면 Retry-After 이상, 5분 끝까지만) 다시
     end
   else 없음·다른 4xx · 5분 넘음
     rect rgba(218, 54, 51, 0.18)
@@ -660,6 +660,7 @@ erDiagram
 - 왜: 벤더에 생겼는지 모를 때 새로 만들지 않고 찾아서, 돈이 두 번 나가지 않게
 
 ① 조회 — 6절
+- **요청 대조:** 지금 만든 요청이 저장한 요청과 다르면 찾지 않고 보류(`REQUEST_CHANGED`), 레그 둘 이상이면 벤더를 부르지 않고 보류(`UNKNOWN_OUTCOME`)
 - **벤더에서 찾기:** 저장한 시도로 벤더 송금을 찾는다
   - 조회 `bcm_trf_atmp_m` — 시도 번호(벤더 요청 키 trf_id-a1)·req_body
   - 벤더 — Fireblocks는 벤더 요청 키로 조회, Dfns는 저장한 요청을 같은 키로 다시 보냄 → 조회됨 / 없음 / 잠시 불가
@@ -670,7 +671,7 @@ erDiagram
 ② 반영 — 6절
 - **채택·보류:** 응답 칸을 시도와 대조해 반영한다(내 토큰일 때만)
   - 조회 `bcm_trf_leg_l` — 자산·금액·받는 주소(응답 칸 대조)
-  - 저장 `bcm_trf_m` — 조회됨 SUBMITTED(보류였으면 풀기) / 없음·5분 넘음 hold_rsn_cd UNKNOWN_OUTCOME·held_dttm(이미 보류면 바꾸지 않음) WHERE lease_tkn = 내 토큰 → 0행이면 되돌림. 잠시 불가는 바꾸지 않음(해제 때 백오프 — 다음 간격은 sbmt_dttm부터 지난 시간으로 계산, 칼럼 없음)
+  - 저장 `bcm_trf_m` — 조회됨 SUBMITTED(보류였으면 풀기) / 없음·5분 넘음 hold_rsn_cd UNKNOWN_OUTCOME·held_dttm(이미 보류면 바꾸지 않음) WHERE lease_tkn = 내 토큰 → 0행이면 되돌림. 잠시 불가는 바꾸지 않음(해제 때 백오프 — 다음 간격은 sbmt_dttm부터 지난 시간으로 계산하고 5분 끝까지만, 칼럼 없음, 보류 중이면 보류 확인 간격)
   - 저장 `bcm_trf_atmp_m` — 조회됨이면 vndr_trf_id·vndr_stcd
   - 저장 `bcm_trf_trns_l` — 바뀌었으면 바뀐 뒤 상태·보류 한 줄
   - 커밋

@@ -3,12 +3,14 @@ package com.whatto.bcm.transfer.usecase
 import com.whatto.bcm.common.usecase.AssetKey
 import com.whatto.bcm.common.usecase.CatalogAssets
 import com.whatto.bcm.ledger.usecase.AddressBalances
+import com.whatto.bcm.transfer.port.FindReply
 import com.whatto.bcm.transfer.port.SendTarget
 import com.whatto.bcm.transfer.port.SubmitReply
 import com.whatto.bcm.transfer.port.TransferPort
 import com.whatto.bcm.transfer.store.ClaimedTransfer
 import com.whatto.bcm.transfer.store.ExecutorStore
 import com.whatto.bcm.transfer.store.StoredLeg
+import com.whatto.bcm.transfer.store.VendorAttempt
 import org.slf4j.LoggerFactory
 import org.springframework.transaction.support.TransactionTemplate
 import java.time.Duration
@@ -20,7 +22,10 @@ data class ExecutorTiming(
     val statusInterval: Duration,
     val balanceInterval: Duration,
     val holdInterval: Duration,
+    /** 벤더에 생겼는지 모를 때 첫 찾기까지·백오프 시작. */
     val unknownBackoff: Duration,
+    /** 제출 기록부터 이 시간 안에서만 잠시 불가를 다시 찾고, 넘으면 보류. */
+    val unknownWindow: Duration,
 )
 
 /**
@@ -54,9 +59,7 @@ class ProcessTransfers internal constructor(
         // 벤더 쪽 시도가 없는 보류 — 벤더를 부르지 않는다
         !claimed.submitted -> timing.holdInterval
 
-        // 벤더에 생겼는지 모름 — 조회는 다음 단계에서 채운다, 지금은 벤더를 부르지 않고 기다림
-        claimed.attempt?.vendorTransferId == null ->
-            if (claimed.holdReason != null) timing.holdInterval else timing.unknownBackoff
+        claimed.attempt?.vendorTransferId == null -> findUnknown(claimed, token, checkNotNull(claimed.attempt))
 
         else -> statusCheck.run(claimed, token, target(claimed, claimed.legs.single()))
     }
@@ -71,7 +74,7 @@ class ProcessTransfers internal constructor(
 
     private fun submit(claimed: ClaimedTransfer, token: String): Duration {
         // 이동 둘 이상은 보낼 길(묶음 실행)이 설계 전 — 보내지 않고 보류(사용자 결정 대기)
-        val leg = claimed.legs.singleOrNull() ?: return holdUnsent(claimed, token, MULTI_LEG)
+        val leg = claimed.legs.singleOrNull() ?: return hold(claimed, token, MULTI_LEG)
         if (claimed.type == TransferTypes.WITHDRAWAL) {
             val balance = balances.of(claimed.network, claimed.from, leg.symbol)
             if (balance < leg.amount) {
@@ -120,7 +123,47 @@ class ProcessTransfers internal constructor(
         }!!
     }
 
-    private fun holdUnsent(claimed: ClaimedTransfer, token: String, reason: String): Duration {
+    /**
+     * 벤더에 생겼는지 모름 — 새로 만들지 않고 저장한 요청으로 찾는다(transfer.md 6절). 레그 하나만, 묶음은 벤더를 부르지 않고 보류.
+     * 잠시 불가면 제출 기록부터 [ExecutorTiming.unknownWindow] 안에서 백오프(지난 시간만큼 — 두 배씩, 창 끝까지), 넘으면 보류.
+     */
+    private fun findUnknown(claimed: ClaimedTransfer, token: String, attempt: VendorAttempt): Duration {
+        val leg = claimed.legs.singleOrNull() ?: return hold(claimed, token, UNKNOWN_OUTCOME)
+        val target = target(claimed, leg)
+        if (!port.request(target).contentEquals(attempt.request)) return hold(claimed, token, REQUEST_CHANGED)
+        val reply = port.find(target, attempt.request)
+        val response = when (reply) {
+            is FindReply.Found -> reply.response
+            is FindReply.NotFound -> reply.response
+            is FindReply.Retry -> reply.response
+        }
+        response?.let { r -> tx.execute { store.logResponse(claimed.id, 1, "FIND", r.httpStatus, r.body) } }
+        return when (reply) {
+            is FindReply.Found -> {
+                tx.execute { store.markCreated(claimed.id, token, reply.vendorTransferId, reply.vendorStatus) }
+                timing.statusInterval
+            }
+
+            is FindReply.NotFound -> hold(claimed, token, UNKNOWN_OUTCOME)
+
+            is FindReply.Retry -> {
+                val since = checkNotNull(claimed.sinceSubmit)
+                when {
+                    since >= timing.unknownWindow -> hold(claimed, token, UNKNOWN_OUTCOME)
+
+                    claimed.holdReason != null -> timing.holdInterval
+
+                    // 지난 시간만큼(두 배씩)·Retry-After 이상, 단 창의 남은 시간까지 — 마지막 찾기가 창 끝에서
+                    else -> minOf(
+                        maxOf(timing.unknownBackoff, since, Duration.ofSeconds(reply.retryAfterSeconds ?: 0)),
+                        timing.unknownWindow - since,
+                    )
+                }
+            }
+        }
+    }
+
+    private fun hold(claimed: ClaimedTransfer, token: String, reason: String): Duration {
         if (tx.execute { store.hold(claimed.id, token, reason) } == 1) {
             log.warn("alert=TRANSFER_HELD bcTxId={} holdReason={}", claimed.id, reason)
         }
@@ -129,5 +172,7 @@ class ProcessTransfers internal constructor(
 
     private companion object {
         const val MULTI_LEG = "MULTI_LEG_UNSUPPORTED"
+        const val UNKNOWN_OUTCOME = "UNKNOWN_OUTCOME"
+        const val REQUEST_CHANGED = "REQUEST_CHANGED"
     }
 }

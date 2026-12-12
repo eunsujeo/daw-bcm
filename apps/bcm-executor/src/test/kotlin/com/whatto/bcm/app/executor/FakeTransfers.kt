@@ -8,7 +8,7 @@ import com.whatto.bcm.transfer.port.TransferPort
 import com.whatto.bcm.transfer.port.VendorResponse
 import java.time.Instant
 
-/** 시험 벤더 — 요청 바이트는 벤더 요청 키·받는 곳·금액, 제출 결과는 [reply], 상태 확인 결과는 [status]. 찾기는 아직 부르지 않는다. */
+/** 시험 벤더 — 요청 바이트는 벤더 요청 키·받는 곳·금액([requestOf]), 결과는 제출 [reply]·상태 확인 [status]·찾기 [find]. */
 class FakeTransfers : TransferPort {
     val submitted = mutableListOf<Pair<SendTarget, ByteArray>>()
     var beforeSubmitRecord: () -> Unit = {}
@@ -17,6 +17,9 @@ class FakeTransfers : TransferPort {
     val statusAsked = mutableListOf<Pair<SendTarget, String>>()
     var duringStatus: () -> Unit = {}
     var status: (String) -> StatusReply = { pending() }
+    val findAsked = mutableListOf<Pair<SendTarget, ByteArray>>()
+    var duringFind: () -> Unit = {}
+    var find: (SendTarget) -> FindReply = { FindReply.Retry(null, null) }
 
     fun reset() {
         submitted.clear()
@@ -26,12 +29,14 @@ class FakeTransfers : TransferPort {
         statusAsked.clear()
         duringStatus = {}
         status = { pending() }
+        findAsked.clear()
+        duringFind = {}
+        find = { FindReply.Retry(null, null) }
     }
 
     override fun request(target: SendTarget): ByteArray {
         beforeSubmitRecord()
-        return """{"key":"${target.requestKey}","to":"${target.to}","amount":"${target.amount.toPlainString()}"}"""
-            .toByteArray()
+        return requestOf(target.requestKey, target.to, target.amount.toPlainString())
     }
 
     override fun submit(target: SendTarget, request: ByteArray): SubmitReply {
@@ -46,9 +51,16 @@ class FakeTransfers : TransferPort {
         return status(vendorTransferId)
     }
 
-    override fun find(target: SendTarget, request: ByteArray): FindReply = error("찾기는 아직 부르지 않는다")
+    override fun find(target: SendTarget, request: ByteArray): FindReply {
+        findAsked += target to request
+        duringFind()
+        return find(target)
+    }
 
     companion object {
+        fun requestOf(key: String, to: String, amount: String) =
+            """{"key":"$key","to":"$to","amount":"$amount"}""".toByteArray()
+
         fun body(status: String) = VendorResponse(200, """{"status":"$status"}""".toByteArray())
 
         fun pending(status: String = "Pending", hash: String? = null, at: Instant? = null) =
