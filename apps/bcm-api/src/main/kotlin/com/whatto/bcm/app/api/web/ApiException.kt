@@ -15,6 +15,8 @@ class ApiException(
         fun validationFailed(problems: List<FieldProblem>) =
             ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "the request is invalid", problems)
 
+        fun eventNotFound() = ApiException(HttpStatus.NOT_FOUND, "EVENT_NOT_FOUND", "event not found", null)
+
         fun accountNotFound() = ApiException(HttpStatus.NOT_FOUND, "ACCOUNT_NOT_FOUND", "account not found", null)
 
         fun purposeMismatch() = ApiException(
