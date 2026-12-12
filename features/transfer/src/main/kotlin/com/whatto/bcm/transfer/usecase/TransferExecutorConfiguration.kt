@@ -4,6 +4,7 @@ import com.whatto.bcm.account.usecase.TransferAccounts
 import com.whatto.bcm.common.usecase.CatalogAssets
 import com.whatto.bcm.common.usecase.Outbox
 import com.whatto.bcm.ledger.usecase.AddressBalances
+import com.whatto.bcm.ledger.usecase.PostLedger
 import com.whatto.bcm.transfer.port.TransferPort
 import com.whatto.bcm.transfer.store.ExecutorStore
 import com.whatto.bcm.transfer.store.TransferStore
@@ -43,17 +44,22 @@ class TransferExecutorConfiguration {
         balances: AddressBalances,
         accounts: TransferAccounts,
         outbox: Outbox,
+        ledger: PostLedger,
         transactions: PlatformTransactionManager,
         timing: ExecutorTiming,
-    ): ProcessTransfers = ProcessTransfers(
-        ExecutorStore(jdbc),
-        TransferStore(jdbc),
-        port,
-        assets,
-        balances,
-        accounts,
-        outbox,
-        TransactionTemplate(transactions),
-        timing,
-    )
+    ): ProcessTransfers {
+        val store = ExecutorStore(jdbc)
+        val tx = TransactionTemplate(transactions)
+        val events = TransferEvents(TransferStore(jdbc), accounts, outbox)
+        return ProcessTransfers(
+            store,
+            port,
+            assets,
+            balances,
+            events,
+            StatusCheck(store, port, events, ledger, tx, timing),
+            tx,
+            timing,
+        )
+    }
 }

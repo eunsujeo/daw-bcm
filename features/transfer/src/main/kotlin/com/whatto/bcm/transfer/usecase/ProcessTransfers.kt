@@ -1,22 +1,17 @@
 package com.whatto.bcm.transfer.usecase
 
-import com.whatto.bcm.account.usecase.TransferAccounts
 import com.whatto.bcm.common.usecase.AssetKey
 import com.whatto.bcm.common.usecase.CatalogAssets
-import com.whatto.bcm.common.usecase.Outbox
 import com.whatto.bcm.ledger.usecase.AddressBalances
 import com.whatto.bcm.transfer.port.SendTarget
 import com.whatto.bcm.transfer.port.SubmitReply
 import com.whatto.bcm.transfer.port.TransferPort
 import com.whatto.bcm.transfer.store.ClaimedTransfer
 import com.whatto.bcm.transfer.store.ExecutorStore
-import com.whatto.bcm.transfer.store.TransferStore
+import com.whatto.bcm.transfer.store.StoredLeg
 import org.slf4j.LoggerFactory
 import org.springframework.transaction.support.TransactionTemplate
 import java.time.Duration
-import java.time.OffsetDateTime
-import java.time.ZoneOffset
-import java.time.format.DateTimeFormatter
 import java.util.UUID
 
 /** 실행기 시간 설정(transfer.md 3절, 결정 14). */
@@ -34,12 +29,11 @@ data class ExecutorTiming(
  */
 class ProcessTransfers internal constructor(
     private val store: ExecutorStore,
-    private val transfers: TransferStore,
     private val port: TransferPort,
     private val assets: CatalogAssets,
     private val balances: AddressBalances,
-    private val accounts: TransferAccounts,
-    private val outbox: Outbox,
+    private val events: TransferEvents,
+    private val statusCheck: StatusCheck,
     private val tx: TransactionTemplate,
     private val timing: ExecutorTiming,
 ) {
@@ -60,12 +54,19 @@ class ProcessTransfers internal constructor(
         // 벤더 쪽 시도가 없는 보류 — 벤더를 부르지 않는다
         !claimed.submitted -> timing.holdInterval
 
-        // 상태 확인·벤더에 생겼는지 모름 조회는 다음 단계에서 채운다 — 지금은 벤더를 부르지 않고 기다림
-        claimed.holdReason != null -> timing.holdInterval
+        // 벤더에 생겼는지 모름 — 조회는 다음 단계에서 채운다, 지금은 벤더를 부르지 않고 기다림
+        claimed.attempt?.vendorTransferId == null ->
+            if (claimed.holdReason != null) timing.holdInterval else timing.unknownBackoff
 
-        claimed.status == "REQUESTED" -> timing.unknownBackoff
+        else -> statusCheck.run(claimed, token, target(claimed, claimed.legs.single()))
+    }
 
-        else -> timing.statusInterval
+    private fun target(claimed: ClaimedTransfer, leg: StoredLeg): SendTarget {
+        val asset = assets.get(AssetKey(claimed.network, leg.symbol))
+            ?: error("카탈로그에 없는 자산: ${claimed.id} ${claimed.network} ${leg.symbol}")
+        val wallet = store.vendorWallet(claimed.network, claimed.from)
+            ?: error("보내는 주소의 벤더 지갑이 없다: ${claimed.id}")
+        return SendTarget("${claimed.id}-a1", asset, wallet, leg.to, leg.amount)
     }
 
     private fun submit(claimed: ClaimedTransfer, token: String): Duration {
@@ -86,11 +87,7 @@ class ProcessTransfers internal constructor(
                 return timing.balanceInterval
             }
         }
-        val asset = assets.get(AssetKey(claimed.network, leg.symbol))
-            ?: error("카탈로그에 없는 자산: ${claimed.id} ${claimed.network} ${leg.symbol}")
-        val wallet = store.vendorWallet(claimed.network, claimed.from)
-            ?: error("보내는 주소의 벤더 지갑이 없다: ${claimed.id}")
-        val target = SendTarget("${claimed.id}-a1", asset, wallet, leg.to, leg.amount)
+        val target = target(claimed, leg)
         val request = port.request(target)
         // 제출 기록을 못 하면(정지·선점 잃음·이미 기록) 보내지 않는다
         if (tx.execute { store.recordSubmit(claimed.id, token, request) } != 1) return timing.statusInterval
@@ -110,7 +107,10 @@ class ProcessTransfers internal constructor(
                 }
 
                 is SubmitReply.Failed -> {
-                    store.markFailed(claimed.id, token, reply.reason?.name)?.let { failed(claimed, it) }
+                    // 체인 전 실패 — txHash null, 시각은 BCM이 거절을 받아 반영한 시각
+                    store.markFailed(claimed.id, token, reply.reason?.name)?.let {
+                        events.append(claimed.externalTxId, listOf("FAILED"), null, it.toInstant())
+                    }
                     timing.statusInterval
                 }
 
@@ -121,49 +121,13 @@ class ProcessTransfers internal constructor(
     }
 
     private fun holdUnsent(claimed: ClaimedTransfer, token: String, reason: String): Duration {
-        if (tx.execute { store.holdUnsent(claimed.id, token, reason) } == 1) {
+        if (tx.execute { store.hold(claimed.id, token, reason) } == 1) {
             log.warn("alert=TRANSFER_HELD bcTxId={} holdReason={}", claimed.id, reason)
         }
         return timing.holdInterval
     }
 
-    // 체인 전 실패 — txHash null(asyncapi FAILED), 시각은 BCM이 실패를 반영한 시각
-    private fun failed(claimed: ClaimedTransfer, at: OffsetDateTime) {
-        val stored = transfers.find(claimed.externalTxId) ?: error("송금이 없다: ${claimed.id}")
-        val legs = legViews(stored, ownersOf(accounts, listOf(stored)))
-        outbox.append(
-            stored.id,
-            listOf(
-                mapOf(
-                    "kind" to stored.type,
-                    "tid" to stored.tid,
-                    "status" to "FAILED",
-                    "bcTxId" to stored.id,
-                    "occurredAt" to TIME.format(at.withOffsetSameInstant(ZoneOffset.UTC)),
-                    "network" to stored.network,
-                    "txHash" to null,
-                    "externalTxId" to stored.externalTxId,
-                    "replacedTxHashes" to emptyList<String>(),
-                    "failureReason" to stored.failureReason,
-                    "legs" to legs.map {
-                        mapOf(
-                            "symbol" to it.symbol,
-                            "from" to it.from,
-                            "to" to it.to,
-                            "amount" to it.amount,
-                            "fromAccountId" to it.fromAccountId,
-                            "toAccountId" to it.toAccountId,
-                            "fromPool" to it.fromPool,
-                            "toPool" to it.toPool,
-                        )
-                    },
-                ),
-            ),
-        )
-    }
-
     private companion object {
         const val MULTI_LEG = "MULTI_LEG_UNSUPPORTED"
-        val TIME: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'")
     }
 }

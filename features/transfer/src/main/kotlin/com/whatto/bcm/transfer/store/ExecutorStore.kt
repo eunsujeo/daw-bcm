@@ -15,7 +15,11 @@ internal data class ClaimedTransfer(
     val submitted: Boolean,
     val holdReason: String?,
     val legs: List<StoredLeg>,
+    val attempt: VendorAttempt?,
 )
+
+/** 시도 1의 벤더 쪽 칸 — 벤더 id가 없으면 벤더에 생겼는지 모른다. */
+internal data class VendorAttempt(val vendorTransferId: String?, val vendorStatus: String?, val txHash: String?)
 
 /** `bcm-executor`의 송금 처리 쓰기(transfer.md 3·4절, 10절 흐름) — 바꾸는 문장은 모두 내 선점 토큰 조건. */
 internal class ExecutorStore(private val jdbc: JdbcClient) {
@@ -54,6 +58,7 @@ internal class ExecutorStore(private val jdbc: JdbcClient) {
                     rs.getBoolean("submitted"),
                     rs.getString("hold_rsn_cd"),
                     emptyList(),
+                    null,
                 )
             }.optional()
             .orElse(null) ?: return null
@@ -62,7 +67,15 @@ internal class ExecutorStore(private val jdbc: JdbcClient) {
             .param("id", head.id)
             .query { rs, _ -> StoredLeg(rs.getString("tkn_smbl"), rs.getBigDecimal("amt"), rs.getString("rcv_addr")) }
             .list()
-        return head.copy(legs = legs)
+        val attempt = jdbc
+            .sql("SELECT vndr_trf_id, vndr_stcd, tx_hash FROM bcm_trf_atmp_m WHERE trf_id = :id AND atmp_no = 1")
+            .param("id", head.id)
+            .query { rs, _ ->
+                VendorAttempt(rs.getString("vndr_trf_id"), rs.getString("vndr_stcd"), rs.getString("tx_hash"))
+            }
+            .optional()
+            .orElse(null)
+        return head.copy(legs = legs, attempt = attempt)
     }
 
     /** 내 토큰일 때만 토큰을 비우고 다음 실행 시각을 [next] 뒤로(종결이면 그대로 NULL). */
@@ -180,21 +193,66 @@ internal class ExecutorStore(private val jdbc: JdbcClient) {
         return at
     }
 
-    /** 보내기 전 보류(제출 기록 없는 REQUESTED) — 상태는 그대로. */
-    fun holdUnsent(id: String, token: String, reason: String): Int {
-        val changed = jdbc
+    /** 보류 — 열린 송금이고 보류가 아닐 때만(이미 보류면 사유·시각·상태 기록 그대로). 상태는 그대로. */
+    fun hold(id: String, token: String, reason: String): Int {
+        val status = jdbc
             .sql(
                 """
                 UPDATE bcm_trf_m SET hold_rsn_cd = :reason, held_dttm = now()
-                WHERE trf_id = :id AND lease_tkn = :token AND trf_stcd = 'REQUESTED' AND sbmt_dttm IS NULL
+                WHERE trf_id = :id AND lease_tkn = :token AND trf_stcd NOT IN ('FINALIZED', 'FAILED', 'DROPPED')
                   AND hold_rsn_cd IS NULL
+                RETURNING trf_stcd
                 """.trimIndent(),
             ).param("id", id)
             .param("token", token)
             .param("reason", reason)
+            .query { rs, _ -> rs.getString("trf_stcd") }
+            .optional()
+            .orElse(null) ?: return 0
+        transition(id, status, reason)
+        return 1
+    }
+
+    /**
+     * 벤더 상태 확인 결과로 [from] → [to](조회 status가 바뀌는 전이만), 보류는 풀고 종결이면 다음 실행 없음.
+     * 바뀐 시각을 돌려준다, 잃었으면(토큰·상태 다름) null.
+     */
+    fun advance(id: String, token: String, from: String, to: String, failureReason: String?): OffsetDateTime? {
+        val at = jdbc
+            .sql(
+                """
+                UPDATE bcm_trf_m
+                SET trf_stcd = :to, fail_rsn_cd = :reason, stts_chng_dttm = now(), hold_rsn_cd = NULL, held_dttm = NULL,
+                    next_run_dttm = CASE WHEN :to IN ('FINALIZED', 'FAILED', 'DROPPED') THEN NULL ELSE next_run_dttm END
+                WHERE trf_id = :id AND lease_tkn = :token AND trf_stcd = :from
+                RETURNING stts_chng_dttm
+                """.trimIndent(),
+            ).param("id", id)
+            .param("token", token)
+            .param("from", from)
+            .param("to", to)
+            .param("reason", failureReason)
+            .query { rs, _ -> rs.getObject("stts_chng_dttm", OffsetDateTime::class.java) }
+            .optional()
+            .orElse(null) ?: return null
+        transition(id, to, null)
+        return at
+    }
+
+    /** 내 토큰일 때만 시도 1의 벤더 상태, 처음 본 해시(이미 있으면 그대로 — 다르면 부르는 쪽이 먼저 보류). */
+    fun updateAttempt(id: String, token: String, vendorStatus: String?, txHash: String?) {
+        jdbc
+            .sql(
+                """
+                UPDATE bcm_trf_atmp_m a SET vndr_stcd = coalesce(:vst, a.vndr_stcd), tx_hash = coalesce(a.tx_hash, :hash)
+                FROM bcm_trf_m t
+                WHERE a.trf_id = :id AND a.atmp_no = 1 AND t.trf_id = a.trf_id AND t.lease_tkn = :token
+                """.trimIndent(),
+            ).param("id", id)
+            .param("token", token)
+            .param("vst", vendorStatus)
+            .param("hash", txHash)
             .update()
-        if (changed == 1) transition(id, "REQUESTED", reason)
-        return changed
     }
 
     private fun transition(id: String, status: String, holdReason: String?) {
