@@ -9,6 +9,9 @@ import java.time.Instant
  * 벤더 응답을 무엇으로 읽을지는 어댑터가 정하고, 결과는 벤더 이름 없이 돌려준다.
  */
 interface TransferPort {
+    /** [find]가 같은 요청을 다시 보내는 것이면(처음 제출이 닿지 않았으면 그때 만들어짐) true — 정지 중에는 찾지 않는다. */
+    val findResends: Boolean
+
     /** 시도에 저장해 보낼 요청 바이트 — 같은 [target]이면 늘 같은 바이트. 이 벤더로 보낼 수 없는 대상이면 여기서 던진다. */
     fun request(target: SendTarget): ByteArray
 

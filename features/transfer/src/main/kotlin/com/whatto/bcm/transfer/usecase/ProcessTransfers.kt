@@ -136,6 +136,11 @@ class ProcessTransfers internal constructor(
         val leg = claimed.legs.single()
         val target = target(claimed, leg)
         if (!port.request(target).contentEquals(attempt.request)) return hold(claimed, token, REQUEST_CHANGED)
+        // 찾기가 곧 다시 보내기인 벤더는 정지 중 찾지 않는다 — 제출 기록과 같은 정지 확인(transfer.md 6절·10.8절).
+        // 그대로 두고 다음 확인 때 다시 본다
+        if (port.findResends && tx.execute { store.mayFind(claimed.id, token) } != true) {
+            return if (claimed.holdReason != null) timing.holdInterval else timing.statusInterval
+        }
         val reply = port.find(target, attempt.request)
         val response = when (reply) {
             is FindReply.Found -> reply.response

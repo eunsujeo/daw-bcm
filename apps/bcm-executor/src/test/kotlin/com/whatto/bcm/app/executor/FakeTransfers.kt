@@ -10,6 +10,7 @@ import java.time.Instant
 
 /** 시험 벤더 — 요청 바이트는 벤더 요청 키·받는 곳·금액([requestOf]), 결과는 제출 [reply]·상태 확인 [status]·찾기 [find]. */
 class FakeTransfers : TransferPort {
+    override var findResends = true
     val submitted = mutableListOf<Pair<SendTarget, ByteArray>>()
     var beforeSubmitRecord: () -> Unit = {}
     var duringSubmit: () -> Unit = {}
@@ -22,6 +23,7 @@ class FakeTransfers : TransferPort {
     var find: (SendTarget) -> FindReply = { FindReply.Retry(null, null) }
 
     fun reset() {
+        findResends = true
         submitted.clear()
         beforeSubmitRecord = {}
         duringSubmit = {}

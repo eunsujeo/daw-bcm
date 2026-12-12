@@ -28,6 +28,11 @@ class LocalTransferPortTest {
     fun stop() = vendor.close()
 
     @Test
+    fun `찾기는 저장한 요청을 같은 벤더 요청 키로 다시 보내는 것 — 정지 중에는 찾지 않게 알린다`() {
+        assertThat(port.findResends).isTrue()
+    }
+
+    @Test
     fun `요청은 토큰 계약·받는 주소·최소 단위 금액·벤더 요청 키, 같은 대상이면 같은 바이트`() {
         val request = port.request(target)
 

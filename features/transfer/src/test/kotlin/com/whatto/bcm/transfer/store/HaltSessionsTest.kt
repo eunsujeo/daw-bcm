@@ -14,7 +14,7 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
 /**
- * 정지와 접수·제출 기록의 순서 — 두 세션(transfer.md 10.8절 "구현 때 필수 시험").
+ * 정지와 접수·제출 기록·다시 보내는 찾기 확인의 순서 — 두 세션(transfer.md 10.8절 "구현 때 필수 시험").
  * 정지가 먼저 커밋되면 접수·제출 기록은 0행, 접수·제출 기록이 먼저면 정지 UPDATE가 그 커밋을 기다린다.
  */
 class HaltSessionsTest {
@@ -71,6 +71,36 @@ class HaltSessionsTest {
 
         assertThat(halted).isEqualTo(2)
         assertThat(LedgerTestData.rows("SELECT count(*) FROM bcm_trf_atmp_m")).containsExactly("1")
+    }
+
+    @Test
+    fun `찾기 확인은 내 토큰이고 정지 아닐 때만 참`() {
+        val id = requested()
+
+        val mine = executor.tx.execute { ExecutorStore(executor.jdbc).mayFind(id, "L1") }
+        val other = executor.tx.execute { ExecutorStore(executor.jdbc).mayFind(id, "L2") }
+        RoleSql.owner("UPDATE bcm_trf_hlt_m SET hlt_yn = true")
+        val halted = executor.tx.execute { ExecutorStore(executor.jdbc).mayFind(id, "L1") }
+
+        assertThat(listOf(mine, other, halted)).containsExactly(true, false, false)
+    }
+
+    @Test
+    fun `정지 UPDATE가 커밋 전이면 다시 보내는 찾기 확인은 기다렸다가 false`() {
+        val id = requested()
+
+        val may = whileHalting { executor.tx.execute { ExecutorStore(executor.jdbc).mayFind(id, "L1") } }
+
+        assertThat(may).isFalse()
+    }
+
+    @Test
+    fun `찾기 확인이 커밋 전이면 정지 UPDATE가 기다린다 — 찾기 확인은 true, 정지는 그 뒤`() {
+        val id = requested()
+
+        val halted = whileHolding(executor) { assertThat(ExecutorStore(executor.jdbc).mayFind(id, "L1")).isTrue() }
+
+        assertThat(halted).isEqualTo(2)
     }
 
     @Test

@@ -31,6 +31,11 @@ class DfnsTransferPortTest {
     fun stop() = dfns.close()
 
     @Test
+    fun `찾기는 저장한 요청을 같은 벤더 요청 키로 다시 보내는 것 — 정지 중에는 찾지 않게 알린다`() {
+        assertThat(port.findResends).isTrue()
+    }
+
+    @Test
     fun `요청 — ERC-20은 contract, Solana는 mint, 금액은 최소 단위, 벤더 요청 키는 externalId`() {
         val sol = SendTarget("trf_2-a1", Asset("SOLANA_DEVNET", "USDC", 6, MINT), WALLET, SOL_TO, BigDecimal("0.01"))
 

@@ -150,6 +150,22 @@ internal class ExecutorStore(private val jdbc: JdbcClient) {
         return marked
     }
 
+    /**
+     * 다시 보내는 찾기를 해도 되는지 — 내 토큰이고 정지 아님. 정지 행을 `FOR SHARE`로 읽어 정지 켜기와 순서가 정해진다
+     * (제출 기록과 같은 꼴 — 정지가 먼저 커밋되면 false, 이 확인이 먼저면 정지 UPDATE가 이 트랜잭션 끝을 기다림).
+     */
+    fun mayFind(id: String, token: String): Boolean = jdbc
+        .sql(
+            """
+            SELECT count(*) AS n
+            FROM bcm_trf_m t, (SELECT 1 FROM bcm_trf_hlt_m WHERE hlt_no = 1 AND NOT hlt_yn FOR SHARE) h
+            WHERE t.trf_id = :id AND t.lease_tkn = :token
+            """.trimIndent(),
+        ).param("id", id)
+        .param("token", token)
+        .query { rs, _ -> rs.getInt("n") }
+        .single() == 1
+
     /** 받은 응답 원문 — 선점과 상관없이 남긴다. */
     fun logResponse(id: String, attempt: Int, kind: String, httpStatus: Int, body: ByteArray?) {
         jdbc

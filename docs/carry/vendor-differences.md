@@ -187,7 +187,7 @@ Dfns:
 | 할 일 | 근거 |
 |---|---|
 | 제출: `POST /wallets/{walletId}/transfers`, ERC-20은 `kind` `Erc20`·`contract`, SPL은 `kind` `Spl`·`mint`·`createDestinationAccount` true, 금액은 최소 단위 문자열, 벤더 요청 키는 `externalId` | DFNS-TX-03, DFNS-TX-37 |
-| 생겼는지 모름: 같은 요청을 같은 `externalId`로 다시 보내 기존 송금을 받는다. 같은 요청에 409면 없음 | DFNS-ANS-30, DFNS-ANS-31 |
+| 생겼는지 모름: 같은 요청을 같은 `externalId`로 다시 보내 기존 송금을 받는다. 같은 요청에 409면 없음. 다시 보내기라 정지 중에는 찾지 않는다(transfer.md 6절) | DFNS-ANS-30, DFNS-ANS-31 |
 | 상태: `Pending`·`Executing`은 진행, `Broadcasted`는 체인에 나감(`dateBroadcasted`), `Confirmed`는 Confirmation Delay가 지난 확정(`dateConfirmed`). 시각 칸이 없으면 보류 | DFNS-TX-10, DFNS-TX-09, DFNS-ANS-32 |
 | 해시 칸(없거나 null)·체인 시각 칸이 모두 없는 `Failed`는 실패(시각은 BCM이 읽은 시각). `reason`이 없거나 "duplicate transaction"으로 시작하거나 해시 칸을 읽을 수 없으면 보류 | DFNS-ANS-29, DFNS-TX-09 |
 | 실패 `reason`에 "insufficient funds"가 있으면 사유 `INSUFFICIENT_FUNDS`(분류만, 가스 부족에서만 관찰), 그 밖 `VENDOR_FAILED` | DFNS-TX-11, DFNS-TX-21 |

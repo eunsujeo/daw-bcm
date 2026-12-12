@@ -22,6 +22,9 @@ import java.time.format.DateTimeParseException
  * 체인 없이 만들면 바로 Broadcasted, 정한 초 뒤 Confirmed, 실패는 없다. 같은 `externalId`·같은 요청이면 처음 송금을 준다.
  */
 class LocalTransferPort(baseUrl: String, callTimeout: Duration) : TransferPort {
+    // 찾기는 같은 벤더 요청 키로 저장한 요청을 다시 보내는 것이다
+    override val findResends = true
+
     private val call = VendorCall(baseUrl, callTimeout)
     private val mapper = JsonMapper.builder().build()
 
