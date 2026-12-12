@@ -235,7 +235,7 @@ bcm-api ─▶ ledger.usecase ─ 주소별 잔고 표
 
 | API | 참조 |
 |---|---|
-| 보류 목록 `GET /admin/holds` | `common.usecase` — 입금 쪽 보류(송금 보류는 송금 행의 칸), 보류 표를 가질 모듈은 입금 표 설계 때 정함. 사실만, "멈춤" 판단은 BCM 밖 |
+| 보류 목록 `GET /admin/holds` | 입금 표 설계 때 정함 — 입금 쪽 보류(송금 보류는 송금 행의 칸). 사실만, "멈춤" 판단은 BCM 밖 |
 | 비상 정지 `GET·POST /admin/transfer-halt` | `transfer.usecase` — 정지 행 조건부 UPDATE |
 | 송금 목록·단건 `GET /admin/transactions(/{bcTxId})` | `transfer.usecase` — 송금·시도 표 읽기 |
 

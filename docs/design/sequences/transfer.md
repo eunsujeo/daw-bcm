@@ -928,7 +928,7 @@ erDiagram
 - 쌓기만 — `bcm-executor`에 INSERT만.
 - 접수(`REQUESTED`)는 줄이 없다 — 송금 행의 `frst_reg_dttm`. 송금 재확인 요청(다음 실행 당기기)·선점·해제도 줄이 없다.
 - 쓰기 `bcm-executor`. 지금 읽는 앱은 없다(운영 조회는 나중).
-- 벤더 응답(`bcm_trf_rsp_l`)과는 시각으로 맞춘다(근거 응답 번호 칼럼 없음 — 결정 8).
+- 벤더 응답(`bcm_trf_rsp_l`)과는 시각으로 맞춘다 — 같은 송금에서 `trns_dttm` 바로 앞의 `rcv_dttm` 응답(없을 수 있음, 근거 응답 번호 칼럼 없음 — 결정 8).
 
 예(위 송금 셋)
 
