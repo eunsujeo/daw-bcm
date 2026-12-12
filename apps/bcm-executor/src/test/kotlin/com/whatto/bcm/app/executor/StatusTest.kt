@@ -276,6 +276,25 @@ class StatusTest(@Autowired private val process: ProcessTransfers, @Autowired pr
     }
 
     @Test
+    fun `보류 중 벤더 상태는 같고 해시만 처음 보여도 해시를 남겨, 뒤에 다른 해시로 확정되면 보류 그대로`() {
+        val id = submitted()
+        RoleSql.owner("UPDATE bcm_trf_m SET hold_rsn_cd = 'MISSING_EVIDENCE', held_dttm = now()")
+        RoleSql.owner("UPDATE bcm_trf_atmp_m SET vndr_stcd = 'Broadcasted'")
+        vendor.status = { pending("Broadcasted", HASH, AT) }
+        process.runOnce()
+        val afterFirst = rows("SELECT vndr_stcd, tx_hash FROM bcm_trf_atmp_m")
+        RoleSql.owner("UPDATE bcm_trf_m SET next_run_dttm = now()")
+        vendor.status = { StatusReply.Finalized(body("Confirmed"), "Confirmed", OTHER_HASH, AT) }
+
+        process.runOnce()
+
+        assertThat(afterFirst).containsExactly("Broadcasted $HASH")
+        assertThat(state(id)).isEqualTo("SUBMITTED MISSING_EVIDENCE null held 600")
+        assertThat(rows("SELECT rsp_knd_cd FROM bcm_trf_rsp_l")).containsExactly("STATUS", "STATUS")
+        assertThat(events() + rows("SELECT bctx_id FROM bcm_addr_bal_l")).isEmpty()
+    }
+
+    @Test
     fun `이미 BROADCAST인 송금이 같은 해시로 실패 — FAILED 하나만`() {
         val id = broadcast()
         vendor.status = { StatusReply.Failed(body("Failed"), "Failed", FailureReason.ONCHAIN_REVERTED, HASH, AT) }
