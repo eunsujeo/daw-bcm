@@ -2,6 +2,7 @@ package com.whatto.bcm.app.api.web
 
 import com.whatto.bcm.common.usecase.AssetKey
 import com.whatto.bcm.common.usecase.FieldProblem
+import com.whatto.bcm.transfer.usecase.WithdrawalRequest
 import tools.jackson.core.JacksonException
 import tools.jackson.core.JsonParser
 import tools.jackson.core.JsonToken
@@ -39,6 +40,32 @@ object JsonObjectBody {
         }
         items
     }.getValue(ASSETS)
+
+    /** 출금 요청(openapi `CreateWithdrawalRequest`) — `to`만 객체 `{type, address}`, 나머지는 문자열. */
+    fun readWithdrawal(body: ByteArray?): WithdrawalRequest {
+        val values = readObject(body, WITHDRAWAL_FIELDS) { p, name, token ->
+            if (name != TO) {
+                if (token != JsonToken.VALUE_STRING) throw invalid(name, STRING)
+                return@readObject p.string
+            }
+            if (token != JsonToken.START_OBJECT) throw invalid(TO, "must be an object")
+            readFields(p, TO, TO_FIELDS) { field, valueToken ->
+                if (valueToken != JsonToken.VALUE_STRING) throw invalid("$TO.$field", STRING)
+                p.string
+            }.also { requireAll(it, TO, TO_FIELDS) }
+        }
+        fun text(name: String) = values.getValue(name) as String
+        val to = values.getValue(TO) as Map<*, *>
+        return WithdrawalRequest(
+            externalTxId = text("externalTxId"),
+            network = text(NETWORK),
+            symbol = text(SYMBOL),
+            amount = text("amount"),
+            toType = to[TYPE] as String,
+            toAddress = to[ADDRESS] as String,
+            tid = text("tid"),
+        )
+    }
 
     /** 맨 위 객체 하나. 빠진 칸은 뒤에 붙은 값까지 본 뒤에 알린다(깨진 본문은 늘 `body`로). */
     private fun <V : Any> readObject(
@@ -90,6 +117,11 @@ object JsonObjectBody {
     private const val ASSETS = "assets"
     private const val NETWORK = "network"
     private const val SYMBOL = "symbol"
+    private const val TO = "to"
+    private const val TYPE = "type"
+    private const val ADDRESS = "address"
+    private val WITHDRAWAL_FIELDS = listOf("externalTxId", NETWORK, SYMBOL, "amount", TO, "tid")
+    private val TO_FIELDS = listOf(TYPE, ADDRESS)
 
     private fun invalid(field: String, reason: String) =
         ApiException.validationFailed(listOf(FieldProblem(field, reason)))

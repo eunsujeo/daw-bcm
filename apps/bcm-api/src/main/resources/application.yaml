@@ -16,3 +16,5 @@ server:
 bcm:
   # 주소 발급 503의 Retry-After(초, account.md 3.1절 설정)
   issue-retry-after-seconds: 60
+  # 막힘 기준(transfer.md 1절·10.1절) — 블록 포함 전 송금이 접수 뒤 이만큼 지나면 그 주소는 출금 배정에서 뺀다. 예 값, 첫 배포 전에 정함
+  transfer-block-after: PT30M

@@ -8,6 +8,7 @@ dependencies {
     "implementation"(project(":common"))
     "implementation"(project(":account"))
     "implementation"(project(":ledger"))
+    "implementation"(project(":transfer"))
     "implementation"("org.springframework.boot:spring-boot-starter-webmvc")
     "implementation"(libs.spring.boot.starter.data.jpa)
     "implementation"(libs.kotlin.reflect)
