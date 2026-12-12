@@ -9,7 +9,6 @@ internal data class ClaimedTransfer(
     val id: String,
     val type: String,
     val externalTxId: String,
-    val tid: String,
     val network: String,
     val from: String,
     val status: String,
@@ -39,7 +38,7 @@ internal class ExecutorStore(private val jdbc: JdbcClient) {
                     LIMIT 1
                     FOR UPDATE SKIP LOCKED
                 )
-                RETURNING t.trf_id, t.trf_typ_cd, t.ext_tx_id, t.tid, t.ntwk_cd, t.src_addr, t.trf_stcd,
+                RETURNING t.trf_id, t.trf_typ_cd, t.ext_tx_id, t.ntwk_cd, t.src_addr, t.trf_stcd,
                           t.sbmt_dttm IS NOT NULL AS submitted, t.hold_rsn_cd
                 """.trimIndent(),
             ).param("token", token)
@@ -49,7 +48,6 @@ internal class ExecutorStore(private val jdbc: JdbcClient) {
                     rs.getString("trf_id"),
                     rs.getString("trf_typ_cd"),
                     rs.getString("ext_tx_id"),
-                    rs.getString("tid"),
                     rs.getString("ntwk_cd"),
                     rs.getString("src_addr"),
                     rs.getString("trf_stcd"),
@@ -97,8 +95,8 @@ internal class ExecutorStore(private val jdbc: JdbcClient) {
         .orElse(null)
 
     /**
-     * 제출 기록 — 내 토큰·REQUESTED·제출 기록 없음·정지 아님(정지 행을 같은 문장에서 FOR SHARE)일 때만. 1이면 시도 행도 넣는다.
-     * 부르는 쪽은 0이면 되돌리고 보내지 않는다.
+     * 제출 기록 — 내 토큰·REQUESTED·제출 기록 없음·보류 아님·정지 아님(정지 행을 같은 문장에서 FOR SHARE)일 때만.
+     * 1이면 시도 행도 넣는다. 0이면 보내지 않는다.
      */
     fun recordSubmit(id: String, token: String, request: ByteArray): Int {
         val marked = jdbc
@@ -144,7 +142,7 @@ internal class ExecutorStore(private val jdbc: JdbcClient) {
         val changed = jdbc
             .sql(
                 "UPDATE bcm_trf_m SET trf_stcd = 'SUBMITTED' " +
-                    "WHERE trf_id = :id AND lease_tkn = :token AND trf_stcd = 'REQUESTED'",
+                    "WHERE trf_id = :id AND lease_tkn = :token AND trf_stcd = 'REQUESTED' AND hold_rsn_cd IS NULL",
             ).param("id", id)
             .param("token", token)
             .update()

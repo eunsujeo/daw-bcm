@@ -10,6 +10,7 @@ import com.whatto.bcm.transfer.port.TransferPort
 import com.whatto.bcm.transfer.port.VendorResponse
 import com.whatto.bcm.transfer.usecase.ProcessTransfers
 import org.assertj.core.api.Assertions.assertThat
+import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
@@ -263,6 +264,65 @@ class SubmitTest(
         assertThat(vendor.submitted).isEmpty()
         assertThat(transfer(id)).isEqualTo("REQUESTED null null false null 30")
         assertThat(rows("SELECT trf_id FROM bcm_trf_atmp_m")).isEmpty()
+    }
+
+    @Test
+    fun `선점 뒤·제출 기록 전에 선점을 잃거나 다른 실행기가 제출 기록을 하면 보내지 않는다`() {
+        LedgerTestData.balance(pool, "USDC", "100")
+        val lost = withdrawal()
+        vendor.beforeSubmitRecord = { RoleSql.owner("UPDATE bcm_trf_m SET lease_tkn = 'other' WHERE trf_id = '$lost'") }
+        process.runOnce()
+        val recorded = withdrawal()
+        vendor.beforeSubmitRecord =
+            { RoleSql.owner("UPDATE bcm_trf_m SET sbmt_dttm = now() WHERE trf_id = '$recorded'") }
+        process.runOnce()
+
+        assertThat(vendor.submitted).isEmpty()
+        assertThat(rows("SELECT trf_id FROM bcm_trf_atmp_m")).isEmpty()
+        assertThat(transfer(lost)).startsWith("REQUESTED null null false other ")
+        assertThat(transfer(recorded)).isEqualTo("REQUESTED null null true null 30")
+    }
+
+    @Test
+    fun `선점 만료 뒤에는 남은 토큰과 상관없이 새로 골라 한 번만 보낸다`() {
+        LedgerTestData.balance(pool, "USDC", "100")
+        val id = withdrawal()
+        RoleSql.owner("UPDATE bcm_trf_m SET lease_tkn = 'expired' WHERE trf_id = '$id'")
+
+        process.runOnce()
+        RoleSql.owner("UPDATE bcm_trf_m SET next_run_dttm = now()")
+        process.runOnce()
+
+        assertThat(vendor.submitted).hasSize(1)
+        assertThat(transfer(id)).isEqualTo("SUBMITTED null null true null 30")
+    }
+
+    @Test
+    fun `벤더 호출이 던지면 해제하지 않고(선점 만료 시각 그대로), 만료 뒤 다시 골라도 다시 보내지 않는다`() {
+        LedgerTestData.balance(pool, "USDC", "100")
+        val id = withdrawal()
+        vendor.reply = { throw IllegalStateException("벤더 호출 실패") }
+
+        assertThatThrownBy { process.runOnce() }.hasMessage("벤더 호출 실패")
+        val held = transfer(id)
+        RoleSql.owner("UPDATE bcm_trf_m SET next_run_dttm = now()")
+        process.runOnce()
+
+        assertThat(held).matches("REQUESTED null null true [0-9a-f-]{36} 300")
+        assertThat(vendor.submitted).hasSize(1)
+        assertThat(transfer(id)).isEqualTo("REQUESTED null null true null 30")
+    }
+
+    @Test
+    fun `반영 중 예외여도 받은 응답 원문은 남는다`() {
+        val id = internal(listOf(TO))
+        vendor.reply = { SubmitReply.Failed(VendorResponse(412, BLOCKED), FailureReason.POLICY_BLOCKED) }
+
+        assertThatThrownBy { process.runOnce() }.hasMessageContaining("받는 주소의 계정이 없다")
+
+        assertThat(rows("SELECT trf_id, rsp_knd_cd, http_status FROM bcm_trf_rsp_l")).containsExactly("$id SUBMIT 412")
+        assertThat(transfer(id)).matches("REQUESTED null null true [0-9a-f-]{36} 300")
+        assertThat(rows("SELECT evnt_id FROM bcm_evnt_otbx_l")).isEmpty()
     }
 
     @Test

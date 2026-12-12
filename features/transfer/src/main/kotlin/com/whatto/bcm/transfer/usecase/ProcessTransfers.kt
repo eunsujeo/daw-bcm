@@ -8,7 +8,6 @@ import com.whatto.bcm.ledger.usecase.AddressBalances
 import com.whatto.bcm.transfer.port.SendTarget
 import com.whatto.bcm.transfer.port.SubmitReply
 import com.whatto.bcm.transfer.port.TransferPort
-import com.whatto.bcm.transfer.port.VendorResponse
 import com.whatto.bcm.transfer.store.ClaimedTransfer
 import com.whatto.bcm.transfer.store.ExecutorStore
 import com.whatto.bcm.transfer.store.TransferStore
@@ -72,10 +71,6 @@ class ProcessTransfers internal constructor(
     private fun submit(claimed: ClaimedTransfer, token: String): Duration {
         // 이동 둘 이상은 보낼 길(묶음 실행)이 설계 전 — 보내지 않고 보류(사용자 결정 대기)
         val leg = claimed.legs.singleOrNull() ?: return holdUnsent(claimed, token, MULTI_LEG)
-        val asset = assets.get(AssetKey(claimed.network, leg.symbol))
-            ?: error("카탈로그에 없는 자산: ${claimed.id} ${claimed.network} ${leg.symbol}")
-        val wallet = store.vendorWallet(claimed.network, claimed.from)
-            ?: error("보내는 주소의 벤더 지갑이 없다: ${claimed.id}")
         if (claimed.type == TransferTypes.WITHDRAWAL) {
             val balance = balances.of(claimed.network, claimed.from, leg.symbol)
             if (balance < leg.amount) {
@@ -91,30 +86,36 @@ class ProcessTransfers internal constructor(
                 return timing.balanceInterval
             }
         }
+        val asset = assets.get(AssetKey(claimed.network, leg.symbol))
+            ?: error("카탈로그에 없는 자산: ${claimed.id} ${claimed.network} ${leg.symbol}")
+        val wallet = store.vendorWallet(claimed.network, claimed.from)
+            ?: error("보내는 주소의 벤더 지갑이 없다: ${claimed.id}")
         val target = SendTarget("${claimed.id}-a1", asset, wallet, leg.to, leg.amount)
         val request = port.request(target)
         // 제출 기록을 못 하면(정지·선점 잃음·이미 기록) 보내지 않는다
         if (tx.execute { store.recordSubmit(claimed.id, token, request) } != 1) return timing.statusInterval
         val reply = port.submit(target, request)
+        // 응답 원문은 반영과 따로 먼저 커밋 — 반영이 실패해도 남게
+        val response = when (reply) {
+            is SubmitReply.Created -> reply.response
+            is SubmitReply.Failed -> reply.response
+            is SubmitReply.Unknown -> reply.response
+        }
+        response?.let { r -> tx.execute { store.logResponse(claimed.id, 1, "SUBMIT", r.httpStatus, r.body) } }
         return tx.execute {
             when (reply) {
                 is SubmitReply.Created -> {
-                    record(claimed.id, reply.response)
                     store.markCreated(claimed.id, token, reply.vendorTransferId, reply.vendorStatus)
                     timing.statusInterval
                 }
 
                 is SubmitReply.Failed -> {
-                    record(claimed.id, reply.response)
                     store.markFailed(claimed.id, token, reply.reason?.name)?.let { failed(claimed, it) }
                     timing.statusInterval
                 }
 
                 // 레그 하나 — 다음 선점에서 벤더에 생겼는지 모름 조회
-                is SubmitReply.Unknown -> {
-                    reply.response?.let { record(claimed.id, it) }
-                    timing.unknownBackoff
-                }
+                is SubmitReply.Unknown -> timing.unknownBackoff
             }
         }!!
     }
@@ -125,9 +126,6 @@ class ProcessTransfers internal constructor(
         }
         return timing.holdInterval
     }
-
-    private fun record(id: String, response: VendorResponse) =
-        store.logResponse(id, 1, "SUBMIT", response.httpStatus, response.body)
 
     // 체인 전 실패 — txHash null(asyncapi FAILED), 시각은 BCM이 실패를 반영한 시각
     private fun failed(claimed: ClaimedTransfer, at: OffsetDateTime) {
