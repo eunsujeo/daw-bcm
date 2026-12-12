@@ -20,6 +20,9 @@ postgresql = { module = "org.postgresql:postgresql" }  # pin: Spring Boot BOM �
 jackson-module-kotlin = { module = "tools.jackson.module:jackson-module-kotlin" }  # pin: Spring Boot BOM 관리 버전(jackson-bom 3.1.8, 최신 3.3.0)
 spring-boot-testcontainers = { module = "org.springframework.boot:spring-boot-testcontainers" }
 testcontainers-postgresql = { module = "org.testcontainers:testcontainers-postgresql" }
+# Kafka 발행(bcm-relay) — spring-kafka 4.2.0·kafka-clients 4.4.0(BOM, 2026-12-12 최신과 같음), 시험용 Kafka 컨테이너(사용자 2026-12-12 승인)
+spring-boot-starter-kafka = { module = "org.springframework.boot:spring-boot-starter-kafka" }
+testcontainers-kafka = { module = "org.testcontainers:testcontainers-kafka" }
 
 [plugins]
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
