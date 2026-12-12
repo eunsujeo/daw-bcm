@@ -26,7 +26,7 @@ class DfnsTransferPort internal constructor(private val http: DfnsHttp) : Transf
     override fun request(target: SendTarget): ByteArray {
         requirePathId("벤더 지갑 id", target.fromWallet)
         // SPL은 받는 쪽 토큰 계정이 없으면 만든다 — rent는 보내는 지갑(대납이면 대납자)이 낸다(DFNS-TX-37·DFNS-TX-38).
-        // 응답 대조(matching)는 이 칸을 보지 않는다 — requestBody에 되돌려 주는지 근거가 없다
+        // 응답 대조(matching)는 이 칸을 보지 않는다 — 응답 스키마에 선택 칸이라 늘 되돌려 준다는 보장이 없다
         val options = if (kind(target) == SPL) mapOf("createDestinationAccount" to true) else emptyMap()
         return mapper.writeValueAsBytes(body(target) + options)
     }
@@ -78,7 +78,7 @@ class DfnsTransferPort internal constructor(private val http: DfnsHttp) : Transf
 
             "Failed" -> failed(response, t)
 
-            // 해시 없는 정책 거절은 실패, 시각은 datePolicyResolved — 위험 수용 결정(carry-decisions 0045), 상태 DFNS-TX-10·시각 DFNS-TX-09
+            // 해시 없는 정책 거절은 실패, 시각은 datePolicyResolved — 위험 수용(carry-decisions 9절), 상태 DFNS-TX-10·시각 DFNS-TX-09
             "Rejected" -> when {
                 t.chain != Chain.NONE -> hold(VendorHoldReason.UNREGISTERED_FAILURE)
                 t.policyResolvedAt == null -> hold(VendorHoldReason.MISSING_EVIDENCE)

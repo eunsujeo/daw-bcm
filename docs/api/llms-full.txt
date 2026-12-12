@@ -3299,8 +3299,8 @@ BCM 운영자용 은행 계정(`BANK`) 주소 발급·매핑 빼기·조회입�
 | 요청 필드 | 타입 | 필수 | 설명 |
 |---|---|---|---|
 | `halted` | `boolean` | Required | 정지(true)·풀기(false) |
-| `operator` | `string` | Required | 바꾼 운영자(ASCII 공백과 U+0000 없는 1~64자) |
-| `reason` | `string` | Required | 사유(1~500자) |
+| `operator` | `string` | Required | 바꾼 운영자(ASCII 공백과 U+0000 없는 1~64자) — 형식: 금지 패턴 `[ \t\n\x0B\f\r\x00]` · 길이 1~64 |
+| `reason` | `string` | Required | 사유(U+0000 없는 1~500자) — 형식: 금지 패턴 `\x00` · 길이 1~500 |
 | `version` | `integer(int64)` | Required | GET으로 받은 지금 버전 |
 
 #### 응답

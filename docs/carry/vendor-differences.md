@@ -191,8 +191,8 @@ Dfns:
 | 해시 칸(없거나 null)·체인 시각 칸이 모두 없는 `Failed`는 실패(시각은 BCM이 읽은 시각). `reason`이 없거나 "duplicate transaction"으로 시작하거나 해시 칸을 읽을 수 없으면 보류 | DFNS-ANS-29, DFNS-TX-09 |
 | 실패 `reason`에 "insufficient funds"가 있으면 사유 `INSUFFICIENT_FUNDS`(분류만, 가스 부족에서만 관찰), 그 밖 `VENDOR_FAILED` | DFNS-TX-11, DFNS-TX-21 |
 | 해시나 체인 시각이 있는 `Failed`(채굴 뒤 revert 후보)는 보류 | DFNS-ANS-29 |
-| 해시 없는 `Rejected`는 실패 `POLICY_REJECTED`(시각 `datePolicyResolved`, 없으면 보류), 해시 있으면 보류. 첫 제출 412 "Blocked by policy"는 실패 `POLICY_BLOCKED`(시각은 BCM이 받은 시각) — 찾기의 다시 보내기에서는 쓰지 않음. 판정은 위험 수용 결정(carry-decisions 0045), 412 문구는 정확히 같을 때만 | DFNS-TX-10, DFNS-TX-09 |
-| Solana 받는 주소에 그 토큰 ATA가 없으면 `createDestinationAccount` true로 만든다 — rent는 보내는 지갑(수수료 대납이면 대납자)이 낸다(사용자 2026-12-12). 응답 대조는 이 칸을 보지 않는다. 없이 보내면 생성 응답부터 `Failed`(DFNS-TX-26) | DFNS-TX-37, DFNS-TX-38 |
+| 해시 없는 `Rejected`는 실패 `POLICY_REJECTED`(시각 `datePolicyResolved`, 없으면 보류), 해시 있으면 보류. 첫 제출 412 "Blocked by policy"는 실패 `POLICY_BLOCKED`(시각은 BCM이 받은 시각) — 찾기의 다시 보내기에서는 쓰지 않음. 판정은 위험 수용(carry-decisions 9절), 412 문구는 정확히 같을 때만 | DFNS-TX-10, DFNS-TX-09 |
+| Solana 받는 주소에 그 토큰 ATA가 없으면 `createDestinationAccount` true로 만든다 — rent는 보내는 지갑(수수료 대납이면 대납자)이 낸다(사용자 2026-12-12). 응답 대조는 이 칸을 보지 않는다(응답 스키마에 선택 칸 — 늘 되돌려 준다는 보장 없음). 없이 보내면 생성 응답부터 `Failed`(DFNS-TX-26) | DFNS-TX-37, DFNS-TX-38 |
 
 Fireblocks:
 

@@ -3228,9 +3228,17 @@ components:
         operator:
           description: 바꾼 운영자(ASCII 공백과 U+0000 없는 1~64자)
           type: string
+          minLength: 1
+          maxLength: 64
+          not:
+            pattern: '[ \t\n\x0B\f\r\x00]'
         reason:
-          description: 사유(1~500자)
+          description: 사유(U+0000 없는 1~500자)
           type: string
+          minLength: 1
+          maxLength: 500
+          not:
+            pattern: '\x00'
         version:
           description: GET으로 받은 지금 버전
           type: integer

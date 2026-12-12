@@ -10,7 +10,7 @@
 | ☐ | 경우 → 처리 | 근거 | 지키는 법 |
 |---|---|---|---|
 | ☐ | 등록 목록에 없는 벤더 상태 → "진행 중"이 아니라 판단 불가(보류) | FB-TX-16, DFNS-TX-10 · `TransferPortContract` | 앱+시험(공통 계약 시험) |
-| ☐ | 생성 응답 유실(시간 초과·5xx) → 다시 만들지 말고 결과 불명, 등록된 방법으로 조회해 그 하나를 이어받음 | FB-TX-06, DFNS-ANS-30 · fb-direct-test-2026-10-07-fq06-07-12 | 앱+시험(공통 계약) → 바뀜(사용자 2026-11-26): 레그 하나인 송금만. 레그 둘 이상 묶음은 제출 결과를 모르면 재전송·조회 없이 바로 `UNKNOWN_OUTCOME` 보류, 보류 뒤에도 재조회 없음 |
+| ☐ | 생성 응답 유실(시간 초과·5xx) → 다시 만들지 말고 결과 불명, 등록된 방법으로 조회해 그 하나를 이어받음 | FB-TX-06, DFNS-ANS-30 · fb-direct-test-2026-10-07-fq06-07-12 | 앱+시험(공통 계약) → 바뀜(사용자 2026-11-26): 레그 하나인 송금만. 레그 둘 이상 묶음은 제출 결과를 모르면 재전송·조회 없이 바로 `UNKNOWN_OUTCOME` 보류, 보류 뒤에도 재조회 없음 → 바뀜(사용자 2026-12-12): 이동 둘 이상은 접수 때 400 `UNSUPPORTED_OPERATION`, 송금은 늘 레그 하나 |
 | ☐ | 조회 결과 "없음"(404)은 안 만들어졌다는 증거가 아님 | FB-IDEMP-05 · `WalletProvisioningPortContract` | 앱+시험 |
 | ☐ | 문서에 나온 거절만 확정 실패, 나머지 4xx·깨진 응답은 결과 불명 | FB-ERR-01 · `FireblocksErrorClassificationTest` | 앱+시험(어댑터 안 분류표) |
 | ☐ | Dfns `externalId`: 같은 본문 200(기존 것), 다른 본문 409, 범위는 조직 전체·기한 없음 → 실패한 출금을 다시 하려면 새 id | DFNS-IDEMP-01, DFNS-ANS-31 · dfns-direct-test-2026-10-12-p R4 | 앱+시험 |
@@ -82,7 +82,7 @@
 | ☐ | 경우 → 처리 | 근거 | 지키는 법 |
 |---|---|---|---|
 | ☐ | **계정 매핑 검사**(접수 때만) → 출금 Pool은 그 (네트워크, 자산)이 매핑된 출금용 계정만, 없으면 400 `SOURCE_NOT_ALLOWED`(`SOURCE_NOT_FOUND`). 내부 이동의 출발·받는 계정에 이동의 조합 매핑이 없으면 400 `SOURCE_NOT_ALLOWED`(`SOURCE_NOT_FOUND`, `index` — 매핑 때문이면 이동 위치(여러 이동이면 앞 이동), 출발 계정 자체면 null)·`DESTINATION_NOT_ALLOWED`(`DESTINATION_NOT_FOUND`, `index`). 접수한 송금은 매핑을 빼도 끝까지(transfer.md 1·2절) | 사용자 결정 2026-12-08 | 앱+시험 |
-| ☐ | **결과 불명 → 새로 만들지 않고 벤더 송금 조회**(레그 하나인 송금만 — FB는 벤더 요청 키로 조회, Dfns는 같은 벤더 요청 키로 저장한 요청을 다시 보내 기존 것을 받음 — DFNS-ANS-30, 응답 칸으로 대조. 레그 둘 이상 묶음은 재전송·조회 없이 바로 `UNKNOWN_OUTCOME` 보류, 2026-11-26). 조회 일시 오류는 5초부터 두 배씩 최대 5분, 넘으면 `UNKNOWN_OUTCOME` 보류. 그동안 상태 그대로·이벤트 없음 | (0044·0070 11절) · `RecoverRetryTest`, `TransferWorkerIntegrationTest` | 앱+시험 |
+| ☐ | **결과 불명 → 새로 만들지 않고 벤더 송금 조회**(FB는 벤더 요청 키로 조회, Dfns는 같은 벤더 요청 키로 저장한 요청을 다시 보내 기존 것을 받음 — DFNS-ANS-30, 응답 칸으로 대조. 송금은 늘 레그 하나 — 둘 이상은 접수 때 400 `UNSUPPORTED_OPERATION`, 2026-12-12). 조회 일시 오류는 5초부터 두 배씩 최대 5분, 넘으면 `UNKNOWN_OUTCOME` 보류. 그동안 상태 그대로·이벤트 없음 | (0044·0070 11절) · `RecoverRetryTest`, `TransferWorkerIntegrationTest` | 앱+시험 |
 | ☐ | "제출 기록" 커밋 뒤 멈춤 → 다시 보내지 않고 복구만. takeover한 뒤 늦게 온 옛 실행자 결과는 거절 | (0068) · `TransferWorkerIntegrationTest` | **조건부 UPDATE**(제출 기록은 `WHERE 상태=REQUESTED AND 제출 기록 없음`, 결과는 lease 토큰 대조) |
 | ☐ | **같은 키 다른 내용 → 409**(기존 `bcTxId` 함께), 금액은 값으로 비교, 다른 흐름의 같은 키도 409. 키 비교가 규칙 검사보다 먼저 | (0044·0072) · `WithdrawalsApiTest`, `TransferApiTest` | **제약** UNIQUE `req_key` + 내용 해시(흐름 표지 포함) 비교 + 시험 |
 | ☐ | 다른 release에서 준비한 요청·새로 준비한 것과 다른 요청 → 보내지 않고 보류 | `TransferWorkerIntegrationTest`, `TransferPreparePortContract` | 앱+시험 |
@@ -94,7 +94,7 @@
 | ☐ | Dfns 전송 `Confirmed`는 블록 포함일 뿐, 확정 신호는 `wallet.transfer.confirmed`, 블록 뒤 약 72~86초 늦게 보임 | DFNS-CONF-02, DFNS-TX-18, DFNS-ANS-32 | 앱+시험 |
 | ☐ | 해시 없는 종결·해시 바뀜(`TX_HASH_CHANGED`)·벤더 시각 없음 → 보류 | `TransferRulesTest` | 앱+시험 |
 | ☐ | 웹훅 본문 상태로 판정하지 않고 그 시도의 다음 확인 시각만 당김 | (0048) | **조건부 UPDATE**(`next_check_at`만) |
-| ☐ | 보류된 송금 → 보류 확인 간격마다 벤더 재조회, 등록된 종결을 보면 반영·보류 풂(사람이 닫는 경로 없음, 사용자 2026-10-30). 예외: 제출 결과를 모르는 묶음(레그 둘 이상)은 재조회하지 않음 — 보류 확인 주기가 지나도 벤더 호출 수가 늘지 않아야 함(2026-11-26) | 사용자 결정 2026-10-30 | **조건부 UPDATE**(`WHERE 종결 아님`) + 시험 |
+| ☐ | 보류된 송금 → 보류 확인 간격마다 벤더 재조회, 등록된 종결을 보면 반영·보류 풂(사람이 닫는 경로 없음, 사용자 2026-10-30). | 사용자 결정 2026-10-30 | **조건부 UPDATE**(`WHERE 종결 아님`) + 시험 |
 | ☐ | 종결 상태는 바뀌지 않음, 전이는 쌓기만 | 옛 `bcm_fn_trf_m_guard`·`bcm_fn_trf_trns_l_guard` | **조건부 UPDATE** + **권한**(전이 표 UPDATE·DELETE 없음) |
 | ☐ | 송금 행과 전이 기록이 어긋나지 않음 | 옛 `bcm_fn_trf_state_verify` | 앱(같은 트랜잭션) + 시험 |
 | ☐ | 출금 받는 주소가 BCM·콜드 주소 → 400, 출금 Pool 없음 → `SOURCE_NOT_FOUND` | (0072) · `WithdrawalsApiTest` | 앱+시험 |
