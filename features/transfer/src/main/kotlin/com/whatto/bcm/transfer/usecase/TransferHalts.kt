@@ -46,21 +46,18 @@ class TransferHalts internal constructor(private val store: HaltStore, private v
                 val changed = store.change(request.halted, request.version)
                 if (changed != null) store.record(changed, request.halted, request.operator, request.reason)
                 val now = store.read(HISTORY)
-                // 0행이면 다시 읽어 — 버전이 다르면 409, 같으면 이미 그 값
-                if (changed == null && now.version != request.version) {
-                    HaltChangeResult.VersionChanged
-                } else {
-                    HaltChangeResult.Done(view(now))
-                }
+                // 0행이면 다시 읽어 — 버전·값이 요청과 같을 때만 이미 그 값, 그 밖은 409
+                val already = now.version == request.version && now.halted == request.halted
+                if (changed != null || already) HaltChangeResult.Done(view(now)) else HaltChangeResult.VersionChanged
             },
         )
     }
 
     private fun problems(request: HaltChangeRequest) = listOfNotNull(
-        FieldProblem("operator", "must be 1 to 64 characters without ASCII whitespace")
-            .takeUnless { TransferRules.tid(request.operator) == null },
-        FieldProblem("reason", "must be 1 to 500 characters")
-            .takeUnless { request.reason.codePointCount(0, request.reason.length) in 1..MAX_REASON },
+        TransferRules.tid(request.operator, "operator"),
+        FieldProblem("reason", "must be 1 to 500 characters without U+0000").takeUnless {
+            request.reason.codePointCount(0, request.reason.length) in 1..MAX_REASON && '\u0000' !in request.reason
+        },
         FieldProblem("version", "must be at least 1").takeUnless { request.version >= 1 },
     )
 

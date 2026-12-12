@@ -73,62 +73,63 @@ class HaltSessionsTest {
         assertThat(LedgerTestData.rows("SELECT count(*) FROM bcm_trf_atmp_m")).containsExactly("1")
     }
 
-    /** 정지 UPDATE를 커밋하지 않은 채 [block]을 다른 세션에서 시작, 잠금을 기다리는지 본 뒤 정지를 커밋한다. */
-    private fun <T> whileHalting(block: () -> T): T {
-        val halted = CountDownLatch(1)
-        val commit = CountDownLatch(1)
-        val halting = CompletableFuture.runAsync {
-            api.tx.executeWithoutResult {
-                assertThat(halts.change(true, 1)).isEqualTo(2)
-                halted.countDown()
-                commit.await(WAIT, TimeUnit.SECONDS)
-            }
-        }
-        assertThat(halted.await(WAIT, TimeUnit.SECONDS)).isTrue()
-        val waiting = CompletableFuture.supplyAsync(block)
-        awaitLockWait()
-        assertThat(waiting).isNotDone()
-        commit.countDown()
-        halting.get(WAIT, TimeUnit.SECONDS)
-        return waiting.get(WAIT, TimeUnit.SECONDS)
+    @Test
+    fun `같은 버전으로 정지 둘 — 뒤쪽은 앞쪽 커밋을 기다렸다가 0행`() {
+        val second = whileHalting { other.tx.execute { HaltStore(other.jdbc).change(true, 1) } }
+
+        assertThat(second).isNull()
+        assertThat(LedgerTestData.rows("SELECT hlt_yn || ' ' || ver_no FROM bcm_trf_hlt_m")).containsExactly("true 2")
     }
 
-    /** [db]에서 [block]을 커밋하지 않은 채 정지 UPDATE를 시작, 잠금을 기다리는지 본 뒤 [db]를 커밋한다. 바뀐 버전. */
-    private fun whileHolding(db: RoleDb, block: () -> Unit): Long? {
+    /** 정지 UPDATE를 커밋하지 않은 채 [block]을 다른 세션에서 시작, 그 세션이 정지 세션을 기다리는지 본 뒤 정지를 커밋한다. */
+    private fun <T> whileHalting(block: () -> T): T =
+        holding(api, { assertThat(halts.change(true, 1)).isEqualTo(2) }, block)
+
+    /** [db]에서 [block]을 커밋하지 않은 채 정지 UPDATE를 시작, 그것이 [db]를 기다리는지 본 뒤 [db]를 커밋한다. 바뀐 버전. */
+    private fun whileHolding(db: RoleDb, block: () -> Unit): Long? =
+        holding(db, block) { api.tx.execute { halts.change(true, 1) } }
+
+    /** [db]에서 [first]를 커밋 전으로 잡아 두고 [then]을 다른 스레드에서 — [then]이 [db]의 세션을 기다리는 것을 본 뒤 커밋. */
+    private fun <T> holding(db: RoleDb, first: () -> Unit, then: () -> T): T {
+        val pid = checkNotNull(db.jdbc.sql("SELECT pg_backend_pid()").query(Int::class.java).single())
         val held = CountDownLatch(1)
         val commit = CountDownLatch(1)
-        val holding = CompletableFuture.runAsync {
+        val holder = CompletableFuture.runAsync {
             db.tx.executeWithoutResult {
-                block()
+                first()
                 held.countDown()
                 commit.await(WAIT, TimeUnit.SECONDS)
             }
         }
-        assertThat(held.await(WAIT, TimeUnit.SECONDS)).isTrue()
-        val halting = CompletableFuture.supplyAsync { api.tx.execute { halts.change(true, 1) } }
-        awaitLockWait()
-        assertThat(halting).isNotDone()
-        commit.countDown()
-        holding.get(WAIT, TimeUnit.SECONDS)
-        return halting.get(WAIT, TimeUnit.SECONDS)
+        var waiter: CompletableFuture<T>? = null
+        try {
+            assertThat(held.await(WAIT, TimeUnit.SECONDS)).isTrue()
+            waiter = CompletableFuture.supplyAsync(then)
+            awaitBlockedBy(pid)
+            assertThat(waiter).isNotDone()
+        } finally {
+            commit.countDown()
+            holder.get(WAIT, TimeUnit.SECONDS)
+            runCatching { waiter?.get(WAIT, TimeUnit.SECONDS) }
+        }
+        return checkNotNull(waiter).get(WAIT, TimeUnit.SECONDS)
     }
 
-    /** 다른 세션 하나가 행 잠금을 기다리기 시작할 때까지. */
-    private fun awaitLockWait() {
+    /** 세션 [pid]가 막고 있는 세션이 생길 때까지. */
+    private fun awaitBlockedBy(pid: Int) {
         val until = System.nanoTime() + TimeUnit.SECONDS.toNanos(WAIT)
         while (System.nanoTime() < until) {
-            val waiting = TestDatabase.owner().use { c ->
+            val blocked = TestDatabase.owner().use { c ->
                 c.createStatement().use { s ->
                     s.executeQuery(
-                        "SELECT count(*) FROM pg_stat_activity WHERE wait_event_type = 'Lock' " +
-                            "AND datname = current_database()",
+                        "SELECT count(*) FROM pg_stat_activity WHERE pg_blocking_pids(pid) @> ARRAY[$pid]",
                     ).use { rs -> rs.next() && rs.getInt(1) > 0 }
                 }
             }
-            if (waiting) return
+            if (blocked) return
             Thread.sleep(20)
         }
-        error("잠금 기다림이 보이지 않는다")
+        error("세션 ${pid}를 기다리는 세션이 보이지 않는다")
     }
 
     private fun newTransfer() =

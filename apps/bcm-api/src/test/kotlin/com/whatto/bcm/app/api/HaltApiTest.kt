@@ -110,6 +110,7 @@ class HaltApiTest(@Value("\${local.server.port}") private val port: Int) {
             body(operator = "o".repeat(65)) to "operator",
             body(reason = "") to "reason",
             body(reason = "가".repeat(501)) to "reason",
+            body(reason = "벤더\\u0000장애") to "reason",
             body(version = "0") to "version",
             body(version = "1.0") to "version",
             body(version = "\"1\"") to "version",
