@@ -74,6 +74,18 @@ class HaltSessionsTest {
     }
 
     @Test
+    fun `찾기 확인은 내 토큰이고 정지 아닐 때만 참`() {
+        val id = requested()
+
+        val mine = executor.tx.execute { ExecutorStore(executor.jdbc).mayFind(id, "L1") }
+        val other = executor.tx.execute { ExecutorStore(executor.jdbc).mayFind(id, "L2") }
+        RoleSql.owner("UPDATE bcm_trf_hlt_m SET hlt_yn = true")
+        val halted = executor.tx.execute { ExecutorStore(executor.jdbc).mayFind(id, "L1") }
+
+        assertThat(listOf(mine, other, halted)).containsExactly(true, false, false)
+    }
+
+    @Test
     fun `정지 UPDATE가 커밋 전이면 다시 보내는 찾기 확인은 기다렸다가 false`() {
         val id = requested()
 

@@ -356,28 +356,29 @@ sequenceDiagram
     rect rgba(210, 153, 34, 0.20)
     U->>D: 찾지 않고 그대로 — 확인 간격(보류면 보류 확인 간격) 뒤 다시
     end
-  end
-  U->>P: 벤더 송금 조회(벤더 요청 키, 저장한 요청)
-  alt Fireblocks
-    P->>V: 벤더 요청 키로 조회
-  else Dfns
-    P->>V: 저장한 요청을 같은 벤더 요청 키로 다시 보내 조회
-  end
-  V-->>P: 결과
-  P-->>U: 조회됨 / 없음 / 잠시 불가
-  U->>D: 응답 기록 저장
-  U->>D: 결과 반영 — 아직 내가 선점 중일 때만
-  alt 조회됨(하나)
-    rect rgba(46, 160, 67, 0.18)
-    U->>D: 채택 → SUBMITTED(5절로)
+  else 그 밖
+    U->>P: 벤더 송금 조회(벤더 요청 키, 저장한 요청)
+    alt Fireblocks
+      P->>V: 벤더 요청 키로 조회
+    else Dfns
+      P->>V: 저장한 요청을 같은 벤더 요청 키로 다시 보내 조회
     end
-  else 잠시 불가(5xx·429·응답 없음)이고 제출 기록부터 5분 안
-    rect rgba(210, 153, 34, 0.20)
-    U->>D: 그대로 — 5초부터 두 배씩(429면 Retry-After 이상, 5분 끝까지만) 다시
-    end
-  else 없음·다른 4xx · 5분 넘음
-    rect rgba(218, 54, 51, 0.18)
-    U->>D: 보류(UNKNOWN_OUTCOME)
+    V-->>P: 결과
+    P-->>U: 조회됨 / 없음 / 잠시 불가
+    U->>D: 응답 기록 저장
+    U->>D: 결과 반영 — 아직 내가 선점 중일 때만
+    alt 조회됨(하나)
+      rect rgba(46, 160, 67, 0.18)
+      U->>D: 채택 → SUBMITTED(5절로)
+      end
+    else 잠시 불가(5xx·429·응답 없음)이고 제출 기록부터 5분 안
+      rect rgba(210, 153, 34, 0.20)
+      U->>D: 그대로 — 5초부터 두 배씩(429면 Retry-After 이상, 5분 끝까지만) 다시
+      end
+    else 없음·다른 4xx · 5분 넘음
+      rect rgba(218, 54, 51, 0.18)
+      U->>D: 보류(UNKNOWN_OUTCOME)
+      end
     end
   end
 ```
@@ -390,6 +391,7 @@ sequenceDiagram
 - Dfns: 저장한 요청을 같은 벤더 요청 키로 다시 보내 조회한다. 이미 있으면 기존 송금을 돌려주고 두 번째 송금을 만들지 않는다(DFNS-ANS-30·DFNS-ANS-31). 같은 요청에 409면 그 키에 다른 요청이 있는 것이라 없음이다.
 - 조회됨은 응답 칸으로 정한다: 벤더 송금의 벤더 요청 키·네트워크·자산(토큰 계약)·보낸 지갑·받는 주소·금액이 시도와 모두 같은 하나. 하나라도 다르면 채택하지 않고 보류한다. HTTP 상태 코드로 새로 만듦·기존을 가리지 않는다(DFNS-SDK-06).
 - 다시 보내기는 벤더가 벤더 요청 키를 영구 멱등으로 보장할 때만 한다(4절 "제출 기록 뒤에는 다시 보내지 않는다"의 예외).
+- 정지 중에는 5분 창의 보류도 하지 않는다(정지가 풀린 뒤 첫 찾기에서 판단).
 - 5분은 배포 설정이다.
 
 ## 7. 입금 처리에서 송금 쪽으로 넘기는 일
@@ -479,7 +481,9 @@ sequenceDiagram
 ```
 
 - 정지 중: 새 송금 요청은 503(1·2절), executor는 `REQUESTED`를 제출하지 않음(3절). 추적·복구·입금·BCM 원장 쓰기는 계속.
-- 정지 전에 제출 기록을 남긴 송금은 정지 뒤에도 나갈 수 있다(그 제출 응답을 잃어 찾기가 필요해지면, 찾기가 다시 보내기인 벤더는 정지가 풀릴 때까지 찾지 않는다 — 6절).
+- 정지 전에 제출 기록을 남긴 송금은 정지 뒤에도 나갈 수 있다.
+- 그 제출 응답을 잃어 찾기가 필요해지면, 찾기가 다시 보내기인 벤더는 정지가 풀릴 때까지 찾지 않는다(6절). 그 송금은 이미 나갔어도 정지가 풀릴 때까지 `REQUESTED`로 남고 이벤트·원장 반영이 없다.
+- 정지 전에 찾기 확인을 마친 찾기 한 번은 정지 뒤에도 나갈 수 있다(벤더 호출 시간 한도 안).
 - 정지가 풀리면 `REQUESTED` 송금은 이어서 제출된다.
 
 ## 9. 조회 — 벤더 안 부름
@@ -1035,7 +1039,7 @@ erDiagram
 - 상태 반영 트랜잭션의 잠금 순서: 송금 행(조건부 UPDATE) → 시도 행 → 상태 기록·아웃박스(INSERT) → 원장 잔고(키 순서, 마지막 — ledger.md 4.1절). 같은 송금은 선점으로 한 executor만 바꾼다.
 - 송금 재확인 요청: 조건부 UPDATE(열림·`lease_tkn IS NULL`) 하나. 선점 중인 송금은 바꾸지 않는다.
 - 데드락·직렬화 실패로 되돌려진 반영은 다음 선점에서 다시 한다(벤더를 다시 읽음).
-- 다시 보내는 찾기 확인: `SELECT … FROM bcm_trf_m t, (SELECT 1 FROM bcm_trf_hlt_m WHERE hlt_no = 1 AND NOT hlt_yn FOR SHARE) h WHERE t.trf_id = … AND t.lease_tkn = …` 한 문장(커밋 뒤 벤더 호출 — 제출 기록과 같은 순서 보장).
+- 다시 보내는 찾기 확인: `SELECT … FROM bcm_trf_m t, (SELECT 1 FROM bcm_trf_hlt_m WHERE hlt_no = 1 AND NOT hlt_yn FOR SHARE) h WHERE t.trf_id = … AND t.lease_tkn = …` 한 문장, 커밋 뒤 벤더 호출. 정지가 먼저 커밋되면 찾지 않는다. 확인을 먼저 마친 찾기 한 번은 정지 뒤에도 나갈 수 있다(남는 기록 없음, 벤더 호출 시간 한도 안).
 - 정지 확인 문장의 꼴: 제출 기록은 `UPDATE bcm_trf_m t … FROM (SELECT 1 FROM bcm_trf_hlt_m WHERE hlt_no = 1 AND NOT hlt_yn FOR SHARE) h WHERE …`, 접수는 `INSERT … SELECT … FROM bcm_trf_hlt_m WHERE hlt_no = 1 AND NOT hlt_yn FOR SHARE ON CONFLICT (ext_tx_id) DO NOTHING`. 정지 UPDATE가 진행 중이면 그 커밋을 기다린 뒤 새 값으로 다시 평가해 0행이 된다. 구현 때 필수 시험: 두 세션으로 정지가 먼저 커밋 → 제출 기록·접수 0행·찾기 확인 거짓, 제출 기록·접수·찾기 확인이 먼저 → 정지 UPDATE가 그 커밋을 기다림.
 - 벤더 호출 시간 한도는 선점 만료(5분)보다 짧다(기동 때 검사 — account.md 5.10절과 같은 방식). 호출이 만료를 넘기면 다른 executor가 같은 송금을 선점할 수 있다.
 - 트랜잭션 격리는 `READ COMMITTED`.
