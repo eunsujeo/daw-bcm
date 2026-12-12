@@ -98,7 +98,7 @@ daw-bcm ADR 0001~0072를 지금 상태(바뀐 것은 최종 모양)로 줄였다
 | 결과 불명을 같은 멱등 키 재전송으로 복구 (0065, 제안) | 바뀜(사용자 2026-10-30) — Dfns만 가져감(벤더 요청 키를 영구 멱등으로 보장, DFNS-ANS-30), Fireblocks는 키 조회 그대로 → 바뀜(사용자 2026-11-26): 레그 하나인 송금만. 레그 둘 이상 묶음은 제출 결과를 모르면 재전송·조회 없이 바로 `UNKNOWN_OUTCOME` 보류(transfer.md 6절) |
 | Dfns 정책 거절(`Rejected` + txHash 없음, 첫 제출 412 "Blocked by policy")은 `FAILED` (0045) | 가져감 |
 | 실패 사유 `failureReason`은 분류만(`DROPPED_BY_CHAIN`·`ONCHAIN_REVERTED`·`INSUFFICIENT_FUNDS` 등), 표시용이라 판정은 바꾸지 않음 (0046·0047·0064) | 가져감 |
-| Dfns 온체인 revert(`Failed` + txHash)는 F만큼 기다려 이력을 끝까지 대조, 출금이 없을 때만 `FAILED`(`ONCHAIN_REVERTED`) (0047) | 가져감 |
+| Dfns 온체인 revert(`Failed` + txHash)는 F만큼 기다려 이력을 끝까지 대조, 출금이 없을 때만 `FAILED`(`ONCHAIN_REVERTED`) (0047) | 가져감 → 바뀜(2026-12-12): 판단은 벤더 상태로만(transfer.md 10절 — revert 확인 표 없음), 해시 있는 `Failed`는 보류. 이력 대조는 나중 |
 | 웹훅은 그 시도의 다음 확인 시각을 당기는 신호로만, 판정은 다시 읽어서 (0048) | 가져감 |
 | 확정은 시도 사슬 전체로 판정한다(원 거래 하나의 `FAILED`·`DROPPED`만으로 실패로 정하지 않음) (0044) | 가져감 |
 | 엔티티 종류 `TRANSACTION`·`TRANSFER`·`TRANSFER_REPLACEMENT` (0070) | 가져감 |

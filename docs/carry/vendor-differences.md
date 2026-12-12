@@ -179,7 +179,22 @@ Dfns와 나란히 놓는 것은 입금 설계 때 한다. 지금은 옮겨 온 F
 
 ## 4. 송금
 
-Dfns와 나란히 놓는 것은 송금 설계 때 한다. 지금은 옮겨 온 Fireblocks 사실만 있다.
+Fireblocks는 옮겨 온 사실, Dfns는 송금 어댑터가 쓰는 규칙이다.
+
+Dfns:
+
+| 할 일 | 근거 |
+|---|---|
+| 제출: `POST /wallets/{walletId}/transfers`, ERC-20은 `kind` `Erc20`·`contract`, SPL은 `kind` `Spl`·`mint`, 금액은 최소 단위 문자열, 벤더 요청 키는 `externalId` | DFNS-TX-03, DFNS-TX-26 |
+| 생겼는지 모름: 같은 요청을 같은 `externalId`로 다시 보내 기존 송금을 받는다. 같은 요청에 409면 없음 | DFNS-ANS-30, DFNS-ANS-31 |
+| 상태: `Pending`·`Executing`은 진행, `Broadcasted`는 체인에 나감(`dateBroadcasted`), `Confirmed`는 Confirmation Delay가 지난 확정(`dateConfirmed`). 시각 칸이 없으면 보류 | DFNS-TX-10, DFNS-TX-09, DFNS-ANS-32 |
+| 해시 칸(없거나 null)·체인 시각 칸이 모두 없는 `Failed`는 실패(시각은 BCM이 읽은 시각). `reason`이 없거나 "duplicate transaction"으로 시작하거나 해시 칸을 읽을 수 없으면 보류 | DFNS-ANS-29, DFNS-TX-09 |
+| 실패 `reason`에 "insufficient funds"가 있으면 사유 `INSUFFICIENT_FUNDS`(분류만, 가스 부족에서만 관찰), 그 밖 `VENDOR_FAILED` | DFNS-TX-11, DFNS-TX-21 |
+| 해시나 체인 시각이 있는 `Failed`(채굴 뒤 revert 후보)는 보류 | DFNS-ANS-29 |
+| 해시 없는 `Rejected`는 실패 `POLICY_REJECTED`(시각 `datePolicyResolved`, 없으면 보류), 해시 있으면 보류. 첫 제출 412 "Blocked by policy"는 실패 `POLICY_BLOCKED`(시각은 BCM이 받은 시각) — 찾기의 다시 보내기에서는 쓰지 않음. 판정은 위험 수용 결정(carry-decisions 0045), 412 문구는 정확히 같을 때만 | DFNS-TX-10, DFNS-TX-09 |
+| Solana 받는 주소에 그 토큰 ATA가 없으면 `createDestinationAccount` 없이는 생성 응답부터 `Failed`(요청에 넣지 않음) | DFNS-TX-26 |
+
+Fireblocks:
 
 | 할 일 | 근거 |
 |---|---|

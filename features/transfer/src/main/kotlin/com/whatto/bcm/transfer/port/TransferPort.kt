@@ -40,7 +40,7 @@ data class SendTarget(
 /** 받은 응답 원문 — 응답 기록(`bcm_trf_rsp_l`)에 그대로 남긴다. 본문이 없으면 [body]는 null. */
 class VendorResponse(val httpStatus: Int, val body: ByteArray?)
 
-/** 등록된 근거로 정한 실패 사유 — 계약 `failureReason`(체인에서 빠짐은 [StatusReply.Dropped]). */
+/** 등록된 근거로 정한 실패 사유 — 계약 `failureReason`(체인에서 빠짐은 [StatusReply.Dropped]). `ONCHAIN_REVERTED`는 지금 내는 벤더 없음. */
 enum class FailureReason { POLICY_REJECTED, POLICY_BLOCKED, VENDOR_FAILED, INSUFFICIENT_FUNDS, ONCHAIN_REVERTED }
 
 /** 어댑터가 판단하지 못해 보류하는 사유(vendor-error-handling.md). */
@@ -94,7 +94,7 @@ sealed interface StatusReply {
         val at: Instant?,
     ) : StatusReply
 
-    /** 등록된 근거가 있는 체인에서 빠짐. */
+    /** 등록된 근거가 있는 체인에서 빠짐 — 지금 내는 벤더 없음. */
     data class Dropped(val response: VendorResponse, val vendorStatus: String, val txHash: String?, val at: Instant?) :
         StatusReply
 
