@@ -32,10 +32,12 @@ class TransferPortConfiguration {
 }
 
 // 연결 환경(bcm_prvd_bndg_m) 대조 전까지 local만 — 서명 권한 앱이 DB의 벤더 지갑 id를 다른 벤더 환경에 보내지 않게
-internal fun transferPortFor(p: VendorProperties, accepted: Set<String> = setOf("local")): TransferPort {
-    require(p.provider in accepted) { "연결 환경 대조 전에는 받지 않는 provider: ${p.provider} — 받는 값: $accepted" }
+internal fun transferPortFor(p: VendorProperties): TransferPort {
+    require(p.provider in ACCEPTED) { "연결 환경 대조 전에는 받지 않는 provider: ${p.provider} — 받는 값: $ACCEPTED" }
     return adapterFor(p)
 }
+
+private val ACCEPTED = setOf("local")
 
 private fun adapterFor(p: VendorProperties): TransferPort = when (p.provider) {
     "local" -> LocalTransferPort(p.apiEnv, p.vendorCallTimeout)
