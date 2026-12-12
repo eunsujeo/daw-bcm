@@ -30,15 +30,19 @@ class TransferQueryApiTest(@Value("\${local.server.port}") port: Int) {
         val pool = LedgerTestData.address(purpose = "BANK_WITHDRAWAL_POOL")
         insert("trf_q1", "WITHDRAWAL", "wd-q1", "tid-q", pool.address)
         leg("trf_q1", 0, "1.50", DEST)
+        RoleSql.owner(
+            "UPDATE bcm_trf_m SET stts_chng_dttm = frst_reg_dttm + interval '1.5 seconds' WHERE trf_id = 'trf_q1'",
+        )
 
         val reply = http.get("/transactions/external/wd-q1", "req-q1")
 
         assertThat(reply.status).isEqualTo(200)
-        val time = time("trf_q1")
+        val time = time("trf_q1", "frst_reg_dttm")
+        val changed = time("trf_q1", "stts_chng_dttm")
         assertThat(reply.body).isEqualTo(
             http.tree(
                 """{"data": {"bcTxId": "trf_q1", "type": "WITHDRAWAL", "status": "REQUESTED", "failureReason": null,
-                    "createdAt": "$time", "statusChangedAt": "$time", "externalTxId": "wd-q1", "tid": "tid-q",
+                    "createdAt": "$time", "statusChangedAt": "$changed", "externalTxId": "wd-q1", "tid": "tid-q",
                     "network": "ETHEREUM_SEPOLIA",
                     "legs": [{"symbol": "USDC", "amount": "1.5", "from": "${pool.address}", "to": "$DEST",
                               "fromAccountId": "${pool.accountId}", "fromPool": "BANK",
@@ -47,6 +51,7 @@ class TransferQueryApiTest(@Value("\${local.server.port}") port: Int) {
                     "meta": {"requestId": "req-q1"}}""",
             ),
         )
+        assertThat(changed).isNotEqualTo(time)
         assertThat(time).matches("^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$")
     }
 
@@ -188,8 +193,8 @@ class TransferQueryApiTest(@Value("\${local.server.port}") port: Int) {
             "VALUES ('$id', $no, '\\x00', '$hash', now())",
     )
 
-    private fun time(id: String): String = LedgerTestData.rows(
-        "SELECT to_char(frst_reg_dttm AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') FROM bcm_trf_m " +
+    private fun time(id: String, column: String): String = LedgerTestData.rows(
+        "SELECT to_char($column AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') FROM bcm_trf_m " +
             "WHERE trf_id = '$id'",
     ).single()
 

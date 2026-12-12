@@ -1,5 +1,6 @@
 package com.whatto.bcm.transfer.usecase
 
+import com.whatto.bcm.account.usecase.AddressOwner
 import com.whatto.bcm.account.usecase.TransferAccounts
 import com.whatto.bcm.common.usecase.FieldProblem
 import com.whatto.bcm.transfer.store.StoredTransfer
@@ -52,19 +53,30 @@ sealed interface TransferListLookup {
 class FindTransfers internal constructor(private val store: TransferStore, private val accounts: TransferAccounts) {
     fun byKey(externalTxId: String): TransferLookup {
         TransferRules.externalTxId(externalTxId)?.let { return TransferLookup.Invalid(listOf(it)) }
-        val stored = store.find(externalTxId) ?: return TransferLookup.NotFound
-        return TransferLookup.Found(view(stored))
+        // DAW-CORE 조회는 출금·내부 이동만(같은 키 비교용 읽기는 모든 종류)
+        val stored = store.find(externalTxId)?.takeIf { it.type in CORE_TYPES } ?: return TransferLookup.NotFound
+        return TransferLookup.Found(view(stored, owners(listOf(stored))))
     }
 
     /** 송금 id 순, 없으면 빈 목록. */
     fun byTid(tid: String): TransferListLookup {
         TransferRules.tid(tid)?.let { return TransferListLookup.Invalid(listOf(it)) }
-        return TransferListLookup.Found(store.findByTid(tid).map(::view))
+        val transfers = store.findByTid(tid)
+        val owners = owners(transfers)
+        return TransferListLookup.Found(transfers.map { view(it, owners) })
     }
 
-    private fun view(stored: StoredTransfer): TransferView {
-        val owners = accounts.owners(stored.network, stored.legs.map { it.to } + stored.from)
-        val from = owners[stored.from] ?: error("보내는 주소의 계정이 없다: ${stored.id}")
+    // 네트워크마다 한 번 — (네트워크, 주소) → 계정
+    private fun owners(transfers: List<StoredTransfer>): Map<Pair<String, String>, AddressOwner> = transfers
+        .groupBy { it.network }
+        .flatMap { (network, group) ->
+            accounts.owners(network, group.flatMap { t -> t.legs.map { it.to } + t.from }.toSet())
+                .map { (address, owner) -> (network to address) to owner }
+        }.toMap()
+
+    private fun view(stored: StoredTransfer, owners: Map<Pair<String, String>, AddressOwner>): TransferView {
+        fun owner(address: String) = owners[stored.network to address]
+        val from = owner(stored.from) ?: error("보내는 주소의 계정이 없다: ${stored.id}")
         val internal = stored.type == TransferTypes.INTERNAL_TRANSFER
         return TransferView(
             bcTxId = stored.id,
@@ -77,7 +89,7 @@ class FindTransfers internal constructor(private val store: TransferStore, priva
             tid = stored.tid,
             network = stored.network,
             legs = stored.legs.map { leg ->
-                val to = if (internal) owners[leg.to] ?: error("받는 주소의 계정이 없다: ${stored.id}") else null
+                val to = if (internal) owner(leg.to) ?: error("받는 주소의 계정이 없다: ${stored.id}") else null
                 TransferLegView(
                     symbol = leg.symbol,
                     amount = leg.amount.stripTrailingZeros().toPlainString(),
@@ -96,6 +108,8 @@ class FindTransfers internal constructor(private val store: TransferStore, priva
     }
 
     private companion object {
+        val CORE_TYPES = setOf(TransferTypes.WITHDRAWAL, TransferTypes.INTERNAL_TRANSFER)
+
         // 내부 상태 → 조회 status(transfer.md 3.1절)
         val STATUS = mapOf(
             "REQUESTED" to "REQUESTED",

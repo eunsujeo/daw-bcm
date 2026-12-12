@@ -12,8 +12,9 @@ internal class TransferStore(private val jdbc: JdbcClient) {
     /** 같은 멱등 키의 송금과 이동들. 없으면 null. */
     fun find(externalTxId: String): StoredTransfer? = transfers("t.ext_tx_id = :value", externalTxId).singleOrNull()
 
-    /** 그 `tid`의 송금들, 송금 id 순. */
-    fun findByTid(tid: String): List<StoredTransfer> = transfers("t.tid = :value", tid)
+    /** 그 `tid`의 출금·내부 이동, 송금 id 순(DAW-CORE 조회 — 다른 종류는 빼고). */
+    fun findByTid(tid: String): List<StoredTransfer> =
+        transfers("t.tid = :value AND t.trf_typ_cd IN ('WITHDRAWAL', 'INTERNAL_TRANSFER')", tid)
 
     private fun transfers(condition: String, value: String): List<StoredTransfer> {
         val heads = jdbc

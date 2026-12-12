@@ -30,7 +30,7 @@ class InternalTransferApiTest(@Value("\${local.server.port}") port: Int) {
         RoleSql.owner(
             """
             INSERT INTO bcm_pblc_ast_m (ntwk_cd, tkn_smbl, open_dttm) VALUES
-            ('ETHEREUM_SEPOLIA', 'USDC', now()), ('SOLANA_DEVNET', 'USDC', now())
+            ('ETHEREUM_SEPOLIA', 'USDC', now()), ('ETHEREUM_SEPOLIA', 'KRWK', now()), ('SOLANA_DEVNET', 'USDC', now())
             ON CONFLICT DO NOTHING
             """.trimIndent(),
         )
@@ -42,6 +42,7 @@ class InternalTransferApiTest(@Value("\${local.server.port}") port: Int) {
         val treasury = account("BANK_TREASURY")
         val pool = account("BANK_WITHDRAWAL_POOL")
         val legs = listOf(leg(omnibus, treasury, "1.50"), leg(omnibus, pool, "2"))
+        omnibus2Same = omnibus2()
 
         val first = move(body(legs = legs), "req-it-1")
         val id = first.body["data"]["bcTxId"].asString()
@@ -68,6 +69,7 @@ class InternalTransferApiTest(@Value("\${local.server.port}") port: Int) {
             body(legs = listOf(leg(omnibus, treasury, "1.5"), leg(omnibus, omnibus2(), "2"))),
             body(tid = "tid-0002", legs = legs),
             body(network = "SOLANA_DEVNET", legs = legs),
+            body(legs = listOf(leg(omnibus2Same, treasury, "1.5"), leg(omnibus2Same, pool, "2"))),
         ).forEach { other ->
             val reused = move(other)
             assertThat(reused.status).describedAs(other).isEqualTo(409)
@@ -79,6 +81,10 @@ class InternalTransferApiTest(@Value("\${local.server.port}") port: Int) {
             )
         }
         assertThat(LedgerTestData.rows("SELECT count(*) FROM bcm_trf_m")).containsExactly("1")
+
+        // 같은 내용이면 규칙을 다시 보지 않는다 — 접수 뒤 매핑을 빼도 202
+        RoleSql.owner("UPDATE bcm_acnt_ast_m SET map_stcd = 'UNMAPPED' WHERE acnt_id = '${omnibus.accountId}'")
+        assertThat(move(body(legs = legs)).body["data"]["bcTxId"].asString()).isEqualTo(id)
     }
 
     @Test
@@ -150,7 +156,7 @@ class InternalTransferApiTest(@Value("\${local.server.port}") port: Int) {
         val treasury = account("BANK_TREASURY")
         val pool = account("BANK_WITHDRAWAL_POOL")
 
-        val asset = move(body(legs = listOf(leg(omnibus, treasury, "1"), leg(omnibus, pool, "1", "KRWK"))))
+        val asset = move(body(legs = listOf(leg(omnibus, treasury, "1"), leg(omnibus, pool, "1", "USDT"))))
         val network = move(
             body(network = "TRON_NILE", legs = listOf(leg(omnibus, treasury, "1"), leg(omnibus, pool, "1"))),
         )
@@ -197,6 +203,10 @@ class InternalTransferApiTest(@Value("\${local.server.port}") port: Int) {
             assertThat(reply.status).describedAs(from.accountId).isEqualTo(400)
             assertThat(reply.body["error"]).describedAs(from.accountId).isEqualTo(noAccount)
         }
+        val usdcOnly = account("CUSTOMER_OMNIBUS")
+        val secondNotMapped = move(body(legs = listOf(leg(usdcOnly, treasury, "1"), leg(usdcOnly, pool, "1", "KRWK"))))
+        assertThat(secondNotMapped.body["error"]["details"])
+            .isEqualTo(http.tree("""{"reason": "SOURCE_NOT_FOUND", "index": 1}"""))
         val notMapped = move(body(legs = listOf(leg(unmapped, treasury, "1"), leg(unmapped, pool, "1"))))
         assertThat(notMapped.body["error"]).isEqualTo(
             http.tree(
@@ -265,6 +275,25 @@ class InternalTransferApiTest(@Value("\${local.server.port}") port: Int) {
         }
     }
 
+    private lateinit var omnibus2Same: LedgerTestData.Address
+
+    @Test
+    fun `오류가 겹치면 자산 → 출발 → 받는 곳, 받는 곳은 앞 이동부터`() {
+        val omnibus = account("CUSTOMER_OMNIBUS")
+        val treasury = account("BANK_TREASURY")
+        val missing = LedgerTestData.Address("acc_01k71v9zt0fh6sn2sz5regrjtt", "ETHEREUM_SEPOLIA", "-")
+
+        val assetFirst = move(body(network = "TRON_NILE", legs = listOf(leg(missing, treasury, "1"))))
+        val sourceBeforeSame = move(body(legs = listOf(leg(omnibus, omnibus, "1", "KRWK"))))
+        val earlierDestination = move(body(legs = listOf(leg(omnibus, missing, "1"), leg(omnibus, omnibus, "2"))))
+
+        assertThat(assetFirst.body["error"]["code"].asString()).isEqualTo("ASSET_NOT_SUPPORTED")
+        assertThat(sourceBeforeSame.body["error"]["details"])
+            .isEqualTo(http.tree("""{"reason": "SOURCE_NOT_FOUND", "index": 0}"""))
+        assertThat(earlierDestination.body["error"]["details"])
+            .isEqualTo(http.tree("""{"reason": "DESTINATION_NOT_FOUND", "index": 0}"""))
+    }
+
     private fun omnibus2() = account("CUSTOMER_OMNIBUS")
 
     /** [purpose] 계정의 [network] 주소 하나와 그 네트워크 매핑. */
@@ -304,6 +333,9 @@ class InternalTransferApiTest(@Value("\${local.server.port}") port: Int) {
         @DynamicPropertySource
         fun settings(registry: DynamicPropertyRegistry) {
             TestDatabase.SETTINGS.forEach { (k, v) -> registry.add(k) { v } }
+            // 한 네트워크에 자산 둘 — 이동마다 다른 매핑을 보려고
+            registry.add("bcm.composition[2].network") { "ETHEREUM_SEPOLIA" }
+            registry.add("bcm.composition[2].symbol") { "KRWK" }
         }
     }
 }
