@@ -1,5 +1,6 @@
 package com.whatto.bcm.provider.account.dfns
 
+import co.dfns.sdk.auth.KeySigner
 import co.dfns.sdk.auth.Signer
 import co.dfns.sdk.auth.UserActionChallenge
 import com.whatto.bcm.provider.account.requireHttpUrl
@@ -10,15 +11,16 @@ import java.net.http.HttpClient
 import java.net.http.HttpRequest
 import java.net.http.HttpResponse
 import java.time.Duration
+import java.util.Base64
 import java.util.concurrent.ExecutionException
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
 
 /**
  * Dfns HTTP 한 번(쓰기는 사용자 액션 서명까지). SDK 전송은 받은 원문·`Retry-After`를 돌려주지 않아(응답 기록 — account.md 5.7절)
- * 전송은 여기서 하고, 서명은 SDK [Signer]로 한다 — 흐름은 SDK `DfnsHttpClient`와 같다.
+ * 전송은 여기서 하고, 서명은 SDK [Signer]로 한다 — 흐름은 SDK `DfnsHttpClient`와 같다. provider-transfer도 쓴다.
  */
-internal class DfnsHttp(
+class DfnsHttp(
     baseUrl: String,
     private val authToken: String,
     private val signer: Signer,
@@ -156,5 +158,26 @@ internal class DfnsHttp(
         read()
     } catch (_: JacksonException) {
         null
+    }
+
+    companion object {
+        /**
+         * 배포 비밀 값으로 만든다 — 서비스 계정 토큰, 자격 증명 id, Ed25519 개인 키(base64 32바이트).
+         * 온프렘 키 종류를 확인할 때까지 Ed25519만(사용자 2026-12-11), sandbox RSA 자격 증명은 시험 전용.
+         */
+        fun fromSecrets(
+            baseUrl: String,
+            authToken: String,
+            credentialId: String,
+            privateKeyBase64: String,
+            callTimeout: Duration,
+        ): DfnsHttp {
+            require(authToken.isNotBlank() && credentialId.isNotBlank()) { "Dfns 토큰·자격 증명 id 설정이 비었다" }
+            val key = runCatching { Base64.getDecoder().decode(privateKeyBase64.trim()) }.getOrNull()
+            require(key != null && key.size == ED25519_KEY_BYTES) { "Dfns 개인 키는 base64 32바이트" }
+            return DfnsHttp(baseUrl, authToken, KeySigner.fromEd25519PrivateKey(credentialId, key), callTimeout)
+        }
+
+        private const val ED25519_KEY_BYTES = 32
     }
 }

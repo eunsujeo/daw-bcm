@@ -1,6 +1,5 @@
 package com.whatto.bcm.provider.account.dfns
 
-import co.dfns.sdk.auth.KeySigner
 import co.dfns.sdk.auth.Signer
 import com.whatto.bcm.account.port.BulkJob
 import com.whatto.bcm.account.port.BulkStartTarget
@@ -18,7 +17,6 @@ import tools.jackson.databind.JsonNode
 import tools.jackson.databind.json.JsonMapper
 import java.net.URLEncoder
 import java.time.Duration
-import java.util.Base64
 
 /** Dfns 재고 채우기 호출(vendor-differences.md 2절 Dfns 열). [baseUrl]은 연결 환경의 `api_env`(Dfns API host). */
 class DfnsWalletPort internal constructor(private val http: DfnsHttp) : WalletPort {
@@ -242,24 +240,16 @@ class DfnsWalletPort internal constructor(private val http: DfnsHttp) : WalletPo
     private fun walletsPath(jobId: String) = "$BULK_PATH/$jobId/wallets"
 
     companion object {
-        /**
-         * 배포 비밀 값으로 만든다 — 서비스 계정 토큰, 자격 증명 id, Ed25519 개인 키(base64 32바이트).
-         * 온프렘 키 종류를 확인할 때까지 Ed25519만(사용자 2026-12-11), sandbox RSA 자격 증명은 시험 전용.
-         */
+        /** 배포 비밀 값으로 만든다 — [DfnsHttp.fromSecrets]. */
         fun fromSecrets(
             baseUrl: String,
             authToken: String,
             credentialId: String,
             privateKeyBase64: String,
             callTimeout: Duration,
-        ): DfnsWalletPort {
-            require(authToken.isNotBlank() && credentialId.isNotBlank()) { "Dfns 토큰·자격 증명 id 설정이 비었다" }
-            val key = runCatching { Base64.getDecoder().decode(privateKeyBase64.trim()) }.getOrNull()
-            require(key != null && key.size == ED25519_KEY_BYTES) { "Dfns 개인 키는 base64 32바이트" }
-            return DfnsWalletPort(baseUrl, authToken, KeySigner.fromEd25519PrivateKey(credentialId, key), callTimeout)
-        }
+        ): DfnsWalletPort =
+            DfnsWalletPort(DfnsHttp.fromSecrets(baseUrl, authToken, credentialId, privateKeyBase64, callTimeout))
 
-        private const val ED25519_KEY_BYTES = 32
         private const val BULK_PATH = "/wallets/bulk-create"
         private const val WALLETS_PATH = "/wallets"
         private const val NAME_PREFIX_MAX = 94

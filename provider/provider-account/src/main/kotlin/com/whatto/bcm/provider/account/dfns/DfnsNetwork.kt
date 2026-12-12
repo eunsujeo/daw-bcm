@@ -6,8 +6,11 @@ internal enum class DfnsKeyFamily(val jobKind: String, val keyKind: String, val 
     SOLANA("SOLANA", "SOLANA_KEY", "sol"),
 }
 
-/** BCM 네트워크 코드 ↔ Dfns 네트워크 이름. 묶음마다 앞에 둔 것이 bulk 네트워크다(vendor-differences.md 2.1절 — Ethereum). */
-internal enum class DfnsNetwork(val code: String, val dfnsName: String, val family: DfnsKeyFamily) {
+/**
+ * BCM 네트워크 코드 ↔ Dfns 네트워크 이름. 묶음마다 앞에 둔 것이 bulk 네트워크다(vendor-differences.md 2.1절 — Ethereum).
+ * provider-transfer도 쓴다.
+ */
+enum class DfnsNetwork(val code: String, val dfnsName: String, internal val family: DfnsKeyFamily) {
     ETHEREUM_SEPOLIA("ETHEREUM_SEPOLIA", "EthereumSepolia", DfnsKeyFamily.EVM),
     BASE_SEPOLIA("BASE_SEPOLIA", "BaseSepolia", DfnsKeyFamily.EVM),
     SOLANA_DEVNET("SOLANA_DEVNET", "SolanaDevnet", DfnsKeyFamily.SOLANA),
