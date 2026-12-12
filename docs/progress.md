@@ -271,7 +271,7 @@ leader·impl이 새로 시작할 때 먼저 읽는다. 결정 내용은 여기 �
      - 송금 단계: 출금 주소 고르기·제출 전 확인이 `AddressBalances.of`를 씀.
      - 입금 단계: 0원 입금 확정 여부(지금 원장 쓰기는 0을 거절 — ledger.md 4.5절), `bcm-relay` 역할로 원장 쓰기 시험.
    - 표 설계 때 미룬 것: ledger.md 4.5절(집금 고르기 인덱스·`bcm-scheduler` 잔고 SELECT 권한, 운영 중 잔고 = 내역 합 대조, 내역 FK 인덱스 등).
-11. F3 송금 표 설계 확정(사용자 2026-12-12, 결정 열다섯 모두 추천안). 정본 [transfer.md](design/sequences/transfer.md) 10절(송금 표 일곱 + account의 출금 주소 배정 표)·[events.md](design/sequences/events.md) 5절(common의 아웃박스·발행 작업). 내부 이동 도착 확인에서 송금이 없으면 보류 `INTERNAL_RECEIPT`는 입금 처리가 남긴다(앞선 7절 그림을 바꿈). 구현 단계 목록은 사용자 승인 전.
+11. F3 송금 표 설계 확정(사용자 2026-12-12, 결정 열아홉(송금 14·이벤트 5) 모두 추천안). 정본 [transfer.md](design/sequences/transfer.md) 10절(송금 표 일곱 + account의 출금 주소 배정 표)·[events.md](design/sequences/events.md) 5절(common의 아웃박스·발행 작업). 내부 이동 도착 확인에서 송금이 없으면 보류 `INTERNAL_RECEIPT`는 입금 처리가 남긴다(앞선 7절 그림을 바꿈). 구현 단계 목록은 사용자 승인 전.
 
 ## 기다리는 것·정할 것
 - Dfns로 기동(환경별 자산 검사) — 정함(사용자 2026-12-11): Dfns 환경에 처음 띄우기 전 한 단계로(F1b 또는 온프렘 연결 준비 때). 벤더 서면 회신(환경별 자산) 필요. 내용은 다음 할 일 4번의 '남은 것 — Dfns로 기동'. 4번을 끝난 것으로 옮길 때 이 '남은 것' 줄은 다음 할 일에 남긴다.
