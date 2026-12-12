@@ -16,6 +16,7 @@ spring:
       properties:
         enable.idempotence: true
         # 보내기 하나가 bcm.event-send-timeout 안에 성공·실패로 끝나게 — 실패로 끝난 레코드가 뒤늦게 나가지 않게(기동 때 검사)
+        # 세 값은 함께 바꾼다(delivery.timeout.ms ≥ request.timeout.ms가 아니면 프로듀서를 만들 때 실패)
         max.block.ms: 3000
         delivery.timeout.ms: 7000
         request.timeout.ms: 5000
