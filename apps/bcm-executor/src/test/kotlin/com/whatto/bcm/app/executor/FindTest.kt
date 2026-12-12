@@ -174,17 +174,6 @@ class FindTest(@Autowired private val process: ProcessTransfers, @Autowired priv
     }
 
     @Test
-    fun `이동 둘 이상의 모름 — 벤더를 부르지 않고 보류(UNKNOWN_OUTCOME)`() {
-        val omnibus = LedgerTestData.address(purpose = "CUSTOMER_OMNIBUS")
-        val id = unknown(type = "INTERNAL_TRANSFER", to = listOf(omnibus.address, omnibus.address))
-
-        process.runOnce()
-
-        assertThat(vendor.findAsked + vendor.submitted).isEmpty()
-        assertThat(state(id)).isEqualTo("REQUESTED UNKNOWN_OUTCOME 600")
-    }
-
-    @Test
     fun `찾는 중 선점을 잃으면 채택하지 않는다 — 응답 기록만 남는다`() {
         val id = unknown()
         vendor.duringFind = { RoleSql.owner("UPDATE bcm_trf_m SET lease_tkn = 'other'") }

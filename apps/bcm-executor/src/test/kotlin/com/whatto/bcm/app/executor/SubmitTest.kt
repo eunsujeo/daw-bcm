@@ -200,23 +200,6 @@ class SubmitTest(
     }
 
     @Test
-    fun `이동 둘 내부 이동 — 보내지 않고 보류(MULTI_LEG_UNSUPPORTED), 상태 기록, 보류 확인 간격 뒤, 다시 골라도 그대로`(output: CapturedOutput) {
-        val a = LedgerTestData.address(purpose = "CUSTOMER_OMNIBUS")
-        val id = internal(listOf(a.address, a.address))
-
-        process.runOnce()
-        RoleSql.owner("UPDATE bcm_trf_m SET next_run_dttm = now()")
-        process.runOnce()
-
-        assertThat(vendor.submitted).isEmpty()
-        assertThat(transfer(id)).isEqualTo("REQUESTED MULTI_LEG_UNSUPPORTED null false null 600")
-        assertThat(
-            rows("SELECT trf_stcd, hold_rsn_cd FROM bcm_trf_trns_l"),
-        ).containsExactly("REQUESTED MULTI_LEG_UNSUPPORTED")
-        assertThat(output).containsOnlyOnce("alert=TRANSFER_HELD bcTxId=$id holdReason=MULTI_LEG_UNSUPPORTED")
-    }
-
-    @Test
     fun `정지 중 — 제출 기록 없는 REQUESTED는 고르지 않고, 제출 기록 있는 송금은 고른다`() {
         LedgerTestData.balance(pool, "USDC", "100")
         val unsent = withdrawal()

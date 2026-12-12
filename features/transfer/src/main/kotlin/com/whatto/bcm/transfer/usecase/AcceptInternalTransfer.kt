@@ -44,6 +44,9 @@ sealed interface InternalTransferResult {
     data class KeyReused(val transferId: String) : InternalTransferResult
 
     data object Halted : InternalTransferResult
+
+    /** 이동 둘 이상 — 지금은 이동 하나만 받는다(transfer.md 2절). */
+    data object Unsupported : InternalTransferResult
 }
 
 /**
@@ -69,6 +72,7 @@ class AcceptInternalTransfer internal constructor(
             (i to decimals).takeIf { TransferRules.tooPrecise(amounts[i], decimals) }
         }
         if (tooPrecise.isNotEmpty()) return InternalTransferResult.PrecisionExceeded(tooPrecise)
+        if (request.legs.size > 1) return InternalTransferResult.Unsupported
 
         val fromAccount = request.legs.first().from
         val from = accounts.wallet(fromAccount, request.network)

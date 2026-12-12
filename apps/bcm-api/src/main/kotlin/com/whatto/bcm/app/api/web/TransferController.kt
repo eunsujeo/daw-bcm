@@ -76,6 +76,8 @@ class TransferController(
             is InternalTransferResult.KeyReused -> throw ApiException.idempotencyKeyReused(result.transferId)
 
             InternalTransferResult.Halted -> throw ApiException.transfersHalted()
+
+            InternalTransferResult.Unsupported -> throw ApiException.unsupportedOperation()
         }
     }
 

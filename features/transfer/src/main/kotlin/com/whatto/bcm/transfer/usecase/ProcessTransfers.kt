@@ -73,8 +73,8 @@ class ProcessTransfers internal constructor(
     }
 
     private fun submit(claimed: ClaimedTransfer, token: String): Duration {
-        // 이동 둘 이상은 보낼 길(묶음 실행)이 설계 전 — 보내지 않고 보류(사용자 결정 대기)
-        val leg = claimed.legs.singleOrNull() ?: return hold(claimed, token, MULTI_LEG)
+        // 이동 하나만 접수한다(transfer.md 2절)
+        val leg = claimed.legs.single()
         if (claimed.type == TransferTypes.WITHDRAWAL) {
             val balance = balances.of(claimed.network, claimed.from, leg.symbol)
             if (balance < leg.amount) {
@@ -117,18 +117,18 @@ class ProcessTransfers internal constructor(
                     timing.statusInterval
                 }
 
-                // 레그 하나 — 다음 선점에서 벤더에 생겼는지 모름 조회
+                // 다음 선점에서 벤더에 생겼는지 모름 조회
                 is SubmitReply.Unknown -> timing.unknownBackoff
             }
         }!!
     }
 
     /**
-     * 벤더에 생겼는지 모름 — 새로 만들지 않고 저장한 요청으로 찾는다(transfer.md 6절). 레그 하나만, 묶음은 벤더를 부르지 않고 보류.
+     * 벤더에 생겼는지 모름 — 새로 만들지 않고 저장한 요청으로 찾는다(transfer.md 6절).
      * 잠시 불가면 제출 기록부터 [ExecutorTiming.unknownWindow] 안에서 백오프(지난 시간만큼 — 두 배씩, 창 끝까지), 넘으면 보류.
      */
     private fun findUnknown(claimed: ClaimedTransfer, token: String, attempt: VendorAttempt): Duration {
-        val leg = claimed.legs.singleOrNull() ?: return hold(claimed, token, UNKNOWN_OUTCOME)
+        val leg = claimed.legs.single()
         val target = target(claimed, leg)
         if (!port.request(target).contentEquals(attempt.request)) return hold(claimed, token, REQUEST_CHANGED)
         val reply = port.find(target, attempt.request)
@@ -171,7 +171,6 @@ class ProcessTransfers internal constructor(
     }
 
     private companion object {
-        const val MULTI_LEG = "MULTI_LEG_UNSUPPORTED"
         const val UNKNOWN_OUTCOME = "UNKNOWN_OUTCOME"
         const val REQUEST_CHANGED = "REQUEST_CHANGED"
     }

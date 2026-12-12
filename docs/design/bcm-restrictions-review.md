@@ -71,7 +71,7 @@
 |---|---|---|---|---|---|---|
 | `externalTxId` 형식·키 공간 하나 | transfer.md 1·2절, openapi `CreateWithdrawalRequest.externalTxId` | 영문·숫자와 `-_.:`로 1~128자(`.`·`..`은 안 됨)이고, 출금·내부 이동이 같은 키 공간을 쓴다 | 안전 장치 | 키 조회(`/transactions/external/{externalTxId}`)가 모호해진다 | 그대로 | 없음 |
 | 같은 키에 다른 내용이면 409 | transfer.md 1·2절 | 같은 내용이면 202와 기존 `bcTxId`, 다르면 409 `IDEMPOTENCY_KEY_REUSED`다(주소 정규형·금액 값·`tid`까지 비교) | 안전 장치 | 같은 돈이 두 번 나갈 수 있다 | 그대로 | 없음 |
-| `tid` 필수·형식 | openapi `CreateWithdrawalRequest.tid`·`CreateInternalTransfersRequest.tid` | 필수이고 ASCII 공백(스페이스·탭·줄바꿈 등)이 없는 1~64자다(유니코드 공백은 받음, daw-core-agreements.md 38행). BCM은 해석하지 않는다 | 모델 | 이벤트에서 CORE 거래 id와 이어 붙일 수 없다 | 그대로 | 없음 |
+| `tid` 필수·형식 | openapi `CreateWithdrawalRequest.tid`·`CreateInternalTransfersRequest.tid` | 필수이고 ASCII 공백(스페이스·탭·줄바꿈 등)과 U+0000이 없는 1~64자다(유니코드 공백은 받음, daw-core-agreements.md 38행). BCM은 해석하지 않는다 | 모델 | 이벤트에서 CORE 거래 id와 이어 붙일 수 없다 | 그대로 | 없음 |
 | 송금 `purpose` 칸이 명세에 없음 | carry-decisions 11절 답 4, openapi `CreateWithdrawalRequest`(칸 없음) | 결정은 선택 칸으로 받아 저장만 하는 것인데, 명세에 칸이 없어 보내면 400이다 | 업무 결정 | 칸을 넣어도 BCM이 해석하지 않으므로 기록은 틀어지지 않는다 | CORE 요청으로 넘김(명세에 칸 더하기) | 있음 |
 | 출금 요청에 `from` 없음 | transfer.md 1절, openapi `CreateWithdrawalRequest` | `from`이 있으면 400이고, 출발 주소는 BCM이 정한다 | 모델 | CORE는 주소별 잔고·막힘을 모른다(풀 잔고만). 지정하게 하면 대기·보류가 늘어난다 | 그대로 | 없음 |
 | 출금 출발 주소 자동 선택 | transfer.md 1절 | 출금 Pool에서 막히지 않고 원장 잔고가 출금액 이상인 주소 가운데 마지막 배정이 가장 오래된 것을 고르고, 한 번 고르면 바꾸지 않는다 | 모델 | 직접 고르면 CORE가 BCM의 잔고와 막힘을 알아야 한다 | 그대로 | 없음 |

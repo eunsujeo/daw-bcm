@@ -141,6 +141,7 @@ class WithdrawalApiTest(@Value("\${local.server.port}") port: Int) {
             body(network = "SOLANA_DEVNET", to = DEST) to listOf("to.address" to "must be a SOLANA_DEVNET address"),
             body(tid = "tid 1") to listOf("tid" to TID_RULE),
             body(tid = "t".repeat(65)) to listOf("tid" to TID_RULE),
+            body(tid = "t\\u00001") to listOf("tid" to TID_RULE),
             body(network = "ethereum", symbol = "usdc") to listOf(
                 "network" to "must match ^[A-Z][A-Z0-9_]{1,63}$",
                 "symbol" to "must match ^[A-Z][A-Z0-9]{1,15}$",
@@ -431,7 +432,7 @@ class WithdrawalApiTest(@Value("\${local.server.port}") port: Int) {
         private const val EXTERNAL_TX_ID_RULE = "must match ^[A-Za-z0-9_.:-]{1,128}$ and not be . or .."
         private const val AMOUNT_RULE =
             "must be a decimal string greater than 0 with at most 18 integer and 18 fraction digits"
-        private const val TID_RULE = "must be 1 to 64 characters without ASCII whitespace"
+        private const val TID_RULE = "must be 1 to 64 characters without ASCII whitespace or U+0000"
 
         @JvmStatic
         @DynamicPropertySource

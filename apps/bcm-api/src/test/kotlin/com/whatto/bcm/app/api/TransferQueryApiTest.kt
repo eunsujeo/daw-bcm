@@ -156,8 +156,9 @@ class TransferQueryApiTest(@Value("\${local.server.port}") port: Int) {
         mapOf(
             "/transactions" to "required",
             "/transactions?tid=a&tid=b" to "must be given once",
-            "/transactions?tid=a%20b" to "must be 1 to 64 characters without ASCII whitespace",
-            "/transactions?tid=" to "must be 1 to 64 characters without ASCII whitespace",
+            "/transactions?tid=a%20b" to "must be 1 to 64 characters without ASCII whitespace or U+0000",
+            "/transactions?tid=a%00b" to "must be 1 to 64 characters without ASCII whitespace or U+0000",
+            "/transactions?tid=" to "must be 1 to 64 characters without ASCII whitespace or U+0000",
         ).forEach { (path, reason) ->
             val reply = http.get(path)
             assertThat(reply.status).describedAs(path).isEqualTo(400)
