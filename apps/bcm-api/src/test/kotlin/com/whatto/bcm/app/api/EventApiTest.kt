@@ -124,6 +124,22 @@ class EventApiTest(@Value("\${local.server.port}") private val port: Int) {
         assertThat(stored()).isEqualTo(response.headers().firstValue("X-Request-Id").orElseThrow())
     }
 
+    @Test
+    fun `본문이 없으면 Content-Type을 보지 않는다 — JSON 아닌 값·해석 안 되는 값도 200`() {
+        listOf("text/plain", "abc").forEach { type ->
+            val request = HttpRequest.newBuilder(
+                URI.create("http://localhost:$port/blockchain/manage-api/events/$EVENT/ack"),
+            )
+                .header("Content-Type", type)
+                .POST(HttpRequest.BodyPublishers.noBody())
+                .build()
+
+            val response = HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString())
+
+            assertThat(response.statusCode()).describedAs(type).isEqualTo(200)
+        }
+    }
+
     private fun stored(): String = asRole("bcm") { c ->
         c.createStatement().executeQuery("SELECT ack_rqst_id FROM bcm_evnt_otbx_l WHERE evnt_id = '$EVENT'").use {
             it.next()

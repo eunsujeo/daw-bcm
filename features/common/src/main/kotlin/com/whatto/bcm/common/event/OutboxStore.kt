@@ -38,7 +38,7 @@ internal class OutboxStore(private val jdbc: JdbcClient) {
     fun acquire(token: String, leaseMillis: Long): Boolean = jdbc
         .sql(
             """
-            UPDATE bcm_evnt_pbls_m SET lease_tkn = :token, lease_expr_dttm = now() + make_interval(secs => :ms / 1000.0)
+            UPDATE bcm_evnt_pbls_m SET lease_tkn = :token, lease_expr_dttm = now() + CAST(:ms AS bigint) * interval '1 millisecond'
             WHERE pbls_no = 1 AND (lease_tkn IS NULL OR lease_expr_dttm < now())
             """.trimIndent(),
         ).param("token", token)
@@ -101,7 +101,7 @@ internal class OutboxStore(private val jdbc: JdbcClient) {
         .sql(
             """
             SELECT count(*) OVER () AS cnt, evnt_id FROM bcm_evnt_otbx_l
-            WHERE pbls_dttm < now() - make_interval(secs => :ms / 1000.0) AND ack_dttm IS NULL
+            WHERE pbls_dttm < now() - CAST(:ms AS bigint) * interval '1 millisecond' AND ack_dttm IS NULL
             ORDER BY pbls_dttm, evnt_id LIMIT 1
             """.trimIndent(),
         ).param("ms", deadline.toMillis())

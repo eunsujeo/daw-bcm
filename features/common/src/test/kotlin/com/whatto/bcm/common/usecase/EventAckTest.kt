@@ -12,7 +12,7 @@ import org.junit.jupiter.api.extension.ExtendWith
 import org.springframework.boot.test.system.CapturedOutput
 import org.springframework.boot.test.system.OutputCaptureExtension
 import java.time.Duration
-import java.util.concurrent.CyclicBarrier
+import java.time.Instant
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
@@ -49,23 +49,32 @@ class EventAckTest {
     }
 
     @Test
-    fun `동시에 온 첫 확인 둘 — 하나만 남고 둘 다 같은 시각`() {
+    fun `첫 확인이 커밋 전이면 다른 확인은 기다렸다가 처음 시각을 받고 요청 번호는 하나만`() {
         insert("evt_c1", published = "now()")
-        val barrier = CyclicBarrier(2)
-        val pool = Executors.newFixedThreadPool(2)
-        val results = (1..2).map { n ->
-            pool.submit<String> {
-                RoleDb("bcm_api").use { db ->
-                    val mine = AckEvent(OutboxStore(db.jdbc), db.tx)
-                    barrier.await(10, TimeUnit.SECONDS)
-                    mine.ack("evt_c1", "req-$n").toString()
-                }
+        val pool = Executors.newSingleThreadExecutor()
+        val first = RoleDb("bcm_api")
+        val firstAt = first.tx.execute {
+            val at = AckEvent(OutboxStore(first.jdbc), first.tx).ack("evt_c1", "req-1")
+            val second = pool.submit<Instant?> {
+                RoleDb("bcm_api").use { db -> AckEvent(OutboxStore(db.jdbc), db.tx).ack("evt_c1", "req-2") }
             }
-        }.map { it.get(30, TimeUnit.SECONDS) }
-        pool.shutdown()
+            waitForLock()
+            at to second
+        }!!
+        first.close()
 
-        assertThat(results.toSet()).hasSize(1)
-        assertThat(rows("SELECT ack_rqst_id FROM bcm_evnt_otbx_l")).hasSize(1).first().isIn("req-1", "req-2")
+        assertThat(firstAt.second.get(30, TimeUnit.SECONDS)).isEqualTo(firstAt.first)
+        pool.shutdown()
+        assertThat(rows("SELECT ack_rqst_id FROM bcm_evnt_otbx_l")).containsExactly("req-1")
+    }
+
+    // 둘째 UPDATE가 첫 트랜잭션의 행 잠금을 기다리기 시작할 때까지
+    private fun waitForLock() {
+        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10)
+        while (rows("SELECT pid FROM pg_stat_activity WHERE wait_event_type = 'Lock'").isEmpty()) {
+            check(System.nanoTime() < deadline) { "둘째 확인이 잠금을 기다리지 않는다" }
+            Thread.sleep(20)
+        }
     }
 
     @Test
