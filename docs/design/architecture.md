@@ -179,7 +179,7 @@ bcm-executor(스케줄) ─▶ transfer.usecase
 ```
 bcm-executor(스케줄) ─▶ transfer.usecase
                           ├─▶ TransferPort 조회 ◀── provider-transfer
-                          ├─ 판정: 진행 / 확정 / 실패 / 판단 불가 → 보류(common)
+                          ├─ 판정: 진행 / 확정 / 실패 / 판단 불가 → 보류(송금 행의 보류 칸)
                           └─ 확정·실패면 한 트랜잭션에
                                 ├─ 송금 상태 조건부 UPDATE
                                 ├─▶ ledger ─ 원장 변동(확정만)
@@ -197,7 +197,7 @@ bcm-relay(스케줄) ─▶ deposit.usecase
                          ├─ 수신함(common)에서 안 읽은 원문 선점
                          ├─▶ deposit.port 웹훅 해석기 ◀── provider-deposit ─ 벤더 본문 → 중립 관찰
                          ├─ 관리 대상 자산이 아니면 관찰만 기록하고 끝
-                         ├─ 보낸·받는 주소가 모두 BCM → transfer 포트 "내부 이동 도착 확인"(입금을 만들지 않음, BCM이 낸 내부 이동이 없으면 보류)
+                         ├─ 보낸·받는 주소가 모두 BCM → transfer 포트 "내부 이동 도착 확인"(입금을 만들지 않음, '없음'이면 입금 처리가 보류)
                          ├─ 송금 관련 알림 → transfer 포트 "송금 재확인 요청"(다음 확인을 지금으로)
                          └─ 입금이면 한 트랜잭션에
                                ├─ 입금 상태(CONFIRMED, 확정이면 FINALIZED까지)
@@ -235,7 +235,7 @@ bcm-api ─▶ ledger.usecase ─ 주소별 잔고 표
 
 | API | 참조 |
 |---|---|
-| 보류 목록 `GET /admin/holds` | `common.usecase` — 사실만, "멈춤" 판단은 BCM 밖 |
+| 보류 목록 `GET /admin/holds` | 입금 표 설계 때 정함 — 입금 쪽 보류(송금 보류는 송금 행의 칸). 사실만, "멈춤" 판단은 BCM 밖 |
 | 비상 정지 `GET·POST /admin/transfer-halt` | `transfer.usecase` — 정지 행 조건부 UPDATE |
 | 송금 목록·단건 `GET /admin/transactions(/{bcTxId})` | `transfer.usecase` — 송금·시도 표 읽기 |
 
