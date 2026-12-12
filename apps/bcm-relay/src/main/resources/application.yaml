@@ -28,3 +28,6 @@ bcm:
   # 발행 작업 lease 만료 — 보내기 시간 한도보다 길어야 한다(기동 때 검사). 보내기 시간 한도는 프로듀서가 기다리는 시간 전체
   event-publish-lease: PT1M
   event-send-timeout: PT10S
+  # 확인 기한(DAW-CORE와 협의 — 제안 10분)·점검 간격(events.md 4절 설정)
+  event-ack-deadline: PT10M
+  event-ack-check-interval: PT1M
