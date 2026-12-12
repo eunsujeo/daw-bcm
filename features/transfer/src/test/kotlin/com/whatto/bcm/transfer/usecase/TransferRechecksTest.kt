@@ -24,15 +24,26 @@ class TransferRechecksTest {
     fun close() = db.close()
 
     @Test
-    fun `송금 재확인 요청 — 열리고 선점 중이 아닌 송금만 다음 실행을 지금으로`() {
+    fun `송금 재확인 요청 — 열리고(보류 포함) 선점 중이 아닌 송금만 다음 실행을 지금으로`() {
         val open = transfer(vendorId = "vt-open")
+        val held = transfer(vendorId = "vt-held", hold = "UNKNOWN_OUTCOME")
         val leased = transfer(vendorId = "vt-leased", lease = "other")
         val done = transfer(vendorId = "vt-done", status = "FINALIZED")
+        val failed = transfer(vendorId = "vt-failed", status = "FAILED")
+        val dropped = transfer(vendorId = "vt-dropped", status = "DROPPED")
 
-        val results = listOf("vt-open", "vt-leased", "vt-done", "vt-none").map { rechecks.recheck(it) }
+        val results = listOf("vt-open", "vt-held", "vt-leased", "vt-done", "vt-failed", "vt-dropped", "vt-none")
+            .map { rechecks.recheck(it) }
 
-        assertThat(results).containsExactly(true, false, false, false)
-        assertThat(due(open, leased, done)).containsExactly("$open true", "$leased false", "$done null")
+        assertThat(results).containsExactly(true, true, false, false, false, false, false)
+        assertThat(due(open, held, leased, done, failed, dropped)).containsExactly(
+            "$open true",
+            "$held true",
+            "$leased false",
+            "$done null",
+            "$failed null",
+            "$dropped null",
+        )
     }
 
     @Test
@@ -59,6 +70,17 @@ class TransferRechecksTest {
     }
 
     @Test
+    fun `도착 확인 — 찾은 열린 내부 이동이 모두 선점 중이어도 찾음, 다음 실행은 그대로`() {
+        val leased = transfer(lease = "other")
+        val held = transfer(lease = "other", hold = "UNKNOWN_OUTCOME")
+
+        val result = rechecks.internalArrival(arrival())
+
+        assertThat(result).isEqualTo(ArrivalResult.RECHECK_REQUESTED)
+        assertThat(due(leased, held)).containsExactly("$leased false", "$held false")
+    }
+
+    @Test
     fun `도착 확인 — 같은 해시라도 출금이거나 다른 네트워크면 내부 이동이 아니다`() {
         transfer(type = "WITHDRAWAL", txHash = "0xsame")
         transfer(network = "BASE_SEPOLIA", txHash = "0xsame", from = LedgerTestData.address("BASE_SEPOLIA").address)
@@ -77,6 +99,7 @@ class TransferRechecksTest {
             transfer(type = "WITHDRAWAL"),
             transfer(status = "FINALIZED"),
             transfer(status = "FAILED"),
+            transfer(status = "DROPPED"),
         )
 
         val result = rechecks.internalArrival(arrival())
@@ -98,15 +121,21 @@ class TransferRechecksTest {
         lease: String? = null,
         vendorId: String? = null,
         txHash: String? = null,
+        hold: String? = null,
     ): String {
         val id = Ids.next("trf")
         val closed = status in setOf("FINALIZED", "FAILED", "DROPPED")
-        val reason = if (status == "FAILED") "'VENDOR_FAILED'" else "NULL"
+        val reason = when (status) {
+            "FAILED" -> "'VENDOR_FAILED'"
+            "DROPPED" -> "'DROPPED_BY_CHAIN'"
+            else -> "NULL"
+        }
+        val held = hold?.let { "'$it', now()" } ?: "NULL, NULL"
         val nextRun = if (closed) "NULL" else "now() + interval '1 hour'"
         RoleSql.owner(
             "INSERT INTO bcm_trf_m (trf_id, trf_typ_cd, ext_tx_id, tid, ntwk_cd, src_addr, trf_stcd, fail_rsn_cd, " +
-                "sbmt_dttm, lease_tkn, next_run_dttm, frst_reg_dttm, stts_chng_dttm) VALUES ('$id', '$type', " +
-                "'ext-$id', 'tid-$id', '$network', '$from', '$status', $reason, now(), " +
+                "hold_rsn_cd, held_dttm, sbmt_dttm, lease_tkn, next_run_dttm, frst_reg_dttm, stts_chng_dttm) VALUES " +
+                "('$id', '$type', 'ext-$id', 'tid-$id', '$network', '$from', '$status', $reason, $held, now(), " +
                 "${lease?.let { "'$it'" } ?: "NULL"}, $nextRun, now(), now())",
         )
         RoleSql.owner(

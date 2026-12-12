@@ -2,7 +2,10 @@ package com.whatto.bcm.transfer.usecase
 
 import com.whatto.bcm.transfer.store.RecheckStore
 
-/** 입금 처리가 본 BCM 주소 사이 이동. 주소는 저장한 정규형(EVM 소문자, Solana 받은 그대로), [symbol]은 자산 기호. */
+/**
+ * 입금 처리가 본 BCM 주소 사이 이동. 주소는 저장한 정규형(EVM 소문자, Solana 받은 그대로), [symbol]은 자산 기호.
+ * [txHash]는 송금 벤더 응답과 같은 모양이라고 본다(바꾸지 않고 글자 그대로 비교 — 입금 단계 해석기 계약 시험에서 확인).
+ */
 data class InternalArrival(
     val network: String,
     val txHash: String,
@@ -11,7 +14,7 @@ data class InternalArrival(
     val symbol: String,
 )
 
-/** 내부 이동 도착 확인 결과 — [NotFound]면 입금 처리가 입금 쪽 보류 `INTERNAL_RECEIPT`를 남긴다(deposit.md 3.6절). */
+/** 내부 이동 도착 확인 결과 — [NOT_FOUND]면 입금 처리가 입금 쪽 보류 `INTERNAL_RECEIPT`를 남긴다(deposit.md 3.6절). */
 enum class ArrivalResult { KNOWN, RECHECK_REQUESTED, NOT_FOUND }
 
 /**
@@ -23,12 +26,12 @@ class TransferRechecks internal constructor(private val store: RecheckStore) {
     fun recheck(vendorTransferId: String): Boolean = store.pullByVendorId(vendorTransferId) > 0
 
     /** 내부 이동 도착 확인 — txHash로 이미 아는 내부 이동이면 그대로, 열린 내부 이동이 있으면 재확인 요청, 없으면 없음. */
-    fun internalArrival(arrival: InternalArrival): ArrivalResult = when {
-        store.internalWithHash(arrival.network, arrival.txHash) -> ArrivalResult.KNOWN
-
-        store.pullOpenInternal(arrival.network, arrival.from, arrival.to, arrival.symbol) > 0 ->
-            ArrivalResult.RECHECK_REQUESTED
-
-        else -> ArrivalResult.NOT_FOUND
+    fun internalArrival(arrival: InternalArrival): ArrivalResult {
+        val seen = store.arrival(arrival.network, arrival.txHash, arrival.from, arrival.to, arrival.symbol)
+        return when {
+            seen.known -> ArrivalResult.KNOWN
+            seen.found > 0 -> ArrivalResult.RECHECK_REQUESTED
+            else -> ArrivalResult.NOT_FOUND
+        }
     }
 }
