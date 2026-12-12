@@ -27,7 +27,7 @@ provider/  provider-account · provider-transfer · provider-deposit  벤더 어
 | F5 집금 | (집금 설계 때 정함) | BCM 안 정기 자산 이동(입금 주소 → 옴니버스) — 재고 채우기처럼 `bcm-scheduler`가 주기마다 대상 고르기, 서명·제출·추적 `bcm-executor`, DAW-CORE에 알리지 않음, 첫 배포 전(사용자 2026-12-11) |
 | F6 운영 | (기능 모듈 안) | 보류 목록 등 첫 배포 운영 API 중 앞 단계에 없는 것 |
 
-벤더 공통 코드(SDK 클라이언트·설정)는 처음엔 `provider-account`에 두고, 다른 provider 모듈과 실제로 겹칠 때 뗄지 정한다.
+벤더 공통 코드(SDK 클라이언트·설정)는 처음엔 `provider-account`에 두고, 다른 provider 모듈과 실제로 겹칠 때 뗄지 정한다. `provider-transfer`의 HTTP 호출 도우미는 `provider-account`와 같은 작은 사본이다 — Dfns 송금 어댑터가 Dfns 서명·인증 호출을 쓸 때 다시 정한다.
 
 로컬 벤더(개발 전용, 세 번째 provider `local`, 사용자 2026-12-03):
 - 벤더를 흉내 내는 서버는 별도 저장소다. BCM과 서로 의존하지 않고, API 모양의 정본은 그 저장소다.

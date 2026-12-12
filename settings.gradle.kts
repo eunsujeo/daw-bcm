@@ -24,7 +24,7 @@ mapOf(
     // 기능 모듈은 기능 단계마다 더한다(docs/design/architecture.md)
     "features" to listOf("common", "account", "ledger", "transfer"),
     // 벤더 어댑터 — SDK는 이 안에만
-    "provider" to listOf("provider-account"),
+    "provider" to listOf("provider-account", "provider-transfer"),
 ).forEach { (dir, modules) ->
     modules.forEach { module ->
         include(":$module")
