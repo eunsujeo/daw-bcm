@@ -89,11 +89,9 @@ class LocalTransferPort(baseUrl: String, callTimeout: Duration) : TransferPort {
         if (received.status != 200) return null
         val node = tree(received.body) ?: return null
         val sent = node.get("requestBody")?.takeIf { it.isObject } ?: return null
-        val expected = body(target)
         val same = node.text("walletId") == target.fromWallet &&
             node.text("network") == target.asset.network &&
-            sent.propertyNames().toSet() == expected.keys &&
-            expected.all { (k, v) -> sent.text(k) == v }
+            sent == mapper.valueToTree<JsonNode>(body(target))
         if (!same) return null
         return Read(
             node.text("id")?.takeIf(::isPathId) ?: return null,
@@ -104,14 +102,15 @@ class LocalTransferPort(baseUrl: String, callTimeout: Duration) : TransferPort {
         )
     }
 
-    private fun body(target: SendTarget): Map<String, String> = linkedMapOf(
+    // Solana는 Dfns와 같이 받는 쪽 토큰 계정 만들기 칸을 싣는다(로컬 벤더는 받은 그대로 되돌린다 — README)
+    private fun body(target: SendTarget): Map<String, Any> = linkedMapOf<String, Any>(
         "token" to target.asset.contract,
         "to" to target.to,
         "amount" to target.amount.movePointRight(target.asset.decimals).toBigIntegerExact().also {
             require(it.signum() > 0) { "금액은 0보다 커야 한다: ${target.amount}" }
         }.toString(),
         "externalId" to target.requestKey,
-    )
+    ) + (if (target.asset.network == SOLANA) mapOf("createDestinationAccount" to true) else emptyMap())
 
     private fun requireSame(request: ByteArray, target: SendTarget) =
         require(request.contentEquals(request(target))) { "다른 대상을 위해 준비한 요청" }
@@ -140,6 +139,7 @@ class LocalTransferPort(baseUrl: String, callTimeout: Duration) : TransferPort {
         const val CONFIRMED = "Confirmed"
 
         // 로컬 벤더가 받는 네트워크 — BCM 네트워크 코드 그대로(README)
-        val NETWORKS = setOf("ETHEREUM_SEPOLIA", "BASE_SEPOLIA", "SOLANA_DEVNET")
+        const val SOLANA = "SOLANA_DEVNET"
+        val NETWORKS = setOf("ETHEREUM_SEPOLIA", "BASE_SEPOLIA", SOLANA)
     }
 }

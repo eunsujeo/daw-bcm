@@ -37,16 +37,16 @@ class InternalTransferApiTest(@Value("\${local.server.port}") port: Int) {
     }
 
     @Test
-    fun `새 키는 202 — 송금 하나에 이동들을 차례대로, 같은 키·같은 내용은 같은 bcTxId, 다른 내용은 409`() {
+    fun `새 키는 202 — 송금 하나에 이동 하나, 같은 키·같은 내용은 같은 bcTxId, 다른 내용은 409`() {
         val omnibus = account("CUSTOMER_OMNIBUS")
         val treasury = account("BANK_TREASURY")
         val pool = account("BANK_WITHDRAWAL_POOL")
-        val legs = listOf(leg(omnibus, treasury, "1.50"), leg(omnibus, pool, "2"))
+        val legs = listOf(leg(omnibus, treasury, "1.50"))
         omnibus2Same = omnibus2()
 
         val first = move(body(legs = legs), "req-it-1")
         val id = first.body["data"]["bcTxId"].asString()
-        val again = move(body(legs = listOf(leg(omnibus, treasury, "1.5"), leg(omnibus, pool, "2.0"))))
+        val again = move(body(legs = listOf(leg(omnibus, treasury, "1.5"))))
 
         assertThat(first.status).isEqualTo(202)
         assertThat(first.body).isEqualTo(
@@ -60,16 +60,15 @@ class InternalTransferApiTest(@Value("\${local.server.port}") port: Int) {
             LedgerTestData.rows("SELECT trf_typ_cd, ext_tx_id, tid, ntwk_cd, src_addr, trf_stcd FROM bcm_trf_m"),
         ).containsExactly("INTERNAL_TRANSFER it-0001 tid-0001 ETHEREUM_SEPOLIA ${omnibus.address} REQUESTED")
         assertThat(LedgerTestData.rows("SELECT leg_no, tkn_smbl, amt, rcv_addr FROM bcm_trf_leg_l ORDER BY leg_no"))
-            .containsExactly("0 USDC 1.5 ${treasury.address}", "1 USDC 2 ${pool.address}")
+            .containsExactly("0 USDC 1.5 ${treasury.address}")
 
         listOf(
-            body(legs = legs.reversed()),
-            body(legs = listOf(leg(omnibus, treasury, "1.5"))),
-            body(legs = listOf(leg(omnibus, treasury, "1.5"), leg(omnibus, pool, "3"))),
-            body(legs = listOf(leg(omnibus, treasury, "1.5"), leg(omnibus, omnibus2(), "2"))),
+            body(legs = listOf(leg(omnibus, treasury, "1.5"), leg(omnibus, pool, "2"))),
+            body(legs = listOf(leg(omnibus, treasury, "3"))),
+            body(legs = listOf(leg(omnibus, pool, "1.5"))),
             body(tid = "tid-0002", legs = legs),
             body(network = "SOLANA_DEVNET", legs = legs),
-            body(legs = listOf(leg(omnibus2Same, treasury, "1.5"), leg(omnibus2Same, pool, "2"))),
+            body(legs = listOf(leg(omnibus2Same, treasury, "1.5"))),
         ).forEach { other ->
             val reused = move(other)
             assertThat(reused.status).describedAs(other).isEqualTo(409)
@@ -135,9 +134,11 @@ class InternalTransferApiTest(@Value("\${local.server.port}") port: Int) {
             ),
             body(key = "..", tid = "t 1", network = "eth", legsJson = "[$one]") to listOf(
                 "externalTxId" to "must match ^[A-Za-z0-9_.:-]{1,128}$ and not be . or ..",
-                "tid" to "must be 1 to 64 characters without ASCII whitespace",
+                "tid" to "must be 1 to 64 characters without ASCII whitespace or U+0000",
                 "network" to "must match ^[A-Z][A-Z0-9_]{1,63}$",
             ),
+            body(tid = "t\\u0000", legsJson = "[$one]") to
+                listOf("tid" to "must be 1 to 64 characters without ASCII whitespace or U+0000"),
         )
         cases.forEach { (text, problems) ->
             val reply = move(text)
@@ -193,21 +194,22 @@ class InternalTransferApiTest(@Value("\${local.server.port}") port: Int) {
         val unmapped = account("CUSTOMER_OMNIBUS", symbols = emptyList())
         val missing = LedgerTestData.Address("acc_01k71v9zt0fh6sn2sz5regrjtt", "ETHEREUM_SEPOLIA", "-")
         val badFormat = LedgerTestData.Address("not-an-account", "ETHEREUM_SEPOLIA", "-")
+        val nul = LedgerTestData.Address("acc_\\u0000", "ETHEREUM_SEPOLIA", "-")
 
         val noAccount = http.tree(
             """{"code": "SOURCE_NOT_ALLOWED", "message": "the source account was not found",
                 "details": {"reason": "SOURCE_NOT_FOUND", "index": null}}""",
         )
-        listOf(missing, badFormat, solanaOnly, noWallet).forEach { from ->
+        listOf(missing, badFormat, nul, solanaOnly, noWallet).forEach { from ->
             val reply = move(body(legs = listOf(leg(from, treasury, "1"))))
             assertThat(reply.status).describedAs(from.accountId).isEqualTo(400)
             assertThat(reply.body["error"]).describedAs(from.accountId).isEqualTo(noAccount)
         }
         val usdcOnly = account("CUSTOMER_OMNIBUS")
-        val secondNotMapped = move(body(legs = listOf(leg(usdcOnly, treasury, "1"), leg(usdcOnly, pool, "1", "KRWK"))))
-        assertThat(secondNotMapped.body["error"]["details"])
-            .isEqualTo(http.tree("""{"reason": "SOURCE_NOT_FOUND", "index": 1}"""))
-        val notMapped = move(body(legs = listOf(leg(unmapped, treasury, "1"), leg(unmapped, pool, "1"))))
+        val krwkNotMapped = move(body(legs = listOf(leg(usdcOnly, pool, "1", "KRWK"))))
+        assertThat(krwkNotMapped.body["error"]["details"])
+            .isEqualTo(http.tree("""{"reason": "SOURCE_NOT_FOUND", "index": 0}"""))
+        val notMapped = move(body(legs = listOf(leg(unmapped, treasury, "1"))))
         assertThat(notMapped.body["error"]).isEqualTo(
             http.tree(
                 """{"code": "SOURCE_NOT_ALLOWED", "message": "the source account cannot send this asset",
@@ -223,21 +225,23 @@ class InternalTransferApiTest(@Value("\${local.server.port}") port: Int) {
         val unmapped = account("BANK_WITHDRAWAL_POOL", symbols = emptyList())
         val missing = LedgerTestData.Address("acc_01k71v9zt0fh6sn2sz5regrjtt", "ETHEREUM_SEPOLIA", "-")
 
-        val same = move(body(legs = listOf(leg(omnibus, treasury, "1"), leg(omnibus, omnibus, "1"))))
-        val notFound = move(body(legs = listOf(leg(omnibus, treasury, "1"), leg(omnibus, missing, "1"))))
+        val same = move(body(legs = listOf(leg(omnibus, omnibus, "1"))))
+        val notFound = move(body(legs = listOf(leg(omnibus, missing, "1"))))
         val notMapped = move(body(legs = listOf(leg(omnibus, unmapped, "1"))))
+        val nul = move(body(legs = listOf(leg(omnibus, LedgerTestData.Address("acc_\\u0000", "-", "-"), "1"))))
 
         assertThat(same.body["error"]).isEqualTo(
             http.tree(
                 """{"code": "DESTINATION_NOT_ALLOWED", "message": "source and destination accounts are the same",
-                    "details": {"reason": "SAME_ACCOUNT", "index": 1}}""",
+                    "details": {"reason": "SAME_ACCOUNT", "index": 0}}""",
             ),
         )
         val notFoundError = """{"code": "DESTINATION_NOT_ALLOWED",
             "message": "the destination account cannot receive this asset",
             "details": {"reason": "DESTINATION_NOT_FOUND", "index": %d}}"""
-        assertThat(notFound.body["error"]).isEqualTo(http.tree(notFoundError.format(1)))
+        assertThat(notFound.body["error"]).isEqualTo(http.tree(notFoundError.format(0)))
         assertThat(notMapped.body["error"]).isEqualTo(http.tree(notFoundError.format(0)))
+        assertThat(nul.body["error"]).isEqualTo(http.tree(notFoundError.format(0)))
         assertThat(LedgerTestData.rows("SELECT count(*) FROM bcm_trf_m")).containsExactly("0")
     }
 
@@ -278,20 +282,48 @@ class InternalTransferApiTest(@Value("\${local.server.port}") port: Int) {
     private lateinit var omnibus2Same: LedgerTestData.Address
 
     @Test
-    fun `오류가 겹치면 자산 → 출발 → 받는 곳, 받는 곳은 앞 이동부터`() {
+    fun `오류가 겹치면 자산 → 이동 둘 이상 → 출발 → 받는 곳`() {
         val omnibus = account("CUSTOMER_OMNIBUS")
         val treasury = account("BANK_TREASURY")
         val missing = LedgerTestData.Address("acc_01k71v9zt0fh6sn2sz5regrjtt", "ETHEREUM_SEPOLIA", "-")
 
         val assetFirst = move(body(network = "TRON_NILE", legs = listOf(leg(missing, treasury, "1"))))
         val sourceBeforeSame = move(body(legs = listOf(leg(omnibus, omnibus, "1", "KRWK"))))
-        val earlierDestination = move(body(legs = listOf(leg(omnibus, missing, "1"), leg(omnibus, omnibus, "2"))))
+        val assetBeforeLegs = move(
+            body(network = "TRON_NILE", legs = listOf(leg(omnibus, treasury, "1"), leg(omnibus, missing, "1"))),
+        )
+        val legsBeforeSource = move(body(legs = listOf(leg(missing, treasury, "1"), leg(missing, omnibus, "1"))))
 
         assertThat(assetFirst.body["error"]["code"].asString()).isEqualTo("ASSET_NOT_SUPPORTED")
         assertThat(sourceBeforeSame.body["error"]["details"])
             .isEqualTo(http.tree("""{"reason": "SOURCE_NOT_FOUND", "index": 0}"""))
-        assertThat(earlierDestination.body["error"]["details"])
-            .isEqualTo(http.tree("""{"reason": "DESTINATION_NOT_FOUND", "index": 0}"""))
+        assertThat(assetBeforeLegs.body["error"]["code"].asString()).isEqualTo("ASSET_NOT_SUPPORTED")
+        assertThat(legsBeforeSource.body["error"]["code"].asString()).isEqualTo("UNSUPPORTED_OPERATION")
+    }
+
+    @Test
+    fun `이동 둘 이상은 400 UNSUPPORTED_OPERATION — 저장하지 않는다, 이동 하나는 202`() {
+        val omnibus = account("CUSTOMER_OMNIBUS")
+        val treasury = account("BANK_TREASURY")
+        val pool = account("BANK_WITHDRAWAL_POOL")
+
+        val two = move(body(legs = listOf(leg(omnibus, treasury, "1"), leg(omnibus, pool, "2"))), "req-it-2")
+        val three = move(
+            body(key = "it-0010", legs = listOf(treasury, pool, omnibus2()).map { leg(omnibus, it, "1") }),
+        )
+        val one = move(body(key = "it-0011", legs = listOf(leg(omnibus, pool, "2"))))
+
+        assertThat(two.status).isEqualTo(400)
+        assertThat(two.body).isEqualTo(
+            http.tree(
+                """{"error": {"code": "UNSUPPORTED_OPERATION",
+                    "message": "this transfer is not supported — send one leg per request", "details": null},
+                    "meta": {"requestId": "req-it-2"}}""",
+            ),
+        )
+        assertThat(three.body["error"]["code"].asString()).isEqualTo("UNSUPPORTED_OPERATION")
+        assertThat(one.status).isEqualTo(202)
+        assertThat(LedgerTestData.rows("SELECT ext_tx_id FROM bcm_trf_m")).containsExactly("it-0011")
     }
 
     private fun omnibus2() = account("CUSTOMER_OMNIBUS")

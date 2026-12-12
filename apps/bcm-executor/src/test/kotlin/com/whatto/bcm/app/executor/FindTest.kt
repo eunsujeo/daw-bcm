@@ -23,9 +23,9 @@ import org.springframework.context.annotation.Primary
 
 /** 벤더에 생겼는지 모름 — 벤더 송금 찾기(transfer.md 6절). 실제 DB, 시험 벤더. 제출 기록 있고 벤더 id 없는 송금부터. */
 @SpringBootTest(
-    properties = ["bcm.provider=local", "bcm.api-env=http://127.0.0.1:9", "bcm.transfer-run-interval=PT1H"],
+    properties = ["bcm.provider=local", "bcm.api-env=http://localhost:18080", "bcm.transfer-run-interval=PT1H"],
 )
-@Import(TestDatabase::class, FindTest.Vendor::class)
+@Import(TestDatabase::class, RecordedBinding::class, FindTest.Vendor::class)
 @ExtendWith(OutputCaptureExtension::class)
 class FindTest(@Autowired private val process: ProcessTransfers, @Autowired private val vendor: FakeTransfers) {
     @TestConfiguration(proxyBeanMethods = false)
@@ -171,17 +171,6 @@ class FindTest(@Autowired private val process: ProcessTransfers, @Autowired priv
         assertThat(vendor.findAsked + vendor.submitted).isEmpty()
         assertThat(state(id)).isEqualTo("REQUESTED REQUEST_CHANGED 600")
         assertThat(output).contains("alert=TRANSFER_HELD bcTxId=$id holdReason=REQUEST_CHANGED")
-    }
-
-    @Test
-    fun `이동 둘 이상의 모름 — 벤더를 부르지 않고 보류(UNKNOWN_OUTCOME)`() {
-        val omnibus = LedgerTestData.address(purpose = "CUSTOMER_OMNIBUS")
-        val id = unknown(type = "INTERNAL_TRANSFER", to = listOf(omnibus.address, omnibus.address))
-
-        process.runOnce()
-
-        assertThat(vendor.findAsked + vendor.submitted).isEmpty()
-        assertThat(state(id)).isEqualTo("REQUESTED UNKNOWN_OUTCOME 600")
     }
 
     @Test

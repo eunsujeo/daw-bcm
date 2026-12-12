@@ -111,6 +111,13 @@ class ApiException(
         fun transferNotFound() =
             ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "no such transfer", mapOf("resource" to "TRANSFER"))
 
+        fun unsupportedOperation() = ApiException(
+            HttpStatus.BAD_REQUEST,
+            "UNSUPPORTED_OPERATION",
+            "this transfer is not supported — send one leg per request",
+            null,
+        )
+
         fun haltVersionChanged() = ApiException(
             HttpStatus.CONFLICT,
             "CONFLICT",

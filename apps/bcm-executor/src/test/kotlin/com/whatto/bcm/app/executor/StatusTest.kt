@@ -30,9 +30,9 @@ import java.time.Instant
 
 /** 상태 확인·종결·원장(transfer.md 3.1·5절) — 실제 DB, 시험 벤더. 벤더 id가 있는 송금부터 시작한다. */
 @SpringBootTest(
-    properties = ["bcm.provider=local", "bcm.api-env=http://127.0.0.1:9", "bcm.transfer-run-interval=PT1H"],
+    properties = ["bcm.provider=local", "bcm.api-env=http://localhost:18080", "bcm.transfer-run-interval=PT1H"],
 )
-@Import(TestDatabase::class, StatusTest.Vendor::class)
+@Import(TestDatabase::class, RecordedBinding::class, StatusTest.Vendor::class)
 @ExtendWith(OutputCaptureExtension::class)
 class StatusTest(@Autowired private val process: ProcessTransfers, @Autowired private val vendor: FakeTransfers) {
     @TestConfiguration(proxyBeanMethods = false)

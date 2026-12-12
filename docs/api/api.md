@@ -1008,7 +1008,7 @@
 | `to` | `object` | Required | 받는 주소. 그 네트워크에서 BCM이 관리하는 주소로는 보낼 수 없습니다(400). — 스키마 설명: 받는 곳 하나 — 주소만 |
 | `to.type` | `string(enum)` | Required | `ADDRESS`만(`ACCOUNT`·`WHITELISTED`는 400) — 형식: 값 `ADDRESS` |
 | `to.address` | `string` | Required | 받는 주소(그 네트워크 형식) — 어떤 주소를 받는지는 경로마다 다르다(경로 설명) |
-| `tid` | `string` | Required | CORE의 거래 id입니다. 실패한 출금을 다시 요청할 때도 같은 값을 싣습니다. 이때 `externalTxId`는 새로 만들어 보냅니다. 모든 이벤트에 그대로 실립니다. 멱등 키가 아닙니다. ASCII 공백(스페이스·탭·줄바꿈 등) 없는 1~64자. — 형식: 금지 패턴 `[ \t\n\x0B\f\r]` · 길이 1~64 |
+| `tid` | `string` | Required | CORE의 거래 id입니다. 실패한 출금을 다시 요청할 때도 같은 값을 싣습니다. 이때 `externalTxId`는 새로 만들어 보냅니다. 모든 이벤트에 그대로 실립니다. 멱등 키가 아닙니다. ASCII 공백(스페이스·탭·줄바꿈 등)과 U+0000 없는 1~64자. — 형식: 금지 패턴 `[ \t\n\x0B\f\r\x00]` · 길이 1~64 |
 
 **같은 `externalTxId`로 다시 보내면**
 
@@ -1070,6 +1070,7 @@ BCM 계정 사이의 이동입니다. 한 보내는 계정에서 이동(`legs`)�
 
 - BCM의 계정 사이에서 옮깁니다.
 - 요청 하나가 송금 하나(체인 거래 하나)입니다. 이동들은 `legs`에 담습니다.
+- 지금은 이동 하나만 받습니다. 이동이 둘 이상이면 400 `UNSUPPORTED_OPERATION`입니다. 이동마다 요청을 나누고 같은 `tid`를 싣습니다.
 - 접수는 한 덩어리입니다. 전부 받거나 전부 거절합니다.
 - 접수 뒤에는 모든 이동이 함께 끝납니다. 실패하면 모두 실패합니다.
 - 응답을 받지 못했거나 503이면 같은 `externalTxId`로 같은 요청을 다시 보냅니다. 송금이 실패로 끝난 뒤 다시 하려면 새 `externalTxId`로 요청 전체를 보냅니다.
@@ -1121,7 +1122,7 @@ BCM 계정 사이의 이동입니다. 한 보내는 계정에서 이동(`legs`)�
 | 요청 필드 | 타입 | 필수 | 설명 |
 |---|---|---|---|
 | `externalTxId` | `string` | Required | 요청의 멱등 키입니다. 출금과 내부 이동이 함께 씁니다. 형식은 출금 요청과 같습니다. — 형식: 패턴 `^[A-Za-z0-9_.:-]{1,128}$` · 제외 `.`, `..` |
-| `tid` | `string` | Required | CORE의 거래 id입니다. • 형식은 출금 요청과 같습니다. • 같은 정산을 네트워크·보내는 계정으로 나눈 요청과, 송금이 실패로 끝나 다시 요청할 때도 같은 값을 싣습니다. 이때 `externalTxId`는 새로 만들어 보냅니다. • 그 송금의 모든 이벤트에 실립니다. • 멱등 키가 아닙니다. — 형식: 금지 패턴 `[ \t\n\x0B\f\r]` · 길이 1~64 |
+| `tid` | `string` | Required | CORE의 거래 id입니다. • 형식은 출금 요청과 같습니다. • 같은 정산을 네트워크·보내는 계정으로 나눈 요청과, 송금이 실패로 끝나 다시 요청할 때도 같은 값을 싣습니다. 이때 `externalTxId`는 새로 만들어 보냅니다. • 그 송금의 모든 이벤트에 실립니다. • 멱등 키가 아닙니다. — 형식: 금지 패턴 `[ \t\n\x0B\f\r\x00]` · 길이 1~64 |
 | `network` | `string` | Required | 네트워크 — 모든 이동이 같다 — 형식: 패턴 `^[A-Z][A-Z0-9_]{1,63}$` · 스키마 설명: 네트워크 코드 — 테스트넷 `ETHEREUM_SEPOLIA`·`BASE_SEPOLIA`·`SOLANA_DEVNET`, 메인넷 `ETHEREUM`·`BASE`·`SOLANA` |
 | `legs` | `array<object>` | Required | 이동 목록입니다. • 1~10개입니다. 모두 한 거래로 함께 끝납니다. • 지금은 모든 이동의 `from`이 같아야 합니다(다르면 400 `VALIDATION_FAILED`). • 같은 `to`·`symbol`의 이동이 둘이면 400 `VALIDATION_FAILED`입니다. — 형식: 개수 1~10 |
 | `legs[].from` | `string` | Required | 보내는 계정 id입니다. • 비었거나 UTF-16 36단위를 넘으면 400 `VALIDATION_FAILED`입니다. • 그 밖에 형식이 틀린 id는 없는 계정으로 거절합니다. — 형식: 길이 ≥ 1 |
@@ -1187,7 +1188,7 @@ BCM 계정 사이의 이동입니다. 한 보내는 계정에서 이동(`legs`)�
 | 400 | [`SOURCE_NOT_ALLOWED`](index.html#err-SOURCE_NOT_ALLOWED) | `reason = SOURCE_NOT_FOUND` | 출발 계정이 없음(형식이 틀린 id 포함), 그 네트워크에 출발 계정의 주소나 지갑이 아직 준비되지 않음(`details.index` null), 또는 출발 계정에 이동의 (네트워크, 자산)이 매핑돼 있지 않음(주소 발급으로 매핑 — `details.index`에 이동 위치) |
 | 400 | [`DESTINATION_NOT_ALLOWED`](index.html#err-DESTINATION_NOT_ALLOWED) | `reason = DESTINATION_NOT_FOUND` | 받는 계정이 없음(형식이 틀린 id 포함)·그 네트워크에 주소가 없음·받는 계정에 이동의 (네트워크, 자산)이 매핑돼 있지 않음 — `details.index`에 이동 위치 |
 | 400 | [`DESTINATION_NOT_ALLOWED`](index.html#err-DESTINATION_NOT_ALLOWED) | `reason = SAME_ACCOUNT` | 이동의 보내는 계정과 받는 계정이 같음 — `details.index`에 이동 위치 |
-| 400 | [`UNSUPPORTED_OPERATION`](index.html#err-UNSUPPORTED_OPERATION) | `null` | 네트워크·자산은 지원하지만 그 내부 이동은 지원하지 않음 |
+| 400 | [`UNSUPPORTED_OPERATION`](index.html#err-UNSUPPORTED_OPERATION) | `null` | 이동이 둘 이상(지금은 하나만 받습니다), 또는 네트워크·자산은 지원하지만 그 내부 이동은 지원하지 않음 |
 | 409 | [`IDEMPOTENCY_KEY_REUSED`](index.html#err-IDEMPOTENCY_KEY_REUSED) | `{bcTxId}` — 그 키로 이미 있는 송금 | 같은 `externalTxId`에 다른 내용(출금에 쓴 키 포함) |
 | 503 | [`TRANSFERS_HALTED`](index.html#err-TRANSFERS_HALTED) | `null` | 송금 비상 정지 중의 새 요청 — 접수하지 않습니다. 정지가 풀린 뒤 같은 키로 다시 보냅니다. |
 
@@ -1452,7 +1453,7 @@ BCM 계정 사이의 이동입니다. 한 보내는 계정에서 이동(`legs`)�
 
 | 요청 필드 | 타입 | 필수 | 설명 |
 |---|---|---|---|
-| `tid` | `string` | Required | CORE의 거래 id(송금 요청의 `tid`, 필수) — 요청 본문 `tid`와 같은 형식 — 형식: 금지 패턴 `[ \t\n\x0B\f\r]` · 길이 1~64 |
+| `tid` | `string` | Required | CORE의 거래 id(송금 요청의 `tid`, 필수) — 요청 본문 `tid`와 같은 형식 — 형식: 금지 패턴 `[ \t\n\x0B\f\r\x00]` · 길이 1~64 |
 
 #### 응답
 
@@ -3225,8 +3226,8 @@ BCM 운영자용 은행 계정(`BANK`) 주소 발급·매핑 빼기·조회입�
 | 요청 필드 | 타입 | 필수 | 설명 |
 |---|---|---|---|
 | `halted` | `boolean` | Required | 정지(true)·풀기(false) |
-| `operator` | `string` | Required | 바꾼 운영자(공백 없는 1~64자) |
-| `reason` | `string` | Required | 사유(1~500자) |
+| `operator` | `string` | Required | 바꾼 운영자(ASCII 공백과 U+0000 없는 1~64자) — 형식: 금지 패턴 `[ \t\n\x0B\f\r\x00]` · 길이 1~64 |
+| `reason` | `string` | Required | 사유(U+0000 없는 1~500자) — 형식: 금지 패턴 `\x00` · 길이 1~500 |
 | `version` | `integer(int64)` | Required | GET으로 받은 지금 버전 |
 
 #### 응답

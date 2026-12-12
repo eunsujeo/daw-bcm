@@ -17,6 +17,7 @@ CREATE TABLE bcm_prvd_bndg_m (
 );
 GRANT SELECT, INSERT ON bcm_prvd_bndg_m TO bcm_api;
 GRANT SELECT, INSERT, UPDATE (lease_tkn, lease_expr_dttm) ON bcm_prvd_bndg_m TO bcm_scheduler;
+GRANT SELECT ON bcm_prvd_bndg_m TO bcm_executor;
 
 -- public asset 목록(5.8절). 자릿수·토큰 주소는 저장소 카탈로그 파일에 있다.
 CREATE TABLE bcm_pblc_ast_m (

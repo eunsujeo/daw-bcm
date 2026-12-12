@@ -26,9 +26,9 @@ import javax.sql.DataSource
 
 /** 선점·제출(transfer.md 3·4절) — 실제 DB, 시험 벤더. 처리 주기는 시험이 직접 돌린다. */
 @SpringBootTest(
-    properties = ["bcm.provider=local", "bcm.api-env=http://127.0.0.1:9", "bcm.transfer-run-interval=PT1H"],
+    properties = ["bcm.provider=local", "bcm.api-env=http://localhost:18080", "bcm.transfer-run-interval=PT1H"],
 )
-@Import(TestDatabase::class, SubmitTest.Vendor::class)
+@Import(TestDatabase::class, RecordedBinding::class, SubmitTest.Vendor::class)
 @ExtendWith(OutputCaptureExtension::class)
 class SubmitTest(
     @Autowired private val process: ProcessTransfers,
@@ -197,23 +197,6 @@ class SubmitTest(
 
         assertThat(vendor.submitted.single().first.to).isEqualTo(to.address)
         assertThat(transfer(id)).startsWith("SUBMITTED ")
-    }
-
-    @Test
-    fun `이동 둘 내부 이동 — 보내지 않고 보류(MULTI_LEG_UNSUPPORTED), 상태 기록, 보류 확인 간격 뒤, 다시 골라도 그대로`(output: CapturedOutput) {
-        val a = LedgerTestData.address(purpose = "CUSTOMER_OMNIBUS")
-        val id = internal(listOf(a.address, a.address))
-
-        process.runOnce()
-        RoleSql.owner("UPDATE bcm_trf_m SET next_run_dttm = now()")
-        process.runOnce()
-
-        assertThat(vendor.submitted).isEmpty()
-        assertThat(transfer(id)).isEqualTo("REQUESTED MULTI_LEG_UNSUPPORTED null false null 600")
-        assertThat(
-            rows("SELECT trf_stcd, hold_rsn_cd FROM bcm_trf_trns_l"),
-        ).containsExactly("REQUESTED MULTI_LEG_UNSUPPORTED")
-        assertThat(output).containsOnlyOnce("alert=TRANSFER_HELD bcTxId=$id holdReason=MULTI_LEG_UNSUPPORTED")
     }
 
     @Test

@@ -71,7 +71,7 @@
 |---|---|---|---|---|---|---|
 | `externalTxId` 형식·키 공간 하나 | transfer.md 1·2절, openapi `CreateWithdrawalRequest.externalTxId` | 영문·숫자와 `-_.:`로 1~128자(`.`·`..`은 안 됨)이고, 출금·내부 이동이 같은 키 공간을 쓴다 | 안전 장치 | 키 조회(`/transactions/external/{externalTxId}`)가 모호해진다 | 그대로 | 없음 |
 | 같은 키에 다른 내용이면 409 | transfer.md 1·2절 | 같은 내용이면 202와 기존 `bcTxId`, 다르면 409 `IDEMPOTENCY_KEY_REUSED`다(주소 정규형·금액 값·`tid`까지 비교) | 안전 장치 | 같은 돈이 두 번 나갈 수 있다 | 그대로 | 없음 |
-| `tid` 필수·형식 | openapi `CreateWithdrawalRequest.tid`·`CreateInternalTransfersRequest.tid` | 필수이고 ASCII 공백(스페이스·탭·줄바꿈 등)이 없는 1~64자다(유니코드 공백은 받음, daw-core-agreements.md 38행). BCM은 해석하지 않는다 | 모델 | 이벤트에서 CORE 거래 id와 이어 붙일 수 없다 | 그대로 | 없음 |
+| `tid` 필수·형식 | openapi `CreateWithdrawalRequest.tid`·`CreateInternalTransfersRequest.tid` | 필수이고 ASCII 공백(스페이스·탭·줄바꿈 등)과 U+0000이 없는 1~64자다(유니코드 공백은 받음, daw-core-agreements.md 38행). BCM은 해석하지 않는다 | 모델 | 이벤트에서 CORE 거래 id와 이어 붙일 수 없다 | 그대로 | 없음 |
 | 송금 `purpose` 칸이 명세에 없음 | carry-decisions 11절 답 4, openapi `CreateWithdrawalRequest`(칸 없음) | 결정은 선택 칸으로 받아 저장만 하는 것인데, 명세에 칸이 없어 보내면 400이다 | 업무 결정 | 칸을 넣어도 BCM이 해석하지 않으므로 기록은 틀어지지 않는다 | CORE 요청으로 넘김(명세에 칸 더하기) | 있음 |
 | 출금 요청에 `from` 없음 | transfer.md 1절, openapi `CreateWithdrawalRequest` | `from`이 있으면 400이고, 출발 주소는 BCM이 정한다 | 모델 | CORE는 주소별 잔고·막힘을 모른다(풀 잔고만). 지정하게 하면 대기·보류가 늘어난다 | 그대로 | 없음 |
 | 출금 출발 주소 자동 선택 | transfer.md 1절 | 출금 Pool에서 막히지 않고 원장 잔고가 출금액 이상인 주소 가운데 마지막 배정이 가장 오래된 것을 고르고, 한 번 고르면 바꾸지 않는다 | 모델 | 직접 고르면 CORE가 BCM의 잔고와 막힘을 알아야 한다 | 그대로 | 없음 |
@@ -85,9 +85,9 @@
 | 송금 자산은 public asset이어야 함 | openapi `ASSET_NOT_SUPPORTED`, common.md 2절 | 목록 밖 조합은 400이다 | 안전 장치 | 자릿수·컨트랙트를 몰라 금액과 원장이 틀어진다 | 그대로(목록 검사는 그대로, 계정이 연 조합인지는 출발·받는 곳 확인에 더해짐 — 이 문서 8절 송금) | 없음 |
 | 벤더가 지원하지 않는 송금 | transfer.md 1·2절, openapi `UNSUPPORTED_OPERATION` | 400이다 | 벤더·체인 제약 | 벤더 단계에서 실패하거나 결과 모름이 생긴다 | 그대로 | 없음 |
 | 출발 주소·벤더 지갑 없음 | transfer.md 1·2절, openapi `SOURCE_NOT_FOUND` | 400이다 | 모델 | 서명할 수 없는 송금을 접수한다 | 그대로 | 없음 |
-| 내부 이동 `legs` 1~10개 | transfer.md 2절, openapi `legs` maxItems 10 | 11개 이상이면 400이다 | 모델(문서에 이유 없음) | 묶음 실행이 설계 전이라 몇 개까지 되는지 근거가 없다 | 나중(묶음 실행 설계 때 근거와 함께) | 있음 |
+| 내부 이동 `legs` 1~10개 | transfer.md 2절, openapi `legs` maxItems 10 | 11개 이상이면 400이다. 지금은 둘 이상이면 400 `UNSUPPORTED_OPERATION`(사용자 2026-12-12) | 모델(문서에 이유 없음) | 묶음 실행이 설계 전이라 몇 개까지 되는지 근거가 없다 | 나중(묶음 실행 설계 때 근거와 함께) | 있음 |
 | 요청 하나에 네트워크 하나 | transfer.md 2절 | 네트워크가 다르면 CORE가 나눠서 같은 `tid`로 보낸다 | 벤더·체인 제약 | 체인 거래 하나가 두 네트워크에 걸칠 수 없다 | 그대로 | 없음 |
-| 모든 이동의 `from`이 같아야 함 | transfer.md 2절 | 다르면 400이다(openapi 설명 "지금은") | 벤더·체인 제약 | 한 거래의 서명 주소는 하나다 | 나중(묶음 실행 설계 때) | 있음 |
+| 모든 이동의 `from`이 같아야 함 | transfer.md 2절 | 다르면 400이다(openapi 설명 "지금은"). 지금은 이동이 하나라 생기지 않는다 | 벤더·체인 제약 | 한 거래의 서명 주소는 하나다 | 나중(묶음 실행 설계 때) | 있음 |
 | 내부 이동 계정 id 길이 | openapi `InternalTransferLeg.from`·`to` | UTF-16 1~36단위를 벗어나면 400이다 | 모델 | 영향이 작다 — 그 밖의 틀린 id는 `SOURCE_`·`DESTINATION_NOT_ALLOWED`로 거른다 | 그대로 | 없음 |
 | 같은 (`to`, `symbol`) 이동이 둘이면 거절 | transfer.md 2절 | 400 `VALIDATION_FAILED`다. 문서에 이유가 없다 | 업무 결정(이유 미확인) | 원장 키가 (BCTX id, 레그, 사유)라 기록이 틀어진다는 근거가 문서에 없다(ledger.md 1절, transfer.md 7절은 금액을 대조하지 않음) | CORE 요청으로 넘김(이유 확인 뒤) | 있음 |
 | 보내는 계정과 받는 계정이 같으면 거절 | transfer.md 2절, openapi `SAME_ACCOUNT` | 400이다 | 안전 장치 | 같은 계정에 −·+ 두 줄이 생기는 의미 없는 거래가 된다 | 그대로 | 없음 |
@@ -99,7 +99,7 @@
 | 저장한 요청과 만든 요청이 다르면 보류 | transfer.md 4절 | 보내지 않고 보류한다 | 안전 장치 | 접수한 내용과 다른 송금이 나간다 | 그대로 | 없음 |
 | 결과 모름이 길면 보류 | transfer.md 6절 | 잠시 불가는 백오프로 다시 보고, 없음·다른 4xx·5분(설정)을 넘기면 `UNKNOWN_OUTCOME` 보류 | 안전 장치 | 이미 나갔을 수 있는 송금을 실패로 기록한다 | 그대로 | 없음 |
 | 벤더 송금은 모든 칸이 맞아야 채택 | transfer.md 6절 | 요청 키·네트워크·자산·지갑·받는 주소·금액 가운데 하나라도 다르면 보류 | 안전 장치 | 남의 송금을 내 송금으로 기록한다 | 그대로 | 없음 |
-| 묶음 결과 모름은 조회 없이 보류 | transfer.md 3·4·6절 | 레그가 둘 이상이면 다시 보내지도 조회하지도 않는다 | 벤더·체인 제약 | 근거 없이 다시 보내면 이중 송금이 생긴다 | 나중 | 없음 |
+| 이동 둘 이상은 접수 거절 | transfer.md 2절 | 이동이 둘 이상이면 400 `UNSUPPORTED_OPERATION`이다(사용자 2026-12-12) | 벤더·체인 제약 | 묶음 실행이 설계 전이라 결과를 모를 때 찾을 방법이 없다 | 나중(묶음 실행 설계 때) | 있음 |
 | 판단 불가면 보류 | transfer.md 5절 | 목록 밖 상태·등록 안 된 실패·확정인데 해시 없음 등은 보류 | 안전 장치 | 틀린 종결 상태나 원장이 기록된다 | 그대로 | 없음 |
 | 내부 이동 도착을 맞출 송금이 없으면 보류 | transfer.md 7절, deposit.md 3.6절 | transfer는 '없음'만 돌려주고 입금 처리가 `INTERNAL_RECEIPT` 보류 | 안전 장치 | BCM 주소 사이 이동이 기록 없이 지나간다 | 그대로 | 없음 |
 | 대기·보류 중 이벤트 없음 | transfer.md 3.1·6절, daw-core-agreements.md 32행(사용자 2026-11-25 — 보류는 CORE 응답에 없음) | `REQUESTED`·`SUBMITTED`·보류·결과 모름 동안은 이벤트가 없다. 대기는 조회 `status`로, 보류는 운영 송금 목록(`GET /admin/transactions?held=true`)·운영 송금 조회의 `holdReason`·`heldAt`으로 보인다(transfer.md 3.1절) | 모델 | 지금 잘못되는 것은 없다. 이벤트를 더하면 약속을 바꿔야 한다 | 그대로 | 없음 |

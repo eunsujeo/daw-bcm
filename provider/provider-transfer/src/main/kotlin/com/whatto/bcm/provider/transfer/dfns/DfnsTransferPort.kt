@@ -25,14 +25,17 @@ class DfnsTransferPort internal constructor(private val http: DfnsHttp) : Transf
 
     override fun request(target: SendTarget): ByteArray {
         requirePathId("벤더 지갑 id", target.fromWallet)
-        return mapper.writeValueAsBytes(body(target))
+        // SPL은 받는 쪽 토큰 계정이 없으면 만든다 — rent는 보내는 지갑(대납이면 대납자)이 낸다(DFNS-TX-37·DFNS-TX-38).
+        // 응답 대조(matching)는 이 칸을 보지 않는다 — 응답 스키마에 선택 칸이라 늘 되돌려 준다는 보장이 없다
+        val options = if (kind(target) == SPL) mapOf("createDestinationAccount" to true) else emptyMap()
+        return mapper.writeValueAsBytes(body(target) + options)
     }
 
     override fun submit(target: SendTarget, request: ByteArray): SubmitReply {
         requireSame(request, target)
         val received = http.postSigned(transfersPath(target), request) as? DfnsHttp.Outcome.Received
             ?: return SubmitReply.Unknown(null)
-        // 첫 제출의 412 + 정확한 문구 "Blocked by policy"만 실패 — 위험 수용 결정(carry-decisions 0045).
+        // 첫 제출의 412 + 정확한 문구 "Blocked by policy"만 실패 — 위험 수용(carry-decisions 9절, 사용자 2026-12-12).
         // 찾기(같은 요청 다시 보내기)에서는 쓰지 않는다
         if (received.status == 412 && errorMessage(received) == BLOCKED) {
             return SubmitReply.Failed(response(received), FailureReason.POLICY_BLOCKED)
@@ -75,7 +78,7 @@ class DfnsTransferPort internal constructor(private val http: DfnsHttp) : Transf
 
             "Failed" -> failed(response, t)
 
-            // 해시 없는 정책 거절은 실패, 시각은 datePolicyResolved — 위험 수용 결정(carry-decisions 0045), 상태 DFNS-TX-10·시각 DFNS-TX-09
+            // 해시 없는 정책 거절은 실패, 시각은 datePolicyResolved — 위험 수용(carry-decisions 9절), 상태 DFNS-TX-10·시각 DFNS-TX-09
             "Rejected" -> when {
                 t.chain != Chain.NONE -> hold(VendorHoldReason.UNREGISTERED_FAILURE)
                 t.policyResolvedAt == null -> hold(VendorHoldReason.MISSING_EVIDENCE)
@@ -191,7 +194,7 @@ class DfnsTransferPort internal constructor(private val http: DfnsHttp) : Transf
         )
     }
 
-    // ERC-20 칸 DFNS-TX-03, SPL 칸(mint) DFNS-TX-26. 금액은 최소 단위 숫자 문자열
+    // ERC-20 칸 DFNS-TX-03, SPL 칸(kind·mint) DFNS-TX-37. 금액은 최소 단위 숫자 문자열
     private fun body(target: SendTarget): Map<String, String> {
         val amount = target.amount.movePointRight(target.asset.decimals).toBigIntegerExact()
         require(amount.signum() > 0) { "금액은 0보다 커야 한다: ${target.amount}" }
