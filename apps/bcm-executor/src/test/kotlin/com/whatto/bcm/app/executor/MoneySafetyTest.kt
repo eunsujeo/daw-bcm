@@ -1,7 +1,6 @@
 package com.whatto.bcm.app.executor
 
 import com.whatto.bcm.common.testing.TestDatabase
-import com.whatto.bcm.ledger.testing.LedgerTestData
 import com.whatto.bcm.transfer.port.TransferPort
 import com.whatto.bcm.transfer.usecase.ProcessTransfers
 import org.assertj.core.api.Assertions.assertThat
@@ -14,7 +13,7 @@ import org.springframework.context.annotation.Import
 import org.springframework.context.annotation.Primary
 
 /**
- * 실행기 여럿이 같은 송금들을 동시에 돌려도 송금마다 벤더 제출 한 번, 한 송금의 벤더 호출은 겹치지 않고, 이벤트는 상태마다
+ * 실행기 여럿이 같은 송금들을 동시에 돌려도 송금마다 벤더 제출 한 번, 한 송금을 두 실행기가 부르지 않고, 이벤트는 상태마다
  * 하나, 끝에 잔고 = 내역 합(transfer.md 3·4·5절). 확인 간격을 아주 짧게 해 선점이 계속 겹치게 한다.
  */
 @SpringBootTest(
@@ -41,16 +40,10 @@ class MoneySafetyTest(@Autowired private val process: ProcessTransfers, @Autowir
 
         run.run(process)
 
-        assertThat(run.open()).isZero()
-        assertThat(vendor.submitted).hasSize(run.ids.size).doesNotHaveDuplicates()
+        run.assertSafe(vendor)
         assertThat(vendor.overlaps.get()).isZero()
         assertThat(vendor.finds.get()).isZero()
-        assertThat(LedgerTestData.rows("SELECT DISTINCT trf_stcd FROM bcm_trf_m")).containsExactly("FINALIZED")
-        assertThat(LedgerTestData.rows("SELECT count(*), count(DISTINCT trf_id) FROM bcm_trf_atmp_m"))
-            .containsExactly("${run.ids.size} ${run.ids.size}")
-        assertThat(run.eventOrders()).hasSize(run.ids.size).containsOnly("BROADCAST,CONFIRMED,FINALIZED")
-        assertThat(run.balances()).isEqualTo(run.lineSums())
-            .containsEntry(run.pool.address, "60")
-            .containsEntry(run.omnibus.address, "20")
+        // 선점을 잃지 않으면 송금마다 상태 확인은 정확히 셋(진행 중·전파됨·확정) — 잇달아 두 번 부른 것도 여기서 보인다
+        assertThat(vendor.statusCalls()).hasSize(run.ids.size).allSatisfy { _, n -> assertThat(n).isEqualTo(3) }
     }
 }

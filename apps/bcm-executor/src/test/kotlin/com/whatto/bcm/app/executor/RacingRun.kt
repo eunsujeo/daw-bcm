@@ -4,6 +4,7 @@ import com.whatto.bcm.common.testing.RoleSql
 import com.whatto.bcm.common.usecase.Ids
 import com.whatto.bcm.ledger.testing.LedgerTestData
 import com.whatto.bcm.transfer.usecase.ProcessTransfers
+import org.assertj.core.api.Assertions.assertThat
 import java.math.BigDecimal
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
@@ -31,19 +32,41 @@ class RacingRun {
         ids = withdrawals + List(10) { seed("INTERNAL_TRANSFER", omnibus.address, "2") }
     }
 
-    /** 실행기 [workers]개가 열린 송금이 없을 때까지(또는 2분) 처리 한 바퀴를 되풀이한다. */
+    /** 실행기 [workers]개가 열린 송금이 없을 때까지(또는 2분) 처리 한 바퀴를 되풀이한다. 실행기의 예외는 시험 실패. */
     fun run(process: ProcessTransfers, workers: Int = 8) {
-        val pool = Executors.newFixedThreadPool(workers)
+        val executors = Executors.newFixedThreadPool(workers)
         val deadline = System.nanoTime() + TimeUnit.MINUTES.toNanos(2)
-        repeat(workers) {
-            pool.submit {
-                while (open() > 0 && System.nanoTime() < deadline) {
-                    if (!process.runOnce()) Thread.sleep(1)
+        val runs = List(workers) {
+            executors.submit {
+                while (System.nanoTime() < deadline) {
+                    // 고를 것이 없을 때만 열린 송금을 센다(바퀴마다 DB 연결을 열지 않게)
+                    if (!process.runOnce()) {
+                        if (open() == 0) break
+                        Thread.sleep(1)
+                    }
                 }
             }
         }
-        pool.shutdown()
-        check(pool.awaitTermination(3, TimeUnit.MINUTES)) { "실행기가 3분 안에 끝나지 않았다" }
+        executors.shutdown()
+        check(executors.awaitTermination(3, TimeUnit.MINUTES)) { "실행기가 3분 안에 끝나지 않았다" }
+        runs.forEach { it.get() }
+    }
+
+    /**
+     * 끝 상태 — 열린 송금 없음, 모두 보류 없이 확정, 송금마다 벤더 만들기 한 번·시도 하나, 이벤트 BROADCAST·CONFIRMED·FINALIZED
+     * 하나씩, 잔고 = 내역 합(Pool 100 − 출금 20 − 내부 이동 20 = 60, 옴니버스 20).
+     */
+    fun assertSafe(vendor: RacingVendor) {
+        assertThat(open()).describedAs("열린 송금").isZero()
+        assertThat(LedgerTestData.rows("SELECT DISTINCT trf_stcd || ' ' || coalesce(hold_rsn_cd, '-') FROM bcm_trf_m"))
+            .containsExactly("FINALIZED -")
+        assertThat(vendor.submitted).hasSize(ids.size).doesNotHaveDuplicates()
+        assertThat(LedgerTestData.rows("SELECT count(*), count(DISTINCT trf_id) FROM bcm_trf_atmp_m"))
+            .containsExactly("${ids.size} ${ids.size}")
+        assertThat(eventOrders()).hasSize(ids.size).containsOnly("BROADCAST,CONFIRMED,FINALIZED")
+        assertThat(balances()).isEqualTo(lineSums())
+            .containsEntry(pool.address, "60")
+            .containsEntry(omnibus.address, "20")
     }
 
     fun open(): Int = LedgerTestData
