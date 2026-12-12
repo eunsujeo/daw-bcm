@@ -144,7 +144,7 @@ class SubmitTest(
     }
 
     @Test
-    fun `모름 — 응답만 기록, 제출 기록 남고 REQUESTED·벤더 id 없음, 백오프 뒤, 다시 골라도 다시 보내지 않는다`() {
+    fun `모름 — 응답만 기록, 제출 기록 남고 REQUESTED·벤더 id 없음, 백오프 뒤, 다시 고르면 보내지 않고 찾는다`() {
         LedgerTestData.balance(pool, "USDC", "100")
         val withBody = withdrawal()
         val noResponse = withdrawal()
@@ -163,8 +163,10 @@ class SubmitTest(
         process.runOnce()
 
         assertThat(vendor.submitted).hasSize(2)
-        assertThat(transfer(withBody)).isEqualTo("REQUESTED null null true null 30")
-        assertThat(transfer(noResponse)).isEqualTo("REQUESTED null null true null 30")
+        assertThat(vendor.findAsked.map { String(it.second) })
+            .containsExactlyInAnyOrderElementsOf(vendor.submitted.map { String(it.second) })
+        assertThat(transfer(withBody)).isEqualTo("REQUESTED null null true null 5")
+        assertThat(transfer(noResponse)).isEqualTo("REQUESTED null null true null 5")
         assertThat(rows("SELECT trf_id, rsp_knd_cd, http_status FROM bcm_trf_rsp_l"))
             .containsExactly("$withBody SUBMIT 500")
         assertThat(rows("SELECT vndr_trf_id FROM bcm_trf_atmp_m")).containsExactly("null", "null")
@@ -221,7 +223,8 @@ class SubmitTest(
         val sent = withdrawal()
         RoleSql.owner("UPDATE bcm_trf_m SET sbmt_dttm = now() WHERE trf_id = '$sent'")
         RoleSql.owner(
-            "INSERT INTO bcm_trf_atmp_m (trf_id, atmp_no, req_body, frst_reg_dttm) VALUES ('$sent', 1, 'x', now())",
+            "INSERT INTO bcm_trf_atmp_m (trf_id, atmp_no, req_body, frst_reg_dttm) VALUES ('$sent', 1, " +
+                "convert_to('${String(FakeTransfers.requestOf("$sent-a1", TO, "1"))}', 'UTF8'), now())",
         )
         RoleSql.owner("UPDATE bcm_trf_hlt_m SET hlt_yn = true")
 
@@ -230,7 +233,8 @@ class SubmitTest(
 
         assertThat(vendor.submitted).isEmpty()
         assertThat(transfer(unsent)).isEqualTo("REQUESTED null null false null 0")
-        assertThat(transfer(sent)).isEqualTo("REQUESTED null null true null 30")
+        assertThat(transfer(sent)).isEqualTo("REQUESTED null null true null 5")
+        assertThat(vendor.findAsked).hasSize(1)
     }
 
     @Test
@@ -310,7 +314,8 @@ class SubmitTest(
 
         assertThat(held).matches("REQUESTED null null true [0-9a-f-]{36} 300")
         assertThat(vendor.submitted).hasSize(1)
-        assertThat(transfer(id)).isEqualTo("REQUESTED null null true null 30")
+        assertThat(vendor.findAsked).hasSize(1)
+        assertThat(transfer(id)).isEqualTo("REQUESTED null null true null 5")
     }
 
     @Test

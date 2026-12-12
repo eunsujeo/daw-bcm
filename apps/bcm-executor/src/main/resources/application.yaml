@@ -17,6 +17,8 @@ bcm:
   transfer-status-interval: PT30S
   transfer-balance-interval: PT1M
   transfer-hold-interval: PT10M
-  transfer-unknown-backoff: PT30S
+  # 벤더에 생겼는지 모름(transfer.md 6절) — 5초부터 두 배씩, 제출 기록부터 5분 넘으면 보류
+  transfer-unknown-backoff: PT5S
+  transfer-unknown-window: PT5M
   # 벤더 호출 시간 한도(인증 단계 포함) — 선점 만료보다 짧아야 한다(기동 때 검사)
   vendor-call-timeout: PT30S

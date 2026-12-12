@@ -70,6 +70,7 @@
 | 경우 | BCM 결과 |
 |---|---|
 | 앞서 본 txHash와 다른 hash, 또는 실패 관찰에서 hash가 사라짐 | `HELD`(`TX_HASH_CHANGED`) |
+| 벤더에 생겼는지 모를 때 저장한 요청과 지금 만든 요청이 다름(transfer.md 4절) | 다시 보내거나 찾지 않고 `HELD`(`REQUEST_CHANGED`) |
 | 가속 시도만 실패·가속 생성 거절 | 송금 그대로, 원 시도를 계속 봄 |
 | 원 시도가 DROPPED_BY_BLOCKCHAIN인데 가속 시도가 열려 있음 | 실패로 정하지 않고 기다림(가속이 이기면 원 시도가 이렇게 끝남) |
 | 가속 hash를 대체 대조로 확인 못 함 | `HELD`(`REPLACEMENT_UNVERIFIED`) |

@@ -13,13 +13,20 @@ internal data class ClaimedTransfer(
     val from: String,
     val status: String,
     val submitted: Boolean,
+    /** 제출 기록부터 지금까지(DB 시각), 제출 기록 없으면 null. */
+    val sinceSubmit: Duration?,
     val holdReason: String?,
     val legs: List<StoredLeg>,
     val attempt: VendorAttempt?,
 )
 
 /** 시도 1의 벤더 쪽 칸 — 벤더 id가 없으면 벤더에 생겼는지 모른다. */
-internal data class VendorAttempt(val vendorTransferId: String?, val vendorStatus: String?, val txHash: String?)
+internal class VendorAttempt(
+    val vendorTransferId: String?,
+    val vendorStatus: String?,
+    val txHash: String?,
+    val request: ByteArray,
+)
 
 /** `bcm-executor`의 송금 처리 쓰기(transfer.md 3·4절, 10절 흐름) — 바꾸는 문장은 모두 내 선점 토큰 조건. */
 internal class ExecutorStore(private val jdbc: JdbcClient) {
@@ -43,7 +50,8 @@ internal class ExecutorStore(private val jdbc: JdbcClient) {
                     FOR UPDATE SKIP LOCKED
                 )
                 RETURNING t.trf_id, t.trf_typ_cd, t.ext_tx_id, t.ntwk_cd, t.src_addr, t.trf_stcd,
-                          t.sbmt_dttm IS NOT NULL AS submitted, t.hold_rsn_cd
+                          t.sbmt_dttm IS NOT NULL AS submitted, t.hold_rsn_cd,
+                          (extract(epoch FROM now() - t.sbmt_dttm) * 1000)::bigint AS since_submit_ms
                 """.trimIndent(),
             ).param("token", token)
             .param("leaseMs", lease.toMillis())
@@ -56,6 +64,7 @@ internal class ExecutorStore(private val jdbc: JdbcClient) {
                     rs.getString("src_addr"),
                     rs.getString("trf_stcd"),
                     rs.getBoolean("submitted"),
+                    rs.getObject("since_submit_ms")?.let { Duration.ofMillis((it as Number).toLong()) },
                     rs.getString("hold_rsn_cd"),
                     emptyList(),
                     null,
@@ -68,10 +77,17 @@ internal class ExecutorStore(private val jdbc: JdbcClient) {
             .query { rs, _ -> StoredLeg(rs.getString("tkn_smbl"), rs.getBigDecimal("amt"), rs.getString("rcv_addr")) }
             .list()
         val attempt = jdbc
-            .sql("SELECT vndr_trf_id, vndr_stcd, tx_hash FROM bcm_trf_atmp_m WHERE trf_id = :id AND atmp_no = 1")
+            .sql(
+                "SELECT vndr_trf_id, vndr_stcd, tx_hash, req_body FROM bcm_trf_atmp_m WHERE trf_id = :id AND atmp_no = 1",
+            )
             .param("id", head.id)
             .query { rs, _ ->
-                VendorAttempt(rs.getString("vndr_trf_id"), rs.getString("vndr_stcd"), rs.getString("tx_hash"))
+                VendorAttempt(
+                    rs.getString("vndr_trf_id"),
+                    rs.getString("vndr_stcd"),
+                    rs.getString("tx_hash"),
+                    rs.getBytes("req_body"),
+                )
             }
             .optional()
             .orElse(null)
@@ -150,12 +166,17 @@ internal class ExecutorStore(private val jdbc: JdbcClient) {
             .update()
     }
 
-    /** 만들어짐 — REQUESTED → SUBMITTED(조회 status는 그대로라 바뀐 시각은 두고), 시도에 벤더 id·상태. */
+    /**
+     * 만들어짐·찾음 — 제출 기록 있는 REQUESTED → SUBMITTED, 보류였으면 풂(조회 status는 그대로라 바뀐 시각은 두고),
+     * 시도에 벤더 id·상태.
+     */
     fun markCreated(id: String, token: String, vendorTransferId: String, vendorStatus: String): Int {
         val changed = jdbc
             .sql(
-                "UPDATE bcm_trf_m SET trf_stcd = 'SUBMITTED' " +
-                    "WHERE trf_id = :id AND lease_tkn = :token AND trf_stcd = 'REQUESTED' AND hold_rsn_cd IS NULL",
+                """
+                UPDATE bcm_trf_m SET trf_stcd = 'SUBMITTED', hold_rsn_cd = NULL, held_dttm = NULL
+                WHERE trf_id = :id AND lease_tkn = :token AND trf_stcd = 'REQUESTED' AND sbmt_dttm IS NOT NULL
+                """.trimIndent(),
             ).param("id", id)
             .param("token", token)
             .update()
