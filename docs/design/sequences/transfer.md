@@ -388,7 +388,7 @@ sequenceDiagram
 sequenceDiagram
   autonumber
   participant W as bcm-relay(deposit)
-  participant U as transfer.port
+  participant U as transfer.usecase
   participant D as DB
 
   W->>U: 송금 재확인 요청(벤더 id)
@@ -412,7 +412,7 @@ sequenceDiagram
 sequenceDiagram
   autonumber
   participant W as bcm-relay(deposit)
-  participant U as transfer.port
+  participant U as transfer.usecase
   participant D as DB
 
   W->>U: 내부 이동 도착 확인(network, txHash, from, to, 자산)
