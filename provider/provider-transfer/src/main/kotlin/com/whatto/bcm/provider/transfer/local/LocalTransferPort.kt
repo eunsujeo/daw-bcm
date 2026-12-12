@@ -2,6 +2,7 @@ package com.whatto.bcm.provider.transfer.local
 
 import com.whatto.bcm.provider.transfer.Outcome
 import com.whatto.bcm.provider.transfer.VendorCall
+import com.whatto.bcm.provider.transfer.isPathId
 import com.whatto.bcm.provider.transfer.requirePathId
 import com.whatto.bcm.transfer.port.FindReply
 import com.whatto.bcm.transfer.port.SendTarget
@@ -26,6 +27,8 @@ class LocalTransferPort(baseUrl: String, callTimeout: Duration) : TransferPort {
 
     override fun request(target: SendTarget): ByteArray {
         require(target.asset.network in NETWORKS) { "로컬 벤더 대응이 없는 네트워크: ${target.asset.network}" }
+        // 시도를 적어 커밋한 뒤에 submit·find가 입력 때문에 던지지 않게 여기서 본다
+        requirePathId("벤더 지갑 id", target.fromWallet)
         return mapper.writeValueAsBytes(body(target))
     }
 
@@ -93,7 +96,7 @@ class LocalTransferPort(baseUrl: String, callTimeout: Duration) : TransferPort {
             expected.all { (k, v) -> sent.text(k) == v }
         if (!same) return null
         return Read(
-            node.text("id") ?: return null,
+            node.text("id")?.takeIf(::isPathId) ?: return null,
             node.text("status") ?: return null,
             node.text("txHash"),
             node.time("dateBroadcasted"),

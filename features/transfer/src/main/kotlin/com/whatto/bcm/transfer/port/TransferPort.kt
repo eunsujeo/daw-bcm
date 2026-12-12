@@ -9,16 +9,19 @@ import java.time.Instant
  * 벤더 응답을 무엇으로 읽을지는 어댑터가 정하고, 결과는 벤더 이름 없이 돌려준다.
  */
 interface TransferPort {
-    /** 시도에 저장해 보낼 요청 바이트 — 같은 [target]이면 늘 같은 바이트. */
+    /** 시도에 저장해 보낼 요청 바이트 — 같은 [target]이면 늘 같은 바이트. 이 벤더로 보낼 수 없는 대상이면 여기서 던진다. */
     fun request(target: SendTarget): ByteArray
 
-    /** 저장한 [request]를 그대로 보낸다. */
+    /** 저장한 [request]를 그대로 보낸다. [request]가 `request(target)`와 다르면 던진다 — 부르는 쪽이 먼저 비교해 보류한다. */
     fun submit(target: SendTarget, request: ByteArray): SubmitReply
 
     /** 만들어진 벤더 송금의 지금 상태. */
     fun status(target: SendTarget, vendorTransferId: String): StatusReply
 
-    /** 벤더에 생겼는지 모를 때 그 시도의 벤더 송금을 찾는다(6절) — 새로 만들지 않는다. */
+    /**
+     * 벤더에 생겼는지 모를 때 그 시도의 벤더 송금을 찾는다(6절) — 두 번째 송금은 만들지 않는다. 같은 요청을 다시 보내는
+     * 벤더면 처음 제출이 닿지 않았을 때 이 호출로 만들어질 수 있다. [request]는 [submit]과 같은 약속.
+     */
     fun find(target: SendTarget, request: ByteArray): FindReply
 }
 
@@ -70,7 +73,10 @@ sealed interface SubmitReply {
     data class Unknown(val response: VendorResponse?) : SubmitReply
 }
 
-/** 이벤트 시각 [at]이 null이면 어댑터가 등록된 대체 시각으로 BCM이 읽은 시각을 쓰라고 한 것. */
+/**
+ * 이벤트 시각 [at]이 null이면 BCM이 읽은 시각을 쓴다 — 어댑터는 그 대체가 등록된 근거로 정해진 때만 null을 주고,
+ * 시각을 정할 수 없으면 [Hold]를 준다. 해시 없는 [Pending]의 [at]은 쓰지 않는다.
+ */
 sealed interface StatusReply {
     /** 진행 중 — [txHash]가 있으면 체인에 나감(그 시각 [at]). */
     data class Pending(val response: VendorResponse, val vendorStatus: String, val txHash: String?, val at: Instant?) :
@@ -94,7 +100,7 @@ sealed interface StatusReply {
 
     data class Hold(val response: VendorResponse, val vendorStatus: String?, val reason: VendorHoldReason) : StatusReply
 
-    /** 다시 읽기 실패(5xx·404·429·응답 없음) — 판단 없이 다음 차례에 다시 읽는다. */
+    /** 다시 읽기 실패(2xx 아닌 응답·응답 없음) — 판단 없이 다음 차례에 다시 읽는다. */
     data class Unavailable(val response: VendorResponse?) : StatusReply
 }
 
@@ -106,5 +112,5 @@ sealed interface FindReply {
     data class Retry(val response: VendorResponse?, val retryAfterSeconds: Long?) : FindReply
 
     /** 없음·다른 4xx·응답 칸이 다름 — 보류. */
-    data class NotFound(val response: VendorResponse?) : FindReply
+    data class NotFound(val response: VendorResponse) : FindReply
 }

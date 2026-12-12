@@ -20,7 +20,7 @@ internal sealed interface Outcome {
     }
 
     /** 보냈는지 모르고 응답도 없다. */
-    class NoResponse(val reason: String) : Outcome
+    object NoResponse : Outcome
 }
 
 /** 응답 본문까지 [callTimeout] 안에 — 넘으면 응답 없음. */
@@ -28,7 +28,7 @@ internal class VendorCall(baseUrl: String, private val callTimeout: Duration) {
     private val base = requireHttpUrl(baseUrl).trimEnd('/')
     private val client = HttpClient.newBuilder().connectTimeout(callTimeout).build()
 
-    fun send(method: String, path: String, body: ByteArray?, headers: Map<String, String> = emptyMap()): Outcome {
+    fun send(method: String, path: String, body: ByteArray?): Outcome {
         val builder = HttpRequest
             .newBuilder(URI.create(base + path))
             .method(
@@ -36,7 +36,6 @@ internal class VendorCall(baseUrl: String, private val callTimeout: Duration) {
                 body?.let { HttpRequest.BodyPublishers.ofByteArray(it) } ?: HttpRequest.BodyPublishers.noBody(),
             )
             .header("Content-Type", "application/json")
-        headers.forEach { (k, v) -> builder.header(k, v) }
         val future = client.sendAsync(builder.build(), HttpResponse.BodyHandlers.ofByteArray())
         return try {
             val response = future.get(callTimeout.toNanos(), TimeUnit.NANOSECONDS)
@@ -46,9 +45,9 @@ internal class VendorCall(baseUrl: String, private val callTimeout: Duration) {
                 response.headers().firstValue("Retry-After").orElse(null),
             )
         } catch (_: TimeoutException) {
-            Outcome.NoResponse("시간 초과")
-        } catch (e: ExecutionException) {
-            Outcome.NoResponse("${e.cause?.javaClass?.simpleName}: ${e.cause?.message}")
+            Outcome.NoResponse
+        } catch (_: ExecutionException) {
+            Outcome.NoResponse
         } catch (e: InterruptedException) {
             Thread.currentThread().interrupt()
             throw e
@@ -67,10 +66,12 @@ internal fun requireHttpUrl(url: String): String {
     return url
 }
 
-/** 경로에 넣는 벤더 id — 경로를 바꿀 글자는 받지 않는다. */
+/** 경로에 넣는 벤더 id — 경로를 바꿀 글자는 받지 않는다. 길이는 `bcm_trf_atmp_m.vndr_trf_id`. */
 internal fun requirePathId(kind: String, id: String): String {
-    require(PATH_ID.matches(id)) { "$kind 모양: $id" }
+    require(isPathId(id)) { "$kind 모양: $id" }
     return id
 }
+
+internal fun isPathId(id: String) = PATH_ID.matches(id)
 
 private val PATH_ID = Regex("^[A-Za-z0-9_-]{1,128}$")
