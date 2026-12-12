@@ -20,7 +20,7 @@ import java.util.concurrent.TimeoutException
  * Dfns HTTP 한 번(쓰기는 사용자 액션 서명까지). SDK 전송은 받은 원문·`Retry-After`를 돌려주지 않아(응답 기록 — account.md 5.7절)
  * 전송은 여기서 하고, 서명은 SDK [Signer]로 한다 — 흐름은 SDK `DfnsHttpClient`와 같다. provider-transfer도 쓴다.
  */
-class DfnsHttp(
+class DfnsHttp internal constructor(
     baseUrl: String,
     private val authToken: String,
     private val signer: Signer,

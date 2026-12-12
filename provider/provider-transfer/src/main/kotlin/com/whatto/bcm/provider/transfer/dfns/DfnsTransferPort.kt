@@ -15,6 +15,7 @@ import com.whatto.bcm.transfer.port.VendorResponse
 import tools.jackson.core.JacksonException
 import tools.jackson.databind.JsonNode
 import tools.jackson.databind.json.JsonMapper
+import java.time.Duration
 import java.time.Instant
 import java.time.format.DateTimeParseException
 
@@ -27,11 +28,15 @@ class DfnsTransferPort(private val http: DfnsHttp) : TransferPort {
         return mapper.writeValueAsBytes(body(target))
     }
 
-    // 412 정책 차단도 만들지 않았다고 보지 않는다 — Rejected와 같이 근거가 자동 판정을 막는다(DFNS-TX-12 note)
     override fun submit(target: SendTarget, request: ByteArray): SubmitReply {
         requireSame(request, target)
         val received = http.postSigned(transfersPath(target), request) as? DfnsHttp.Outcome.Received
             ?: return SubmitReply.Unknown(null)
+        // 첫 제출의 412 "Blocked by policy"만 실패 — 정책 판정은 위험 수용 결정(carry-decisions 0045, DFNS-TX-12).
+        // 찾기(같은 요청 다시 보내기)에서는 쓰지 않는다
+        if (received.status == 412 && errorMessage(received)?.equals(BLOCKED, ignoreCase = true) == true) {
+            return SubmitReply.Failed(response(received), FailureReason.POLICY_BLOCKED)
+        }
         val transfer = matching(received, target) ?: return SubmitReply.Unknown(response(received))
         return SubmitReply.Created(response(received), transfer.id, transfer.status)
     }
@@ -70,26 +75,33 @@ class DfnsTransferPort(private val http: DfnsHttp) : TransferPort {
 
             "Failed" -> failed(response, t)
 
-            // 정책 거절이 자금 미이동이라는 근거는 직접 시험 하나이고 그 근거가 자동 판정을 막는다(DFNS-TX-12 note)
-            "Rejected" -> hold(VendorHoldReason.UNREGISTERED_FAILURE)
+            // 해시 없는 정책 거절은 실패, 시각은 datePolicyResolved — 위험 수용 결정(carry-decisions 0045, DFNS-TX-12·DFNS-TX-13)
+            "Rejected" -> when {
+                t.chain != Chain.NONE -> hold(VendorHoldReason.UNREGISTERED_FAILURE)
+                t.policyResolvedAt == null -> hold(VendorHoldReason.MISSING_EVIDENCE)
+                else -> StatusReply.Failed(response, t.status, FailureReason.POLICY_REJECTED, null, t.policyResolvedAt)
+            }
 
             else -> hold(VendorHoldReason.UNJUDGEABLE_RESPONSE)
         }
     }
 
-    // 해시 없는 Failed는 브로드캐스트된 적 없고 nonce가 풀림, "duplicate transaction"은 예외(DFNS-ANS-29)
+    // 해시(또는 체인 시각)가 없는 Failed는 브로드캐스트된 적 없고 nonce가 풀림, "duplicate transaction"은 예외(DFNS-ANS-29)
     private fun failed(response: VendorResponse, t: Read): StatusReply {
         fun hold(reason: VendorHoldReason) = StatusReply.Hold(response, t.status, reason)
         return when {
-            // 채굴 뒤 revert — 지갑 이력 대조 전에는 자금이 움직였는지 모른다
-            t.txHash != null -> hold(VendorHoldReason.FUNDS_STATE_UNKNOWN)
+            // 채굴 뒤 revert — 판단은 벤더 상태로만(transfer.md 10절)이라 자금이 움직였는지 모른다
+            t.chain == Chain.SEEN -> hold(VendorHoldReason.FUNDS_STATE_UNKNOWN)
+
+            t.chain == Chain.UNREADABLE -> hold(VendorHoldReason.MISSING_EVIDENCE)
 
             t.reason == null -> hold(VendorHoldReason.MISSING_EVIDENCE)
 
             t.reason.startsWith("duplicate transaction", ignoreCase = true) ->
                 hold(VendorHoldReason.DUPLICATE_TRANSACTION)
 
-            // 실패 시각 칸이 없어 BCM이 읽은 시각(DFNS-TX-09). 사유는 분류만 — 가스 부족 문구는 DFNS-TX-11·DFNS-TX-21
+            // 실패 시각 칸이 없어 BCM이 읽은 시각(DFNS-TX-09). 사유는 판정 근거가 아니라 분류만(carry-decisions 0046) —
+            // 가스 부족에서만 관찰한 문구(DFNS-TX-11·DFNS-TX-21)
             else -> StatusReply.Failed(
                 response,
                 t.status,
@@ -130,13 +142,18 @@ class DfnsTransferPort(private val http: DfnsHttp) : TransferPort {
         }
     }
 
+    /** 체인에 나간 흔적 — 해시 칸이 없거나 null이고 체인 시각 칸도 없으면 [NONE], 읽을 수 없는 해시 칸은 [UNREADABLE]. */
+    private enum class Chain { NONE, SEEN, UNREADABLE }
+
     private class Read(
         val id: String,
         val status: String,
         val txHash: String?,
+        val chain: Chain,
         val reason: String?,
         val broadcastedAt: Instant?,
         val confirmedAt: Instant?,
+        val policyResolvedAt: Instant?,
     )
 
     /**
@@ -155,13 +172,22 @@ class DfnsTransferPort(private val http: DfnsHttp) : TransferPort {
                 if (evm && k in ADDRESS_FIELDS) got?.lowercase() == v.lowercase() else got == v
             }
         if (!same) return null
+        val hash = node.get("txHash")
+        val txHash = node.text("txHash")
+        val chain = when {
+            hash != null && !hash.isNull && txHash == null -> Chain.UNREADABLE
+            txHash != null || node.present("dateBroadcasted") || node.present("dateConfirmed") -> Chain.SEEN
+            else -> Chain.NONE
+        }
         return Read(
             node.text("id")?.takeIf(::isPathId) ?: return null,
             node.text("status") ?: return null,
-            node.text("txHash"),
+            txHash,
+            chain,
             node.text("reason"),
             node.time("dateBroadcasted"),
             node.time("dateConfirmed"),
+            node.time("datePolicyResolved"),
         )
     }
 
@@ -192,6 +218,9 @@ class DfnsTransferPort(private val http: DfnsHttp) : TransferPort {
     private fun response(received: DfnsHttp.Outcome.Received) =
         VendorResponse(received.status, received.body.takeIf { it.isNotEmpty() })
 
+    private fun errorMessage(received: DfnsHttp.Outcome.Received): String? =
+        tree(received.body)?.get("error")?.text("message")
+
     private fun retryAfterSeconds(received: DfnsHttp.Outcome.Received): Long? =
         received.retryAfter?.trim()?.toLongOrNull()?.takeIf { it >= 0 }
 
@@ -204,6 +233,8 @@ class DfnsTransferPort(private val http: DfnsHttp) : TransferPort {
     private fun JsonNode.text(field: String): String? =
         get(field)?.takeIf { it.isString }?.stringValue()?.takeIf { it.isNotBlank() }
 
+    private fun JsonNode.present(field: String) = get(field)?.let { !it.isNull } ?: false
+
     private fun JsonNode.time(field: String): Instant? = text(field)?.let {
         try {
             Instant.parse(it)
@@ -213,6 +244,16 @@ class DfnsTransferPort(private val http: DfnsHttp) : TransferPort {
     }
 
     companion object {
+        /** 배포 비밀 값으로 만든다 — [DfnsHttp.fromSecrets]. */
+        fun fromSecrets(
+            baseUrl: String,
+            authToken: String,
+            credentialId: String,
+            privateKeyBase64: String,
+            callTimeout: Duration,
+        ) = DfnsTransferPort(DfnsHttp.fromSecrets(baseUrl, authToken, credentialId, privateKeyBase64, callTimeout))
+
+        private const val BLOCKED = "Blocked by policy"
         private const val ERC20 = "Erc20"
         private const val SPL = "Spl"
         private val ADDRESS_FIELDS = setOf("contract", "to")

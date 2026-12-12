@@ -320,7 +320,7 @@ sequenceDiagram
     rect rgba(218, 54, 51, 0.18)
     U->>D: DROPPED + 아웃박스 DROPPED(DROPPED_BY_CHAIN)
     end
-  else 다시 확인(벤더가 기다리라고 함, 예: revert 확인)
+  else 다시 확인(벤더가 기다리라고 함 — 지금 쓰는 벤더 없음)
     rect rgba(210, 153, 34, 0.20)
     U->>D: 그대로 — 그 시각에 다시
     end

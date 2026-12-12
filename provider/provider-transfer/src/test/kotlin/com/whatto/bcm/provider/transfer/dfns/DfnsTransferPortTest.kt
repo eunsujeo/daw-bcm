@@ -3,7 +3,6 @@ package com.whatto.bcm.provider.transfer.dfns
 import com.whatto.bcm.common.usecase.Asset
 import com.whatto.bcm.provider.account.FakeVendor
 import com.whatto.bcm.provider.account.FakeVendor.Reply
-import com.whatto.bcm.provider.account.dfns.DfnsHttp
 import com.whatto.bcm.transfer.port.FailureReason
 import com.whatto.bcm.transfer.port.FindReply
 import com.whatto.bcm.transfer.port.SendTarget
@@ -22,8 +21,7 @@ import java.util.Base64
 class DfnsTransferPortTest {
     private val dfns = FakeVendor().also(::onAuth)
     private val key = Base64.getEncoder().encodeToString(ByteArray(32) { it.toByte() })
-    private val port =
-        DfnsTransferPort(DfnsHttp.fromSecrets(dfns.baseUrl, "test-token", "cr-test", key, Duration.ofSeconds(2)))
+    private val port = DfnsTransferPort.fromSecrets(dfns.baseUrl, "test-token", "cr-test", key, Duration.ofSeconds(2))
 
     private val usdc = Asset("ETHEREUM_SEPOLIA", "USDC", 6, TOKEN)
     private val target = SendTarget("trf_1-a1", usdc, WALLET, TO, BigDecimal("1.5"))
@@ -74,9 +72,15 @@ class DfnsTransferPortTest {
         dfns.on(
             "POST",
             path,
-            Reply(412, """{"error":{"status":412,"message":"Blocked by policy"}}"""),
+            Reply(412, """{"error":{"status":412,"message":"Approval required"}}"""),
             Reply(409, """{"error":{"status":409,"message":"externalId already used"}}"""),
             Reply(500, ""),
+            Reply(200, transfer(externalId = "trf_1-a2")),
+            Reply(200, transfer(contract = TO)),
+            Reply(200, transfer(kind = "Native")),
+            Reply(200, transfer(requestBody = "\"x\"")),
+            Reply(200, transfer().replace("\"requestBody\"", "\"request\"")),
+            Reply(200, "not json"),
             Reply(200, transfer(amount = "1500001")),
             Reply(200, transfer(walletId = "wa-other")),
             Reply(200, transfer(network = "BaseSepolia")),
@@ -84,11 +88,11 @@ class DfnsTransferPortTest {
             Reply(200, transfer(), delayMillis = 3000),
         )
 
-        val replies = (1..8).map { port.submit(target, request) }
+        val replies = (1..14).map { port.submit(target, request) }
 
         assertThat(replies).allSatisfy { assertThat(it).isInstanceOf(SubmitReply.Unknown::class.java) }
         assertThat((replies[0] as SubmitReply.Unknown).response!!.httpStatus).isEqualTo(412)
-        assertThat((replies[7] as SubmitReply.Unknown).response).isNull()
+        assertThat((replies[13] as SubmitReply.Unknown).response).isNull()
 
         dfns.on("POST", "/auth/action/init", Reply(500, ""))
         val before = dfns.calls("POST", path).size
@@ -148,7 +152,7 @@ class DfnsTransferPortTest {
             Reply(200, transfer(status = "Failed", reason = "execution reverted", hash = HASH)),
             Reply(200, transfer(status = "Failed")),
             Reply(200, transfer(status = "Failed", reason = "duplicate transaction: 0xabc")),
-            Reply(200, transfer(status = "Rejected", reason = "blocked by policy", policyResolved = AT1)),
+            Reply(200, transfer(status = "Rejected", reason = "blocked by policy", policyResolved = AT1, hash = HASH)),
             Reply(200, transfer(status = "Broadcasted", hash = HASH)),
             Reply(200, transfer(status = "Confirmed", confirmed = AT2)),
             Reply(200, transfer(status = "Queued")),
@@ -161,6 +165,26 @@ class DfnsTransferPortTest {
 
         val held = (1..8).map { port.status(target, "xfr-1") }
         val unavailable = (1..4).map { port.status(target, "xfr-1") }
+        dfns.on(
+            "GET",
+            "$path/xfr-1",
+            Reply(200, transfer(status = "Failed", reason = "x", rawHash = "\"\"")),
+            Reply(200, transfer(status = "Failed", reason = "x", rawHash = "1")),
+            Reply(200, transfer(status = "Failed", reason = "x", broadcasted = AT1)),
+            Reply(200, transfer(status = "Failed", reason = "x", confirmed = AT2)),
+            Reply(200, transfer(status = "Rejected", reason = "blocked by policy")),
+            Reply(200, transfer(status = "Broadcasted", broadcasted = AT1)),
+        )
+        val strict = (1..6).map { (port.status(target, "xfr-1") as StatusReply.Hold).reason }
+
+        assertThat(strict).containsExactly(
+            VendorHoldReason.MISSING_EVIDENCE,
+            VendorHoldReason.MISSING_EVIDENCE,
+            VendorHoldReason.FUNDS_STATE_UNKNOWN,
+            VendorHoldReason.FUNDS_STATE_UNKNOWN,
+            VendorHoldReason.MISSING_EVIDENCE,
+            VendorHoldReason.MISSING_EVIDENCE,
+        )
 
         assertThat(held.map { (it as StatusReply.Hold).reason }).containsExactly(
             VendorHoldReason.FUNDS_STATE_UNKNOWN,
@@ -219,6 +243,65 @@ class DfnsTransferPortTest {
         assertThat(dfns.calls("POST", path)).isEmpty()
     }
 
+    @Test
+    fun `정책 — 해시 없는 Rejected는 POLICY_REJECTED(시각 datePolicyResolved), 첫 제출 412 Blocked by policy는 POLICY_BLOCKED`() {
+        dfns.on(
+            "GET",
+            "$path/xfr-1",
+            Reply(200, transfer(status = "Rejected", reason = "blocked by policy", policyResolved = AT1)),
+        )
+        dfns.on("POST", path, Reply(412, """{"error":{"status":412,"message":"Blocked by policy","details":{}}}"""))
+        val request = port.request(target)
+
+        val rejected = port.status(target, "xfr-1")
+        val blocked = port.submit(target, request)
+        val findBlocked = port.find(target, request)
+
+        assertThat(rejected).isInstanceOfSatisfying(StatusReply.Failed::class.java) {
+            assertThat(it.reason).isEqualTo(FailureReason.POLICY_REJECTED)
+            assertThat(it.txHash).isNull()
+            assertThat(it.at).isEqualTo(Instant.parse(AT1))
+        }
+        assertThat(blocked).isInstanceOfSatisfying(SubmitReply.Failed::class.java) {
+            assertThat(it.reason).isEqualTo(FailureReason.POLICY_BLOCKED)
+            assertThat(it.response.httpStatus).isEqualTo(412)
+        }
+        // 찾기에서는 정책 차단 규칙을 쓰지 않는다
+        assertThat(findBlocked).isInstanceOf(FindReply.NotFound::class.java)
+    }
+
+    @Test
+    fun `Solana 응답 대조 — mint·주소는 글자 그대로(대소문자가 다르면 다른 송금)`() {
+        val sol = SendTarget("trf_2-a1", Asset("SOLANA_DEVNET", "USDC", 6, MINT), WALLET, SOL_TO, BigDecimal("0.01"))
+        fun solTransfer(to: String) = """
+            {"id": "xfr-9", "walletId": "$WALLET", "network": "SolanaDevnet", "status": "Pending",
+             "requestBody": {"kind": "Spl", "mint": "$MINT", "to": "$to", "amount": "10000", "externalId": "trf_2-a1"},
+             "dateRequested": "2026-12-12T01:00:00.000Z"}
+        """.trimIndent()
+        dfns.on("POST", path, Reply(200, solTransfer(SOL_TO)), Reply(200, solTransfer(SOL_TO.lowercase())))
+        val request = port.request(sol)
+
+        val created = port.submit(sol, request)
+        val otherCase = port.submit(sol, request)
+
+        assertThat(created).isInstanceOf(SubmitReply.Created::class.java)
+        assertThat(otherCase).isInstanceOf(SubmitReply.Unknown::class.java)
+    }
+
+    @Test
+    fun `저장한 바이트가 지금 요청과 다르면 보내지 않고 던진다, 서명 단계 실패의 찾기는 다시`() {
+        val request = port.request(target)
+        val other = target.copy(requestKey = "trf_1-a2")
+
+        assertThatThrownBy { port.submit(other, request) }.hasMessageContaining("다른 대상")
+        assertThatThrownBy { port.find(other, request) }.hasMessageContaining("다른 대상")
+        assertThat(dfns.seen).isEmpty()
+
+        dfns.on("POST", "/auth/action/init", Reply(500, ""))
+        assertThat(port.find(target, request)).isEqualTo(FindReply.Retry(null, null))
+        assertThat(dfns.calls("POST", path)).isEmpty()
+    }
+
     private fun StatusReply.response() = when (this) {
         is StatusReply.Pending -> response
         is StatusReply.Finalized -> response
@@ -240,22 +323,29 @@ class DfnsTransferPortTest {
         broadcasted: String? = null,
         confirmed: String? = null,
         policyResolved: String? = null,
+        externalId: String = "trf_1-a1",
+        contract: String = TOKEN,
+        kind: String = "Erc20",
+        rawHash: String? = null,
+        requestBody: String? = null,
     ): String {
         fun opt(name: String, value: String?) = value?.let { ""","$name": "$it"""" } ?: ""
+        val body = requestBody ?: """
+            {"kind": "$kind", "contract": "$contract", "to": "$to", "amount": "$amount",
+             "externalId": "$externalId", "priority": "Standard"}
+        """.trimIndent()
         return """
             {
               "id": "$id",
               "walletId": "$walletId",
               "network": "$network",
               "requester": {"userId": "us-1"},
-              "requestBody": {
-                "kind": "Erc20", "contract": "$TOKEN", "to": "$to", "amount": "$amount",
-                "externalId": "trf_1-a1", "priority": "Standard"
-              },
+              "requestBody": $body,
               "status": "$status",
               "dateRequested": "2026-12-12T01:00:00.000Z"
               ${opt("txHash", hash)}${opt("reason", reason)}${opt("dateBroadcasted", broadcasted)}
               ${opt("dateConfirmed", confirmed)}${opt("datePolicyResolved", policyResolved)}
+              ${rawHash?.let { ""","txHash": $it""" } ?: ""}
             }
         """.trimIndent()
     }
